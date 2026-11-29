@@ -1,12 +1,12 @@
-# Trait64 — état du projet au 20 novembre 2026
+# Trait64 — état du projet au 29 novembre 2026
 
-> **Bêta 0.4 · C++23 / Qt6/QML · SQLite · Linux, Windows et macOS · AGPL-3.0-or-later**
+> **Bêta 0.6 · C++23 / Qt6/QML · SQLite · Linux, Windows et macOS · AGPL-3.0-or-later**
 
 Ce document présente **le code fusionné dans `main` et les versions réellement publiées**. Le détail des changements est dans le [journal](CHANGELOG.md), ce qui reste à faire dans la [feuille de route](ROADMAP.md), les mesures dans [PERFORMANCE.md](PERFORMANCE.md). L'interface, le moteur et les données restent utilisables localement, sans compte ni connexion obligatoire.
 
 ## Dernière version publiée
 
-**[v0.4.0-beta.1](https://github.com/SimzyGit/Trait64/releases/tag/v0.4.0-beta.1)** — 20 novembre 2026. Première bêta : nouvelle allure (contrôles, dialogues et onglets redessinés), tournois de moteurs avec marge d'erreur et LOS, plantage du zoom de la bibliothèque corrigé. Avant publication : 20 suites réussies sous AddressSanitizer et UBSan, trois passages de suite sous charge, sonde de mise en page (164 vues de dialogues, 0 avertissement QML). Les préversions de développement continuent de sortir à chaque commit sur `main`, désormais en `0.4.0-dev.N`.
+**[v0.6.0-beta.5](https://github.com/SimzyGit/Trait64/releases/tag/v0.6.0-beta.5)** — 28 novembre 2026. Jeu contre l'ordinateur à six niveaux et à rythme humain, coup repris, bilan en fin de partie ; méthode Woodpecker ; nuage Lichess dans le panneau du moteur ; animation des pièces corrigée. Avant publication : 16 suites réussies, sanitizers en intégration continue, sonde de mise en page à 0 avertissement QML. Les versions précédentes de la série 0.6 ont apporté les styles d'interface ChessBase, En Croissant et personnalisé, la base FFE, les bifurcations à la Lichess, les symboles d'annotation, les sons MP3 et un parcours trois fois plus fluide ([notes de version](RELEASE-NOTES.md)).
 
 ## Ce qui est intégré
 

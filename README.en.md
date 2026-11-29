@@ -59,19 +59,19 @@ The packages are unsigned: on first launch Windows (SmartScreen) and macOS (Gate
 - **Search** — player, opening, rating, date, result, exact position, pawn structure, pieces on squares, a piece manoeuvre (`Nf3-d2-f1`), endgame reached, strategic keys (isolated pawn, hanging pawns, Carlsbad…), CQL queries; similar positions and the plans of a structure.
 - **Online accounts** — Lichess and Chess.com, no password; each sync only fetches new games.
 - **Player profiles** — one profile gathers your accounts and your FIDE record, whose ratings are read from the federation's official lists.
-- **Analysis** — Stockfish or any UCI engine, several lines with win/draw/loss odds, game review and its key moments, engines compared side by side, a resumable background analysis queue.
+- **Analysis** — Stockfish or any UCI engine, several lines with win/draw/loss odds, game review and its key moments, engines compared side by side, a resumable background analysis queue, the Lichess cloud evaluation shown instantly in the engine panel (on request).
 - **Game review** — evaluation graph, accuracy per phase, blunders and inaccuracies explained, tactical motifs recognised, PGN annotation.
 - **Reviewing a whole database** — after a sync or an import, one button reviews the entire batch at the depth you choose, without redoing what has already been seen.
 - **Dashboard** — accuracy, blunders per hundred moves, tactics, month-by-month progress.
 - **Openings** — statistical tree of your own database, endgame odds and trends, Lichess cloud analysis, Polyglot books, repertoires with transpositions, novelty detection, a preparation file against a given opponent.
 - **Studies** — notation with section headings, diagrams and training questions, labels on import, study collections kept out of player statistics.
-- **Training** — rated puzzles (the free Lichess set, your own blunders, mates taken from your library), spaced-repetition cards, repertoire review, the Stoyko exercise.
-- **Playing** — against the engine at a chosen rating, two players with a clock, engine tournaments with Elo, error margin and likelihood of superiority (LOS).
-- **Comfort** — light or dark theme, adjustable interface size, French, English and Spanish, **Ctrl K** for the command palette.
+- **Training** — rated puzzles (the free Lichess set, your own blunders, mates taken from your library), spaced-repetition cards, repertoire review, the Stoyko exercise, the Woodpecker method (a fixed set solved again in timed cycles).
+- **Playing** — against the engine at six ready-made levels or a chosen rating, with a human thinking pace, take-backs (Ctrl + Backspace) and a review started when the game ends, two players with a clock, engine tournaments with Elo, error margin and likelihood of superiority (LOS).
+- **Comfort** — a ChessBase-style interface (ribbon and tabs), an En Croissant-style one (sidebar) or your own profiles, a board resized with the mouse, moves as a list or inline, move sounds (your own MP3s too), light or dark theme, adjustable interface size, French, English and Spanish, **Ctrl K** for the command palette.
 
 ![Game library](docs/screenshots/library.png)
 
-Trait64 is in **beta** (0.4) and moving fast: see the [changelog](docs/CHANGELOG.md), the [project status](docs/PROJECT-STATUS.md) and the [roadmap](docs/ROADMAP.md).
+Trait64 is in **beta** (0.6) and moving fast: see the [changelog](docs/CHANGELOG.md), the [project status](docs/PROJECT-STATUS.md) and the [roadmap](docs/ROADMAP.md).
 
 ## First steps
 

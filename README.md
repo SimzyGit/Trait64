@@ -69,20 +69,20 @@ Les paquets ne sont pas signés : au premier lancement, Windows (SmartScreen) et
 - **Recherche** — joueur, ouverture, Elo, date, résultat, position exacte, structure de pions, pièces sur des cases, manœuvre d’une pièce (`Cf3-d2-f1`), finale atteinte, clés stratégiques (pion isolé, pions pendants, Carlsbad…), requêtes CQL ; positions semblables et plans d’une structure.
 - **Comptes en ligne** — Lichess et Chess.com, sans mot de passe ; chaque synchronisation ne récupère que les parties nouvelles.
 - **Profils de joueur** — un seul profil rassemble vos comptes et votre fiche FIDE, dont les classements se lisent dans les listes officielles de la fédération.
-- **Analyse** — Stockfish ou tout moteur UCI, plusieurs variantes avec probabilités gain/nulle/perte, bilan de partie et ses moments clés, comparaison de moteurs côte à côte, file d’analyse en arrière-plan reprenable.
+- **Analyse** — Stockfish ou tout moteur UCI, plusieurs variantes avec probabilités gain/nulle/perte, bilan de partie et ses moments clés, comparaison de moteurs côte à côte, file d’analyse en arrière-plan reprenable, évaluation du nuage Lichess affichée aussitôt dans le panneau du moteur (sur demande).
 - **Bilan de partie** — graphe d’évaluation, précision par phase, gaffes et imprécisions expliquées, motifs tactiques reconnus, annotation du PGN, et un point coloré par coup dans le carnet : vert pour un bon coup, rouge pour une gaffe, violet quand un mat entre dans le compte.
 - **Bilan de toute une base** — après une synchronisation ou un import, un bouton passe en revue le lot entier à la profondeur de votre choix, sans refaire ce qui a déjà été vu.
 - **Tableau de bord** — précision, fautes pour cent coups, tactique, progression mois par mois.
 - **Ouvertures** — arbre statistique de votre base, probabilités et tendances des finales, analyse dans le nuage de Lichess, classement ECO automatique des parties qui n’en portent pas, dossier d’une position (coups joués, score, découpage par force des joueurs, parties modèles), livres Polyglot, répertoires avec transpositions, détection des nouveautés, dossier de préparation contre un adversaire donné.
 - **Répertoires** — import d’un dossier entier venu d’En Croissant ou de Pawn Appétit, PGN compressés compris, et une comparaison avec vos propres parties : à quel coup vous quittez votre préparation, et ce qui était prévu à la place.
 - **Études** — notation avec titres de rubrique, diagrammes et questions d’entraînement, étiquettes à l’import, recueils d’études tenus à l’écart des statistiques de joueurs.
-- **Entraînement** — puzzles notés (base Lichess libre, vos propres gaffes, mats tirés de votre bibliothèque), cartes à répétition espacée, révision de répertoire, exercice de Stoyko.
-- **Jeu** — contre le moteur à un Elo choisi, à deux avec pendule, tournois entre moteurs avec Elo, marge d’erreur et probabilité de supériorité (LOS).
-- **Confort** — thème clair ou sombre, taille d’interface réglable, français, anglais et espagnol, **Ctrl K** pour la palette de commandes.
+- **Entraînement** — puzzles notés (base Lichess libre, vos propres gaffes, mats tirés de votre bibliothèque), cartes à répétition espacée, révision de répertoire, exercice de Stoyko, méthode Woodpecker (une série fixe refaite en cycles chronométrés).
+- **Jeu** — contre le moteur à six niveaux tout faits ou à un Elo choisi, à un rythme de réflexion humain, coup repris (Ctrl + Retour arrière) et bilan lancé à la fin de la partie, à deux avec pendule, tournois entre moteurs avec Elo, marge d’erreur et probabilité de supériorité (LOS).
+- **Confort** — interface façon ChessBase (ruban et onglets), façon En Croissant (barre latérale) ou profils personnalisés, échiquier redimensionnable à la souris, notation en liste ou en ligne, sons de coups (dont vos MP3), thème clair ou sombre, taille d’interface réglable, français, anglais et espagnol, **Ctrl K** pour la palette de commandes.
 
 ![Bibliothèque de parties](docs/screenshots/library.png)
 
-Trait64 est en **bêta** (0.4) et évolue vite : voir les [nouveautés](docs/CHANGELOG.md), l’[état du projet](docs/PROJECT-STATUS.md) et la [feuille de route](docs/ROADMAP.md).
+Trait64 est en **bêta** (0.6) et évolue vite : voir les [nouveautés](docs/CHANGELOG.md), l’[état du projet](docs/PROJECT-STATUS.md) et la [feuille de route](docs/ROADMAP.md).
 
 ## Premiers pas
 
