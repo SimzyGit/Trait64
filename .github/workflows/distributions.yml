@@ -32,7 +32,7 @@ jobs:
              "repos/${{ github.repository }}/releases/assets/${id}" > Trait64.AppImage
           chmod +x Trait64.AppImage
           echo "Version testée : $(cat tag.txt)" >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: appimage
           path: |
