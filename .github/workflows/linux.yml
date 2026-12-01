@@ -188,7 +188,7 @@ jobs:
         run: |
           docker run --rm --pull always --mount "type=bind,source=$PWD,target=/source,readonly" --mount "type=bind,source=$PWD/packages,target=/packages" --workdir /source debian:trixie bash packaging/ci-linux.sh 13 "$RELEASE_VERSION"
       - name: Récupérer les paquets Windows et macOS
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: packages
           pattern: '*-package'
