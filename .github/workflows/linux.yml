@@ -199,7 +199,7 @@ jobs:
         run: python3 scripts/publish-release.py packages "$RELEASE_VERSION" --check-only
       - name: Sign the packages (Sigstore build provenance)
         if: needs.version.outputs.publish == 'true'
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: 'packages/*'
       - name: Publish tested version directly to GitHub Releases
