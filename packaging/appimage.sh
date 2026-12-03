@@ -21,7 +21,7 @@ download_tool() {
 download_tool linuxdeploy/linuxdeploy linuxdeploy-x86_64.AppImage
 download_tool linuxdeploy/linuxdeploy-plugin-qt linuxdeploy-plugin-qt-x86_64.AppImage
 cat > SHA256SUMS <<'HASHES'
-df908b19f1ed1cdafa79508d415aa12d6c56ce4d56d4149aa8c09286718706e5  linuxdeploy-x86_64.AppImage
+36afdc02a991409fc418c110ecc23b1d0e89b792b437551d64a165c585efb0a1  linuxdeploy-x86_64.AppImage
 cfc1055b2b9dbc08412b579f20990b7b41a17b61beaa5847dc9477c96c9e9617  linuxdeploy-plugin-qt-x86_64.AppImage
 HASHES
 if ! sha256sum --check SHA256SUMS; then
