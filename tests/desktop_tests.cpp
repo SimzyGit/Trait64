@@ -1187,8 +1187,13 @@ int main(int argc, char **argv) {
             c.verifyDatabase();
             c.syncOnlineAccount(1);
             check(c.busy() && !c.onlineFetching(), "A sync asked during a task waits for it");
-            check(waitUntil([&] { return c.onlineFetching(); }, 10000),
+            // Hors ligne, la requête échoue vite : on retient qu'elle est partie, au lieu
+            // d'espérer la voir en cours au moment d'un sondage (raté sous charge).
+            bool fetched = false;
+            const auto watch = QObject::connect(&c, &Controller::busyChanged, [&] { fetched |= c.onlineFetching(); });
+            check(waitUntil([&] { return fetched || c.onlineFetching(); }, 10000),
                   "The waiting sync starts by itself once the task ends");
+            QObject::disconnect(watch);
             online->cancel();
             settle();
             c.syncAllAccounts();

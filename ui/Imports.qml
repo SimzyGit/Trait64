@@ -39,7 +39,7 @@ ColumnLayout {width:importsViewport.availableWidth;height:Math.max(importsViewpo
             TButton {text:qsTr("Annuler");visible:root.backend.onlineFetching;onClicked:root.backend.cancelOnline()}
             BusyIndicator {visible:root.backend.onlineFetching;running:visible;implicitHeight:28;implicitWidth:28}
         }
-        Rectangle {Layout.fillWidth:true;height:1;opacity:.4;color:palette.mid}
+        Rectangle {Layout.fillWidth:true;implicitHeight:1;opacity:.4;color:palette.mid}
         Label {text: qsTr("PGN par lots"); font.bold: true}
         Label {
             Layout.fillWidth: true; wrapMode: Text.WordWrap

@@ -88,7 +88,7 @@ TDialog {
             }
             ReviewImported { Layout.fillWidth: true; backend: root.backend }
             Profiles { Layout.fillWidth: true; backend: root.backend }
-            Rectangle { Layout.fillWidth: true; height: 1; opacity: .4; color: palette.mid }
+            Rectangle { Layout.fillWidth: true; implicitHeight: 1; opacity: .4; color: palette.mid }
             Repeater {
                 model: root.backend.onlineAccounts
                 delegate: Rectangle {

@@ -157,7 +157,7 @@ ColumnLayout {
                 Label {visible: !root.tables && !root.cloud; text: row.modelData.count || ""; Layout.preferredWidth: root.s(70); horizontalAlignment: Text.AlignRight}
                 Row {
                     visible: !root.tables && !root.cloud
-                    Layout.fillWidth: true; height: 10; Layout.alignment: Qt.AlignVCenter
+                    Layout.fillWidth: true; Layout.preferredHeight: 10; Layout.alignment: Qt.AlignVCenter
                     Rectangle {width: parent.width * row.modelData.white / row.played; height: 10
                                color: "#f4f4f1"; border.color: root.p.line}
                     Rectangle {width: parent.width * row.modelData.draw / row.played; height: 10; color: "#a3a8ad"}

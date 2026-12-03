@@ -71,7 +71,7 @@ TDialog {
             }
             // La méthode Woodpecker : la même série refaite en cycles, chacun plus vite que le
             // précédent, jusqu'à ce que les motifs viennent d'eux-mêmes.
-            Rectangle { Layout.fillWidth: true; height: 1; opacity: .4; color: palette.mid }
+            Rectangle { Layout.fillWidth: true; implicitHeight: 1; opacity: .4; color: palette.mid }
             Label { text: qsTr("Méthode Woodpecker"); font.bold: true }
             readonly property var series: root.state.woodpecker || null
             Label {
@@ -98,7 +98,7 @@ TDialog {
                 }
                 TButton { text: qsTr("Abandonner la série"); visible: !!parent.series; onClicked: root.backend.stopWoodpecker() }
             }
-            Rectangle { Layout.fillWidth: true; height: 1; opacity: .4; color: palette.mid }
+            Rectangle { Layout.fillWidth: true; implicitHeight: 1; opacity: .4; color: palette.mid }
             TButton {
                 objectName: "harvestMates"; text: qsTr("Tirer des mats de la bibliothèque"); enabled: !root.backend.busy
                 ToolTip.visible: hovered
@@ -109,7 +109,7 @@ TDialog {
                 Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText
                 text: qsTr("Chaque puzzle est choisi près de votre classement, qui évolue comme un Elo. Au dernier coup, tout mat est accepté. Un indice ou la solution comptent comme un échec. Un puzzle manqué revient le lendemain, puis trois et sept jours après chaque réussite.")
             }
-            Rectangle { Layout.fillWidth: true; height: 1; opacity: .4; color: palette.mid; visible: root.worked.length > 0 }
+            Rectangle { Layout.fillWidth: true; implicitHeight: 1; opacity: .4; color: palette.mid; visible: root.worked.length > 0 }
             Label { text: qsTr("Vos résultats par thème"); font.bold: true; visible: root.worked.length > 0 }
             Repeater {
                 model: root.worked
@@ -126,7 +126,7 @@ TDialog {
                     }
                 }
             }
-            Rectangle { Layout.fillWidth: true; height: 1; opacity: .4; color: palette.mid }
+            Rectangle { Layout.fillWidth: true; implicitHeight: 1; opacity: .4; color: palette.mid }
             Label { text: qsTr("Importer la base Lichess"); font.bold: true }
             Label {
                 Layout.fillWidth: true; wrapMode: Text.WordWrap

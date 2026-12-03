@@ -205,6 +205,8 @@ Controller::Controller(const QString &path, QObject *parent)
             fail(e);
         }
     });
+    // Dix mises à jour par seconde en analyse : les lignes sont modifiées sur place.
+    connect(this, &Controller::engineChanged, this, [this] { engineLinesModel_->setRows(engineLines_); });
     connect(&sessionWriter_, &QFutureWatcher<QString>::finished, this, [this] {
         if (const auto error = sessionWriter_.result(); !error.isEmpty())
             emit message(tr("Session non enregistrée : %1").arg(error));

@@ -94,6 +94,8 @@ QString Controller::keyName(int key, int modifiers) const {
     case Qt::Key_AltGr:
     case Qt::Key_unknown:
         return {};
+    default:
+        break;
     }
     const auto keep = Qt::ShiftModifier | Qt::ControlModifier | Qt::AltModifier | Qt::MetaModifier;
     return QKeySequence(QKeyCombination(Qt::KeyboardModifiers(modifiers) & keep, Qt::Key(key)))

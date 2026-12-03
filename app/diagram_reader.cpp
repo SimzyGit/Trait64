@@ -177,7 +177,7 @@ QString readDiagram(const QImage &source, QString *why) {
                 for (int x = 0; x < square.width(); ++x)
                     if (inside[size_t(y * square.width() + x)])
                         ++count, light += qGray(square.pixel(x, y)) > 128;
-            const char index = char((7 - row) * 8 + col);
+            const int index = (7 - row) * 8 + col;
             if (count < square.width() * square.height() * 0.06) {
                 squares[size_t(index)] = 0;
                 continue;

@@ -67,6 +67,7 @@ class Controller : public QObject {
     Q_PROPERTY(QVariantMap stats READ stats NOTIFY libraryChanged)
     Q_PROPERTY(QVariantList openings READ openings NOTIFY openingsChanged)
     Q_PROPERTY(QObject *openingsModel READ openingsModel CONSTANT)
+    Q_PROPERTY(QObject *engineLinesModel READ engineLinesModel CONSTANT)
     // Dossier de la position courante : coups joués, scores, tranches de force et
     // parties modèles. Construit en arrière-plan, comme la préparation.
     Q_PROPERTY(QVariantMap openingReport READ openingReport NOTIFY reportChanged)
@@ -223,6 +224,7 @@ class Controller : public QObject {
     QVariantList moveFlow() const { return moveFlow_; }
     QObject *moveRowsModel() const { return moveRowsModel_; }
     QObject *openingsModel() const { return openingsModel_; }
+    QObject *engineLinesModel() const { return engineLinesModel_; }
     QObject *moveFlowModel() const { return moveFlowModel_; }
     QQmlPropertyMap *cells() const { return cells_; }
     QVariantList games() const { return games_; }
@@ -903,6 +905,7 @@ class Controller : public QObject {
     RowsModel *moveRowsModel_ = new RowsModel(this);
     RowsModel *moveFlowModel_ = new RowsModel(this);
     RowsModel *openingsModel_ = new RowsModel(this);
+    RowsModel *engineLinesModel_ = new RowsModel(this);
     // Le nuage de Lichess, interrogé 400 ms après le dernier coup parcouru ; les réponses,
     // trouvées ou non, sont gardées pour ne demander qu'une fois chaque position.
     void requestCloud(const QString &fen);

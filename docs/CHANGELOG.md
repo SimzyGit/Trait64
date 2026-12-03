@@ -1,5 +1,13 @@
 # Changements
 
+## Fluidité et audit du code — 3 décembre 2026
+
+- **Jouer un coup coûte 3,9 ms au lieu de 23,8** (mesure : `desktop_tests --step-timing`, interface entière). Le profileur a montré que chaque coup joué rebâtissait toute la notation : la liste, donnée en tableau, faisait recréer chacune de ses lignes. La notation, l'arbre d'ouvertures et les lignes du moteur passent par un modèle qui ne touche que les lignes changées. Le panneau du bilan n'est plus reconstruit à chaque coup quand il n'y a pas de bilan.
+- **La session s'enregistre en arrière-plan** : l'écriture finit par une synchronisation du disque, qui pouvait figer l'interface une fraction de seconde après chaque arrêt du défilement sur un disque lent.
+- Corrigé : **le champ des dialogues de nom** (nouveau dossier, renommer, enregistrer une étude, renommer un répertoire) débordait d'un dialogue trop étroit ; le dialogue a désormais sa largeur et le champ la prend toute. La sonde de mise en page vérifie maintenant chaque champ de chaque dialogue.
+- Corrigé : une boucle de liaison dans le panneau des parties de la position, et des séparateurs et barres dont la hauteur était laissée au hasard de la mise en page (qmllint).
+- Audit : compilation sans avertissement (`-Wall -Wextra -Wpedantic`), clang-tidy (bugprone, analyseur statique) sur les 77 fichiers sources, qmllint sur toute l'interface ; un test de synchronisation instable sous charge fiabilisé.
+
 ## Jeu contre l'ordinateur et méthode Woodpecker — 28 novembre 2026
 
 - **Reprendre un coup** contre le moteur (bouton *Reprendre*, ruban, Ctrl + Retour arrière) : on revient à son dernier trait, son coup et la réponse du moteur effacés ; à deux joueurs, un seul coup. La pendule continue, Ctrl + Z rend la suite reprise.

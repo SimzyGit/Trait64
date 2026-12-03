@@ -197,7 +197,7 @@ ColumnLayout {
                         TButton { text: editor.current.photo ? qsTr("Changer…") : qsTr("Choisir…"); onClicked: { photo.index = editor.index; photo.open() } }
                         TButton { visible: !!editor.current.photo; text: qsTr("Retirer"); onClicked: root.backend.setProfilePhoto(editor.index, "") }
                     }
-                    Rectangle { Layout.fillWidth: true; Layout.columnSpan: 2; Layout.topMargin: 4; height: 1; opacity: .4; color: palette.mid }
+                    Rectangle { Layout.fillWidth: true; Layout.columnSpan: 2; Layout.topMargin: 4; implicitHeight: 1; opacity: .4; color: palette.mid }
                     Label { text: qsTr("Fiche FIDE"); font.bold: true; Layout.columnSpan: 2 }
                     Label { text: qsTr("Identifiant") }
                     TTextField { id: editFideId; Layout.fillWidth: true; selectByMouse: true; placeholderText: qsTr("chiffres seulement"); inputMethodHints: Qt.ImhDigitsOnly }
@@ -218,7 +218,7 @@ ColumnLayout {
                     text: qsTr("Lire mes classements dans les listes FIDE…")
                     onClicked: { fide.index = editor.index; fide.load(editor.current); fide.open() }
                 }
-                Rectangle { Layout.fillWidth: true; height: 1; opacity: .4; color: palette.mid }
+                Rectangle { Layout.fillWidth: true; implicitHeight: 1; opacity: .4; color: palette.mid }
                 Label { text: qsTr("Comptes en ligne"); font.bold: true }
                 Label {
                     Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText
@@ -326,7 +326,7 @@ ColumnLayout {
                 Label { text: qsTr("Blitz") }
                 TSpinBox { id: blitz; from: 0; to: 3000; editable: true }
             }
-            Rectangle { Layout.fillWidth: true; height: 1; opacity: .4; color: palette.mid }
+            Rectangle { Layout.fillWidth: true; implicitHeight: 1; opacity: .4; color: palette.mid }
             Label {
                 Layout.fillWidth: true; wrapMode: Text.WordWrap
                 font.pixelSize: Math.round(11 * root.uiZoom)

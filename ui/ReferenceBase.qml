@@ -46,7 +46,7 @@ TDialog {
                 onToggled: root.backend.setReferenceAtStartup(checked)
             }
         }
-        Rectangle { Layout.fillWidth: true; height: 1; color: palette.mid; opacity: .4 }
+        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: palette.mid; opacity: .4 }
         // La base FFE : tous les tournois français retransmis, réunis dans une seule base.
         Label { text: qsTr("Base FFE"); font.weight: Font.DemiBold }
         Label {
@@ -65,7 +65,7 @@ TDialog {
             enabled: !root.ref.ffeRunning && !root.backend.busy
             onClicked: root.backend.updateFfe()
         }
-        Rectangle { Layout.fillWidth: true; height: 1; color: palette.mid; opacity: .4 }
+        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: palette.mid; opacity: .4 }
         Label { text: qsTr("Grandes bases à télécharger"); font.weight: Font.DemiBold }
         Label {
             Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText

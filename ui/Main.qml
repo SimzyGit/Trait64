@@ -406,7 +406,7 @@ ApplicationWindow {
                                             contentItem:RowLayout {spacing:8
                                                 Label {text:modelData.san;Layout.preferredWidth:58;font.weight:Font.DemiBold}
                                                 Label {text:modelData.count;Layout.preferredWidth:58;horizontalAlignment:Text.AlignRight}
-                                                Row {Layout.fillWidth:true;height:10;Layout.alignment:Qt.AlignVCenter
+                                                Row {Layout.fillWidth:true;Layout.preferredHeight:10;Layout.alignment:Qt.AlignVCenter
                                                     Rectangle {width:parent.width*treeRow.modelData.white/treeRow.total;height:10;color:"#f4f4f1";border.color:win.line}
                                                     Rectangle {width:parent.width*treeRow.modelData.draw/treeRow.total;height:10;color:"#a3a8ad"}
                                                     Rectangle {width:parent.width*treeRow.modelData.black/treeRow.total;height:10;color:"#2c3035"}
@@ -509,7 +509,7 @@ ApplicationWindow {
                                             Accessible.name:modelData.san+", "+modelData.percent+qsTr(" % du livre")
                                             contentItem:RowLayout {spacing:8
                                                 Label {text:modelData.san;Layout.preferredWidth:58;font.weight:Font.DemiBold}
-                                                Rectangle {Layout.preferredWidth:Math.max(2,140*modelData.percent/100);height:8;color:win.accent;opacity:.7}
+                                                Rectangle {Layout.preferredWidth:Math.max(2,140*modelData.percent/100);implicitHeight:8;color:win.accent;opacity:.7}
                                                 Label {text:modelData.percent+" %";color:win.muted;Layout.fillWidth:true}
                                             }
                                         }
@@ -634,7 +634,7 @@ ApplicationWindow {
                                     Label {text:qsTr("Lichess · d%1").arg(parent.c.depth||0);color:win.muted;font.pixelSize:Math.round(11*win.textScale)}
                                 }
                                 ListView {
-                                    Layout.fillWidth:true;Layout.fillHeight:true;visible:controller.state.analysis;clip:true;model:controller.engineLines;spacing:2
+                                    Layout.fillWidth:true;Layout.fillHeight:true;visible:controller.state.analysis;clip:true;model:controller.engineLinesModel;spacing:2
                                     // Dix mises à jour par seconde remplacent tout le modèle : les lignes
                                     // sont recyclées au lieu d'être recréées à chaque fois.
                                     reuseItems:true
@@ -1410,7 +1410,7 @@ ColumnLayout {width:openingsViewport.availableWidth;height:Math.max(openingsView
                 Label {objectName:"openingsName";visible:!!controller.state.opening;text:controller.state.opening||"";font.weight:Font.DemiBold;elide:Text.ElideRight;Layout.fillWidth:true}
                 TextEdit {objectName:"openingsFen";text:controller.state.fen;readOnly:true;selectByMouse:true;color:win.muted;selectionColor:win.accent;font.family:"monospace";opacity:.8
                     font.pixelSize:Math.round(10*controller.preferences.fontScale*controller.preferences.uiScale);Layout.fillWidth:true;wrapMode:TextEdit.NoWrap;clip:true}
-                Rectangle {Layout.fillWidth:true;height:1;color:win.line}
+                Rectangle {Layout.fillWidth:true;implicitHeight:1;color:win.line}
                 // En-têtes alignés sur les colonnes des lignes, en petites capitales comme le troisième.
                 RowLayout {Layout.fillWidth:true;Layout.leftMargin:8;Layout.rightMargin:8;spacing:12;Label {text:qsTr("Coup");Layout.preferredWidth:76;color:win.muted;font.capitalization:Font.AllUppercase;font.letterSpacing:.4;font.pixelSize:Math.round(10*controller.preferences.fontScale*controller.preferences.uiScale)} Label {text:qsTr("Parties");Layout.preferredWidth:66;color:win.muted;font.capitalization:Font.AllUppercase;font.letterSpacing:.4;font.pixelSize:Math.round(10*controller.preferences.fontScale*controller.preferences.uiScale)} Label {text:qsTr("BLANCS / NULLES / NOIRS (RÉSULTATS TERMINÉS)");color:win.muted;font.pixelSize:Math.round(10*controller.preferences.fontScale*controller.preferences.uiScale);Layout.fillWidth:true}}
                 // Une ligne par coup, serrées comme un tableau : à 62 px et espacées de 10, trois
@@ -1559,7 +1559,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
                             Label {text:qsTr("C++23 · Qt6 · chess-library · moteurs UCI externes. Code sous AGPL-3.0-or-later.\nVersion bêta : les fonctions sont là, elles s'affinent encore. Gardez des sauvegardes de vos bases.");color:win.muted;wrapMode:Text.WordWrap;Layout.fillWidth:true;font.pixelSize:Math.round(12*controller.preferences.fontScale*controller.preferences.uiScale)}
                         }
                     }
-                    Item {height:20}
+                    Item {implicitHeight:20}
                 }
             }
             Players {backend:controller;Layout.margins:0;onPreparePlayer:function(name){preparationDialog.usePlayer(name)};onPrepareOpponent:function(name){opponentPrep.prepareName(name)};onImportOnline:accountsDialog.open()}
@@ -1929,7 +1929,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
                 TButton {text:"×";enabled:profileBox.currentIndex>=0;onClicked:controller.removeEngineProfile(profileBox.currentIndex)}
             }
             RowLayout {TButton {text:qsTr("Démarrer / appliquer");accent:true;onClicked:controller.startEngine()} Label {text:win.systemText(controller.engineStatus);elide:Text.ElideRight;Layout.fillWidth:true;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale);color:win.muted}}
-            Rectangle {Layout.fillWidth:true;height:1;color:win.line}
+            Rectangle {Layout.fillWidth:true;implicitHeight:1;color:win.line}
             RowLayout {TCheckBox {text:qsTr("Thème clair");checked:controller.preferences.lightTheme;onToggled:controller.setPreference("lightTheme",checked)} TCheckBox {text:qsTr("Coordonnées de l’échiquier");checked:controller.preferences.coordinates;onToggled:controller.setPreference("coordinates",checked)}}
             TButton {text:qsTr("Télécharger d’autres moteurs");onClicked:{settingsDialog.close();downloadsDialog.open()}}
             EngineOptions {backend:controller}

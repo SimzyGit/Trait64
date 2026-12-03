@@ -61,7 +61,7 @@ ScrollView {
         }
         Label { text: qsTr("Régularité des douze dernières semaines"); font.weight: Font.DemiBold; visible: (root.stats.weeks || []).length > 0 }
         Row {
-            objectName: "activityWeeks"; spacing: 4; height: 70
+            objectName: "activityWeeks"; spacing: 4; Layout.preferredHeight: 70
             visible: (root.stats.weeks || []).length > 0
             readonly property int most: Math.max(1, ...(root.stats.weeks || []).map(w => w.games))
             Repeater {
