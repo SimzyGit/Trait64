@@ -1,3 +1,11 @@
+## 0.6.0-beta.6 — décembre 2026
+
+**Jouer un coup est six fois plus rapide** : 3,9 ms au lieu de 23,8, l'interface entière chargée. La notation, l'arbre d'ouvertures et les lignes du moteur ne redessinent plus que ce qui change, et la session s'enregistre en arrière-plan.
+
+**Corrigé.** Le champ des dialogues de nom (nouveau dossier, renommer, enregistrer une étude, renommer un répertoire) était trop petit. Une boucle de liaison dans le panneau des parties de la position, et des séparateurs mal dimensionnés.
+
+Pas de changement de schéma depuis la 0.6.0-beta.3.
+
 ## 0.6.0-beta.5 — novembre 2026
 
 **Jouer contre l'ordinateur.** Six niveaux tout faits, de Débutant (800) à Maximum, et, à force limitée, un moteur qui réfléchit à un rythme humain, variable. Un coup se reprend (Ctrl + Retour arrière) ; le bilan se lance de lui-même à la fin de la partie.
