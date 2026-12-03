@@ -9,6 +9,7 @@
 #include "lichess_login.h"
 #include "online.h"
 #include "polyglot.h"
+#include "rows_model.h"
 #include "queue.h"
 #include "syzygy_download.h"
 #include "tournament.h"
@@ -56,12 +57,16 @@ class Controller : public QObject {
     Q_PROPERTY(QVariantList notation READ notation NOTIFY notationChanged)
     Q_PROPERTY(QVariantList moveRows READ moveRows NOTIFY notationChanged)
     Q_PROPERTY(QVariantList moveFlow READ moveFlow NOTIFY notationChanged)
+    // Les mêmes lignes en modèles : la vue ne recrée que celles qui changent.
+    Q_PROPERTY(QObject *moveRowsModel READ moveRowsModel CONSTANT)
+    Q_PROPERTY(QObject *moveFlowModel READ moveFlowModel CONSTANT)
     Q_PROPERTY(QVariantList games READ games NOTIFY libraryChanged)
     // Nombre de parties ajoutées par la dernière synchronisation ou le dernier import :
     // c'est le lot que le bouton de bilan propose de passer en revue. 0 : rien à proposer.
     Q_PROPERTY(int importedGames READ importedGames NOTIFY libraryChanged)
     Q_PROPERTY(QVariantMap stats READ stats NOTIFY libraryChanged)
     Q_PROPERTY(QVariantList openings READ openings NOTIFY openingsChanged)
+    Q_PROPERTY(QObject *openingsModel READ openingsModel CONSTANT)
     // Dossier de la position courante : coups joués, scores, tranches de force et
     // parties modèles. Construit en arrière-plan, comme la préparation.
     Q_PROPERTY(QVariantMap openingReport READ openingReport NOTIFY reportChanged)
@@ -216,6 +221,9 @@ class Controller : public QObject {
     QVariantList notation() const;
     QVariantList moveRows() const { return moveRows_; }
     QVariantList moveFlow() const { return moveFlow_; }
+    QObject *moveRowsModel() const { return moveRowsModel_; }
+    QObject *openingsModel() const { return openingsModel_; }
+    QObject *moveFlowModel() const { return moveFlowModel_; }
     QQmlPropertyMap *cells() const { return cells_; }
     QVariantList games() const { return games_; }
     int importedGames() const { return importedGames_; }
@@ -822,6 +830,15 @@ class Controller : public QObject {
     QElapsedTimer puzzleClock_;
     void refreshPuzzleStats();
     void finishPuzzle();
+    // Oublie le bilan ; ne l'annonce que s'il y en avait un, car le panneau du bilan se
+    // reconstruit à chaque annonce, et chaque coup joué en faisait une.
+    void clearReview() {
+        if (review_.isEmpty() && reviewQuality_.isEmpty())
+            return;
+        review_.clear();
+        reviewQuality_.clear();
+        emit reviewChanged();
+    }
     void servePuzzle(const QString &theme, const QString &source);
     bool woodpecker_ = false;
     bool acceptPuzzleMate(const QString &uci);
@@ -883,6 +900,9 @@ class Controller : public QObject {
     QTimer autosave_, analysisTimer_;
     // Plusieurs clics sur − / + ne relancent le moteur qu'une fois, à la pause.
     QTimer linesRestart_;
+    RowsModel *moveRowsModel_ = new RowsModel(this);
+    RowsModel *moveFlowModel_ = new RowsModel(this);
+    RowsModel *openingsModel_ = new RowsModel(this);
     // Le nuage de Lichess, interrogé 400 ms après le dernier coup parcouru ; les réponses,
     // trouvées ou non, sont gardées pour ne demander qu'une fois chaque position.
     void requestCloud(const QString &fen);
@@ -998,7 +1018,10 @@ class Controller : public QObject {
     void refresh(bool changedContent = false);
     void refreshLibrary();
     void checkpoint();
-    void writeSession();
+    // En arrière-plan pour l'enregistrement automatique : l'écriture se termine par une
+    // synchronisation du disque, qui pouvait geler l'interface sur un disque lent.
+    void writeSession(bool background = false);
+    QFutureWatcher<QString> sessionWriter_;
     void replaceGame(t64::Game game, qint64 id = 0);
     void adoptGame(t64::Game game, qint64 id);
     // Publie ce qui a réellement changé depuis la dernière fois, clé par clé et liste

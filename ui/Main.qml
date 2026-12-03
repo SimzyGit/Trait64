@@ -358,7 +358,7 @@ ApplicationWindow {
     Component {id:panelTree
         Item {
                                     // Opening tree: move, games, result bar (White / draws / Black), score.
-                                    ListView {id:miniExplorer;anchors.fill:parent;anchors.margins:6;objectName:"openingTree";model:controller.openings;clip:true;spacing:0
+                                    ListView {id:miniExplorer;anchors.fill:parent;anchors.margins:6;objectName:"openingTree";model:controller.openingsModel;clip:true;spacing:0
                                         // Les parties qui passent par ici, les mieux classées d'abord : la
                                         // bibliothèque filtrée sur la position, triée par Elo.
                                         // En finale, le score de ce matériel dans la bibliothèque, quelle
@@ -428,8 +428,10 @@ ApplicationWindow {
             readonly property var found:controller.positionGames
             readonly property var rows:found.fen===fen?(found.games||[]):[]
             function refresh(){if(shown)controller.requestPositionGames()}
-            onShownChanged:refresh()
-            onFenChanged:refresh()
+            // Après la mise à jour des liaisons : demandée pendant celle de « fen », la
+            // recherche changeait « found » au milieu du calcul de « rows » (boucle de liaison).
+            onShownChanged:Qt.callLater(refresh)
+            onFenChanged:Qt.callLater(refresh)
             Connections {target:controller;function onLibraryChanged(){gamesPanel.refresh()}}
             Component.onCompleted:refresh()
             ColumnLayout {anchors.fill:parent;anchors.margins:6;spacing:4
@@ -1413,7 +1415,7 @@ ColumnLayout {width:openingsViewport.availableWidth;height:Math.max(openingsView
                 RowLayout {Layout.fillWidth:true;Layout.leftMargin:8;Layout.rightMargin:8;spacing:12;Label {text:qsTr("Coup");Layout.preferredWidth:76;color:win.muted;font.capitalization:Font.AllUppercase;font.letterSpacing:.4;font.pixelSize:Math.round(10*controller.preferences.fontScale*controller.preferences.uiScale)} Label {text:qsTr("Parties");Layout.preferredWidth:66;color:win.muted;font.capitalization:Font.AllUppercase;font.letterSpacing:.4;font.pixelSize:Math.round(10*controller.preferences.fontScale*controller.preferences.uiScale)} Label {text:qsTr("BLANCS / NULLES / NOIRS (RÉSULTATS TERMINÉS)");color:win.muted;font.pixelSize:Math.round(10*controller.preferences.fontScale*controller.preferences.uiScale);Layout.fillWidth:true}}
                 // Une ligne par coup, serrées comme un tableau : à 62 px et espacées de 10, trois
                 // suites remplissaient déjà l'écran.
-                ListView {id:openingList;Layout.minimumHeight:160;Layout.fillWidth:true;Layout.fillHeight:true;clip:true;spacing:2;model:controller.openings
+                ListView {id:openingList;Layout.minimumHeight:160;Layout.fillWidth:true;Layout.fillHeight:true;clip:true;spacing:2;model:controller.openingsModel
                     delegate:Rectangle {
                         required property var modelData
                         width:openingList.width;height:40*win.uiScale;radius:4;color:win.panel;border.color:win.line

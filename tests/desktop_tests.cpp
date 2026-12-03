@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+#include <valgrind/callgrind.h>
 #include "controller.h"
 #include "discovery.h"
 #include "move_notation.h"
@@ -253,6 +254,23 @@ int main(int argc, char **argv) {
                 qInfo("pas (%s) : %.2f ms par coup", label, m.nsecsElapsed() / 1e6 / steps);
             };
             measure("analyse");
+            {
+                // Jouer des coups nouveaux : chacun crée un nœud, joue son son, enregistre
+                // l'annulation et republie l'état.
+                c.newGame();
+                QTest::qWait(200);
+                QElapsedTimer m;
+                m.start();
+                CALLGRIND_START_INSTRUMENTATION;
+                for (int i = 0; i < 60; ++i) {
+                    c.move(cycle[i % 4]);
+                    QCoreApplication::processEvents();
+                }
+                CALLGRIND_STOP_INSTRUMENTATION;
+                qInfo("jouer : %.2f ms par coup", m.nsecsElapsed() / 1e6 / 60);
+                if (qEnvironmentVariableIsSet("T64_PLAY_ONLY"))
+                    return 0;
+            }
             if (qEnvironmentVariableIsSet("T64_STEPS"))
                 return 0;
             window->setProperty("page", 0);
@@ -276,6 +294,23 @@ int main(int argc, char **argv) {
             return showcaseProbe(dir.path(), app.arguments()[i + 1]);
         if (app.arguments().contains("--benchmark-import"))
             return importGuiProbe(app, dir.path());
+        {
+            // Le modèle de la notation : un coup ajouté insère une ligne, rien n'est recréé.
+            RowsModel rows;
+            const auto row = [](int n) { return QVariant(QVariantMap{{"n", n}}); };
+            rows.setRows({row(0), row(1)});
+            QSignalSpy inserted(&rows, &QAbstractItemModel::rowsInserted),
+                removed(&rows, &QAbstractItemModel::rowsRemoved), changed(&rows, &QAbstractItemModel::dataChanged),
+                reset(&rows, &QAbstractItemModel::modelReset);
+            rows.setRows({row(0), row(1), row(2)});
+            check(inserted.size() == 1 && changed.isEmpty() && rows.rowCount() == 3, "Appending a move inserts one row");
+            rows.setRows({row(0), row(9), row(2)});
+            check(changed.size() == 1 && inserted.size() == 1 && removed.isEmpty(), "A changed row is updated in place");
+            rows.setRows({row(2)});
+            check(removed.size() == 1 && rows.rowCount() == 1 &&
+                      rows.data(rows.index(0), Qt::UserRole) == row(2) && reset.isEmpty(),
+                  "Removed rows go without a reset");
+        }
         {
             using t64::BoardSound;
             check(Controller::ecoName("A40") == "Queen's Pawn Game" && Controller::ecoName("b20") == "Sicilian Defense" &&

@@ -28,6 +28,23 @@ int uiLayoutProbe(const QString &directory) {
     const auto output=qEnvironmentVariable("T64_UI_SCREENSHOTS");
     if(!output.isEmpty()) QDir().mkpath(output);
     QJsonArray report;
+    // Un champ de saisie d'un dialogue ouvert : en entier dans le dialogue, et assez large
+    // pour un nom (un dialogue sans largeur propre le réduisait à 200 px ou moins).
+    auto checkFields=[&](QObject *dialog) {
+        auto *content=dialog->property("contentItem").value<QQuickItem *>();
+        const double available=dialog->property("availableWidth").toDouble();
+        if(!content)return;
+        QList<QQuickItem *> items{content};
+        for(int i=0;i<items.size();++i)items+=items[i]->childItems();
+        for(auto *field:items) {
+            if(!field->inherits("QQuickTextField")||!field->isVisible())continue;
+            auto left=field->mapToItem(content,QPointF());
+            check(left.x()>=-1&&left.x()+field->width()<=available+1,"Layout: dialog field stays inside its dialog");
+            check(field->width()>=std::min(200.0,available-1),"Layout: dialog field is wide enough to type a name");
+            if(qEnvironmentVariableIsSet("T64_FIELD_REPORT"))
+                std::cout<<dialog->objectName().toStdString()<<" field "<<field->width()<<" / "<<available<<"\n";
+        }
+    };
     auto capture=[&](const QString &name) {
         if(output.isEmpty())return;
         auto grab=window->contentItem()->grabToImage();
@@ -106,8 +123,15 @@ int uiLayoutProbe(const QString &directory) {
                     check(title&&title->property("contentWidth").toDouble()<=title->width()+1,"Layout: help title wraps inside its dialog");
                 }
                 check(dialog->property("width").toDouble()<=s.width&&dialog->property("height").toDouble()<=s.height, "Layout: dialog fits viewport");
+                checkFields(dialog);
                 capture(QString("case%1-%2").arg(index).arg(name));QMetaObject::invokeMethod(dialog,"close");QTest::qWait(25);
             }
+        }
+        // Les dialogues qui ne demandent qu'un nom, chargés avec leur page.
+        for(const char *name:{"explorerNameDialog"}) {
+            auto *dialog=window->findChild<QObject *>(name);if(!dialog)continue;++dialogViews;
+            QMetaObject::invokeMethod(dialog,"open");QTest::qWait(60);checkFields(dialog);
+            QMetaObject::invokeMethod(dialog,"close");QTest::qWait(25);
         }
         ++index;
     }

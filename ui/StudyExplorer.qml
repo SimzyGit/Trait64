@@ -383,9 +383,13 @@ ColumnLayout {
     // renommage, enregistrement de l'étude ouverte.
     TDialog {
         id: nameDialog
+        objectName: "explorerNameDialog"
         property string purpose: "folder"
         parent: Overlay.overlay
         anchors.centerIn: parent
+        // Une largeur propre : sans elle, le dialogue prenait celle, implicite, du champ
+        // (200 px), et le nom à saisir n'y tenait pas.
+        width: Math.min(root.s(440), parent.width - 32)
         modal: true
         title: purpose === "folder" ? qsTr("Nouveau dossier")
              : purpose === "rename" ? qsTr("Renommer")
@@ -426,7 +430,7 @@ ColumnLayout {
         TTextField {
             id: nameField
             objectName: "explorerName"
-            width: root.s(320)
+            width: nameDialog.availableWidth
             placeholderText: qsTr("Nom")
             onAccepted: nameDialog.accept()
         }

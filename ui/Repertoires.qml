@@ -197,8 +197,8 @@ ColumnLayout {width:repertoiresViewport.availableWidth;height:Math.max(repertoir
         }
         onAccepted:root.backend.createRepertoire(createName.text,colour.currentIndex===0)
     }
-    TDialog {id:renameDialog;title:qsTr("Renommer");anchors.centerIn:parent;modal:true;standardButtons:Dialog.Ok|Dialog.Cancel
-        TTextField {id:renameField;width:350;maximumLength:200} onAccepted:root.backend.renameRepertoire(root.selectedId,renameField.text)
+    TDialog {id:renameDialog;objectName:"repertoireRename";title:qsTr("Renommer");anchors.centerIn:parent;modal:true;standardButtons:Dialog.Ok|Dialog.Cancel;width:Math.min(440,parent.width-32)
+        TTextField {id:renameField;width:renameDialog.availableWidth;maximumLength:200} onAccepted:root.backend.renameRepertoire(root.selectedId,renameField.text)
     }
     TDialog {id:deleteDialog;title:qsTr("Supprimer ce répertoire ?");anchors.centerIn:parent;modal:true;standardButtons:Dialog.Yes|Dialog.No;width:450
         Label {width:parent.width;wrapMode:Text.WordWrap;text:qsTr("Les coups préparés et leurs révisions seront supprimés. Les parties de la bibliothèque seront conservées.")} onAccepted:root.backend.deleteRepertoire(root.selectedId)

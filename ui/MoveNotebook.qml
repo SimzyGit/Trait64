@@ -208,7 +208,7 @@ Item {
                 Repeater {
                     id: flowMoves
                     property int selected: -1
-                    model: root.flowMode ? root.backend.moveFlow : []
+                    model: root.flowMode ? root.backend.moveFlowModel : null
                     delegate: Loader {
                         required property var modelData
                         required property int index
@@ -305,7 +305,7 @@ Item {
             visible: !root.flowMode
             Layout.fillWidth: true
             Layout.fillHeight: true
-            model: root.backend.moveRows
+            model: root.backend.moveRowsModel
             clip: true
             spacing: 3
             boundsBehavior: Flickable.StopAtBounds

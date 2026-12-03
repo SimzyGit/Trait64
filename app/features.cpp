@@ -93,9 +93,7 @@ void Controller::undo() {
         return;
     stopPlaying();
     cancelReview();
-    review_.clear();
-    reviewQuality_.clear();
-    emit reviewChanged();
+    clearReview();
     auto id = gameId_;
     redo_.push_back(snapshot());
     auto v = std::move(undo_.back());
@@ -109,9 +107,7 @@ void Controller::redo() {
         return;
     stopPlaying();
     cancelReview();
-    review_.clear();
-    reviewQuality_.clear();
-    emit reviewChanged();
+    clearReview();
     auto id = gameId_;
     undo_.push_back(snapshot());
     auto v = std::move(redo_.back());
@@ -1316,9 +1312,7 @@ void Controller::startLocalGame(int minutes, int increment, int opponent, bool h
         return;
     stopPlaying();
     remember();
-    review_.clear();
-    reviewQuality_.clear();
-    emit reviewChanged();
+    clearReview();
     game_.tags["Result"] = "*";
     clockResult_.clear();
     minutes = std::clamp(minutes, 1, 180);

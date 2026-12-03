@@ -2302,5 +2302,6 @@
   "Confirmé": "Intermediate",
   "Expert": "Expert",
   "Maître": "Master",
-  "Maximum": "Maximum"
+  "Maximum": "Maximum",
+  "Session non enregistrée : %1": "Session not saved: %1"
 }

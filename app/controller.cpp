@@ -200,10 +200,14 @@ Controller::Controller(const QString &path, QObject *parent)
     autosave_.setInterval(600);
     connect(&autosave_, &QTimer::timeout, this, [this] {
         try {
-            writeSession();
+            writeSession(true);
         } catch (const std::exception &e) {
             fail(e);
         }
+    });
+    connect(&sessionWriter_, &QFutureWatcher<QString>::finished, this, [this] {
+        if (const auto error = sessionWriter_.result(); !error.isEmpty())
+            emit message(tr("Session non enregistrée : %1").arg(error));
     });
     analysisTimer_.setSingleShot(true);
     // Assez pour ne pas relancer le moteur à chaque coup d'un défilement rapide, assez
@@ -288,9 +292,7 @@ Controller::Controller(const QString &path, QObject *parent)
                 remember();
                 game_ = std::move(candidate);
                 node_ = target;
-                review_.clear();
-                reviewQuality_.clear();
-                emit reviewChanged();
+                clearReview();
                 afterClockMove(white);
                 refresh(true);
             } catch (const std::exception &e) {
@@ -832,7 +834,10 @@ void Controller::publish() {
         signal();
     };
     announce(shownSquares_, squares_, [this] { emit squaresChanged(); });
-    announce(shownOpenings_, openings_, [this] { emit openingsChanged(); });
+    announce(shownOpenings_, openings_, [this] {
+        openingsModel_->setRows(openings_);
+        emit openingsChanged();
+    });
     announce(shownBook_, bookMoves_, [this] { emit bookMovesChanged(); });
     announce(shownTabs_, tabs(), [this] { emit tabsChanged(); });
     announce(shownPuzzles_, puzzles(), [this] { emit puzzlesChanged(); });
@@ -936,9 +941,11 @@ void Controller::refreshNotation() {
         return;
     moveRows_ = std::move(rows);
     moveFlow_ = std::move(flow);
+    moveRowsModel_->setRows(moveRows_);
+    moveFlowModel_->setRows(moveFlow_);
     emit notationChanged();
 }
-void Controller::writeSession() {
+void Controller::writeSession(bool background) {
     if (trainingActive())
         return;
     storeTab(false);
@@ -958,7 +965,20 @@ void Controller::writeSession() {
     auto bytes = QJsonDocument(json).toJson(QJsonDocument::Compact);
     require(bytes.size() <= 64 * 1024 * 1024,
             "Session trop volumineuse : enregistrez et fermez quelques onglets.");
-    atomicWrite(sessionPath_, bytes);
+    // Une écriture à la fois, dans l'ordre : la précédente se termine avant la suivante.
+    sessionWriter_.waitForFinished();
+    if (!background) {
+        atomicWrite(sessionPath_, bytes);
+        return;
+    }
+    sessionWriter_.setFuture(QtConcurrent::run([path = sessionPath_, bytes] {
+        try {
+            atomicWrite(path, bytes);
+            return QString();
+        } catch (const std::exception &e) {
+            return QString::fromUtf8(e.what());
+        }
+    }));
 }
 void Controller::checkpoint() {
     if (trainingActive())
@@ -1665,9 +1685,7 @@ void Controller::move(const QString &uci) {
         remember();
         game_ = std::move(candidate);
         node_ = target;
-        review_.clear();
-        reviewQuality_.clear();
-        emit reviewChanged();
+        clearReview();
         afterClockMove(white);
         selected_ = -1;
         refresh(true);
@@ -1804,9 +1822,7 @@ void Controller::promote() {
             return;
         remember();
         game_.promote(node_);
-        review_.clear();
-        reviewQuality_.clear();
-        emit reviewChanged();
+        clearReview();
         refresh(true);
     } catch (const std::exception &e) {
         fail(e);
@@ -1818,9 +1834,7 @@ void Controller::deleteVariation() {
             return;
         require(node_ > 0, "La position initiale ne peut pas être supprimée.");
         remember();
-        review_.clear();
-        reviewQuality_.clear();
-        emit reviewChanged();
+        clearReview();
         int parent = game_.nodes[node_].parent;
         game_.removeVariation(node_);
         node_ = parent;
@@ -2220,9 +2234,7 @@ void Controller::takeBack() {
     game_.removeVariation(first);
     node_ = target;
     game_.tags["Result"] = "*";
-    review_.clear();
-    reviewQuality_.clear();
-    emit reviewChanged();
+    clearReview();
     refresh(true);
 }
 void Controller::createCard(const QString &title) {
