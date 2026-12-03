@@ -1,5 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Le profileur de Valgrind, sous Linux seulement ; ailleurs, les marques ne font rien.
+#if __has_include(<valgrind/callgrind.h>)
 #include <valgrind/callgrind.h>
+#else
+#define CALLGRIND_START_INSTRUMENTATION
+#define CALLGRIND_STOP_INSTRUMENTATION
+#endif
 #include "controller.h"
 #include "discovery.h"
 #include "move_notation.h"
