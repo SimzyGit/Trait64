@@ -108,7 +108,7 @@ jobs:
           windeployqt --qmldir ui --release --no-translations stage/Trait64/trait64.exe
           Copy-Item LICENSE, THIRD_PARTY_NOTICES.md stage/Trait64
           Compress-Archive -Path stage/Trait64 -DestinationPath "Trait64-$env:RELEASE_VERSION-windows-x86_64.zip"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: windows-package
           path: Trait64-*-windows-x86_64.zip
@@ -146,7 +146,7 @@ jobs:
           cp LICENSE THIRD_PARTY_NOTICES.md build/trait64.app/Contents/Resources/
           macdeployqt build/trait64.app -qmldir=ui -dmg
           mv build/trait64.dmg "Trait64-${RELEASE_VERSION}-macos-arm64.dmg"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: macos-package
           path: Trait64-*-macos-arm64.dmg
@@ -176,7 +176,7 @@ jobs:
           docker run --rm --pull always --mount "type=bind,source=$PWD,target=/source,readonly" --mount "type=bind,source=$PWD/packages,target=/packages" --mount "type=bind,source=$PWD/captures,target=/captures" --workdir /source debian:bookworm bash packaging/ci-linux.sh 12 "$RELEASE_VERSION"
       # Les captures servent à relire la mise en page après coup ; elles ne conditionnent
       # rien et ne doivent jamais faire échouer une livraison saine.
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: interface-captures
