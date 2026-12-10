@@ -2349,5 +2349,14 @@
   "Une étude vide, à remplir chapitre par chapitre.": "Un estudio vacío, para llenar capítulo a capítulo.",
   "Vierge": "En blanco",
   "%n chapitre(s) ajouté(s).": "%n capítulo(s) añadido(s).",
-  "%1 chapitre(s) · cliquez-en un pour le parcourir à côté, double-cliquez pour l’ouvrir dans Analyse. Un titre « Partie / Chapitre » range le chapitre dans une partie.": "%1 capítulo(s) · haga clic en uno para recorrerlo al lado, doble clic para abrirlo en Análisis. Un título «Parte / Capítulo» coloca el capítulo en una parte."
+  "%1 chapitre(s) · cliquez-en un pour le parcourir à côté, double-cliquez pour l’ouvrir dans Analyse. Un titre « Partie / Chapitre » range le chapitre dans une partie.": "%1 capítulo(s) · haga clic en uno para recorrerlo al lado, doble clic para abrirlo en Análisis. Un título «Parte / Capítulo» coloca el capítulo en una parte.",
+  "Cette étude n’a pas encore de chapitre.": "Este estudio aún no tiene capítulos.",
+  "Leçon terminée : %1 coup(s) trouvé(s) sur %2.": "Lección terminada: %1 jugada(s) encontrada(s) de %2.",
+  "Flèches des variantes": "Flechas de variantes",
+  "À une bifurcation, une flèche par coup possible : pleine pour celui que → jouera, estompée pour les autres.": "En una bifurcación, una flecha por jugada posible: llena para la que → jugará, atenuada para las demás.",
+  "Chapitre suivant": "Capítulo siguiente",
+  "Leçon · chapitre %1 sur %2 · %3 coup(s) trouvé(s) sur %4": "Lección · capítulo %1 de %2 · %3 jugada(s) encontrada(s) de %4",
+  "Terminer la leçon": "Terminar la lección",
+  "Leçon": "Lección",
+  "Rejouer les chapitres l’un après l’autre en devinant les coups, du côté de leur orientation ; les commentaires répondent.": "Repetir los capítulos uno tras otro adivinando las jugadas, del lado de su orientación; los comentarios responden."
 }

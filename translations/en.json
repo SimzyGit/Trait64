@@ -2349,5 +2349,14 @@
   "Une étude vide, à remplir chapitre par chapitre.": "An empty study, to fill chapter by chapter.",
   "Vierge": "Blank",
   "%n chapitre(s) ajouté(s).": "%n chapter(s) added.",
-  "%1 chapitre(s) · cliquez-en un pour le parcourir à côté, double-cliquez pour l’ouvrir dans Analyse. Un titre « Partie / Chapitre » range le chapitre dans une partie.": "%1 chapter(s) · click one to browse it alongside, double-click to open it in Analysis. A “Part / Chapter” title files the chapter under a part."
+  "%1 chapitre(s) · cliquez-en un pour le parcourir à côté, double-cliquez pour l’ouvrir dans Analyse. Un titre « Partie / Chapitre » range le chapitre dans une partie.": "%1 chapter(s) · click one to browse it alongside, double-click to open it in Analysis. A “Part / Chapter” title files the chapter under a part.",
+  "Cette étude n’a pas encore de chapitre.": "This study has no chapter yet.",
+  "Leçon terminée : %1 coup(s) trouvé(s) sur %2.": "Lesson finished: %1 move(s) found out of %2.",
+  "Flèches des variantes": "Variation arrows",
+  "À une bifurcation, une flèche par coup possible : pleine pour celui que → jouera, estompée pour les autres.": "At a fork, one arrow per possible move: solid for the one → will play, faded for the others.",
+  "Chapitre suivant": "Next chapter",
+  "Leçon · chapitre %1 sur %2 · %3 coup(s) trouvé(s) sur %4": "Lesson · chapter %1 of %2 · %3 move(s) found out of %4",
+  "Terminer la leçon": "Finish the lesson",
+  "Leçon": "Lesson",
+  "Rejouer les chapitres l’un après l’autre en devinant les coups, du côté de leur orientation ; les commentaires répondent.": "Replay the chapters one after another, guessing the moves from their orientation’s side; the comments answer."
 }

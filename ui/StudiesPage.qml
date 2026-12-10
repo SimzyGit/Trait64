@@ -543,6 +543,15 @@ ColumnLayout {
                         onClicked: root.backend.loadGame(root.chapterId)
                     }
                     TButton {
+                        objectName: "studyLesson"
+                        text: qsTr("Leçon")
+                        enabled: root.editable && collectionPane.games.length > 0
+                        onClicked: root.backend.startStudyLesson(root.collection.id)
+                        ToolTip.visible: hovered || visualFocus
+                        ToolTip.text: qsTr("Rejouer les chapitres l’un après l’autre en devinant les coups, "
+                                           + "du côté de leur orientation ; les commentaires répondent.")
+                    }
+                    TButton {
                         objectName: "chapterRemove"
                         text: qsTr("Retirer…")
                         enabled: root.editable && root.chapterId > 0

@@ -640,6 +640,11 @@ class Controller : public QObject {
     // Deviner le coup : la partie ouverte est rejouée depuis le début, et l'on cherche
     // chaque coup du camp choisi. Un essai par coup ; le coup de la partie est ensuite joué.
     Q_INVOKABLE void startGuessing(bool white);
+    // La leçon d'une étude, comme les leçons interactives de Lichess mais hors ligne : chaque
+    // chapitre se devine du côté de son en-tête Orientation (à défaut, du camp au trait),
+    // et « Chapitre suivant » enchaîne. Les chapitres sans coup à trouver sont sautés.
+    Q_INVOKABLE void startStudyLesson(qint64 source);
+    Q_INVOKABLE void nextLessonChapter();
     // Questions d'entraînement, comme dans ChessBase : un coup de la ligne principale marqué
     // « [%tqu …] » est à trouver, en trois essais (3, 2 puis 1 point) ; les autres coups
     // se jouent d'eux-mêmes.
@@ -829,6 +834,13 @@ class Controller : public QObject {
     int questionTries_ = 0;
     void advanceQuestions();
     int guessFound_ = 0, guessAsked_ = 0;
+    // La leçon d'une étude : ses chapitres l'un après l'autre, en devinant les coups.
+    QList<qint64> lesson_;
+    int lessonIndex_ = -1, lessonFound_ = 0, lessonAsked_ = 0;
+    bool lessonAdvancing_ = false;
+    // Les commentaires de la partie devinée suivent les coups joués : ce sont les
+    // explications de l'auteur, la seule réponse d'un livre d'exercices.
+    void copyGuessComment(int node, int ply);
     bool trainingFailed_ = false, trainingComplete_ = false, beforeDirty_ = false;
     // Le dernier coup faux d'un exercice : le coup, la réponse qui le punit, une phrase et
     // les flèches qui les montrent. Vidé au coup suivant, ou par « Réessayer ».

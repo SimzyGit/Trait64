@@ -1737,6 +1737,15 @@ int main(int argc, char **argv) {
             auto *fork = visualItem(window->contentItem(), "forkChooser");
             check(c.state()["fork"].toList().size() == 2 && fork && fork->isVisible(),
                   "A fork shows the moves that follow");
+            auto *chessboard = visualItem(window->contentItem(), "chessboard");
+            check(chessboard && chessboard->property("forkArrows").toList().size() == 2,
+                  "Each move of the fork is drawn as an arrow on the board");
+            if (const auto dir = qEnvironmentVariable("T64_PROBE_SHOTS"); !dir.isEmpty()) {
+                auto grab = window->contentItem()->grabToImage();
+                QSignalSpy ready(grab.data(), &QQuickItemGrabResult::ready);
+                if (ready.wait(3000))
+                    grab->saveToFile(dir + "/fork-arrows.png");
+            }
             c.stepVariation(1);
             check(c.state()["node"].toInt() == 1 && c.state()["forkChoice"].toInt() == 1,
                   "Down picks the next move of a fork without leaving the position");
@@ -3734,6 +3743,42 @@ int main(int argc, char **argv) {
                   "Removing the cover deletes its copy");
             study.setStudyImage("../x", QUrl::fromLocalFile(file).toString());
             check(study.studyImages().isEmpty(), "Only a study key may receive a picture");
+            // La leçon : chaque chapitre se devine de son côté, ses commentaires répondent, et
+            // les chapitres s'enchaînent dans le même onglet.
+            const auto lesson = study.createStudyCollection("Leçon");
+            const auto firstChapter = study.studyGames(lesson).first().toMap()["id"].toLongLong();
+            study.removeStudyChapter(lesson, firstChapter); // le chapitre vierge n'a rien à deviner
+            study.addStudyChapter(lesson, "Un", "pgn",
+                                  "[Event \"Un\"]\n\n1.e4 {Le centre.} e5 2.Nf3 {Développe.} *\n");
+            study.addStudyChapter(lesson, "Deux", "pgn",
+                                  "[Event \"Deux\"]\n[Orientation \"black\"]\n\n1.d4 d5 {Symétrique.} *\n");
+            const int tabs = study.tabs().size();
+            study.startStudyLesson(lesson);
+            auto state = study.state();
+            check(state["lessonCount"].toInt() == 2 && state["lessonIndex"].toInt() == 1 && state["guessing"].toBool() &&
+                      !study.state()["flipped"].toBool(),
+                  "A lesson starts on its first chapter, from White's side");
+            study.move("e2e4");
+            check(study.state()["comment"].toString().contains("Symétrique") == false,
+                  "Only this chapter's comments appear");
+            study.move("g1f3");
+            state = study.state();
+            check(state["trainingComplete"].toBool() && state["lessonFound"].toInt() == 2,
+                  "Each move found counts towards the lesson");
+            check(state["comment"].toString().contains("Développe"), "The author's comment answers the move");
+            study.nextLessonChapter();
+            state = study.state();
+            check(state["lessonIndex"].toInt() == 2 && state["flipped"].toBool() && state["guessing"].toBool(),
+                  "The next chapter follows, from the side its Orientation names");
+            check(study.tabs().size() == tabs + 1, "The lesson keeps to a single tab");
+            study.move("a7a6");
+            state = study.state();
+            check(state["trainingComplete"].toBool() && state["lessonAsked"].toInt() == 3 &&
+                      state["lessonFound"].toInt() == 2,
+                  "A missed move counts as asked, not found");
+            study.nextLessonChapter();
+            check(study.state()["lessonCount"].toInt() == 0 && !study.state()["training"].toBool(),
+                  "After the last chapter the lesson ends");
         }
         {
             // Un fichier PGN d'études n'est pas forcément un répertoire : ses parties

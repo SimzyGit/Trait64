@@ -633,6 +633,10 @@ void Controller::refresh(bool content) {
         {"guessing", guessing_},
         {"guessFound", guessFound_},
         {"guessAsked", guessAsked_},
+        {"lessonIndex", lesson_.isEmpty() ? 0 : lessonIndex_ + 1},
+        {"lessonCount", int(lesson_.size())},
+        {"lessonFound", lessonFound_ + guessFound_},
+        {"lessonAsked", lessonAsked_ + guessAsked_},
         {"questions", questions_},
         {"diagram", t64::hasDiagram(current)},
         {"moveTitle", t64::splitComment(current.comment).title},
@@ -652,6 +656,7 @@ void Controller::refresh(bool content) {
              if (current.children.size() > 1)
                  for (int child : current.children)
                      moves << QVariantMap{{"id", child},
+                                          {"uci", s(game_.nodes[child].uci)},
                                           {"san", t64::displaySan(game_.nodes[child].san, frenchNotation())}};
              return moves;
          }()},
@@ -1604,10 +1609,12 @@ void Controller::move(const QString &uci) {
             ++guessAsked_;
             guessFound_ += found;
             node_ = game_.play(node_, expected.toStdString());
+            copyGuessComment(node_, solutionIndex_);
             const auto played = s(game_.nodes[node_].san);
             ++solutionIndex_;
             if (solutionIndex_ < solution_.size()) {
                 node_ = game_.play(node_, solution_[solutionIndex_].toStdString());
+                copyGuessComment(node_, solutionIndex_);
                 ++solutionIndex_;
             }
             trainingComplete_ = solutionIndex_ >= solution_.size();
@@ -2299,6 +2306,77 @@ void Controller::startCard(qint64 id) {
         fail(e);
     }
 }
+void Controller::copyGuessComment(int node, int ply) {
+    const auto line = beforeTraining_.mainline();
+    if (ply + 1 < int(line.size())) {
+        game_.nodes[node].comment = beforeTraining_.nodes[line[ply + 1]].comment;
+        game_.nodes[node].nags = beforeTraining_.nodes[line[ply + 1]].nags;
+    }
+}
+void Controller::startStudyLesson(qint64 source) {
+    try {
+        require(!busy_, "Attendez la fin du traitement.");
+        QList<qint64> chapters;
+        for (const auto &row : db_->sourceChapters(source))
+            chapters << row.toMap()["id"].toLongLong();
+        require(!chapters.isEmpty(), "Cette étude n’a pas encore de chapitre.");
+        if (trainingActive())
+            finishTraining();
+        lesson_ = chapters;
+        lessonIndex_ = -1;
+        lessonFound_ = lessonAsked_ = 0;
+        nextLessonChapter();
+    } catch (const std::exception &e) {
+        lesson_.clear();
+        fail(e);
+    }
+}
+void Controller::nextLessonChapter() {
+    if (lesson_.isEmpty())
+        return;
+    try {
+        if (guessing_) {
+            lessonFound_ += guessFound_;
+            lessonAsked_ += guessAsked_;
+            guessFound_ = guessAsked_ = 0;
+        }
+        const bool first = lessonIndex_ < 0;
+        while (++lessonIndex_ < lesson_.size()) {
+            auto chapter = db_->load(lesson_[lessonIndex_]);
+            const auto orientation = QString::fromStdString(chapter.tags["Orientation"]).toLower();
+            const bool whiteStarts = chapter.boardAt(0).sideToMove() == chess::Color::WHITE;
+            const bool white = orientation == "white" ? true : orientation == "black" ? false : whiteStarts;
+            // Rien à trouver de ce côté : le chapitre est sauté plutôt que d'arrêter la leçon.
+            if (int(chapter.mainline().size()) - 1 < (white == whiteStarts ? 1 : 2))
+                continue;
+            lessonAdvancing_ = true;
+            // Le premier chapitre ouvre un onglet ; les suivants le remplacent, pour que la
+            // leçon n'en ouvre pas un par chapitre.
+            if (first)
+                replaceGame(std::move(chapter), lesson_[lessonIndex_]);
+            else {
+                if (trainingActive())
+                    finishTraining();
+                adoptGame(std::move(chapter), lesson_[lessonIndex_]);
+            }
+            startGuessing(white);
+            lessonAdvancing_ = false;
+            return;
+        }
+        // La leçon est finie : le bilan de tous ses chapitres.
+        const int found = lessonFound_, asked = lessonAsked_;
+        lessonAdvancing_ = true;
+        finishTraining();
+        lessonAdvancing_ = false;
+        lesson_.clear();
+        refresh();
+        emit message(tr("Leçon terminée : %1 coup(s) trouvé(s) sur %2.").arg(found).arg(asked));
+    } catch (const std::exception &e) {
+        lessonAdvancing_ = false;
+        lesson_.clear();
+        fail(e);
+    }
+}
 void Controller::startGuessing(bool white) {
     try {
         require(!busy_, "Attendez la fin du traitement.");
@@ -2333,8 +2411,10 @@ void Controller::startGuessing(bool white) {
         trainingComplete_ = trainingFailed_ = false;
         trainingMistake_.clear();
         flipped_ = !white;
+        game_.nodes[0].comment = beforeTraining_.nodes[0].comment;
         if (white != whiteStarts) {
             node_ = game_.play(node_, solution_[0].toStdString());
+            copyGuessComment(node_, 0);
             solutionIndex_ = 1;
         }
         forgetEngineLines();
@@ -2512,6 +2592,9 @@ void Controller::continueTraining() {
 }
 void Controller::finishTraining() {
     trainingMistake_.clear();
+    // Arrêter l'entraînement arrête la leçon ; passer au chapitre suivant, non.
+    if (!lessonAdvancing_)
+        lesson_.clear();
     if (blindSession_) {
         blindSession_ = false;
         setPreference("blindfold", blindBefore_);

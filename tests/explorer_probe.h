@@ -149,7 +149,7 @@ int explorerProbeMain(const QString &home) {
     // 4 bis. Un chapitre s'ajoute depuis le recueil, sans quitter la page.
     click(window, named(window, "chapterAdd"));
     auto *chapterDialog = window->findChild<QObject *>("chapterDialog");
-    QTest::qWaitFor([&] { return chapterDialog && chapterDialog->property("opened").toBool(); }, 2000);
+    (void)QTest::qWaitFor([&] { return chapterDialog && chapterDialog->property("opened").toBool(); }, 2000);
     check(chapterDialog && chapterDialog->property("visible").toBool(), "Adding a chapter opens its dialog");
     auto *title = named(window, "chapterTitle");
     check(title && title->property("text").toString() == "Chapitre 3",

@@ -7,6 +7,13 @@ Item {
     property bool coordinates: true
     property var prefs: backend.preferences
     property var arrows: backend.state.arrows || []
+    // Les coups d'une bifurcation : celui que → jouera plein, les autres estompés. Sur
+    // l'échiquier de l'étude seulement, pas pendant un exercice qui les dévoilerait.
+    readonly property var forkArrows: interactive && !backend.state.training && prefs.variationArrows !== false
+        ? (backend.state.fork || []).map((m, i) => ({from: m.uci.slice(0, 2), to: m.uci.slice(2, 4),
+                                                       color: i === backend.state.forkChoice ? "V" : "v"}))
+        : []
+    onForkArrowsChanged: drawing.requestPaint()
     property var relations: backend.state.relations || []
     // L'échiquier sert aussi d'aperçu : il peut alors montrer une position qui n'est pas
     // celle de l'étude ouverte, et ne doit pas réagir aux clics.
@@ -217,10 +224,11 @@ Item {
                 ctx.beginPath();ctx.moveTo(rx1,ry1);ctx.lineTo(rx2-rhead*0.45*Math.cos(rang),ry2-rhead*0.45*Math.sin(rang));ctx.stroke()
                 ctx.beginPath();ctx.moveTo(rx2,ry2);ctx.lineTo(rx2-rhead*Math.cos(rang-0.5),ry2-rhead*Math.sin(rang-0.5));ctx.lineTo(rx2-rhead*Math.cos(rang+0.5),ry2-rhead*Math.sin(rang+0.5));ctx.closePath();ctx.fill()
             }
-            for(var i=0;i<root.arrows.length;i++) {
-                var a=root.displayIndex(root.arrows[i].from),b=root.displayIndex(root.arrows[i].to)
+            var shown=root.forkArrows.length?root.forkArrows.concat(root.arrows):root.arrows
+            for(var i=0;i<shown.length;i++) {
+                var a=root.displayIndex(shown[i].from),b=root.displayIndex(shown[i].to)
                 var x1=(a%8+0.5)*root.cell,y1=(Math.floor(a/8)+0.5)*root.cell,x2=(b%8+0.5)*root.cell,y2=(Math.floor(b/8)+0.5)*root.cell
-                var col=({G:"#599c46",R:"#d75050",B:"#4289cc",Y:"#dcac35"})[root.arrows[i].color]||"#599c46";ctx.strokeStyle=col;ctx.fillStyle=col;ctx.globalAlpha=.82;ctx.lineWidth=root.cell*0.13;ctx.lineCap="round"
+                var col=({G:"#599c46",R:"#d75050",B:"#4289cc",Y:"#dcac35",V:"#8a6bbf",v:"#8a6bbf"})[shown[i].color]||"#599c46";ctx.strokeStyle=col;ctx.fillStyle=col;ctx.globalAlpha=shown[i].color==="v"?.35:.82;ctx.lineWidth=root.cell*(shown[i].color==="v"?0.09:0.13);ctx.lineCap="round"
                 if(a===b){ctx.beginPath();ctx.arc(x1,y1,root.cell*0.4,0,Math.PI*2);ctx.stroke();continue}
                 var angle=Math.atan2(y2-y1,x2-x1),head=root.cell*0.3
                 ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2-head*0.45*Math.cos(angle),y2-head*0.45*Math.sin(angle));ctx.stroke()

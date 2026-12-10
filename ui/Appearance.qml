@@ -122,6 +122,8 @@ TDialog {
                 TCheckBox {text:qsTr("Flèches du moteur");checked:root.backend.preferences.engineArrows;onToggled:root.backend.setPreference("engineArrows",checked)}
                 TCheckBox {text:qsTr("Analyse assistée");checked:root.backend.preferences.assistedAnalysis;onToggled:root.backend.setPreference("assistedAnalysis",checked)
                     ToolTip.visible:hovered;ToolTip.text:qsTr("Quand une pièce est choisie, ses cases d’arrivée se colorent : vert pour le meilleur coup du moteur, vert clair à moins d’un demi-pion, rouge pour un coup qui perd du matériel ou que le moteur juge mauvais.")}
+                TCheckBox {objectName:"variationArrows";text:qsTr("Flèches des variantes");checked:root.backend.preferences.variationArrows!==false;onToggled:root.backend.setPreference("variationArrows",checked)
+                    ToolTip.visible:hovered;ToolTip.text:qsTr("À une bifurcation, une flèche par coup possible : pleine pour celui que → jouera, estompée pour les autres.")}
                 TCheckBox {text:qsTr("Pièces en prise");checked:root.backend.preferences.showHanging;onToggled:root.backend.setPreference("showHanging",checked)
                     ToolTip.visible:hovered;ToolTip.text:qsTr("Entoure de rouge les pièces, des deux camps, qu’une prise gagnerait une fois les échanges joués.")}
                 TCheckBox {text:qsTr("Relations d’attaque");checked:root.backend.preferences.showAttacks;onToggled:root.backend.setPreference("showAttacks",checked)
