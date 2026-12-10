@@ -832,8 +832,8 @@ int main(int argc, char **argv) {
                 v8.setDatabaseName(v7Path);
                 check(v8.open(), "Open migrated library");
                 QSqlQuery q(v8);
-                check(q.exec("PRAGMA user_version") && q.next() && q.value(0).toInt() == 18,
-                      "Schema version 15");
+                check(q.exec("PRAGMA user_version") && q.next() && q.value(0).toInt() == 19,
+                      "Schema version 19");
                 // La marque qui distingue un recueil d'études d'une base téléchargée.
                 check(q.exec("SELECT kind FROM sources LIMIT 1"), "Sources carry their kind");
                 check(q.exec("SELECT typeof(key) FROM positions LIMIT 1") && q.next() &&

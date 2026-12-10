@@ -24,6 +24,21 @@ ColumnLayout {
     // étude n'est pas forcément un répertoire — un PGN tient souvent des parties
     // commentées, qu'on veut lire l'une après l'autre.
     property var collection: null
+    readonly property var images: backend.studyImages
+    // La clé d'image de l'étude choisie : « c<id> » un recueil, « r<id> » un répertoire.
+    readonly property string coverKey: collection ? "c" + Number(collection.id)
+                                     : selectedId > 0 ? "r" + Number(selectedId) : ""
+    // Le chapitre choisi dans le recueil, pour le renommer, le déplacer ou le retirer.
+    property double chapterId: 0
+    onCollectionChanged: chapterId = 0
+    function openCollection(id) {
+        var rows = backend.studyCollections
+        for (var i = 0; i < rows.length; ++i)
+            if (Number(rows[i].id) === Number(id)) {
+                collection = {kind: "collection", id: rows[i].id, name: rows[i].title, games: rows[i].games}
+                return
+            }
+    }
     readonly property var studies: {
         var rows = []
         for (var i = 0; i < backend.repertoires.length; ++i) {
@@ -69,6 +84,15 @@ ColumnLayout {
         Layout.preferredWidth: 1
         spacing: 8
         TButton {
+            objectName: "studiesNew"
+            text: qsTr("Nouvelle étude")
+            accent: true
+            enabled: root.editable
+            onClicked: { newStudyName.clear(); newStudyDialog.open() }
+            ToolTip.visible: hovered || visualFocus
+            ToolTip.text: qsTr("Une étude vide, à remplir chapitre par chapitre.")
+        }
+        TButton {
             objectName: "studiesCreate"
             text: qsTr("Créer depuis l’étude ouverte")
             enabled: root.editable
@@ -89,7 +113,6 @@ ColumnLayout {
         TButton {
             objectName: "studiesImportFolder"
             text: qsTr("Importer un dossier")
-            accent: true
             enabled: root.editable
             onClicked: importFolder.open()
             ToolTip.visible: hovered || visualFocus
@@ -109,6 +132,14 @@ ColumnLayout {
             enabled: root.editable && !!root.chosen
             onClicked: tagsDialog.ask(root.chosen.kind === "collection" ? "base" : "repertoire",
                                       root.chosen.id, root.chosen.name, root.chosen.tags)
+        }
+        TButton {
+            objectName: "studiesImage"
+            text: qsTr("Image…")
+            enabled: root.editable && root.coverKey !== ""
+            onClicked: coverMenu.popup()
+            ToolTip.visible: hovered || visualFocus
+            ToolTip.text: qsTr("Choisir l’image de l’étude, ou revenir à la vignette par défaut.")
         }
         TButton {
             text: qsTr("Détails…")
@@ -231,17 +262,17 @@ ColumnLayout {
                         anchors.fill: parent
                         anchors.leftMargin: 10; anchors.rightMargin: 10
                         spacing: 10
-                        // Le camp préparé, dit par la couleur plutôt que par un mot.
-                        Rectangle {
-                            Layout.preferredWidth: 11; Layout.preferredHeight: 11
+                        // L'image de l'étude, ou son initiale : un recueil sur la couleur
+                        // d'accent, un répertoire sur celle du camp préparé.
+                        StudyCover {
+                            Layout.preferredWidth: studyRow.height - 10
+                            Layout.preferredHeight: studyRow.height - 10
                             Layout.alignment: Qt.AlignVCenter
-                            radius: 3
-                            // Un recueil n'a pas de camp : sa pastille porte la couleur
-                            // d'accent plutôt qu'un blanc ou un noir qui mentirait.
-                            color: studyRow.isCollection ? root.preferences.accentColor
-                                   : modelData.white ? "#f2f4f7" : "#1d2125"
-                            border.color: studyRow.isCollection ? root.preferences.accentColor
-                                          : "#1d2125"
+                            name: modelData.name || ""
+                            source: root.images[(studyRow.isCollection ? "c" : "r") + Number(modelData.id)] || ""
+                            tint: studyRow.isCollection ? root.preferences.accentColor
+                                  : modelData.white ? "#f2f4f7" : "#1d2125"
+                            border.color: root.preferences.line
                         }
                         ColumnLayout {
                             Layout.fillWidth: true
@@ -298,15 +329,7 @@ ColumnLayout {
                         backend: root.backend
                         // Un fichier ouvert montre son recueil à droite, comme un clic
                         // dans la liste : l'explorateur n'est qu'une autre porte.
-                        onCollectionOpened: id => {
-                            var rows = root.backend.studyCollections
-                            for (var i = 0; i < rows.length; ++i)
-                                if (Number(rows[i].id) === Number(id)) {
-                                    root.collection = {kind: "collection", id: rows[i].id,
-                                                       name: rows[i].title, games: rows[i].games}
-                                    return
-                                }
-                        }
+                        onCollectionOpened: id => root.openCollection(id)
                     }
                     // Le texte des commentaires de tous les recueils : un double-clic ouvre le
                     // chapitre dans Analyse.
@@ -394,6 +417,7 @@ ColumnLayout {
                     var sections = {}, out = []
                     for (var i = 0; i < games.length; ++i) {
                         var g = games[i], parts = String(g.event || "").split(/\s*\/\s*/)
+                        g = Object.assign({}, g, {title: titleOf(g)})
                         if (parts.length < 2 || !parts[parts.length - 1]) { out.push(g); continue }
                         var section = parts.slice(0, -1).join(" / ")
                         if (!sections[section]) {
@@ -409,19 +433,50 @@ ColumnLayout {
                     }
                     return rows
                 }
+                // La place du chapitre choisi dans l'ordre des chapitres (-1 : aucun).
+                readonly property int chapterIndex: {
+                    for (var i = 0; i < games.length; ++i)
+                        if (Number(games[i].id) === root.chapterId) return i
+                    return -1
+                }
+                // Le titre d'une ligne : les joueurs d'une partie jouée, suivis de son
+                // tournoi ; le seul en-tête Event d'un chapitre, qui n'a pas de joueurs.
+                function titleOf(g) {
+                    var known = n => !!n && n !== "?"
+                    var event = known(g.event) ? g.event : ""
+                    if (known(g.white) || known(g.black))
+                        return (g.white || "?") + " — " + (g.black || "?") + (event ? "   " + event : "")
+                    return event || qsTr("Sans titre")
+                }
                 Connections {
                     target: root.backend
                     function onSourcesChanged() { collectionPane.revision++ }
                     function onLibraryChanged() { collectionPane.revision++ }
                 }
 
-                Label {
+                RowLayout {
                     Layout.fillWidth: true
-                    text: root.collection ? root.collection.name : ""
-                    font.pixelSize: Math.round(18 * controller.preferences.fontScale
-                                               * controller.preferences.uiScale)
-                    font.weight: Font.DemiBold
-                    elide: Text.ElideRight
+                    spacing: 12
+                    StudyCover {
+                        objectName: "collectionCover"
+                        Layout.preferredWidth: Math.round(56 * controller.preferences.uiScale)
+                        Layout.preferredHeight: Layout.preferredWidth
+                        name: root.collection ? root.collection.name : ""
+                        source: root.images[root.coverKey] || ""
+                        HoverHandler { cursorShape: Qt.PointingHandCursor }
+                        TapHandler { enabled: root.editable; onTapped: coverMenu.popup() }
+                        ToolTip.visible: coverHover.hovered
+                        ToolTip.text: qsTr("Changer l’image de l’étude")
+                        HoverHandler { id: coverHover }
+                    }
+                    Label {
+                        Layout.fillWidth: true
+                        text: root.collection ? root.collection.name : ""
+                        font.pixelSize: Math.round(18 * controller.preferences.fontScale
+                                                   * controller.preferences.uiScale)
+                        font.weight: Font.DemiBold
+                        elide: Text.ElideRight
+                    }
                 }
                 // Études ou parties jouées : les premières n'entrent pas dans l'onglet Joueurs.
                 TCheckBox {
@@ -442,11 +497,57 @@ ColumnLayout {
                     Layout.fillWidth: true
                     color: root.preferences.muted
                     wrapMode: Text.WordWrap
-                    text: qsTr("%1 partie(s) · cliquez-en une pour la parcourir à côté, "
+                    text: qsTr("%1 chapitre(s) · cliquez-en un pour le parcourir à côté, "
                                + "double-cliquez pour l’ouvrir dans Analyse. "
-                               + "Ce recueil est aussi une base de la bibliothèque : "
-                               + "recherche, filtres et bilan s’y appliquent.")
-                            .arg(root.collection ? (root.collection.games || 0) : 0)
+                               + "Un titre « Partie / Chapitre » range le chapitre dans une partie.")
+                            .arg(collectionPane.games.length)
+                }
+                // Les chapitres se gèrent ici : ajout, titre, ordre et retrait.
+                Flow {
+                    Layout.fillWidth: true
+                    Layout.preferredWidth: 1
+                    spacing: 6
+                    TButton {
+                        objectName: "chapterAdd"
+                        text: qsTr("Ajouter un chapitre…")
+                        accent: true
+                        enabled: root.editable
+                        onClicked: chapterDialog.ask()
+                    }
+                    TButton {
+                        objectName: "chapterRename"
+                        text: qsTr("Renommer…")
+                        enabled: root.editable && root.chapterId > 0
+                        onClicked: renameChapter.ask()
+                    }
+                    TButton {
+                        objectName: "chapterUp"
+                        text: "↑"
+                        enabled: root.editable && root.chapterId > 0 && collectionPane.chapterIndex > 0
+                        onClicked: root.backend.moveStudyChapter(root.collection.id, root.chapterId, -1)
+                        ToolTip.visible: hovered; ToolTip.text: qsTr("Monter le chapitre")
+                    }
+                    TButton {
+                        objectName: "chapterDown"
+                        text: "↓"
+                        enabled: root.editable && root.chapterId > 0
+                                 && collectionPane.chapterIndex >= 0
+                                 && collectionPane.chapterIndex < collectionPane.games.length - 1
+                        onClicked: root.backend.moveStudyChapter(root.collection.id, root.chapterId, 1)
+                        ToolTip.visible: hovered; ToolTip.text: qsTr("Descendre le chapitre")
+                    }
+                    TButton {
+                        objectName: "chapterOpen"
+                        text: qsTr("Ouvrir dans Analyse")
+                        enabled: root.chapterId > 0
+                        onClicked: root.backend.loadGame(root.chapterId)
+                    }
+                    TButton {
+                        objectName: "chapterRemove"
+                        text: qsTr("Retirer…")
+                        enabled: root.editable && root.chapterId > 0
+                        onClicked: removeChapter.open()
+                    }
                 }
                 RowLayout {
                     Layout.fillWidth: true
@@ -464,7 +565,10 @@ ColumnLayout {
                             required property var modelData
                             width: ListView.view.width
                             height: 34 * controller.preferences.fontScale * controller.preferences.uiScale
-                            color: gameHover.hovered
+                            color: !modelData.header && Number(modelData.id) === root.chapterId
+                                   ? Qt.rgba(root.preferences.accentColor.r, root.preferences.accentColor.g,
+                                             root.preferences.accentColor.b, .22)
+                                   : gameHover.hovered
                                    ? Qt.rgba(root.preferences.accentColor.r, root.preferences.accentColor.g,
                                              root.preferences.accentColor.b, .12)
                                    : "transparent"
@@ -472,7 +576,7 @@ ColumnLayout {
                             // Un clic montre la partie à côté, un double-clic l'ouvre dans
                             // Analyse : parcourir un recueil ne doit pas coûter l'étude ouverte.
                             TapHandler { enabled: !modelData.header
-                                         onSingleTapped: studyPreview.gameId = modelData.id
+                                         onSingleTapped: { root.chapterId = Number(modelData.id); studyPreview.gameId = modelData.id }
                                          onDoubleTapped: root.backend.loadGame(modelData.id) }
                             Label {
                                 visible: !!modelData.header
@@ -489,9 +593,7 @@ ColumnLayout {
                                 Label {
                                     Layout.fillWidth: true
                                     elide: Text.ElideRight
-                                    text: modelData.chapter ? modelData.chapter
-                                          : (modelData.white || "?") + " — " + (modelData.black || "?")
-                                            + (modelData.event ? "   " + modelData.event : "")
+                                    text: modelData.chapter ? modelData.chapter : (modelData.title || "")
                                 }
                                 Label {
                                     text: modelData.result || "*"
@@ -527,13 +629,27 @@ ColumnLayout {
                 visible: !root.collection && root.selectedId > 0
                 spacing: 8
 
-                Label {
+                RowLayout {
                     Layout.fillWidth: true
-                    text: root.detail.name || ""
-                    elide: Text.ElideRight
-                    font.pixelSize: Math.round(18 * controller.preferences.fontScale
-                                               * controller.preferences.uiScale)
-                    font.weight: Font.DemiBold
+                    spacing: 12
+                    StudyCover {
+                        Layout.preferredWidth: Math.round(56 * controller.preferences.uiScale)
+                        Layout.preferredHeight: Layout.preferredWidth
+                        name: root.detail.name || ""
+                        source: root.images[root.coverKey] || ""
+                        tint: root.detail.white ? "#f2f4f7" : "#1d2125"
+                        border.color: root.preferences.line
+                        HoverHandler { cursorShape: Qt.PointingHandCursor }
+                        TapHandler { enabled: root.editable; onTapped: coverMenu.popup() }
+                    }
+                    Label {
+                        Layout.fillWidth: true
+                        text: root.detail.name || ""
+                        elide: Text.ElideRight
+                        font.pixelSize: Math.round(18 * controller.preferences.fontScale
+                                                   * controller.preferences.uiScale)
+                        font.weight: Font.DemiBold
+                    }
                 }
                 Label {
                     Layout.fillWidth: true
@@ -602,7 +718,7 @@ ColumnLayout {
         anchors.centerIn: parent
         modal: true
         standardButtons: Dialog.Ok | Dialog.Cancel
-        width: 460
+        width: Math.min(460, root.width - 16)
         onAccepted: root.backend.createRepertoire(createName.text, createWhite.checked)
         ColumnLayout {
             anchors.fill: parent
@@ -802,4 +918,181 @@ ColumnLayout {
         }
     }
     TagsDialog { id: tagsDialog; backend: root.backend }
+
+    // L'image de l'étude choisie : un fichier du disque, ou retour à la vignette.
+    Menu {
+        id: coverMenu
+        MenuItem { text: qsTr("Choisir une image…"); onTriggered: coverFile.open() }
+        MenuItem {
+            text: qsTr("Revenir à la vignette par défaut")
+            enabled: !!root.images[root.coverKey]
+            onTriggered: root.backend.setStudyImage(root.coverKey, "")
+        }
+    }
+    Native.FileDialog {
+        id: coverFile
+        title: qsTr("Image de l’étude")
+        nameFilters: [qsTr("Images (*.png *.jpg *.jpeg *.webp *.bmp *.gif)"), qsTr("Tous les fichiers (*)")]
+        onAccepted: root.backend.setStudyImage(root.coverKey, selectedFile.toString())
+    }
+
+    TDialog {
+        id: newStudyDialog
+        objectName: "studiesNewDialog"
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        modal: true
+        title: qsTr("Nouvelle étude")
+        width: Math.min(460, root.width - 16)
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        onOpened: newStudyName.forceActiveFocus()
+        onAccepted: {
+            var id = root.backend.createStudyCollection(newStudyName.text)
+            if (id > 0) { leftTabs.currentIndex = 0; root.openCollection(id) }
+        }
+        TTextField {
+            id: newStudyName
+            width: newStudyDialog.availableWidth
+            placeholderText: qsTr("Nom de l’étude, par exemple « Finales de tours »")
+            onAccepted: newStudyDialog.accept()
+        }
+    }
+
+    // Un chapitre : vierge, la partie ouverte, une position ou un PGN (texte ou fichier).
+    TDialog {
+        id: chapterDialog
+        objectName: "chapterDialog"
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        modal: true
+        title: qsTr("Ajouter un chapitre")
+        width: Math.min(560, root.width - 16)
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        property string from: "blank"
+        function ask() {
+            chapterTitle.text = qsTr("Chapitre %1").arg(collectionPane.games.length + 1)
+            chapterData.text = ""
+            chapterFen.text = ""
+            from = "blank"
+            open()
+        }
+        onOpened: { chapterTitle.forceActiveFocus(); chapterTitle.selectAll() }
+        onAccepted: {
+            var id = root.backend.addStudyChapter(root.collection.id, chapterTitle.text, from,
+                                                  from === "fen" ? chapterFen.text : chapterData.text)
+            if (id > 0) {
+                root.chapterId = id
+                studyPreview.gameId = id
+                if (chapterOpen.checked) root.backend.loadGame(id)
+            }
+        }
+        ColumnLayout {
+            width: chapterDialog.availableWidth
+            spacing: 10
+            TTextField {
+                id: chapterTitle
+                objectName: "chapterTitle"
+                Layout.fillWidth: true
+                placeholderText: qsTr("Titre, ou « Partie / Titre » pour le ranger dans une partie")
+            }
+            Flow {
+                Layout.fillWidth: true
+                spacing: 6
+                Repeater {
+                    model: [{key: "blank", label: qsTr("Vierge")},
+                            {key: "current", label: qsTr("La partie ouverte")},
+                            {key: "fen", label: qsTr("Une position (FEN)")},
+                            {key: "pgn", label: qsTr("Un PGN")}]
+                    TChip {
+                        required property var modelData
+                        objectName: "chapterFrom_" + modelData.key
+                        text: modelData.label
+                        checked: chapterDialog.from === modelData.key
+                        onToggled: chapterDialog.from = modelData.key
+                    }
+                }
+            }
+            TTextField {
+                id: chapterFen
+                visible: chapterDialog.from === "fen"
+                Layout.fillWidth: true
+                placeholderText: "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+            }
+            ScrollView {
+                visible: chapterDialog.from === "pgn"
+                Layout.fillWidth: true
+                Layout.preferredHeight: 140
+                TextArea {
+                    id: chapterData
+                    wrapMode: TextArea.Wrap
+                    placeholderText: qsTr("Collez un PGN : chaque partie devient un chapitre.")
+                }
+            }
+            TButton {
+                visible: chapterDialog.from === "pgn"
+                text: qsTr("Choisir un fichier…")
+                onClicked: chapterFile.open()
+            }
+            Label {
+                Layout.fillWidth: true
+                visible: chapterDialog.from === "current"
+                wrapMode: Text.WordWrap
+                color: root.preferences.muted
+                text: qsTr("Une copie de la partie ouverte dans Analyse, avec ses variantes et ses commentaires.")
+            }
+            TCheckBox {
+                id: chapterOpen
+                objectName: "chapterOpenAfter"
+                text: qsTr("L’ouvrir dans Analyse pour l’écrire")
+                checked: true
+            }
+        }
+    }
+    Native.FileDialog {
+        id: chapterFile
+        title: qsTr("PGN à ajouter comme chapitres")
+        nameFilters: [qsTr("PGN (*.pgn *.PGN)"), qsTr("Tous les fichiers (*)")]
+        onAccepted: chapterData.text = selectedFile.toString()
+    }
+
+    TDialog {
+        id: renameChapter
+        objectName: "chapterRenameDialog"
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        modal: true
+        title: qsTr("Titre du chapitre")
+        width: Math.min(460, root.width - 16)
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        function ask() {
+            var g = collectionPane.games[collectionPane.chapterIndex]
+            renameField.text = g ? (g.event && g.event !== "?" ? g.event : "") : ""
+            open()
+        }
+        onOpened: { renameField.forceActiveFocus(); renameField.selectAll() }
+        onAccepted: root.backend.renameStudyChapter(root.chapterId, renameField.text)
+        TTextField {
+            id: renameField
+            objectName: "chapterRenameField"
+            width: renameChapter.availableWidth
+            placeholderText: qsTr("Titre, ou « Partie / Titre » pour le ranger dans une partie")
+            onAccepted: renameChapter.accept()
+        }
+    }
+
+    TDialog {
+        id: removeChapter
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        modal: true
+        title: qsTr("Retirer le chapitre")
+        width: 460
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        onAccepted: { root.backend.removeStudyChapter(root.collection.id, root.chapterId); root.chapterId = 0 }
+        Label {
+            width: parent.width
+            wrapMode: Text.WordWrap
+            text: qsTr("Retirer ce chapitre de l’étude ? S’il n’appartient à aucune autre étude, il va à la corbeille de la bibliothèque, d’où il se restaure.")
+        }
+    }
 }

@@ -181,6 +181,7 @@ Controller::Controller(const QString &path, QObject *parent)
         !settings_.value("onlineAccounts").toList().isEmpty())
         QTimer::singleShot(2500, this, &Controller::syncAllAccounts);
     flipped_ = settings_.value("flipped", false).toBool();
+    loadStudyImages();
     // À chaque lancement tant qu'aucun moteur n'est réglé, ou que celui qui l'était a
     // disparu : la recherche n'avait lieu qu'une fois, et Stockfish installé après le
     // premier lancement restait introuvable.
@@ -1245,6 +1246,8 @@ void Controller::removeStudyCollection(qint64 source) {
     try {
         require(!busy_ && !trainingActive(), "Terminez le traitement ou l’entraînement.");
         const int trashed = db_->removeSource(source);
+        if (studyImages_.contains("c" + QString::number(source)))
+            setStudyImage("c" + QString::number(source), {});
         refreshLibrary();
         emit message(
             tr("Recueil retiré : %n partie(s) mise(s) à la corbeille de la bibliothèque.", nullptr, trashed));

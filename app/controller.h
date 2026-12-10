@@ -176,6 +176,22 @@ class Controller : public QObject {
     Q_PROPERTY(QVariantList studyCollections READ studyCollections NOTIFY sourcesChanged)
     QVariantList studyCollections() const;
     Q_INVOKABLE QVariantList studyGames(qint64 sourceId) const;
+    // Les chapitres d'une étude. `from` : « blank » (partie vierge), « current » (la partie
+    // ouverte dans Analyse), « fen » (une position, `data`) ou « pgn » (du texte PGN ou un
+    // fichier, `data` : chaque partie devient un chapitre). Rend le premier ajouté.
+    Q_INVOKABLE qint64 addStudyChapter(qint64 source, const QString &title, const QString &from,
+                                       const QString &data = {});
+    // Le titre d'un chapitre est l'en-tête Event ; « Section / Titre » le range dans une section.
+    // Une étude vide, avec un premier chapitre vierge ; rend l'identifiant du recueil.
+    Q_INVOKABLE qint64 createStudyCollection(const QString &name);
+    Q_INVOKABLE void renameStudyChapter(qint64 game, const QString &title);
+    Q_INVOKABLE void moveStudyChapter(qint64 source, qint64 game, int delta);
+    Q_INVOKABLE void removeStudyChapter(qint64 source, qint64 game);
+    // L'image d'une étude, par clé (« c<id> » un recueil, « r<id> » un répertoire) : copiée
+    // et réduite dans le dossier de données, vide pour revenir à la vignette par défaut.
+    Q_PROPERTY(QVariantMap studyImages READ studyImages NOTIFY studyImagesChanged)
+    QVariantMap studyImages() const;
+    Q_INVOKABLE void setStudyImage(const QString &key, const QString &url);
     // Les chapitres de tous les recueils dont un commentaire contient `text` (au plus 200),
     // chacun avec l'extrait du commentaire trouvé.
     Q_INVOKABLE QVariantList searchStudyComments(const QString &text) const;
@@ -678,6 +694,7 @@ class Controller : public QObject {
     void referenceChanged();
     void syncChanged();
     void sourcesChanged();
+    void studyImagesChanged();
     void notationChanged();
     void importsChanged();
     void repertoiresChanged();
@@ -898,6 +915,8 @@ class Controller : public QObject {
     void openBook();
     QString engineStatus_ = "Moteur déconnecté";
     QSettings settings_;
+    QHash<QString, QString> studyImages_;
+    void loadStudyImages();
     std::unique_ptr<t64::UiTranslator> translator_;
     QTimer autosave_, analysisTimer_;
     // Plusieurs clics sur − / + ne relancent le moteur qu'une fois, à la pause.

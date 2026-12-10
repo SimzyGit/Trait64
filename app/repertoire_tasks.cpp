@@ -2,6 +2,7 @@
 #include "controller.h"
 #include "unpack.h"
 #include <QDate>
+#include <QImageReader>
 #include <QRegularExpression>
 #include <functional>
 
@@ -430,11 +431,182 @@ QVariantList Controller::studyCollections() const {
 }
 QVariantList Controller::studyGames(qint64 sourceId) const {
     try {
-        // Les parties du recueil, les plus récentes d'abord, comme la bibliothèque. Le
+        // Les chapitres dans leur ordre : celui du fichier, puis celui qu'on a choisi. Le
         // plafond évite qu'un fichier de dix mille parties remplisse le panneau.
-        return db_->search({}, {}, false, {}, false, {{"sourceId", sourceId}, {"limit", 500}});
+        return db_->sourceChapters(sourceId, 2000);
     } catch (const std::exception &) {
         return {};
+    }
+}
+
+qint64 Controller::addStudyChapter(qint64 source, const QString &title, const QString &from,
+                                   const QString &data) {
+    try {
+        require(!busy_ && !trainingActive(), "Terminez le traitement ou l’entraînement.");
+        const auto name = title.simplified().left(200);
+        std::vector<t64::Game> games;
+        if (from == "current") {
+            games.push_back(game_);
+        } else if (from == "fen") {
+            games.emplace_back(data.trimmed().toStdString());
+        } else if (from == "pgn") {
+            auto text = data.trimmed();
+            // Un fichier glissé ou choisi plutôt que du texte collé.
+            if (text.startsWith("file:")) {
+                QFile file(localPath(text));
+                require(file.size() < 64 * 1024 * 1024, "Fichier trop volumineux pour un ajout de chapitres.");
+                require(file.open(QIODevice::ReadOnly), "Lecture du fichier impossible.");
+                text = QString::fromUtf8(file.readAll());
+            }
+            games = t64::parsePgn(text.toStdString(), 500);
+            require(!games.empty(), "Aucune partie lisible dans ce PGN.");
+        } else {
+            games.emplace_back();
+        }
+        // Un chapitre vierge ou une position n'a pas de joueurs : « Blancs — Noirs », les
+        // noms par défaut d'une partie, se liraient comme son titre.
+        if (from == "blank" || from == "fen" || from.isEmpty())
+            for (auto &game : games) {
+                game.tags["White"] = "?";
+                game.tags["Black"] = "?";
+            }
+        qint64 first = 0;
+        for (size_t i = 0; i < games.size(); ++i) {
+            auto &game = games[i];
+            // Le titre donné nomme le chapitre ; plusieurs parties gardent le leur, numérotées
+            // à défaut.
+            if (!name.isEmpty())
+                game.tags["Event"] = (games.size() == 1 ? name : name + " " + QString::number(i + 1)).toStdString();
+            else if (game.tags["Event"].empty() || game.tags["Event"] == "?")
+                game.tags["Event"] = tr("Chapitre").toStdString();
+            const auto id = db_->addChapter(source, game);
+            if (!first)
+                first = id;
+        }
+        refreshLibrary();
+        emit message(tr("%n chapitre(s) ajouté(s).", nullptr, int(games.size())));
+        return first;
+    } catch (const std::exception &e) {
+        fail(e);
+    }
+    return 0;
+}
+
+qint64 Controller::createStudyCollection(const QString &name) {
+    try {
+        require(!busy_ && !trainingActive(), "Terminez le traitement ou l’entraînement.");
+        const auto title = name.simplified().left(200);
+        require(!title.isEmpty(), "Donnez un nom à l’étude.");
+        const auto source = db_->createCollection(title);
+        t64::Game first;
+        first.tags["White"] = first.tags["Black"] = "?";
+        first.tags["Event"] = tr("Chapitre 1").toStdString();
+        first.tags["Date"] = QDate::currentDate().toString("yyyy.MM.dd").toStdString();
+        db_->addChapter(source, first);
+        refreshLibrary();
+        return source;
+    } catch (const std::exception &e) {
+        fail(e);
+    }
+    return 0;
+}
+
+void Controller::renameStudyChapter(qint64 game, const QString &title) {
+    try {
+        require(!busy_ && !trainingActive(), "Terminez le traitement ou l’entraînement.");
+        const auto name = title.simplified().left(200);
+        require(!name.isEmpty(), "Donnez un titre au chapitre.");
+        // Le chapitre ouvert dans Analyse : son en-tête suit, sans perdre les coups en cours.
+        // Seul l'en-tête enregistré change : des coups pas encore enregistrés le restent.
+        auto stored = db_->load(game);
+        stored.tags["Event"] = name.toStdString();
+        db_->save(stored, game);
+        if (game == gameId_) {
+            game_.tags["Event"] = name.toStdString();
+            refresh();
+        }
+        refreshLibrary();
+    } catch (const std::exception &e) {
+        fail(e);
+    }
+}
+
+void Controller::moveStudyChapter(qint64 source, qint64 game, int delta) {
+    try {
+        require(!busy_, "Un traitement est déjà en cours.");
+        if (db_->moveChapter(source, game, delta))
+            emit libraryChanged();
+    } catch (const std::exception &e) {
+        fail(e);
+    }
+}
+
+void Controller::removeStudyChapter(qint64 source, qint64 game) {
+    try {
+        require(!busy_ && !trainingActive(), "Terminez le traitement ou l’entraînement.");
+        const bool trashed = db_->removeChapter(source, game);
+        refreshLibrary();
+        emit message(trashed ? tr("Chapitre retiré : la partie est dans la corbeille de la bibliothèque.")
+                             : tr("Chapitre retiré de l’étude."));
+    } catch (const std::exception &e) {
+        fail(e);
+    }
+}
+
+QVariantMap Controller::studyImages() const {
+    QVariantMap images;
+    for (auto it = studyImages_.cbegin(); it != studyImages_.cend(); ++it)
+        images.insert(it.key(), QUrl::fromLocalFile(it.value()).toString());
+    return images;
+}
+
+void Controller::loadStudyImages() {
+    studyImages_.clear();
+    const auto stored = settings_.value("studyImages").toMap();
+    for (auto it = stored.cbegin(); it != stored.cend(); ++it) {
+        const auto path = dataPath_ + "/study-images/" + QFileInfo(it.value().toString()).fileName();
+        if (QFileInfo::exists(path))
+            studyImages_.insert(it.key(), path);
+    }
+}
+
+void Controller::setStudyImage(const QString &key, const QString &url) {
+    try {
+        static const QRegularExpression valid("^[cr][0-9]{1,18}$");
+        require(valid.match(key).hasMatch(), "Étude inconnue.");
+        const auto old = studyImages_.value(key);
+        QString stored;
+        if (!url.isEmpty()) {
+            QImageReader reader(localPath(url));
+            reader.setAutoTransform(true);
+            require(reader.canRead(), "Image illisible : choisissez un PNG, un JPEG ou un WebP.");
+            const auto size = reader.size();
+            require(!size.isValid() || qint64(size.width()) * size.height() <= 80'000'000,
+                    "Image trop grande.");
+            // Réduite à la taille d'une vignette : l'original peut peser des mégaoctets et
+            // serait relu à chaque affichage de la liste.
+            if (size.isValid() && (size.width() > 640 || size.height() > 640))
+                reader.setScaledSize(size.scaled(640, 640, Qt::KeepAspectRatio));
+            const auto image = reader.read();
+            require(!image.isNull(), "Image illisible : " + reader.errorString());
+            QDir().mkpath(dataPath_ + "/study-images");
+            const bool alpha = image.hasAlphaChannel();
+            stored = dataPath_ + "/study-images/" + key + "-" +
+                     QString::number(QDateTime::currentMSecsSinceEpoch()) + (alpha ? ".png" : ".jpg");
+            require(image.save(stored, alpha ? "PNG" : "JPG", alpha ? -1 : 88), "Enregistrement de l’image impossible.");
+            studyImages_.insert(key, stored);
+        } else {
+            studyImages_.remove(key);
+        }
+        if (!old.isEmpty() && old != stored)
+            QFile::remove(old);
+        QVariantMap names;
+        for (auto it = studyImages_.cbegin(); it != studyImages_.cend(); ++it)
+            names.insert(it.key(), QFileInfo(it.value()).fileName());
+        settings_.setValue("studyImages", names);
+        emit studyImagesChanged();
+    } catch (const std::exception &e) {
+        fail(e);
     }
 }
 
@@ -487,8 +659,7 @@ void Controller::openStudyLink(const QString &title) {
                 if (same(source.toMap()["title"].toString())) {
                     const auto games = studyGames(source.toMap()["id"].toLongLong());
                     if (!games.isEmpty())
-                        found =
-                            games.last().toMap()["id"].toLongLong(); // le plus ancien : le premier chapitre
+                        found = games.first().toMap()["id"].toLongLong(); // le premier chapitre
                     break;
                 }
     } catch (const std::exception &) {

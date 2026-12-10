@@ -3690,6 +3690,52 @@ int main(int argc, char **argv) {
                   "The collection carries the family name, not the ECO code");
         }
         {
+            // Une étude se construit chapitre par chapitre : titres, ordre, retrait, image.
+            QTemporaryDir home;
+            Controller study(home.path());
+            const auto source = study.createStudyCollection("Finales de tours");
+            check(source > 0 && study.studyGames(source).size() == 1,
+                  "A new study starts with one blank chapter");
+            const auto fen = study.addStudyChapter(source, "Lucena", "fen", "1K1k4/1P6/8/8/8/8/r7/2R5 w - - 0 1");
+            const auto pgn = study.addStudyChapter(
+                source, "", "pgn",
+                "[Event \"Philidor\"]\n\n1.e4 *\n\n[Event \"Vancura\"]\n\n1.d4 *\n");
+            auto titles = [&] {
+                QStringList out;
+                for (const auto &row : study.studyGames(source))
+                    out << row.toMap()["event"].toString();
+                return out;
+            };
+            check(fen > 0 && pgn > 0 && titles().size() == 4 && titles()[1] == "Lucena" &&
+                      titles()[2] == "Philidor" && titles()[3] == "Vancura",
+                  "Chapters come in the order they were added, each PGN game a chapter of its own");
+            study.renameStudyChapter(fen, "Tours / Lucena");
+            check(titles()[1] == "Tours / Lucena", "Renaming a chapter writes its title");
+            study.moveStudyChapter(source, fen, 1);
+            check(titles()[2] == "Tours / Lucena" && titles()[1] == "Philidor", "A chapter moves down");
+            study.moveStudyChapter(source, fen, -2);
+            check(titles()[0] == "Tours / Lucena", "And up, to the first place");
+            study.moveStudyChapter(source, fen, -1);
+            check(titles()[0] == "Tours / Lucena", "Moving past the top changes nothing");
+            study.removeStudyChapter(source, pgn);
+            check(titles().size() == 3 && !titles().contains("Philidor"), "A chapter leaves the study");
+            QImage picture(1200, 800, QImage::Format_RGB32);
+            picture.fill(Qt::darkGreen);
+            const auto file = home.filePath("cover.png");
+            check(picture.save(file), "Write a cover picture");
+            const auto key = "c" + QString::number(source);
+            study.setStudyImage(key, QUrl::fromLocalFile(file).toString());
+            const auto stored = QUrl(study.studyImages().value(key).toString()).toLocalFile();
+            const QImage reduced(stored);
+            check(!reduced.isNull() && reduced.width() == 640 && reduced.height() <= 640,
+                  "The cover is copied and reduced to a thumbnail");
+            study.setStudyImage(key, {});
+            check(!study.studyImages().contains(key) && !QFileInfo::exists(stored),
+                  "Removing the cover deletes its copy");
+            study.setStudyImage("../x", QUrl::fromLocalFile(file).toString());
+            check(study.studyImages().isEmpty(), "Only a study key may receive a picture");
+        }
+        {
             // Un fichier PGN d'études n'est pas forcément un répertoire : ses parties
             // doivent rester séparées et parcourables, au lieu d'être fondues dans un
             // seul arbre de positions.

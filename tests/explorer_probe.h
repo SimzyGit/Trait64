@@ -130,6 +130,7 @@ int explorerProbeMain(const QString &home) {
     idle();
     shot(window, "3-lu");
     auto *games = named(window, "studyGames");
+
     check(games && games->isVisible() && games->property("count").toInt() == 2,
           "Reading a file shows its collection and its two games, without another click");
 
@@ -144,6 +145,22 @@ int explorerProbeMain(const QString &home) {
     click(window, visualItem(preview, "previewForward"));
     check(preview->property("step").toInt() == 1 && pieces(board) == 32,
           "The forward button steps through the game on the preview board");
+
+    // 4 bis. Un chapitre s'ajoute depuis le recueil, sans quitter la page.
+    click(window, named(window, "chapterAdd"));
+    auto *chapterDialog = window->findChild<QObject *>("chapterDialog");
+    QTest::qWaitFor([&] { return chapterDialog && chapterDialog->property("opened").toBool(); }, 2000);
+    check(chapterDialog && chapterDialog->property("visible").toBool(), "Adding a chapter opens its dialog");
+    auto *title = named(window, "chapterTitle");
+    check(title && title->property("text").toString() == "Chapitre 3",
+          "The new chapter is numbered after the others");
+    named(window, "chapterOpenAfter")->setProperty("checked", false);
+    shot(window, "4b-chapitre");
+    QMetaObject::invokeMethod(chapterDialog, "accept");
+    idle();
+    check(games->property("count").toInt() == 3 && withText(games, "Chapitre 3"),
+          "The chapter joins the list, at the end, under its title");
+    shot(window, "4c-chapitre-ajoute");
 
     // 5. Double clic : la partie s'ouvre dans Analyse, avec sa position.
     click(window, withText(games, "Clara"), 2);
@@ -168,10 +185,12 @@ int explorerProbeMain(const QString &home) {
 
     // 7. Retour aux études : le fichier lu est marqué, et un nouveau fichier se crée.
     window->setProperty("page", 8);
+    // La souris hors de la liste : une ligne survolée montre ses actions à la place du compte.
+    QTest::mouseMove(window, QPoint(window->width() / 2, window->height() - 4));
     QTest::qWait(300);
     shot(window, "7-retour");
     tree = named(window, "explorerEntries");
-    check(withText(tree, "2 partie(s)"), "Back on the explorer, the file that was read says so");
+    check(withText(tree, "3 partie(s)"), "Back on the explorer, the file that was read says so");
 
     // 8. Créer un fichier par le dialogue : le nom tapé, Entrée, et il apparaît choisi.
     click(window, withText(tree, "Ouvertures")); // replie, et choisit le dossier comme cible

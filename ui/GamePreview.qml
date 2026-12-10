@@ -18,9 +18,11 @@ ColumnLayout {
 
     spacing: 6
 
+    // Le pas d'abord : relu avant la nouvelle ligne, il pointait au-delà d'une partie
+    // plus courte que la précédente.
     onGameIdChanged: {
-        line = gameId > 0 ? backend.gameLine(gameId) : []
         step = 0
+        line = gameId > 0 ? backend.gameLine(gameId) : []
     }
 
     function go(to) {

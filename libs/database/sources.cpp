@@ -4,6 +4,7 @@
 #include <QSqlQuery>
 #include <QSqlRecord>
 #include <QUuid>
+#include <algorithm>
 #include <stdexcept>
 
 namespace t64 {
@@ -91,6 +92,121 @@ void Database::upgradeV14(int originalVersion) {
         throw;
     }
 }
+// L'ordre des chapitres d'un recueil. Vide, il suit l'import (l'identifiant des parties) ;
+// un chapitre ajouté ou déplacé reçoit son rang, sans copie de sauvegarde : rien
+// d'existant ne change.
+void Database::upgradeV19(int originalVersion) {
+    if (originalVersion >= 19)
+        return;
+    sql("SAVEPOINT schema19");
+    try {
+        if (!db_.record("source_games").contains("ord"))
+            sql("ALTER TABLE source_games ADD COLUMN ord INTEGER");
+        sql("PRAGMA user_version=19");
+        sql("RELEASE schema19");
+    } catch (...) {
+        sql("ROLLBACK TO schema19");
+        sql("RELEASE schema19");
+        throw;
+    }
+}
+qint64 Database::createCollection(const QString &title) {
+    return registerSource({{"id", "study:" + QUuid::createUuid().toString(QUuid::WithoutBraces)},
+                           {"title", title},
+                           {"kind", "import"},
+                           {"purpose", "study"}});
+}
+QVariantList Database::sourceChapters(qint64 source, int limit) const {
+    QSqlQuery q(db_);
+    q.setForwardOnly(true);
+    q.prepare("SELECT g.id,g.white,g.black,g.event,g.date,g.result FROM source_games s JOIN games g ON "
+              "g.id=s.game_id WHERE s.source_id=? AND g.deleted=0 ORDER BY COALESCE(s.ord,s.game_id),s.game_id "
+              "LIMIT ?");
+    q.addBindValue(source);
+    q.addBindValue(std::clamp(limit, 1, 100000));
+    run(q);
+    QVariantList rows;
+    while (q.next())
+        rows << QVariantMap{{"id", q.value(0)},   {"white", q.value(1)}, {"black", q.value(2)},
+                            {"event", q.value(3)}, {"date", q.value(4)},  {"result", q.value(5)}};
+    return rows;
+}
+qint64 Database::addChapter(qint64 source, const Game &game) {
+    sql("SAVEPOINT add_chapter");
+    try {
+        const auto id = save(game);
+        QSqlQuery q(db_);
+        q.prepare("INSERT OR IGNORE INTO source_games(source_id,game_id,ord) SELECT ?,?,COALESCE(MAX("
+                  "COALESCE(ord,game_id)),0)+1 FROM source_games WHERE source_id=?");
+        q.addBindValue(source);
+        q.addBindValue(id);
+        q.addBindValue(source);
+        run(q);
+        sql("RELEASE add_chapter");
+        return id;
+    } catch (...) {
+        sql("ROLLBACK TO add_chapter");
+        sql("RELEASE add_chapter");
+        throw;
+    }
+}
+bool Database::moveChapter(qint64 source, qint64 game, int delta) {
+    // La liste entière est renumérotée : un recueil compte au plus quelques centaines de
+    // chapitres, et des rangs contigus évitent tout cas particulier.
+    QList<qint64> order;
+    {
+        QSqlQuery q(db_);
+        q.setForwardOnly(true);
+        q.prepare("SELECT game_id FROM source_games WHERE source_id=? ORDER BY COALESCE(ord,game_id),game_id");
+        q.addBindValue(source);
+        run(q);
+        while (q.next())
+            order << q.value(0).toLongLong();
+    }
+    const auto from = order.indexOf(game);
+    const auto to = from + delta;
+    if (from < 0 || delta == 0 || to < 0 || to >= order.size())
+        return false;
+    order.move(from, to);
+    sql("SAVEPOINT move_chapter");
+    try {
+        QSqlQuery q(db_);
+        q.prepare("UPDATE source_games SET ord=? WHERE source_id=? AND game_id=?");
+        for (int i = 0; i < order.size(); ++i) {
+            q.bindValue(0, i + 1);
+            q.bindValue(1, source);
+            q.bindValue(2, order[i]);
+            run(q);
+        }
+        sql("RELEASE move_chapter");
+        return true;
+    } catch (...) {
+        sql("ROLLBACK TO move_chapter");
+        sql("RELEASE move_chapter");
+        throw;
+    }
+}
+bool Database::removeChapter(qint64 source, qint64 game) {
+    sql("SAVEPOINT remove_chapter");
+    try {
+        QSqlQuery q(db_);
+        q.prepare("DELETE FROM source_games WHERE source_id=? AND game_id=?");
+        q.addBindValue(source);
+        q.addBindValue(game);
+        run(q);
+        q.prepare("UPDATE games SET deleted=1 WHERE id=? AND deleted=0 AND id NOT IN(SELECT game_id FROM "
+                  "source_games)");
+        q.addBindValue(game);
+        run(q);
+        const bool trashed = q.numRowsAffected() > 0;
+        sql("RELEASE remove_chapter");
+        return trashed;
+    } catch (...) {
+        sql("ROLLBACK TO remove_chapter");
+        sql("RELEASE remove_chapter");
+        throw;
+    }
+}
 void Database::setSourcePurpose(qint64 source, const QString &purpose) {
     if (purpose != "games" && purpose != "study")
         throw std::runtime_error("Usage de recueil inconnu.");
@@ -175,7 +291,7 @@ void Database::linkSource(qint64 source, qint64 game) {
     if (!source)
         return;
     QSqlQuery q(db_);
-    q.prepare("INSERT OR IGNORE INTO source_games VALUES(?,?)");
+    q.prepare("INSERT OR IGNORE INTO source_games(source_id,game_id) VALUES(?,?)");
     q.addBindValue(source);
     q.addBindValue(game);
     run(q);
@@ -225,7 +341,7 @@ void Database::exportSource(QIODevice &output, qint64 source) const {
     QSqlQuery q(db_);
     q.setForwardOnly(true);
     q.prepare("SELECT g.pgn FROM source_games s JOIN games g ON g.id=s.game_id WHERE s.source_id=? AND "
-              "g.deleted=0 ORDER BY g.id");
+              "g.deleted=0 ORDER BY COALESCE(s.ord,s.game_id),s.game_id");
     q.addBindValue(source);
     run(q);
     while (q.next()) {

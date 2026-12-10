@@ -44,6 +44,17 @@ class Database {
     int removeSource(qint64 source);
     // Le fichier d'un recueil a changé de nom ou de dossier : son chemin suit.
     void moveSourcePath(const QString &from, const QString &to);
+    // Les chapitres d'un recueil, dans l'ordre choisi (à défaut, celui de l'import).
+    // Un recueil vide, à remplir chapitre par chapitre depuis l'onglet Études.
+    qint64 createCollection(const QString &title);
+    QVariantList sourceChapters(qint64 source, int limit = 2000) const;
+    // Ajoute une partie à la fin du recueil et rend son identifiant.
+    qint64 addChapter(qint64 source, const Game &game);
+    // Monte (delta < 0) ou descend un chapitre ; rend faux s'il est déjà au bout.
+    bool moveChapter(qint64 source, qint64 game, int delta);
+    // Retire un chapitre du recueil ; la partie va à la corbeille si aucun autre recueil
+    // ne la tient. Rend vrai dans ce cas.
+    bool removeChapter(qint64 source, qint64 game);
     QVariantList importHistory() const;
     qint64 createImportJob(const QString &path, const QVariantMap &source = {});
     QVariantMap runImportJob(qint64 id, const std::function<bool(const ImportProgress &)> &progress = {},
@@ -296,6 +307,7 @@ class Database {
     void upgradeV16(int originalVersion);
     void upgradeV17(int originalVersion);
     void upgradeV18(int originalVersion);
+    void upgradeV19(int originalVersion);
     QVariantMap computeOpeningReport(qint64 key, int models,
                                      const std::shared_ptr<std::atomic_bool> &canceled) const;
     // Schéma 12 : index allégé. Voir lightindex.cpp.

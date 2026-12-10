@@ -87,6 +87,8 @@ void Controller::deleteRepertoire(qint64 id) {
     try {
         require(!busy_ && !trainingActive(), "Terminez le traitement ou l’entraînement.");
         db_->deleteRepertoire(id);
+        if (studyImages_.contains("r" + QString::number(id)))
+            setStudyImage("r" + QString::number(id), {});
         refreshRepertoires();
     } catch (const std::exception &e) {
         fail(e);
