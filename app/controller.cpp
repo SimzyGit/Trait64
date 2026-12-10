@@ -2569,7 +2569,7 @@ void Controller::verifyDatabase() {
         busy_ = verifying_ = true;
         taskProgress_->store(0);
         taskPoll_.start();
-        importer_.setFuture(std::move(future));
+        importer_.setFuture(future);
         emit busyChanged();
     } catch (const std::exception &e) {
         fail(e);

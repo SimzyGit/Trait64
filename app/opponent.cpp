@@ -33,12 +33,11 @@ void Controller::prepareOpponent(const QString &site, const QString &query) {
                 {"status", "downloading"}, {"site", site}, {"name", wanted}, {"names", QStringList{wanted}}};
             emit opponentChanged();
             // À la fin du téléchargement et de l'import, quel qu'en soit l'issue.
-            auto *done = new QMetaObject::Connection;
+            auto done = std::make_shared<QMetaObject::Connection>();
             *done = connect(this, &Controller::busyChanged, this, [this, done, site, wanted] {
                 if (busy())
                     return;
                 disconnect(*done);
-                delete done;
                 qint64 source = 0;
                 for (const auto &row : db_->sources())
                     if (row.toMap()["slug"].toString() == "prep:" + site + ":" + wanted.toLower())

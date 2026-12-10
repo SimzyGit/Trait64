@@ -116,12 +116,11 @@ void Controller::finishReference() {
     referencePgn_.clear();
     const auto rounds = referenceDone_;
     // Les rondes ne sont notées qu'une fois l'import fini : interrompu, il reprendra.
-    auto *done = new QMetaObject::Connection;
+    auto done = std::make_shared<QMetaObject::Connection>();
     *done = connect(this, &Controller::busyChanged, this, [this, done, rounds, file] {
         if (busy())
             return;
         disconnect(*done);
-        delete done;
         auto known = settings_.value("reference/rounds").toStringList() + rounds;
         while (known.size() > keptRounds)
             known.removeFirst();
@@ -252,12 +251,11 @@ void Controller::nextFfeStep() {
     // déjà présentes écartées comme doublons. Noté une fois l'import fini.
     const auto finished = ffeFinished_;
     const int tours = ffeDone_.size();
-    auto *done = new QMetaObject::Connection;
+    auto done = std::make_shared<QMetaObject::Connection>();
     *done = connect(this, &Controller::busyChanged, this, [this, done, finished, tours, file] {
         if (busy())
             return;
         disconnect(*done);
-        delete done;
         auto known = settings_.value("ffe/tours").toStringList() + finished;
         known.removeDuplicates();
         settings_.setValue("ffe/tours", known);
