@@ -471,6 +471,8 @@ qint64 Controller::addStudyChapter(qint64 source, const QString &title, const QS
                 game.tags["Black"] = "?";
             }
         qint64 first = 0;
+        // Une partie déjà dans l'étude n'y entre pas deux fois : le compte dit ce qui change.
+        QSet<qint64> added;
         for (size_t i = 0; i < games.size(); ++i) {
             auto &game = games[i];
             // Le titre donné nomme le chapitre ; plusieurs parties gardent le leur, numérotées
@@ -480,11 +482,12 @@ qint64 Controller::addStudyChapter(qint64 source, const QString &title, const QS
             else if (game.tags["Event"].empty() || game.tags["Event"] == "?")
                 game.tags["Event"] = tr("Chapitre").toStdString();
             const auto id = db_->addChapter(source, game);
+            added.insert(id);
             if (!first)
                 first = id;
         }
         refreshLibrary();
-        emit message(tr("%n chapitre(s) ajouté(s).", nullptr, int(games.size())));
+        emit message(tr("%n chapitre(s) ajouté(s).", nullptr, int(added.size())));
         return first;
     } catch (const std::exception &e) {
         fail(e);

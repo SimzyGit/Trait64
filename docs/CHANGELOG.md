@@ -1,5 +1,14 @@
 # Changements
 
+## Études : chapitres, image et leçon — 10 décembre 2026
+
+- **Une étude se construit chapitre par chapitre** (onglet *Études*) : *Nouvelle étude* crée une étude vide avec un premier chapitre ; *Ajouter un chapitre…* en ajoute un vierge, une copie de la partie ouverte, une position (FEN) ou un PGN, collé ou choisi, dont chaque partie devient un chapitre. Les chapitres se **renomment** (« Partie / Titre » les range dans une partie), **montent, descendent** et se retirent. Leur ordre est gardé en base (schéma 19) et suivi par l'export PGN.
+- **Image d'étude** : une image importée (PNG, JPEG, WebP…) remplace la vignette d'un recueil ou d'un répertoire, dans la liste et en tête de l'étude. Elle est réduite à 640 px dans le dossier de données ; à défaut, l'initiale de l'étude.
+- **Leçon d'étude**, la leçon interactive de Lichess, mais hors ligne : les chapitres se rejouent l'un après l'autre en devinant les coups, du côté de leur en-tête *Orientation* (à défaut, du camp au trait), dans un seul onglet ; *Chapitre suivant* enchaîne et le bilan couvre toute la leçon. *Deviner le coup* montre désormais les commentaires de l'auteur à chaque coup joué.
+- **Flèches des variantes** : à une bifurcation, une flèche par coup possible, pleine pour celui que → jouera, estompée pour les autres (case dans *Apparence*).
+- Corrigé : l'aperçu de partie lisait au-delà de la ligne quand on passait d'une partie à une plus courte ; les chapitres d'un recueil suivaient la date de leur dernière modification au lieu de leur ordre ; deux attentes de fin d'import laissaient fuir leur connexion si l'import ne finissait pas.
+- Audit : clang-tidy (bugprone, performance, analyseur statique) sur tout le C++, qmllint sur l'interface, sanitizers d'adresse et de comportement indéfini en CI.
+
 ## Fluidité et audit du code — 3 décembre 2026
 
 - **Jouer un coup coûte 3,9 ms au lieu de 23,8** (mesure : `desktop_tests --step-timing`, interface entière). Le profileur a montré que chaque coup joué rebâtissait toute la notation : la liste, donnée en tableau, faisait recréer chacune de ses lignes. La notation, l'arbre d'ouvertures et les lignes du moteur passent par un modèle qui ne touche que les lignes changées. Le panneau du bilan n'est plus reconstruit à chaque coup quand il n'y a pas de bilan.
