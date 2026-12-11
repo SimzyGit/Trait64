@@ -1,3 +1,17 @@
+## 0.6.0-beta.7 — décembre 2026
+
+**Des études faciles à construire.** Chaque chapitre porte un titre (« Section / Titre » le range dans une section), se renomme, se déplace et se retire. *Ajouter un chapitre…* part d'un échiquier vierge, de la partie en cours, d'une position FEN ou d'un fichier PGN. *Nouvelle étude* en crée une vide.
+
+**Une image pour chaque étude et chaque répertoire**, importée depuis un fichier (JPG ou PNG) ; à défaut, l'initiale sur une teinte.
+
+**Mode leçon** : une étude se rejoue chapitre après chapitre en devinant les coups, commentaires compris, du côté indiqué par l'orientation du chapitre.
+
+**Flèches des variantes** : les suites possibles depuis la position s'affichent sur l'échiquier (désactivable dans l'Apparence).
+
+**Corrigé.** Un plantage de l'aperçu des parties en changeant de partie, deux fuites de mémoire avec le moteur, et l'ordre des chapitres à l'export PGN.
+
+Le schéma passe à la version 19 : une bibliothèque migrée ne s'ouvre plus avec une version antérieure.
+
 ## 0.6.0-beta.6 — décembre 2026
 
 **Jouer un coup est six fois plus rapide** : 3,9 ms au lieu de 23,8, l'interface entière chargée. La notation, l'arbre d'ouvertures et les lignes du moteur ne redessinent plus que ce qui change, et la session s'enregistre en arrière-plan.
