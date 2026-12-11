@@ -517,14 +517,26 @@ int main(int argc, char **argv) {
                 (void)QTest::qWaitFor([&] { return !vault.busy(); }, 20000);
                 vault.restoreBackup(stray);
                 check(settle(3) == 3, "A file outside the list is not restored");
-                (void)QTest::qWaitFor([&] { return !vault.busy(); }, 20000);
-                vault.restoreBackup(list[0].toMap()["file"].toString());
+                // Une sauvegarde automatique ou l'analyse de fond peut encore tourner : la
+                // restauration est alors refusée par un message d'erreur, on la retente.
+                QSignalSpy refusals(&vault, &Controller::message);
+                const auto restore = [&](const QString &file) {
+                    for (int attempt = 0; attempt < 100; ++attempt) {
+                        (void)QTest::qWaitFor([&] { return !vault.busy(); }, 20000);
+                        refusals.clear();
+                        vault.restoreBackup(file);
+                        if (refusals.isEmpty() || !refusals.last()[1].toBool())
+                            return;
+                        QTest::qWait(200);
+                    }
+                };
+                restore(list[0].toMap()["file"].toString());
                 const auto after = vault.backups();
                 check(settle(1) == 1, "Restoring brings the library back to the backup");
                 check(after.size() == 2 && after[0].toMap()["kind"] == "restore" &&
                           after[0].toMap()["games"] == 3,
                       "The replaced library is kept as a backup, newest first");
-                vault.restoreBackup(after[0].toMap()["file"].toString());
+                restore(after[0].toMap()["file"].toString());
                 check(settle(3) == 3, "A restore can be undone by restoring the copy it made");
             }
             {
