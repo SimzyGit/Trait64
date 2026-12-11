@@ -1573,12 +1573,22 @@ int main(int argc, char **argv) {
                     QTest::qWait(5);
             };
             settle();
-            c.mergeDuplicates();
-            settle();
-            // La fusion part en arrière-plan : sur une machine chargée, elle n'a pas encore
-            // commencé quand settle() regarde. On attend son résultat.
-            check(QTest::qWaitFor([&] { return !c.busy() && c.stats()["games"].toInt() == 1; }, 60000),
-                  "Merging duplicates leaves one game");
+            // Sur une machine chargée, un traitement de fond peut repartir juste après settle() :
+            // la fusion est alors refusée (« Attendez… »). On la relance jusqu'à ce qu'elle parte.
+            const auto refused = [&] { return !messages.isEmpty() && messages.last()[1].toBool(); };
+            for (int attempt = 0; attempt < 20; ++attempt) {
+                messages.clear();
+                c.mergeDuplicates();
+                if (!refused())
+                    break;
+                QTest::qWaitFor([&] { return !c.busy(); }, 5000);
+                QTest::qWait(100);
+            }
+            const bool merged =
+                QTest::qWaitFor([&] { return !c.busy() && c.stats()["games"].toInt() == 1; }, 60000);
+            if (!merged && !messages.isEmpty())
+                qWarning() << "Dernier message :" << messages.last()[0].toString();
+            check(merged, "Merging duplicates leaves one game");
             c.repairDatabase();
             settle();
             check(!messages.isEmpty() && !messages.last()[1].toBool() && c.stats()["games"].toInt() == 1 &&
