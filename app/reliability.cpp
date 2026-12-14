@@ -253,7 +253,7 @@ QString Controller::diagnosticReport() const {
         if (it.key().contains("token", Qt::CaseInsensitive) ||
             it.key().contains("password", Qt::CaseInsensitive))
             continue;
-        const auto value = it.value();
+        const auto &value = it.value();
         if (value.typeId() == QMetaType::QVariantList || value.typeId() == QMetaType::QVariantMap)
             continue;
         line("  " + it.key(), value.toString().left(200));

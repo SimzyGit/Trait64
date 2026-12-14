@@ -34,7 +34,7 @@ QVariantMap Uci::parseOption(const QString &line) {
     return option;
 }
 QString Uci::optionValue(const QVariantMap &option, const QVariant &value, bool clampSpin) {
-    const auto text = value.toString();
+    auto text = value.toString();
     auto invalid = [] { throw std::runtime_error("Valeur UCI invalide ou hors limites."); };
     if (text.size() > 4096 || text.contains('\n') || text.contains('\r') || text.contains(QChar(0)))
         invalid();
