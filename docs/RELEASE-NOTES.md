@@ -1,3 +1,15 @@
+## 0.6.0-beta.8 — décembre 2026
+
+**Championnat du monde 2026** : le match Gukesh – Sindarov (Genève, 7,5–5,5) se télécharge dans *Histoire*, depuis la retransmission de Lichess. **Javokhir Sindarov** rejoint les champions du monde, et les collections PGN Mentor passent à décembre 2026 : une base déjà téléchargée se propose en *Mettre à jour*.
+
+**Une étude se range dans l’explorateur sans créer de fichier** : *Nouvelle étude* propose un dossier, *Ranger…* y place une étude existante. Trait64 écrit le PGN et le tient à jour à chaque changement de chapitre.
+
+**Changer de chapitre sans quitter l’étude** : dans Analyse, ◀, la liste des chapitres et ▶ (ou Alt+← / Alt+→) font suivre les chapitres dans le même onglet. Un chapitre exporté de Lichess s’ouvre du côté de sa balise *Orientation*.
+
+**Corrigé.** La mise à jour automatique ne proposait aucune bêta : elle en trouve désormais, et ouvre d’elle-même la fenêtre des mises à jour.
+
+Pas de changement de schéma depuis la 0.6.0-beta.7.
+
 ## 0.6.0-beta.7 — décembre 2026
 
 **Des études faciles à construire.** Chaque chapitre porte un titre (« Section / Titre » le range dans une section), se renomme, se déplace et se retire. *Ajouter un chapitre…* part d'un échiquier vierge, de la partie en cours, d'une position FEN ou d'un fichier PGN. *Nouvelle étude* en crée une vide.
