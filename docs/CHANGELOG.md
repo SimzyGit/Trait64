@@ -1,5 +1,12 @@
 # Changements
 
+## Études rangées et parcourues — 14 décembre 2026
+
+- **Une étude se range dans l’explorateur sans créer de fichier** : *Nouvelle étude* propose un dossier de l’explorateur (case *Ranger dans l’explorateur*), et *Ranger…* y place une étude existante. Trait64 écrit le fichier PGN (« (2) », « (3) »… si le nom est pris) et le tient à jour à chaque chapitre ajouté, renommé, déplacé, retiré ou enregistré.
+- **Changer de chapitre sans quitter l’étude** : un chapitre ouvert dans Analyse montre la barre de l’étude (◀, liste des chapitres, ▶, ou Alt+← / Alt+→). Le chapitre suivant prend la place du précédent dans le même onglet, qui garde ce qu’on y a écrit, comme sur Lichess.
+- Un chapitre exporté d’une étude Lichess s’ouvre du côté de sa balise *Orientation*.
+- Fluidité : la liste des études ne relit plus la base à chaque affichage ; un recueil importé depuis l’explorateur s’ouvre dès la fin de l’import.
+
 ## Championnat du monde 2026 et mises à jour — 14 décembre 2026
 
 - **Championnat du monde 2026** (Gukesh – Sindarov, Genève, 7,5–5,5 en 13 parties) dans *Téléchargements › Histoire*, depuis la retransmission officielle de Lichess. Le catalogue sait désormais réunir plusieurs fichiers (une ronde chacun) en une seule base.

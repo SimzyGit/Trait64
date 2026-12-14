@@ -3781,6 +3781,12 @@ int main(int argc, char **argv) {
             check(study.studyNav()["index"].toInt() == 1, "Stepping past the first chapter changes nothing");
             study.gotoStudyChapter(chapters[2].toMap()["id"].toLongLong());
             check(study.studyNav()["index"].toInt() == 2, "Any chapter is reachable from the list");
+            // Un chapitre exporté de Lichess dit de quel côté le regarder.
+            const auto black = study.addStudyChapter(source, "Côté noir", "pgn",
+                                                     "[Event \"Côté noir\"]\n[Orientation \"black\"]\n\n1.e4 *\n");
+            study.gotoStudyChapter(black);
+            check(study.state()["flipped"].toBool(), "A chapter oriented for Black opens from Black’s side");
+            study.removeStudyChapter(source, black);
             // Ranger une étude dans l'explorateur : le fichier est écrit puis suivi.
             const auto shelf = home.filePath("Études");
             check(QDir().mkpath(shelf + "/Finales"), "Create the explorer folders");

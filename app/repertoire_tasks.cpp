@@ -420,7 +420,8 @@ void Controller::importStudyCollection(const QString &url) {
 
 QVariantList Controller::studyCollections() const {
     QVariantList recueils;
-    for (const auto &row : db_->sources()) {
+    // La liste tenue par refreshLibrary : l'onglet Études la lit plusieurs fois par affichage.
+    for (const auto &row : sources_) {
         const auto source = row.toMap();
         // Les recueils de l'onglet Études et les PGN importés sous une étiquette : les uns
         // comme les autres se parcourent, se rangent et se suppriment ici.
@@ -1087,6 +1088,7 @@ QString Controller::renameStudyEntry(const QString &entry, const QString &name) 
         require(QFile::rename(info.absoluteFilePath(), target),
                 "Renommage impossible : droits insuffisants ?");
         db_->moveSourcePath(info.absoluteFilePath(), target);
+        sources_ = db_->sources();
         emit sourcesChanged();
         return target;
     } catch (const std::exception &e) {
@@ -1111,6 +1113,7 @@ QString Controller::moveStudyEntry(const QString &entry, const QString &folder) 
         require(!QFileInfo::exists(target), "Le dossier d’arrivée contient déjà ce nom.");
         require(QFile::rename(from, target), "Déplacement impossible : droits insuffisants ?");
         db_->moveSourcePath(from, target);
+        sources_ = db_->sources();
         emit sourcesChanged();
         return target;
     } catch (const std::exception &e) {
@@ -1128,6 +1131,7 @@ bool Controller::trashStudyEntry(const QString &entry) {
         require(QFile::moveToTrash(info.absoluteFilePath()),
                 "La corbeille du système n’est pas disponible ici : rien n’a été supprimé.");
         emit message(tr("Mis à la corbeille : ") + info.fileName());
+        sources_ = db_->sources();
         emit sourcesChanged();
         return true;
     } catch (const std::exception &e) {

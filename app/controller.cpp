@@ -313,6 +313,15 @@ Controller::Controller(const QString &path, QObject *parent)
         resumableImport_ = false;
         verifying_ = false;
         taskPoll_.stop();
+        // Les recueils d'abord : un receveur de busyChanged (l'explorateur d'études) cherche
+        // aussitôt celui que l'import vient de créer.
+        try {
+            if (auto fresh = db_->sources(); fresh != sources_) {
+                sources_ = std::move(fresh);
+                emit sourcesChanged();
+            }
+        } catch (const std::exception &) {
+        }
         emit busyChanged();
         if (r.operation == "verify") {
             if (r.canceled)
@@ -1049,6 +1058,17 @@ void Controller::adoptGame(t64::Game game, qint64 id) {
 void Controller::orientForOwnGame() {
     if (!settings_.value("autoFlip", true).toBool())
         return;
+    // Un chapitre d'étude dit de quel côté le regarder (balise Orientation de Lichess).
+    if (const auto it = game_.tags.find("Orientation"); it != game_.tags.end()) {
+        const auto side = QString::fromStdString(it->second).trimmed().toLower();
+        if (side == "white" || side == "black") {
+            if (flipped_ != (side == "black")) {
+                flipped_ = side == "black";
+                settings_.setValue("flipped", flipped_);
+            }
+            return;
+        }
+    }
     QStringList names;
     for (const auto &value : profiles()) {
         const auto profile = value.toMap();
