@@ -68,6 +68,14 @@ int main(int argc, char **argv) {
         check(!t64::Content::allowedUrl(QUrl("https://github.com:8443/file"), true), "Reject alternate port");
         check(!t64::Content::allowedUrl(QUrl("https://user@github.com/file"), true),
               "Reject embedded credentials");
+        check(t64::Content::allowedUrl(QUrl("https://lichess.org/api/broadcast/round/abcd1234.pgn"), false),
+              "Lichess broadcast PGN allowed for databases");
+        check(!t64::Content::allowedUrl(QUrl("https://lichess.org/account/logout"), false),
+              "Only the Lichess broadcast API is allowed");
+        check(!t64::Content::allowedUrl(QUrl("https://lichess.org/api/broadcast/../account"), false),
+              "No escape from the broadcast API");
+        check(!t64::Content::allowedUrl(QUrl("https://lichess.org/api/broadcast/round/x.pgn"), true),
+              "Lichess never serves an engine");
         check(!t64::Content::allowedUrl(QUrl("https://www.pgnmentor.com/engine"), true),
               "Data source cannot supply executable");
         check(!t64::Content::compatible({{"kind", "engine"}, {"minGlibc", "999.0"}}),
@@ -121,6 +129,8 @@ int main(int argc, char **argv) {
             ids.insert(row["id"].toString());
             check(t64::Content::allowedUrl(QUrl(row["url"].toString()), row["kind"] == "engine"),
                   "Catalogue URL policy");
+            for (const auto &part : row["urls"].toStringList())
+                check(t64::Content::allowedUrl(QUrl(part), false), "Every part of a multi-file entry is allowed");
             if (row["kind"] == "engine") {
                 ++engines;
                 check(row["sha256"].toString().size() == 64 && row["bytes"].toLongLong() > 0,
@@ -129,7 +139,9 @@ int main(int argc, char **argv) {
             if (row["category"] == "Champions du monde")
                 ++champions;
         }
-        check(engines == 3 && champions == 22, "Three engines, 18 classical and four other FIDE champions");
+        check(engines == 3 && champions == 23, "Three engines, 19 classical and four other FIDE champions");
+        check(ids.contains("pgnmentor-sindarov") && ids.contains("lichess-worldchamp2026"),
+              "Sindarov and the 2026 match are in the catalogue");
         manager.install("../unknown");
         check(!manager.busy(), "Unknown content never starts network");
         // Explicit opt-in: verify official packages already downloaded into the supplied directory.

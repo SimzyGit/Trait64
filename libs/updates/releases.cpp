@@ -84,9 +84,9 @@ Release selectRelease(const QJsonArray &rows, const QString &current, const QStr
         if (!v || r["draft"].toBool() || r["published_at"].toString().isEmpty() || ignored.contains(tag) ||
             v->compare(*best) <= 0)
             continue;
+        // Le canal se lit sur l'étiquette, pas sur la case « préversion » de GitHub : les
+        // bêtas sont publiées comme dernière version, et cette case les faisait toutes ignorer.
         const bool pre = !v->pre.isEmpty();
-        if (pre != r["prerelease"].toBool())
-            continue;
         if (pre && channel == "stable")
             continue;
         if (pre && channel == "beta" && !QStringList{"beta", "rc"}.contains(v->pre[0]))

@@ -54,7 +54,10 @@ bool Content::allowedUrl(const QUrl &url, bool engine) {
     if (engine)
         return host == "github.com" || host == "release-assets.githubusercontent.com" ||
                host == "objects.githubusercontent.com";
-    return host == "www.pgnmentor.com" || host == "pgnmentor.com";
+    // Lichess : les retransmissions officielles (une partie par ronde) pour les matchs
+    // récents, que PGN Mentor n'a pas encore.
+    return host == "www.pgnmentor.com" || host == "pgnmentor.com" ||
+           (host == "lichess.org" && !url.path().contains("..") && url.path().startsWith("/api/broadcast/"));
 }
 bool Content::compatible(const QVariantMap &entry) {
     if (entry["kind"] != "engine")
@@ -84,7 +87,7 @@ QVariantMap Content::receipt(const QString &id) const {
     QFile file(receiptPath(id));
     if (!file.open(QIODevice::ReadOnly) || file.size() > 128 * 1024)
         return {};
-    const auto result = QJsonDocument::fromJson(file.readAll()).object().toVariantMap();
+    auto result = QJsonDocument::fromJson(file.readAll()).object().toVariantMap();
     const auto folder = result["folder"].toString();
     if (!folder.startsWith(id + '-') || !QRegularExpression("^[A-Za-z0-9._-]+$").match(folder).hasMatch())
         return {};
@@ -105,7 +108,10 @@ QVariantList Content::catalog() const {
         row["path"] = installed["path"];
         row["downloadedBytes"] = installed.value("bytes", 0);
         row["compatible"] = compatible(row);
-        row["update"] = !installed.empty() && row["kind"] == "engine" && row["sha256"] != installed["sha256"];
+        // Un moteur se compare à son empreinte ; une base, à la date de sa collection : le
+        // catalogue d'une nouvelle version la propose alors en « Mettre à jour ».
+        row["update"] = !installed.empty() && (row["kind"] == "engine" ? row["sha256"] != installed["sha256"]
+                                                                        : row["version"] != installed["version"]);
         result << row;
     }
     return result;
@@ -120,6 +126,7 @@ void Content::fail(const QString &reason) {
     }
     file_.reset();
     temporary_.reset();
+    pending_.clear();
     busy_ = false;
     active_.clear();
     status_ = reason;
@@ -161,7 +168,12 @@ void Content::install(const QString &id) {
     status_ = "Téléchargement : " + active_["title"].toString();
     progressTimer_.start();
     emit changed();
-    request(QUrl(active_["url"].toString()));
+    // « urls » : un contenu en plusieurs fichiers (une ronde de retransmission chacun),
+    // reçus à la suite dans le même PGN.
+    pending_ = active_["urls"].toStringList();
+    if (pending_.isEmpty())
+        pending_ << active_["url"].toString();
+    request(QUrl(pending_.takeFirst()));
 }
 void Content::request(const QUrl &url) {
     if (!allowedUrl(url, active_["kind"] == "engine")) {
@@ -223,6 +235,16 @@ void Content::request(const QUrl &url) {
             return;
         reply_->deleteLater();
         reply_ = nullptr;
+        if (!pending_.isEmpty()) {
+            if (file_->write("\n\n") != 2) {
+                fail(file_->errorString());
+                return;
+            }
+            received_ += 2;
+            redirects_ = 0;
+            this->request(QUrl(pending_.takeFirst()));
+            return;
+        }
         if (!file_->flush()) {
             fail(file_->errorString());
             return;

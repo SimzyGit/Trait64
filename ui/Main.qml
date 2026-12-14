@@ -28,6 +28,8 @@ ApplicationWindow {
         }
     }
     Updates {id:updatesDialog;objectName:"updatesDialog";parent:Overlay.overlay;backend:controller.updater;app:controller}
+    // Une version trouvée s'annonce d'elle-même : le seul bouton coloré en bas de fenêtre passait inaperçu.
+    Connections {target:controller.updater;function onOffered(){if(!updatesDialog.opened)updatesDialog.open()}}
     property int page: 0
     property bool light: controller.preferences.lightTheme
     property color bg: controller.preferences.background

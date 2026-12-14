@@ -1,5 +1,12 @@
 # Changements
 
+## Championnat du monde 2026 et mises à jour — 14 décembre 2026
+
+- **Championnat du monde 2026** (Gukesh – Sindarov, Genève, 7,5–5,5 en 13 parties) dans *Téléchargements › Histoire*, depuis la retransmission officielle de Lichess. Le catalogue sait désormais réunir plusieurs fichiers (une ronde chacun) en une seule base.
+- **Javokhir Sindarov** rejoint les champions du monde (collection PGN Mentor).
+- **Bases du catalogue** : une base déjà téléchargée dont la collection a été renouvelée est proposée en *Mettre à jour*. Toutes les collections PGN Mentor passent à décembre 2026.
+- Corrigé : **la mise à jour automatique ne trouvait aucune bêta**. Elle exigeait la case « préversion » de GitHub, décochée sur les bêtas publiées comme dernière version ; le canal se lit maintenant sur le numéro de version. Une version trouvée ouvre aussi d'elle-même la fenêtre des mises à jour, au lieu du seul bouton coloré en bas de fenêtre.
+
 ## Études : chapitres, image et leçon — 10 décembre 2026
 
 - **Une étude se construit chapitre par chapitre** (onglet *Études*) : *Nouvelle étude* crée une étude vide avec un premier chapitre ; *Ajouter un chapitre…* en ajoute un vierge, une copie de la partie ouverte, une position (FEN) ou un PGN, collé ou choisi, dont chaque partie devient un chapitre. Les chapitres se **renomment** (« Partie / Titre » les range dans une partie), **montent, descendent** et se retirent. Leur ordre est gardé en base (schéma 19) et suivi par l'export PGN.

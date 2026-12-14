@@ -1859,7 +1859,7 @@ int main(int argc, char **argv) {
                     check(category && list, "Catalogue category controls exist");
                     category->setProperty("currentIndex", 1);
                     QTest::qWait(30);
-                    check(list->property("count").toInt() == 22, "All listed world champions are selectable");
+                    check(list->property("count").toInt() == 23, "All listed world champions are selectable");
                     category->setProperty("currentIndex", 0);
                 }
                 QMetaObject::invokeMethod(dialog, "close");

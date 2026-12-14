@@ -56,6 +56,7 @@ class Content : public QObject {
     bool busy_ = false;
     qint64 received_ = 0, total_ = 0;
     int redirects_ = 0;
+    QStringList pending_; // adresses restantes d'un contenu en plusieurs parties
     QElapsedTimer progressTimer_;
     QNetworkAccessManager network_;
     QPointer<QNetworkReply> reply_;

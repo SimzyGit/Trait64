@@ -136,6 +136,14 @@ int main(int argc, char **argv) {
         check(t64::selectRelease(releases, "1.0.0", "development", suffix).version == "v1.3.0-dev.3",
               "Development chooses highest SemVer");
         check(!t64::selectRelease(releases, "2.0.0", "stable", suffix).valid(), "Never downgrade");
+        // Cas réel : une bêta publiée comme « dernière version » (case préversion décochée),
+        // au milieu de versions de développement plus anciennes.
+        const QJsonArray published{release("v0.4.0-dev.313", true), release("v0.6.0-beta.7", false),
+                                   release("v0.6.0-beta.6", false)};
+        check(t64::selectRelease(published, "0.6.0-beta.6", "beta", suffix).version == "v0.6.0-beta.7",
+              "A beta published as latest is offered on the beta channel");
+        check(!t64::selectRelease(published, "0.6.0-beta.6", "stable", suffix).valid(),
+              "A beta published as latest stays off the stable channel");
         check(!t64::selectRelease(releases, "1.0.0", "stable", suffix, {"v1.1.0"}).valid(),
               "Ignored release excluded");
         auto draft = release("v9.0.0", false);
