@@ -44,6 +44,12 @@ class Database {
     int removeSource(qint64 source);
     // Le fichier d'un recueil a changé de nom ou de dossier : son chemin suit.
     void moveSourcePath(const QString &from, const QString &to);
+    // Le recueil devient celui d'un fichier de l'explorateur (le fichier existe déjà).
+    void linkSourceFile(qint64 source, const QString &path);
+    // Le fichier d'un recueil lié à l'explorateur, vide sinon.
+    QString sourceFile(qint64 source) const;
+    // L'étude (recueil) qui contient la partie ; `prefer` l'emporte s'il la contient.
+    qint64 studyOf(qint64 game, qint64 prefer = 0) const;
     // Les chapitres d'un recueil, dans l'ordre choisi (à défaut, celui de l'import).
     // Un recueil vide, à remplir chapitre par chapitre depuis l'onglet Études.
     qint64 createCollection(const QString &title);

@@ -1196,7 +1196,20 @@ ColumnLayout {width:analysisViewport.availableWidth;height:Math.max(analysisView
                     // Parcourir la base ou le recueil depuis l'analyse : la partie
                     // voisine de la liste de la bibliothèque remplace celle-ci, sans
                     // aller-retour par l'onglet ni onglet d'étude en plus.
-                    RowLayout {spacing:2;visible:!controller.state.training&&controller.state.gameCount>0
+                    // Dans une étude : les chapitres se suivent dans cet onglet, comme sur Lichess.
+                    RowLayout {objectName:"studyNavBar";spacing:2;visible:!controller.state.training&&!!controller.studyNav.chapters
+                        TButton {objectName:"previousChapter";text:"◀";glyph:"nav-back";flat:true;implicitWidth:26*win.textScale;implicitHeight:26*win.textScale
+                                 enabled:controller.studyNav.index>0;onClicked:controller.stepStudyChapter(-1)
+                                 Accessible.name:qsTr("Chapitre précédent");ToolTip.visible:hovered||visualFocus;ToolTip.text:qsTr("Chapitre précédent de l’étude (Alt+←)")}
+                        TComboBox {objectName:"studyChapterBox";Layout.preferredWidth:Math.min(260*win.textScale,win.width/4);implicitHeight:26*win.textScale
+                                   model:(controller.studyNav.chapters||[]).map((c,i)=>(i+1)+". "+c.title);currentIndex:controller.studyNav.index===undefined?-1:controller.studyNav.index
+                                   onActivated:function(i){controller.gotoStudyChapter(controller.studyNav.chapters[i].id)}
+                                   ToolTip.visible:hovered;ToolTip.text:controller.studyNav.title||""}
+                        TButton {objectName:"nextChapter";text:"▶";glyph:"nav-forward";flat:true;implicitWidth:26*win.textScale;implicitHeight:26*win.textScale
+                                 enabled:!!controller.studyNav.chapters&&controller.studyNav.index<controller.studyNav.chapters.length-1;onClicked:controller.stepStudyChapter(1)
+                                 Accessible.name:qsTr("Chapitre suivant");ToolTip.visible:hovered||visualFocus;ToolTip.text:qsTr("Chapitre suivant de l’étude (Alt+→)")}
+                    }
+                    RowLayout {spacing:2;visible:!controller.state.training&&controller.state.gameCount>0&&!controller.studyNav.chapters
                         TButton {objectName:"previousGame";text:"◀";glyph:"nav-back";flat:true;implicitWidth:26*win.textScale;implicitHeight:26*win.textScale
                                  enabled:controller.state.gameIndex!==0;onClicked:controller.stepGame(-1)
                                  Accessible.name:qsTr("Partie précédente");ToolTip.visible:hovered||visualFocus;ToolTip.text:qsTr("Partie précédente de la liste (Alt+←)")}
@@ -2088,8 +2101,8 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
     Shortcut {sequence:win.keyFor("back");enabled:win.navigationKeys();onActivated:controller.step(-1)}
     Shortcut {sequence:win.keyFor("forward");enabled:win.navigationKeys();onActivated:controller.step(1)}
     // Les flèches parcourent les coups, Alt + flèche les parties de la liste.
-    Shortcut {sequence:win.keyFor("previousGame");enabled:win.navigationKeys();onActivated:controller.stepGame(-1)}
-    Shortcut {sequence:win.keyFor("nextGame");enabled:win.navigationKeys();onActivated:controller.stepGame(1)}
+    Shortcut {sequence:win.keyFor("previousGame");enabled:win.navigationKeys();onActivated:controller.studyNav.chapters?controller.stepStudyChapter(-1):controller.stepGame(-1)}
+    Shortcut {sequence:win.keyFor("nextGame");enabled:win.navigationKeys();onActivated:controller.studyNav.chapters?controller.stepStudyChapter(1):controller.stepGame(1)}
     Shortcut {sequence:win.keyFor("start");enabled:win.navigationKeys();onActivated:controller.step(-2)}
     Shortcut {sequence:win.keyFor("end");enabled:win.navigationKeys();onActivated:controller.step(2)}
     Shortcut {sequence:win.keyFor("flip");enabled:win.navigationKeys();onActivated:controller.flip()}

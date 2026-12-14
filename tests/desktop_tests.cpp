@@ -3765,6 +3765,39 @@ int main(int argc, char **argv) {
                   "Removing the cover deletes its copy");
             study.setStudyImage("../x", QUrl::fromLocalFile(file).toString());
             check(study.studyImages().isEmpty(), "Only a study key may receive a picture");
+            // Parcourir l'étude depuis Analyse : les chapitres se suivent dans le même onglet.
+            const auto chapters = study.studyGames(source);
+            const auto chapterOne = chapters[0].toMap()["id"].toLongLong();
+            study.openStudyChapter(source, chapterOne);
+            const auto tabsBefore = study.tabs().size();
+            check(study.studyNav()["source"].toLongLong() == source &&
+                      study.studyNav()["chapters"].toList().size() == 3 && study.studyNav()["index"].toInt() == 0,
+                  "An opened chapter knows its study and its place in it");
+            study.stepStudyChapter(1);
+            check(study.state()["savedId"].toLongLong() == chapters[1].toMap()["id"].toLongLong() &&
+                      study.studyNav()["index"].toInt() == 1 && study.tabs().size() == tabsBefore,
+                  "The next chapter opens in the same tab");
+            study.stepStudyChapter(-5);
+            check(study.studyNav()["index"].toInt() == 1, "Stepping past the first chapter changes nothing");
+            study.gotoStudyChapter(chapters[2].toMap()["id"].toLongLong());
+            check(study.studyNav()["index"].toInt() == 2, "Any chapter is reachable from the list");
+            // Ranger une étude dans l'explorateur : le fichier est écrit puis suivi.
+            const auto shelf = home.filePath("Études");
+            check(QDir().mkpath(shelf + "/Finales"), "Create the explorer folders");
+            study.setPreference("studyFolder", QUrl::fromLocalFile(shelf).toString());
+            const auto folders = study.studyFolders();
+            check(folders.size() == 2 && folders[1].toMap()["path"].toString() == shelf + "/Finales",
+                  "The explorer folders are offered, root first");
+            const auto placed = study.createStudyCollection("Pions / passés", shelf + "/Finales");
+            const auto placedFile = shelf + "/Finales/Pions - passés.pgn";
+            check(placed > 0 && QFileInfo::exists(placedFile), "A new study is written into the chosen folder");
+            study.addStudyChapter(placed, "Règle du carré", "blank", {});
+            QFile written(placedFile);
+            check(written.open(QIODevice::ReadOnly) && written.readAll().contains("Règle du carré"),
+                  "The study file follows its chapters");
+            check(study.placeStudyInFolder(source, shelf).endsWith("/Finales de tours.pgn") &&
+                      study.placeStudyInFolder(source, shelf).endsWith("/Finales de tours (2).pgn"),
+                  "An existing study is placed without overwriting another file");
             // La leçon : chaque chapitre se devine de son côté, ses commentaires répondent, et
             // les chapitres s'enchaînent dans le même onglet.
             const auto lesson = study.createStudyCollection("Leçon");

@@ -30,6 +30,15 @@ ColumnLayout {
                                      : selectedId > 0 ? "r" + Number(selectedId) : ""
     // Le chapitre choisi dans le recueil, pour le renommer, le déplacer ou le retirer.
     property double chapterId: 0
+    // Le fichier de l'étude dans l'explorateur, s'il y est déjà rangée.
+    readonly property string collectionFile: {
+        if (!collection) return ""
+        var rows = backend.studyCollections
+        for (var i = 0; i < rows.length; ++i)
+            if (Number(rows[i].id) === Number(collection.id))
+                return rows[i].kind === "study" ? (rows[i].source || "") : ""
+        return ""
+    }
     onCollectionChanged: chapterId = 0
     function openCollection(id) {
         var rows = backend.studyCollections
@@ -140,6 +149,14 @@ ColumnLayout {
             onClicked: coverMenu.popup()
             ToolTip.visible: hovered || visualFocus
             ToolTip.text: qsTr("Choisir l’image de l’étude, ou revenir à la vignette par défaut.")
+        }
+        TButton {
+            objectName: "studiesPlace"
+            text: qsTr("Ranger…")
+            enabled: root.editable && !!root.collection && !root.collectionFile
+            onClicked: placeDialog.open()
+            ToolTip.visible: hovered || visualFocus
+            ToolTip.text: qsTr("Mettre l’étude dans un dossier de l’explorateur, sans créer de fichier à la main.")
         }
         TButton {
             text: qsTr("Détails…")
@@ -363,7 +380,7 @@ ColumnLayout {
                                 color: hitHover.hovered ? Qt.rgba(root.preferences.accentColor.r, root.preferences.accentColor.g,
                                                                   root.preferences.accentColor.b, .12) : "transparent"
                                 HoverHandler { id: hitHover; cursorShape: Qt.PointingHandCursor }
-                                TapHandler { onDoubleTapped: root.backend.loadGame(modelData.id) }
+                                TapHandler { onDoubleTapped: root.backend.openStudyChapter(0, modelData.id) }
                                 Column {
                                     id: hitText
                                     x: 8; y: 6; width: parent.width - 16; spacing: 2
@@ -540,7 +557,7 @@ ColumnLayout {
                         objectName: "chapterOpen"
                         text: qsTr("Ouvrir dans Analyse")
                         enabled: root.chapterId > 0
-                        onClicked: root.backend.loadGame(root.chapterId)
+                        onClicked: root.backend.openStudyChapter(root.collection.id, root.chapterId)
                     }
                     TButton {
                         objectName: "studyLesson"
@@ -586,7 +603,7 @@ ColumnLayout {
                             // Analyse : parcourir un recueil ne doit pas coûter l'étude ouverte.
                             TapHandler { enabled: !modelData.header
                                          onSingleTapped: { root.chapterId = Number(modelData.id); studyPreview.gameId = modelData.id }
-                                         onDoubleTapped: root.backend.loadGame(modelData.id) }
+                                         onDoubleTapped: root.backend.openStudyChapter(root.collection.id, modelData.id) }
                             Label {
                                 visible: !!modelData.header
                                 anchors.fill: parent; anchors.leftMargin: 8
@@ -954,16 +971,82 @@ ColumnLayout {
         title: qsTr("Nouvelle étude")
         width: Math.min(460, root.width - 16)
         standardButtons: Dialog.Ok | Dialog.Cancel
-        onOpened: newStudyName.forceActiveFocus()
+        property var folders: []
+        onOpened: {
+            folders = root.backend.studyFolders()
+            newStudyFolder.currentIndex = folders.length ? 0 : -1
+            newStudyName.forceActiveFocus()
+        }
         onAccepted: {
-            var id = root.backend.createStudyCollection(newStudyName.text)
+            var place = newStudyPlace.checked && newStudyFolder.currentIndex >= 0
+                        ? folders[newStudyFolder.currentIndex].path : ""
+            var id = root.backend.createStudyCollection(newStudyName.text, place)
             if (id > 0) { leftTabs.currentIndex = 0; root.openCollection(id) }
         }
-        TTextField {
-            id: newStudyName
+        ColumnLayout {
             width: newStudyDialog.availableWidth
-            placeholderText: qsTr("Nom de l’étude, par exemple « Finales de tours »")
-            onAccepted: newStudyDialog.accept()
+            spacing: 10
+            TTextField {
+                id: newStudyName
+                Layout.fillWidth: true
+                placeholderText: qsTr("Nom de l’étude, par exemple « Finales de tours »")
+                onAccepted: newStudyDialog.accept()
+            }
+            // Le fichier PGN est écrit et tenu à jour par Trait64 : rien à créer à la main.
+            TCheckBox {
+                id: newStudyPlace
+                objectName: "newStudyPlace"
+                text: qsTr("Ranger dans l’explorateur")
+                checked: newStudyDialog.folders.length > 0
+                enabled: newStudyDialog.folders.length > 0
+            }
+            TComboBox {
+                id: newStudyFolder
+                objectName: "newStudyFolder"
+                Layout.fillWidth: true
+                visible: newStudyPlace.checked
+                model: newStudyDialog.folders.map(f => f.label)
+            }
+            Label {
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                color: root.preferences.muted
+                text: newStudyDialog.folders.length
+                      ? qsTr("Le fichier PGN de l’étude y est créé et suit chaque changement de chapitre.")
+                      : qsTr("Choisissez d’abord un dossier dans l’onglet Explorateur pour y ranger vos études.")
+            }
+        }
+    }
+
+    // Ranger une étude existante dans l'explorateur : son fichier y est écrit et suivi.
+    TDialog {
+        id: placeDialog
+        objectName: "studiesPlaceDialog"
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        modal: true
+        title: qsTr("Ranger dans l’explorateur")
+        width: 460
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        property var folders: []
+        onOpened: { folders = root.backend.studyFolders(); placeFolder.currentIndex = folders.length ? 0 : -1 }
+        onAccepted: if (placeFolder.currentIndex >= 0 && root.collection)
+                        root.backend.placeStudyInFolder(root.collection.id, folders[placeFolder.currentIndex].path)
+        ColumnLayout {
+            width: placeDialog.availableWidth
+            spacing: 10
+            TComboBox {
+                id: placeFolder
+                objectName: "placeFolder"
+                Layout.fillWidth: true
+                model: placeDialog.folders.map(f => f.label)
+            }
+            Label {
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                color: root.preferences.muted
+                text: qsTr("Un fichier PGN est créé à partir de l’étude, puis tenu à jour à chaque changement de chapitre.")
+            }
         }
     }
 
@@ -992,7 +1075,7 @@ ColumnLayout {
             if (id > 0) {
                 root.chapterId = id
                 studyPreview.gameId = id
-                if (chapterOpen.checked) root.backend.loadGame(id)
+                if (chapterOpen.checked) root.backend.openStudyChapter(root.collection.id, id)
             }
         }
         ColumnLayout {

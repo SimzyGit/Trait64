@@ -183,7 +183,17 @@ class Controller : public QObject {
                                        const QString &data = {});
     // Le titre d'un chapitre est l'en-tête Event ; « Section / Titre » le range dans une section.
     // Une étude vide, avec un premier chapitre vierge ; rend l'identifiant du recueil.
-    Q_INVOKABLE qint64 createStudyCollection(const QString &name);
+    Q_INVOKABLE qint64 createStudyCollection(const QString &name, const QString &folder = {});
+    // L'étude écrite dans un dossier de l'explorateur et liée à son fichier, tenu à jour.
+    Q_INVOKABLE QString placeStudyInFolder(qint64 source, const QString &folder);
+    // Les dossiers de l'explorateur d'études (racine comprise), pour y ranger une étude.
+    Q_INVOKABLE QVariantList studyFolders() const;
+    // Parcourir une étude depuis Analyse : les chapitres se succèdent dans le même onglet.
+    Q_PROPERTY(QVariantMap studyNav READ studyNav NOTIFY studyNavChanged)
+    QVariantMap studyNav() const { return studyNav_; }
+    Q_INVOKABLE void openStudyChapter(qint64 source, qint64 game);
+    Q_INVOKABLE void gotoStudyChapter(qint64 game);
+    Q_INVOKABLE void stepStudyChapter(int delta);
     Q_INVOKABLE void renameStudyChapter(qint64 game, const QString &title);
     Q_INVOKABLE void moveStudyChapter(qint64 source, qint64 game, int delta);
     Q_INVOKABLE void removeStudyChapter(qint64 source, qint64 game);
@@ -700,6 +710,7 @@ class Controller : public QObject {
     void syncChanged();
     void sourcesChanged();
     void studyImagesChanged();
+    void studyNavChanged();
     void notationChanged();
     void importsChanged();
     void repertoiresChanged();
@@ -976,6 +987,11 @@ class Controller : public QObject {
         QVariantList review;
     };
     std::vector<Study> studies_;
+    // L'étude de la partie ouverte et ses chapitres, relus quand la partie ou la base change.
+    QVariantMap studyNav_;
+    qint64 studyHint_ = 0, navGame_ = -1;
+    void updateStudyNav(bool force = false);
+    void syncStudyFile(qint64 source);
     int activeTab_ = 0;
     std::deque<Snapshot> undo_, redo_;
     QVariantList review_, players_;

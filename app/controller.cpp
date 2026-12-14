@@ -516,6 +516,7 @@ void Controller::refreshLibrary() {
             emit sourcesChanged();
         }
         emit libraryChanged();
+        updateStudyNav(true);
         requestLibrarySearch();
     } catch (const std::exception &e) {
         fail(e);
@@ -544,6 +545,8 @@ static int materialLead(const std::string &fen) {
     return lead;
 }
 void Controller::refresh(bool content) {
+    if (gameId_ != navGame_)
+        updateStudyNav();
     const QString previousFen = state_["fen"].toString();
     if (content) {
         dirty_ = true;
@@ -1101,6 +1104,8 @@ void Controller::saveGame(bool copy) {
         require(!busy_, "Attendez la fin du traitement avant d’enregistrer.");
         gameId_ = db_->save(game_, copy ? 0 : gameId_);
         dirty_ = false;
+        if (!copy)
+            syncStudyFile(db_->studyOf(gameId_, studyHint_));
         writeSession();
         refreshLibrary();
         refresh();

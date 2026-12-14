@@ -2358,5 +2358,19 @@
   "Leçon · chapitre %1 sur %2 · %3 coup(s) trouvé(s) sur %4": "Lección · capítulo %1 de %2 · %3 jugada(s) encontrada(s) de %4",
   "Terminer la leçon": "Terminar la lección",
   "Leçon": "Lección",
-  "Rejouer les chapitres l’un après l’autre en devinant les coups, du côté de leur orientation ; les commentaires répondent.": "Repetir los capítulos uno tras otro adivinando las jugadas, del lado de su orientación; los comentarios responden."
+  "Rejouer les chapitres l’un après l’autre en devinant les coups, du côté de leur orientation ; les commentaires répondent.": "Repetir los capítulos uno tras otro adivinando las jugadas, del lado de su orientación; los comentarios responden.",
+  "Chapitre précédent": "Capítulo anterior",
+  "Chapitre précédent de l’étude (Alt+←)": "Capítulo anterior del estudio (Alt+←)",
+  "Chapitre suivant de l’étude (Alt+→)": "Capítulo siguiente del estudio (Alt+→)",
+  "Choisissez d’abord un dossier dans l’onglet Explorateur pour y ranger vos études.": "Elija primero una carpeta en la pestaña Explorador para guardar allí sus estudios.",
+  "Création du fichier impossible : droits insuffisants ?": "No se puede crear el archivo: ¿permisos insuficientes?",
+  "Le fichier PGN de l’étude y est créé et suit chaque changement de chapitre.": "El archivo PGN del estudio se crea allí y sigue cada cambio de capítulo.",
+  "Mettre l’étude dans un dossier de l’explorateur, sans créer de fichier à la main.": "Poner el estudio en una carpeta del Explorador, sin crear un archivo a mano.",
+  "Ranger dans l’explorateur": "Guardar en el Explorador",
+  "Ranger…": "Guardar…",
+  "Terminez l’entraînement avant de changer de chapitre.": "Termine el entrenamiento antes de cambiar de capítulo.",
+  "Un fichier PGN est créé à partir de l’étude, puis tenu à jour à chaque changement de chapitre.": "Se crea un archivo PGN a partir del estudio, que se mantiene al día con cada cambio de capítulo.",
+  "Écriture du fichier de l’étude impossible.": "No se puede escribir el archivo del estudio.",
+  "Étude introuvable.": "Estudio no encontrado.",
+  "Étude rangée dans l’explorateur : ": "Estudio guardado en el Explorador: "
 }

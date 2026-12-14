@@ -486,6 +486,7 @@ qint64 Controller::addStudyChapter(qint64 source, const QString &title, const QS
             if (!first)
                 first = id;
         }
+        syncStudyFile(source);
         refreshLibrary();
         emit message(tr("%n chapitre(s) ajouté(s).", nullptr, int(added.size())));
         return first;
@@ -495,7 +496,170 @@ qint64 Controller::addStudyChapter(qint64 source, const QString &title, const QS
     return 0;
 }
 
-qint64 Controller::createStudyCollection(const QString &name) {
+namespace {
+// Le titre d'un chapitre : son nom (balise Event), précédé des joueurs quand ils sont connus.
+QString chapterTitle(const QVariantMap &row) {
+    const auto known = [](const QString &v) { return !v.isEmpty() && v != "?"; };
+    const auto white = row["white"].toString(), black = row["black"].toString(), event = row["event"].toString();
+    QString title = known(white) || known(black) ? white + " – " + black : QString();
+    if (known(event))
+        title = title.isEmpty() ? event : title + " · " + event;
+    return title.isEmpty() ? QObject::tr("Chapitre") : title;
+}
+} // namespace
+
+void Controller::updateStudyNav(bool force) {
+    if (!force && gameId_ == navGame_)
+        return;
+    navGame_ = gameId_;
+    QVariantMap nav;
+    try {
+        const auto source = db_->studyOf(gameId_, studyHint_);
+        if (source > 0) {
+            QVariantList chapters;
+            int index = -1;
+            for (const auto &value : db_->sourceChapters(source, 2000)) {
+                const auto row = value.toMap();
+                if (row["id"].toLongLong() == gameId_)
+                    index = int(chapters.size());
+                chapters << QVariantMap{{"id", row["id"]}, {"title", chapterTitle(row)}};
+            }
+            QString title;
+            for (const auto &value : sources_)
+                if (value.toMap()["id"].toLongLong() == source)
+                    title = value.toMap()["title"].toString();
+            // Une partie seule dans son recueil n'a pas de chapitre voisin : pas de barre.
+            if (index >= 0 && chapters.size() > 1)
+                nav = {{"source", source}, {"title", title}, {"chapters", chapters}, {"index", index}};
+        }
+    } catch (const std::exception &) {
+    }
+    if (nav != studyNav_) {
+        studyNav_ = nav;
+        emit studyNavChanged();
+    }
+}
+
+void Controller::openStudyChapter(qint64 source, qint64 game) {
+    studyHint_ = source;
+    loadGame(game);
+    updateStudyNav(true);
+}
+
+void Controller::gotoStudyChapter(qint64 game) {
+    try {
+        if (game <= 0 || game == gameId_)
+            return;
+        require(!trainingActive(), "Terminez l’entraînement avant de changer de chapitre.");
+        require(!busy_, "Attendez la fin du traitement.");
+        studyHint_ = studyNav_.value("source").toLongLong();
+        // Déjà ouvert dans un autre onglet : on y va plutôt que de l'ouvrir deux fois.
+        for (int i = 0; i < int(studies_.size()); ++i)
+            if (i != activeTab_ && studies_[i].position.id == game) {
+                loadGame(game);
+                return;
+            }
+        // Comme sur Lichess, le chapitre quitté garde ce qu'on y a écrit.
+        if (dirty_ && gameId_ > 0) {
+            db_->save(game_, gameId_);
+            dirty_ = false;
+            syncStudyFile(studyHint_);
+        }
+        auto next = db_->load(game);
+        checkpoint();
+        cancelReview();
+        stopPlaying();
+        adoptGame(std::move(next), game);
+        emit showAnalysis();
+    } catch (const std::exception &e) {
+        fail(e);
+    }
+}
+
+void Controller::stepStudyChapter(int delta) {
+    const auto chapters = studyNav_.value("chapters").toList();
+    const int next = studyNav_.value("index", -1).toInt() + delta;
+    if (next >= 0 && next < chapters.size())
+        gotoStudyChapter(chapters[next].toMap()["id"].toLongLong());
+}
+
+void Controller::syncStudyFile(qint64 source) {
+    if (source <= 0)
+        return;
+    try {
+        const auto path = db_->sourceFile(source);
+        if (path.isEmpty() || !QFileInfo(QFileInfo(path).absolutePath()).isDir())
+            return;
+        QSaveFile out(path);
+        require(out.open(QIODevice::WriteOnly), "Écriture du fichier de l’étude impossible.");
+        db_->exportSource(out, source);
+        require(out.commit(), "Écriture du fichier de l’étude impossible.");
+    } catch (const std::exception &e) {
+        fail(e);
+    }
+}
+
+QString Controller::placeStudyInFolder(qint64 source, const QString &folder) {
+    try {
+        const auto parent = localPath(folder);
+        require(QFileInfo(parent).isDir(), "Dossier introuvable.");
+        QString title;
+        for (const auto &value : db_->sources())
+            if (value.toMap()["id"].toLongLong() == source)
+                title = value.toMap()["title"].toString();
+        require(!title.isEmpty(), "Étude introuvable.");
+        // Un nom de fichier sûr, tiré du titre ; « (2) », « (3) »… si le nom est pris.
+        auto base = title;
+        base.replace(QRegularExpression(R"([/\\:*?"<>|\x00-\x1f])"), "-");
+        base = base.simplified().left(120);
+        if (base.isEmpty() || base == "." || base == "..")
+            base = tr("Étude");
+        auto path = parent + "/" + base + ".pgn";
+        for (int n = 2; QFileInfo::exists(path); ++n)
+            path = parent + "/" + base + QString(" (%1).pgn").arg(n);
+        QSaveFile out(path);
+        require(out.open(QIODevice::WriteOnly), "Création du fichier impossible : droits insuffisants ?");
+        db_->exportSource(out, source);
+        require(out.commit(), "Création du fichier impossible : droits insuffisants ?");
+        db_->linkSourceFile(source, path);
+        refreshLibrary();
+        emit message(tr("Étude rangée dans l’explorateur : ") + QFileInfo(path).fileName());
+        return path;
+    } catch (const std::exception &e) {
+        fail(e);
+    }
+    return {};
+}
+
+QVariantList Controller::studyFolders() const {
+    QVariantList rows;
+    QString top;
+    try {
+        top = localPath(settings_.value("studyFolder").toString());
+    } catch (const std::exception &) {
+        return rows;
+    }
+    if (top.isEmpty() || !QFileInfo(top).isDir())
+        return rows;
+    const QDir root(top);
+    rows << QVariantMap{{"path", top}, {"label", root.dirName()}};
+    // Trois niveaux suffisent à un classement d'études ; au-delà, l'explorateur est là.
+    QDirIterator it(top, QDir::Dirs | QDir::NoDotAndDotDot | QDir::NoSymLinks, QDirIterator::Subdirectories);
+    QStringList found;
+    // Un dossier d'études placé trop haut (le dossier personnel) ne doit pas tout parcourir.
+    for (int seen = 0; it.hasNext() && found.size() < 300 && seen < 5000; ++seen) {
+        const auto path = it.next();
+        const auto relative = root.relativeFilePath(path);
+        if (relative.count('/') < 3 && !relative.startsWith('.') && !relative.contains("/."))
+            found << path;
+    }
+    found.sort(Qt::CaseInsensitive);
+    for (const auto &path : std::as_const(found))
+        rows << QVariantMap{{"path", path}, {"label", root.dirName() + " / " + root.relativeFilePath(path)}};
+    return rows;
+}
+
+qint64 Controller::createStudyCollection(const QString &name, const QString &folder) {
     try {
         require(!busy_ && !trainingActive(), "Terminez le traitement ou l’entraînement.");
         const auto title = name.simplified().left(200);
@@ -506,7 +670,10 @@ qint64 Controller::createStudyCollection(const QString &name) {
         first.tags["Event"] = tr("Chapitre 1").toStdString();
         first.tags["Date"] = QDate::currentDate().toString("yyyy.MM.dd").toStdString();
         db_->addChapter(source, first);
-        refreshLibrary();
+        if (!folder.isEmpty())
+            placeStudyInFolder(source, folder);
+        else
+            refreshLibrary();
         return source;
     } catch (const std::exception &e) {
         fail(e);
@@ -524,6 +691,7 @@ void Controller::renameStudyChapter(qint64 game, const QString &title) {
         auto stored = db_->load(game);
         stored.tags["Event"] = name.toStdString();
         db_->save(stored, game);
+        syncStudyFile(db_->studyOf(game, studyHint_));
         if (game == gameId_) {
             game_.tags["Event"] = name.toStdString();
             refresh();
@@ -537,8 +705,11 @@ void Controller::renameStudyChapter(qint64 game, const QString &title) {
 void Controller::moveStudyChapter(qint64 source, qint64 game, int delta) {
     try {
         require(!busy_, "Un traitement est déjà en cours.");
-        if (db_->moveChapter(source, game, delta))
+        if (db_->moveChapter(source, game, delta)) {
+            syncStudyFile(source);
             emit libraryChanged();
+            updateStudyNav(true);
+        }
     } catch (const std::exception &e) {
         fail(e);
     }
@@ -548,6 +719,7 @@ void Controller::removeStudyChapter(qint64 source, qint64 game) {
     try {
         require(!busy_ && !trainingActive(), "Terminez le traitement ou l’entraînement.");
         const bool trashed = db_->removeChapter(source, game);
+        syncStudyFile(source);
         refreshLibrary();
         emit message(trashed ? tr("Chapitre retiré : la partie est dans la corbeille de la bibliothèque.")
                              : tr("Chapitre retiré de l’étude."));

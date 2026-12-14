@@ -287,6 +287,32 @@ void Database::moveSourcePath(const QString &from, const QString &to) {
     q.addBindValue(from);
     run(q);
 }
+void Database::linkSourceFile(qint64 source, const QString &path) {
+    QSqlQuery q(db_);
+    q.prepare("UPDATE sources SET kind='study',url=? WHERE id=?");
+    q.addBindValue(path);
+    q.addBindValue(source);
+    run(q);
+}
+QString Database::sourceFile(qint64 source) const {
+    QSqlQuery q(db_);
+    q.prepare("SELECT url FROM sources WHERE id=? AND kind='study'");
+    q.addBindValue(source);
+    run(q);
+    return q.next() ? q.value(0).toString() : QString();
+}
+qint64 Database::studyOf(qint64 game, qint64 prefer) const {
+    if (game <= 0)
+        return 0;
+    QSqlQuery q(db_);
+    q.prepare("SELECT s.source_id FROM source_games s JOIN sources o ON o.id=s.source_id WHERE s.game_id=? AND "
+              "(o.kind='study' OR (o.kind='import' AND o.purpose='study')) ORDER BY s.source_id=? DESC,s.source_id "
+              "LIMIT 1");
+    q.addBindValue(game);
+    q.addBindValue(prefer);
+    run(q);
+    return q.next() ? q.value(0).toLongLong() : 0;
+}
 void Database::linkSource(qint64 source, qint64 game) {
     if (!source)
         return;

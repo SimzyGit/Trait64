@@ -2358,5 +2358,19 @@
   "Leçon · chapitre %1 sur %2 · %3 coup(s) trouvé(s) sur %4": "Lesson · chapter %1 of %2 · %3 move(s) found out of %4",
   "Terminer la leçon": "Finish the lesson",
   "Leçon": "Lesson",
-  "Rejouer les chapitres l’un après l’autre en devinant les coups, du côté de leur orientation ; les commentaires répondent.": "Replay the chapters one after another, guessing the moves from their orientation’s side; the comments answer."
+  "Rejouer les chapitres l’un après l’autre en devinant les coups, du côté de leur orientation ; les commentaires répondent.": "Replay the chapters one after another, guessing the moves from their orientation’s side; the comments answer.",
+  "Chapitre précédent": "Previous chapter",
+  "Chapitre précédent de l’étude (Alt+←)": "Previous chapter of the study (Alt+←)",
+  "Chapitre suivant de l’étude (Alt+→)": "Next chapter of the study (Alt+→)",
+  "Choisissez d’abord un dossier dans l’onglet Explorateur pour y ranger vos études.": "First choose a folder in the Explorer tab to keep your studies there.",
+  "Création du fichier impossible : droits insuffisants ?": "Cannot create the file: insufficient permissions?",
+  "Le fichier PGN de l’étude y est créé et suit chaque changement de chapitre.": "The study’s PGN file is created there and follows every chapter change.",
+  "Mettre l’étude dans un dossier de l’explorateur, sans créer de fichier à la main.": "Put the study in an Explorer folder, without creating a file by hand.",
+  "Ranger dans l’explorateur": "Keep in the Explorer",
+  "Ranger…": "Place…",
+  "Terminez l’entraînement avant de changer de chapitre.": "Finish the training before changing chapter.",
+  "Un fichier PGN est créé à partir de l’étude, puis tenu à jour à chaque changement de chapitre.": "A PGN file is created from the study, then kept up to date with every chapter change.",
+  "Écriture du fichier de l’étude impossible.": "Cannot write the study file.",
+  "Étude introuvable.": "Study not found.",
+  "Étude rangée dans l’explorateur : ": "Study placed in the Explorer: "
 }
