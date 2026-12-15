@@ -1696,6 +1696,17 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
                     onValueModified:if(limitElo.checked)controller.setPreference("playElo",value)}
                 Label {text:qsTr("Elo");color:win.muted}
             }
+            // Le style : la force bridée du moteur, ou un adversaire qui choisit parmi
+            // plusieurs coups et se trompe à la mesure de son niveau.
+            TComboBox {objectName:"playStyle";visible:opponent.currentIndex===1;Layout.fillWidth:true
+                model:[qsTr("Moteur bridé : la force Elo du moteur"),qsTr("Humain : il hésite et se trompe à la mesure du niveau")]
+                currentIndex:controller.preferences.playStyle==="human"?1:0
+                onActivated:controller.setPreference("playStyle",currentIndex?"human":"engine")}
+            TTextField {objectName:"playPersona";visible:opponent.currentIndex===1;Layout.fillWidth:true
+                placeholderText:qsTr("Imiter un joueur de la bibliothèque (facultatif)")
+                text:controller.preferences.playPersona
+                onEditingFinished:controller.setPreference("playPersona",text)
+                ToolTip.visible:hovered&&text.length===0;ToolTip.text:qsTr("Tant que la partie suit les siennes, le moteur joue les ouvertures de ce joueur, à la fréquence où il les joue.")}
             TCheckBox {objectName:"reviewAfterGame";text:qsTr("Bilan de la partie à la fin");checked:controller.preferences.reviewAfterGame;onToggled:controller.setPreference("reviewAfterGame",checked)}
             TButton {text:qsTr("Démarrer avec pendule");accent:true;Layout.fillWidth:true;onClicked:{controller.startLocalGame(clockMinutes.value,clockIncrement.value,opponent.currentIndex,playSide.currentIndex===0);playDialog.close()}}
             TButton {text:qsTr("Moteur sans pendule");visible:opponent.currentIndex===1;Layout.fillWidth:true;onClicked:{controller.playComputer(playSide.currentIndex===0);playDialog.close()}}

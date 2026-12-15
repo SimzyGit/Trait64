@@ -147,6 +147,8 @@ QVariantMap Controller::preferences() const {
                          {"multiPV", 3},
                          {"skill", 12},
                          {"playElo", 0},
+                         {"playStyle", "engine"},
+                         {"playPersona", ""},
                          {"moveTime", 1000},
                          {"analysisDepth", 0},
                          {"importWorkers", t64::recommendedImportWorkers()},
@@ -424,6 +426,10 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
             clean = key == "analysisPanelRatio" ? std::clamp(number, .3, .75)
                     : key == "boardScale"       ? std::clamp(number, .5, 1.0)
                                                 : std::clamp(number, .9, key == "fontScale" ? 1.5 : 1.25);
+        } else if (key == "playStyle") {
+            clean = value.toString() == "human" ? "human" : "engine";
+        } else if (key == "playPersona") {
+            clean = value.toString().simplified().left(100);
         } else if (key == "fontFamily") {
             clean = QFontDatabase::families().contains(value.toString()) ? value.toString()
                                                                          : QGuiApplication::font().family();

@@ -2412,5 +2412,9 @@
   "Aucun coup n’a fait basculer la partie : pas de perte de 15 % de chances ou plus.": "No move turned the game: no loss of 15 % chances or more.",
   "<b>%1</b> : les chances des Blancs passent de %2 % à %3 %.": "<b>%1</b>: White’s chances drop from %2 % to %3 %.",
   "<b>%1</b> : les chances des Noirs passent de %2 % à %3 %.": "<b>%1</b>: Black’s chances drop from %2 % to %3 %.",
-  "Meilleur : %1.": "Best: %1."
+  "Meilleur : %1.": "Best: %1.",
+  "Moteur bridé : la force Elo du moteur": "Limited engine: the engine’s own Elo setting",
+  "Humain : il hésite et se trompe à la mesure du niveau": "Human: hesitates and errs according to the level",
+  "Imiter un joueur de la bibliothèque (facultatif)": "Imitate a player from the library (optional)",
+  "Tant que la partie suit les siennes, le moteur joue les ouvertures de ce joueur, à la fréquence où il les joue.": "As long as the game follows theirs, the engine plays this player’s openings, as often as they play them."
 }

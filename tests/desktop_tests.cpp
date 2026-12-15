@@ -1517,6 +1517,23 @@ int main(int argc, char **argv) {
             check(c.opponentWeaknesses().size() == 1, "His weak opening is listed");
             c.openLine({"e2e4", "e7e5"});
             check(c.state()["node"].toInt() == 2, "A line of his tree opens on the board");
+            {
+                // Jouer contre lui : tant que la partie suit les siennes, ses coups à lui.
+                c.setPreference("playStyle", "human");
+                c.setPreference("playPersona", "Jean Rival");
+                c.newGame();
+                c.playComputer(false);
+                check(QTest::qWaitFor([&] { return c.state()["node"].toInt() == 1; }, 5000) &&
+                          c.state()["fen"].toString().startsWith("rnbqkbnr/pppppppp/8/8/4P3/"),
+                      "The imitated player opens with his own first move");
+                c.move("e7e5");
+                check(QTest::qWaitFor([&] { return c.state()["node"].toInt() == 3; }, 5000) &&
+                          c.state()["fen"].toString().contains("5N2"),
+                      "He keeps following his games");
+                c.stopPlaying();
+                c.setPreference("playStyle", "engine");
+                c.setPreference("playPersona", "");
+            }
             // Base de référence : un fichier importé rejoint sa base, sans doublon.
             QFile reference(dir.path() + "/elite.pgn");
             check(reference.open(QIODevice::WriteOnly) &&

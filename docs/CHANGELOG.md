@@ -2,6 +2,9 @@
 
 ## Récit de partie et livres en études — 15 décembre 2026
 
+- **Adversaire « humain »** (partie contre le moteur, style *Humain*) : le moteur calcule quatre suites à pleine force, puis en choisit une selon les chances qu'elle perd et le niveau réglé ; un débutant laisse passer bien plus qu'un maître, calcule moins loin, et se trompe davantage la pendule presque vide.
+- **Imiter un joueur de la bibliothèque** : tant que la partie suit les siennes, le moteur joue ses ouvertures, à la fréquence où il les joue.
+- **Bilans en parallèle** : un bilan (profondeur fixe) répartit les fils du moteur entre plusieurs parties analysées en même temps, une par moteur, jusqu'à huit ; sur quatre cœurs, huit parties à la profondeur 16 passent de 19 s à 11 s.
 - **Récit de la partie** dans le bilan : l'ouverture en une phrase (qui en sort mieux, avec quelles chances), puis les coups qui ont fait basculer la partie (au moins 15 % de chances perdues), avec le meilleur coup ; un clic mène à la position.
 - **Livre → étude** : *Livre…* dans les études lit un EPUB, un HTML, un texte ou un PDF (avec `pdftotext`) et en fait une étude, un chapitre par chapitre du livre. Les suites de coups deviennent la ligne principale et les variantes (parenthèses, numéros « 12... »), le texte devient commentaires ; notation française (C, F, T, D), figurines et symboles !? reconnus.
 

@@ -667,6 +667,23 @@ int main() {
                 check(t64::keyMoments(played, line, scores, 15, 0).empty(), "A zero limit tells no story");
             }
             {
+                // Adversaire « humain » : sur mille tirages, le maître joue presque toujours le
+                // meilleur coup, le débutant laisse souvent passer une perte de 20 %.
+                const std::vector<double> losses{0, 3, 20, 60};
+                auto count = [&](int elo, int index) {
+                    int n = 0;
+                    for (int i = 0; i < 1000; ++i)
+                        n += t64::humanChoice(losses, elo, (i + .5) / 1000) == index;
+                    return n;
+                };
+                check(count(2700, 0) > 700 && count(2700, 2) == 0, "A master plays the best move or a near equal one");
+                check(count(800, 2) > 150 && count(800, 0) < 500, "A beginner often misses a 20 % loss");
+                check(count(1400, 3) < count(1400, 2), "A bigger loss is always less likely");
+                check(t64::weightedChoice({1, 0, 3}, .2) == 0 && t64::weightedChoice({1, 0, 3}, .3) == 2 &&
+                          t64::weightedChoice({}, .5) == 0 && t64::weightedChoice({0, 0}, .9) == 0,
+                      "Weighted choice follows the weights");
+            }
+            {
                 // Un livre : texte, coups numérotés, variante entre parenthèses, suite reprise
                 // dans un autre paragraphe, notation française et figurines.
                 const std::vector<t64::BookSection> sections{

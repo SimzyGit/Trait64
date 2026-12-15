@@ -15,7 +15,9 @@
 #include <QTimer>
 #include <QUrl>
 #include <algorithm>
+#include <functional>
 #include <memory>
+#include <utility>
 #include <stdexcept>
 
 namespace t64 {
@@ -177,33 +179,6 @@ class AnalysisWorker : public QObject {
             require(lock_->tryLock(), "Une autre fenêtre Trait64 possède déjà cette file d’analyses.");
             owned_ = true;
             db_->recoverAnalyses();
-            engine_ = std::make_unique<Uci>();
-            connect(engine_.get(), &Uci::initialized, this, [this] {
-                if (!active_)
-                    return;
-                try {
-                    identity_ = engineIdentity(config_, *engine_);
-                    db_->setAnalysisIdentity(active_, identity_);
-                    next();
-                } catch (const std::exception &e) {
-                    fail(QString::fromUtf8(e.what()));
-                }
-            });
-            connect(engine_.get(), &Uci::failed, this, [this](const QString &text) {
-                if (active_)
-                    fail(text);
-            });
-            connect(engine_.get(), &Uci::completed, this,
-                    [this](const QString &fen, const QVariantList &lines) {
-                        if (!active_ || index_ >= int(nodes_.size()) ||
-                            fen != str(game_.nodes[nodes_[index_]].fen))
-                            return;
-                        try {
-                            finish(lines, false);
-                        } catch (const std::exception &e) {
-                            fail(QString::fromUtf8(e.what()));
-                        }
-                    });
         } catch (const std::exception &e) {
             error_ = QString::fromUtf8(e.what());
             emit message(error_, true);
@@ -213,20 +188,20 @@ class AnalysisWorker : public QObject {
     }
     void close() {
         closing_ = true;
-        if (active_) {
-            const auto id = active_;
-            active_ = 0;
-            warm_ = false;
-            engine_->shutdown();
+        for (auto &slot : slots_) {
+            const auto id = std::exchange(slot->active, 0);
+            slot->warm = false;
+            slot->engine->shutdown();
             // On ferme : si la base refuse encore cette écriture, rien ne doit faire
             // échouer la fermeture. La tâche restera « en cours », et recoverAnalyses()
             // la repassera en pause au prochain démarrage. Ne pas propager.
-            try {
-                db_->setAnalysisStatus(id, "paused");
-            } catch (...) {
-            }
+            if (id)
+                try {
+                    db_->setAnalysisStatus(id, "paused");
+                } catch (...) {
+                }
         }
-        engine_.reset();
+        slots_.clear();
         db_.reset();
         lock_.reset();
         owned_ = false;
@@ -258,22 +233,17 @@ class AnalysisWorker : public QObject {
             const auto status = db_->analysisJob(id, false)["status"].toString();
             if (status == "completed")
                 return;
-            if (active_ == id) {
-                active_ = 0;
-                warm_ = false;
-                engine_->shutdown();
-            }
+            if (auto *slot = slotOf(id))
+                halt(*slot);
             db_->setAnalysisStatus(id, "paused");
             schedule();
         });
     }
     void pauseAll() {
         guarded([&] {
-            if (active_) {
-                active_ = 0;
-                warm_ = false;
-                engine_->shutdown();
-            }
+            for (auto &slot : slots_)
+                if (slot->active)
+                    halt(*slot);
             for (const auto &v : db_->analysisJobs()) {
                 const auto row = v.toMap();
                 if (row["status"] == "queued" || row["status"] == "running")
@@ -328,25 +298,89 @@ class AnalysisWorker : public QObject {
     void studyReady(const QString &pgn);
 
   private:
-    QString path_, error_, key_;
+    // Un moteur et la partie qu'il analyse. Un bilan (profondeur fixe, une seule suite)
+    // répartit les fils du profil entre plusieurs moteurs, une partie chacun : huit
+    // moteurs à un fil vont bien plus vite qu'un moteur à huit fils, dont la recherche
+    // parallèle se partage mal.
+    struct Slot {
+        std::unique_ptr<Uci> engine = std::make_unique<Uci>();
+        qint64 active = 0;
+        quint64 epoch = 0;
+        bool warm = false;
+        int index = 0, threads = 0, hash = 0;
+        Game game;
+        std::vector<int> nodes;
+        QVariantMap config, identity;
+        QString key;
+    };
+    QString path_, error_;
     std::unique_ptr<Database> db_;
     std::unique_ptr<QLockFile> lock_;
-    std::unique_ptr<Uci> engine_;
+    std::vector<std::unique_ptr<Slot>> slots_;
     QTimer *notify_ = nullptr;
-    bool owned_ = false, closing_ = false, scheduled_ = false, warm_ = false;
-    quint64 epoch_ = 0;
-    qint64 active_ = 0, selected_ = 0;
-    int index_ = 0, offset_ = 0;
-    Game game_;
-    std::vector<int> nodes_;
-    QVariantMap config_, identity_;
+    bool owned_ = false, closing_ = false, scheduled_ = false;
+    qint64 selected_ = 0;
+    int offset_ = 0;
+
+    Slot *slotOf(qint64 id) {
+        for (auto &slot : slots_)
+            if (slot->active == id)
+                return slot.get();
+        return nullptr;
+    }
+    int busy() const {
+        return int(std::count_if(slots_.begin(), slots_.end(), [](const auto &s) { return s->active != 0; }));
+    }
+    void halt(Slot &slot) {
+        slot.active = 0;
+        slot.warm = false;
+        slot.engine->shutdown();
+    }
+    Slot &addSlot() {
+        auto &slot = *slots_.emplace_back(std::make_unique<Slot>());
+        auto *s = &slot;
+        connect(s->engine.get(), &Uci::initialized, this, [this, s] {
+            if (!s->active)
+                return;
+            try {
+                s->identity = engineIdentity(s->config, *s->engine);
+                db_->setAnalysisIdentity(s->active, s->identity);
+                next(*s);
+            } catch (const std::exception &e) {
+                fail(*s, QString::fromUtf8(e.what()));
+            }
+        });
+        connect(s->engine.get(), &Uci::failed, this, [this, s](const QString &text) {
+            if (s->active)
+                fail(*s, text);
+        });
+        connect(s->engine.get(), &Uci::completed, this, [this, s](const QString &fen, const QVariantList &lines) {
+            if (!s->active || s->index >= int(s->nodes.size()) || fen != str(s->game.nodes[s->nodes[s->index]].fen))
+                return;
+            try {
+                finish(*s, lines, false);
+            } catch (const std::exception &e) {
+                fail(*s, QString::fromUtf8(e.what()));
+            }
+        });
+        return slot;
+    }
+    // Combien de parties ce travail laisse analyser à la fois.
+    int parallelism(const QVariantMap &config) const {
+        if (config["depth"].toInt() <= 0 || config["multiPV"].toInt() != 1)
+            return 1;
+        return std::clamp(std::min(config["threads"].toInt(), db_->pendingAnalyses()), 1, 8);
+    }
     void publish() {
         if (notify_)
             notify_->stop();
-        QVariantList jobs, results;
+        QVariantList jobs, results, running;
         bool hasNext = false;
         int pending = 0;
         QVariantMap selected;
+        for (const auto &slot : slots_)
+            if (slot->active)
+                running << slot->active;
         try {
             if (db_) {
                 // Une page de tâches suffit à la vue : la liste entière (des milliers après
@@ -368,8 +402,9 @@ class AnalysisWorker : public QObject {
         }
         emit view(jobs, results,
                   {{"ready", owned_},
-                   {"running", active_ != 0},
-                   {"active", active_},
+                   {"running", !running.isEmpty()},
+                   {"active", running.value(0, 0)},
+                   {"activeJobs", running},
                    {"selected", selected_},
                    {"job", selected},
                    {"offset", offset_},
@@ -384,106 +419,130 @@ class AnalysisWorker : public QObject {
         scheduled_ = true;
         QTimer::singleShot(0, this, [this] {
             scheduled_ = false;
-            if (closing_ || active_)
+            if (closing_)
                 return;
             try {
-                if (const auto id = db_->nextQueuedAnalysis())
-                    start(id);
-                else if (warm_) {
-                    // Plus rien à faire : le moteur gardé chaud entre deux parties s'arrête.
-                    warm_ = false;
-                    engine_->shutdown();
+                while (const auto id = db_->nextQueuedAnalysis()) {
+                    const auto job = db_->analysisJob(id);
+                    const int width = parallelism(job["config"].toMap());
+                    if (busy() >= width)
+                        break;
+                    // Un moteur libre, chaud de préférence avec les mêmes réglages.
+                    Slot *free = nullptr;
+                    for (auto &slot : slots_)
+                        if (!slot->active && (!free || (slot->warm && slot->config == job["config"].toMap())))
+                            free = slot.get();
+                    if (!start(free ? *free : addSlot(), id, job, width))
+                        break; // fail() a déjà relancé la file
                 }
+                if (!db_->nextQueuedAnalysis())
+                    // Plus rien à faire : les moteurs gardés chauds entre deux parties s'arrêtent.
+                    for (auto &slot : slots_)
+                        if (!slot->active && slot->warm) {
+                            slot->warm = false;
+                            slot->engine->shutdown();
+                        }
             } catch (const std::exception &e) {
-                fail(QString::fromUtf8(e.what()));
+                error_ = QString::fromUtf8(e.what());
+                emit message(error_, true);
+                publish();
             }
         });
     }
-    void start(qint64 id) {
-        ++epoch_;
-        active_ = id;
-        const auto job = db_->analysisJob(id);
-        game_ = parsePgn(job["pgn"].toString().toStdString()).front();
-        nodes_ = nodesFor(game_, job["variations"].toBool());
-        index_ = job["done"].toInt();
-        require(int(nodes_.size()) == job["total"].toInt() && index_ <= int(nodes_.size()),
+    bool start(Slot &slot, qint64 id, const QVariantMap &job, int width) {
+        try {
+            launch(slot, id, job, width);
+            return true;
+        } catch (const std::exception &e) {
+            fail(slot, QString::fromUtf8(e.what()));
+            return false;
+        }
+    }
+    void launch(Slot &slot, qint64 id, const QVariantMap &job, int width) {
+        ++slot.epoch;
+        slot.active = id;
+        slot.game = parsePgn(job["pgn"].toString().toStdString()).front();
+        slot.nodes = nodesFor(slot.game, job["variations"].toBool());
+        slot.index = job["done"].toInt();
+        require(int(slot.nodes.size()) == job["total"].toInt() && slot.index <= int(slot.nodes.size()),
                 "Copie de la partie incohérente.");
         const auto config = job["config"].toMap();
-        const bool reuse = warm_ && engine_->ready() && config == config_ && !identity_.isEmpty();
-        config_ = config;
+        const int threads = std::max(1, config["threads"].toInt() / width),
+                  hash = std::max(16, config["hash"].toInt() / width);
+        const bool reuse = slot.warm && slot.engine->ready() && config == slot.config && threads == slot.threads &&
+                           hash == slot.hash && !slot.identity.isEmpty();
+        slot.config = config;
+        slot.threads = threads;
+        slot.hash = hash;
+        slot.warm = false;
         db_->setAnalysisStatus(id, "running");
         publish();
         if (reuse) {
             // Même moteur, mêmes réglages que la partie précédente : on le garde, avec sa
             // table de hachage, au lieu de le relancer et de relire son binaire à chaque
             // partie. Sur un profil de 670 parties, c'était l'essentiel du temps perdu.
-            warm_ = false;
-            db_->setAnalysisIdentity(id, identity_);
-            const auto epoch = epoch_;
-            QTimer::singleShot(0, this, [this, id, epoch] {
-                if (id != active_ || epoch != epoch_ || closing_)
-                    return;
-                try {
-                    next();
-                } catch (const std::exception &e) {
-                    fail(QString::fromUtf8(e.what()));
-                }
-            });
+            db_->setAnalysisIdentity(id, slot.identity);
+            later(slot, [this, &slot] { next(slot); });
             return;
         }
-        warm_ = false;
-        identity_.clear();
-        engine_->start(config_["enginePath"].toString(), config_["threads"].toInt(), config_["hash"].toInt(),
-                       config_["multiPV"].toInt(), 20, config_["syzygyPath"].toString(),
-                       config_["uciOptions"].toMap());
+        slot.identity.clear();
+        slot.engine->start(config["enginePath"].toString(), threads, hash, config["multiPV"].toInt(), 20,
+                           config["syzygyPath"].toString(), config["uciOptions"].toMap());
     }
-    void next() {
-        if (!active_ || closing_)
+    // La suite au prochain tour de boucle, si ce moteur travaille toujours sur la même partie.
+    void later(Slot &slot, std::function<void()> action) {
+        QTimer::singleShot(0, this, [this, &slot, id = slot.active, epoch = slot.epoch, action = std::move(action)] {
+            if (closing_ || id != slot.active || epoch != slot.epoch)
+                return;
+            try {
+                action();
+            } catch (const std::exception &e) {
+                fail(slot, QString::fromUtf8(e.what()));
+            }
+        });
+    }
+    void next(Slot &slot) {
+        if (!slot.active || closing_)
             return;
-        if (index_ == int(nodes_.size())) {
-            const auto id = active_;
-            active_ = 0;
+        if (slot.index == int(slot.nodes.size())) {
+            const auto id = std::exchange(slot.active, 0);
             // Le moteur reste prêt pour la partie suivante ; schedule() l'arrête s'il n'y
             // en a pas.
-            warm_ = true;
+            slot.warm = true;
             db_->setAnalysisStatus(id, "completed");
             publish();
             // Un seul message à la fin de la file : pendant le bilan d'un profil, il
             // tombait à chaque partie, des centaines de fois.
-            if (!db_->nextQueuedAnalysis())
+            if (!db_->nextQueuedAnalysis() && !busy())
                 emit message("Analyse en arrière-plan terminée.", false);
             schedule();
             return;
         }
-        const auto node = nodes_[index_];
-        const auto fen = str(game_.nodes[node].fen), command = position(game_, node);
-        key_ = identity_["cacheable"].toBool() ? digest(json(QVariantMap{{"identity", identity_},
-                                                                         {"config", config_},
-                                                                         {"fen", fen},
-                                                                         {"position", command},
-                                                                         {"chess960", game_.chess960}}))
-                                               : QString();
-        const auto terminal = terminalScore(game_.boardAt(node), fen);
-        if (!terminal.empty()) {
-            finish(terminal, false);
-            return;
-        }
-        const auto cached = db_->cachedAnalysis(key_);
+        const auto node = slot.nodes[slot.index];
+        const auto fen = str(slot.game.nodes[node].fen), command = position(slot.game, node);
+        slot.key = slot.identity["cacheable"].toBool() ? digest(json(QVariantMap{{"identity", slot.identity},
+                                                                                 {"config", slot.config},
+                                                                                 {"fen", fen},
+                                                                                 {"position", command},
+                                                                                 {"chess960", slot.game.chess960}}))
+                                                       : QString();
+        const auto terminal = terminalScore(slot.game.boardAt(node), fen);
+        if (!terminal.empty())
+            return finish(slot, terminal, false);
+        const auto cached = db_->cachedAnalysis(slot.key);
         // Older versions cached claimable draws as forced endings. The current board
         // is not terminal, so such an entry must be replaced by a real search.
         if (!cached.empty() && std::none_of(cached.begin(), cached.end(), [](const QVariant &line) {
                 return line.toMap()["terminal"].toBool();
-            })) {
-            finish(cached, true);
-            return;
-        }
-        const int depth = config_["depth"].toInt();
+            }))
+            return finish(slot, cached, true);
+        const int depth = slot.config["depth"].toInt(), ms = slot.config["milliseconds"].toInt();
         if (depth > 0)
-            engine_->analyseToDepth(fen, command, depth, config_["milliseconds"].toInt(), game_.chess960);
+            slot.engine->analyseToDepth(fen, command, depth, ms, slot.game.chess960);
         else
-            engine_->analyse(fen, command, true, config_["milliseconds"].toInt(), 24, game_.chess960);
+            slot.engine->analyse(fen, command, true, ms, 24, slot.game.chess960);
     }
-    void finish(const QVariantList &lines, bool cached) {
+    void finish(Slot &slot, const QVariantList &lines, bool cached) {
         require(!lines.empty() && lines.first().toMap()["rank"].toInt() == 1,
                 "Aucune évaluation principale exacte reçue. Augmentez le temps par position.");
         for (const auto &v : lines) {
@@ -491,31 +550,19 @@ class AnalysisWorker : public QObject {
             require(!line["bound"].toBool() && (line["scoreType"] == "cp" || line["scoreType"] == "mate"),
                     "Le moteur n’a fourni qu’une borne ou un score invalide.");
         }
-        const auto node = nodes_.at(index_);
-        db_->saveAnalysisResult(active_, index_, node, str(game_.nodes[node].fen), lines, key_, cached);
-        ++index_;
+        const auto node = slot.nodes.at(slot.index);
+        db_->saveAnalysisResult(slot.active, slot.index, node, str(slot.game.nodes[node].fen), lines, slot.key,
+                                cached);
+        ++slot.index;
         // Cache hits can finish thousands of nodes quickly; bound GUI notifications to 10 Hz.
         if (!notify_->isActive())
             notify_->start(100);
-        const auto id = active_;
-        const auto epoch = epoch_;
-        QTimer::singleShot(0, this, [this, id, epoch] {
-            if (id != active_ || epoch != epoch_ || closing_)
-                return;
-            try {
-                next();
-            } catch (const std::exception &e) {
-                fail(QString::fromUtf8(e.what()));
-            }
-        });
+        later(slot, [this, &slot] { next(slot); });
     }
-    void fail(const QString &text) {
+    void fail(Slot &slot, const QString &text) {
         error_ = text;
-        const auto id = active_;
-        active_ = 0;
-        warm_ = false;
-        if (engine_)
-            engine_->shutdown();
+        const auto id = slot.active;
+        halt(slot);
         if (id && db_) {
             try {
                 db_->setAnalysisStatus(id, "failed", text);

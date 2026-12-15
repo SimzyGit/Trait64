@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "controller.h"
+#include "accuracy.h"
 #include "bookfile.h"
 #include "archive.h"
 #include "chessbase.h"
@@ -79,7 +80,7 @@ Controller::Controller(const QString &path, QObject *parent)
     openBook();
     connect(&engine_, &t64::Uci::initialized, this, [this] {
         const int elo = settings_.value("playElo", 0).toInt();
-        if (!playing_ || elo <= 0)
+        if (!playing_ || elo <= 0 || humanStyle())
             return;
         if (engine_.appliedElo() > 0)
             emit message(tr("Force du moteur limitée à %1 Elo.").arg(engine_.appliedElo()));
@@ -283,28 +284,12 @@ Controller::Controller(const QString &path, QObject *parent)
             assistRefresh_.start();
     });
     connect(&engine_, &t64::Uci::bestMove, this, [this](const QString &move, const QString &fen) {
-        if (playing_ && fen == s(game_.nodes[node_].fen)) {
-            try {
-                if (clockRunning_) {
-                    tickClock();
-                    if (!clockRunning_)
-                        return;
-                }
-                const bool white = game_.boardAt(node_).sideToMove() == chess::Color::WHITE;
-                auto candidate = game_;
-                const int target = candidate.play(node_, move.toStdString());
-                remember();
-                game_ = std::move(candidate);
-                node_ = target;
-                clearReview();
-                afterClockMove(white);
-                refresh(true);
-            } catch (const std::exception &e) {
-                stopPlaying();
-                fail(e);
-                refresh();
-            }
-        }
+        if (!humanStyle())
+            playEngineMove(move, fen);
+    });
+    connect(&engine_, &t64::Uci::completed, this, [this](const QString &fen, const QVariantList &lines) {
+        if (humanStyle())
+            chooseHumanMove(fen, lines);
     });
     connect(&bookReader_, &QFutureWatcher<QStringList>::finished, this, [this] {
         const auto result = bookReader_.result();
@@ -2089,7 +2074,8 @@ QString Controller::useDetectedEngine() {
 }
 void Controller::startEngine() {
     auto options = settings_.value("uciOptions").toMap();
-    if (!playing_)
+    const bool human = humanStyle();
+    if (!playing_ || human)
         options["UCI_LimitStrength"] = false;
     // Les probabilités gain / nulle / perte, quand le moteur sait les donner (Stockfish,
     // Lc0) : elles s'affichent à côté de l'évaluation. Un moteur qui ne connaît pas
@@ -2098,9 +2084,11 @@ void Controller::startEngine() {
         options["UCI_ShowWDL"] = true;
     lineCache_.clear();
     lineCacheOrder_.clear();
-    engine_.setLimitElo(playing_ ? settings_.value("playElo", 0).toInt() : 0);
+    // L'adversaire « humain » joue à pleine force sur quatre suites, puis choisit lui-même.
+    engine_.setLimitElo(playing_ && !human ? settings_.value("playElo", 0).toInt() : 0);
     engine_.start(settings_.value("enginePath").toString(), engineThreads(), engineHashMb(),
-                  settings_.value("multiPV", 3).toInt(), playing_ ? settings_.value("skill", 12).toInt() : 20,
+                  human ? 4 : settings_.value("multiPV", 3).toInt(),
+                  playing_ && !human ? settings_.value("skill", 12).toInt() : 20,
                   settings_.value("syzygyPath").toString(), options);
     if (analysis_ || playing_)
         requestEngine();
@@ -2141,9 +2129,15 @@ void Controller::requestEngine() {
         return;
     if (playing_) {
         auto b = game_.boardAt(node_);
-        if ((b.sideToMove() == chess::Color::WHITE) != humanWhite_)
-            engine_.analyse(s(game_.nodes[node_].fen), positionCommand(), true, playMoveTime(),
-                            settings_.value("analysisDepth", 0).toInt(), game_.chess960);
+        if ((b.sideToMove() == chess::Color::WHITE) != humanWhite_ && !playPersonaMove()) {
+            // L'adversaire « humain » calcule moins loin à bas niveau : il voit les menaces
+            // immédiates, pas les combinaisons profondes.
+            const int elo = settings_.value("playElo", 0).toInt();
+            const int depth = humanStyle() && elo > 0 && elo < 2600 ? std::clamp(elo / 150, 4, 17)
+                                                                     : settings_.value("analysisDepth", 0).toInt();
+            engine_.analyse(s(game_.nodes[node_].fen), positionCommand(), true, playMoveTime(), depth,
+                            game_.chess960);
+        }
     } else if (analysis_) {
         // La menace : la même position, le trait rendu à l'adversaire. Ce que le moteur
         // y trouve est ce qui arriverait si l'on passait son tour.
@@ -2172,6 +2166,95 @@ int Controller::playMoveTime() const {
     if (settings_.value("playElo", 0).toInt() <= 0)
         return base;
     return std::max(100, int(base * (0.5 + QRandomGenerator::global()->generateDouble())));
+}
+void Controller::playEngineMove(const QString &move, const QString &fen) {
+    if (!playing_ || fen != s(game_.nodes[node_].fen))
+        return;
+    try {
+        if (clockRunning_) {
+            tickClock();
+            if (!clockRunning_)
+                return;
+        }
+        const bool white = game_.boardAt(node_).sideToMove() == chess::Color::WHITE;
+        auto candidate = game_;
+        const int target = candidate.play(node_, move.toStdString());
+        remember();
+        game_ = std::move(candidate);
+        node_ = target;
+        clearReview();
+        afterClockMove(white);
+        refresh(true);
+    } catch (const std::exception &e) {
+        stopPlaying();
+        fail(e);
+        refresh();
+    }
+}
+bool Controller::humanStyle() const {
+    return playing_ && settings_.value("playStyle", "engine").toString() == "human";
+}
+// Le coup du moteur « humain » : une des suites trouvées, tirée selon les chances qu'elle
+// perd face à la meilleure et le niveau réglé. Un débutant laisse passer bien plus.
+void Controller::chooseHumanMove(const QString &fen, const QVariantList &lines) {
+    if (!playing_ || fen != s(game_.nodes[node_].fen) || lines.isEmpty())
+        return;
+    const bool white = game_.boardAt(node_).sideToMove() == chess::Color::WHITE;
+    auto win = [white](const QVariantMap &line) {
+        const double forWhite = line["scoreType"] == "mate" ? (line["winner"].toInt() > 0 ? 100 : 0)
+                                                            : t64::winPercent(line["cp"].toDouble());
+        return white ? forWhite : 100 - forWhite;
+    };
+    std::vector<double> losses;
+    QStringList moves;
+    const double best = win(lines.first().toMap());
+    for (const auto &value : lines) {
+        const auto line = value.toMap();
+        const auto first = line["uci"].toString().section(' ', 0, 0);
+        if (first.isEmpty())
+            continue;
+        moves << first;
+        losses.push_back(best - win(line));
+    }
+    if (moves.isEmpty())
+        return;
+    int elo = settings_.value("playElo", 0).toInt();
+    elo = elo > 0 ? elo : 2900;
+    // Pendule presque vide : on se trompe plus, comme tout le monde.
+    const auto left = white ? whiteMs_ : blackMs_;
+    if (clockRunning_ && left < 15000)
+        elo -= 300;
+    playEngineMove(moves[t64::humanChoice(losses, elo, QRandomGenerator::global()->generateDouble())], fen);
+}
+// Tant que la partie suit les siennes, le joueur imité joue ses propres coups, tirés selon
+// leur fréquence dans ses parties de la bibliothèque.
+bool Controller::playPersonaMove() {
+    const auto persona = settings_.value("playPersona").toString().trimmed();
+    if (persona.isEmpty() || game_.nodes[0].fen != chess::constants::STARTPOS)
+        return false;
+    if (persona != personaFor_) {
+        personaFor_ = persona;
+        personaNames_ = db_->playerSpellings(persona);
+    }
+    QStringList path;
+    for (int n = node_; n > 0; n = game_.nodes[n].parent)
+        path.prepend(s(game_.nodes[n].uci));
+    QVariantList moves;
+    try {
+        moves = db_->opponentTree(personaNames_, !humanWhite_, path)["moves"].toList();
+    } catch (const std::exception &) {
+        return false;
+    }
+    if (moves.isEmpty())
+        return false;
+    std::vector<double> weights;
+    for (const auto &m : moves)
+        weights.push_back(m.toMap()["games"].toDouble());
+    const auto uci = moves[t64::weightedChoice(weights, QRandomGenerator::global()->generateDouble())]
+                         .toMap()["uci"].toString();
+    const auto fen = s(game_.nodes[node_].fen);
+    QTimer::singleShot(std::min(playMoveTime(), 1500), this, [this, uci, fen] { playEngineMove(uci, fen); });
+    return true;
 }
 void Controller::requestCloud(const QString &fen) {
     cloudTimer_.stop();

@@ -238,4 +238,28 @@ int estimateElo(const StrengthFit &fit, double accuracy) {
     return int(std::lround(elo / 10)) * 10;
 }
 
+double humanTemperature(int elo) {
+    return std::clamp((2900.0 - elo) / 90.0, 0.7, 25.0);
+}
+int humanChoice(const std::vector<double> &losses, int elo, double draw) {
+    const double t = humanTemperature(elo);
+    std::vector<double> weights;
+    weights.reserve(losses.size());
+    for (const double loss : losses)
+        weights.push_back(std::exp(-std::max(0.0, loss) / t));
+    return weightedChoice(weights, draw);
+}
+int weightedChoice(const std::vector<double> &weights, double draw) {
+    double total = 0;
+    for (const double w : weights)
+        total += std::max(0.0, w);
+    if (weights.empty() || total <= 0)
+        return 0;
+    double target = std::clamp(draw, 0.0, 1.0) * total;
+    for (size_t i = 0; i < weights.size(); ++i)
+        if ((target -= std::max(0.0, weights[i])) < 0)
+            return int(i);
+    return int(weights.size()) - 1;
+}
+
 } // namespace t64

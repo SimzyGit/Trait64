@@ -267,6 +267,29 @@ int main(int argc, char **argv) {
                       db.analysisJobs(1).size() == 1 && db.analysisJobs().size() == count + 2,
                   "Queue lookups find nothing pending and the job list can be bounded");
         }
+        {
+            // Un bilan (profondeur fixe, une suite) à deux fils : deux parties analysées en
+            // même temps, chacune par son moteur.
+            auto review = profile;
+            review["threads"] = 2;
+            review["multiPV"] = 1;
+            review["depth"] = 8;
+            review["milliseconds"] = 2000;
+            const int count = queue.jobs().size();
+            for (const auto *line : {"1.e4 c5 2.Nf3 d6 3.d4 *", "1.d4 Nf6 2.c4 g6 3.Nc3 *", "1.c4 c5 2.g3 g6 *"})
+                queue.enqueue(line, review, false);
+            const auto last = added(queue, count + 3);
+            bool together = false;
+            check(waitFor([&] {
+                      together = together || queue.state()["activeJobs"].toList().size() == 2;
+                      return db.pendingAnalyses() == 0;
+                  }, 60000),
+                  "Parallel reviews finish");
+            check(together, "Two reviews run at the same time on two engines");
+            check(db.analysisResults(last).size() == 5 && db.analysisResults(last - 1).size() == 6 &&
+                      db.analysisResults(last - 2).size() == 6,
+                  "Every position of each parallel review is saved");
+        }
         for (const auto &study : std::vector<t64::Game>{
                  t64::Game("4k3/8/8/8/8/8/8/R3K3 w - - 100 1"),
                  t64::parsePgn("1.Nf3 Nf6 2.Ng1 Ng8 3.Nf3 Nf6 4.Ng1 Ng8 *").front()}) {

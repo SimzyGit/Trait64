@@ -959,6 +959,14 @@ class Controller : public QObject {
     // trouvées ou non, sont gardées pour ne demander qu'une fois chaque position.
     void requestCloud(const QString &fen);
     int playMoveTime() const;
+    // Adversaire « humain » : choix parmi plusieurs suites du moteur, ouvertures d'un
+    // joueur de la bibliothèque s'il en imite un.
+    bool humanStyle() const;
+    void playEngineMove(const QString &uci, const QString &fen);
+    void chooseHumanMove(const QString &fen, const QVariantList &lines);
+    bool playPersonaMove();
+    QStringList personaNames_;
+    QString personaFor_;
     t64::OpeningExplorer *cloud_ = nullptr;
     QTimer cloudTimer_;
     QString cloudFen_;

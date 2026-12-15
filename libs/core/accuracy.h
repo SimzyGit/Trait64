@@ -115,4 +115,12 @@ StrengthFit fitStrength(const std::vector<std::pair<double, double>> &accuracyEl
 // Elo arrondi à la dizaine, borné à ce que l'échelle FIDE peut raisonnablement dire.
 int estimateElo(const StrengthFit &fit, double accuracy);
 
+// Adversaire « humain » : il choisit parmi les suites du moteur, chaque coup gardant
+// une chance qui décroît avec les chances de gain perdues face au meilleur (`losses`, en
+// points de pourcentage). La pente vaut humanTemperature(elo) : douce pour un débutant,
+// raide pour un maître. `draw` est un tirage uniforme dans [0, 1).
+double humanTemperature(int elo);
+int humanChoice(const std::vector<double> &losses, int elo, double draw);
+// Un indice tiré au prorata des poids (les coups d'un joueur selon leur fréquence).
+int weightedChoice(const std::vector<double> &weights, double draw);
 } // namespace t64

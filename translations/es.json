@@ -2412,5 +2412,9 @@
   "Aucun coup n’a fait basculer la partie : pas de perte de 15 % de chances ou plus.": "Ninguna jugada cambió la partida: ninguna pérdida del 15 % de probabilidades o más.",
   "<b>%1</b> : les chances des Blancs passent de %2 % à %3 %.": "<b>%1</b>: las probabilidades de las blancas pasan del %2 % al %3 %.",
   "<b>%1</b> : les chances des Noirs passent de %2 % à %3 %.": "<b>%1</b>: las probabilidades de las negras pasan del %2 % al %3 %.",
-  "Meilleur : %1.": "Mejor: %1."
+  "Meilleur : %1.": "Mejor: %1.",
+  "Moteur bridé : la force Elo du moteur": "Motor limitado: la fuerza Elo del motor",
+  "Humain : il hésite et se trompe à la mesure du niveau": "Humano: duda y se equivoca según el nivel",
+  "Imiter un joueur de la bibliothèque (facultatif)": "Imitar a un jugador de la biblioteca (opcional)",
+  "Tant que la partie suit les siennes, le moteur joue les ouvertures de ce joueur, à la fréquence où il les joue.": "Mientras la partida siga las suyas, el motor juega las aperturas de este jugador, con la frecuencia con que las juega."
 }
