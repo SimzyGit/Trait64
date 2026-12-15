@@ -170,6 +170,30 @@ AccuracySummary summarize(const Game &game, const std::vector<int> &nodes,
     return summary;
 }
 
+std::vector<KeyMoment> keyMoments(const Game &game, const std::vector<int> &nodes,
+                                  const std::vector<NodeScore> &scores, double threshold, int limit) {
+    std::vector<KeyMoment> found;
+    const auto count = std::min(nodes.size(), scores.size());
+    for (size_t i = 1; i < count; ++i) {
+        if (!scores[i - 1].known || !scores[i].known)
+            continue;
+        const bool white = game.boardAt(nodes[i - 1]).sideToMove() == chess::Color::WHITE;
+        const double sign = white ? 1 : -1;
+        const KeyMoment moment{int(i), white ? 0 : 1, winPercent(scores[i - 1].centipawns * sign),
+                               winPercent(scores[i].centipawns * sign)};
+        if (moment.before - moment.after >= threshold)
+            found.push_back(moment);
+    }
+    // Les plus lourds d'abord pour choisir, puis dans l'ordre de la partie pour raconter.
+    std::stable_sort(found.begin(), found.end(), [](const KeyMoment &a, const KeyMoment &b) {
+        return a.before - a.after > b.before - b.after;
+    });
+    if (int(found.size()) > limit)
+        found.resize(size_t(std::max(0, limit)));
+    std::sort(found.begin(), found.end(), [](const KeyMoment &a, const KeyMoment &b) { return a.index < b.index; });
+    return found;
+}
+
 Phase phaseOf(const chess::Board &board, int ply) {
     const int pieces = majorsAndMinors(board);
     if (pieces <= 6)

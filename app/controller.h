@@ -446,6 +446,9 @@ class Controller : public QObject {
     Q_INVOKABLE QString pasteDiagramImage();
     Q_INVOKABLE void importText(const QString &text);
     Q_INVOKABLE void importFile(const QString &url);
+    // Un livre (EPUB, PDF, HTML ou texte) devient une étude : un chapitre par chapitre
+    // du livre, ses suites de coups en arbre, ses phrases en commentaires.
+    Q_INVOKABLE void importBook(const QString &url);
     // Un PGN importé sous une étiquette : elle devient la collection de ses parties et un
     // recueil de la bibliothèque. `study` : des études ou des cours, dont les noms
     // n'entrent pas dans l'onglet Joueurs.
@@ -803,6 +806,8 @@ class Controller : public QObject {
     };
     static constexpr int libraryPageSize = 200;
     QFutureWatcher<SearchResult> searchWorker_;
+    // Conversion d'un livre : le PGN écrit et le titre, ou un message d'erreur.
+    QFutureWatcher<QStringList> bookReader_;
     std::shared_ptr<std::atomic_bool> cancelSearch_;
     quint64 searchGeneration_ = 0;
     bool searchActive_ = false, searchPending_ = false, searchEnabled_ = false;

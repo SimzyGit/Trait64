@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "controller.h"
+#include "bookfile.h"
 #include "archive.h"
 #include "chessbase.h"
 #include "croissant.h"
@@ -304,6 +305,15 @@ Controller::Controller(const QString &path, QObject *parent)
                 refresh();
             }
         }
+    });
+    connect(&bookReader_, &QFutureWatcher<QStringList>::finished, this, [this] {
+        const auto result = bookReader_.result();
+        if (result.value(0).isEmpty()) {
+            emit message(result.value(1), true);
+            return;
+        }
+        emit message(tr("%1 chapitre(s) lu(s) dans « %2 » : import en étude.").arg(result.value(2), result.value(1)));
+        importLabeled(QUrl::fromLocalFile(result.value(0)).toString(), result.value(1), true);
     });
     connect(&importer_, &QFutureWatcher<ImportResult>::finished, this, [this] {
         // A busyChanged receiver may immediately start another task and replace
@@ -1251,6 +1261,37 @@ void Controller::cancelOnline() {
 }
 void Controller::importFile(const QString &url) {
     importSourceFile(url, {});
+}
+void Controller::importBook(const QString &url) {
+    if (busy_ || bookReader_.isRunning()) {
+        emit message(tr("Un traitement est déjà en cours."), true);
+        return;
+    }
+    const auto path = localPath(url);
+    const auto folder = dataPath_ + "/books";
+    // Le PGN reste dans le dossier de données : l'étude se reconstruit depuis lui.
+    bookReader_.setFuture(QtConcurrent::run([path, folder]() -> QStringList {
+        try {
+            const auto title = QFileInfo(path).completeBaseName();
+            const auto games = t64::gamesFromBook(t64::readBookFile(path), title.toStdString());
+            if (games.empty())
+                return {QString(), QStringLiteral("Aucun coup lisible dans ce livre : il faut une notation écrite "
+                                                  "(« 12.Cf3 » ou « 12.Nf3 »), pas seulement des diagrammes.")};
+            QDir().mkpath(folder);
+            const auto target = folder + "/" + QUuid::createUuid().toString(QUuid::WithoutBraces) + ".pgn";
+            QSaveFile file(target);
+            if (!file.open(QIODevice::WriteOnly))
+                return {QString(), file.errorString()};
+            for (const auto &game : games)
+                file.write(QByteArray::fromStdString(game.pgn() + "\n\n"));
+            if (!file.commit())
+                return {QString(), file.errorString()};
+            return {target, title, QString::number(games.size())};
+        } catch (const std::exception &e) {
+            return {QString(), QString::fromUtf8(e.what())};
+        }
+    }));
+    emit message(tr("Lecture du livre…"));
 }
 void Controller::importLabeled(const QString &url, const QString &label, bool study) {
     const auto name = label.simplified().left(200);

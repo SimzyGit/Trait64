@@ -102,6 +102,14 @@ ColumnLayout {
             ToolTip.text: qsTr("Une étude vide, à remplir chapitre par chapitre.")
         }
         TButton {
+            objectName: "studiesBook"
+            text: qsTr("Livre…")
+            enabled: root.editable && !root.backend.busy
+            onClicked: importBook.open()
+            ToolTip.visible: hovered || visualFocus
+            ToolTip.text: qsTr("Transformer un livre d’échecs (EPUB, PDF, HTML ou texte) en étude : un chapitre par chapitre, les suites de coups en variantes, le texte en commentaires.")
+        }
+        TButton {
             objectName: "studiesCreate"
             text: qsTr("Créer depuis l’étude ouverte")
             enabled: root.editable
@@ -850,6 +858,12 @@ ColumnLayout {
         // Un PGN n'est pas forcément un répertoire : on demande ce qu'il est plutôt que
         // de fondre ses parties dans un arbre de positions sans prévenir.
         onAccepted: { kind.file = selectedFile.toString(); kind.folder = false; kind.open() }
+    }
+    Native.FileDialog {
+        id: importBook
+        title: qsTr("Livre à transformer en étude")
+        nameFilters: [qsTr("Livres (*.epub *.pdf *.html *.htm *.xhtml *.txt)"), qsTr("Tous les fichiers (*)")]
+        onAccepted: root.backend.importBook(selectedFile.toString())
     }
     Native.FolderDialog {
         id: importFolder

@@ -81,4 +81,45 @@ ColumnLayout {
             }
         }
     }
+
+    // Le récit de la partie : la sortie d'ouverture, puis les coups qui l'ont fait
+    // basculer. Un clic sur un moment y mène l'échiquier.
+    readonly property var story: scores.story || ({})
+    Label { text: qsTr("Récit de la partie"); font.bold: true; visible: storyBody.visible; Layout.topMargin: 6 }
+    ColumnLayout {
+        id: storyBody
+        objectName: "gameStory"
+        Layout.fillWidth: true; spacing: 4
+        visible: root.story.openingExit !== undefined || (root.story.moments || []).length > 0
+        Label {
+            Layout.fillWidth: true; wrapMode: Text.WordWrap
+            visible: root.story.openingExit !== undefined && root.story.openingExit !== null
+            readonly property int white: root.story.openingExit || 50
+            text: white >= 60 ? qsTr("Les Blancs sortent de l’ouverture avec l’avantage (%1 % de chances).").arg(white)
+                : white <= 40 ? qsTr("Les Noirs sortent de l’ouverture avec l’avantage (%1 % de chances).").arg(100 - white)
+                : qsTr("Ouverture équilibrée : %1 % de chances pour les Blancs à sa sortie.").arg(white)
+        }
+        Label {
+            Layout.fillWidth: true; wrapMode: Text.WordWrap; opacity: .75
+            visible: (root.story.moments || []).length === 0 && root.story.openingExit !== undefined
+            text: qsTr("Aucun coup n’a fait basculer la partie : pas de perte de 15 % de chances ou plus.")
+        }
+        Repeater {
+            model: root.story.moments || []
+            delegate: ItemDelegate {
+                required property var modelData
+                Layout.fillWidth: true
+                leftPadding: 6; rightPadding: 6; topPadding: 4; bottomPadding: 4
+                onClicked: root.backend.navigate(modelData.node)
+                contentItem: Label {
+                    wrapMode: Text.WordWrap
+                    text: (modelData.side === "white"
+                           ? qsTr("<b>%1</b> : les chances des Blancs passent de %2 % à %3 %.")
+                           : qsTr("<b>%1</b> : les chances des Noirs passent de %2 % à %3 %."))
+                              .arg(modelData.move).arg(modelData.before).arg(modelData.after)
+                          + (modelData.best ? " " + qsTr("Meilleur : %1.").arg(modelData.best) : "")
+                }
+            }
+        }
+    }
 }

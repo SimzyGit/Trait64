@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+#include "bookfile.h"
 #include "content.h"
 #include "game.h"
 #include "uci.h"
@@ -60,6 +61,16 @@ int main(int argc, char **argv) {
     QCoreApplication app(argc, argv);
     QTemporaryDir dir;
     try {
+        const auto chapters = t64::sectionsFromPlainText(
+            "Avant-propos\n\nChapitre 1 : Le centre\n\n1.e4 e5 2.Cf3\n\nChapter 2\n\n1.d4 d5", "Livre");
+        check(chapters.size() == 3 && chapters[1].title.starts_with("Chapitre 1")
+                  && chapters[2].text.find("1.d4") != std::string::npos,
+              "Book chapters split on headings");
+        const auto page = t64::sectionFromHtml(
+            "<html><head><title>T</title></head><body><h2>Partie Est</h2><p>1.e4 <b>e5</b></p><p>Bien.</p></body></html>");
+        check(page.title == "Partie Est" && page.text.find("1.e4 e5") != std::string::npos
+                  && page.text.find("Bien.") > page.text.find("e5"),
+              "Book page read from HTML");
         check(t64::Content::allowedUrl(QUrl("https://github.com/a/b/releases/download/v/file"), true),
               "Official engine host");
         check(!t64::Content::allowedUrl(QUrl("http://github.com/file"), true), "Reject HTTP");

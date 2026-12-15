@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "accuracy.h"
+#include "book.h"
 #include "cql.h"
 #include "explanation.h"
 #include "game.h"
@@ -658,6 +659,46 @@ int main() {
             check(summary.skills[0].quietMoves > 0 && summary.skills[1].chances == 0,
                   "Balanced moves without a gift count as quiet play");
             check(summary.skills[0].clockedMoves == 0, "No clock comment, no time measurement");
+            {
+                const auto moments = t64::keyMoments(played, line, scores);
+                check(moments.size() == 1 && moments[0].index == 6 && moments[0].side == 1 &&
+                          moments[0].before > 40 && moments[0].after < 15,
+                      "The game story finds the one move that turned the game");
+                check(t64::keyMoments(played, line, scores, 15, 0).empty(), "A zero limit tells no story");
+            }
+            {
+                // Un livre : texte, coups numérotés, variante entre parenthèses, suite reprise
+                // dans un autre paragraphe, notation française et figurines.
+                const std::vector<t64::BookSection> sections{
+                    {"Chapitre 1 : l'Espagnole",
+                     "The Ruy Lopez begins 1.e4 e5 2.Nf3 Nc6 3.Bb5 with pressure on e5.\n\n"
+                     "Black often plays 3...a6 (3...Nf6 4.O-O is the Berlin) 4.Ba4 Nf6 and the game goes on.\n\n"
+                     "Ici 4...b5!? 5.♗b3 est aussi jouable."},
+                    {"Chapitre 2", "Une partie française : 1.e4 e6 2.d4 d5 3.Cc3 3...Fb4."},
+                    {"Préface", "Ce livre ne contient aucun coup, en 1998 comme en 2024."}};
+                const auto games = t64::gamesFromBook(sections, "Mon livre");
+                check(games.size() == 2, "Each chapter with moves becomes one game, prose-only ones none");
+                const auto &ruy = games.front();
+                const auto main = ruy.mainline();
+                check(main.size() == 9 && ruy.nodes[size_t(main.back())].san == "Nf6",
+                      "The main line follows the numbered moves across paragraphs");
+                check(ruy.tags.at("Event") == "Chapitre 1 : l'Espagnole" && ruy.tags.at("Site") == "Mon livre",
+                      "The chapter title and the book name become the game headers");
+                const int afterBb5 = main[5];
+                check(ruy.nodes[size_t(afterBb5)].children.size() == 2 &&
+                          ruy.nodes[size_t(ruy.nodes[size_t(afterBb5)].children[1])].san == "Nf6",
+                      "A move in parentheses becomes a variation, and the line resumes after it");
+                check(ruy.nodes[size_t(main[5])].comment.find("pressure on e5") != std::string::npos,
+                      "The prose after a move becomes its comment");
+                bool figurine = false;
+                for (const auto &node : ruy.nodes)
+                    figurine = figurine || (node.san == "Bb3" && ruy.nodes[size_t(node.parent)].san == "b5" &&
+                                            !ruy.nodes[size_t(node.parent)].nags.empty());
+                check(figurine, "Figurines are read, and an annotation mark becomes a NAG");
+                const auto french = games.back().mainline();
+                check(french.size() == 7 && games.back().nodes[size_t(french.back())].san == "Bb4",
+                      "French piece letters are read when English ones do not fit");
+            }
             check(t64::clockSeconds("[%clk 0:03:12.4]") > 192.39 && t64::clockSeconds("[%clk 0:03:12.4]") < 192.41 &&
                       t64::clockSeconds("pensé [%clk 1:00:00] longtemps") == 3600 &&
                       t64::clockSeconds("[%eval 0.3]") < 0 && t64::clockSeconds("[%clk x]") < 0,

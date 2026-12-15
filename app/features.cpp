@@ -985,6 +985,35 @@ void Controller::rebuildReview() {
         side_["inaccuracies"] = summary.inaccuracies[side];
         reviewAccuracy_[side == 0 ? "white" : "black"] = side_;
     }
+    // Le récit de la partie : où elle se décide. La sortie d'ouverture dit qui en sort
+    // mieux, les moments clés les coups qui font basculer les chances, chacun avec le
+    // coup que le moteur préférait. Le texte est écrit par l'interface, dans sa langue.
+    QVariantList moments;
+    for (const auto &moment : t64::keyMoments(reviewGame_, reviewNodes_, scores)) {
+        const int node = reviewNodes_[size_t(moment.index)], parent = reviewNodes_[size_t(moment.index - 1)];
+        const auto board = reviewGame_.boardAt(parent);
+        const auto number = QString::number(board.fullMoveNumber()) + (moment.side == 0 ? ". " : "... ");
+        QString best;
+        const auto bestUci = reviewScores_[moment.index - 1].toMap()["uci"].toString();
+        if (!bestUci.isEmpty()) {
+            const auto move = chess::uci::uciToMove(board, bestUci.toStdString());
+            if (move != chess::Move::NO_MOVE)
+                best = number + t64::displaySan(chess::uci::moveToSan(board, move), frenchNotation());
+        }
+        moments << QVariantMap{{"node", node},
+                               {"side", moment.side == 0 ? "white" : "black"},
+                               {"move", number + t64::displaySan(reviewGame_.nodes[size_t(node)].san, frenchNotation())},
+                               {"best", best},
+                               {"before", qRound(moment.before)},
+                               {"after", qRound(moment.after)}};
+    }
+    const auto &opening = summary.skills[0].openingExit;
+    reviewAccuracy_["story"] = QVariantMap{
+        {"moments", moments},
+        {"openingExit", opening < 0 ? QVariant() : QVariant(qRound(opening))},
+        {"result", qs(reviewGame_.tags.count("Result") ? reviewGame_.tags.at("Result") : std::string("*"))},
+        {"whiteWinning", summary.skills[0].winning},
+        {"blackWinning", summary.skills[1].winning}};
 }
 void Controller::finishReviewPosition(const QString &fen, const QVariantList &lines) {
     if (!reviewing_ || reviewIndex_ < 0 || reviewIndex_ >= int(reviewNodes_.size()) ||

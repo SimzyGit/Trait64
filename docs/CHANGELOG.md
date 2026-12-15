@@ -1,5 +1,10 @@
 # Changements
 
+## Récit de partie et livres en études — 15 décembre 2026
+
+- **Récit de la partie** dans le bilan : l'ouverture en une phrase (qui en sort mieux, avec quelles chances), puis les coups qui ont fait basculer la partie (au moins 15 % de chances perdues), avec le meilleur coup ; un clic mène à la position.
+- **Livre → étude** : *Livre…* dans les études lit un EPUB, un HTML, un texte ou un PDF (avec `pdftotext`) et en fait une étude, un chapitre par chapitre du livre. Les suites de coups deviennent la ligne principale et les variantes (parenthèses, numéros « 12... »), le texte devient commentaires ; notation française (C, F, T, D), figurines et symboles !? reconnus.
+
 ## Domaines de jeu des joueurs — 15 décembre 2026
 
 - **Profil** : tactique (fautes adverses d'au moins 10 % de chances punies), stratégie (précision en position calme et équilibrée), conversion (parties gagnées après une position à 75 %), défense (parties sauvées après une position à 25 %), finales (score), sortie d'ouverture (chances moyennes) et gestion du temps (fautes pour cent coups sous 10 % du temps initial, d'après les `[%clk]`). Chaque domaine face à celui des adversaires des mêmes parties ; point fort et point à travailler.

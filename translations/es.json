@@ -2398,5 +2398,19 @@
   "pas assez de données": "datos insuficientes",
   "%1 partie(s) passée(s) au moteur, précision %2 %": "%1 partida(s) revisada(s) por el motor, precisión %2 %",
   "Analyser ses parties": "Analizar sus partidas",
-  "Aucune partie de ce joueur n’est encore passée au moteur.": "Ninguna partida de este jugador ha pasado aún por el motor."
+  "Aucune partie de ce joueur n’est encore passée au moteur.": "Ninguna partida de este jugador ha pasado aún por el motor.",
+  "Livre…": "Libro…",
+  "Transformer un livre d’échecs (EPUB, PDF, HTML ou texte) en étude : un chapitre par chapitre, les suites de coups en variantes, le texte en commentaires.": "Convertir un libro de ajedrez (EPUB, PDF, HTML o texto) en un estudio: un capítulo por capítulo, las secuencias de jugadas como variantes y el texto como comentarios.",
+  "Livre à transformer en étude": "Libro que convertir en estudio",
+  "Livres (*.epub *.pdf *.html *.htm *.xhtml *.txt)": "Libros (*.epub *.pdf *.html *.htm *.xhtml *.txt)",
+  "Lecture du livre…": "Leyendo el libro…",
+  "%1 chapitre(s) lu(s) dans « %2 » : import en étude.": "%1 capítulo(s) leído(s) de «%2»: importando como estudio.",
+  "Récit de la partie": "Historia de la partida",
+  "Les Blancs sortent de l’ouverture avec l’avantage (%1 % de chances).": "Las blancas salen de la apertura con ventaja (%1 % de probabilidades).",
+  "Les Noirs sortent de l’ouverture avec l’avantage (%1 % de chances).": "Las negras salen de la apertura con ventaja (%1 % de probabilidades).",
+  "Ouverture équilibrée : %1 % de chances pour les Blancs à sa sortie.": "Apertura equilibrada: %1 % de probabilidades para las blancas al salir.",
+  "Aucun coup n’a fait basculer la partie : pas de perte de 15 % de chances ou plus.": "Ninguna jugada cambió la partida: ninguna pérdida del 15 % de probabilidades o más.",
+  "<b>%1</b> : les chances des Blancs passent de %2 % à %3 %.": "<b>%1</b>: las probabilidades de las blancas pasan del %2 % al %3 %.",
+  "<b>%1</b> : les chances des Noirs passent de %2 % à %3 %.": "<b>%1</b>: las probabilidades de las negras pasan del %2 % al %3 %.",
+  "Meilleur : %1.": "Mejor: %1."
 }

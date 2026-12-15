@@ -2398,5 +2398,19 @@
   "pas assez de données": "not enough data",
   "%1 partie(s) passée(s) au moteur, précision %2 %": "%1 game(s) reviewed by the engine, accuracy %2 %",
   "Analyser ses parties": "Review their games",
-  "Aucune partie de ce joueur n’est encore passée au moteur.": "None of this player’s games has been reviewed by the engine yet."
+  "Aucune partie de ce joueur n’est encore passée au moteur.": "None of this player’s games has been reviewed by the engine yet.",
+  "Livre…": "Book…",
+  "Transformer un livre d’échecs (EPUB, PDF, HTML ou texte) en étude : un chapitre par chapitre, les suites de coups en variantes, le texte en commentaires.": "Turn a chess book (EPUB, PDF, HTML or text) into a study: one chapter per chapter, move sequences as variations, the text as comments.",
+  "Livre à transformer en étude": "Book to turn into a study",
+  "Livres (*.epub *.pdf *.html *.htm *.xhtml *.txt)": "Books (*.epub *.pdf *.html *.htm *.xhtml *.txt)",
+  "Lecture du livre…": "Reading the book…",
+  "%1 chapitre(s) lu(s) dans « %2 » : import en étude.": "%1 chapter(s) read from “%2”: importing as a study.",
+  "Récit de la partie": "Game story",
+  "Les Blancs sortent de l’ouverture avec l’avantage (%1 % de chances).": "White comes out of the opening better (%1 % chances).",
+  "Les Noirs sortent de l’ouverture avec l’avantage (%1 % de chances).": "Black comes out of the opening better (%1 % chances).",
+  "Ouverture équilibrée : %1 % de chances pour les Blancs à sa sortie.": "Balanced opening: %1 % chances for White as it ends.",
+  "Aucun coup n’a fait basculer la partie : pas de perte de 15 % de chances ou plus.": "No move turned the game: no loss of 15 % chances or more.",
+  "<b>%1</b> : les chances des Blancs passent de %2 % à %3 %.": "<b>%1</b>: White’s chances drop from %2 % to %3 %.",
+  "<b>%1</b> : les chances des Noirs passent de %2 % à %3 %.": "<b>%1</b>: Black’s chances drop from %2 % to %3 %.",
+  "Meilleur : %1.": "Best: %1."
 }

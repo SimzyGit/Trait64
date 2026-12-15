@@ -79,6 +79,17 @@ struct AccuracySummary {
     SkillSummary skills[2];
 };
 
+// Moments clés d'une partie, pour son récit : les coups qui ont fait basculer les
+// chances de gain d'au moins `threshold` points, les plus lourds d'abord, au plus `limit`.
+// `index` est la position dans `nodes` du nœud atteint par le coup ; les chances sont
+// celles du camp qui joue, avant et après.
+struct KeyMoment {
+    int index = 0, side = 0;
+    double before = 0, after = 0;
+};
+std::vector<KeyMoment> keyMoments(const Game &game, const std::vector<int> &nodes,
+                                  const std::vector<NodeScore> &scores, double threshold = 15, int limit = 4);
+
 // Secondes restantes lues dans un commentaire « [%clk 0:03:12.4] », -1 sans pendule.
 double clockSeconds(const std::string &comment);
 
