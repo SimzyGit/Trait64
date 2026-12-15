@@ -228,6 +228,7 @@ void Controller::exportOpponentPdf(const QString &url) {
                         }
                         html += diagram(QString::fromStdString(g.nodes[node].fen));
                     } catch (const std::exception &) {
+                        // Une ligne illisible perd son diagramme, pas le rapport entier.
                     }
                 }
             }

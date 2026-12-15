@@ -321,6 +321,8 @@ Controller::Controller(const QString &path, QObject *parent)
                 emit sourcesChanged();
             }
         } catch (const std::exception &) {
+            // La liste des sources se relira au prochain rafraîchissement ; l'import, lui,
+            // est terminé et doit le dire.
         }
         emit busyChanged();
         if (r.operation == "verify") {
@@ -501,6 +503,7 @@ Controller::~Controller() {
             finishTraining();
         writeSession();
     } catch (...) {
+        // Appelé à la fermeture : rien ne doit empêcher la fenêtre de se refermer.
     }
 }
 void Controller::fail(const std::exception &e) {
@@ -1684,6 +1687,7 @@ void Controller::move(const QString &uci) {
                                    .arg(s(copy.nodes[tried].san));
                     trainingMistake_ = {{"move", uci}, {"reply", reply}, {"note", note}, {"marks", marks}};
                 } catch (...) {
+                    // L'explication est un plus : sans elle, la faute reste signalée.
                 }
                 refresh();
                 emit message(puzzleId_ ? tr("Pas le bon coup. Essaie encore.")

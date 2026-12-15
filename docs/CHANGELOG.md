@@ -1,5 +1,13 @@
 # Changements
 
+## Domaines de jeu des joueurs — 15 décembre 2026
+
+- **Profil** : tactique (fautes adverses d'au moins 10 % de chances punies), stratégie (précision en position calme et équilibrée), conversion (parties gagnées après une position à 75 %), défense (parties sauvées après une position à 25 %), finales (score), sortie d'ouverture (chances moyennes) et gestion du temps (fautes pour cent coups sous 10 % du temps initial, d'après les `[%clk]`). Chaque domaine face à celui des adversaires des mêmes parties ; point fort et point à travailler.
+- **Fiche joueur** : les mêmes domaines pour tout joueur de la bibliothèque, et *Analyser ses parties* pour les obtenir.
+- Schéma 20 : table `review_skills` ; un bilan antérieur se refait au prochain bilan du profil.
+- Index des noms de joueurs sans casse : une lecture de profil passe de près de 90 ms à moins d'une milliseconde sur un million de parties.
+- Debug : passe AddressSanitizer complète (aucune erreur dans Trait64), clang-tidy, qmllint ; le guide revient en haut à chaque page.
+
 ## Logithèques Linux — 15 décembre 2026
 
 - **Flathub et Snap Store** : manifeste Flathub épinglé (`packaging/flathub/`), recette Snap (`snap/snapcraft.yaml`) bâtie par un flux dédié, et marche à suivre dans `docs/STORES.md`.

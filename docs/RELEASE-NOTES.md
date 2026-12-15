@@ -1,10 +1,14 @@
 ## 0.6.0-beta.9 — décembre 2026
 
+**Les domaines de jeu de chaque joueur.** Le bilan moteur mesure désormais, en plus de la précision par phase : la **tactique** (fautes adverses punies), la **stratégie** (précision en position calme), la **conversion** d'une position gagnante, la **défense** d'une position perdue, les **finales**, la **sortie d'ouverture** et la **gestion du temps** (fautes avec la pendule basse, lues dans les parties en ligne). Chaque chiffre est comparé à celui des adversaires des mêmes parties, et Trait64 en tire un point fort et un point à travailler. La fiche de n'importe quel joueur de la bibliothèque les montre aussi, avec *Analyser ses parties*.
+
+**Plus rapide sur les grandes bibliothèques** : profils, bilans et fiches de joueurs trouvent leurs parties par index au lieu de relire toute la base.
+
 **Prêt pour Flathub et le Snap Store.** Trait64 se soumet aux deux logithèques Linux (voir *docs/STORES.md*). Installé par l'une d'elles, il laisse la logithèque livrer les nouvelles versions au lieu de se remplacer lui-même.
 
 **Corrigé.** Sous Wayland, la fenêtre d'un Trait64 Flatpak ou Snap retrouve son icône ; le menu des applications le décrit en anglais, français ou espagnol selon la langue du bureau.
 
-Pas de changement de schéma depuis la 0.6.0-beta.7.
+Le schéma passe à la version 20 (domaines de jeu, index des joueurs) : une bibliothèque migrée ne s'ouvre plus avec une version antérieure. Les parties déjà passées au moteur se reprennent au prochain bilan pour compter dans les domaines.
 
 ## 0.6.0-beta.8 — décembre 2026
 
