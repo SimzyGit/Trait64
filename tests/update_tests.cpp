@@ -207,6 +207,9 @@ int main(int argc, char **argv) {
                   "A system install on another distribution is offered nothing rather than a foreign deb");
             check(p("linux", "aarch64", true, false).suffix.isEmpty(),
                   "No Linux package is published for arm64");
+            check(p("store", "x86_64", false, false).kind == "store" &&
+                      p("store", "x86_64", false, false).suffix.isEmpty(),
+                  "Flatpak and Snap leave updates to their store");
             check(p("linux", "x86_64", false, false).kind == "AppImage",
                   "An executable outside /usr/bin is treated as an AppImage install");
         }

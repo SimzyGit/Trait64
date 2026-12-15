@@ -1,6 +1,15 @@
 cmake_minimum_required(VERSION 3.22)
 project(Trait64 VERSION 0.4.0 LANGUAGES CXX)
-set(T64_RELEASE_VERSION "${PROJECT_VERSION}-dev.1" CACHE STRING "Published semantic version")
+set(T64_DEFAULT_VERSION "${PROJECT_VERSION}-dev.1")
+# Flathub et le Snap Store bâtissent une étiquette sans passer de version : la dernière
+# entrée des notes AppStream fait foi, pour ne pas la recopier dans chaque recette.
+option(T64_VERSION_FROM_METAINFO "Read the version from the AppStream metainfo" OFF)
+if(T64_VERSION_FROM_METAINFO)
+  file(STRINGS packaging/flatpak/io.github.simzygit.Trait64.metainfo.xml t64_release REGEX "<release version=" LIMIT_COUNT 1)
+  string(REGEX REPLACE ".*version=\"([^\"]+)\".*" "\\1" t64_release "${t64_release}")
+  string(REPLACE "~" "-" T64_DEFAULT_VERSION "${t64_release}")
+endif()
+set(T64_RELEASE_VERSION "${T64_DEFAULT_VERSION}" CACHE STRING "Published semantic version")
 add_compile_definitions(T64_VERSION="${T64_RELEASE_VERSION}")
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)

@@ -2372,5 +2372,6 @@
   "Un fichier PGN est créé à partir de l’étude, puis tenu à jour à chaque changement de chapitre.": "A PGN file is created from the study, then kept up to date with every chapter change.",
   "Écriture du fichier de l’étude impossible.": "Cannot write the study file.",
   "Étude introuvable.": "Study not found.",
-  "Étude rangée dans l’explorateur : ": "Study placed in the Explorer: "
+  "Étude rangée dans l’explorateur : ": "Study placed in the Explorer: ",
+  "Les mises à jour arrivent par votre logithèque (Flathub ou Snap Store).": "Updates come through your software store (Flathub or Snap Store)."
 }

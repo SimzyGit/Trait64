@@ -25,6 +25,8 @@ modules:
     buildsystem: cmake-ninja
     config-opts:
       - -DCMAKE_BUILD_TYPE=Release
+      - -DBUILD_TESTING=OFF
+      - -DT64_VERSION_FROM_METAINFO=ON
     sources:
       - type: dir
         path: ../..

@@ -25,8 +25,11 @@ int main(int argc, char *argv[]) {
     QCoreApplication::setApplicationVersion(T64_VERSION);
     // Les deux sessions de bureau nomment l'icône autrement : Wayland ne la trouve que
     // par le nom du fichier .desktop et ignore setWindowIcon, X11 fait l'inverse. Sans
-    // ces deux lignes, la fenêtre porte l'icône générique quoi qu'on installe.
-    QGuiApplication::setDesktopFileName("trait64");
+    // ces deux lignes, la fenêtre porte l'icône générique quoi qu'on installe. Flatpak et
+    // Snap renomment ce fichier : le nom suit le leur.
+    QGuiApplication::setDesktopFileName(qEnvironmentVariableIsSet("FLATPAK_ID") ? qEnvironmentVariable("FLATPAK_ID")
+                                        : qEnvironmentVariableIsSet("SNAP")     ? QStringLiteral("trait64_trait64")
+                                                                                : QStringLiteral("trait64"));
     // Bâtie depuis des PNG, non depuis le SVG : charger une icône vectorielle réclame le
     // greffon d'icônes de Qt, absent des dépendances sous Debian 12 — l'icône serait
     // alors silencieusement vide, sans rien pour le signaler.

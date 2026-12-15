@@ -32,11 +32,12 @@ Updater::Updater(const QString &path, QObject *parent, QNetworkAccessManager *ne
 #else
         "linux";
 #endif
-    const auto packaging = packagingFor(os, QSysInfo::currentCpuArchitecture(), !appImage.isEmpty(),
+    const bool sandboxed = qEnvironmentVariableIsSet("FLATPAK_ID") || qEnvironmentVariableIsSet("SNAP");
+    const auto packaging = packagingFor(sandboxed ? QStringLiteral("store") : os, QSysInfo::currentCpuArchitecture(), !appImage.isEmpty(),
                                         executable == "/usr/bin/trait64", debianRelease);
     kind_ = packaging.kind;
     suffix_ = packaging.suffix;
-    if (kind_ == "manual")
+    if (kind_ != "AppImage" && kind_ != "deb")
         target_.clear();
     connect(&auth_, &QProcess::finished, this, [this](int code, QProcess::ExitStatus) {
         if (status_ != "authenticating")
@@ -189,6 +190,13 @@ void Updater::check(bool manual) {
     manual_ = manual;
     ++epoch_;
     message_.clear();
+    if (kind_ == "store") {
+        status_ = "idle";
+        if (manual)
+            message_ = "Les mises à jour arrivent par votre logithèque (Flathub ou Snap Store).";
+        emit changed();
+        return;
+    }
     if (suffix_.isEmpty()) {
         fail("Pas de paquet compatible avec cette distribution ou cette architecture.");
         return;

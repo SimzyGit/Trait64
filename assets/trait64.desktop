@@ -1,10 +1,14 @@
 [Desktop Entry]
 Type=Application
 Name=Trait64
-Comment=Étudier, analyser et préparer ses échecs hors ligne
+Comment=Study, analyse and prepare your chess offline
+Comment[fr]=Étudier, analyser et préparer ses échecs hors ligne
+Comment[es]=Estudia, analiza y prepara tu ajedrez sin conexión
 Exec=trait64
 Icon=trait64
 Terminal=false
 Categories=Game;BoardGame;Education;
-Keywords=chess;échecs;PGN;Stockfish;
+Keywords=chess;PGN;Stockfish;database;
+Keywords[fr]=échecs;PGN;Stockfish;base;
+Keywords[es]=ajedrez;PGN;Stockfish;base;
 StartupWMClass=Trait64

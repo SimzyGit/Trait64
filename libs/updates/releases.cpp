@@ -58,6 +58,10 @@ Packaging packagingFor(const QString &os, const QString &arch, bool appImage, bo
     // Windows et macOS reçoivent bien un paquet : Trait64 ne sait pas l'installer, mais
     // il peut dire qu'une version est parue et la poser sur le disque. Les en écarter
     // laissait croire qu'aucune mise à jour n'existait pour eux.
+    // Flathub et le Snap Store livrent eux-mêmes les nouvelles versions et interdisent
+    // qu'une application se remplace : rien à télécharger depuis GitHub.
+    if (os == "store")
+        return {"store", {}};
     if (os == "windows")
         return {"manual", arch == "x86_64" ? "-windows-x86_64.zip" : QString()};
     if (os == "macos")

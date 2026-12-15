@@ -1,0 +1,57 @@
+# Paquet Snap de Trait64 (Snap Store). Bâtir : snapcraft pack
+# Stockfish n'est pas inclus : Trait64 propose de le télécharger, ou lit un moteur choisi.
+name: trait64
+title: Trait64
+summary: Study, analyse and prepare your chess offline
+description: |
+  Trait64 is a free chess database: import large PGN collections, search by
+  position, material or pawn structure, analyse with UCI engines, review your
+  games and train on your own mistakes. Everything stays on your computer.
+adopt-info: trait64
+license: AGPL-3.0-or-later
+website: https://github.com/SimzyGit/Trait64
+source-code: https://github.com/SimzyGit/Trait64
+issues: https://github.com/SimzyGit/Trait64/issues
+icon: assets/trait64.svg
+base: core24
+grade: stable
+confinement: strict
+platforms:
+  amd64:
+  arm64:
+
+apps:
+  trait64:
+    command: usr/bin/trait64
+    desktop: usr/share/applications/trait64.desktop
+    common-id: io.github.simzygit.Trait64
+    extensions: [kde-neon-6]
+    plugs:
+      - home
+      - removable-media
+      - network
+      - audio-playback
+
+parts:
+  trait64:
+    plugin: cmake
+    source: .
+    parse-info: [usr/share/metainfo/io.github.simzygit.Trait64.metainfo.xml]
+    cmake-generator: Ninja
+    cmake-parameters:
+      - -DCMAKE_BUILD_TYPE=Release
+      - -DCMAKE_INSTALL_PREFIX=/usr
+      - -DBUILD_TESTING=OFF
+      - -DT64_VERSION_FROM_METAINFO=ON
+    build-packages:
+      - libarchive-dev
+      - libsqlite3-dev
+      - libpulse-dev
+    stage-packages:
+      - libarchive13t64
+      - libsqlite3-0
+    override-build: |
+      craftctl default
+      install -Dm644 "$CRAFT_PART_SRC/packaging/flatpak/io.github.simzygit.Trait64.metainfo.xml" \
+        "$CRAFT_PART_INSTALL/usr/share/metainfo/io.github.simzygit.Trait64.metainfo.xml"
+      sed -i 's|^Icon=.*|Icon=${SNAP}/meta/gui/icon.svg|' "$CRAFT_PART_INSTALL/usr/share/applications/trait64.desktop"

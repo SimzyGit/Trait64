@@ -5,6 +5,7 @@
   <name>Trait64</name>
   <summary>Study, analyse and prepare your chess offline</summary>
   <summary xml:lang="fr">Étudier, analyser et préparer ses échecs hors ligne</summary>
+  <summary xml:lang="es">Estudia, analiza y prepara tu ajedrez sin conexión</summary>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>AGPL-3.0-or-later</project_license>
   <developer id="io.github.simzygit">
@@ -13,25 +14,71 @@
   <description>
     <p>Trait64 is a free chess database: import large PGN collections, search by position, material or pawn structure, analyse with UCI engines, review your games and train on your own mistakes.</p>
     <p xml:lang="fr">Trait64 est une base de données d’échecs libre : importez de grandes collections PGN, cherchez par position, matériel ou structure de pions, analysez avec des moteurs UCI, faites le bilan de vos parties et entraînez-vous sur vos propres erreurs.</p>
+    <ul>
+      <li>Millions of games, searched by position, material or pawn structure</li>
+      <li>Analysis with Stockfish or any UCI engine, and automatic game reviews</li>
+      <li>Studies with chapters, opening repertoires and spaced-repetition training</li>
+      <li>Imports your Lichess and Chess.com games and prepares against any player</li>
+      <li>Everything stays on your computer</li>
+    </ul>
+    <ul xml:lang="fr">
+      <li>Des millions de parties, cherchées par position, matériel ou structure de pions</li>
+      <li>Analyse avec Stockfish ou tout moteur UCI, et bilan automatique des parties</li>
+      <li>Études en chapitres, répertoires d’ouvertures et entraînement par répétition espacée</li>
+      <li>Import des parties Lichess et Chess.com, préparation contre n’importe quel joueur</li>
+      <li>Tout reste sur votre ordinateur</li>
+    </ul>
   </description>
   <launchable type="desktop-id">io.github.simzygit.Trait64.desktop</launchable>
+  <icon type="stock">io.github.simzygit.Trait64</icon>
   <url type="homepage">https://github.com/SimzyGit/Trait64</url>
   <url type="bugtracker">https://github.com/SimzyGit/Trait64/issues</url>
+  <url type="vcs-browser">https://github.com/SimzyGit/Trait64</url>
   <categories>
     <category>Game</category>
     <category>BoardGame</category>
   </categories>
+  <keywords>
+    <keyword>chess</keyword>
+    <keyword>PGN</keyword>
+    <keyword>Stockfish</keyword>
+  </keywords>
+  <branding>
+    <color type="primary" scheme_preference="light">#d9c7a3</color>
+    <color type="primary" scheme_preference="dark">#5b4a33</color>
+  </branding>
   <content_rating type="oars-1.1"/>
   <supports>
     <control>keyboard</control>
     <control>pointing</control>
   </supports>
+  <requires>
+    <display_length compare="ge">768</display_length>
+  </requires>
   <screenshots>
     <screenshot type="default">
-      <image>https://raw.githubusercontent.com/SimzyGit/Trait64/main/docs/screenshots/analysis.png</image>
+      <caption>Analysis with the engine and the move notebook</caption>
+      <image>https://raw.githubusercontent.com/SimzyGit/Trait64/v0.6.0-beta.9/docs/screenshots/analysis.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>The game library</caption>
+      <image>https://raw.githubusercontent.com/SimzyGit/Trait64/v0.6.0-beta.9/docs/screenshots/library.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Annotated game in the notebook</caption>
+      <image>https://raw.githubusercontent.com/SimzyGit/Trait64/v0.6.0-beta.9/docs/screenshots/notebook.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Board and interface themes</caption>
+      <image>https://raw.githubusercontent.com/SimzyGit/Trait64/v0.6.0-beta.9/docs/screenshots/appearance.png</image>
     </screenshot>
   </screenshots>
   <releases>
-    <release version="0.4.0~beta1" date="2026-11-20"/>
+    <release version="0.6.0~beta.9" date="2026-12-15">
+      <description><p>Ready for Flathub and the Snap Store: updates now come from the store.</p></description>
+    </release>
+    <release version="0.6.0~beta.8" date="2026-12-14">
+      <description><p>2026 World Championship, studies stored in folders, chapter navigation within a study.</p></description>
+    </release>
   </releases>
 </component>

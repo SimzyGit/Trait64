@@ -1,0 +1,41 @@
+name: Snap
+# Bâtit le paquet Snap à chaque changement. Lancé à la main après une publication, il le
+# dépose aussi au Snap Store si le secret SNAPCRAFT_STORE_CREDENTIALS existe (voir
+# docs/STORES.md) : canal beta pour une préversion, stable sinon.
+on:
+  push:
+    branches: ['main']
+    paths-ignore: ['docs/**', '*.md']
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'Publier au Snap Store'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: trait64-snap-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  snap:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - id: build
+        uses: snapcore/action-build@v1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trait64-snap
+          path: ${{ steps.build.outputs.snap }}
+      - name: Publish to the Snap Store
+        if: inputs.publish
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+          SNAP_FILE: ${{ steps.build.outputs.snap }}
+        run: |
+          [ -n "$SNAPCRAFT_STORE_CREDENTIALS" ] || { echo "::error::Secret SNAPCRAFT_STORE_CREDENTIALS absent (docs/STORES.md)"; exit 1; }
+          case "$SNAP_FILE" in *beta*|*rc*) channel=beta ;; *) channel=stable ;; esac
+          sudo snap install snapcraft --classic
+          snapcraft upload --release="$channel" "$SNAP_FILE"

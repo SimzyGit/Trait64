@@ -1,5 +1,12 @@
 # Changements
 
+## Logithèques Linux — 15 décembre 2026
+
+- **Flathub et Snap Store** : manifeste Flathub épinglé (`packaging/flathub/`), recette Snap (`snap/snapcraft.yaml`) bâtie par un flux dédié, et marche à suivre dans `docs/STORES.md`.
+- Installé par une logithèque, Trait64 ne cherche plus de mise à jour sur GitHub et le dit ; la logithèque s'en charge.
+- La version des paquets Flatpak et Snap se lit dans les notes AppStream (`-DT64_VERSION_FROM_METAINFO=ON`) : elle n'affiche plus « 0.4.0-dev.1 ».
+- Sous Wayland, l'identifiant de fenêtre suit le fichier `.desktop` renommé par Flatpak ou Snap (icône retrouvée) ; le fichier `.desktop` est en anglais avec traductions française et espagnole ; notes AppStream enrichies (captures épinglées, couleurs, mots-clés).
+
 ## Études rangées et parcourues — 14 décembre 2026
 
 - **Une étude se range dans l’explorateur sans créer de fichier** : *Nouvelle étude* propose un dossier de l’explorateur (case *Ranger dans l’explorateur*), et *Ranger…* y place une étude existante. Trait64 écrit le fichier PGN (« (2) », « (3) »… si le nom est pris) et le tient à jour à chaque chapitre ajouté, renommé, déplacé, retiré ou enregistré.

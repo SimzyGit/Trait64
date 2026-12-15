@@ -1,3 +1,11 @@
+## 0.6.0-beta.9 — décembre 2026
+
+**Prêt pour Flathub et le Snap Store.** Trait64 se soumet aux deux logithèques Linux (voir *docs/STORES.md*). Installé par l'une d'elles, il laisse la logithèque livrer les nouvelles versions au lieu de se remplacer lui-même.
+
+**Corrigé.** Sous Wayland, la fenêtre d'un Trait64 Flatpak ou Snap retrouve son icône ; le menu des applications le décrit en anglais, français ou espagnol selon la langue du bureau.
+
+Pas de changement de schéma depuis la 0.6.0-beta.7.
+
 ## 0.6.0-beta.8 — décembre 2026
 
 **Championnat du monde 2026** : le match Gukesh – Sindarov (Genève, 7,5–5,5) se télécharge dans *Histoire*, depuis la retransmission de Lichess. **Javokhir Sindarov** rejoint les champions du monde, et les collections PGN Mentor passent à décembre 2026 : une base déjà téléchargée se propose en *Mettre à jour*.

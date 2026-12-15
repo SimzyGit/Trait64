@@ -2372,5 +2372,6 @@
   "Un fichier PGN est créé à partir de l’étude, puis tenu à jour à chaque changement de chapitre.": "Se crea un archivo PGN a partir del estudio, que se mantiene al día con cada cambio de capítulo.",
   "Écriture du fichier de l’étude impossible.": "No se puede escribir el archivo del estudio.",
   "Étude introuvable.": "Estudio no encontrado.",
-  "Étude rangée dans l’explorateur : ": "Estudio guardado en el Explorador: "
+  "Étude rangée dans l’explorateur : ": "Estudio guardado en el Explorador: ",
+  "Les mises à jour arrivent par votre logithèque (Flathub ou Snap Store).": "Las actualizaciones llegan por tu tienda de software (Flathub o Snap Store)."
 }
