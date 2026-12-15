@@ -438,6 +438,9 @@ void Controller::inspectPlayer(const QString &name) {
     try {
         playerProfile_ = db_->player(name);
         playerProfile_["repertoire"] = db_->playerRepertoire(name);
+        // Domaines de jeu, quand ses parties sont passées au moteur.
+        playerProfile_["skills"] = db_->skillProfile({name});
+        playerProfile_["review"] = db_->reviewSummary({name});
         emit libraryChanged();
     } catch (const std::exception &e) {
         fail(e);

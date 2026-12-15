@@ -649,6 +649,33 @@ int main() {
             check(summary.blunders[1] >= 1, "A move that hands over the game counts as a blunder");
             check(summary.blunders[0] == 0 && summary.mistakes[0] == 0,
                   "The accurate side collects no blunder or mistake");
+            // Domaines de jeu : la faute des Noirs est une occasion pour les Blancs, punie
+            // par 4.Nxd4 (dix centipions cédés à peine) ; les Noirs, eux, sont perdus.
+            check(summary.skills[0].chances == 1 && summary.skills[0].punished == 1,
+                  "Taking the opponent's blunder counts as a punished tactic");
+            check(summary.skills[0].winning && !summary.skills[0].losing && summary.skills[1].losing,
+                  "Winning and lost positions are flagged for each side");
+            check(summary.skills[0].quietMoves > 0 && summary.skills[1].chances == 0,
+                  "Balanced moves without a gift count as quiet play");
+            check(summary.skills[0].clockedMoves == 0, "No clock comment, no time measurement");
+            check(t64::clockSeconds("[%clk 0:03:12.4]") > 192.39 && t64::clockSeconds("[%clk 0:03:12.4]") < 192.41 &&
+                      t64::clockSeconds("pensé [%clk 1:00:00] longtemps") == 3600 &&
+                      t64::clockSeconds("[%eval 0.3]") < 0 && t64::clockSeconds("[%clk x]") < 0,
+                  "Clock comments are read in hours, minutes and seconds");
+            {
+                // Pendule : 3 minutes au départ, les Blancs tombent sous 18 s et y gaffent.
+                auto timed = t64::parsePgn("1. e4 {[%clk 0:03:00]} e5 {[%clk 0:03:00]} 2. Nf3 {[%clk 0:00:15]} "
+                                           "Nc6 {[%clk 0:02:50]} 3. Bb5 {[%clk 0:00:09]} *");
+                const auto &g = timed.front();
+                const auto l = g.mainline();
+                std::vector<t64::NodeScore> sc(l.size());
+                const double ev[] = {20, 20, 20, 20, 20, -300};
+                for (size_t i = 0; i < l.size(); ++i)
+                    sc[i] = {true, ev[i]};
+                const auto t = t64::summarize(g, l, sc).skills[0];
+                check(t.clockedMoves == 3 && t.pressureMoves == 2 && t.pressureErrors == 1 && t.calmErrors == 0,
+                      "Moves under a tenth of the starting time count as time trouble");
+            }
             // Sans évaluation, rien n'est mesurable : aucune note inventée.
             const auto blind = t64::summarize(played, line, std::vector<t64::NodeScore>(line.size()));
             check(blind.all[0] < 0 && blind.all[1] < 0 && blind.moves[0][3] == 0,

@@ -1593,7 +1593,9 @@ int main(int argc, char **argv) {
                 c.mergeDuplicates();
                 if (!refused())
                     break;
-                QTest::qWaitFor([&] { return !c.busy(); }, 5000);
+                // Un refus vient d'une tâche encore en cours : on attend qu'elle finisse,
+                // et l'essai suivant dira s'il a réussi.
+                (void)QTest::qWaitFor([&] { return !c.busy(); }, 5000);
                 QTest::qWait(100);
             }
             const bool merged =

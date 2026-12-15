@@ -90,10 +90,15 @@ void Controller::reviewImported(int depth, int profile) {
     }
 }
 void Controller::reviewProfile(int profileIndex, int depth, int enginePreset) {
+    reviewNames(profileAccountNames(profileIndex), depth, enginePreset);
+}
+void Controller::reviewPlayer(const QString &name, int depth, int enginePreset) {
+    reviewNames(name.trimmed().isEmpty() ? QStringList{} : QStringList{name.trimmed()}, depth, enginePreset);
+}
+void Controller::reviewNames(const QStringList &names, int depth, int enginePreset) {
     try {
         if (trainingActive())
             throw std::runtime_error("Terminez l’entraînement avant de lancer un bilan.");
-        const auto names = profileAccountNames(profileIndex);
         if (names.isEmpty())
             throw std::runtime_error("Rattachez un compte à ce profil avant d’analyser ses parties.");
         const int wanted = std::clamp(depth, 1, 40);
@@ -104,8 +109,7 @@ void Controller::reviewProfile(int profileIndex, int depth, int enginePreset) {
             throw std::runtime_error("Choisissez un moteur UCI dans les paramètres.");
         const auto ids = db_->gamesToReviewFor(names, wanted);
         if (ids.isEmpty()) {
-            emit message(
-                tr("Toutes les parties de ce profil ont déjà été passées en revue au moins aussi loin."));
+            emit message(tr("Toutes les parties de ce profil ont déjà été passées en revue au moins aussi loin."));
             return;
         }
         for (const auto &value : ids) {

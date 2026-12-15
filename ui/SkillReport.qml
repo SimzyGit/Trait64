@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Le bilan d'un profil, sans habillage : la référence est le joueur lui-même, son mois
-// le plus récent contre ses mois antérieurs. Trait64 travaille sur votre machine et n'a
-// donc aucune moyenne d'autres joueurs à opposer — et comparer à des chiffres inventés
-// vaudrait moins que de ne rien comparer.
+// Le bilan d'un profil, sans habillage : la référence est le joueur lui-même (son mois
+// le plus récent contre ses mois antérieurs) et ses adversaires des mêmes parties.
+// Trait64 travaille sur votre machine et n'a aucune moyenne mondiale à opposer — et
+// comparer à des chiffres inventés vaudrait moins que de ne rien comparer.
 // Extrait de la boîte de dialogue pour servir aussi la page des profils : deux copies
 // auraient fini par diverger.
 import QtQuick
@@ -21,6 +21,8 @@ Item {
     // « scale » appartient au type de base : un nom à soi évite de l'écraser.
     readonly property real uiZoom: controller.preferences.fontScale * controller.preferences.uiScale
 
+    readonly property var skills: report.skills || ({})
+    readonly property var rivals: skills.opponents || ({})
     function refresh() { report = backend.skillDashboard(profileIndex) }
     onVisibleChanged: if (visible) refresh()
     Component.onCompleted: if (visible) refresh()
@@ -150,7 +152,7 @@ Item {
                         Item { Layout.fillWidth: true }
                         ColumnLayout {
                             spacing: 2
-                            Label { text: qsTr("Tactique"); opacity: .7
+                            Label { text: qsTr("Exercices"); opacity: .7
                                     font.pixelSize: Math.round(11 * root.uiZoom) }
                             Label {
                                 text: (root.report.tactics && root.report.tactics.solved > 0)
@@ -190,6 +192,117 @@ Item {
                                     font.pixelSize: Math.round(11 * root.uiZoom)
                                     Layout.alignment: Qt.AlignHCenter
                                 }
+                            }
+                        }
+                    }
+                }
+
+                // Domaines de jeu, à la manière d'Aimchess : chaque chiffre est mis en face
+                // de celui des adversaires des mêmes parties, seule référence honnête hors ligne.
+                Label { text: qsTr("Domaines de jeu"); font.bold: true }
+                Label {
+                    objectName: "skillVerdict"
+                    Layout.fillWidth: true; wrapMode: Text.WordWrap
+                    visible: !!root.skills.strongest
+                    readonly property var names: ({tactics: qsTr("la tactique"), strategy: qsTr("la stratégie"),
+                        conversion: qsTr("la conversion de l’avantage"), defense: qsTr("la défense"),
+                        endgame: qsTr("les finales"), openingExit: qsTr("l’ouverture")})
+                    text: qsTr("Point fort : %1. À travailler : %2.").arg(names[root.skills.strongest] || "")
+                                                                   .arg(names[root.skills.weakest] || "")
+                }
+                Label {
+                    Layout.fillWidth: true; wrapMode: Text.WordWrap; opacity: .75
+                    font.pixelSize: Math.round(11 * root.uiZoom)
+                    visible: (root.skills.pending || 0) > 0
+                    text: qsTr("%1 partie(s) passée(s) en revue avant cette version : relancez un bilan pour les compter ici.").arg(root.skills.pending || 0)
+                }
+                GridLayout {
+                    id: skillGrid
+                    objectName: "skillDomains"
+                    Layout.fillWidth: true
+                    columns: Math.max(1, Math.min(3, Math.floor(width / (200 * root.uiZoom))))
+                    columnSpacing: 8; rowSpacing: 8
+                    Repeater {
+                        model: [
+                            {key: "tactics", label: qsTr("Tactique"), unit: " %",
+                             help: qsTr("Fautes adverses (au moins 10 % de chances cédées) que vous avez punies en gardant le gain.")},
+                            {key: "strategy", label: qsTr("Stratégie"), unit: " %",
+                             help: qsTr("Précision de vos coups en position calme et équilibrée, sans faute adverse à punir.")},
+                            {key: "conversion", label: qsTr("Conversion"), unit: " %",
+                             help: qsTr("Parties gagnées parmi celles où vous avez eu une position gagnante (75 % de chances ou plus).")},
+                            {key: "defense", label: qsTr("Défense"), unit: " %",
+                             help: qsTr("Parties sauvées (nulle ou gain) parmi celles où votre position était perdue (25 % de chances ou moins).")},
+                            {key: "endgame", label: qsTr("Finales"), unit: " %",
+                             help: qsTr("Score des parties arrivées en finale (un point par gain, un demi par nulle).")},
+                            {key: "openingExit", label: qsTr("Sortie d’ouverture"), unit: " %",
+                             help: qsTr("Vos chances de gain moyennes à la sortie de l’ouverture ; 50 % est l’égalité.")}]
+                        delegate: Rectangle {
+                            required property var modelData
+                            readonly property var mine: root.skills[modelData.key]
+                            readonly property var theirs: root.rivals[modelData.key]
+                            readonly property bool known: mine !== undefined && mine !== null
+                            Layout.fillWidth: true; implicitHeight: domain.implicitHeight + 16
+                            color: root.backend.preferences.panel; radius: 6
+                            HoverHandler { id: domainHover }
+                            ToolTip.visible: domainHover.hovered
+                            ToolTip.text: modelData.help
+                            ColumnLayout {
+                                id: domain
+                                anchors.fill: parent; anchors.margins: 8; spacing: 3
+                                Label { text: modelData.label; opacity: .7; font.pixelSize: Math.round(11 * root.uiZoom) }
+                                Label {
+                                    text: known ? mine.toFixed(1) + modelData.unit : qsTr("pas assez de données")
+                                    font.bold: known; font.pixelSize: Math.round((known ? 20 : 11) * root.uiZoom)
+                                }
+                                // Deux barres superposées : la vôtre, et un trait pour l'adversaire.
+                                Item {
+                                    Layout.fillWidth: true; implicitHeight: 6; visible: known
+                                    Rectangle { anchors.fill: parent; radius: 3; color: palette.windowText; opacity: .12 }
+                                    Rectangle {
+                                        width: parent.width * Math.max(0, Math.min(1, (mine || 0) / 100)); height: parent.height; radius: 3
+                                        color: theirs === undefined || theirs === null || mine >= theirs ? "#3f9a5c" : "#c05b4d"
+                                    }
+                                    Rectangle {
+                                        visible: theirs !== undefined && theirs !== null
+                                        x: parent.width * Math.max(0, Math.min(1, (theirs || 0) / 100)) - 1
+                                        width: 2; height: parent.height + 4; y: -2; color: palette.windowText
+                                    }
+                                }
+                                Label {
+                                    visible: known && theirs !== undefined && theirs !== null
+                                    text: qsTr("Adversaires : %1").arg((theirs || 0).toFixed(1) + modelData.unit)
+                                    opacity: .7; font.pixelSize: Math.round(10 * root.uiZoom)
+                                }
+                            }
+                        }
+                    }
+                    // Le temps ne se lit pas en pourcentage de réussite : fautes pour cent
+                    // coups, pendule basse contre le reste de la partie.
+                    Rectangle {
+                        id: timeCard
+                        objectName: "timeDomain"
+                        readonly property var time: root.skills.time || ({})
+                        readonly property bool known: time.pressureErrors !== undefined && time.calmErrors !== undefined
+                        Layout.fillWidth: true; implicitHeight: timeColumn.implicitHeight + 16
+                        color: root.backend.preferences.panel; radius: 6
+                        HoverHandler { id: timeHover }
+                        ToolTip.visible: timeHover.hovered
+                        ToolTip.text: qsTr("Erreurs et gaffes pour cent coups joués avec moins de 10 % du temps initial (ou moins de 30 secondes), contre le reste de la partie. Lu dans les pendules [%clk] des parties en ligne.")
+                        ColumnLayout {
+                            id: timeColumn
+                            anchors.fill: parent; anchors.margins: 8; spacing: 3
+                            Label { text: qsTr("Gestion du temps"); opacity: .7; font.pixelSize: Math.round(11 * root.uiZoom) }
+                            Label {
+                                text: timeCard.known ? timeCard.time.pressureErrors.toFixed(1) + " / " + timeCard.time.calmErrors.toFixed(1)
+                                                          : qsTr("pas assez de données")
+                                font.bold: timeCard.known; font.pixelSize: Math.round((timeCard.known ? 20 : 11) * root.uiZoom)
+                                color: timeCard.known && timeCard.time.pressureErrors > 1.5 * timeCard.time.calmErrors ? "#c05b4d" : palette.windowText
+                            }
+                            Label {
+                                visible: timeCard.known
+                                text: qsTr("fautes / 100 coups, pendule basse puis le reste ; %1 % des coups en zeitnot")
+                                          .arg((timeCard.time.pressureShare || 0).toFixed(1))
+                                opacity: .7; font.pixelSize: Math.round(10 * root.uiZoom); wrapMode: Text.WordWrap; Layout.fillWidth: true
                             }
                         }
                     }

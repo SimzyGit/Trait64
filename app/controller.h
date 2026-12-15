@@ -353,6 +353,8 @@ class Controller : public QObject {
     // Passe en revue les parties synchronisées de ce profil qui n'ont pas encore de
     // bilan, afin d'alimenter son tableau de bord.
     Q_INVOKABLE void reviewProfile(int profileIndex, int depth, int enginePreset = -1);
+    // Le même bilan pour n'importe quel joueur de la bibliothèque, sous son nom exact.
+    Q_INVOKABLE void reviewPlayer(const QString &name, int depth, int enginePreset = -1);
     // Traduit un nom d'ouverture en codes ECO. Fonction pure, exposée pour que ses deux
     // règles — une famille en début de nom, un fragment de variante n'importe où —
     // soient vérifiables sans monter une recherche complète.
@@ -988,6 +990,7 @@ class Controller : public QObject {
     };
     std::vector<Study> studies_;
     // L'étude de la partie ouverte et ses chapitres, relus quand la partie ou la base change.
+    void reviewNames(const QStringList &names, int depth, int enginePreset);
     QVariantMap studyNav_;
     qint64 studyHint_ = 0, navGame_ = -1;
     void updateStudyNav(bool force = false);

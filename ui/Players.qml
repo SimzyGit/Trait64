@@ -59,6 +59,39 @@ ColumnLayout {width:root.availableWidth;height:Math.max(root.availableHeight,imp
                     }
                 }
                 Label {visible:!!root.profile.name;text:qsTr("%1 avec les Blancs · %2 avec les Noirs · %3 inachevée(s)").arg(root.profile.whiteGames||0).arg(root.profile.blackGames||0).arg(root.profile.unfinished||0);wrapMode:Text.WordWrap;x:20;width:Math.max(1,profileBody.width-20);color:root.p.muted;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
+                // Domaines de jeu (tactique, stratégie, conversion…), comme pour son propre
+                // profil : ils n'existent que pour les parties passées au moteur.
+                Label {text:qsTr("Domaines de jeu");visible:!!root.profile.name;x:20;font.bold:true}
+                Row {x:20;spacing:10;visible:!!root.profile.name
+                    readonly property int reviewed:(root.profile.review||{}).games||0
+                    Label {anchors.verticalCenter:parent.verticalCenter;color:root.p.muted
+                           text:parent.reviewed>0?qsTr("%1 partie(s) passée(s) au moteur, précision %2 %").arg(parent.reviewed).arg(((root.profile.review||{}).all||0).toFixed(1))
+                                                 :qsTr("Aucune partie de ce joueur n’est encore passée au moteur.")}
+                    TButton {objectName:"reviewPlayer";text:qsTr("Analyser ses parties");enabled:!root.backend.busy
+                             onClicked:root.backend.reviewPlayer(root.profile.name,14)}
+                }
+                Flow {id:playerSkills;objectName:"playerSkills";x:20;width:Math.max(1,profileBody.width-20);spacing:8
+                    readonly property var skills:root.profile.skills||({})
+                    readonly property var rivals:skills.opponents||({})
+                    visible:!!root.profile.name&&(skills.games||0)>0
+                    Repeater {model:[{key:"tactics",label:qsTr("Tactique")},{key:"strategy",label:qsTr("Stratégie")},
+                                     {key:"conversion",label:qsTr("Conversion")},{key:"defense",label:qsTr("Défense")},
+                                     {key:"endgame",label:qsTr("Finales")},{key:"openingExit",label:qsTr("Sortie d’ouverture")}]
+                        delegate:Rectangle {required property var modelData
+                            readonly property var mine:playerSkills.skills[modelData.key]
+                            readonly property var theirs:playerSkills.rivals[modelData.key]
+                            width:150*root.p.fontScale*root.p.uiScale;height:skillCell.implicitHeight+16;radius:6;color:root.p.panel
+                            Column {id:skillCell;x:8;y:8;width:parent.width-16;spacing:2
+                                Label {text:modelData.label;color:root.p.muted;font.pixelSize:Math.round(11*root.p.fontScale*root.p.uiScale)}
+                                Label {text:mine===undefined||mine===null?"—":mine.toFixed(1)+" %";font.bold:true
+                                       font.pixelSize:Math.round(18*root.p.fontScale*root.p.uiScale)
+                                       color:mine!==undefined&&mine!==null&&theirs!==undefined&&theirs!==null?(mine>=theirs?"#3f9a5c":"#c05b4d"):root.p.foreground}
+                                Label {visible:theirs!==undefined&&theirs!==null;text:qsTr("Adversaires : %1").arg((theirs||0).toFixed(1)+" %")
+                                       color:root.p.muted;font.pixelSize:Math.round(10*root.p.fontScale*root.p.uiScale)}
+                            }
+                        }
+                    }
+                }
                 // Le style en quelques chiffres, d'après la ligne principale de ses parties.
                 Label {text:qsTr("Style");visible:!!(root.profile.style||{}).averageMoves;x:20;font.bold:true}
                 Label {objectName:"playerStyle";visible:!!(root.profile.style||{}).averageMoves;x:20;width:Math.max(1,profileBody.width-20);wrapMode:Text.WordWrap;color:root.p.muted

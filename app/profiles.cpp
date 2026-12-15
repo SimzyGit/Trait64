@@ -458,6 +458,24 @@ QVariantMap Controller::skillDashboard(int profileIndex) const {
         // La tactique ne vient pas des parties mais des exercices résolus : c'est la
         // seule mesure directe d'une compétence, les parties n'en donnant que le reflet.
         result["tactics"] = db_->puzzleStats();
+        // Domaines de jeu, chacun comparé aux adversaires des mêmes parties : le point fort
+        // et le point faible sont ceux qui s'en écartent le plus, dans un sens ou l'autre.
+        auto skills = db_->skillProfile(names);
+        const auto rivals = skills["opponents"].toMap();
+        QVariantList ranked;
+        for (const auto *key : {"tactics", "strategy", "conversion", "defense", "endgame", "openingExit"}) {
+            const auto mine = skills[key], theirs = rivals[key];
+            if (mine.isValid() && theirs.isValid())
+                ranked << QVariantMap{{"key", key}, {"gap", qRound(10 * (mine.toDouble() - theirs.toDouble())) / 10.}};
+        }
+        std::sort(ranked.begin(), ranked.end(),
+                  [](const QVariant &a, const QVariant &b) { return a.toMap()["gap"].toDouble() > b.toMap()["gap"].toDouble(); });
+        if (ranked.size() >= 2) {
+            skills["strongest"] = ranked.first().toMap()["key"];
+            skills["weakest"] = ranked.last().toMap()["key"];
+        }
+        skills["ranked"] = ranked;
+        result["skills"] = skills;
         return result;
     } catch (const std::exception &e) {
         return {{"ready", false}, {"reason", QString::fromUtf8(e.what())}};

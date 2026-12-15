@@ -63,27 +63,71 @@ double aggregateAccuracy(const std::vector<double> &moveAccuracies) {
     return std::clamp((arithmetic + harmonic) / 2, 0., 100.);
 }
 
+double clockSeconds(const std::string &comment) {
+    const auto at = comment.find("[%clk");
+    if (at == std::string::npos)
+        return -1;
+    double total = 0, part = 0, decimal = 1;
+    bool digits = false, fraction = false;
+    for (size_t i = at + 5; i < comment.size() && comment[i] != ']'; ++i) {
+        const char c = comment[i];
+        if (c >= '0' && c <= '9') {
+            if (fraction)
+                part += (c - '0') * (decimal /= 10);
+            else
+                part = part * 10 + (c - '0');
+            digits = true;
+        } else if (c == ':' && !fraction) {
+            total = (total + part) * 60;
+            part = 0;
+        } else if (c == '.' && !fraction) {
+            fraction = true;
+        } else if (c != ' ') {
+            return -1;
+        }
+    }
+    return digits ? total + part : -1;
+}
+
 AccuracySummary summarize(const Game &game, const std::vector<int> &nodes,
                           const std::vector<NodeScore> &scores) {
     AccuracySummary summary;
     std::vector<double> marks[2][4];
     const auto count = std::min(nodes.size(), scores.size());
+    // Le temps initial est la première pendule lue de chaque camp : la balise TimeControl
+    // manque souvent. Aucune pendule : pas de mesure du temps plutôt qu'une mesure fausse.
+    double start[2]{-1, -1};
+    bool leftOpening = false;
     for (size_t i = 1; i < count; ++i) {
+        const int parent = nodes[i - 1];
+        const auto &board = game.boardAt(parent);
+        const bool white = board.sideToMove() == chess::Color::WHITE;
+        const int side = white ? 0 : 1;
+        auto &skill = summary.skills[side];
+        // La phase se lit sur la position d'avant le coup : celle que le joueur avait
+        // devant lui au moment de décider.
+        const auto phase = phaseOf(board, int(i) - 1);
+        if (phase == Phase::Endgame)
+            summary.skills[0].endgame = summary.skills[1].endgame = true;
+        // La pendule notée après un coup est celle de son auteur.
+        const double clock = clockSeconds(game.nodes[size_t(nodes[i])].comment);
+        if (clock >= 0 && start[side] < 0)
+            start[side] = clock;
         const auto &before = scores[i - 1], &after = scores[i];
         if (!before.known || !after.known)
             continue;
-        const int parent = nodes[i - 1];
-        const bool white = game.boardAt(parent).sideToMove() == chess::Color::WHITE;
-        const int side = white ? 0 : 1;
-        const double sign = white ? 1 : -1;
         // Les évaluations sont comptées du point de vue des Blancs : on les retourne pour
         // celui qui joue, car ce sont ses chances de gain qui le notent.
-        const double mark =
-            moveAccuracy(winPercent(before.centipawns * sign), winPercent(after.centipawns * sign));
-        // La phase se lit sur la position d'avant le coup : celle que le joueur avait
-        // devant lui au moment de décider.
-        const int part = int(phaseOf(game.boardAt(parent), int(i) - 1));
-        marks[side][part].push_back(mark);
+        const double sign = white ? 1 : -1;
+        const double winBefore = winPercent(before.centipawns * sign);
+        const double winAfter = winPercent(after.centipawns * sign);
+        if (!leftOpening && phase != Phase::Opening) {
+            leftOpening = true;
+            summary.skills[0].openingExit = winPercent(before.centipawns);
+            summary.skills[1].openingExit = 100 - summary.skills[0].openingExit;
+        }
+        const double mark = moveAccuracy(winBefore, winAfter);
+        marks[side][int(phase)].push_back(mark);
         marks[side][3].push_back(mark);
         // Mêmes seuils que les étiquettes du bilan, pour qu'un chiffre et un mot ne se
         // contredisent jamais à l'écran.
@@ -94,6 +138,26 @@ AccuracySummary summarize(const Game &game, const std::vector<int> &nodes,
             ++summary.mistakes[side];
         else if (loss >= 50)
             ++summary.inaccuracies[side];
+        // Ce que le coup adverse précédent a cédé : une occasion à punir, ou rien.
+        const double gift = i >= 2 && scores[i - 2].known ? winBefore - winPercent(scores[i - 2].centipawns * sign) : 0;
+        if (gift >= 10) {
+            ++skill.chances;
+            if (winBefore - winAfter < 5)
+                ++skill.punished;
+        } else if (gift < 5 && winBefore >= 25 && winBefore <= 75) {
+            skill.quietSum += mark;
+            ++skill.quietMoves;
+        }
+        skill.winning = skill.winning || winBefore >= 75;
+        skill.losing = skill.losing || winBefore <= 25;
+        if (clock >= 0 && start[side] > 0) {
+            ++skill.clockedMoves;
+            const bool pressure = clock < std::max(10., std::min(30., start[side] * .1));
+            if (pressure)
+                ++skill.pressureMoves;
+            if (loss >= 100)
+                ++(pressure ? skill.pressureErrors : skill.calmErrors);
+        }
     }
     for (int side = 0; side < 2; ++side) {
         summary.all[side] = aggregateAccuracy(marks[side][3]);

@@ -306,6 +306,17 @@ int main(int argc, char **argv) {
             check(board.reviewSummary({"alice"})["games"].toInt() == 2,
                   "Nicknames are matched without regard to case");
             check(board.reviewSummary({})["games"].toInt() == 0, "No nickname means nothing to measure");
+            {
+                // Bob faute une fois de chaque couleur, Alice punit les deux fois.
+                const auto skills = board.skillProfile({"alice"});
+                const auto rivals = skills["opponents"].toMap();
+                check(skills["games"].toInt() == 2 && skills["tacticChances"].toInt() == 2 &&
+                          rivals["games"].toInt() == 2 && rivals["tacticChances"].toInt() == 0,
+                      "Skills are measured for the player and, apart, for the opponents");
+                check(!skills["tactics"].isValid() && skills["pending"].toInt() == 0,
+                      "Too few chances give no rate rather than a misleading 100 %");
+                check(board.skillProfile({}).isEmpty(), "No nickname, no skill profile");
+            }
             check(board.gamesCountFor({"alice"}) >= 2 && board.gamesCountFor({}) == 0,
                   "A profile counts all its games, reviewed or not");
             {
@@ -832,8 +843,12 @@ int main(int argc, char **argv) {
                 v8.setDatabaseName(v7Path);
                 check(v8.open(), "Open migrated library");
                 QSqlQuery q(v8);
-                check(q.exec("PRAGMA user_version") && q.next() && q.value(0).toInt() == 19,
-                      "Schema version 19");
+                check(q.exec("PRAGMA user_version") && q.next() && q.value(0).toInt() == 20,
+                      "Schema version 20");
+                check(q.exec("EXPLAIN QUERY PLAN SELECT id FROM games WHERE white COLLATE NOCASE IN ('a') OR "
+                             "black COLLATE NOCASE IN ('a')") &&
+                          q.next() && q.value(3).toString().contains("MULTI-INDEX OR"),
+                      "Looking a player up regardless of case uses an index, not a full scan");
                 // La marque qui distingue un recueil d'études d'une base téléchargée.
                 check(q.exec("SELECT kind FROM sources LIMIT 1"), "Sources carry their kind");
                 check(q.exec("SELECT typeof(key) FROM positions LIMIT 1") && q.next() &&

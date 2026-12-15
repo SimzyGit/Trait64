@@ -51,12 +51,36 @@ struct NodeScore {
 // Bilan chiffré d'une partie. Indice 0 pour les Blancs, 1 pour les Noirs ; les phases
 // suivent l'ordre de Phase, et `all` porte la partie entière. Une note vaut -1 quand
 // elle n'est pas mesurable, ce qui ne se confond pas avec un zéro.
+// Domaines de jeu d'un camp, à la manière d'Aimchess ou des Insights de Chess.com, tirés
+// des mêmes évaluations que la précision :
+// - tactique : l'adversaire vient de céder au moins 10 % de chances (`chances`) ; le
+//   coup suivant garde le gain (perte < 5 %) ou le laisse filer ;
+// - stratégie : précision des coups joués en position calme et équilibrée (aucune faute
+//   adverse à punir, chances entre 25 et 75 %) ;
+// - conversion et défense : le camp a-t-il eu une position gagnante (≥ 75 %) ou perdue
+//   (≤ 25 %) ? Le résultat de la partie dit ensuite s'il l'a convertie ou sauvée ;
+// - sortie d'ouverture : chances du camp à la première position hors ouverture ;
+// - temps : coups joués avec moins de 10 % du temps initial (ou moins de 30 s), et les
+//   fautes (≥ 100 cp) commises alors ou le reste du temps, d'après les [%clk].
+struct SkillSummary {
+    int chances = 0, punished = 0;
+    double quietSum = 0;
+    int quietMoves = 0;
+    bool winning = false, losing = false, endgame = false;
+    double openingExit = -1;
+    int clockedMoves = 0, pressureMoves = 0, pressureErrors = 0, calmErrors = 0;
+};
+
 struct AccuracySummary {
     double all[2]{-1, -1};
     double phase[2][3]{{-1, -1, -1}, {-1, -1, -1}};
     int moves[2][4]{};
     int blunders[2]{}, mistakes[2]{}, inaccuracies[2]{};
+    SkillSummary skills[2];
 };
+
+// Secondes restantes lues dans un commentaire « [%clk 0:03:12.4] », -1 sans pendule.
+double clockSeconds(const std::string &comment);
 
 // Note une partie à partir des évaluations de sa ligne principale. `nodes` est la ligne
 // principale, `scores` porte une entrée par nœud dans le même ordre. Un coup n'est noté

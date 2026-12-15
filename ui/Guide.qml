@@ -46,5 +46,5 @@ TDialog {
             }
         }
     }
-    onCurrentChanged:page.ScrollBar.vertical.position=0
+    onCurrentChanged:page.contentItem.contentY=0
 }

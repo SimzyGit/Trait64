@@ -81,6 +81,9 @@ class Database {
     // joue : un profil en rassemble plusieurs. Seules les parties déjà passées en revue
     // comptent, et chaque note est prise du côté où le joueur se trouvait.
     QVariantMap reviewSummary(const QStringList &names) const;
+    // Domaines de jeu (tactique, stratégie, conversion, défense, ouverture, finale,
+    // temps) d'un joueur sur ses parties passées au moteur.
+    QVariantMap skillProfile(const QStringList &names) const;
     // Toutes les parties où l'un de ces noms joue, passées en revue ou non.
     int gamesCountFor(const QStringList &names) const;
     // Même bilan, découpé par mois, du plus récent au plus ancien. Sert à comparer le
@@ -314,6 +317,7 @@ class Database {
     void upgradeV17(int originalVersion);
     void upgradeV18(int originalVersion);
     void upgradeV19(int originalVersion);
+    void upgradeV20(int originalVersion);
     QVariantMap computeOpeningReport(qint64 key, int models,
                                      const std::shared_ptr<std::atomic_bool> &canceled) const;
     // Schéma 12 : index allégé. Voir lightindex.cpp.

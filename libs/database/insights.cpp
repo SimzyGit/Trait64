@@ -412,7 +412,11 @@ QVariantList Database::gamesToReviewFor(const QStringList &names, int depth, int
     QSqlQuery q(db_);
     // Les plus récentes d'abord pour choisir le lot, puis remises dans l'ordre : on passe
     // en revue de la plus ancienne à la plus récente, comme un import.
-    q.prepare("SELECT id FROM games WHERE deleted=0 AND reviewed_depth<? AND (white COLLATE NOCASE IN (" +
+    // Un bilan antérieur aux domaines de jeu se refait, même assez profond : sans lui,
+    // la partie compterait dans la précision mais jamais dans la tactique ou le temps.
+    q.prepare("SELECT id FROM games WHERE deleted=0 AND (reviewed_depth<? OR (EXISTS(SELECT 1 FROM "
+              "game_reviews r WHERE r.game=games.id) AND NOT EXISTS(SELECT 1 FROM review_skills s WHERE "
+              "s.game=games.id))) AND (white COLLATE NOCASE IN (" +
               marks + ") OR black COLLATE NOCASE IN (" + marks + ")) ORDER BY id DESC LIMIT ?");
     q.addBindValue(std::clamp(depth, 1, 99));
     // La liste revient deux fois : une par côté de l'échiquier.
@@ -517,6 +521,85 @@ QVariantMap Database::reviewSummary(const QStringList &names) const {
             {"blunders", q.value(9).toLongLong()},
             {"mistakes", q.value(10).toLongLong()},
             {"inaccuracies", q.value(11).toLongLong()}};
+}
+
+QVariantMap Database::skillProfile(const QStringList &names) const {
+    if (names.isEmpty())
+        return {};
+    const auto marks = placeholders(int(names.size()));
+    auto bind = [&](QSqlQuery &q, int times) {
+        for (int repeat = 0; repeat < times; ++repeat)
+            for (const auto &name : names)
+                q.addBindValue(name);
+    };
+    // Les mêmes parties, vues du joueur puis de ses adversaires : la comparaison dit si
+    // 60 % de tactiques punies est bon à ce niveau, ce qu'aucun chiffre seul ne dit.
+    auto measure = [&](bool opponents) {
+        const QString statement =
+            "WITH mine AS (SELECT id,result,"
+            "CASE WHEN white COLLATE NOCASE IN (" + marks + ") THEN " + (opponents ? "1" : "0") + " ELSE " +
+            (opponents ? "0" : "1") +
+            " END AS side FROM games WHERE deleted=0 AND (white COLLATE NOCASE IN (" + marks +
+            ") OR black COLLATE NOCASE IN (" + marks +
+            "))),"
+            "rows AS (SELECT s.*,m.result<>'*' AND m.result<>'' AS decided,"
+            "m.result=CASE s.side WHEN 0 THEN '1-0' ELSE '0-1' END AS won,"
+            "m.result=CASE s.side WHEN 0 THEN '0-1' ELSE '1-0' END AS lost"
+            " FROM mine m JOIN review_skills s ON s.game=m.id AND s.side=m.side)"
+            "SELECT COUNT(*),SUM(chances),SUM(punished),SUM(quiet_sum),SUM(quiet_moves),"
+            "SUM(winning AND decided),SUM(winning AND won),SUM(losing AND decided),SUM(losing AND NOT lost AND decided),"
+            "SUM(endgame AND decided),SUM(CASE WHEN endgame AND decided THEN won+0.5*(NOT won AND NOT lost) END),"
+            "AVG(opening_exit),SUM(clocked),SUM(pressure),SUM(pressure_errors),SUM(calm_errors) FROM rows";
+        QSqlQuery q(db_);
+        q.prepare(statement);
+        bind(q, 3);
+        run(q);
+        if (!q.next())
+            throw std::runtime_error("Domaines de jeu indisponibles.");
+        auto ratio = [&](int part, int whole, int minimum) {
+            const double total = q.value(whole).toDouble();
+            return total >= minimum ? QVariant(qRound(1000 * q.value(part).toDouble() / total) / 10.) : QVariant();
+        };
+        const double clocked = q.value(12).toDouble(), pressure = q.value(13).toDouble();
+        const double calm = clocked - pressure;
+        QVariantMap time{{"moves", qint64(clocked)}};
+        // Fautes pour cent coups, en zeitnot puis le reste du temps : l'écart mesure ce que
+        // coûte la pendule. Moins de 20 coups pressés ne disent rien.
+        if (pressure >= 20)
+            time["pressureErrors"] = qRound(1000 * q.value(14).toDouble() / pressure) / 10.;
+        if (calm >= 20)
+            time["calmErrors"] = qRound(1000 * q.value(15).toDouble() / calm) / 10.;
+        if (clocked >= 20)
+            time["pressureShare"] = qRound(1000 * pressure / clocked) / 10.;
+        return QVariantMap{
+            {"games", q.value(0).toInt()},
+            {"tactics", ratio(2, 1, 5)},
+            {"tacticChances", q.value(1).toLongLong()},
+            // Une moyenne de notes déjà sur 100, pas un rapport : au moins vingt coups calmes.
+            {"strategy", q.value(4).toLongLong() >= 20
+                             ? QVariant(qRound(10 * q.value(3).toDouble() / q.value(4).toDouble()) / 10.)
+                             : QVariant()},
+            {"conversion", ratio(6, 5, 3)},
+            {"winningGames", q.value(5).toLongLong()},
+            {"defense", ratio(8, 7, 3)},
+            {"losingGames", q.value(7).toLongLong()},
+            {"endgame", ratio(10, 9, 3)},
+            {"endgameGames", q.value(9).toLongLong()},
+            {"openingExit", q.value(11).isNull() ? QVariant() : QVariant(qRound(10 * q.value(11).toDouble()) / 10.)},
+            {"time", time}};
+    };
+    auto result = measure(false);
+    result["opponents"] = measure(true);
+    // Bilans antérieurs aux domaines de jeu : ils comptent dans la précision mais pas
+    // ici, tant qu'un nouveau bilan ne les a pas repris.
+    QSqlQuery pending(db_);
+    pending.prepare("SELECT COUNT(*) FROM games g JOIN game_reviews r ON r.game=g.id WHERE g.deleted=0 AND "
+                    "(g.white COLLATE NOCASE IN (" + marks + ") OR g.black COLLATE NOCASE IN (" + marks +
+                    ")) AND NOT EXISTS(SELECT 1 FROM review_skills s WHERE s.game=g.id)");
+    bind(pending, 2);
+    run(pending);
+    result["pending"] = pending.next() ? pending.value(0).toInt() : 0;
+    return result;
 }
 
 QVariantList Database::reviewHistory(const QStringList &names, int months) const {

@@ -131,6 +131,36 @@ void Database::upgradeV10(int originalVersion) {
         throw;
     }
 }
+void Database::upgradeV20(int originalVersion) {
+    if (originalVersion >= 20)
+        return;
+    sql("SAVEPOINT schema20");
+    try {
+        // Domaines de jeu par camp (voir t64::SkillSummary). Une table à part : les
+        // bilans antérieurs n'en ont pas, et une ligne absente dit « à repasser au
+        // moteur » mieux qu'une colonne à zéro. Rien d'existant ne change.
+        sql("CREATE TABLE IF NOT EXISTS review_skills("
+            "game INTEGER NOT NULL REFERENCES games(id) ON DELETE CASCADE,"
+            "side INTEGER NOT NULL CHECK(side IN (0,1)),"
+            "chances INTEGER NOT NULL,punished INTEGER NOT NULL,"
+            "quiet_sum REAL NOT NULL,quiet_moves INTEGER NOT NULL,"
+            "winning INTEGER NOT NULL,losing INTEGER NOT NULL,endgame INTEGER NOT NULL,"
+            "opening_exit REAL,clocked INTEGER NOT NULL,pressure INTEGER NOT NULL,"
+            "pressure_errors INTEGER NOT NULL,calm_errors INTEGER NOT NULL,"
+            "PRIMARY KEY(game,side)) WITHOUT ROWID");
+        // Profils, bilans et fiches cherchent un joueur sans tenir compte de la casse :
+        // sans index à cette collation, chaque requête relisait toute la table (près
+        // d'une seconde par lecture sur un million de parties, dix lectures par écran).
+        sql("CREATE INDEX IF NOT EXISTS games_white_nocase ON games(white COLLATE NOCASE)");
+        sql("CREATE INDEX IF NOT EXISTS games_black_nocase ON games(black COLLATE NOCASE)");
+        sql("PRAGMA user_version=20");
+        sql("RELEASE schema20");
+    } catch (...) {
+        sql("ROLLBACK TO schema20");
+        sql("RELEASE schema20");
+        throw;
+    }
+}
 void Database::recordGameReview(qint64 job, qint64 game, int depth) {
     const auto stored = analysisJob(job, true);
     auto games = parsePgn(stored["pgn"].toString().toStdString());
@@ -192,6 +222,18 @@ void Database::recordGameReview(qint64 job, qint64 game, int depth) {
         write.addBindValue(summary.inaccuracies[side]);
     }
     run(write);
+    QSqlQuery skills(db_);
+    skills.prepare("INSERT OR REPLACE INTO review_skills VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
+    for (int side = 0; side < 2; ++side) {
+        const auto &k = summary.skills[side];
+        for (const QVariant &value :
+             {QVariant(game), QVariant(side), QVariant(k.chances), QVariant(k.punished), QVariant(k.quietSum),
+              QVariant(k.quietMoves), QVariant(k.winning), QVariant(k.losing), QVariant(k.endgame),
+              note(k.openingExit), QVariant(k.clockedMoves), QVariant(k.pressureMoves),
+              QVariant(k.pressureErrors), QVariant(k.calmErrors)})
+            skills.addBindValue(value);
+        run(skills);
+    }
 }
 qint64 Database::createAnalysisJob(const QString &pgn, const QVariantMap &config, bool variations,
                                    int total, qint64 gameId) {
