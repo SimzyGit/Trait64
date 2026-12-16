@@ -748,7 +748,9 @@ QVariantMap Database::mergeDuplicates(const std::function<bool(int)> &progress) 
         return tag("White") + '\n' + tag("Black") + '\n' + tag("Result");
     };
     qint64 groups = 0, removed = 0;
-    sql("SAVEPOINT merge_duplicates");
+    // Verrou d'écriture pris d'emblée : une transaction différée qui lit puis écrit échoue
+    // aussitôt (« database is locked », sans attendre) si une autre connexion a écrit entre-temps.
+    sql("BEGIN IMMEDIATE");
     try {
         std::vector<std::pair<qint64, Game>> group;
         QString groupKey;
@@ -798,10 +800,9 @@ QVariantMap Database::mergeDuplicates(const std::function<bool(int)> &progress) 
             group.emplace_back(id, std::move(game));
         }
         flush();
-        sql("RELEASE merge_duplicates");
+        sql("COMMIT");
     } catch (...) {
-        sql("ROLLBACK TO merge_duplicates");
-        sql("RELEASE merge_duplicates");
+        sql("ROLLBACK");
         throw;
     }
     return {{"groups", groups}, {"removed", removed}};
