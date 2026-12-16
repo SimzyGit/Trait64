@@ -74,6 +74,9 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.6.0~beta.11" date="2026-12-16">
+      <description><p>Softer look: the board sits on a gentle shadow with rounded corners, a welcoming empty library, and three classic boards (Tournament green, Marble, Maple).</p></description>
+    </release>
     <release version="0.6.0~beta.10" date="2026-12-16">
       <description>
         <p>Game story in the review, chess books turned into studies, a human-like opponent that can imitate a player from your library, parallel reviews and a faster start.</p>

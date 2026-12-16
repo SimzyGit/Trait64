@@ -1,3 +1,11 @@
+## 0.6.0-beta.11 — décembre 2026
+
+**Un visuel plus soigné.** L'échiquier repose sur une ombre douce, aux coins arrondis, au lieu d'un cadre ; la barre d'évaluation s'y accorde. Une bibliothèque vide montre quoi faire : importer ou ouvrir une bibliothèque, en un clic.
+
+**Trois plateaux classiques** : *Tournoi* (le vert des compétitions), *Marbre* et *Érable*, dans Apparence.
+
+Les joueurs sans nom s'affichent dans la langue de l'interface. Pas de changement de schéma depuis la 0.6.0-beta.10.
+
 ## 0.6.0-beta.10 — décembre 2026
 
 **Le récit de la partie.** Le bilan raconte la partie : qui sort de l'ouverture avec l'avantage, puis les coups qui l'ont fait basculer (au moins 15 % de chances perdues), avec le meilleur coup. Un clic mène à la position.

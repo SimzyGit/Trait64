@@ -4,6 +4,7 @@
 
 - **Échiquier posé sur une ombre douce** au lieu d'un cadre, coins arrondis, barre d'évaluation assortie : la profondeur par l'ombre plutôt que par le trait, comme le font les interfaces récentes.
 - **Bibliothèque vide accueillante** : une icône, une phrase et les deux boutons qui la remplissent (importer, ouvrir une bibliothèque).
+- **Trois plateaux classiques** : Tournoi (vert), Marbre et Érable.
 - Les joueurs sans nom s'affichent « White »/« Black » en anglais, « Blancas »/« Negras » en espagnol, au lieu de rester en français.
 
 ## Démarrage plus rapide et plus léger — 16 décembre 2026

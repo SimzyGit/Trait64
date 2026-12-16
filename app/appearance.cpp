@@ -539,7 +539,12 @@ static const std::vector<std::pair<QString, QStringList>> &boardPresetTable() {
         {"Ardoise", {"#e5e7e8", "#727b86", "#8dbac2"}},
         {"Contraste", {"#ffffff", "#494949", "#e2ab31"}},
         {"Sable", {"#eee6cf", "#9e986f", "#bdad4b"}},
-        // Les neuf premiers sont clairs : sur un thème sombre, l'échiquier éclairait
+        // Les trois plateaux que les joueurs citent le plus volontiers en ligne : le vert
+        // des tournois, le marbre et le bois clair.
+        {"Tournoi", {"#eeeed2", "#769656", "#f6f669"}},
+        {"Marbre", {"#ecebe7", "#a7a49c", "#d9c26a"}},
+        {"Érable", {"#f3dcb2", "#c48f58", "#d8b84f"}},
+        // Les premiers sont clairs : sur un thème sombre, l'échiquier éclairait
         // l'écran à lui seul. Ceux-ci tiennent dans la pénombre.
         {"Nuit", {"#9aa3ad", "#4a5560", "#7f6f3f"}},
         {"Forêt", {"#b9c4ac", "#4f6350", "#8a8b42"}},
