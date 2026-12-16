@@ -74,6 +74,11 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.6.0~beta.10" date="2026-12-16">
+      <description>
+        <p>Game story in the review, chess books turned into studies, a human-like opponent that can imitate a player from your library, parallel reviews and a faster start.</p>
+      </description>
+    </release>
     <release version="0.6.0~beta.9" date="2026-12-15">
       <description><p>Areas of play for every player: tactics, strategy, conversion, defence, endgames, opening and time management, compared with the opponents. Ready for Flathub and the Snap Store.</p></description>
     </release>

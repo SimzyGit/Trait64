@@ -1,3 +1,17 @@
+## 0.6.0-beta.10 — décembre 2026
+
+**Le récit de la partie.** Le bilan raconte la partie : qui sort de l'ouverture avec l'avantage, puis les coups qui l'ont fait basculer (au moins 15 % de chances perdues), avec le meilleur coup. Un clic mène à la position.
+
+**Vos livres deviennent des études.** *Livre…*, dans les études, lit un EPUB, un HTML, un texte ou un PDF (avec `pdftotext`) : un chapitre d'étude par chapitre du livre, les suites de coups en variantes, le texte en commentaires. Notation française, figurines et symboles !? reconnus.
+
+**Un adversaire humain.** Contre le moteur, le style *Humain* choisit parmi plusieurs coups et se trompe à la mesure du niveau choisi : un débutant laisse passer bien plus qu'un maître, calcule moins loin et craque la pendule presque vide. Il peut aussi **imiter un joueur de votre bibliothèque** : tant que la partie suit les siennes, il joue ses ouvertures, à la fréquence où il les joue.
+
+**Bilans en parallèle.** Le bilan d'un profil analyse plusieurs parties à la fois, un moteur chacune : sur quatre cœurs, huit parties passent de 19 s à 11 s.
+
+**Démarrage plus rapide.** Fenêtres secondaires et pages rarement ouvertes sont créées à leur première ouverture : première image en environ 400 ms au lieu d'une seconde, 60 Mo de mémoire en moins au repos.
+
+Pas de changement de schéma depuis la 0.6.0-beta.9.
+
 ## 0.6.0-beta.9 — décembre 2026
 
 **Les domaines de jeu de chaque joueur.** Le bilan moteur mesure désormais, en plus de la précision par phase : la **tactique** (fautes adverses punies), la **stratégie** (précision en position calme), la **conversion** d'une position gagnante, la **défense** d'une position perdue, les **finales**, la **sortie d'ouverture** et la **gestion du temps** (fautes avec la pendule basse, lues dans les parties en ligne). Chaque chiffre est comparé à celui des adversaires des mêmes parties, et Trait64 en tire un point fort et un point à travailler. La fiche de n'importe quel joueur de la bibliothèque les montre aussi, avec *Analyser ses parties*.
