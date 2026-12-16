@@ -12,6 +12,16 @@ void Controller::initLibrarySearch() {
         const auto result = searchWorker_.result();
         if (result.generation == searchGeneration_ && !cancelSearch_->load()) {
             games_ = result.rows;
+            // Un joueur sans nom (« ? », ou les « Blancs »/« Noirs » des anciennes études)
+            // s'affiche dans la langue de l'interface.
+            for (auto &row : games_) {
+                auto game = row.toMap();
+                for (const bool white : {true, false}) {
+                    const auto key = white ? "white" : "black";
+                    game[key] = playerLabel(game[key].toString().toStdString(), white);
+                }
+                row = game;
+            }
             libraryHasNext_ = games_.size() > libraryPageSize;
             if (libraryHasNext_)
                 games_.removeLast();

@@ -172,8 +172,10 @@ chess::Board checkedBoard(const std::string &fen, bool variant960) {
 
 Game::Game(const std::string &fen, bool variant960) : chess960(variant960) {
     const auto b = checkedBoard(fen, chess960);
+    // « ? » pour les joueurs, comme le veut le PGN : un nom en français partait tel quel
+    // dans les exports et la liste des parties ; l'interface l'affiche dans sa langue.
     tags = {{"Event", "Étude Trait64"}, {"Site", "?"},      {"Date", "????.??.??"}, {"Round", "?"},
-            {"White", "Blancs"},        {"Black", "Noirs"}, {"Result", "*"}};
+            {"White", "?"},             {"Black", "?"},     {"Result", "*"}};
     if (chess960)
         tags["Variant"] = "Chess960";
     Node root;

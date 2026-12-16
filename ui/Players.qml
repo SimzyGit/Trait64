@@ -9,6 +9,7 @@ ScrollView {id:root
     property var backend
     property var p: backend.preferences
     function systemText(value) {var language=backend.preferences.language;return backend.uiText(value)}
+    function sideLabel(o) {return (o.white?qsTr("Blancs"):qsTr("Noirs"))+" · "+o.opening}
     property var profile: backend.playerProfile
 ;contentWidth:availableWidth;clip:true;ScrollBar.horizontal.policy:ScrollBar.AlwaysOff
 ColumnLayout {width:root.availableWidth;height:Math.max(root.availableHeight,implicitHeight);
@@ -125,7 +126,7 @@ ColumnLayout {width:root.availableWidth;height:Math.max(root.availableHeight,imp
                 Label {text:qsTr("Ouvertures jouées");visible:!!root.profile.name;x:20;width:Math.max(1,profileBody.width-20);font.bold:true}
                 Repeater {model:root.profile.openings||[]
                     delegate:Rectangle {required property var modelData;x:20;width:Math.max(1,profileBody.width-20);height:Math.max(40,40*root.p.fontScale*root.p.uiScale);color:root.p.panel;radius:2
-                        RowLayout {anchors.fill:parent;anchors.margins:10;Label {text:modelData.label;Layout.fillWidth:true;Layout.minimumWidth:0;elide:Text.ElideRight} Label {text:modelData.count+qsTr(" parties · ")+(modelData.finished?Math.round(100*modelData.points/modelData.finished)+" %":"—");color:root.p.muted}}
+                        RowLayout {anchors.fill:parent;anchors.margins:10;Label {text:root.sideLabel(modelData);Layout.fillWidth:true;Layout.minimumWidth:0;elide:Text.ElideRight} Label {text:modelData.count+qsTr(" parties · ")+(modelData.finished?Math.round(100*modelData.points/modelData.finished)+" %":"—");color:root.p.muted}}
                     }
                 }
                 Label {text:qsTr("Évolution de l’Elo");visible:(root.profile.eloHistory||[]).length>1;x:20;font.bold:true}
@@ -179,7 +180,7 @@ ColumnLayout {width:root.availableWidth;height:Math.max(root.availableHeight,imp
                     text:qsTr("Ses plus faibles scores, sur au moins trois parties terminées.")}
                 Repeater {model:root.profile.weakest||[]
                     delegate:Label {required property var modelData;x:20;width:Math.max(1,profileBody.width-20);elide:Text.ElideRight
-                        text:modelData.label+" · "+modelData.score+" % "+qsTr("sur ")+modelData.count+qsTr(" partie(s)")}
+                        text:root.sideLabel(modelData)+" · "+modelData.score+" % "+qsTr("sur ")+modelData.count+qsTr(" partie(s)")}
                 }
                 Label {text:qsTr("Parties récentes");visible:!!root.profile.name;x:20;width:Math.max(1,profileBody.width-20);font.bold:true}
                 Repeater {model:root.profile.recent||[]

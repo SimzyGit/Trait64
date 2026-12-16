@@ -131,7 +131,7 @@ int main(int argc, char *argv[]) {
             if (const auto theme = qEnvironmentVariable("T64_SCREENSHOT_THEME");
                 theme == "light" || theme == "dark")
                 controller.setPreference("lightTheme", theme == "light");
-            constexpr int pages = 9, step = 170;
+            constexpr int pages = 10, step = 170;
             const int sweep = 150 + pages * step + (analyse ? 6000 : 0) + (importing ? 8000 : 0);
             for (int i = 0; i < pages; ++i)
                 QTimer::singleShot(150 + i * step, &app, [window, i] { window->setProperty("page", i); });

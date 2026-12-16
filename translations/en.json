@@ -2425,5 +2425,10 @@
   "Les imports interrompus s’affichent ici et reprennent là où ils s’étaient arrêtés.": "Interrupted imports appear here and resume where they stopped.",
   "Les tournois retransmis en direct sur Lichess apparaissent ici.": "Tournaments broadcast live on Lichess appear here.",
   "Aucune étude pour l’instant": "No studies yet",
-  "Créez-en une, transformez un livre en étude, ou importez un dossier venu d’un autre logiciel.": "Create one, turn a book into a study, or import a folder from another program."
+  "Créez-en une, transformez un livre en étude, ou importez un dossier venu d’un autre logiciel.": "Create one, turn a book into a study, or import a folder from another program.",
+  "Nulle : temps écoulé, sans matériel pour mater": "Draw: time ran out, no mating material",
+  "Les Blancs perdent au temps": "White lost on time",
+  "Les Noirs perdent au temps": "Black lost on time",
+  "Abandon": "Resignation",
+  "Partie nulle": "Draw"
 }

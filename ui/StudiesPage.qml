@@ -742,7 +742,9 @@ ColumnLayout {
                     text: qsTr("Une étude est un PGN : ce que vous exportez ici se relit dans En Croissant, Pawn Appétit ou n’importe quel logiciel d’échecs.")
                 }
             }
-            Item { Layout.fillHeight: true }
+            // Pousse le détail vers le haut ; sans étude choisie, il partageait la hauteur
+            // avec l'invite, qui se retrouvait au-dessus du centre.
+            Item { Layout.fillHeight: true; visible: !root.collection && root.selectedId > 0 }
         }
     }
 

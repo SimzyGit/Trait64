@@ -1386,7 +1386,10 @@ void Controller::tickClock() {
                 opponentHasPiece = true;
         }
         game_.tags["Result"] = opponentHasPiece ? (white ? "0-1" : "1-0") : "1/2-1/2";
-        clockResult_ = (white ? "Blancs" : "Noirs") + QString(" : temps écoulé");
+        // Sans matériel pour mater, le temps écoulé ne fait pas perdre : la partie est nulle.
+        clockResult_ = !opponentHasPiece ? tr("Nulle : temps écoulé, sans matériel pour mater")
+                       : white           ? tr("Les Blancs perdent au temps")
+                                         : tr("Les Noirs perdent au temps");
         refresh(true);
     }
     state_["whiteClock"] = clockText(whiteMs_);
@@ -1408,7 +1411,7 @@ void Controller::resignGame() {
     bool white = playing_ ? humanWhite_ : game_.boardAt(node_).sideToMove() == chess::Color::WHITE;
     stopPlaying();
     game_.tags["Result"] = white ? "0-1" : "1-0";
-    clockResult_ = "Abandon";
+    clockResult_ = tr("Abandon");
     refresh(true);
 }
 void Controller::claimDraw() {
@@ -1423,7 +1426,7 @@ void Controller::claimDraw() {
     remember();
     stopPlaying();
     game_.tags["Result"] = "1/2-1/2";
-    clockResult_ = "Partie nulle";
+    clockResult_ = tr("Partie nulle");
     refresh(true);
 }
 void Controller::detectOpening() {

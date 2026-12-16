@@ -52,7 +52,7 @@ ScrollView {
         Label {
             visible: Object.keys(root.stats.fide || {}).length > 0
             Layout.fillWidth: true; wrapMode: Text.WordWrap
-            text: qsTr("FIDE : %1").arg(Object.keys(root.stats.fide || {}).map(k => ({standard: qsTr("lente"), rapid: qsTr("rapide"), blitz: qsTr("blitz")})[k] + " " + root.stats.fide[k]).join(" · "))
+            text: qsTr("FIDE : %1").arg(Object.keys(root.stats.fide || {}).filter(k => !!root.stats.fide[k]).map(k => ({standard: qsTr("lente"), rapid: qsTr("rapide"), blitz: qsTr("blitz")})[k] + " " + root.stats.fide[k]).join(" · "))
         }
         Label {
             Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText

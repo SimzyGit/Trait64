@@ -2425,5 +2425,10 @@
   "Les imports interrompus s’affichent ici et reprennent là où ils s’étaient arrêtés.": "Las importaciones interrumpidas aparecen aquí y se reanudan donde se detuvieron.",
   "Les tournois retransmis en direct sur Lichess apparaissent ici.": "Los torneos retransmitidos en directo en Lichess aparecen aquí.",
   "Aucune étude pour l’instant": "Aún no hay estudios",
-  "Créez-en une, transformez un livre en étude, ou importez un dossier venu d’un autre logiciel.": "Crea uno, convierte un libro en estudio o importa una carpeta de otro programa."
+  "Créez-en une, transformez un livre en étude, ou importez un dossier venu d’un autre logiciel.": "Crea uno, convierte un libro en estudio o importa una carpeta de otro programa.",
+  "Nulle : temps écoulé, sans matériel pour mater": "Tablas: tiempo agotado, sin material para dar mate",
+  "Les Blancs perdent au temps": "Las blancas pierden por tiempo",
+  "Les Noirs perdent au temps": "Las negras pierden por tiempo",
+  "Abandon": "Abandono",
+  "Partie nulle": "Tablas"
 }

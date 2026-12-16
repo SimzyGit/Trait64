@@ -237,6 +237,9 @@ QVariantMap Database::player(const QString &name) const {
         QString key = (white ? "Blancs · " : "Noirs · ") + q.value(3).toString();
         auto &o = openings[key];
         o["label"] = key;
+        // Le camp à part : l'interface écrit « Blancs » ou « Noirs » dans sa langue.
+        o["white"] = white;
+        o["opening"] = q.value(3);
         o["count"] = o["count"].toInt() + 1;
         o["points"] = o["points"].toDouble() + (won ? 1 : result == "1/2-1/2" ? .5 : 0);
         o["finished"] = o["finished"].toInt() + (won || lost || result == "1/2-1/2");
@@ -252,6 +255,8 @@ QVariantMap Database::player(const QString &name) const {
         openingList << o;
         if (o["finished"].toInt() >= 3)
             weakest << QVariantMap{{"label", o["label"]},
+                                   {"white", o["white"]},
+                                   {"opening", o["opening"]},
                                    {"count", o["finished"]},
                                    {"score", qRound(100 * o["points"].toDouble() / o["finished"].toInt())}};
     }

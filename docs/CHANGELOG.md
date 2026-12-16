@@ -1,5 +1,14 @@
 # Changements
 
+## Corrections d'interface — 16 décembre 2026
+
+- Page Études : l'invite « Choisissez une étude » est de nouveau centrée (un espaceur lui prenait la moitié du panneau).
+- Fiche FIDE d'un profil : une cadence sans classement n'affiche plus « undefined ».
+- Joueurs sans nom : « ? » dans le PGN, comme le veut la norme, et « White/Black » (« Blancas/Negras ») dans la liste des parties et l'accueil, au lieu de « Blancs/Noirs » quelle que soit la langue.
+- Fiche d'un joueur : le camp des ouvertures (« Blancs · … ») suit la langue de l'interface.
+- Fin de partie à la pendule : « Les Blancs perdent au temps », nulle quand l'adversaire n'a plus de quoi mater, « Abandon » et « Partie nulle » traduits.
+- Captures d'écran : la page Accueil est atteignable (`T64_SCREENSHOT_PAGE=9`).
+
 ## Pages vides soignées — 16 décembre 2026
 
 - **Un même état vide partout** (composant `EmptyState`) : icône, titre, aide et boutons d'action. Études (*Nouvelle étude*, *Livre…*), sauvegardes, imports, téléchargements, retransmissions (avec indicateur de chargement), arbre d'ouvertures, préparation, répertoires et bibliothèque.
