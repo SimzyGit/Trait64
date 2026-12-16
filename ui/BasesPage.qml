@@ -187,42 +187,16 @@ Item {
                         Keys.onReturnPressed: root.openBase(modelData.id)
                         TapHandler { acceptedButtons: Qt.RightButton; onTapped: { root.selectedId = tile.modelData.id; baseMenu.popup() } }
                     }
-                    // Une page vide qui dit quoi faire : une icône, une phrase, et les deux
-                    // gestes qui la remplissent, plutôt qu'une ligne grise perdue au milieu.
-                    ColumnLayout {
+                    EmptyState {
                         anchors.centerIn: parent
                         visible: grid.count === 0
-                        width: Math.min(parent.width - 40, 420)
-                        spacing: 10
-                        T64Icon {
-                            Layout.alignment: Qt.AlignHCenter
-                            Layout.preferredWidth: Math.round(56 * root.scale); Layout.preferredHeight: Layout.preferredWidth
-                            source: "qrc:/assets/icons/database.svg"
-                            color: root.prefs.accentColor; opacity: .75
-                        }
-                        Label {
-                            Layout.fillWidth: true
-                            horizontalAlignment: Text.AlignHCenter
-                            wrapMode: Text.WordWrap
-                            text: backend.sources.length ? qsTr("Aucune base dans cette catégorie.") : qsTr("Votre bibliothèque est vide")
-                            font.pixelSize: Math.round(17 * root.scale); font.weight: Font.DemiBold
-                        }
-                        Label {
-                            Layout.fillWidth: true
-                            visible: !backend.sources.length
-                            horizontalAlignment: Text.AlignHCenter
-                            wrapMode: Text.WordWrap
-                            text: qsTr("Importez un fichier PGN ou synchronisez un compte en ligne.")
-                            color: root.prefs.muted
-                        }
-                        RowLayout {
-                            Layout.alignment: Qt.AlignHCenter
-                            Layout.topMargin: 6
-                            visible: !backend.sources.length
-                            spacing: 8
-                            TButton { objectName: "emptyImport"; text: qsTr("Importer…"); accent: true; onClicked: root.importGames() }
-                            TButton { text: qsTr("Ouvrir une bibliothèque…"); onClicked: root.openLibrary() }
-                        }
+                        icon: "qrc:/assets/icons/database.svg"
+                        accent: root.prefs.accentColor
+                        muted: root.prefs.muted
+                        title: backend.sources.length ? qsTr("Aucune base dans cette catégorie.") : qsTr("Votre bibliothèque est vide")
+                        hint: backend.sources.length ? "" : qsTr("Importez un fichier PGN ou synchronisez un compte en ligne.")
+                        TButton { objectName: "emptyImport"; visible: !backend.sources.length; text: qsTr("Importer…"); accent: true; onClicked: root.importGames() }
+                        TButton { visible: !backend.sources.length; text: qsTr("Ouvrir une bibliothèque…"); onClicked: root.openLibrary() }
                     }
                 }
                 // La vue détaillée : une ligne par base, comme la liste de l'explorateur.

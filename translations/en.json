@@ -2418,5 +2418,12 @@
   "Imiter un joueur de la bibliothèque (facultatif)": "Imitate a player from the library (optional)",
   "Tant que la partie suit les siennes, le moteur joue les ouvertures de ce joueur, à la fréquence où il les joue.": "As long as the game follows theirs, the engine plays this player’s openings, as often as they play them.",
   "Votre bibliothèque est vide": "Your library is empty",
-  "Importez un fichier PGN ou synchronisez un compte en ligne.": "Import a PGN file or sync an online account."
+  "Importez un fichier PGN ou synchronisez un compte en ligne.": "Import a PGN file or sync an online account.",
+  "Aucune sauvegarde pour l’instant": "No backups yet",
+  "Trait64 en fait une automatiquement, au plus toutes les six heures d’utilisation.": "Trait64 makes one automatically, at most every six hours of use.",
+  "Aucun import enregistré": "No imports recorded",
+  "Les imports interrompus s’affichent ici et reprennent là où ils s’étaient arrêtés.": "Interrupted imports appear here and resume where they stopped.",
+  "Les tournois retransmis en direct sur Lichess apparaissent ici.": "Tournaments broadcast live on Lichess appear here.",
+  "Aucune étude pour l’instant": "No studies yet",
+  "Créez-en une, transformez un livre en étude, ou importez un dossier venu d’un autre logiciel.": "Create one, turn a book into a study, or import a folder from another program."
 }

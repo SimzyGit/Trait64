@@ -107,7 +107,7 @@ ColumnLayout {width:repertoiresViewport.availableWidth;height:Math.max(repertoir
                             Label {text:modelData.note;visible:text.length>0;Layout.fillWidth:true;wrapMode:Text.WordWrap}
                         }
                     }
-                    Label {anchors.centerIn:parent;text:qsTr("Aucune suite préparée à cette position.");visible:moves.count===0}
+                    EmptyState {anchors.centerIn:parent;title:qsTr("Aucune suite préparée à cette position.");icon:"qrc:/assets/icons/book.svg";visible:moves.count===0}
                 }
             }
             ColumnLayout {

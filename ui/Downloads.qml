@@ -85,7 +85,7 @@ ColumnLayout {width:downloadsViewport.availableWidth;height:Math.max(downloadsVi
                     }
                 }
             }
-            Label {anchors.centerIn: parent; visible: list.count === 0; text: qsTr("Aucun contenu correspondant.")}
+            EmptyState {anchors.centerIn: parent; visible: list.count === 0; icon: "qrc:/assets/icons/search.svg"; title: qsTr("Aucun contenu correspondant.")}
         }
         ListView {
             id: history
@@ -100,7 +100,7 @@ ColumnLayout {width:downloadsViewport.availableWidth;height:Math.max(downloadsVi
                 Label {text: modelData.file; Layout.fillWidth: true; wrapMode: Text.WrapAnywhere; font.pixelSize:Math.round(10*controller.preferences.fontScale*controller.preferences.uiScale)}
                 Label {text: modelData.sha256 ? "SHA-256 : " + modelData.sha256 : qsTr("Empreinte non enregistrée pour cet import local."); Layout.fillWidth: true; wrapMode: Text.WrapAnywhere; font.pixelSize:Math.round(10*controller.preferences.fontScale*controller.preferences.uiScale)}
             }
-            Label {anchors.centerIn: parent; visible: history.count === 0; text: qsTr("Aucun import PGN enregistré depuis cette version.")}
+            EmptyState {anchors.centerIn: parent; visible: history.count === 0; icon: "qrc:/assets/icons/file.svg"; title: qsTr("Aucun import PGN enregistré depuis cette version.")}
         }
         ProgressBar {Layout.fillWidth: true; visible: root.manager.busy; from: 0; to: Math.max(1,root.manager.total); value: root.manager.received; indeterminate: root.manager.total <= 0 || root.manager.received >= root.manager.total}
         RowLayout {

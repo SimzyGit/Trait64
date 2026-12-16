@@ -38,7 +38,8 @@ TDialog {
                     TButton {objectName:"restore"+index;text:qsTr("Restaurer");enabled:modelData.games>=0&&!root.backend.busy;onClicked:{root.chosen=modelData;confirm.open()}}
                 }
             }
-            Label {anchors.centerIn:parent;visible:list.count===0;text:qsTr("Aucune sauvegarde pour l’instant.")}
+            EmptyState {anchors.centerIn:parent;visible:list.count===0;icon:"qrc:/assets/icons/backup.svg";muted:root.appearance.muted
+                title:qsTr("Aucune sauvegarde pour l’instant");hint:qsTr("Trait64 en fait une automatiquement, au plus toutes les six heures d’utilisation.")}
         }
     }
     TDialog {

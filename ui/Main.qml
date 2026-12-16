@@ -1456,9 +1456,9 @@ ColumnLayout {width:openingsViewport.availableWidth;height:Math.max(openingsView
                             TButton {text:qsTr("Jouer  →");onClicked:controller.move(modelData.uci)}
                         }
                     }
-                    ColumnLayout {anchors.centerIn:parent;visible:controller.openings.length===0;spacing:15
-                        Label {text:qsTr("Aucune partie ne continue depuis cette position.");color:win.muted}
-                        TButton {text:qsTr("Importer un PGN");Layout.alignment:Qt.AlignHCenter;onClicked:importDialog.open()}
+                    EmptyState {anchors.centerIn:parent;visible:controller.openings.length===0;icon:"qrc:/assets/icons/openings.svg";muted:win.muted
+                        title:qsTr("Aucune partie ne continue depuis cette position.")
+                        TButton {text:qsTr("Importer un PGN");onClicked:importDialog.open()}
                     }
                 }
                 Label {text:qsTr("Chaque partie compte une fois par coup. Les parties inachevées sont comptées mais exclues de la barre de résultats.");wrapMode:Text.WordWrap;Layout.fillWidth:true;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale);color:win.muted}

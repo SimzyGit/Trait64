@@ -53,7 +53,9 @@ TDialog {
                     }
                     onClicked:root.backend.liveOpenRound(modelData)
                 }
-                Label {anchors.centerIn:parent;visible:!root.list.length;text:root.live.loading?qsTr("Chargement…"):qsTr("Aucune retransmission.");opacity:.6}
+                BusyIndicator {anchors.centerIn:parent;visible:!root.list.length&&!!root.live.loading;running:visible}
+                EmptyState {anchors.centerIn:parent;visible:!root.list.length&&!root.live.loading;icon:"qrc:/assets/icons/live.svg"
+                    title:qsTr("Aucune retransmission.");hint:qsTr("Les tournois retransmis en direct sur Lichess apparaissent ici.")}
             }
             Item {
                 SplitView.fillWidth:true

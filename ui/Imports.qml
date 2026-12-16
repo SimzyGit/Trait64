@@ -83,7 +83,8 @@ TButton {text:qsTr("Reprendre"); visible:modelData.status!=="completed"; enabled
                     }
                 }
             }
-            Label {anchors.centerIn:parent; visible:jobs.count===0; text:qsTr("Aucun import enregistré.")}
+            EmptyState {anchors.centerIn:parent; visible:jobs.count===0; icon:"qrc:/assets/icons/import.svg"; title:qsTr("Aucun import enregistré")
+                hint:qsTr("Les imports interrompus s’affichent ici et reprennent là où ils s’étaient arrêtés.")}
         }
         Label {text:qsTr("Retirer un import de cette liste conserve toutes ses parties dans la bibliothèque. L’import classique reste disponible pour une annulation intégrale."); Layout.fillWidth:true; wrapMode:Text.WordWrap; font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
     }

@@ -219,14 +219,15 @@ ColumnLayout {
 
                     Item {
 
-            Label {
+            EmptyState {
                 anchors.centerIn: parent
-                width: parent.width - 32
                 visible: root.studies.length === 0
-                wrapMode: Text.WordWrap
-                horizontalAlignment: Text.AlignHCenter
-                color: root.preferences.muted
-                text: qsTr("Aucune étude pour l’instant. Importez un dossier venu d’un autre logiciel, ou créez-en une depuis l’étude ouverte.")
+                icon: "qrc:/assets/icons/studies.svg"
+                muted: root.preferences.muted
+                title: qsTr("Aucune étude pour l’instant")
+                hint: qsTr("Créez-en une, transformez un livre en étude, ou importez un dossier venu d’un autre logiciel.")
+                TButton { text: qsTr("Nouvelle étude"); accent: true; onClicked: { newStudyName.clear(); newStudyDialog.open() } }
+                TButton { text: qsTr("Livre…"); onClicked: importBook.open() }
             }
 
             ListView {
@@ -411,16 +412,17 @@ ColumnLayout {
 
             // Rien de choisi : l'invite occupe le panneau, au centre, comme les autres pages
             // vides, plutôt qu'une ligne perdue dans un coin.
-            Label {
+            Item {
                 objectName: "studiesEmpty"
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 visible: !root.collection && root.selectedId <= 0
-                wrapMode: Text.WordWrap
-                horizontalAlignment: Text.AlignHCenter
-                verticalAlignment: Text.AlignVCenter
-                color: root.preferences.muted
-                text: qsTr("Choisissez une étude dans la liste.")
+                EmptyState {
+                    anchors.centerIn: parent
+                    icon: "qrc:/assets/icons/studies.svg"
+                    muted: root.preferences.muted
+                    hint: qsTr("Choisissez une étude dans la liste.")
+                }
             }
 
             // Un recueil : ses parties, l'une après l'autre. Un clic en ouvre une dans

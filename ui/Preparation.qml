@@ -73,7 +73,7 @@ TButton {objectName:"calculatePreparation";text:qsTr("Calculer depuis l’échiq
                     Label {text:qsTr("Elo moyen : ")+(modelData.rated>0?Math.round(modelData.averageElo)+" ("+modelData.rated+qsTr(" parties renseignées)"):qsTr("non renseigné"))+qsTr(" · Dernière année connue : ")+(modelData.lastYear||qsTr("non renseignée"));Layout.fillWidth:true;wrapMode:Text.WordWrap;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
                 }
             }
-            Label {anchors.centerIn:parent;visible:lines.count===0 && !root.preparationData.running;text:qsTr("Aucune suite affichée.")}
+            EmptyState {anchors.centerIn:parent;visible:lines.count===0 && !root.preparationData.running;icon:"qrc:/assets/icons/preparation.svg";title:qsTr("Aucune suite affichée.")}
         }
         Label {text:qsTr("Une partie compte une fois par coup, quel que soit l’ordre des coups ou les répétitions. Ces fréquences décrivent la base sélectionnée ; elles ne prouvent ni la qualité d’un coup ni sa nouveauté théorique.");Layout.fillWidth:true;wrapMode:Text.WordWrap;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
     }

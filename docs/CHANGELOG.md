@@ -1,5 +1,10 @@
 # Changements
 
+## Pages vides soignées — 16 décembre 2026
+
+- **Un même état vide partout** (composant `EmptyState`) : icône, titre, aide et boutons d'action. Études (*Nouvelle étude*, *Livre…*), sauvegardes, imports, téléchargements, retransmissions (avec indicateur de chargement), arbre d'ouvertures, préparation, répertoires et bibliothèque.
+- Correction : la fusion des doublons prend le verrou d'écriture d'emblée (plus d'échec « database is locked » quand une autre connexion écrit).
+
 ## Un visuel plus soigné — 16 décembre 2026
 
 - **Échiquier posé sur une ombre douce** au lieu d'un cadre, coins arrondis, barre d'évaluation assortie : la profondeur par l'ombre plutôt que par le trait, comme le font les interfaces récentes.
