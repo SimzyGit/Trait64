@@ -616,7 +616,9 @@ void Controller::refresh(bool content) {
         {"flipped", flipped_},
         {"status", status},
         {"comment", t64::withoutMarkers(s(current.comment))},
-        {"title", s(game_.tags["White"]) + " — " + s(game_.tags["Black"])},
+        {"title", playerLabel(game_.tags["White"], true) + " — " + playerLabel(game_.tags["Black"], false)},
+        {"whiteName", playerLabel(game_.tags["White"], true)},
+        {"blackName", playerLabel(game_.tags["Black"], false)},
         {"tags", tags},
         {"dirty", dirty_},
         {"savedId", gameId_},
@@ -2190,6 +2192,11 @@ void Controller::playEngineMove(const QString &move, const QString &fen) {
         fail(e);
         refresh();
     }
+}
+QString Controller::playerLabel(const std::string &name, bool white) const {
+    if (name.empty() || name == "?" || name == "Blancs" || name == "Noirs")
+        return white ? tr("Blancs") : tr("Noirs");
+    return s(name);
 }
 bool Controller::humanStyle() const {
     return playing_ && settings_.value("playStyle", "engine").toString() == "human";

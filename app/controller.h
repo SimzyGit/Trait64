@@ -962,6 +962,9 @@ class Controller : public QObject {
     // Adversaire « humain » : choix parmi plusieurs suites du moteur, ouvertures d'un
     // joueur de la bibliothèque s'il en imite un.
     bool humanStyle() const;
+    // Le nom d'un camp à l'écran : « Blancs » et « Noirs », les noms par défaut d'une
+    // étude, ou « ? », deviennent ceux de la langue choisie.
+    QString playerLabel(const std::string &name, bool white) const;
     void playEngineMove(const QString &uci, const QString &fen);
     void chooseHumanMove(const QString &fen, const QVariantList &lines);
     bool playPersonaMove();

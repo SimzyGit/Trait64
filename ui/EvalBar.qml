@@ -29,8 +29,8 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        // Droite comme l'échiquier qu'elle borde : arrondie en pilule, elle faisait jauge de téléphone.
-        radius: 2
+        // Arrondie comme les coins de l'échiquier qu'elle borde, sans aller jusqu'à la pilule.
+        radius: 4
         color: root.darkSide
         border.color: root.line
         clip: true

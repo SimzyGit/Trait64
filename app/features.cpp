@@ -131,9 +131,9 @@ QVariantList Controller::tabs() const {
     QVariantList list;
     for (int i = 0; i < int(studies_.size()); ++i) {
         const auto &g = i == activeTab_ ? game_ : studies_[i].position.game;
-        auto tag = [&](const char *s) {
-            auto it = g.tags.find(s);
-            return it == g.tags.end() ? QString() : qs(it->second);
+        auto tag = [&](const char *key) {
+            auto it = g.tags.find(key);
+            return playerLabel(it == g.tags.end() ? std::string() : it->second, key == std::string("White"));
         };
         // La position de chaque onglet : le second échiquier montre ainsi une autre étude
         // ouverte à côté de celle qu'on travaille.

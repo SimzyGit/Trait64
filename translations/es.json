@@ -2416,5 +2416,7 @@
   "Moteur bridé : la force Elo du moteur": "Motor limitado: la fuerza Elo del motor",
   "Humain : il hésite et se trompe à la mesure du niveau": "Humano: duda y se equivoca según el nivel",
   "Imiter un joueur de la bibliothèque (facultatif)": "Imitar a un jugador de la biblioteca (opcional)",
-  "Tant que la partie suit les siennes, le moteur joue les ouvertures de ce joueur, à la fréquence où il les joue.": "Mientras la partida siga las suyas, el motor juega las aperturas de este jugador, con la frecuencia con que las juega."
+  "Tant que la partie suit les siennes, le moteur joue les ouvertures de ce joueur, à la fréquence où il les joue.": "Mientras la partida siga las suyas, el motor juega las aperturas de este jugador, con la frecuencia con que las juega.",
+  "Votre bibliothèque est vide": "Tu biblioteca está vacía",
+  "Importez un fichier PGN ou synchronisez un compte en ligne.": "Importa un archivo PGN o sincroniza una cuenta en línea."
 }

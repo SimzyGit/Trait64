@@ -1,5 +1,11 @@
 # Changements
 
+## Un visuel plus soigné — 16 décembre 2026
+
+- **Échiquier posé sur une ombre douce** au lieu d'un cadre, coins arrondis, barre d'évaluation assortie : la profondeur par l'ombre plutôt que par le trait, comme le font les interfaces récentes.
+- **Bibliothèque vide accueillante** : une icône, une phrase et les deux boutons qui la remplissent (importer, ouvrir une bibliothèque).
+- Les joueurs sans nom s'affichent « White »/« Black » en anglais, « Blancas »/« Negras » en espagnol, au lieu de rester en français.
+
 ## Démarrage plus rapide et plus léger — 16 décembre 2026
 
 - **Fenêtres et pages créées à leur première ouverture** : les trente-six fenêtres secondaires (bilan, guide, sauvegardes, préparation, partie locale…) et les pages Joueurs, Profil, Études et Accueil ne sont plus bâties au lancement. Première image : d'environ 1 000 ms à environ 400 ms ; mémoire au repos : de 198 Mo à 138 Mo (mesures hors écran, moteur de rendu logiciel).

@@ -114,6 +114,9 @@ Item {
     property string arrowFrom: ""
     property string draggedFrom: ""
     property real cell: width / 8
+    // Coins arrondis de la planche (échiquier principal) : seules les quatre cases des
+    // coins s'arrondissent, côté extérieur.
+    property real cornerRadius: 0
     implicitWidth: 560
     implicitHeight: width
     function displayIndex(square) {
@@ -137,7 +140,14 @@ Item {
                 property int sqIndex: root.flipped ? Math.floor(index/8)*8+7-index%8 : (7-Math.floor(index/8))*8+index%8
                 property var cellData: root.cellAt(sqIndex)
                 width: root.cell; height: root.cell
-                color: (Math.floor(index/8)+index%8)%2===0 ? root.prefs.boardLight : root.prefs.boardDark
+                readonly property bool corner: root.cornerRadius > 0 && (index===0||index===7||index===56||index===63)
+                color: corner ? "transparent" : squareColor
+                readonly property color squareColor: (Math.floor(index/8)+index%8)%2===0 ? root.prefs.boardLight : root.prefs.boardDark
+                // La case d'angle : un carré arrondi, et deux moitiés droites qui rendent
+                // leurs angles vifs aux trois coins intérieurs.
+                Rectangle {visible:tile.corner;anchors.fill:parent;radius:root.cornerRadius;color:tile.squareColor}
+                Rectangle {visible:tile.corner;width:parent.width/2;height:parent.height;x:tile.index%8===0?parent.width/2:0;color:tile.squareColor}
+                Rectangle {visible:tile.corner;width:parent.width;height:parent.height/2;y:tile.index<8?parent.height/2:0;color:tile.squareColor}
                 Rectangle {anchors.fill:parent;color:tile.cellData.check ? "#d34545" : root.prefs.boardHighlight;opacity:tile.cellData.check?.78:root.backend.state.selected===tile.sqIndex?.85:.48;visible:!!tile.cellData.check || root.backend.state.selected===tile.sqIndex || (!!tile.cellData.last && root.prefs.lastMove)}
                 // Pièce en prise : un anneau rouge, sous la pièce, pour ne rien cacher d'elle.
                 Rectangle {
