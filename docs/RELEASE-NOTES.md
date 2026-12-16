@@ -1,3 +1,9 @@
+## 0.6.0-beta.13 — décembre 2026
+
+**Corrections d'interface.** L'invite de la page Études est de nouveau centrée ; la fiche FIDE n'affiche plus « undefined » pour une cadence sans classement ; les joueurs sans nom s'écrivent « ? » dans le PGN et s'affichent dans la langue de l'interface (liste des parties, accueil, fiche de joueur) ; les fins de partie à la pendule, l'abandon et la nulle sont traduits, et un temps écoulé face à un adversaire sans matériel pour mater donne nulle.
+
+Pas de changement de schéma depuis la 0.6.0-beta.12.
+
 ## 0.6.0-beta.12 — décembre 2026
 
 **Des pages vides qui guident.** Études, sauvegardes, imports, téléchargements, retransmissions, arbre d'ouvertures, préparation et répertoires montrent, quand ils sont vides, une icône, une explication et les boutons qui les remplissent ; les retransmissions affichent un indicateur pendant le chargement.

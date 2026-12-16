@@ -74,6 +74,9 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.6.0~beta.13" date="2026-12-16">
+      <description><p>Interface fixes: centred Studies prompt, no more "undefined" FIDE ratings, unnamed players shown in your language, translated end-of-game messages.</p></description>
+    </release>
     <release version="0.6.0~beta.12" date="2026-12-16">
       <description><p>Helpful empty pages with an icon, an explanation and the buttons that fill them, and a more reliable duplicate merge.</p></description>
     </release>
