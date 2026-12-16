@@ -20,7 +20,7 @@ ApplicationWindow {
             var file = firstFile(drop.urls)
             if (file === "") return
             drop.acceptProposedAction()
-            labelImport.ask(file)
+            labelImport.load().ask(file)
         }
         Rectangle {
             anchors.fill: parent; visible: fileDrop.containsDrag; color: Qt.rgba(0, 0, 0, .35)
@@ -31,6 +31,9 @@ ApplicationWindow {
     // Une version trouvée s'annonce d'elle-même : le seul bouton coloré en bas de fenêtre passait inaperçu.
     Connections {target:controller.updater;function onOffered(){if(!updatesDialog.opened)updatesDialog.open()}}
     property int page: 0
+    // Les tests inspectent chaque fenêtre secondaire sans passer par son bouton : elles y
+    // sont créées d'emblée (voir LazyDialog).
+    property bool preloadDialogs: Qt.application.organization === "Trait64Tests"
     property bool light: controller.preferences.lightTheme
     property color bg: controller.preferences.background
     property color panel: controller.preferences.panel
@@ -125,7 +128,7 @@ ApplicationWindow {
                 {text: qsTr("Bilan de la partie…"), icon: "review", large: true, on: function() { return !controller.state.training }, run: function() { reviewDialog.open() }},
                 {text: qsTr("Chercher la nouveauté"), icon: "novelty", run: function() { controller.findNovelty() }},
                 {text: qsTr("Identifier l’ouverture"), icon: "openings", run: function() { controller.identifyOpening() }},
-                {text: qsTr("Tableau du tournoi"), icon: "grid", on: function() { return controller.state.savedId > 0 }, run: function() { crosstableDialog.show(controller.state.savedId) }}]},
+                {text: qsTr("Tableau du tournoi"), icon: "grid", on: function() { return controller.state.savedId > 0 }, run: function() { crosstableDialog.load().show(controller.state.savedId) }}]},
             {title: qsTr("Structure"), items: [
                 {text: qsTr("Plans de cette structure"), icon: "bulb", run: function() { plansDialog.open() }},
                 {text: qsTr("Positions semblables"), icon: "duplicates", run: function() { similarDialog.open() }},
@@ -180,7 +183,7 @@ ApplicationWindow {
                 {text: qsTr("Paramètres…"), icon: "settings", run: function() { settingsDialog.open() }}]}]},
         {title: qsTr("Aide"), groups: [
             {title: qsTr("Aide"), items: [
-                {text: qsTr("Guide de l’utilisateur"), icon: "guide", large: true, run: function() { guideDialog.openAt(0) }},
+                {text: qsTr("Guide de l’utilisateur"), icon: "guide", large: true, run: function() { guideDialog.load().openAt(0) }},
                 {text: qsTr("Aide et raccourcis"), icon: "help", run: function() { helpDialog.open() }},
                 {text: qsTr("Raccourcis clavier…"), icon: "keyboard", run: function() { shortcutsDialog.open() }},
                 {text: qsTr("Rechercher une commande…"), icon: "search", run: function() { commands.open() }}]},
@@ -785,7 +788,7 @@ ApplicationWindow {
             MenuItem {text: qsTr("Bilan de la partie…"); enabled: !controller.state.training; onTriggered: reviewDialog.open()}
             MenuItem {text: qsTr("Chercher la nouveauté"); onTriggered: controller.findNovelty()}
             MenuItem {text: qsTr("Identifier l’ouverture"); onTriggered: controller.identifyOpening()}
-            MenuItem {text: qsTr("Tableau du tournoi"); enabled: controller.state.savedId > 0; onTriggered: crosstableDialog.show(controller.state.savedId)}
+            MenuItem {text: qsTr("Tableau du tournoi"); enabled: controller.state.savedId > 0; onTriggered: crosstableDialog.load().show(controller.state.savedId)}
             MenuSeparator {}
             MenuItem {text: qsTr("Exporter le diagramme…"); onTriggered: diagramDialog.open()}
             MenuItem {text: qsTr("Exporter l’étude en PDF…"); onTriggered: pdfOptions.open()}
@@ -865,7 +868,7 @@ ApplicationWindow {
             MenuItem {text: qsTr("Paramètres…"); onTriggered: settingsDialog.open()}
         }
         Menu { objectName:"helpMenu"; title: qsTr("&Aide")
-            MenuItem {text: qsTr("Guide de l’utilisateur"); onTriggered: guideDialog.openAt(0)}
+            MenuItem {text: qsTr("Guide de l’utilisateur"); onTriggered: guideDialog.load().openAt(0)}
             MenuItem {text: qsTr("Aide et raccourcis"); onTriggered: helpDialog.open()}
             MenuItem {text: qsTr("Mises à jour…"); onTriggered: updatesDialog.open()}
         }
@@ -983,7 +986,7 @@ ApplicationWindow {
                 onOpenBase: function(id) { win.openBase(id) }
                 onImportGames: importDialog.open()
                 onOpenLibrary: openDatabaseDialog.open()
-                onEditTags: function(b) { if (b) baseTagsDialog.ask("base", b.id, b.title, b.tags) }
+                onEditTags: function(b) { if (b) baseTagsDialog.load().ask("base", b.id, b.title, b.tags) }
                 onRemoveBase: function(id) { removeBaseDialog.ask(id) }
             }
 
@@ -996,7 +999,7 @@ ApplicationWindow {
                 RowLayout {Layout.fillWidth:true;spacing:8
                     TComboBox {id:baseBox;onlyFirstOption:true;objectName:"baseSelector";Layout.preferredWidth:200*win.textScale;Layout.minimumWidth:120*win.textScale;textRole:"title";valueRole:"id";model:[{id:0,title:qsTr("Toutes les bases")}].concat(controller.sources.map(b=>({id:b.id,title:b.title+((b.tags||[]).length?"   #"+b.tags.join("  #"):""),tags:b.tags||[],name:b.title})));onActivated:{win.selectedBaseId=currentValue;win.filterLibrary()} onModelChanged:currentIndex=Math.max(0,indexOfValue(win.selectedBaseId))}
                     // Supprimer la base choisie : visible seulement quand une base l'est.
-                    TButton {objectName:"baseTags";visible:win.selectedBaseId>0;text:qsTr("Étiquettes…");onClicked:{var b=controller.sources.find(x=>Number(x.id)===Number(win.selectedBaseId));if(b)baseTagsDialog.ask("base",b.id,b.title,b.tags)}}
+                    TButton {objectName:"baseTags";visible:win.selectedBaseId>0;text:qsTr("Étiquettes…");onClicked:{var b=controller.sources.find(x=>Number(x.id)===Number(win.selectedBaseId));if(b)baseTagsDialog.load().ask("base",b.id,b.title,b.tags)}}
                     TButton {objectName:"removeBase";visible:win.selectedBaseId>0;text:qsTr("Supprimer…");onClicked:removeBaseDialog.ask(win.selectedBaseId)
                         ToolTip.visible:hovered;ToolTip.delay:400;ToolTip.text:qsTr("Supprimer cette base et mettre ses parties à la corbeille")}
                     TTextField {id:searchField;objectName:"librarySearch";placeholderText:qsTr("Rechercher un joueur, un code ECO, un tournoi…");Layout.fillWidth:true;Layout.minimumWidth:0;onTextChanged:searchTimer.restart();onAccepted:{searchTimer.stop();win.filterLibrary()}}
@@ -1578,20 +1581,22 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
                     Item {implicitHeight:20}
                 }
             }
-            Players {backend:controller;Layout.margins:0;onPreparePlayer:function(name){preparationDialog.usePlayer(name)};onPrepareOpponent:function(name){opponentPrep.prepareName(name)};onImportOnline:accountsDialog.open()}
-            ProfilePage {objectName:"profilePage";backend:controller}
-            StudiesPage {objectName:"studiesPage";backend:controller;onOpenDetails:repertoiresDialog.open()}
-            Home {
-                backend: controller
-                onNewStudy: controller.newGame()
-                onImportStudy: importDialog.open()
-                onResumeStudy: win.page = 2
-                onShowLibrary: win.page = 1
-                onShowTraining: win.page = 4
-                onShowRepertoires: repertoiresDialog.open()
-                onShowPreparation: preparationDialog.open()
-                onShowEngines: settingsDialog.open()
-                onShowAccounts: accountsDialog.open()
+            LazyPage {index:6;Players {backend:controller;Layout.margins:0;onPreparePlayer:function(name){preparationDialog.load().usePlayer(name)};onPrepareOpponent:function(name){opponentPrep.load().prepareName(name)};onImportOnline:accountsDialog.open()}}
+            LazyPage {index:7;ProfilePage {objectName:"profilePage";backend:controller}}
+            LazyPage {index:8;StudiesPage {objectName:"studiesPage";backend:controller;onOpenDetails:repertoiresDialog.open()}}
+            LazyPage {index:9
+                Home {
+                    backend: controller
+                    onNewStudy: controller.newGame()
+                    onImportStudy: importDialog.open()
+                    onResumeStudy: win.page = 2
+                    onShowLibrary: win.page = 1
+                    onShowTraining: win.page = 4
+                    onShowRepertoires: repertoiresDialog.open()
+                    onShowPreparation: preparationDialog.open()
+                    onShowEngines: settingsDialog.open()
+                    onShowAccounts: accountsDialog.open()
+                }
             }
         }
     }
@@ -1632,13 +1637,13 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
             MouseArea {anchors.fill:parent;cursorShape:Qt.PointingHandCursor;onClicked:toast.close()}}
     }
     Timer {id:toastTimer;interval:6500;onTriggered:toast.close()}
-    Preparation {id:preparationDialog;objectName:"preparationDialog";backend:controller}
-    OpeningReport {id:openingReportDialog;objectName:"openingReportDialog";parent:Overlay.overlay;anchors.centerIn:parent;backend:controller}
-    Repertoires {id:repertoiresDialog;objectName:"repertoiresDialog";backend:controller}
-    Imports {id:importsDialog;objectName:"importsDialog";backend:controller}
-    Downloads {id:downloadsDialog;objectName:"downloadsDialog";backend:controller;onConfigureEngines:settingsDialog.open()}
+    LazyDialog {id:preparationDialog;Preparation {objectName:"preparationDialog";backend:controller}}
+    LazyDialog {id:openingReportDialog;OpeningReport {objectName:"openingReportDialog";parent:Overlay.overlay;anchors.centerIn:parent;backend:controller}}
+    LazyDialog {id:repertoiresDialog;Repertoires {objectName:"repertoiresDialog";backend:controller}}
+    LazyDialog {id:importsDialog;Imports {objectName:"importsDialog";backend:controller}}
+    LazyDialog {id:downloadsDialog;Downloads {objectName:"downloadsDialog";backend:controller;onConfigureEngines:settingsDialog.open()}}
     Native.FileDialog {id:sourceExportDialog;title:qsTr("Exporter cette base en PGN");fileMode:Native.FileDialog.SaveFile;defaultSuffix:"pgn";nameFilters:["PGN (*.pgn)"];onAccepted:controller.exportSource(selectedFile.toString(),baseBox.currentValue)}
-    Native.FileDialog {id:importDialog;title:qsTr("Importer des parties");nameFilters:[qsTr("Parties, positions et bases (*.pgn *.t64 *.epd *.fen *.db3 *.si4 *.si5 *.cbh)"),qsTr("Tous les fichiers (*)")];onAccepted:labelImport.ask(selectedFile.toString())}
+    Native.FileDialog {id:importDialog;title:qsTr("Importer des parties");nameFilters:[qsTr("Parties, positions et bases (*.pgn *.t64 *.epd *.fen *.db3 *.si4 *.si5 *.cbh)"),qsTr("Tous les fichiers (*)")];onAccepted:labelImport.load().ask(selectedFile.toString())}
     Native.FileDialog {id:exportDialog;title:qsTr("Exporter en PGN ou archive T64 expérimentale");fileMode:Native.FileDialog.SaveFile;defaultSuffix:"pgn";nameFilters:["PGN (*.pgn)",qsTr("Page HTML autonome, étude ouverte (*.html)"),qsTr("Position EPD (*.epd)"),qsTr("Archive T64 expérimentale (*.t64)")];onAccepted:controller.exportFile(selectedFile.toString(),win.exportAll)}
     Native.FileDialog {id:diagnosticDialog;title:qsTr("Enregistrer le journal de diagnostic");fileMode:Native.FileDialog.SaveFile;defaultSuffix:"txt";nameFilters:[qsTr("Texte (*.txt)")];onAccepted:controller.exportDiagnostic(selectedFile.toString())}
     Native.FileDialog {id:backupDialog;title:qsTr("Créer une sauvegarde complète");fileMode:Native.FileDialog.SaveFile;defaultSuffix:"sqlite";nameFilters:[qsTr("Bibliothèque Trait64 (*.sqlite)")];onAccepted:controller.backup(selectedFile.toString())}
@@ -1663,7 +1668,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
             delegate:TButton {required property var modelData;text:modelData.label;onClicked:{controller.move(win.promotionPrefix+modelData.piece);promotionDialog.close()}}
         }}
     }
-    TDialog {id:cardDialog;objectName:"cardDialog";title:qsTr("Créer une carte d’entraînement");anchors.centerIn:parent;width:Math.min(620,win.width-32);height:Math.min(360,win.height-32);modal:true;standardButtons:Dialog.Ok|Dialog.Cancel
+    LazyDialog {id:cardDialog;TDialog {id:cardDialog;objectName:"cardDialog";title:qsTr("Créer une carte d’entraînement");anchors.centerIn:parent;width:Math.min(620,win.width-32);height:Math.min(360,win.height-32);modal:true;standardButtons:Dialog.Ok|Dialog.Cancel
         ScrollView {id:cardDialogViewport;anchors.fill:parent;contentWidth:availableWidth;clip:true;ScrollBar.horizontal.policy:ScrollBar.AlwaysOff
         ColumnLayout {width:cardDialogViewport.availableWidth;spacing:14
             Label {text:qsTr("La suite principale depuis la position actuelle sera à retrouver (40 demi-coups maximum). Placez-vous avant le premier coup à apprendre.");color:win.muted;wrapMode:Text.WordWrap;Layout.fillWidth:true}
@@ -1671,12 +1676,12 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
         }
         }
         onAccepted:controller.createCard(cardTitle.text)
-    }
+    }}
     TDialog {id:deleteCardDialog;objectName:"deleteCardDialog";width:Math.min(580,win.width-32);property int cardId:0;title:qsTr("Supprimer cette carte ?");anchors.centerIn:parent;modal:true;standardButtons:Dialog.Yes|Dialog.No
         Label {text:qsTr("L’activité déjà enregistrée restera dans votre progression.");width:parent.width;wrapMode:Text.WordWrap}
         onAccepted:controller.deleteCard(cardId)
     }
-    TDialog {id:playDialog;objectName:"playDialog";title:qsTr("Partie locale");anchors.centerIn:parent;width:Math.min(620,win.width-32);height:Math.min(600,win.height-32);modal:true
+    LazyDialog {id:playDialog;TDialog {id:playDialog;objectName:"playDialog";title:qsTr("Partie locale");anchors.centerIn:parent;width:Math.min(620,win.width-32);height:Math.min(600,win.height-32);modal:true
         ScrollView {id:playDialogViewport;anchors.fill:parent;contentWidth:availableWidth;clip:true;ScrollBar.horizontal.policy:ScrollBar.AlwaysOff
         ColumnLayout {width:playDialogViewport.availableWidth;spacing:16
             TComboBox {id:opponent;model:["Deux joueurs sur cet ordinateur","Contre le moteur UCI"];currentIndex:1;Layout.fillWidth:true}
@@ -1713,8 +1718,8 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
             Label {text:qsTr("La partie démarre depuis la position de l’échiquier. Parcourir les coups arrête la pendule.");wrapMode:Text.WordWrap;Layout.fillWidth:true;color:win.muted;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
         }
         }
-    }
-    TDialog {id:tagsDialog;objectName:"tagsDialog";title:qsTr("Informations sur la partie");anchors.centerIn:parent;width:Math.min(700,win.width-32);height:Math.min(740,win.height-32);modal:true;standardButtons:Dialog.Close
+    }}
+    LazyDialog {id:tagsDialog;TDialog {id:tagsDialog;objectName:"tagsDialog";title:qsTr("Informations sur la partie");anchors.centerIn:parent;width:Math.min(700,win.width-32);height:Math.min(740,win.height-32);modal:true;standardButtons:Dialog.Close
         ScrollView {id:tagsDialogViewport;anchors.fill:parent;contentWidth:availableWidth;clip:true;ScrollBar.horizontal.policy:ScrollBar.AlwaysOff
         GridLayout {width:tagsDialogViewport.availableWidth;columns:2;columnSpacing:16;rowSpacing:10
             Repeater {model:["White","Black","Event","Site","Date","Round","Result","ECO","WhiteElo","BlackElo"]
@@ -1725,7 +1730,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
             }
         }
         }
-    }
+    }}
     Menu {id:analysisMenu;x:win.width-width-32;y:172
         MenuItem {text:qsTr("Analyses en arrière-plan");onTriggered:analysisQueueDialog.open()}
         MenuItem {text:qsTr("Comparer plusieurs moteurs");onTriggered:compareDialog.open()}
@@ -1755,7 +1760,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
         onAccepted:controller.deleteVariation()
     }
     Menu {id:gameMenu;x:win.width-width-40;y:220
-        MenuItem {text:qsTr("Tableau du tournoi");onTriggered:crosstableDialog.show(win.selectedGame)}
+        MenuItem {text:qsTr("Tableau du tournoi");onTriggered:crosstableDialog.load().show(win.selectedGame)}
         MenuItem {text:qsTr("Fusionner dans l’étude courante");onTriggered:controller.mergeGame(win.selectedGame)}
         MenuItem {text:qsTr("Modifier la collection");onTriggered:collectionDialog.open()}
         Menu {id:medalMenu;objectName:"medalMenu";title:qsTr("Médailles")
@@ -1771,7 +1776,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
     // Un PGN ou une base, avant l'import : son étiquette (la collection de ses parties, un
     // recueil de la bibliothèque) et ce qu'il contient. Les positions et les archives
     // Trait64 s'importent sans question.
-    TDialog {id:labelImport;objectName:"labelImportDialog";title:qsTr("Importer");anchors.centerIn:parent;modal:true;width:Math.min(520,win.width-32);standardButtons:Dialog.Ok|Dialog.Cancel
+    LazyDialog {id:labelImport;TDialog {id:labelImport;objectName:"labelImportDialog";title:qsTr("Importer");anchors.centerIn:parent;modal:true;width:Math.min(520,win.width-32);standardButtons:Dialog.Ok|Dialog.Cancel
         property string url:""
         function ask(file) {
             if (!/\.(pgn|db3|si[45]|sn[45]|sg[45]|cbh|cbg|cbp|cbt)$/i.test(file)) { controller.importFile(file); return }
@@ -1793,27 +1798,27 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
                 ToolTip.visible:hovered;ToolTip.text:qsTr("Les noms qu’ils portent à la place des joueurs (chapitres, titres) n’entrent pas dans l’onglet Joueurs.")}
         }
         onAccepted:controller.importLabeled(url,labelField.text,studyKind.checked)
-    }
+    }}
     TDialog {id:collectionDialog;objectName:"collectionDialog";title:qsTr("Collection de la partie");anchors.centerIn:parent;modal:true;width:440;standardButtons:Dialog.Ok|Dialog.Cancel
         TTextField {id:collectionField;anchors.fill:parent;placeholderText:qsTr("Ex. Préparation tournoi, Répertoire Blancs…")}
         onAccepted:controller.setCollection(win.selectedGame,collectionField.text)
     }
-    PositionEditor {id:positionEditor;objectName:"positionEditor";backend:controller}
-    AnalysisQueue {id:analysisQueueDialog;objectName:"analysisQueueDialog";backend:controller}
-    Review {id:reviewDialog;objectName:"reviewDialog";backend:controller}
+    LazyDialog {id:positionEditor;PositionEditor {objectName:"positionEditor";backend:controller}}
+    LazyDialog {id:analysisQueueDialog;AnalysisQueue {objectName:"analysisQueueDialog";backend:controller}}
+    LazyDialog {id:reviewDialog;Review {objectName:"reviewDialog";backend:controller}}
     CompareEngines {id:compareDialog;objectName:"compareDialog";backend:controller}
-    Tournament {id:tournamentDialog;objectName:"tournamentDialog";backend:controller}
+    LazyDialog {id:tournamentDialog;Tournament {objectName:"tournamentDialog";backend:controller}}
     Puzzles {id:puzzlesDialog;objectName:"puzzlesDialog";backend:controller}
-    Coordinates {id:coordinatesDialog;objectName:"coordinatesDialog"}
-    Endgames {id:endgamesDialog;objectName:"endgamesDialog";backend:controller}
-    Shortcuts {id:shortcutsDialog;objectName:"shortcutsDialog";backend:controller}
-    Backups {id:backupsDialog;objectName:"backupsDialog";backend:controller}
-    Crosstable {id:crosstableDialog;objectName:"crosstableDialog";backend:controller}
-    TagsDialog {id:baseTagsDialog;backend:controller}
-    OpponentPrep {id:opponentPrep;backend:controller}
-    ReferenceBase {id:referenceBase;backend:controller}
-    SyncDialog {id:syncDialog;backend:controller}
-    TDialog {id:layoutsDialog;objectName:"layoutsDialog";title:qsTr("Dispositions de travail");modal:true;anchors.centerIn:parent
+    LazyDialog {id:coordinatesDialog;Coordinates {objectName:"coordinatesDialog"}}
+    LazyDialog {id:endgamesDialog;Endgames {objectName:"endgamesDialog";backend:controller}}
+    LazyDialog {id:shortcutsDialog;Shortcuts {objectName:"shortcutsDialog";backend:controller}}
+    LazyDialog {id:backupsDialog;Backups {objectName:"backupsDialog";backend:controller}}
+    LazyDialog {id:crosstableDialog;Crosstable {objectName:"crosstableDialog";backend:controller}}
+    LazyDialog {id:baseTagsDialog;TagsDialog {backend:controller}}
+    LazyDialog {id:opponentPrep;OpponentPrep {backend:controller}}
+    LazyDialog {id:referenceBase;ReferenceBase {backend:controller}}
+    LazyDialog {id:syncDialog;SyncDialog {backend:controller}}
+    LazyDialog {id:layoutsDialog;TDialog {id:layoutsDialog;objectName:"layoutsDialog";title:qsTr("Dispositions de travail");modal:true;anchors.centerIn:parent
         width:Math.min(460,parent.width-32);standardButtons:Dialog.Close
         ColumnLayout {anchors.fill:parent;spacing:8
             Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;color:win.muted
@@ -1831,12 +1836,12 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
                 }
             }
         }
-    }
+    }}
     Native.FileDialog {id:compareLibraryDialog;title:qsTr("Base Trait64 à comparer");nameFilters:[qsTr("Bibliothèques Trait64 (*.sqlite)"),qsTr("Tous les fichiers (*)")];onAccepted:controller.compareLibrary(selectedFile.toString())}
-    Names {id:namesDialog;objectName:"namesDialog";backend:controller}
-    Live {id:liveDialog;objectName:"liveDialog";backend:controller}
-    Plans {id:plansDialog;objectName:"plansDialog";backend:controller}
-    Similar {id:similarDialog;objectName:"similarDialog";backend:controller}
+    LazyDialog {id:namesDialog;Names {objectName:"namesDialog";backend:controller}}
+    LazyDialog {id:liveDialog;Live {objectName:"liveDialog";backend:controller}}
+    LazyDialog {id:plansDialog;Plans {objectName:"plansDialog";backend:controller}}
+    LazyDialog {id:similarDialog;Similar {objectName:"similarDialog";backend:controller}}
     // La suppression d'une base, confirmée : son nom, son nombre de parties, ce qui part à
     // la corbeille et ce qui reste.
     TDialog {id:removeBaseDialog;objectName:"removeBaseDialog";title:qsTr("Supprimer la base");anchors.centerIn:parent;modal:true
@@ -1853,10 +1858,10 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
                 text:qsTr("Cette base est alimentée par un compte en ligne : retirez aussi le compte, sinon ses parties reviendront à la prochaine synchronisation.")}
         }
     }
-    Stoyko {id:stoykoDialog;objectName:"stoykoDialog";backend:controller}
-    PositionQr {id:positionQr;objectName:"positionQrDialog";backend:controller}
-    LibraryCharts {id:libraryCharts;objectName:"libraryChartsDialog";backend:controller}
-    TournamentFinder {id:tournamentFinder;objectName:"tournamentFinder";backend:controller;crosstable:crosstableDialog}
+    LazyDialog {id:stoykoDialog;Stoyko {objectName:"stoykoDialog";backend:controller}}
+    LazyDialog {id:positionQr;PositionQr {objectName:"positionQrDialog";backend:controller}}
+    LazyDialog {id:libraryCharts;LibraryCharts {objectName:"libraryChartsDialog";backend:controller}}
+    LazyDialog {id:tournamentFinder;TournamentFinder {objectName:"tournamentFinder";backend:controller;crosstable:crosstableDialog}}
     TDialog {id:saveSearchDialog;objectName:"saveSearchDialog";title:qsTr("Enregistrer cette recherche");anchors.centerIn:parent;modal:true;width:Math.min(440,win.width-32);standardButtons:Dialog.Ok|Dialog.Cancel
         onOpened:{searchName.text=searchField.text||"";searchName.forceActiveFocus()}
         onAccepted:controller.saveSearch(searchName.text,win.currentSearch())
@@ -1865,11 +1870,11 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
             TTextField {id:searchName;objectName:"searchName";Layout.fillWidth:true;onAccepted:saveSearchDialog.accept()}
         }
     }
-    Guide {id:guideDialog;objectName:"guideDialog";backend:controller}
+    LazyDialog {id:guideDialog;Guide {objectName:"guideDialog";backend:controller}}
     // Au tout premier lancement, le guide s'ouvre sur « Premiers pas » ; ensuite il reste
     // dans Aide. Les captures et tests (--smoke-test) ne le voient pas.
-    Timer {interval:900;running:!Qt.application.arguments.includes("--smoke-test");onTriggered:if(controller.firstLaunch())guideDialog.openAt(0)}
-    Accounts {id:accountsDialog;objectName:"accountsDialog";backend:controller}
+    Timer {interval:900;running:!Qt.application.arguments.includes("--smoke-test");onTriggered:if(controller.firstLaunch())guideDialog.load().openAt(0)}
+    LazyDialog {id:accountsDialog;Accounts {objectName:"accountsDialog";backend:controller}}
     SkillDashboard {id:skillDialog;objectName:"skillDashboardDialog";backend:controller}
     Native.FileDialog {id:polyglotDialog;title:qsTr("Exporter un livre Polyglot");fileMode:Native.FileDialog.SaveFile;defaultSuffix:"bin";nameFilters:[qsTr("Livre Polyglot (*.bin)")];onAccepted:controller.exportPolyglot(selectedFile,2)}
     Native.FileDialog {id:diagramDialog;title:qsTr("Exporter le diagramme");fileMode:Native.FileDialog.SaveFile;defaultSuffix:"png";nameFilters:["Image PNG (*.png)","Image vectorielle SVG (*.svg)"];onAccepted:controller.exportDiagram(selectedFile.toString())}
@@ -1892,7 +1897,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
         ColumnLayout {Label {text:qsTr("Numéro de la position (518 = position classique)")} TSpinBox {id:frcNumber;from:0;to:959;value:518;editable:true}}
         onAccepted:controller.newChess960(frcNumber.value)
     }
-    Appearance {id:appearanceDialog;objectName:"appearanceDialog";backend:controller}
+    LazyDialog {id:appearanceDialog;Appearance {objectName:"appearanceDialog";backend:controller}}
     TDialog {id:settingsDialog;objectName:"settingsDialog";title:qsTr("Paramètres");anchors.centerIn:parent;width:700;height:Math.min(690,win.height-32);modal:true;standardButtons:Dialog.Close
         ScrollView {id:settingsScroll;anchors.fill:parent;contentWidth:availableWidth;clip:true
         ColumnLayout {width:settingsScroll.availableWidth;spacing:18
@@ -1964,7 +1969,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
         }
     }
     }
-    TDialog {id:helpDialog;objectName:"helpDialog";title:qsTr("Bienvenue dans Trait64");anchors.centerIn:parent;width:Math.min(760,win.width-32);height:Math.min(700,win.height-32);modal:true;standardButtons:Dialog.Close
+    LazyDialog {id:helpDialog;TDialog {id:helpDialog;objectName:"helpDialog";title:qsTr("Bienvenue dans Trait64");anchors.centerIn:parent;width:Math.min(760,win.width-32);height:Math.min(700,win.height-32);modal:true;standardButtons:Dialog.Close
         ScrollView {id:helpScroll;anchors.fill:parent;contentWidth:availableWidth;clip:true
         ColumnLayout {width:helpScroll.availableWidth;spacing:15
             Label {objectName:"helpTitle";Layout.fillWidth:true;Layout.minimumWidth:0;wrapMode:Text.WordWrap;text:qsTr("Un atelier personnel pour vos échecs.");font.pixelSize:Math.round(21*controller.preferences.fontScale*controller.preferences.uiScale);font.weight:Font.DemiBold}
@@ -1972,8 +1977,8 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
             Label {text:qsTr("Ctrl N : nouvelle étude    ·    Ctrl O : importer\nCtrl S : enregistrer    ·    Ctrl K : commandes\n← / → : précédent / suivant    ·    F : retourner\nDébut / Fin : début / fin de la ligne");Layout.fillWidth:true;wrapMode:Text.WordWrap;color:win.muted;lineHeight:1.6}
             Label {text:qsTr("Version %1. Les sauvegardes PGN et SQLite sont recommandées pour vos études importantes. Le format .t64 est expérimental.").arg(Qt.application.version);wrapMode:Text.WordWrap;Layout.fillWidth:true;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale);color:win.muted}
         }}
-    }
-    TDialog {id:advancedDialog;objectName:"advancedDialog";title:qsTr("Recherche avancée");anchors.centerIn:parent;width:Math.min(690,win.width-32);height:Math.min(760,win.height-32);modal:true;standardButtons:Dialog.Ok|Dialog.Cancel
+    }}
+    LazyDialog {id:advancedDialog;TDialog {id:advancedDialog;objectName:"advancedDialog";title:qsTr("Recherche avancée");anchors.centerIn:parent;width:Math.min(690,win.width-32);height:Math.min(760,win.height-32);modal:true;standardButtons:Dialog.Ok|Dialog.Cancel
         property var draft:({})
         property int themesPending:0
         onOpened:{draft=Object.assign({},win.advanced);minElo.value=draft.minElo||0;maxElo.value=draft.maxElo||0;maxPlies.value=draft.maxPlies||0;sortBy.currentIndex=["updated","date","players","elo","length"].indexOf(draft.sort||"updated");colourFilter.currentIndex=Math.max(0,["","white","black"].indexOf(draft.colour||""));nagFilter.currentIndex=Math.max(0,[0,3,1,5,6,2,4].indexOf(draft.nag||0));medalFilter.currentIndex=draft.medal?Math.round(Math.log2(draft.medal))+1:0;endgameFilter.currentIndex=Math.max(0,endgameFilter.keys.indexOf(draft.endgame||""));themeFilter.currentIndex=win.themeKeys.indexOf(draft.theme||"")+1;themesPending=controller.gamesWithoutThemes()}
@@ -2012,7 +2017,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
             TButton {text:qsTr("Effacer les filtres");onClicked:{win.advanced={};win.applyAdvanced();advancedDialog.close()}}
         }}
         onAccepted:{draft.minElo=minElo.value;draft.maxElo=maxElo.value;draft.maxPlies=maxPlies.value;draft.colour=["","white","black"][colourFilter.currentIndex];draft.nag=[0,3,1,5,6,2,4][nagFilter.currentIndex];draft.medal=medalFilter.currentIndex>0?1<<(medalFilter.currentIndex-1):0;draft.endgame=endgameFilter.keys[endgameFilter.currentIndex];draft.theme=themeFilter.currentIndex>0?win.themeKeys[themeFilter.currentIndex-1]:"";if(sortBy.currentIndex>=0&&["updated","date","players","elo","length"][sortBy.currentIndex]!==(draft.sort||"updated")){draft.sort=["updated","date","players","elo","length"][sortBy.currentIndex];draft.reverse=false}win.advanced=Object.assign({},draft);win.applyAdvanced()}
-    }
+    }}
     TDialog {id:commands;objectName:"commandsDialog";title:qsTr("Commandes rapides");anchors.centerIn:parent;width:Math.min(680,win.width-32);height:Math.min(620,win.height-32);modal:true;standardButtons:Dialog.Close
         readonly property var entries:[
             {title:qsTr("Nouvelle étude"),run:function(){controller.newGame()}},
@@ -2057,7 +2062,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
             {title:qsTr("Ouvrir une base"),run:function(){openDatabaseDialog.open()}},
             {title:qsTr("Sauvegarde complète"),run:function(){backupDialog.open()}},
             {title:qsTr("Restaurer une sauvegarde"),run:function(){backupsDialog.open()}},
-            {title:qsTr("Guide de l’utilisateur"),run:function(){guideDialog.openAt(0)}},
+            {title:qsTr("Guide de l’utilisateur"),run:function(){guideDialog.load().openAt(0)}},
             {title:qsTr("Exporter cette étude"),run:function(){win.openExport(false)}},
             {title:qsTr("Exporter le diagramme en PNG"),run:function(){diagramDialog.open()}},
             {title:qsTr("Exporter l’étude en PDF"),run:function(){pdfOptions.open()}},
@@ -2088,7 +2093,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
     function takenLine(white){var lead=(controller.state.materialLead||0)*(white?1:-1);return ((white?controller.state.takenByWhite:controller.state.takenByBlack)||"")+(lead>0?" +"+lead:"")}
     // Les raccourcis viennent des réglages ; Raccourcis clavier… permet de les changer.
     function keyFor(action){return (controller.preferences.shortcuts||{})[action]||""}
-    function navigationKeys(){var f=win.activeFocusItem;return win.page===2&&!(f && (f.cursorPosition!==undefined || f.editable===true))&&!downloadsDialog.visible&&!appearanceDialog.visible&&!shortcutsDialog.visible&&!positionEditor.visible&&!settingsDialog.visible&&!fenDialog.visible&&!tagsDialog.visible&&!cardDialog.visible&&!commands.visible&&!playDialog.visible&&!analysisQueueDialog.visible&&!reviewDialog.visible&&!compareDialog.visible&&!updatesDialog.visible&&!preparationDialog.visible&&!repertoiresDialog.visible&&!importsDialog.visible&&!advancedDialog.visible&&!helpDialog.visible&&!pgnDialog.visible&&!collectionDialog.visible&&!promotionDialog.visible&&!chess960Dialog.visible&&!deleteCardDialog.visible&&!deleteVariationDialog.visible&&!analysisMenu.visible&&!positionMenu.visible}
+    function navigationKeys(){var f=win.activeFocusItem;return win.page===2&&!(f && (f.cursorPosition!==undefined || f.editable===true))&&!downloadsDialog.shown&&!appearanceDialog.shown&&!shortcutsDialog.shown&&!positionEditor.shown&&!settingsDialog.visible&&!fenDialog.visible&&!tagsDialog.shown&&!cardDialog.shown&&!commands.visible&&!playDialog.shown&&!analysisQueueDialog.shown&&!reviewDialog.shown&&!compareDialog.visible&&!updatesDialog.visible&&!preparationDialog.shown&&!repertoiresDialog.shown&&!importsDialog.shown&&!advancedDialog.shown&&!helpDialog.shown&&!pgnDialog.visible&&!collectionDialog.visible&&!promotionDialog.visible&&!chess960Dialog.visible&&!deleteCardDialog.visible&&!deleteVariationDialog.visible&&!analysisMenu.visible&&!positionMenu.visible}
     // Lecture automatique : un coup toutes les secondes et demie, jusqu'au bout de la
     // variante ; quitter l'analyse ou reprendre la main l'arrête.
     Timer {

@@ -1,5 +1,11 @@
 # Changements
 
+## Démarrage plus rapide et plus léger — 16 décembre 2026
+
+- **Fenêtres et pages créées à leur première ouverture** : les trente-six fenêtres secondaires (bilan, guide, sauvegardes, préparation, partie locale…) et les pages Joueurs, Profil, Études et Accueil ne sont plus bâties au lancement. Première image : d'environ 1 000 ms à environ 400 ms ; mémoire au repos : de 198 Mo à 138 Mo (mesures hors écran, moteur de rendu logiciel).
+- Mesure du démarrage intégrée : `trait64 --startup-timing` ; coût de l'interface pendant l'analyse : `desktop_tests --analysis-cpu` (1,5 % d'un cœur).
+- Debug : AddressSanitizer sur toute la suite (aucune erreur), clang-tidy sur le code récent, boucles de liaison QML supprimées ; un test vérifie qu'une fenêtre paresseuse s'ouvre centrée et sans avertissement.
+
 ## Récit de partie et livres en études — 15 décembre 2026
 
 - **Adversaire « humain »** (partie contre le moteur, style *Humain*) : le moteur calcule quatre suites à pleine force, puis en choisit une selon les chances qu'elle perd et le niveau réglé ; un débutant laisse passer bien plus qu'un maître, calcule moins loin, et se trompe davantage la pendule presque vide.

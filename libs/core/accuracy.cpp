@@ -256,9 +256,11 @@ int weightedChoice(const std::vector<double> &weights, double draw) {
     if (weights.empty() || total <= 0)
         return 0;
     double target = std::clamp(draw, 0.0, 1.0) * total;
-    for (size_t i = 0; i < weights.size(); ++i)
-        if ((target -= std::max(0.0, weights[i])) < 0)
+    for (size_t i = 0; i < weights.size(); ++i) {
+        target -= std::max(0.0, weights[i]);
+        if (target < 0)
             return int(i);
+    }
     return int(weights.size()) - 1;
 }
 

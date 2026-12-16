@@ -27,6 +27,8 @@
 #include <QProcess>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
+#include <sys/resource.h>
+#include <QQmlExpression>
 #include <QQuickItem>
 #include <QQuickItemGrabResult>
 #include <QQuickStyle>
@@ -220,6 +222,33 @@ int main(int argc, char **argv) {
                 qInfo("coup %d : vide jusqu'à %lld ms, premières lignes à %lld ms, profondeur %d après 1,5 s",
                       step, emptyFor, firstAt, depth);
             }
+            return 0;
+        }
+        // Ce que l'interface consomme pendant que le moteur analyse, moteur exclu : le
+        // temps processeur du seul programme, fenêtre chargée et dessinée.
+        if (app.arguments().contains("--analysis-cpu")) {
+            Controller c(dir.path() + "/analysis-cpu");
+            c.setPreference("enginePath", qEnvironmentVariable("T64_STOCKFISH", "/usr/games/stockfish"));
+            QQmlApplicationEngine engine;
+            engine.rootContext()->setContextProperty("controller", &c);
+            engine.load(QUrl("qrc:/ui/Main.qml"));
+            auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
+            window->resize(1440, 900);
+            window->setProperty("page", 2);
+            c.newGame();
+            for (const auto *m : {"e2e4", "e7e5", "g1f3", "b8c6", "f1b5", "a7a6"})
+                c.move(m);
+            c.toggleAnalysis();
+            QTest::qWait(1000);
+            const auto cpu = [] {
+                rusage usage{};
+                getrusage(RUSAGE_SELF, &usage);
+                return usage.ru_utime.tv_sec * 1000.0 + usage.ru_utime.tv_usec / 1000.0 + usage.ru_stime.tv_sec * 1000.0 +
+                       usage.ru_stime.tv_usec / 1000.0;
+            };
+            const double before = cpu();
+            QTest::qWait(10000);
+            qInfo("interface pendant l'analyse : %.0f ms de processeur pour 10 s", cpu() - before);
             return 0;
         }
         // Le coût d'un coup parcouru, l'interface entière chargée et dessinée : ce que
@@ -1631,6 +1660,35 @@ int main(int argc, char **argv) {
         {
             Controller closing(dir.path() + "/integrity-close");
             closing.verifyDatabase(); // Destructor cancels and joins the worker before releasing state.
+        }
+        {
+            // Hors des tests, une fenêtre secondaire n'existe qu'à sa première ouverture, et
+            // s'ouvre alors centrée, sans avertissement QML.
+            Controller c(dir.path() + "/lazy");
+            QQmlApplicationEngine engine;
+            engine.rootContext()->setContextProperty("controller", &c);
+            engine.setInitialProperties({{"preloadDialogs", false}});
+            QSignalSpy warnings(&engine, &QQmlEngine::warnings);
+            engine.load(QUrl("qrc:/ui/Main.qml"));
+            auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
+            window->resize(1200, 800);
+            check(!window->findChild<QObject *>("reviewDialog") && !window->findChild<QObject *>("guideDialog"),
+                  "Secondary windows are not built at startup");
+            QQmlExpression open(qmlContext(window), window, "reviewDialog.open(); reviewDialog.shown");
+            check(open.evaluate().toBool(), "A lazy dialog opens on first use");
+            QTest::qWait(300);
+            auto *review = window->findChild<QObject *>("reviewDialog");
+            const double x = review ? review->property("x").toDouble() : -1,
+                         w = review ? review->property("width").toDouble() : 0;
+            check(review && std::abs(x + w / 2 - 600) < 20, "A lazy dialog opens centred in the window");
+            QQmlExpression play(qmlContext(window), window, "reviewDialog.close(); playDialog.open(); playDialog.shown");
+            check(play.evaluate().toBool(), "An inline lazy dialog opens on first use");
+            QTest::qWait(200);
+            QQmlExpression closePlay(qmlContext(window), window, "playDialog.close(); playDialog.shown");
+            check(!closePlay.evaluate().toBool() || QTest::qWaitFor([&] {
+                      return !QQmlExpression(qmlContext(window), window, "playDialog.shown").evaluate().toBool();
+                  }), "An inline lazy dialog closes");
+            check(warnings.isEmpty(), "Lazy dialogs load without QML warnings");
         }
         QString expectedFen;
         qint64 savedId = 0;

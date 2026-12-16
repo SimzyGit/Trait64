@@ -44,7 +44,7 @@ TDialog {
                     Label {text:modelData.players;Layout.preferredWidth:64*root.ui;horizontalAlignment:Text.AlignRight}
                     Label {text:modelData.elo>0?modelData.elo:"";Layout.preferredWidth:76*root.ui;horizontalAlignment:Text.AlignRight;opacity:.75;rightPadding:12}
                 }
-                onClicked:root.crosstable.show(modelData.gameId)
+                onClicked:root.crosstable.load().show(modelData.gameId)
             }
         }
     }

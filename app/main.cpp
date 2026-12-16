@@ -2,6 +2,7 @@
 #include "controller.h"
 #include <QDebug>
 #include <QDir>
+#include <QElapsedTimer>
 #include <QFont>
 #include <QFontDatabase>
 #include <QGuiApplication>
@@ -19,6 +20,8 @@
 #include <QTimer>
 
 int main(int argc, char *argv[]) {
+    QElapsedTimer launch;
+    launch.start();
     QGuiApplication app(argc, argv);
     QCoreApplication::setApplicationName("Trait64");
     QCoreApplication::setOrganizationName("Trait64");
@@ -76,6 +79,15 @@ int main(int argc, char *argv[]) {
             return 3;
         if (!smoke)
             controller.startBackgroundServices();
+        // Mesure : le temps jusqu'à la première image affichée, puis on quitte.
+        if (app.arguments().contains("--startup-timing")) {
+            auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
+            qInfo("chargement QML : %lld ms", launch.elapsed());
+            QObject::connect(window, &QQuickWindow::frameSwapped, &app, [&] {
+                qInfo("première image : %lld ms", launch.elapsed());
+                app.quit();
+            }, Qt::SingleShotConnection);
+        }
         if (smoke) {
             QString error;
             if (!controller.smokeTest(&error)) {
