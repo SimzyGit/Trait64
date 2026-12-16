@@ -1,3 +1,11 @@
+## 0.6.0-beta.12 — décembre 2026
+
+**Des pages vides qui guident.** Études, sauvegardes, imports, téléchargements, retransmissions, arbre d'ouvertures, préparation et répertoires montrent, quand ils sont vides, une icône, une explication et les boutons qui les remplissent ; les retransmissions affichent un indicateur pendant le chargement.
+
+**Fusion des doublons plus fiable** : elle n'échoue plus sur « database is locked » quand une autre tâche écrit en même temps.
+
+Pas de changement de schéma depuis la 0.6.0-beta.11.
+
 ## 0.6.0-beta.11 — décembre 2026
 
 **Un visuel plus soigné.** L'échiquier repose sur une ombre douce, aux coins arrondis, au lieu d'un cadre ; la barre d'évaluation s'y accorde. Une bibliothèque vide montre quoi faire : importer ou ouvrir une bibliothèque, en un clic.

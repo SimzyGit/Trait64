@@ -74,6 +74,9 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.6.0~beta.12" date="2026-12-16">
+      <description><p>Helpful empty pages with an icon, an explanation and the buttons that fill them, and a more reliable duplicate merge.</p></description>
+    </release>
     <release version="0.6.0~beta.11" date="2026-12-16">
       <description><p>Softer look: the board sits on a gentle shadow with rounded corners, a welcoming empty library, and three classic boards (Tournament green, Marble, Maple).</p></description>
     </release>
