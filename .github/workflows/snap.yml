@@ -25,7 +25,7 @@ jobs:
       - uses: actions/checkout@v7
       - id: build
         uses: snapcore/action-build@v1
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: trait64-snap
           path: ${{ steps.build.outputs.snap }}
