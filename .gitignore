@@ -11,3 +11,4 @@
 __pycache__/
 /packages/
 captures/
+!tests/fixtures/libraries/*.sqlite
