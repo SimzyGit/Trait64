@@ -2006,6 +2006,69 @@ int main(int argc, char **argv) {
             }
             check(true, "Damaged ChessBase files are read without crashing");
         }
+        {
+            // Des bibliothèques écrites par le code des versions publiées (schémas 15, 16, 18
+            // et 20, voir tests/fixtures/libraries/README.md) : chacune doit s'ouvrir dans la
+            // version courante sans rien perdre — parties, variantes, commentaires, favori,
+            // recueil, carte et répertoire — et rester cohérente.
+            const QString folder = QString(T64_TEST_DATA) + "/fixtures/libraries";
+            const auto fixtures = QDir(folder).entryList({"*.sqlite"}, QDir::Files, QDir::Name);
+            check(fixtures.size() >= 4, "Published library fixtures are present");
+            const auto start = QString::fromStdString(std::string(chess::constants::STARTPOS));
+            for (const auto &name : fixtures) {
+                const auto path = dir.filePath("old-" + name);
+                QFile::remove(path);
+                check(QFile::copy(folder + "/" + name, path), "Copy a published library");
+                QFile(path).setPermissions(QFileDevice::ReadOwner | QFileDevice::WriteOwner);
+                const auto label = name.toStdString();
+                const auto expect = [&](bool ok, const char *what) {
+                    if (!ok)
+                        std::cerr << label << ": ";
+                    check(ok, what);
+                };
+                {
+                    t64::Database old(path);
+                    expect(old.integrity() == "ok", "An old library opens intact");
+                    expect(old.stats()["games"].toInt() == 3, "An old library keeps its games");
+                    expect(old.search({}, {}, true).size() == 1, "An old library keeps its favourite");
+                    expect(old.search("Alice").size() == 2, "An old library still finds a player");
+                    expect(old.cards().size() == 1, "An old library keeps its cards");
+                    expect(old.repertoires().size() == 1, "An old library keeps its repertoires");
+                    const auto tree = old.explorer(start);
+                    int e4 = 0, d4 = 0;
+                    for (const auto &row : tree) {
+                        const auto m = row.toMap();
+                        if (m["san"].toString() == "e4")
+                            e4 = m["count"].toInt();
+                        else if (m["san"].toString() == "d4")
+                            d4 = m["count"].toInt();
+                    }
+                    expect(e4 == 2 && d4 == 1, "An old library keeps its opening tree");
+                    qint64 fixtureA = 0;
+                    for (const auto &row : old.search("Fixture A"))
+                        fixtureA = row.toMap()["id"].toLongLong();
+                    const auto game = old.load(fixtureA);
+                    const auto pgn = game.pgn();
+                    expect(pgn.find("Ouverture du roi") != std::string::npos && pgn.find("d6") != std::string::npos,
+                           "An old library keeps comments and variations");
+                    // Une partie ajoutée après la migration s'indexe comme les autres.
+                    auto copy = game;
+                    copy.tags["Event"] = "After upgrade";
+                    old.save(copy);
+                    expect(old.stats()["games"].toInt() == 4, "An old library accepts new games");
+                }
+                QSqlDatabase::removeDatabase("fixture-check");
+                {
+                    auto raw = QSqlDatabase::addDatabase("QSQLITE", "fixture-check");
+                    raw.setDatabaseName(path);
+                    raw.open();
+                    QSqlQuery q(raw);
+                    expect(q.exec("PRAGMA user_version") && q.next() && q.value(0).toInt() == 20,
+                           "An old library reaches the current schema");
+                }
+                QSqlDatabase::removeDatabase("fixture-check");
+            }
+        }
         std::cout << checks << " storage checks passed\n";
         return 0;
     } catch (const std::exception &e) {
