@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "training.h"
 #include <algorithm>
+#include <charconv>
 #include <regex>
 
 namespace t64 {
@@ -42,12 +43,10 @@ std::optional<TrainingQuestion> trainingQuestion(const std::string &comment, con
             if (!tokens[i].empty())
                 question.hints.push_back(tokens[i]);
         for (size_t i = 4; i + 2 < tokens.size() && isMove(tokens[i]); i += 3) {
+            const auto &digits = tokens[i + 2];
             int points = 0;
-            try {
-                points = std::clamp(std::stoi(tokens[i + 2]), 0, 99);
-            } catch (const std::exception &) {
-            }
-            question.answers.push_back({tokens[i], tokens[i + 1], points});
+            std::from_chars(digits.data(), digits.data() + digits.size(), points);
+            question.answers.push_back({tokens[i], tokens[i + 1], std::clamp(points, 0, 99)});
         }
     }
     int best = 0;

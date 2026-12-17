@@ -450,7 +450,7 @@ struct Entities {
     // Les `count` premières chaînes du nom `id` de type `type`.
     std::vector<std::string> strings(int type, qint64 id, int count) const {
         std::vector<std::string> out;
-        if (!file || id < 0 || size[type] < 4)
+        if (!file || id < 0 || size[type] < 4 || block <= 0 || id > file->size / block)
             return out;
         const Bytes at = file->at(header + id * block + offset[type], size[type]);
         if (!at)

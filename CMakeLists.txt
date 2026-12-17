@@ -179,8 +179,15 @@ if(T64_BUILD_GUI)
     target_sources(trait64 PRIVATE assets/trait64.rc)
   endif()
   file(GLOB_RECURSE T64_ASSETS CONFIGURE_DEPENDS assets/sounds/*.wav assets/guide/*.md assets/icons/*.svg assets/app/*.png assets/flags/*.png assets/pieces/*.svg assets/openings/*.tsv assets/content/* assets/fonts/*.ttf)
-  set(T64_UI ui/MoveNotebook.qml ui/TDialog.qml ui/TComboBox.qml ui/TTextField.qml ui/TCheckBox.qml ui/TSpinBox.qml translations/en.json translations/es.json ui/T64Sidebar.qml ui/T64Icon.qml ui/AnalysisQueue.qml ui/Preparation.qml ui/Repertoires.qml ui/Imports.qml ui/Downloads.qml ui/EngineOptions.qml ui/Home.qml ui/TTabButton.qml ui/Main.qml ui/Board.qml ui/TButton.qml ui/Piece.qml ui/Appearance.qml ui/PositionEditor.qml ui/Review.qml ui/Players.qml ui/Updates.qml ui/CompareEngines.qml ui/Tournament.qml ui/Puzzles.qml ui/Accounts.qml ui/ReviewImported.qml ui/AccuracyPanel.qml ui/Profiles.qml ui/SkillDashboard.qml ui/EvalBar.qml ui/EvalGraph.qml ui/SkillReport.qml ui/ProfilePage.qml ui/StudiesPage.qml ui/StudyCover.qml ui/PlayerName.qml ui/Avatar.qml ui/MoveQuality.qml ui/OpeningReport.qml ui/GamePreview.qml ui/StudyExplorer.qml ui/OnlineExplorer.qml ui/Coordinates.qml ui/Endgames.qml ui/Shortcuts.qml ui/Backups.qml ui/Guide.qml ui/TChip.qml ui/Crosstable.qml ui/Names.qml ui/Live.qml ui/MiniBoard.qml ui/TextZoom.qml ui/TournamentFinder.qml ui/LibraryCharts.qml ui/PositionQr.qml ui/Stoyko.qml ui/Plans.qml ui/Similar.qml ui/PanelWindow.qml ui/DockStack.qml ui/DockColumn.qml ui/TagsDialog.qml ui/OpponentPrep.qml ui/ReferenceBase.qml ui/PersonalStats.qml ui/SyncDialog.qml ui/Ribbon.qml ui/BasesPage.qml ui/InterfaceSettings.qml ui/LazyDialog.qml ui/LazyPage.qml ui/EmptyState.qml ui/QuestionEditor.qml)
-  qt_add_resources(trait64 "app_resources" PREFIX "/" BASE "${CMAKE_CURRENT_SOURCE_DIR}" FILES ${T64_UI} ${T64_ASSETS} assets/trait64.svg assets/demo.pgn)
+  set(T64_QML ui/MoveNotebook.qml ui/TDialog.qml ui/TComboBox.qml ui/TTextField.qml ui/TCheckBox.qml ui/TSpinBox.qml ui/T64Sidebar.qml ui/T64Icon.qml ui/AnalysisQueue.qml ui/Preparation.qml ui/Repertoires.qml ui/Imports.qml ui/Downloads.qml ui/EngineOptions.qml ui/Home.qml ui/TTabButton.qml ui/Main.qml ui/Board.qml ui/TButton.qml ui/Piece.qml ui/Appearance.qml ui/PositionEditor.qml ui/Review.qml ui/Players.qml ui/Updates.qml ui/CompareEngines.qml ui/Tournament.qml ui/Puzzles.qml ui/Accounts.qml ui/ReviewImported.qml ui/AccuracyPanel.qml ui/Profiles.qml ui/SkillDashboard.qml ui/EvalBar.qml ui/EvalGraph.qml ui/SkillReport.qml ui/ProfilePage.qml ui/StudiesPage.qml ui/StudyCover.qml ui/PlayerName.qml ui/Avatar.qml ui/MoveQuality.qml ui/OpeningReport.qml ui/GamePreview.qml ui/StudyExplorer.qml ui/OnlineExplorer.qml ui/Coordinates.qml ui/Endgames.qml ui/Shortcuts.qml ui/Backups.qml ui/Guide.qml ui/TChip.qml ui/Crosstable.qml ui/Names.qml ui/Live.qml ui/MiniBoard.qml ui/TextZoom.qml ui/TournamentFinder.qml ui/LibraryCharts.qml ui/PositionQr.qml ui/Stoyko.qml ui/Plans.qml ui/Similar.qml ui/PanelWindow.qml ui/DockStack.qml ui/DockColumn.qml ui/TagsDialog.qml ui/OpponentPrep.qml ui/ReferenceBase.qml ui/PersonalStats.qml ui/SyncDialog.qml ui/Ribbon.qml ui/BasesPage.qml ui/InterfaceSettings.qml ui/LazyDialog.qml ui/LazyPage.qml ui/EmptyState.qml ui/QuestionEditor.qml)
+  # Les QML sont compilés avec l'application : le premier lancement n'a plus à le faire.
+  function(t64_add_ui target)
+    qt_add_qml_module(${target} URI Trait64 VERSION 1.0 RESOURCE_PREFIX / NO_RESOURCE_TARGET_PATH
+                      OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/qml/${target}" QML_FILES ${T64_QML})
+    qt_add_resources(${target} "${target}_resources" PREFIX "/" BASE "${CMAKE_CURRENT_SOURCE_DIR}"
+                     FILES translations/en.json translations/es.json ${T64_ASSETS} assets/trait64.svg assets/demo.pgn)
+  endfunction()
+  t64_add_ui(trait64)
   if(BUILD_TESTING)
     add_executable(content_tests tests/content_tests.cpp)
     target_link_libraries(content_tests PRIVATE t64content t64engine Qt6::Test LibArchive::LibArchive)
@@ -224,7 +231,7 @@ if(T64_BUILD_GUI)
     target_include_directories(desktop_tests SYSTEM PRIVATE third_party/minimp3)
     target_compile_definitions(desktop_tests PRIVATE T64_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/tests")
     target_link_libraries(desktop_tests PRIVATE ${T64_SOUND_LIBRARIES} t64analysis t64storage t64engine t64updates t64content Qt6::Gui Qt6::Quick Qt6::QuickControls2 Qt6::Qml Qt6::Concurrent Qt6::Test)
-    qt_add_resources(desktop_tests "test_resources" PREFIX "/" BASE "${CMAKE_CURRENT_SOURCE_DIR}" FILES ${T64_UI} ${T64_ASSETS} assets/trait64.svg assets/demo.pgn)
+    t64_add_ui(desktop_tests)
     add_test(NAME move_notebook COMMAND desktop_tests --move-notebook)
     # La notation d'une longue partie se reconstruit à chaque coup : sous ASan/UBSan,
     # sans optimisation, le test frôlait la minute.
