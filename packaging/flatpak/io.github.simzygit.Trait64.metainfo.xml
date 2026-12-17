@@ -74,6 +74,9 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="1.0.0~rc.1" date="2026-12-17">
+      <description><p>First release candidate: reads ChessBase 18 databases and .cbv archives, a full coach mode with written questions, hints, points and explained mistakes, interactive HTML exercises, and a much faster first start.</p></description>
+    </release>
     <release version="0.6.0~beta.13" date="2026-12-16">
       <description><p>Interface fixes: centred Studies prompt, no more "undefined" FIDE ratings, unnamed players shown in your language, translated end-of-game messages.</p></description>
     </release>

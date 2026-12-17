@@ -1,5 +1,12 @@
 # Changements
 
+## Version candidate 1.0.0-rc.1 — 17 décembre 2026
+
+- ChessBase 18 : lecture des bases `.2cbh` (`.2cbg`, `.2cba`, `.2lid`) ; archives `.cbv` décompressées à la volée (LZ et Huffman), en filtrant les chemins.
+- Mode entraîneur : questions au format ChessBase `[%tqu …]` (énoncé, indices, réponses multiples avec points, explication des erreurs), éditeur *Rédiger la question…*, panneau de l'élève, page HTML d'exercices.
+- QML compilés à la construction (`qt_add_qml_module`) : premier lancement 1,4 s → 0,4 s.
+- Lecteur 2CBH : un identifiant de nom hors limites ne provoque plus de débordement (trouvé par UBSan) ; 18 000 fichiers abîmés relus sans erreur sous ASan/UBSan.
+
 ## Corrections d'interface — 16 décembre 2026
 
 - Page Études : l'invite « Choisissez une étude » est de nouveau centrée (un espaceur lui prenait la moitié du panneau).

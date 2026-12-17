@@ -1,3 +1,17 @@
+## 1.0.0-rc.1 — décembre 2026
+
+Première version candidate de la 1.0 : les formats sont figés (bibliothèque au schéma 20, migrations vérifiées depuis les schémas 15, 16, 18 et 20).
+
+**ChessBase 18 et archives ChessBase.** Trait64 lit les bases `.2cbh` de ChessBase 18 (coups, variantes, commentaires, symboles, flèches et cases colorées, Chess960) et les archives `.cbv`, sans rien installer d'autre.
+
+**Le mode entraîneur.** *Rédiger la question…* transforme un coup d'étude en exercice : un énoncé, deux indices, les points en jeu, et d'autres réponses acceptées avec leurs propres points. Un coup faux est expliqué par la variante de l'étude et sa réfutation ; chaque essai ou indice coûte un point, et le bilan donne le pourcentage obtenu. Les questions s'écrivent au format de ChessBase : elles passent d'un logiciel à l'autre. La page HTML exportée devient un exercice interactif pour vos élèves.
+
+**Plus rapide au premier lancement** : l'interface est compilée avec l'application, la première fenêtre s'affiche en 0,4 s au lieu de 1,4 s.
+
+**Plus robuste** : les lecteurs ChessBase ont résisté à 18 000 fichiers abîmés sous détecteurs d'erreurs mémoire ; un débordement sur un fichier ChessBase 18 corrompu est corrigé.
+
+Pas de changement de schéma depuis la 0.6.0-beta.13.
+
 ## 0.6.0-beta.13 — décembre 2026
 
 **Corrections d'interface.** L'invite de la page Études est de nouveau centrée ; la fiche FIDE n'affiche plus « undefined » pour une cadence sans classement ; les joueurs sans nom s'écrivent « ? » dans le PGN et s'affichent dans la langue de l'interface (liste des parties, accueil, fiche de joueur) ; les fins de partie à la pendule, l'abandon et la nulle sont traduits, et un temps écoulé face à un adversaire sans matériel pour mater donne nulle.
