@@ -6,6 +6,7 @@
 #include "game.h"
 #include "hardware.h"
 #include "html_export.h"
+#include "training.h"
 #include "polyglot.h"
 #include "qr.h"
 #include "structure.h"
@@ -142,6 +143,39 @@ int main() {
             rejects([&] { t64::explainLine(bounded.boardAt(0), {move}); });
         }
         tacticalChecks();
+        {
+            // Questions d'entraînement au format de ChessBase : énoncé, indices, réponses
+            // avec retour et points, erreurs prévues ; « [%tqu 1] » et l'aller-retour.
+            const std::string chessbase =
+                "Avant [%tqu \"En\",\"Win a piece\",\"Look at f7\",\"\",\"f6h7\",\"Yes!\",6,\"e1e2\",\"No\",0,"
+                "\"De\",\"Gewinne\",\"\",\"\",\"f6h7\",\"\",6] après";
+            const auto read = t64::trainingQuestion(chessbase, "f6h7");
+            check(read && read->text == "Win a piece" && read->hints == std::vector<std::string>{"Look at f7"} &&
+                      read->answers.size() == 2 && read->answers[0].points == 6 &&
+                      read->answers[1].points == 0 && read->answers[1].feedback == "No",
+                  "A ChessBase training question is read, its first language only");
+            const auto simple = t64::trainingQuestion("Texte [%tqu 1]", "e2e4");
+            check(simple && simple->text.empty() && simple->answers.size() == 1 &&
+                      simple->answers[0].uci == "e2e4" && simple->answers[0].points == 3 &&
+                      !t64::trainingQuestion("Texte", "e2e4"),
+                  "A plain mark asks for the move itself, for three points");
+            t64::TrainingQuestion written{"Le \"bon\" coup [vite]", {"Un"}, {{"e2e4", "Oui", 4}, {"d2d4", "", 2}}};
+            const auto comment = t64::withTrainingQuestion("Texte [%tqu 1]", written, "e2e4");
+            const auto back = t64::trainingQuestion(comment, "e2e4");
+            check(comment.starts_with("Texte [%tqu \"fr\"") && comment.find('[', 1) == comment.rfind('[') &&
+                      back && back->text == "Le 'bon' coup (vite)" && back->answers.size() == 2 &&
+                      back->answers[1].uci == "d2d4" && back->answers[1].points == 2,
+                  "A written question replaces the old mark and reads back, quotes and brackets made safe");
+            check(t64::withTrainingQuestion(comment, std::nullopt, "e2e4") == "Texte" &&
+                      t64::withTrainingQuestion("", t64::TrainingQuestion{{}, {}, {{"e2e4", "", 3}}}, "e2e4") ==
+                          "[%tqu 1]",
+                  "A question comes off cleanly, and a bare one stays a plain mark");
+            const auto quiz = t64::parsePgn("1. e4 {[%tqu \"fr\",\"Ouvrez\",\"\",\"\",\"e2e4\",\"\",3]} e5 *")[0];
+            const auto page = t64::studyHtml(quiz);
+            check(page.find("q:{t:\"Ouvrez\",h:[],a:[[\"e2e4\",\"\",3]]}") != std::string::npos &&
+                      page.find("%tqu") == std::string::npos,
+                  "The HTML page carries the question for the student, not its PGN mark");
+        }
         {
             // Export HTML : une page entière, fermée sur elle-même.
             auto study =

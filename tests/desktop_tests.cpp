@@ -1994,6 +1994,59 @@ int main(int argc, char **argv) {
             typed.setPreference("language", language.isValid() ? language.toString() : QString("fr"));
         }
         {
+            // Le mode entraîneur : 2.Cf3 à trouver, avec énoncé, indice et retour ; 2.d4,
+            // écrit en variante, accepté pour 2 points ; 2.Dh5, autre variante commentée,
+            // expliqué à l'élève avec sa réfutation.
+            Controller coach(dir.path() + "/coach");
+            for (const auto *uci : {"e2e4", "e7e5", "g1f3", "b8c6"})
+                coach.move(uci);
+            coach.navigate(2);
+            coach.move("d1h5");
+            coach.setComment("Prématuré");
+            coach.move("b8c6");
+            coach.navigate(2);
+            coach.move("d2d4");
+            coach.navigate(3);
+            auto editor = coach.questionEditor();
+            check(!editor["marked"].toBool() && editor["move"] == "Nf3" && editor["others"].toList().size() == 2,
+                  "The question editor lists the move to find and the other moves written as variations");
+            QVariantList others;
+            for (const auto &row : editor["others"].toList()) {
+                auto other = row.toMap();
+                other["accepted"] = other["uci"] == "d2d4";
+                other["points"] = 2;
+                others << other;
+            }
+            coach.setQuestion({{"marked", true}, {"text", "Développez"}, {"hint1", "Le cavalier"},
+                               {"points", 3}, {"feedback", "Bravo"}, {"others", others}});
+            editor = coach.questionEditor();
+            check(editor["marked"].toBool() && editor["text"] == "Développez" && editor["hint1"] == "Le cavalier" &&
+                      editor["feedback"] == "Bravo" && editor["others"].toList()[1].toMap()["accepted"].toBool(),
+                  "The coach's question is written and reads back in the editor");
+            coach.startQuestions();
+            check(coach.state()["coach"].toMap()["text"] == "Développez" &&
+                      coach.state()["coach"].toMap()["points"].toInt() == 3,
+                  "The student sees the question and the points at stake");
+            QSignalSpy said(&coach, &Controller::message);
+            coach.move("d1h5");
+            check(!said.isEmpty() && said.last().at(0).toString().contains("Prématuré.") &&
+                      said.last().at(0).toString().contains("Réfutation : Nc6"),
+                  "A wrong move is explained by the study's own variation and its refutation");
+            coach.questionHint();
+            check(coach.state()["coach"].toMap()["hints"].toStringList() == QStringList{"Le cavalier"} &&
+                      coach.state()["coach"].toMap()["points"].toInt() == 1,
+                  "A hint is shown and costs a point, like the missed try");
+            coach.move("d2d4");
+            check(coach.state()["trainingComplete"].toBool() && coach.state()["guessFound"].toInt() == 0 &&
+                      coach.state()["guessAsked"].toInt() == 3 &&
+                      std::ranges::any_of(said, [](const QList<QVariant>& m) { return m.at(0).toString().contains("Nf3"); }),
+                  "Another accepted answer scores its own points and the study goes on with the main move");
+            coach.finishTraining();
+            coach.navigate(3);
+            coach.setQuestion({{"marked", false}});
+            check(!coach.state()["question"].toBool(), "The coach can take the question off");
+        }
+        {
             // Questions d'entraînement : 2.Cf3 marqué à trouver ; un faux essai, puis le bon
             // (deux points sur trois), le reste de la partie se joue seul.
             Controller quiz(dir.path() + "/questions");

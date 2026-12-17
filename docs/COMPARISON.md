@@ -83,7 +83,7 @@ Ce relevé ajoute aux trois logiciels du tableau ChessX, Lucas Chess, Nibbler, L
 | **Moments clés** : les trois tournants de la partie, signalés sur la courbe et dans la notation | Chess.com, Lichess | petit | fait (20 nov.) |
 | **Symboles de qualité dans la notation** (?!, ?, ??) posés par le bilan, en couleur | Chess.com, Lichess | — | déjà présent (vue Tableau) |
 | **Probabilités gain/nulle/perte** du moteur à côté de l'évaluation | Nibbler, Lichess | petit (UCI_ShowWDL) | fait (20 nov.) |
-| Format **2CBH** et archives **.cbv** | ChessBase 18 | grand, non documenté | en attente de fichiers d'exemple |
+| Format **2CBH** et archives **.cbv** | ChessBase 18 | — | ✅ lus (décembre 2026), d'après la spécification de cbvault ; `.cbz` chiffré non lu |
 | **Partie par correspondance** (Xfcc) | ChessBase, Arena | moyen, compte requis | en attente d'un compte d'essai |
 | **Échiquiers électroniques** (DGT, Chessnut) | ChessBase, En Croissant | grand, matériel requis | en attente de matériel |
 | **Synchronisation** entre appareils | ChessBase Cloud, sites | grand | à concevoir (dossier synchronisé ?) |

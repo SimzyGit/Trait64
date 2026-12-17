@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "html_export.h"
+#include "training.h"
 #include "qr.h"
 #include <cstdio>
 namespace t64 {
@@ -59,16 +60,21 @@ h1{font-size:1.3rem;margin:0}.meta,.foot{opacity:.7;font-size:.85rem;margin:.2re
 #moves span{cursor:pointer;padding:1px 4px;border-radius:4px}#moves span.on{background:var(--mark);color:#111}
 #moves .v{opacity:.8;font-size:.92em}#note{min-height:3em;margin-top:.8rem;padding:.5rem .7rem;border-left:3px solid var(--mark)}
 button{font:inherit;padding:.25rem .7rem;margin:.6rem .3rem 0 0}
+#board .p{box-shadow:inset 0 0 0 4px #3a8ee6}#quiz{margin-top:.8rem;padding:.6rem .8rem;border:1px solid var(--mark);border-radius:8px}
+#quiz p{margin:.3rem 0}#score{font-weight:600}
 .qr{margin:1.5rem 0 0;display:flex;gap:12px;align-items:center;font-size:.85rem;opacity:.85}.qr svg{width:120px;height:120px}
 </style>
 <div class="wrap"><div><div id="board"></div>
 <button id="first" aria-label="Début">⏮</button><button id="back" aria-label="Coup précédent">◀</button><button id="next" aria-label="Coup suivant">▶</button><button id="last" aria-label="Fin">⏭</button><button id="flip" aria-label="Retourner">⇅</button></div>
-<div id="side"><div id="moves"></div><p id="note"></p></div></div>
-<p class="foot">Étude exportée de Trait64 — flèches ← → pour parcourir, clic sur un coup pour y aller.</p>
+<div id="side"><p id="score" hidden></p><div id="moves"></div>
+<div id="quiz" hidden><p id="ask"></p><p id="hints"></p><p id="said"></p><button id="hint">Indice</button><button id="show">Voir la réponse</button></div>
+<p id="note"></p></div></div>
+<p class="foot">Étude exportée de Trait64 — flèches ← → pour parcourir, clic sur un coup pour y aller ; à une question, cliquez la pièce puis sa case.</p>
 <script>
 "use strict";
 const glyph={k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"},nag={1:"!",2:"?",3:"!!",4:"??",5:"!?",6:"?!"};
-let at=0,flipped=false;
+let at=0,flipped=false,asking=-1,tries=0,hints=0,got=0,out=0,pick="";
+const quiz=nodes.some(n=>n.q),done=new Set(),$=id=>document.getElementById(id);
 const board=document.getElementById("board"),moves=document.getElementById("moves"),note=document.getElementById("note");
 function squares(fen){const out=[];for(const c of fen.split(" ")[0]){if(c==="/")continue;if(c>="1"&&c<="8")for(let i=0;i<+c;i++)out.push("");else out.push(c)}return out}
 function draw(){
@@ -76,29 +82,64 @@ function draw(){
   board.textContent="";
   for(let i=0;i<64;i++){
     const n=flipped?63-i:i,file=n%8,rank=8-Math.floor(n/8),name="abcdefgh"[file]+rank,piece=cells[n],cell=document.createElement("div");
-    cell.className=((file+rank)%2?"l":"d")+(mark.includes(name)?" m":"")+(piece?(piece===piece.toUpperCase()?" w":" b"):"");
+    cell.dataset.sq=name;
+    cell.className=((file+rank)%2?"l":"d")+(mark.includes(name)?" m":"")+(name===pick?" p":"")+(piece?(piece===piece.toUpperCase()?" w":" b"):"");
     cell.textContent=piece?glyph[piece.toLowerCase()]:"";board.appendChild(cell)}
   for(const s of moves.querySelectorAll("span"))s.classList.toggle("on",+s.dataset.n===at);
   note.textContent=nodes[at].c||"";note.style.visibility=nodes[at].c?"visible":"hidden"}
 function label(id,forced){
   const parent=nodes[nodes[id].p].f.split(" "),white=parent[1]==="w";
   return (white?parent[5]+". ":forced?parent[5]+"… ":"")+nodes[id].s+(nodes[id].g||[]).map(g=>nag[g]||"").join("")}
+// Une question pas encore résolue cache son coup et tout ce qui suit.
+function hidden(id){for(let n=id;n>0;n=nodes[n].p)if(nodes[n].q&&!done.has(n))return true;return false}
 function line(id,into,forced){
   for(;;){
+    if(hidden(id)){into.append("… ");return}
     const span=document.createElement("span");span.dataset.n=id;span.textContent=label(id,forced);into.append(span," ");
     forced=!!nodes[id].c;
     const parent=nodes[nodes[id].p];
     if(parent.k[0]===id)for(const other of parent.k.slice(1)){
       const side=document.createElement("span");side.className="v";side.style.cursor="auto";side.append("( ");line(other,side,true);side.append(") ");into.append(side);forced=true}
     if(!nodes[id].k.length)return;id=nodes[id].k[0]}}
-function go(n){if(n>=0&&n<nodes.length){at=n;draw()}}
-if(nodes[0].k.length)line(nodes[0].k[0],moves,true);
+function go(n){if(n>=0&&n<nodes.length&&!hidden(n)){at=n;draw()}}
+function render(){moves.textContent="";if(nodes[0].k.length)line(nodes[0].k[0],moves,true);draw()}
+// Les questions de l'entraîneur : on clique la pièce puis sa case ; chaque essai manqué et
+// chaque indice coûtent un point, le troisième essai manqué donne la réponse.
+function say(text){$("said").textContent=text}
+function sentence(text){return text&&!/[.!?…]$/.test(text)?text+".":text}
+function best(q){return Math.max(...q.a.map(a=>a[2]))}
+function ask(id){
+  asking=id;tries=hints=0;pick="";go(nodes[id].p);$("quiz").hidden=false;
+  $("ask").textContent=nodes[id].q.t||"Trouvez le meilleur coup.";$("hints").textContent="";say("")}
+function finish(points,text){
+  const id=asking;got+=points;out+=best(nodes[id].q);done.add(id);asking=-1;pick="";
+  $("quiz").hidden=true;$("score").textContent="Score : "+got+" / "+out;render();go(id);
+  note.textContent=text+(nodes[id].c?" "+nodes[id].c:"");note.style.visibility="visible"}
+function answer(uci){
+  const q=nodes[asking].q,same=a=>a[0].slice(0,4)===uci,right=q.a.find(a=>a[2]>0&&same(a));
+  if(right)return finish(Math.max(0,right[2]-tries-hints),sentence(right[1]||"Bonne réponse.")+
+    (same([nodes[asking].u])?"":" L’étude continue par "+nodes[asking].s+"."));
+  tries++;
+  let why=(q.a.find(a=>a[2]===0&&same(a))||[])[1]||"";
+  const v=nodes[nodes[asking].p].k.find(k=>nodes[k].u.slice(0,4)===uci);
+  if(!why&&v!==undefined)why=sentence(nodes[v].c)+(nodes[v].k.length?" Réfutation : "+nodes[nodes[v].k[0]].s+".":"");
+  if(tries<3)return say("Ce n’est pas ce coup. "+sentence(why)+" Encore "+(3-tries)+" essai(s).");
+  finish(0,"Le coup à trouver était "+nodes[asking].s+".")}
+board.addEventListener("click",e=>{
+  const sq=e.target.dataset.sq;if(asking<0||!sq)return;
+  if(!pick){pick=sq;draw();return}
+  const uci=pick+sq;pick="";draw();if(uci.slice(0,2)!==uci.slice(2))answer(uci)});
+$("hint").onclick=()=>{const q=nodes[asking].q;
+  $("hints").textContent=hints<q.h.length?q.h.slice(0,hints+1).join(" · "):"La pièce à jouer est en "+nodes[asking].u.slice(0,2)+".";hints++};
+$("show").onclick=()=>finish(0,"Réponse : "+nodes[asking].s+".");
+if(quiz){$("score").hidden=false;$("score").textContent="Score : 0 / 0"}
+render();
 moves.addEventListener("click",e=>{const n=e.target.dataset.n;if(n!==undefined)go(+n)});
-const step={first:()=>go(0),back:()=>go(Math.max(0,nodes[at].p)),next:()=>nodes[at].k.length&&go(nodes[at].k[0]),
-  last:()=>{let n=at;while(nodes[n].k.length)n=nodes[n].k[0];go(n)},flip:()=>{flipped=!flipped;draw()}};
+const step={first:()=>go(0),back:()=>go(Math.max(0,nodes[at].p)),
+  next:()=>{const k=nodes[at].k[0];if(k===undefined||asking>=0)return;hidden(k)?ask(k):go(k)},
+  last:()=>{let n=at;while(nodes[n].k.length&&!hidden(nodes[n].k[0]))n=nodes[n].k[0];go(n)},flip:()=>{flipped=!flipped;draw()}};
 for(const id in step)document.getElementById(id).onclick=step[id];
 document.addEventListener("keydown",e=>{const k={ArrowLeft:"back",ArrowRight:"next",Home:"first",End:"last"}[e.key];if(k){step[k]();e.preventDefault()}});
-draw();
 </script>
 )HTML";
 } // namespace
@@ -137,7 +178,19 @@ std::string studyHtml(const Game &game) {
         out += "],g:[";
         for (size_t k = 0; k < node.nags.size(); ++k)
             out += (k ? "," : "") + std::to_string(node.nags[k]);
-        out += "]}";
+        out += "]";
+        // La question de l'entraîneur : l'énoncé, les indices et les réponses.
+        if (const auto question = i ? trainingQuestion(node.comment, node.uci) : std::nullopt) {
+            out += ",q:{t:" + json(question->text) + ",h:[";
+            for (size_t k = 0; k < question->hints.size(); ++k)
+                out += (k ? "," : "") + json(question->hints[k]);
+            out += "],a:[";
+            for (size_t k = 0; k < question->answers.size(); ++k)
+                out += (k ? ",[" : "[") + json(question->answers[k].uci) + "," + json(question->answers[k].feedback) +
+                       "," + std::to_string(question->answers[k].points) + "]";
+            out += "]}";
+        }
+        out += "}";
     }
     // La position finale en QR code : un téléphone l'ouvre sur l'échiquier d'analyse de
     // Lichess. Rien n'est chargé par la page elle-même.

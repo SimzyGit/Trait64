@@ -828,6 +828,7 @@ ApplicationWindow {
             MenuItem {text: qsTr("Deviner les coups des Blancs"); enabled: !controller.busy; onTriggered: controller.startGuessing(true)}
             MenuItem {text: qsTr("Deviner les coups des Noirs"); enabled: !controller.busy; onTriggered: controller.startGuessing(false)}
             MenuItem {text: qsTr("Coup à trouver (question d’entraînement)"); checkable: true; checked: !!controller.state.question; enabled: !controller.state.training && controller.state.node > 0; onTriggered: controller.toggleQuestion()}
+            MenuItem {text: qsTr("Rédiger la question…"); enabled: !controller.state.training && controller.state.node > 0; onTriggered: questionEditor.load().edit()}
             MenuItem {text: qsTr("Répondre aux questions de l’étude"); enabled: !controller.busy; onTriggered: controller.startQuestions()}
             MenuItem {text: qsTr("Vérifier mes variantes (exercice de Stoyko)…"); onTriggered: stoykoDialog.open()}
             MenuItem {text: qsTr("Réviser la prochaine carte"); enabled: (controller.stats.due||0) > 0; onTriggered: controller.nextDueCard()}
@@ -1231,6 +1232,8 @@ ColumnLayout {width:analysisViewport.availableWidth;height:Math.max(analysisView
                     TButton {objectName:"retryTraining";text:qsTr("Réessayer");visible:controller.state.training&&!!(controller.state.mistake||{}).move;onClicked:controller.retryTraining()}
                     TButton {objectName:"continueTraining";text:qsTr("Continuer");visible:controller.state.training&&!controller.state.trainingComplete&&!!(controller.state.mistake||{}).move&&!controller.state.guessing
                              ToolTip.visible:hovered;ToolTip.text:qsTr("Joue le bon coup et poursuit l’exercice ; il reste compté comme manqué.");onClicked:controller.continueTraining()}
+                    TButton {objectName:"questionHint";text:qsTr("Indice");visible:controller.state.coach.points!==undefined;onClicked:controller.questionHint()
+                             ToolTip.visible:hovered;ToolTip.text:qsTr("Un indice de l’entraîneur, puis la case de la pièce à jouer ; chacun coûte un point.")}
                     TButton {objectName:"puzzleHint";text:qsTr("Indice");visible:controller.puzzles.active&&!controller.state.trainingComplete;onClicked:controller.puzzleHint();ToolTip.visible:hovered;ToolTip.text:qsTr("Montre la pièce à jouer ; compte comme un échec.")}
                     TButton {objectName:"nextLessonChapter";text:controller.state.lessonIndex<controller.state.lessonCount?qsTr("Chapitre suivant"):qsTr("Terminer la leçon");accent:true;visible:controller.state.lessonCount>0&&controller.state.trainingComplete;onClicked:controller.nextLessonChapter()}
                     TButton {objectName:"nextPuzzle";text:qsTr("Puzzle suivant");accent:true;visible:controller.puzzles.active&&controller.state.trainingComplete;onClicked:controller.nextPuzzle()}
@@ -1258,6 +1261,19 @@ objectName:"analysisSplit"
                     }
                     ColumnLayout {
                         id:boardPanel;objectName:"boardPanel";SplitView.preferredWidth:analysisSplit.fittedBoardWidth;SplitView.minimumWidth:290;spacing:win.height<820?5:10
+                        // La question de l'entraîneur pendant les questions : l'énoncé, les
+                        // indices déjà donnés et les points encore à prendre.
+                        Rectangle {objectName:"coachPanel";visible:controller.state.coach.points!==undefined
+                            Layout.fillWidth:true;Layout.leftMargin:Math.max(0,(parent.width-chessboard.width)/2);Layout.rightMargin:Layout.leftMargin
+                            implicitHeight:coachText.implicitHeight+16;radius:8;color:"transparent";border.color:win.accent
+                            ColumnLayout {id:coachText;anchors.fill:parent;anchors.margins:8;spacing:2
+                                Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;font.weight:Font.DemiBold
+                                    text:controller.state.coach.text||qsTr("Trouvez le meilleur coup.")}
+                                Repeater {model:controller.state.coach.hints||[]
+                                    Label {required property string modelData;Layout.fillWidth:true;wrapMode:Text.WordWrap;text:"• "+modelData}}
+                                Label {color:win.muted;text:qsTr("Points à prendre : %1 · essais restants : %2").arg(controller.state.coach.points||0).arg(controller.state.coach.tries||0)}
+                            }
+                        }
                         RowLayout {Layout.fillWidth:true;Layout.leftMargin:Math.max(0,(parent.width-chessboard.width)/2);Layout.rightMargin:Layout.leftMargin
                             Rectangle {Layout.preferredWidth:10;Layout.preferredHeight:10;Layout.alignment:Qt.AlignVCenter;radius:2;color:controller.state.flipped?"#ffffff":"#1d2125";border.color:"#1d2125"}
                             Label {Layout.fillWidth:true;elide:Text.ElideRight;text:controller.state.flipped?controller.state.whiteName:controller.state.blackName;font.weight:Font.DemiBold}
@@ -1809,6 +1825,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
         TTextField {id:collectionField;anchors.fill:parent;placeholderText:qsTr("Ex. Préparation tournoi, Répertoire Blancs…")}
         onAccepted:controller.setCollection(win.selectedGame,collectionField.text)
     }
+    LazyDialog {id:questionEditor;QuestionEditor {objectName:"questionEditor";backend:controller}}
     LazyDialog {id:positionEditor;PositionEditor {objectName:"positionEditor";backend:controller}}
     LazyDialog {id:analysisQueueDialog;AnalysisQueue {objectName:"analysisQueueDialog";backend:controller}}
     LazyDialog {id:reviewDialog;Review {objectName:"reviewDialog";backend:controller}}

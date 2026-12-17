@@ -29,7 +29,7 @@ Liste confrontée au code du jour, du plus utile au moins urgent. Les sections q
 - [x] Entraînement sur les erreurs récurrentes, programme personnalisé. — programme du jour (21 nov.)
 - [x] Parcours complet après une erreur : rejouer, comprendre, voir la réfutation, continuer. — 21 nov.
 - [x] Répétition espacée adaptée à la difficulté. — 21 nov.
-- [ ] ◐ Mode entraîneur — partiel : questions d'entraînement `[%tqu]` dans une étude, exportée en PGN ou en page HTML pour l'élève.
+- [x] Mode entraîneur — questions rédigées (énoncé, deux indices, points, plusieurs bonnes réponses, erreurs prévues expliquées avec leur réfutation), au format `[%tqu]` de ChessBase ; l'élève y répond dans Trait64 ou dans une page HTML d'exercices interactive. — 17 déc.
 
 **6. Études**
 - [x] Sous-chapitres, liens entre études, recherche dans le texte des commentaires. — 22 nov.
@@ -64,7 +64,7 @@ Relevé fonction par fonction d'après l'aide de ChessBase 18, l'index de l'aide
 | Langage de requêtes (CQL) | — | ✅ | — | 🟡 19 nov. : sous-ensemble (pièces, cases, échec, mat, pat, trait, attaques, dernier coup, not/or/{}) ; ni séquences, ni comptes, ni rayons | K |
 | Drapeaux multiples sur les parties, médailles | ✅ | ✅ | — | ✅ favoris, collections, les seize médailles de ChessBase 16 nov. | D3 |
 | Graphes de la base (années, résultats, Elo du filtre) | ✅ | ✅ | — | ✅ 16 nov. (*Base → Graphiques de la sélection*) | D3 |
-| Bases ChessBase, SCID 5 | ✅ | ✅ SCID | — | ◐ ChessBase classique (.cbh) ✅ 16 nov., SCID 4 ✅, SCID 5 (.si5) ✅ 19 nov. ; ni 2CBH, ni .cbv | D |
+| Bases ChessBase, SCID 5 | ✅ | ✅ SCID | — | ✅ ChessBase classique (.cbh) 16 nov., 2CBH et .cbv 17 déc., SCID 4 ✅, SCID 5 (.si5) ✅ 19 nov. | D |
 | Grande base de référence en ligne | ✅ 8 M | — | ✅ 14 M | ✅ maîtres et parties Lichess | — |
 
 ### Joueurs et préparation
@@ -407,7 +407,7 @@ Ajouter :
 - [x] Statistiques de progression par thème. — réussite par thème des puzzles ; pas d'évolution dans le temps
 - [x] Objectifs personnels. — objectif quotidien
 - [ ] Programmes d'entraînement personnalisés.
-- [ ] Un mode entraîneur pour créer des exercices destinés aux élèves.
+- [x] Un mode entraîneur pour créer des exercices destinés aux élèves. — 17 déc.
 
 Créer également un entraîneur interactif proposant, après une erreur :
 

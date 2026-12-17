@@ -12,6 +12,7 @@
 #include "rows_model.h"
 #include "queue.h"
 #include "syzygy_download.h"
+#include "training.h"
 #include "tournament.h"
 #include "uci.h"
 #include "ui_translator.h"
@@ -26,6 +27,7 @@
 #include <deque>
 #include <memory>
 #include <mutex>
+#include <optional>
 
 class QNetworkAccessManager;
 class Controller : public QObject {
@@ -664,6 +666,15 @@ class Controller : public QObject {
     // « [%tqu …] » est à trouver, en trois essais (3, 2 puis 1 point) ; les autres coups
     // se jouent d'eux-mêmes.
     Q_INVOKABLE void toggleQuestion();
+    // L'éditeur de question du coup courant, pour l'entraîneur : énoncé, deux indices, points,
+    // ce qu'on dit à l'élève qui trouve, et les autres coups de la position (les variantes
+    // sœurs) acceptés ou expliqués. `setQuestion` écrit tout cela ; « marked » faux retire
+    // la question.
+    Q_INVOKABLE QVariantMap questionEditor() const;
+    Q_INVOKABLE void setQuestion(const QVariantMap &question);
+    // Pendant les questions : l'indice suivant de l'entraîneur, puis la case de la pièce à
+    // jouer. Chacun coûte un point.
+    Q_INVOKABLE void questionHint();
     // Un diagramme dans la notation après le coup courant (NAG 220).
     Q_INVOKABLE void toggleDiagram();
     // Un titre de rubrique avant le coup courant ([%title …] dans son commentaire) ; un
@@ -849,8 +860,12 @@ class Controller : public QObject {
     QStringList solution_;
     int solutionIndex_ = 0;
     bool guessing_ = false, questions_ = false;
-    int questionTries_ = 0;
+    int questionTries_ = 0, hintsUsed_ = 0;
+    std::optional<t64::TrainingQuestion> question_;
     void advanceQuestions();
+    // Pourquoi le coup joué n'est pas le bon : l'explication de l'entraîneur, ou la variante
+    // de l'étude qui commence par ce coup, avec sa réfutation.
+    QString questionMistake(const QString &uci) const;
     int guessFound_ = 0, guessAsked_ = 0;
     // La leçon d'une étude : ses chapitres l'un après l'autre, en devinant les coups.
     QList<qint64> lesson_;

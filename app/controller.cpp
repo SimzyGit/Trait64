@@ -653,6 +653,22 @@ void Controller::refresh(bool content) {
         {"diagram", t64::hasDiagram(current)},
         {"moveTitle", t64::splitComment(current.comment).title},
         {"question", QString::fromStdString(current.comment).contains("[%tqu")},
+        // La question posée à l'élève : l'énoncé, les indices déjà donnés et les points
+        // encore à prendre.
+        {"coach", [&] {
+             if (!questions_ || trainingComplete_ || !question_)
+                 return QVariantMap();
+             QStringList hints;
+             for (int i = 0; i < std::min<int>(hintsUsed_, int(question_->hints.size())); ++i)
+                 hints << QString::fromStdString(question_->hints[size_t(i)]);
+             int best = 0;
+             for (const auto &answer : question_->answers)
+                 best = std::max(best, answer.points);
+             return QVariantMap{{"text", QString::fromStdString(question_->text)},
+                                {"hints", hints},
+                                {"points", std::max(0, best - questionTries_ - hintsUsed_)},
+                                {"tries", 3 - questionTries_}};
+         }()},
         {"trainingComplete", trainingComplete_},
         {"mistake", trainingMistake_},
         {"repertoireTraining", repertoireExercise_.value("repertoire", 0)},
@@ -1638,21 +1654,38 @@ void Controller::move(const QString &uci) {
             require((b.sideToMove() == chess::Color::WHITE) == humanWhite_, "Le moteur réfléchit.");
         }
         if (questions_) {
-            if (trainingComplete_ || solutionIndex_ >= solution_.size())
+            if (trainingComplete_ || solutionIndex_ >= solution_.size() || !question_)
                 return;
-            const auto expected = solution_[solutionIndex_];
+            // Toute réponse à points de l'entraîneur est bonne ; chaque essai manqué et chaque
+            // indice coûtent un point, et le troisième essai manqué donne la réponse.
+            const auto &answers = question_->answers;
+            const auto answer = std::find_if(answers.begin(), answers.end(), [&](const t64::TrainingAnswer &a) {
+                return a.points > 0 && QString::fromStdString(a.uci) == uci;
+            });
+            int best = 0;
+            for (const auto &each : answers)
+                best = std::max(best, each.points);
             ++questionTries_;
-            if (uci != expected && questionTries_ < 3 && uci != "0000") {
-                emit message(tr("Ce n’est pas ce coup. Encore %n essai(s).", nullptr, 3 - questionTries_));
+            if (answer == answers.end() && questionTries_ < 3 && uci != "0000") {
+                const auto why = questionMistake(uci);
+                emit message(tr("Ce n’est pas ce coup.") + (why.isEmpty() ? "" : " " + why) + " " +
+                             tr("Encore %n essai(s).", nullptr, 3 - questionTries_));
+                refresh();
                 return;
             }
-            const int points = uci == expected ? 4 - questionTries_ : 0;
+            const int points =
+                answer == answers.end() ? 0 : std::max(0, answer->points - (questionTries_ - 1) - hintsUsed_);
             guessFound_ += points;
-            guessAsked_ += 3;
-            if (!points)
-                emit message(
-                    tr("Le coup à trouver était %1.")
-                        .arg(s(beforeTraining_.nodes[beforeTraining_.mainline()[solutionIndex_ + 1]].san)));
+            guessAsked_ += best;
+            const auto mainSan = s(beforeTraining_.nodes[beforeTraining_.mainline()[solutionIndex_ + 1]].san);
+            if (answer == answers.end())
+                emit message(tr("Le coup à trouver était %1.").arg(mainSan));
+            else if (QString::fromStdString(answer->uci) != solution_[solutionIndex_])
+                emit message(tr("Bonne réponse.") +
+                             (answer->feedback.empty() ? "" : " " + QString::fromStdString(answer->feedback)) + " " +
+                             tr("L’étude continue par %1.").arg(mainSan));
+            else if (!answer->feedback.empty())
+                emit message(QString::fromStdString(answer->feedback));
             advanceQuestions();
             return;
         }
@@ -2663,16 +2696,126 @@ void Controller::advanceQuestions() {
     };
     if (solutionIndex_ < solution_.size() && questionTries_ > 0)
         playNext(); // le coup qui vient d'être cherché
-    questionTries_ = 0;
+    questionTries_ = hintsUsed_ = 0;
     while (solutionIndex_ < solution_.size() && !isQuestion(solutionIndex_))
         playNext();
     trainingComplete_ = solutionIndex_ >= solution_.size();
+    question_.reset();
+    if (!trainingComplete_)
+        question_ = t64::trainingQuestion(beforeTraining_.nodes[line[solutionIndex_ + 1]].comment,
+                                          solution_[solutionIndex_].toStdString());
     if (!trainingComplete_)
         flipped_ = game_.boardAt(node_).sideToMove() == chess::Color::BLACK;
     selected_ = -1;
     refresh();
     if (trainingComplete_)
-        emit message(tr("Questions terminées : %1 point(s) sur %2.").arg(guessFound_).arg(guessAsked_));
+        emit message(tr("Questions terminées : %1 point(s) sur %2 (%3 %).")
+                         .arg(guessFound_)
+                         .arg(guessAsked_)
+                         .arg(guessAsked_ ? guessFound_ * 100 / guessAsked_ : 0));
+}
+QString Controller::questionMistake(const QString &uci) const {
+    if (!question_)
+        return {};
+    for (const auto &answer : question_->answers)
+        if (answer.points == 0 && QString::fromStdString(answer.uci) == uci && !answer.feedback.empty())
+            return QString::fromStdString(answer.feedback);
+    // Une variante de l'étude qui commence par ce coup : son commentaire, et la réponse
+    // qu'elle donne.
+    const auto &parent = beforeTraining_.nodes[beforeTraining_.mainline()[solutionIndex_]];
+    for (int child : parent.children) {
+        const auto &node = beforeTraining_.nodes[child];
+        if (s(node.uci) != uci)
+            continue;
+        auto why = t64::withoutMarkers(s(node.comment)).simplified();
+        static const QRegularExpression closed("[.!?…]$");
+        if (!why.isEmpty() && !why.contains(closed))
+            why += '.';
+        if (!node.children.empty())
+            why += (why.isEmpty() ? "" : " ") +
+                   tr("Réfutation : %1.").arg(s(beforeTraining_.nodes[node.children.front()].san));
+        return why;
+    }
+    return {};
+}
+void Controller::questionHint() {
+    if (!questions_ || trainingComplete_ || !question_ || solutionIndex_ >= solution_.size())
+        return;
+    if (hintsUsed_ < int(question_->hints.size())) {
+        ++hintsUsed_;
+        refresh();
+        return;
+    }
+    // Plus d'indice écrit : la case de la pièce à jouer.
+    if (hintsUsed_ == int(question_->hints.size())) {
+        ++hintsUsed_;
+        refresh();
+    }
+    emit message(tr("La pièce à jouer est en %1.").arg(solution_[solutionIndex_].left(2)));
+}
+QVariantMap Controller::questionEditor() const {
+    if (node_ == 0 || trainingActive())
+        return {};
+    const auto &node = game_.nodes[node_];
+    const auto question = t64::trainingQuestion(node.comment, node.uci);
+    QVariantMap out{{"marked", question.has_value()}, {"move", s(node.san)}};
+    const t64::TrainingAnswer *own = nullptr;
+    if (question)
+        for (const auto &answer : question->answers)
+            if (answer.uci == node.uci)
+                own = &answer;
+    out["text"] = question ? QString::fromStdString(question->text) : QString();
+    out["hint1"] = question && !question->hints.empty() ? QString::fromStdString(question->hints[0]) : QString();
+    out["hint2"] = question && question->hints.size() > 1 ? QString::fromStdString(question->hints[1]) : QString();
+    out["points"] = own ? own->points : 3;
+    out["feedback"] = own ? QString::fromStdString(own->feedback) : QString();
+    // Les autres coups de la position : ceux que l'entraîneur a écrits en variante.
+    QVariantList others;
+    for (int child : game_.nodes[node.parent].children) {
+        if (child == node_)
+            continue;
+        const auto &other = game_.nodes[child];
+        QVariantMap row{{"uci", s(other.uci)}, {"san", s(other.san)}, {"accepted", false}, {"points", 3},
+                        {"feedback", QString()}};
+        if (question)
+            for (const auto &answer : question->answers)
+                if (answer.uci == other.uci)
+                    row = QVariantMap{{"uci", s(other.uci)},
+                                      {"san", s(other.san)},
+                                      {"accepted", answer.points > 0},
+                                      {"points", answer.points > 0 ? answer.points : 3},
+                                      {"feedback", QString::fromStdString(answer.feedback)}};
+        others << row;
+    }
+    out["others"] = others;
+    return out;
+}
+void Controller::setQuestion(const QVariantMap &edited) {
+    if (trainingActive() || node_ == 0)
+        return;
+    remember();
+    auto &node = game_.nodes[node_];
+    std::optional<t64::TrainingQuestion> question;
+    if (edited.value("marked").toBool()) {
+        question.emplace();
+        question->text = edited.value("text").toString().simplified().toStdString();
+        for (const char *key : {"hint1", "hint2"})
+            if (const auto hint = edited.value(key).toString().simplified(); !hint.isEmpty())
+                question->hints.push_back(hint.toStdString());
+        question->answers.push_back({node.uci, edited.value("feedback").toString().simplified().toStdString(),
+                                     std::clamp(edited.value("points", 3).toInt(), 1, 99)});
+        for (const auto &row : edited.value("others").toList()) {
+            const auto other = row.toMap();
+            const auto feedback = other.value("feedback").toString().simplified().toStdString();
+            if (other.value("accepted").toBool())
+                question->answers.push_back({other.value("uci").toString().toStdString(), feedback,
+                                             std::clamp(other.value("points", 3).toInt(), 1, 99)});
+            else if (!feedback.empty())
+                question->answers.push_back({other.value("uci").toString().toStdString(), feedback, 0});
+        }
+    }
+    node.comment = t64::withTrainingQuestion(node.comment, question, node.uci);
+    refresh(true);
 }
 void Controller::startQuestions() {
     try {
