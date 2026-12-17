@@ -1363,12 +1363,13 @@ void Controller::importSourceFile(const QString &url, const QVariantMap &source)
                     "Cette base dépasse un million de parties : l’importer prendrait des heures et des "
                     "dizaines de gigaoctets.");
         }
-        // Une base ChessBase de même : le .cbh ou l'un de ses fichiers.
+        // Une base ChessBase de même : le .cbh ou l'un de ses fichiers, le .2cbh de ChessBase 18,
+        // ou une archive .cbv.
         const bool chessBase = !scidBase && !t64::chessbase::indexPath(path).isEmpty();
         if (chessBase) {
             require(t64::chessbase::isChessBase(path),
-                    "Base ChessBase incomplète : il faut au moins les fichiers .cbh, .cbg, .cbp et .cbt côte "
-                    "à côte (le format 2CBH de ChessBase 18 et les archives .cbv ne sont pas lus).");
+                    "Base ChessBase incomplète : il faut ses fichiers côte à côte (.cbh, .cbg, .cbp et .cbt, "
+                    "ou .2cbh et .2cbg pour ChessBase 18), ou une archive .cbv lisible.");
             require(t64::chessbase::records(path) <= 1000000,
                     "Cette base dépasse un million de parties : l’importer prendrait des heures et des "
                     "dizaines de gigaoctets.");

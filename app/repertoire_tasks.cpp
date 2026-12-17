@@ -17,7 +17,7 @@ const QStringList &readableStudySuffixes() {
 // répertoire, non : neuf millions de parties fondues dans un arbre de préparation n'en
 // sont pas un.
 const QStringList &readableCollectionSuffixes() {
-    static const QStringList suffixes = readableStudySuffixes() + QStringList{".db3", ".si4", ".si5", ".cbh"};
+    static const QStringList suffixes = readableStudySuffixes() + QStringList{".db3", ".si4", ".si5", ".cbh", ".2cbh", ".cbv"};
     return suffixes;
 }
 // Les bases des autres logiciels : l'explorateur les montre pour dire pourquoi elles ne
@@ -25,7 +25,7 @@ const QStringList &readableCollectionSuffixes() {
 // .sn d'une base SCID n'y figurent pas : c'est son index (.si4, .si5) qui la représente, comme le .cbh
 // une base ChessBase.
 const QStringList &foreignBaseSuffixes() {
-    static const QStringList suffixes{".2cbh", ".cbv", ".cbf", ".pdb"};
+    static const QStringList suffixes{".cbf", ".pdb"};
     return suffixes;
 }
 bool endsWithAny(const QString &lowercaseName, const QStringList &suffixes) {
@@ -400,7 +400,8 @@ void Controller::importStudyCollection(const QString &url) {
         const QVariantMap source{{"id", slug}, {"title", name}, {"kind", "study"}, {"source", path}};
         if (path.endsWith(".pgn", Qt::CaseInsensitive) || path.endsWith(".db3", Qt::CaseInsensitive) ||
             path.endsWith(".si4", Qt::CaseInsensitive) || path.endsWith(".si5", Qt::CaseInsensitive) ||
-            path.endsWith(".cbh", Qt::CaseInsensitive)) {
+            path.endsWith(".cbh", Qt::CaseInsensitive) || path.endsWith(".2cbh", Qt::CaseInsensitive) ||
+            path.endsWith(".cbv", Qt::CaseInsensitive)) {
             importSourceFile(url, source);
             return;
         }

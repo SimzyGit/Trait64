@@ -18,3 +18,22 @@ Pour la refaire :
 
     python3 source/describe.py ../scid/essai.pgn source/extra.pgn > /tmp/essai.txt
     cargo run --release -p cbvault-fixtures --example t64 -- "$PWD" < /tmp/essai.txt
+
+## ChessBase 18 (2CBH) et archive .cbv
+
+- `essai2.2cbh`, `.2cbg`, `.2cba` et `.2lid` sont écrits par `source/make2cbh.py`, qui suit
+  la spécification de cbvault et rejoue les coups avec python-chess, sans rien partager
+  avec le lecteur C++ ; sa table des coups est vérifiée contre les bornes publiées par
+  cbvault. On y trouve des variantes, des NAG, des cases, des flèches, des textes avant et
+  après le coup, une annotation de type inconnu, une position de départ, une partie
+  Chess960 avec roques, une partie effacée et un texte. `essai2.pgn` est la relecture
+  attendue, contrôlée à la main.
+- `essai.cbv` est la base classique `essai.*` mise en archive par `source/makecbv.py` :
+  les quatre modes de bloc (stocké, LZ, Huffman, Huffman puis LZ) mêlés dans un même
+  fichier, des renvois d'un bloc à l'autre et une page jointe. Elle doit se relire comme
+  la base d'origine.
+
+Pour les refaire :
+
+    python3 source/make2cbh.py .
+    python3 source/makecbv.py .

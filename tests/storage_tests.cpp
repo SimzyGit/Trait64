@@ -2007,6 +2007,95 @@ int main(int argc, char **argv) {
             check(true, "Damaged ChessBase files are read without crashing");
         }
         {
+            // Une base au format 2CBH de ChessBase 18, écrite par tests/chessbase/source/make2cbh.py :
+            // variantes, NAG, cases, flèches, textes avant et après le coup, une annotation de
+            // type inconnu, une position de départ, une partie Chess960 avec roques, une partie
+            // effacée et un texte.
+            const QString folder = QString(T64_TEST_DATA) + "/chessbase";
+            const auto base = folder + "/essai2.2cbh";
+            check(t64::chessbase::indexPath(folder + "/essai2.2lid") == base &&
+                      t64::chessbase::isChessBase(folder + "/essai2.2cbg") && t64::chessbase::records(base) == 5,
+                  "A ChessBase 18 base is recognised from any of its files");
+            QBuffer pgn;
+            pgn.open(QIODevice::WriteOnly);
+            const auto outcome = t64::chessbase::exportPgn(base, pgn);
+            check(outcome.written == 3 && outcome.skipped == 0,
+                  "Every ChessBase 18 game is read, the deleted one and the text left out");
+            QFile source(folder + "/essai2.pgn");
+            check(source.open(QIODevice::ReadOnly), "Open the ChessBase 18 reference PGN");
+            const auto mine = t64::parsePgn(pgn.data().toStdString());
+            const auto wanted = t64::parsePgn(source.readAll().toStdString());
+            bool same = mine.size() == 3 && wanted.size() == 3;
+            for (size_t i = 0; same && i < 3; ++i) {
+                const auto &a = mine[i], &b = wanted[i];
+                same = a.tags == b.tags && a.nodes.size() == b.nodes.size() && a.chess960 == b.chess960;
+                for (size_t n = 0; same && n < a.nodes.size(); ++n)
+                    same = a.nodes[n].uci == b.nodes[n].uci && a.nodes[n].comment == b.nodes[n].comment &&
+                           a.nodes[n].nags == b.nodes[n].nags && a.nodes[n].children == b.nodes[n].children;
+            }
+            check(same && mine[2].chess960, "ChessBase 18 games match the reference, Chess960 included");
+            std::mt19937 noise(2);
+            for (int round = 0; round < 300; ++round) {
+                QTemporaryDir damaged;
+                for (const auto *suffix : {".2cbh", ".2cbg", ".2cba", ".2lid"}) {
+                    QFile in(folder + "/essai2" + suffix);
+                    in.open(QIODevice::ReadOnly);
+                    auto bytes = in.readAll();
+                    const bool hit = noise() % 2 == 0;
+                    for (int n = 0; hit && n < 4; ++n)
+                        bytes[noise() % bytes.size()] = char(noise());
+                    QFile out(damaged.filePath(QString("essai2") + suffix));
+                    out.open(QIODevice::WriteOnly);
+                    out.write(bytes);
+                }
+                QBuffer sink;
+                sink.open(QIODevice::WriteOnly);
+                try {
+                    t64::chessbase::exportPgn(damaged.filePath("essai2.2cbh"), sink);
+                } catch (const std::runtime_error &) {
+                }
+            }
+            check(true, "Damaged ChessBase 18 files are read without crashing");
+        }
+        {
+            // L'archive .cbv de la même base, écrite par tests/chessbase/source/makecbv.py :
+            // les quatre modes de bloc mêlés, des renvois LZ d'un bloc à l'autre et une page
+            // jointe qu'on laisse. Elle doit se relire comme la base d'origine.
+            const QString folder = QString(T64_TEST_DATA) + "/chessbase";
+            const auto archive = folder + "/essai.cbv";
+            check(t64::chessbase::indexPath(archive) == archive && t64::chessbase::isChessBase(archive) &&
+                      t64::chessbase::records(archive) == 10,
+                  "A ChessBase archive is recognised and its records counted");
+            QBuffer fromArchive, fromBase;
+            fromArchive.open(QIODevice::WriteOnly);
+            fromBase.open(QIODevice::WriteOnly);
+            const auto outcome = t64::chessbase::exportPgn(archive, fromArchive);
+            t64::chessbase::exportPgn(folder + "/essai.cbh", fromBase);
+            check(outcome.written == 8 && fromArchive.data() == fromBase.data(),
+                  "A ChessBase archive reads exactly as the base it holds");
+            QFile in(archive);
+            in.open(QIODevice::ReadOnly);
+            const auto original = in.readAll();
+            std::mt19937 noise(3);
+            for (int round = 0; round < 300; ++round) {
+                QTemporaryDir damaged;
+                auto bytes = original;
+                for (int n = 0; n < 1 + int(noise() % 4); ++n)
+                    bytes[noise() % bytes.size()] = char(noise());
+                QFile out(damaged.filePath("essai.cbv"));
+                out.open(QIODevice::WriteOnly);
+                out.write(bytes);
+                out.close();
+                QBuffer sink;
+                sink.open(QIODevice::WriteOnly);
+                try {
+                    t64::chessbase::exportPgn(out.fileName(), sink);
+                } catch (const std::runtime_error &) {
+                }
+            }
+            check(true, "Damaged ChessBase archives are read without crashing");
+        }
+        {
             // Des bibliothèques écrites par le code des versions publiées (schémas 15, 16, 18
             // et 20, voir tests/fixtures/libraries/README.md) : chacune doit s'ouvrir dans la
             // version courante sans rien perdre — parties, variantes, commentaires, favori,

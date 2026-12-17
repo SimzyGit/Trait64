@@ -13,12 +13,15 @@ namespace t64 {
 // (commentateurs). Un coup tient le plus souvent sur un octet brouillé par le nombre de
 // coups déjà lus : la pièce, par son rang dans la liste que ChessBase tient pour chaque
 // camp, et son déplacement. On rejoue ces listes à l'identique et l'on relit les
-// parties en PGN, commentaires, signes, cases et flèches compris. Ni le format 2CBH
-// (ChessBase 18), ni les archives .cbv, ni les parties Chess960 ne sont lues.
+// parties en PGN, commentaires, signes, cases et flèches compris. Le format 2CBH de
+// ChessBase 18 (.2cbh, .2cbg, .2cba, .2lid ; Chess960 compris) et les archives .cbv, qui
+// contiennent l'un ou l'autre, se lisent par les mêmes fonctions.
 namespace chessbase {
-// Le chemin de l'index .cbh, quel que soit le fichier de la base choisi.
+// Le chemin de l'index (.cbh ou .2cbh), quel que soit le fichier de la base choisi ; une
+// archive .cbv se désigne elle-même.
 QString indexPath(const QString &path);
-// Vrai si .cbh, .cbg, .cbp et .cbt sont là et que l'index a la forme attendue.
+// Vrai si les fichiers de la base sont là et que l'index a la forme attendue, ou si
+// l'archive .cbv contient une base.
 bool isChessBase(const QString &path);
 // Fiches de l'index (parties et textes, effacées comprises), 0 s'il ne se lit pas.
 int records(const QString &path);

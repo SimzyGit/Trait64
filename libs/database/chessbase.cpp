@@ -3,12 +3,12 @@
 // telle que la reprennent cbvault (itshak/cbvault, MIT) et cbh2pgn (asdfjkl/cbh2pgn,
 // MIT) ; la disposition des fichiers suit la spécification de cbvault
 // (docs/format-spec.md). Le code est écrit pour Trait64.
-#include "chessbase.h"
-#include "game.h"
+#include "chessbase_p.h"
 #include <QFile>
 #include <QFileInfo>
 #include <QIODevice>
 #include <QStringDecoder>
+#include <QTemporaryDir>
 #include <algorithm>
 #include <array>
 #include <optional>
@@ -17,8 +17,159 @@
 #include <vector>
 
 namespace t64::chessbase {
+namespace detail {
+// Un fichier de la base, en minuscules ou en majuscules : ChessBase écrit « .CBH » sous
+// Windows, et une base copiée ailleurs garde ses noms.
+QString sibling(const QString &stem, const QString &suffix) {
+    for (const auto &candidate : {suffix, suffix.toUpper()})
+        if (QFileInfo(stem + "." + candidate).isFile())
+            return stem + "." + candidate;
+    return {};
+}
+
+Mapped::Mapped(const QString &path) : file(path) {
+    if (!file.open(QIODevice::ReadOnly))
+        throw std::runtime_error(("Lecture impossible : " + path).toStdString());
+    size = file.size();
+    if (size > 0 && !(data = file.map(0, size)))
+        throw std::runtime_error(("Lecture impossible : " + path).toStdString());
+}
+
+// Un texte de ChessBase : de l'UTF-8 quand il en est, sinon la page de code Windows 1252,
+// et il s'arrête au premier zéro.
+QString text(Bytes at, qsizetype bytes) {
+    bytes = std::find(at, at + bytes, 0) - at;
+    const QByteArrayView view(at, bytes);
+    QStringDecoder utf8(QStringDecoder::Utf8, QStringDecoder::Flag::Stateless);
+    QString decoded = utf8.decode(view);
+    if (!utf8.hasError())
+        return decoded;
+    static constexpr char16_t high[32] = {0x20AC, 0xFFFD, 0x201A, 0x0192, 0x201E, 0x2026, 0x2020, 0x2021,
+                                          0x02C6, 0x2030, 0x0160, 0x2039, 0x0152, 0xFFFD, 0x017D, 0xFFFD,
+                                          0xFFFD, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2013, 0x2014,
+                                          0x02DC, 0x2122, 0x0161, 0x203A, 0x0153, 0xFFFD, 0x017E, 0x0178};
+    decoded.clear();
+    decoded.reserve(bytes);
+    for (qsizetype i = 0; i < bytes; ++i)
+        decoded += at[i] >= 0x80 && at[i] < 0xA0 ? QChar(high[at[i] - 0x80]) : QChar(at[i]);
+    return decoded;
+}
+
+// Le coup cherché parmi les coups légaux : départ et arrivée en cases de chess.hpp,
+// pièce de promotion, ou roque (1 : petit, -1 : grand).
+chess::Move legal(const chess::Board &board, int from, int to, chess::PieceType promotion, int castle) {
+    chess::Movelist moves;
+    chess::movegen::legalmoves(moves, board);
+    for (const auto &move : moves) {
+        if (castle || move.typeOf() == chess::Move::CASTLING) {
+            if (castle && move.typeOf() == chess::Move::CASTLING && (move.to() > move.from()) == (castle > 0))
+                return move;
+            continue;
+        }
+        if (int(move.from().index()) != from || int(move.to().index()) != to)
+            continue;
+        if (move.typeOf() == chess::Move::PROMOTION ? move.promotionType() == promotion
+                                                    : promotion == chess::PieceType::NONE)
+            return move;
+    }
+    throw std::runtime_error("Coup illégal dans la base ChessBase.");
+}
+
+std::string dateText(unsigned packed) {
+    const unsigned year = packed >> 9, month = packed >> 5 & 15, day = packed & 31;
+    const auto two = [](unsigned n) { return n ? std::string(n < 10 ? "0" : "") + std::to_string(n) : "??"; };
+    return (year ? std::to_string(year) : std::string("????")) + "." + two(month) + "." + two(day);
+}
+
+const char *resultText(unsigned code) {
+    static const char *const results[] = {"0-1", "1/2-1/2", "1-0", "*", "0-1", "1/2-1/2", "1-0", "*"};
+    return code < 8 ? results[code] : "*";
+}
+
 namespace {
-using Bytes = const unsigned char *;
+// Les cases et les flèches de ChessBase prennent les couleurs du PGN : vert, jaune, rouge,
+// bleu, cyan et orange ; les autres ne se disent pas.
+char colourOf(unsigned char code) {
+    switch (code) {
+    case 2:
+        return 'G';
+    case 3:
+        return 'Y';
+    case 4:
+        return 'R';
+    case 7:
+        return 'B';
+    case 8:
+        return 'C';
+    case 9:
+        return 'O';
+    default:
+        return 0;
+    }
+}
+
+// Une case numérotée de 1 à 64, colonne par colonne.
+std::string squareName(unsigned char n) {
+    if (n < 1 || n > 64)
+        return {};
+    return {char('a' + (n - 1) / 8), char('1' + (n - 1) % 8)};
+}
+} // namespace
+
+void Notes::addText(QString written, bool beforeMove) {
+    written = written.simplified();
+    written.replace('{', '(').replace('}', ')');
+    if (written.isEmpty())
+        return;
+    auto &into = beforeMove ? before : texts;
+    into += (into.empty() ? "" : " ") + written.toStdString();
+}
+void Notes::addSymbols(Bytes data, qsizetype length) {
+    for (qsizetype i = 0; i < std::min<qsizetype>(length, 3); ++i)
+        if (data[i])
+            nags.push_back(data[i]);
+}
+void Notes::addSquares(Bytes data, qsizetype length) {
+    for (qsizetype i = 0; i + 1 < length; i += 2)
+        if (const char colour = colourOf(data[i]); colour && !squareName(data[i + 1]).empty())
+            squares += (squares.empty() ? "" : ",") + std::string(1, colour) + squareName(data[i + 1]);
+}
+void Notes::addArrows(Bytes data, qsizetype length) {
+    for (qsizetype i = 0; i + 2 < length; i += 3)
+        if (const char colour = colourOf(data[i]);
+            colour && !squareName(data[i + 1]).empty() && !squareName(data[i + 2]).empty())
+            arrows += (arrows.empty() ? "" : ",") + std::string(1, colour) + squareName(data[i + 1]) +
+                      squareName(data[i + 2]);
+}
+
+namespace {
+std::string comment(const Notes &note) {
+    std::string graphics;
+    if (!note.squares.empty())
+        graphics += "[%csl " + note.squares + "]";
+    if (!note.arrows.empty())
+        graphics += "[%cal " + note.arrows + "]";
+    if (graphics.empty() || note.texts.empty())
+        return graphics + note.texts;
+    return graphics + " " + note.texts;
+}
+} // namespace
+
+void applyNotes(Game &game, const std::vector<int> &played, const std::vector<Notes> &notes) {
+    for (size_t i = 0; i < notes.size(); ++i) {
+        auto &node = game.nodes[i == 0 ? 0 : played[i - 1]];
+        node.comment = comment(notes[i]);
+        node.nags = notes[i].nags;
+        if (!notes[i].before.empty() && i > 0) {
+            auto &parent = game.nodes[node.parent].comment;
+            parent += (parent.empty() ? "" : " ") + notes[i].before;
+        }
+    }
+}
+} // namespace detail
+
+namespace {
+using namespace detail;
 constexpr qsizetype recordSize = 46;
 
 // Chaque octet de coup passe par la table de son mode d'encodage. Le mode 0, le plus
@@ -83,52 +234,8 @@ QString base(const QString &path) {
     return suffixes.contains(file.suffix().toLower()) ? file.absolutePath() + "/" + file.completeBaseName()
                                                       : QString();
 }
-// Un fichier de la base, en minuscules ou en majuscules : ChessBase écrit « .CBH » sous
-// Windows, et une base copiée ailleurs garde ses noms.
-QString sibling(const QString &stem, const QString &suffix) {
-    for (const auto &candidate : {suffix, suffix.toUpper()})
-        if (QFileInfo(stem + "." + candidate).isFile())
-            return stem + "." + candidate;
-    return {};
-}
 
-// Un fichier projeté en mémoire : le .cbg de la Mega Database pèse plusieurs gigaoctets.
-struct Mapped {
-    QFile file;
-    Bytes data = nullptr;
-    qint64 size = 0;
-    explicit Mapped(const QString &path) : file(path) {
-        if (!file.open(QIODevice::ReadOnly))
-            throw std::runtime_error(("Lecture impossible : " + path).toStdString());
-        size = file.size();
-        if (size > 0 && !(data = file.map(0, size)))
-            throw std::runtime_error(("Lecture impossible : " + path).toStdString());
-    }
-    // `bytes` octets à partir de `offset`, ou rien s'ils sortent du fichier.
-    Bytes at(qint64 offset, qint64 bytes) const {
-        return offset >= 0 && bytes >= 0 && offset <= size - bytes ? data + offset : nullptr;
-    }
-};
 
-// Un texte de ChessBase : de l'UTF-8 quand il en est, sinon la page de code Windows 1252,
-// et il s'arrête au premier zéro.
-QString text(Bytes at, qsizetype bytes) {
-    bytes = std::find(at, at + bytes, 0) - at;
-    const QByteArrayView view(at, bytes);
-    QStringDecoder utf8(QStringDecoder::Utf8, QStringDecoder::Flag::Stateless);
-    QString decoded = utf8.decode(view);
-    if (!utf8.hasError())
-        return decoded;
-    static constexpr char16_t high[32] = {0x20AC, 0xFFFD, 0x201A, 0x0192, 0x201E, 0x2026, 0x2020, 0x2021,
-                                          0x02C6, 0x2030, 0x0160, 0x2039, 0x0152, 0xFFFD, 0x017D, 0xFFFD,
-                                          0xFFFD, 0x2018, 0x2019, 0x201C, 0x201D, 0x2022, 0x2013, 0x2014,
-                                          0x02DC, 0x2122, 0x0161, 0x203A, 0x0153, 0xFFFD, 0x017E, 0x0178};
-    decoded.clear();
-    decoded.reserve(bytes);
-    for (qsizetype i = 0; i < bytes; ++i)
-        decoded += at[i] >= 0x80 && at[i] < 0xA0 ? QChar(high[at[i] - 0x80]) : QChar(at[i]);
-    return decoded;
-}
 
 // Les fichiers de noms : un en-tête de 28 octets (32 dans certaines versions), puis des
 // fiches de taille fixe ; un nom se désigne par le rang de sa fiche.
@@ -242,25 +349,6 @@ struct Lists {
     }
 };
 
-// Le coup cherché parmi les coups légaux : départ et arrivée en cases de chess.hpp,
-// pièce de promotion, ou roque (1 : petit, -1 : grand).
-chess::Move legal(const chess::Board &board, int from, int to, chess::PieceType promotion, int castle) {
-    chess::Movelist moves;
-    chess::movegen::legalmoves(moves, board);
-    for (const auto &move : moves) {
-        if (castle || move.typeOf() == chess::Move::CASTLING) {
-            if (castle && move.typeOf() == chess::Move::CASTLING && (move.to() > move.from()) == (castle > 0))
-                return move;
-            continue;
-        }
-        if (int(move.from().index()) != from || int(move.to().index()) != to)
-            continue;
-        if (move.typeOf() == chess::Move::PROMOTION ? move.promotionType() == promotion
-                                                    : promotion == chess::PieceType::NONE)
-            return move;
-    }
-    throw std::runtime_error("Coup illégal dans la base ChessBase.");
-}
 
 // Un coup écrit par ses deux cases (deux octets, ou le mode 5) : départ, arrivée et, pour
 // une promotion, la pièce sur deux bits.
@@ -402,39 +490,7 @@ std::string startFen(Bytes start) {
     return fen + " 0 " + std::to_string(std::max(1, int(start[3])));
 }
 
-// Les cases et les flèches de ChessBase prennent les couleurs du PGN : vert, jaune, rouge,
-// bleu, cyan et orange ; les autres ne se disent pas.
-char colourOf(unsigned char code) {
-    switch (code) {
-    case 2:
-        return 'G';
-    case 3:
-        return 'Y';
-    case 4:
-        return 'R';
-    case 7:
-        return 'B';
-    case 8:
-        return 'C';
-    case 9:
-        return 'O';
-    default:
-        return 0;
-    }
-}
-// Une case numérotée de 1 à 64, colonne par colonne.
-std::string squareName(unsigned char n) {
-    if (n < 1 || n > 64)
-        return {};
-    return {char('a' + (n - 1) / 8), char('1' + (n - 1) % 8)};
-}
 
-// Ce que les annotations ajoutent à un coup, rassemblé avant d'être écrit dans l'ordre de
-// ChessBase : cases, flèches, puis les textes.
-struct Notes {
-    std::string squares, arrows, texts, before;
-    std::vector<int> nags;
-};
 
 void readAnnotations(Bytes at, Bytes end, std::vector<Notes> &notes, size_t overflow) {
     // L'en-tête de 14 octets : numéro de la partie, marque fixe, nombre et taille.
@@ -453,41 +509,15 @@ void readAnnotations(Bytes at, Bytes end, std::vector<Notes> &notes, size_t over
                             : size_t(position) + 1 < notes.size() ? size_t(position) + 1
                                                                   : overflow;
         auto &note = notes[slot];
-        if ((type == 0x02 || type == 0x82) && length >= 2) {
-            auto written = text(data + 2, length - 2).simplified();
-            written.replace('{', '(').replace('}', ')');
-            if (written.isEmpty())
-                continue;
-            auto &into = type == 0x82 ? note.before : note.texts;
-            into += (into.empty() ? "" : " ") + written.toStdString();
-        } else if (type == 0x03) {
-            for (qsizetype i = 0; i < std::min<qsizetype>(length, 3); ++i)
-                if (data[i])
-                    note.nags.push_back(data[i]);
-        } else if (type == 0x04) {
-            for (qsizetype i = 0; i + 1 < length; i += 2)
-                if (const char colour = colourOf(data[i]); colour && !squareName(data[i + 1]).empty())
-                    note.squares +=
-                        (note.squares.empty() ? "" : ",") + std::string(1, colour) + squareName(data[i + 1]);
-        } else if (type == 0x05) {
-            for (qsizetype i = 0; i + 2 < length; i += 3)
-                if (const char colour = colourOf(data[i]);
-                    colour && !squareName(data[i + 1]).empty() && !squareName(data[i + 2]).empty())
-                    note.arrows += (note.arrows.empty() ? "" : ",") + std::string(1, colour) +
-                                   squareName(data[i + 1]) + squareName(data[i + 2]);
-        }
+        if ((type == 0x02 || type == 0x82) && length >= 2)
+            note.addText(text(data + 2, length - 2), type == 0x82);
+        else if (type == 0x03)
+            note.addSymbols(data, length);
+        else if (type == 0x04)
+            note.addSquares(data, length);
+        else if (type == 0x05)
+            note.addArrows(data, length);
     }
-}
-
-std::string comment(const Notes &note) {
-    std::string graphics;
-    if (!note.squares.empty())
-        graphics += "[%csl " + note.squares + "]";
-    if (!note.arrows.empty())
-        graphics += "[%cal " + note.arrows + "]";
-    if (graphics.empty() || note.texts.empty())
-        return graphics + note.texts;
-    return graphics + " " + note.texts;
 }
 
 // Les coups d'une partie, rejoués dans l'ordre de ChessBase : la ligne principale
@@ -573,11 +603,6 @@ void readMoves(Game &game, Bytes stream, qsizetype length, int mode, std::vector
     // Une partie sans le zéro final de sa ligne principale se termine quand même là.
 }
 
-std::string dateText(unsigned packed) {
-    const unsigned year = packed >> 9, month = packed >> 5 & 15, day = packed & 31;
-    const auto two = [](unsigned n) { return n ? std::string(n < 10 ? "0" : "") + std::to_string(n) : "??"; };
-    return (year ? std::to_string(year) : std::string("????")) + "." + two(month) + "." + two(day);
-}
 
 struct Base {
     Mapped index, moves;
@@ -631,15 +656,7 @@ std::string pgnOf(const Base &db, qsizetype number) {
                 readAnnotations(all + 14, all + total, notes, mainline);
         }
     }
-    for (size_t i = 0; i < notes.size(); ++i) {
-        auto &node = game.nodes[i == 0 ? 0 : played[i - 1]];
-        node.comment = comment(notes[i]);
-        node.nags = notes[i].nags;
-        if (!notes[i].before.empty() && i > 0) {
-            auto &parent = game.nodes[node.parent].comment;
-            parent += (parent.empty() ? "" : " ") + notes[i].before;
-        }
-    }
+    applyNotes(game, played, notes);
 
     const auto orUnknown = [](const std::string &value) { return value.empty() ? std::string("?") : value; };
     const auto player = [&](unsigned id) {
@@ -655,8 +672,7 @@ std::string pgnOf(const Base &db, qsizetype number) {
         round ? std::to_string(round) + (subround ? "." + std::to_string(subround) : "") : "?";
     game.tags["White"] = player(be(record + 0x09, 3));
     game.tags["Black"] = player(be(record + 0x0c, 3));
-    static const char *const results[] = {"0-1", "1/2-1/2", "1-0", "*", "0-1", "1/2-1/2", "1-0", "*"};
-    game.tags["Result"] = record[0x1b] < 8 ? results[record[0x1b]] : "*";
+    game.tags["Result"] = resultText(record[0x1b]);
     if (const unsigned elo = be(record + 0x1f, 2))
         game.tags["WhiteElo"] = std::to_string(elo);
     if (const unsigned elo = be(record + 0x21, 2))
@@ -673,17 +689,22 @@ std::string pgnOf(const Base &db, qsizetype number) {
 } // namespace
 
 QString indexPath(const QString &path) {
+    // Une archive .cbv se désigne elle-même : sa base n'existe qu'une fois extraite.
+    if (QFileInfo(path).suffix().compare("cbv", Qt::CaseInsensitive) == 0)
+        return QFileInfo(path).absoluteFilePath();
     const auto stem = base(path);
     if (stem.isEmpty())
-        return {};
+        return modernIndex(path);
     const auto found = sibling(stem, "cbh");
     return found.isEmpty() ? stem + ".cbh" : found;
 }
 
 bool isChessBase(const QString &path) {
+    if (isArchive(path))
+        return true;
     const auto stem = base(path);
     if (stem.isEmpty())
-        return false;
+        return isModern(path);
     for (const auto *suffix : {"cbh", "cbg", "cbp", "cbt"})
         if (sibling(stem, suffix).isEmpty())
             return false;
@@ -696,6 +717,10 @@ bool isChessBase(const QString &path) {
 }
 
 int records(const QString &path) {
+    if (isArchive(path))
+        return archiveRecords(path);
+    if (base(path).isEmpty())
+        return modernRecords(path);
     if (!isChessBase(path))
         return 0;
     return int(std::min<qint64>(QFileInfo(indexPath(path)).size() / recordSize - 1, 1 << 30));
@@ -703,6 +728,14 @@ int records(const QString &path) {
 
 Outcome exportPgn(const QString &path, QIODevice &out, const std::function<void(int, int)> &progress,
                   const std::shared_ptr<std::atomic_bool> &canceled) {
+    if (isArchive(path)) {
+        QTemporaryDir folder;
+        if (!folder.isValid())
+            throw std::runtime_error("Dossier temporaire impossible à créer.");
+        return exportPgn(extractArchive(path, folder.path()), out, progress, canceled);
+    }
+    if (isModern(path))
+        return exportModern(path, out, progress, canceled);
     if (!isChessBase(path))
         throw std::runtime_error("Ce n’est pas une base ChessBase complète (.cbh, .cbg, .cbp, .cbt).");
     const Base db(base(path));

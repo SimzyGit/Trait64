@@ -3982,7 +3982,7 @@ int main(int argc, char **argv) {
                     QTest::qWait(20);
             };
             idleShelf();
-            QFile foreign(folder + "/Archive.cbv");
+            QFile foreign(folder + "/Archive.cbf");
             check(foreign.open(QIODevice::WriteOnly) && foreign.write("x") == 1, "Write a foreign base");
             foreign.close();
             const auto view = shelf.browseStudies(folder);
@@ -3997,7 +3997,7 @@ int main(int argc, char **argv) {
                 const auto each = row.toMap();
                 if (each["name"] == "Blitz.pgn")
                     blitz = each;
-                if (each["name"] == "Archive.cbv")
+                if (each["name"] == "Archive.cbf")
                     archive = each;
             }
             check(blitz["readable"].toBool() && blitz["sourceId"].toLongLong() > 0 &&
@@ -4007,7 +4007,7 @@ int main(int argc, char **argv) {
                   "A foreign base is shown as unreadable rather than hidden");
             {
                 QSignalSpy refused(&shelf, &Controller::message);
-                check(shelf.openStudyFile(folder + "/Archive.cbv") == 0 && refused.size() == 1 &&
+                check(shelf.openStudyFile(folder + "/Archive.cbf") == 0 && refused.size() == 1 &&
                           refused.first().at(1).toBool(),
                       "Opening a foreign base says what to do instead of failing silently");
             }

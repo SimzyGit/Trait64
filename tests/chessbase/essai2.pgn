@@ -1,0 +1,45 @@
+[Event "Essai 2CBH"]
+[Site "Paris"]
+[Date "2026.04.12"]
+[Round "3"]
+[White "Carlsen, Magnus"]
+[Black "Gukesh, D"]
+[Result "1/2-1/2"]
+[Annotator "Trait64"]
+[BlackElo "2780"]
+[ECO "C60"]
+[WhiteElo "2830"]
+
+{Partie d'essai} 1. e4 $1 {Le (meilleur) coup} 1... e5 ( 1... c5 {La sicilienne} 2. Nf3 ( 2. c3 $6 ) 2... d6 ) 2. Nf3 2... Nc6 {La Ruy Lopez} 3. Bb5 {[%csl Rc6,Ge5][%cal Rb5c6]} 3... a6 4. O-O 1/2-1/2
+
+
+
+[Event "Essai 2CBH"]
+[Site "Paris"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Gukesh, D"]
+[Black "Carlsen, Magnus"]
+[Result "1-0"]
+[FEN "4k2r/1P6/8/8/8/8/8/R3K3 b Qk - 0 40"]
+[SetUp "1"]
+
+40... O-O 41. b8=Q 41... Rxb8 42. Kd2 1-0
+
+
+
+[Event "Essai 2CBH"]
+[Site "Paris"]
+[Date "????.??.??"]
+[Round "?"]
+[White "Carlsen, Magnus"]
+[Black "Gukesh, D"]
+[Result "*"]
+[FEN "bbqnrnkr/pppppppp/8/8/8/8/PPPPPPPP/BBQNRNKR w HEhe - 0 1"]
+[SetUp "1"]
+[Variant "Chess960"]
+
+1. Nfe3 1... Nfe6 2. O-O 2... O-O *
+
+
+
