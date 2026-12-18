@@ -74,6 +74,9 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="1.0.0" date="2026-12-18">
+      <description><p>First stable release: frozen formats, ChessBase 18 and .cbv reading, a full coach mode available from the ribbon, interactive HTML exercises in the interface language, and a fast first start.</p></description>
+    </release>
     <release version="1.0.0~rc.1" date="2026-12-17">
       <description><p>First release candidate: reads ChessBase 18 databases and .cbv archives, a full coach mode with written questions, hints, points and explained mistakes, interactive HTML exercises, and a much faster first start.</p></description>
     </release>

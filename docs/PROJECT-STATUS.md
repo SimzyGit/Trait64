@@ -6,7 +6,7 @@ Ce document présente **le code fusionné dans `main` et les versions réellemen
 
 ## Dernière version publiée
 
-**[v0.6.0-beta.13](https://github.com/SimzyGit/Trait64/releases/tag/v0.6.0-beta.13)** — décembre 2026. Corrections d'interface (invite des Études centrée, noms de joueurs absents écrits « ? » et affichés dans la langue de l'interface, fins de partie traduites). Les bêtas 11 et 12 ont apporté trois nouveaux plateaux, des pages vides qui guident et une fusion des doublons fiable. Depuis, dans `main` : lecture du format 2CBH de ChessBase 18 et des archives `.cbv`, mode entraîneur complet, tests d'ouverture des bibliothèques de chaque schéma publié ([notes de version](RELEASE-NOTES.md)).
+**[v1.0.0](https://github.com/SimzyGit/Trait64/releases/tag/v1.0.0)** — décembre 2026. Première version stable : formats figés (schéma 20, migrations vérifiées depuis les schémas 15, 16, 18 et 20), lecture des bases ChessBase 18 (`.2cbh`) et des archives `.cbv`, mode entraîneur complet avec page HTML d'exercices traduite, premier lancement en 0,4 s ([notes de version](RELEASE-NOTES.md)).
 
 ## Ce qui est intégré
 

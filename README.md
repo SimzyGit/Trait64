@@ -198,7 +198,7 @@ Oui, et libre : le code est sous licence AGPL v3. Pas de version payante, pas d�
 <details>
 <summary><b>Quel est l’état du projet ?</b></summary>
 
-Trait64 est en **version candidate 1.0** : les formats sont figés et les mises à jour reprennent vos bibliothèques existantes. Voir les [notes de version](docs/RELEASE-NOTES.md), l’[état du projet](docs/PROJECT-STATUS.md) et la [feuille de route](docs/ROADMAP.md).
+Trait64 est en **version 1.0** : les formats sont figés et les mises à jour reprennent vos bibliothèques existantes. Voir les [notes de version](docs/RELEASE-NOTES.md), l’[état du projet](docs/PROJECT-STATUS.md) et la [feuille de route](docs/ROADMAP.md).
 </details>
 
 ## Documentation

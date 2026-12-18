@@ -1,3 +1,14 @@
+## 1.0.0 — décembre 2026
+
+**La première version stable.** Trait64 sort de bêta : les formats sont figés et chaque mise à jour reprend vos bibliothèques existantes. Elle reprend tout le contenu de la 1.0.0-rc.1 (ChessBase 18 et archives `.cbv`, mode entraîneur, démarrage rapide), avec ces finitions :
+
+- **Mode entraîneur depuis le ruban** : *Rédiger la question…* est dans l'onglet Entraînement, et plus seulement dans la barre de menus classique.
+- **Les erreurs restent expliquées** : quand l'entraîneur écrit sa propre explication pour un coup refusé, la réfutation de l'étude suit toujours.
+- **La page HTML d'exercices parle la langue de l'interface** : français, anglais ou espagnol.
+- **Panneau moteur** : dans un panneau étroit, l'état du moteur passe au-dessus des boutons au lieu d'être recouvert.
+
+Pas de changement de schéma depuis la 0.6.0-beta.13.
+
 ## 1.0.0-rc.1 — décembre 2026
 
 Première version candidate de la 1.0 : les formats sont figés (bibliothèque au schéma 20, migrations vérifiées depuis les schémas 15, 16, 18 et 20).

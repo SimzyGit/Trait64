@@ -198,7 +198,7 @@ Yes, and open source: the code is under the AGPL v3 licence. No paid edition, no
 <details>
 <summary><b>What state is the project in?</b></summary>
 
-Trait64 is at **release candidate 1.0**: formats are frozen and updates carry your existing libraries forward. See the [release notes](docs/RELEASE-NOTES.md), the [project status](docs/PROJECT-STATUS.md) and the [roadmap](docs/ROADMAP.md) (French).
+Trait64 is at **version 1.0**: formats are frozen and updates carry your existing libraries forward. See the [release notes](docs/RELEASE-NOTES.md), the [project status](docs/PROJECT-STATUS.md) and the [roadmap](docs/ROADMAP.md) (French).
 </details>
 
 ## Documentation
