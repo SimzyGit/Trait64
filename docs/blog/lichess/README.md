@@ -1,6 +1,10 @@
 # Billets pour le blog Lichess
 
-Quatre billets, chacun en français et en anglais, à publier sur [lichess.org/blog](https://lichess.org/blog) (bouton **Nouveau billet**).
+À publier sur [lichess.org/blog](https://lichess.org/blog) (bouton **Nouveau billet**).
+
+**Billet unique** : tout en un seul billet, à publier une fois en français et une fois en anglais : [trait64-1.0.fr.md](trait64-1.0.fr.md) · [trait64-1.0.en.md](trait64-1.0.en.md).
+
+**Ou en série** : quatre billets, un par semaine.
 
 | # | Billet | Français | English |
 | --- | --- | --- | --- |
