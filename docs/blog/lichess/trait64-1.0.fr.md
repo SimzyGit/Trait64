@@ -2,7 +2,7 @@
 
 **Introduction :** Bases de parties, analyse Stockfish de toutes vos parties Lichess, répertoire confronté à votre jeu réel, mode entraîneur pour les clubs. Libre comme Lichess, sans compte ni abonnement, sur Linux, Windows et macOS.
 
-**Image de couverture :** `docs/social-preview.png`
+**Image de couverture :** `docs/blog/lichess/images/cover-fr.png`
 
 **Sujets :** Software Development · Analysis · Opening · Lichess
 
@@ -14,9 +14,10 @@ Lichess m'a appris qu'un outil d'échecs pouvait être excellent, libre et gratu
 
 Les logiciels libres existants sont solides, mais vieillissants (Scid) ou centrés sur l'analyse (En Croissant). ChessBase est payant et réservé à Windows. J'ai donc écrit **Trait64** : libre (AGPL, comme Lichess), gratuit, sans publicité ni télémétrie, sur **Linux, Windows et macOS**. Voici la version 1.0, en un seul billet.
 
-![Trait64 : échiquier, notation, Stockfish et arbre d'ouvertures](https://raw.githubusercontent.com/SimzyGit/Trait64/main/docs/screenshots/analysis.png)
 
 ## 1. Une vraie base de parties
+
+![Une vraie base de parties](https://raw.githubusercontent.com/SimzyGit/Trait64/main/docs/blog/lichess/images/base-fr.png)
 
 Trait64 importe des PGN de centaines de milliers de parties, et reprend l'import là où il s'était arrêté en cas de coupure. Il ouvre aussi les bases **ChessBase** (`.cbh`, `.2cbh` de ChessBase 18, archives `.cbv`) et **SCID** (`.si4`, `.si5`) : vos années de travail ne sont pas perdues.
 
@@ -30,6 +31,8 @@ On cherche ensuite :
 Pas de base sous la main ? **42 collections** se téléchargent en un clic : les champions du monde de Steinitz à Gukesh, les grandes championnes, les matchs historiques.
 
 ## 2. Toutes vos parties Lichess, analysées hors ligne
+
+![Vos parties Lichess analysées](https://raw.githubusercontent.com/SimzyGit/Trait64/main/docs/blog/lichess/images/analyse-fr.png)
 
 Sur Lichess, on analyse une partie à la fois. Parfait pour comprendre une défaite, moins pour voir une tendance sur six mois : est-ce que je perds mes positions gagnantes ? Est-ce que je m'effondre au temps ? Mes finales sont-elles pires que mes ouvertures ?
 
@@ -46,6 +49,8 @@ Chaque gaffe est **expliquée** à partir de vraies suites de coups (la réponse
 
 ## 3. Votre répertoire face à vos propres parties
 
+![Votre répertoire face à vos parties](https://raw.githubusercontent.com/SimzyGit/Trait64/main/docs/blog/lichess/images/repertoire-fr.png)
+
 On passe des heures sur une variante, et en partie on joue autre chose au huitième coup sans s'en rendre compte. Comme votre répertoire et vos parties vivent au même endroit, Trait64 vous montre **où vous quittez votre préparation** : à quel coup, dans combien de parties, avec quel résultat, et ce qui était prévu. Je n'ai trouvé cette fonction ni dans ChessBase, ni dans Scid, ni dans En Croissant.
 
 - Un répertoire est une **étude** : écrite sur l'échiquier, importée d'un PGN (une étude Lichess exportée) ou d'un dossier En Croissant entier. Les transpositions sont reconnues.
@@ -55,9 +60,10 @@ On passe des heures sur une variante, et en partie on joue autre chose au huiti�
 
 **Préparer un joueur…** prend un nom, un pseudo ou un identifiant FIDE, télécharge ses parties, montre son répertoire et ses faiblesses, et le confronte au vôtre (« coup 7 : Fc4 au lieu de Fe2 »). Le tout s'exporte en PDF.
 
-![Explorateur d'ouvertures sur votre base](https://raw.githubusercontent.com/SimzyGit/Trait64/main/docs/screenshots/openings.png)
 
 ## 4. Le mode entraîneur, pour les clubs et les profs
+
+![Le mode entraîneur](https://raw.githubusercontent.com/SimzyGit/Trait64/main/docs/blog/lichess/images/entraineur-fr.png)
 
 Un élève apprend en **cherchant** le coup et en comprenant son erreur. ChessBase a ses « questions d'entraînement » ; les logiciels libres n'avaient rien d'équivalent.
 

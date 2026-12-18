@@ -16,7 +16,7 @@
 ## Comment publier
 
 - Chaque fichier commence par les champs du formulaire Lichess : **titre** (80 caractères au plus), **introduction**, **image de couverture** et **sujets**. Le **corps** vient ensuite : copiez-le tel quel, l'éditeur de Lichess lit le Markdown.
-- **Images** : le corps les appelle par leur adresse sur GitHub. Si l'une ne s'affiche pas dans l'aperçu, téléchargez-la depuis `docs/screenshots/` et ajoutez-la avec le bouton image de l'éditeur.
+- **Images** : les visuels de présentation (couverture et une carte par section, en français et en anglais) sont dans `images/`. Le corps les appelle par leur adresse sur GitHub. Si l'une ne s'affiche pas dans l'aperçu, téléchargez-la depuis `images/` et ajoutez-la avec le bouton image de l'éditeur.
 - **Rythme** : le billet 1 le jour de la sortie de la 1.0, puis un billet par semaine. Lichess voit d'un mauvais œil les publications en rafale.
 - **Une langue par billet** : publiez la version anglaise et la version française comme deux billets séparés, plutôt que les deux langues dans le même.
 - Lichess accepte qu'on présente un logiciel libre et gratuit ; restez dans le ton du partage, répondez aux commentaires, et ne copiez pas le lien dans les forums ou les tchats de parties.

@@ -2,7 +2,7 @@
 
 **Intro:** Game databases, Stockfish analysis of all your Lichess games, a repertoire checked against how you really play, and a coach mode for clubs. Open source like Lichess, no account, no subscription, on Linux, Windows and macOS.
 
-**Cover image:** `docs/social-preview.png`
+**Cover image:** `docs/blog/lichess/images/cover-en.png`
 
 **Topics:** Software Development · Analysis · Opening · Lichess
 
@@ -14,9 +14,10 @@ Lichess taught me that a chess tool can be excellent, free and open source. I wa
 
 The existing free programs are solid but ageing (Scid) or focused on analysis (En Croissant). ChessBase is paid and Windows-only. So I wrote **Trait64**: open source (AGPL, like Lichess), free, no ads, no telemetry, on **Linux, Windows and macOS**. Here is version 1.0, in a single post.
 
-![Trait64: board, notation, Stockfish and opening tree](https://raw.githubusercontent.com/SimzyGit/Trait64/main/docs/screenshots/analysis-en.png)
 
 ## 1. A real game database
+
+![A real game database](https://raw.githubusercontent.com/SimzyGit/Trait64/main/docs/blog/lichess/images/base-en.png)
 
 Trait64 imports PGN files of hundreds of thousands of games, and resumes an interrupted import where it stopped. It also opens **ChessBase** databases (`.cbh`, ChessBase 18 `.2cbh`, `.cbv` archives) and **SCID** ones (`.si4`, `.si5`): years of work are not lost.
 
@@ -30,6 +31,8 @@ Then you search:
 No database at hand? **42 collections** download in one click: world champions from Steinitz to Gukesh, the great women champions, historic matches.
 
 ## 2. All your Lichess games, analysed offline
+
+![Your Lichess games, analysed](https://raw.githubusercontent.com/SimzyGit/Trait64/main/docs/blog/lichess/images/analyse-en.png)
 
 On Lichess you analyse one game at a time. Great for understanding a loss, less so for spotting a six-month trend: do I throw away winning positions? Do I collapse on the clock? Are my endgames worse than my openings?
 
@@ -46,6 +49,8 @@ Every blunder is **explained** from real move sequences (the punishing reply, th
 
 ## 3. Your repertoire against your own games
 
+![Your repertoire against your games](https://raw.githubusercontent.com/SimzyGit/Trait64/main/docs/blog/lichess/images/repertoire-en.png)
+
 You spend hours on a line, then play something else on move eight without noticing. Because your repertoire and your games live in the same place, Trait64 shows **where you leave your preparation**: on which move, in how many games, with what result, and what was planned instead. I haven't found this in ChessBase, Scid or En Croissant.
 
 - A repertoire is a **study**: written on the board, imported from a PGN (an exported Lichess study) or from a whole En Croissant folder. Transpositions are recognised.
@@ -55,9 +60,10 @@ You spend hours on a line, then play something else on move eight without notici
 
 **Prepare a player…** takes a name, a username or a FIDE ID, downloads their games, shows their repertoire and weak spots, and checks it against yours ("move 7: Bc4 instead of Be2"). Everything exports to PDF.
 
-![Opening explorer on your own database](https://raw.githubusercontent.com/SimzyGit/Trait64/main/docs/screenshots/openings-en.png)
 
 ## 4. Coach mode, for clubs and teachers
+
+![Coach mode](https://raw.githubusercontent.com/SimzyGit/Trait64/main/docs/blog/lichess/images/entraineur-en.png)
 
 Students learn by **searching** for the move and understanding their mistake. ChessBase has its "training questions"; free software had nothing similar.
 
