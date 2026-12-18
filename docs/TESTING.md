@@ -139,7 +139,7 @@ T64_SCREENSHOT=/tmp/trait64.png T64_SCREENSHOT_WIDTH=1440 T64_SCREENSHOT_HEIGHT=
 T64_SCREENSHOT_PAGE=2 ./build/trait64 --smoke-test
 ```
 
-La page 0 montre l’accueil, la page 2 l’analyse ; `T64_PREVIEW=appearance` ouvre l’apparence, `T64_SCREENSHOT_THEME=light` sélectionne le thème clair. Les deux captures du README proviennent du code fusionné compilé localement avec la version 0.3.0-dev.64. Ces essais hors écran ne remplacent pas Voyager/Wayland, le GPU et l’écran à 120 Hz.
+La page 0 montre les bases, 1 les parties, 2 l’analyse, 3 les ouvertures, 6 les joueurs ; `T64_PREVIEW=appearance` ouvre une fenêtre (ici l’apparence), `T64_SCREENSHOT_THEME=light` choisit le thème, `T64_SCREENSHOT_STYLE=croissant` l’interface à barre latérale, `T64_SCREENSHOT_LANGUAGE=en` la langue. `T64_SCREENSHOT_DATA=dossier` reprend une bibliothèque déjà remplie au lieu d’un dossier temporaire : les captures du README (décembre 2026, 1.0.0-rc.1) partent d’une bibliothèque où sont importées les parties de Carlsen et trois matchs du championnat du monde, téléchargées depuis pgnmentor.com. Ces essais hors écran ne remplacent pas Voyager/Wayland, le GPU et l’écran à 120 Hz.
 
 ## Catalogue et sources — 12 octobre 2026
 

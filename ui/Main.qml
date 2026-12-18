@@ -596,8 +596,12 @@ ApplicationWindow {
     Component {id:panelEngine
         Item {
                             ColumnLayout {anchors.fill:parent;anchors.margins:6;spacing:4
-                                RowLayout {Layout.fillWidth:true;spacing:6
-                                    Label {text:win.systemText(controller.engineStatus)+(controller.state.opening?" · "+controller.state.opening:"");elide:Text.ElideRight;Layout.fillWidth:true;color:win.muted;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
+                                // L'état du moteur passe au-dessus des boutons quand le panneau est
+                                // étroit : sur une seule rangée, les boutons le recouvraient.
+                                GridLayout {Layout.fillWidth:true;columnSpacing:6;rowSpacing:2
+                                    columns:engineStatusLabel.implicitWidth+engineControls.implicitWidth+6>width?1:2
+                                    Label {id:engineStatusLabel;visible:text!=="";text:win.systemText(controller.engineStatus)+(controller.state.opening?" · "+controller.state.opening:"");elide:Text.ElideRight;Layout.fillWidth:true;color:win.muted;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
+                                    RowLayout {id:engineControls;spacing:6;Layout.alignment:Qt.AlignRight
                                     // Sans moteur configuré, « Analyser » ne mène nulle part et rien
                                     // ne dit où en choisir un : premier mur venu pour qui découvre.
                                     TButton {visible:!controller.preferences.enginePath;text:qsTr("Choisir un moteur…");accent:true
@@ -629,6 +633,7 @@ ApplicationWindow {
                                              ToolTip.visible:hovered||visualFocus;ToolTip.text:qsTr("Montre aussitôt l’analyse que Lichess garde pour la position, souvent plus profonde. La position est envoyée à Lichess.")}
                                     TButton {objectName:"toggleThreat";visible:!!controller.preferences.enginePath;text:qsTr("Menace");accent:!!controller.state.threat;enabled:!controller.state.training&&!controller.state.playing;onClicked:controller.toggleThreat();ToolTip.visible:hovered||visualFocus;ToolTip.text:qsTr("Ce que jouerait l’adversaire si vous passiez votre tour (touche M).")}
                                     TButton {objectName:"toggleEngineAnalysis";visible:!!controller.preferences.enginePath;text:controller.state.analysis?qsTr("Arrêter"):qsTr("Analyser");accent:!controller.state.analysis;enabled:!controller.state.training;onClicked:controller.toggleAnalysis()}
+                                    }
                                 }
                                 // Le nuage de Lichess, tant qu'il voit plus loin que le moteur local.
                                 RowLayout {objectName:"cloudEvalRow";Layout.fillWidth:true;spacing:8

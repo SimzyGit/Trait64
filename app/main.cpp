@@ -59,8 +59,9 @@ int main(int argc, char *argv[]) {
         QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, temporary.path());
     }
     QString data = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    // Les captures de la documentation peuvent reprendre une bibliothèque déjà remplie.
     if (smoke)
-        data = temporary.path();
+        data = qEnvironmentVariable("T64_SCREENSHOT_DATA", temporary.path());
     QDir().mkpath(data);
     QLockFile lock(data + "/trait64.lock");
     if (!lock.tryLock(app.arguments().contains("--wait-for-unlock") ? 10000 : 0)) {
@@ -131,6 +132,8 @@ int main(int argc, char *argv[]) {
             if (const auto theme = qEnvironmentVariable("T64_SCREENSHOT_THEME");
                 theme == "light" || theme == "dark")
                 controller.setPreference("lightTheme", theme == "light");
+            if (const auto style = qEnvironmentVariable("T64_SCREENSHOT_STYLE"); !style.isEmpty())
+                controller.setPreference("interfaceStyle", style);
             constexpr int pages = 10, step = 170;
             const int sweep = 150 + pages * step + (analyse ? 6000 : 0) + (importing ? 8000 : 0);
             for (int i = 0; i < pages; ++i)
@@ -145,6 +148,10 @@ int main(int argc, char *argv[]) {
                 // justement là que le fond du menu peignait le texte en noir sur noir.
                 const auto preview = qEnvironmentVariable("T64_PREVIEW");
                 const bool menu = preview.endsWith("Menu");
+                // Les fenêtres secondaires naissent à leur première ouverture : on les crée
+                // toutes pour trouver celle qu'il faut montrer.
+                if (!preview.isEmpty())
+                    window->setProperty("preloadDialogs", true);
                 if (!preview.isEmpty())
                     if (auto *opened = window->findChild<QObject *>(menu ? preview : preview + "Dialog")) {
                         QMetaObject::invokeMethod(opened, "open");
