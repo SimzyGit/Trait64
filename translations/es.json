@@ -2455,5 +2455,13 @@
   "Retirer la question": "Quitar la pregunta",
   "Second indice": "Segunda pista",
   "À dire quand l’élève trouve": "Qué decir cuando el alumno acierta",
-  "Énoncé": "Enunciado"
+  "Énoncé": "Enunciado",
+  "Encore %1 essai(s).": "Intentos restantes: %1.",
+  "Fin": "Final",
+  "Position finale sur Lichess": "Posición final en Lichess",
+  "Réponse : %1.": "Respuesta: %1.",
+  "Score : %1 / %2": "Puntuación: %1 / %2",
+  "Voir la réponse": "Ver la respuesta",
+  "ouvrir": "abrir",
+  "Étude exportée de Trait64 — flèches ← → pour parcourir, clic sur un coup pour y aller ; à une question, cliquez la pièce puis sa case.": "Estudio exportado de Trait64 — flechas ← → para recorrerlo, clic en una jugada para ir a ella; en una pregunta, pulse la pieza y luego su casilla."
 }

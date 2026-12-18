@@ -175,6 +175,21 @@ int main() {
             check(page.find("q:{t:\"Ouvrez\",h:[],a:[[\"e2e4\",\"\",3]]}") != std::string::npos &&
                       page.find("%tqu") == std::string::npos,
                   "The HTML page carries the question for the student, not its PGN mark");
+            // La page part chez des élèves : elle parle leur langue, et une traduction ne
+            // peut pas casser une chaîne ni une balise.
+            const auto english = t64::studyHtml(
+                quiz,
+                [](const std::string &text) {
+                    return text == "Indice"           ? std::string("Hint")
+                           : text == "Bonne réponse." ? std::string("Correct \"<b>\".")
+                                                      : text;
+                },
+                "en");
+            check(english.find("<html lang=\"en\">") != std::string::npos &&
+                      english.find(">Hint<") != std::string::npos && english.find(">Indice<") == std::string::npos &&
+                      english.find("\"Correct \u201d\u2039b\u203a\u201d.\"") != std::string::npos &&
+                      english.find("Voir la réponse") != std::string::npos,
+                  "The HTML page is translated phrase by phrase, safely, and keeps the rest");
         }
         {
             // Export HTML : une page entière, fermée sur elle-même.

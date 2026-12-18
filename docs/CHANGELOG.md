@@ -1,5 +1,13 @@
 # Changements
 
+## Mode entraîneur affiné — 18 décembre 2026
+
+- « Rédiger la question… » est dans le ruban (onglet Entraînement) : seule la barre de menus classique y donnait accès.
+- Une variante refusée garde sa réfutation après l'explication écrite par l'entraîneur, dans le logiciel comme dans la page HTML.
+- La page HTML d'exercices parle la langue de l'interface (français, anglais, espagnol).
+- Panneau moteur : l'état passe au-dessus des boutons quand le panneau est étroit, au lieu d'être recouvert.
+- Billets de présentation pour le blog Lichess, en français et en anglais (`docs/blog/lichess`).
+
 ## Version candidate 1.0.0-rc.1 — 17 décembre 2026
 
 - ChessBase 18 : lecture des bases `.2cbh` (`.2cbg`, `.2cba`, `.2lid`) ; archives `.cbv` décompressées à la volée (LZ et Huffman), en filtrant les chemins.

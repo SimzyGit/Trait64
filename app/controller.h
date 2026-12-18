@@ -866,6 +866,7 @@ class Controller : public QObject {
     // Pourquoi le coup joué n'est pas le bon : l'explication de l'entraîneur, ou la variante
     // de l'étude qui commence par ce coup, avec sa réfutation.
     QString questionMistake(const QString &uci) const;
+    std::string studyPage() const;
     int guessFound_ = 0, guessAsked_ = 0;
     // La leçon d'une étude : ses chapitres l'un après l'autre, en devinant les coups.
     QList<qint64> lesson_;

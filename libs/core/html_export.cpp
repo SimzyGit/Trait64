@@ -105,6 +105,7 @@ function go(n){if(n>=0&&n<nodes.length&&!hidden(n)){at=n;draw()}}
 function render(){moves.textContent="";if(nodes[0].k.length)line(nodes[0].k[0],moves,true);draw()}
 // Les questions de l'entraîneur : on clique la pièce puis sa case ; chaque essai manqué et
 // chaque indice coûtent un point, le troisième essai manqué donne la réponse.
+function fill(text,...args){return args.reduce((t,a,i)=>t.replace("%"+(i+1),a),text)}
 function say(text){$("said").textContent=text}
 function sentence(text){return text&&!/[.!?…]$/.test(text)?text+".":text}
 function best(q){return Math.max(...q.a.map(a=>a[2]))}
@@ -113,26 +114,26 @@ function ask(id){
   $("ask").textContent=nodes[id].q.t||"Trouvez le meilleur coup.";$("hints").textContent="";say("")}
 function finish(points,text){
   const id=asking;got+=points;out+=best(nodes[id].q);done.add(id);asking=-1;pick="";
-  $("quiz").hidden=true;$("score").textContent="Score : "+got+" / "+out;render();go(id);
+  $("quiz").hidden=true;$("score").textContent=fill("Score : %1 / %2",got,out);render();go(id);
   note.textContent=text+(nodes[id].c?" "+nodes[id].c:"");note.style.visibility="visible"}
 function answer(uci){
   const q=nodes[asking].q,same=a=>a[0].slice(0,4)===uci,right=q.a.find(a=>a[2]>0&&same(a));
   if(right)return finish(Math.max(0,right[2]-tries-hints),sentence(right[1]||"Bonne réponse.")+
-    (same([nodes[asking].u])?"":" L’étude continue par "+nodes[asking].s+"."));
+    (same([nodes[asking].u])?"":" "+fill("L’étude continue par %1.",nodes[asking].s)));
   tries++;
   let why=(q.a.find(a=>a[2]===0&&same(a))||[])[1]||"";
   const v=nodes[nodes[asking].p].k.find(k=>nodes[k].u.slice(0,4)===uci);
-  if(!why&&v!==undefined)why=sentence(nodes[v].c)+(nodes[v].k.length?" Réfutation : "+nodes[nodes[v].k[0]].s+".":"");
-  if(tries<3)return say("Ce n’est pas ce coup. "+sentence(why)+" Encore "+(3-tries)+" essai(s).");
-  finish(0,"Le coup à trouver était "+nodes[asking].s+".")}
+  if(v!==undefined)why=sentence(why||nodes[v].c)+(nodes[v].k.length?" "+fill("Réfutation : %1.",nodes[nodes[v].k[0]].s):"");
+  if(tries<3)return say("Ce n’est pas ce coup."+(why?" "+sentence(why):"")+" "+fill("Encore %1 essai(s).",3-tries));
+  finish(0,fill("Le coup à trouver était %1.",nodes[asking].s))}
 board.addEventListener("click",e=>{
   const sq=e.target.dataset.sq;if(asking<0||!sq)return;
   if(!pick){pick=sq;draw();return}
   const uci=pick+sq;pick="";draw();if(uci.slice(0,2)!==uci.slice(2))answer(uci)});
 $("hint").onclick=()=>{const q=nodes[asking].q;
-  $("hints").textContent=hints<q.h.length?q.h.slice(0,hints+1).join(" · "):"La pièce à jouer est en "+nodes[asking].u.slice(0,2)+".";hints++};
-$("show").onclick=()=>finish(0,"Réponse : "+nodes[asking].s+".");
-if(quiz){$("score").hidden=false;$("score").textContent="Score : 0 / 0"}
+  $("hints").textContent=hints<q.h.length?q.h.slice(0,hints+1).join(" · "):fill("La pièce à jouer est en %1.",nodes[asking].u.slice(0,2));hints++};
+$("show").onclick=()=>finish(0,fill("Réponse : %1.",nodes[asking].s));
+if(quiz){$("score").hidden=false;$("score").textContent=fill("Score : %1 / %2",0,0)}
 render();
 moves.addEventListener("click",e=>{const n=e.target.dataset.n;if(n!==undefined)go(+n)});
 const step={first:()=>go(0),back:()=>go(Math.max(0,nodes[at].p)),
@@ -142,15 +143,47 @@ for(const id in step)document.getElementById(id).onclick=step[id];
 document.addEventListener("keydown",e=>{const k={ArrowLeft:"back",ArrowRight:"next",Home:"first",End:"last"}[e.key];if(k){step[k]();e.preventDefault()}});
 </script>
 )HTML";
+// Les phrases de la page, dans la langue de l'interface. Une traduction ne doit pas fermer
+// la chaîne JavaScript ou la balise qui la contient.
+std::string translated(const Translate &translate, const std::string &text) {
+    if (!translate)
+        return text;
+    std::string out;
+    for (const char c : translate(text))
+        out += c == '"' ? "\u201d" : c == '<' ? "\u2039" : c == '>' ? "\u203a" : c == '\\' ? "/" : std::string(1, c);
+    return out;
+}
+std::string localPage(const Translate &translate) {
+    std::string out = page;
+    if (!translate)
+        return out;
+    static const char *const phrases[] = {
+        "Début", "Coup précédent", "Coup suivant", "Fin", "Retourner", "Indice", "Voir la réponse",
+        "Étude exportée de Trait64 — flèches ← → pour parcourir, clic sur un coup pour y aller ; à une "
+        "question, cliquez la pièce puis sa case.",
+        "Trouvez le meilleur coup.", "Score : %1 / %2", "Bonne réponse.", "L’étude continue par %1.",
+        "Réfutation : %1.", "Ce n’est pas ce coup.", "Encore %1 essai(s).", "Le coup à trouver était %1.",
+        "La pièce à jouer est en %1.", "Réponse : %1."};
+    for (const std::string phrase : phrases) {
+        const auto local = translated(translate, phrase);
+        // Entre guillemets (JavaScript, attributs) ou entre balises (texte de la page).
+        for (const auto &[open, close] : {std::pair{"\"", "\""}, std::pair{">", "<"}}) {
+            const auto from = open + phrase + close, to = open + local + close;
+            for (auto at = out.find(from); at != std::string::npos; at = out.find(from, at + to.size()))
+                out.replace(at, from.size(), to);
+        }
+    }
+    return out;
+}
 } // namespace
-std::string studyHtml(const Game &game) {
+std::string studyHtml(const Game &game, const Translate &translate, const std::string &language) {
     const auto white = tag(game, "White"), black = tag(game, "Black");
-    const auto title = white.empty() && black.empty() ? std::string("Étude") : white + " — " + black;
+    const auto title = white.empty() && black.empty() ? translated(translate, "Étude") : white + " — " + black;
     std::string meta;
     for (const char *name : {"Event", "Site", "Date", "Result", "ECO"})
         if (const auto value = tag(game, name); !value.empty() && value != "????.??.??" && value != "*")
             meta += (meta.empty() ? "" : " · ") + value;
-    std::string out = "<!doctype html>\n<html lang=\"fr\">\n<meta charset=\"utf-8\">\n"
+    std::string out = "<!doctype html>\n<html lang=\"" + html(language) + "\">\n<meta charset=\"utf-8\">\n"
                       "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>" +
                       html(title) + "</title>\n<h1>" + html(title) + "</h1>\n<p class=\"meta\">" +
                       html(meta) + "</p>\n<script>const nodes=[";
@@ -198,8 +231,8 @@ std::string studyHtml(const Game &game) {
     const auto url = lichessAnalysisUrl(last.fen, game.chess960);
     std::string qr;
     if (const auto svg = qrSvg(url); !svg.empty())
-        qr = "<figure class=\"qr\">" + svg + "<figcaption>Position finale sur Lichess — <a href=\"" +
-             html(url) + "\">ouvrir</a></figcaption></figure>\n";
-    return out + "\n];</script>\n" + page + qr + "</html>\n";
+        qr = "<figure class=\"qr\">" + svg + "<figcaption>" + translated(translate, "Position finale sur Lichess") +
+             " — <a href=\"" + html(url) + "\">" + translated(translate, "ouvrir") + "</a></figcaption></figure>\n";
+    return out + "\n];</script>\n" + localPage(translate) + qr + "</html>\n";
 }
 } // namespace t64

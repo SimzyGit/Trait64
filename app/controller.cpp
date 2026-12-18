@@ -1525,7 +1525,7 @@ void Controller::exportFile(const QString &url, bool all) {
         } else {
             // Une page HTML porte l'étude ouverte, jamais la bibliothèque : c'est un
             // document à lire, pas une base.
-            auto data = page ? QByteArray::fromStdString(t64::studyHtml(game_))
+            auto data = page ? QByteArray::fromStdString(studyPage())
                         : path.endsWith(".epd", Qt::CaseInsensitive)
                             ? QByteArray::fromStdString(t64::exportEpd(game_, node_))
                             : (all ? db_->exportPgn() : s(game_.pgn())).toUtf8();
@@ -2714,29 +2714,56 @@ void Controller::advanceQuestions() {
                          .arg(guessAsked_)
                          .arg(guessAsked_ ? guessFound_ * 100 / guessAsked_ : 0));
 }
+// La page HTML d'une étude, dans la langue de l'interface : elle part chez des élèves.
+std::string Controller::studyPage() const {
+    const QHash<QString, QString> words{
+        {"Étude", tr("Étude")}, {"Début", tr("Début")}, {"Coup précédent", tr("Coup précédent")},
+        {"Coup suivant", tr("Coup suivant")}, {"Fin", tr("Fin")}, {"Retourner", tr("Retourner")},
+        {"Indice", tr("Indice")}, {"Voir la réponse", tr("Voir la réponse")},
+        {"Étude exportée de Trait64 — flèches ← → pour parcourir, clic sur un coup pour y aller ; à une "
+         "question, cliquez la pièce puis sa case.",
+         tr("Étude exportée de Trait64 — flèches ← → pour parcourir, clic sur un coup pour y aller ; à une "
+            "question, cliquez la pièce puis sa case.")},
+        {"Trouvez le meilleur coup.", tr("Trouvez le meilleur coup.")},
+        {"Score : %1 / %2", tr("Score : %1 / %2")}, {"Bonne réponse.", tr("Bonne réponse.")},
+        {"L’étude continue par %1.", tr("L’étude continue par %1.")},
+        {"Réfutation : %1.", tr("Réfutation : %1.")}, {"Ce n’est pas ce coup.", tr("Ce n’est pas ce coup.")},
+        {"Encore %1 essai(s).", tr("Encore %1 essai(s).")},
+        {"Le coup à trouver était %1.", tr("Le coup à trouver était %1.")},
+        {"La pièce à jouer est en %1.", tr("La pièce à jouer est en %1.")},
+        {"Réponse : %1.", tr("Réponse : %1.")},
+        {"Position finale sur Lichess", tr("Position finale sur Lichess")}, {"ouvrir", tr("ouvrir")}};
+    const auto language = t64::UiTranslator::resolve(settings_.value("language", "auto").toString());
+    return t64::studyHtml(
+        game_, [&](const std::string &text) { return words.value(s(text), s(text)).toStdString(); },
+        language.toStdString());
+}
+
 QString Controller::questionMistake(const QString &uci) const {
     if (!question_)
         return {};
+    // L'explication de l'entraîneur d'abord, sinon le commentaire de la variante de l'étude
+    // qui commence par ce coup ; puis la réponse que donne cette variante.
+    QString why;
     for (const auto &answer : question_->answers)
         if (answer.points == 0 && QString::fromStdString(answer.uci) == uci && !answer.feedback.empty())
-            return QString::fromStdString(answer.feedback);
-    // Une variante de l'étude qui commence par ce coup : son commentaire, et la réponse
-    // qu'elle donne.
+            why = QString::fromStdString(answer.feedback).simplified();
     const auto &parent = beforeTraining_.nodes[beforeTraining_.mainline()[solutionIndex_]];
     for (int child : parent.children) {
         const auto &node = beforeTraining_.nodes[child];
         if (s(node.uci) != uci)
             continue;
-        auto why = t64::withoutMarkers(s(node.comment)).simplified();
+        if (why.isEmpty())
+            why = t64::withoutMarkers(s(node.comment)).simplified();
         static const QRegularExpression closed("[.!?…]$");
         if (!why.isEmpty() && !why.contains(closed))
             why += '.';
         if (!node.children.empty())
             why += (why.isEmpty() ? "" : " ") +
                    tr("Réfutation : %1.").arg(s(beforeTraining_.nodes[node.children.front()].san));
-        return why;
+        break;
     }
-    return {};
+    return why;
 }
 void Controller::questionHint() {
     if (!questions_ || trainingComplete_ || !question_ || solutionIndex_ >= solution_.size())

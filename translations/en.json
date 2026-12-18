@@ -2455,5 +2455,13 @@
   "Retirer la question": "Remove the question",
   "Second indice": "Second hint",
   "À dire quand l’élève trouve": "What to say when the student finds it",
-  "Énoncé": "Question"
+  "Énoncé": "Question",
+  "Encore %1 essai(s).": "Tries left: %1.",
+  "Fin": "End",
+  "Position finale sur Lichess": "Final position on Lichess",
+  "Réponse : %1.": "Answer: %1.",
+  "Score : %1 / %2": "Score: %1 / %2",
+  "Voir la réponse": "Show the answer",
+  "ouvrir": "open",
+  "Étude exportée de Trait64 — flèches ← → pour parcourir, clic sur un coup pour y aller ; à une question, cliquez la pièce puis sa case.": "Study exported from Trait64 — ← → arrows to step through, click a move to jump to it; at a question, click the piece, then its square."
 }

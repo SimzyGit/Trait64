@@ -157,6 +157,8 @@ ApplicationWindow {
             {title: qsTr("Deviner"), items: [
                 {text: qsTr("Deviner les coups des Blancs"), icon: "guess", on: function() { return !controller.busy }, run: function() { controller.startGuessing(true) }},
                 {text: qsTr("Deviner les coups des Noirs"), icon: "guess", on: function() { return !controller.busy }, run: function() { controller.startGuessing(false) }},
+                // Le mode entraîneur : sans ce bouton, le ruban n'y donnait aucun accès.
+                {text: qsTr("Rédiger la question…"), icon: "pencil", on: function() { return !controller.state.training && controller.state.node > 0 }, run: function() { questionEditor.load().edit() }},
                 {text: qsTr("Répondre aux questions de l’étude"), icon: "help", on: function() { return !controller.busy }, run: function() { controller.startQuestions() }}]},
             {title: qsTr("Révision"), items: [
                 {text: qsTr("Réviser la prochaine carte"), icon: "cards", large: true, on: function() { return (controller.stats.due || 0) > 0 }, run: function() { controller.nextDueCard() }},

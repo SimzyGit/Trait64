@@ -2015,6 +2015,8 @@ int main(int argc, char **argv) {
                 auto other = row.toMap();
                 other["accepted"] = other["uci"] == "d2d4";
                 other["points"] = 2;
+                if (other["uci"] == "d1h5")
+                    other["feedback"] = "La dame sort trop tôt";
                 others << other;
             }
             coach.setQuestion({{"marked", true}, {"text", "Développez"}, {"hint1", "Le cavalier"},
@@ -2029,9 +2031,9 @@ int main(int argc, char **argv) {
                   "The student sees the question and the points at stake");
             QSignalSpy said(&coach, &Controller::message);
             coach.move("d1h5");
-            check(!said.isEmpty() && said.last().at(0).toString().contains("Prématuré.") &&
+            check(!said.isEmpty() && said.last().at(0).toString().contains("La dame sort trop tôt.") &&
                       said.last().at(0).toString().contains("Réfutation : Nc6"),
-                  "A wrong move is explained by the study's own variation and its refutation");
+                  "A wrong move is explained by the coach's words, then by the study's refutation");
             coach.questionHint();
             check(coach.state()["coach"].toMap()["hints"].toStringList() == QStringList{"Le cavalier"} &&
                       coach.state()["coach"].toMap()["points"].toInt() == 1,
