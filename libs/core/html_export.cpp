@@ -176,7 +176,8 @@ std::string localPage(const Translate &translate) {
     return out;
 }
 } // namespace
-std::string studyHtml(const Game &game, const Translate &translate, const std::string &language) {
+std::string studyHtml(const Game &game, const Translate &translate, const std::string &language,
+                      const Translate &moveText) {
     const auto white = tag(game, "White"), black = tag(game, "Black");
     const auto title = white.empty() && black.empty() ? translated(translate, "Étude") : white + " — " + black;
     std::string meta;
@@ -204,7 +205,7 @@ std::string studyHtml(const Game &game, const Translate &translate, const std::s
         while (!comment.empty() && comment.front() == ' ')
             comment.erase(comment.begin());
         out += (i ? ",\n" : "\n") + std::string("{p:") + std::to_string(node.parent) +
-               ",s:" + json(node.san) + ",u:" + json(node.uci) + ",f:" + json(node.fen) +
+               ",s:" + json(moveText ? moveText(node.san) : node.san) + ",u:" + json(node.uci) + ",f:" + json(node.fen) +
                ",c:" + json(comment) + ",k:[";
         for (size_t k = 0; k < node.children.size(); ++k)
             out += (k ? "," : "") + std::to_string(node.children[k]);

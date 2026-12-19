@@ -1,5 +1,10 @@
 # Changements
 
+## Notation française dans l'entraînement — 19 décembre 2026
+
+- Les coups cités par l'entraînement (réfutation, coup attendu, coup de la partie, punition d'une erreur) suivent la notation choisie : « Réfutation : Cc6 » en français, figurines si elles sont activées. La page HTML d'exercices fait de même ; le PGN reste en notation anglaise.
+- Blog Lichess : un billet unique réunissant les quatre, et des images de présentation (couverture et une carte par section, en français et en anglais).
+
 ## Mode entraîneur affiné — 18 décembre 2026
 
 - « Rédiger la question… » est dans le ruban (onglet Entraînement) : seule la barre de menus classique y donnait accès.

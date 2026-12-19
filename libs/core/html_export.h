@@ -9,5 +9,7 @@ namespace t64 {
 // `translate` reçoit chaque phrase française de la page et rend sa traduction ;
 // `language` est le code de la langue de la page.
 using Translate = std::function<std::string(const std::string &)>;
-std::string studyHtml(const Game &game, const Translate &translate = {}, const std::string &language = "fr");
+// moveText affiche un coup (lettres françaises, figurines) ; le SAN du PGN reste anglais.
+std::string studyHtml(const Game &game, const Translate &translate = {}, const std::string &language = "fr",
+                      const Translate &moveText = {});
 } // namespace t64

@@ -907,6 +907,8 @@ bool Controller::playTyped(const QString &text) {
     return true;
 }
 
+QString Controller::moveText(const std::string &san) const { return t64::displaySan(san, frenchNotation()); }
+
 int Controller::frenchNotation() const {
     if (settings_.value("figurines", false).toBool())
         return t64::Figurines;
@@ -1677,7 +1679,7 @@ void Controller::move(const QString &uci) {
                 answer == answers.end() ? 0 : std::max(0, answer->points - (questionTries_ - 1) - hintsUsed_);
             guessFound_ += points;
             guessAsked_ += best;
-            const auto mainSan = s(beforeTraining_.nodes[beforeTraining_.mainline()[solutionIndex_ + 1]].san);
+            const auto mainSan = moveText(beforeTraining_.nodes[beforeTraining_.mainline()[solutionIndex_ + 1]].san);
             if (answer == answers.end())
                 emit message(tr("Le coup à trouver était %1.").arg(mainSan));
             else if (QString::fromStdString(answer->uci) != solution_[solutionIndex_])
@@ -1700,7 +1702,7 @@ void Controller::move(const QString &uci) {
             guessFound_ += found;
             node_ = game_.play(node_, expected.toStdString());
             copyGuessComment(node_, solutionIndex_);
-            const auto played = s(game_.nodes[node_].san);
+            const auto played = moveText(game_.nodes[node_].san);
             ++solutionIndex_;
             if (solutionIndex_ < solution_.size()) {
                 node_ = game_.play(node_, solution_[solutionIndex_].toStdString());
@@ -1737,16 +1739,16 @@ void Controller::move(const QString &uci) {
                         QVariantMap{{"from", uci.left(2)}, {"to", uci.mid(2, 2)}, {"color", "#d75050"}}};
                     QString note;
                     if (!reply.isEmpty()) {
-                        const auto answer = s(copy.nodes[copy.play(tried, reply.toStdString())].san);
+                        const auto answer = moveText(copy.nodes[copy.play(tried, reply.toStdString())].san);
                         marks << QVariantMap{
                             {"from", reply.left(2)}, {"to", reply.mid(2, 2)}, {"color", "#e08a2b"}};
-                        note = mated ? tr("%1 ? %2 donne mat.").arg(s(copy.nodes[tried].san), answer)
+                        note = mated ? tr("%1 ? %2 donne mat.").arg(moveText(copy.nodes[tried].san), answer)
                                      : tr("%1 ? %2 gagne %3 point(s) de matériel.")
-                                           .arg(s(copy.nodes[tried].san), answer)
+                                           .arg(moveText(copy.nodes[tried].san), answer)
                                            .arg(gain);
                     } else
                         note = tr("%1 n’est pas puni tout de suite, mais la solution est plus forte.")
-                                   .arg(s(copy.nodes[tried].san));
+                                   .arg(moveText(copy.nodes[tried].san));
                     trainingMistake_ = {{"move", uci}, {"reply", reply}, {"note", note}, {"marks", marks}};
                 } catch (...) {
                     // L'explication est un plus : sans elle, la faute reste signalée.
@@ -2736,7 +2738,7 @@ std::string Controller::studyPage() const {
     const auto language = t64::UiTranslator::resolve(settings_.value("language", "auto").toString());
     return t64::studyHtml(
         game_, [&](const std::string &text) { return words.value(s(text), s(text)).toStdString(); },
-        language.toStdString());
+        language.toStdString(), [&](const std::string &san) { return moveText(san).toStdString(); });
 }
 
 QString Controller::questionMistake(const QString &uci) const {
@@ -2760,7 +2762,7 @@ QString Controller::questionMistake(const QString &uci) const {
             why += '.';
         if (!node.children.empty())
             why += (why.isEmpty() ? "" : " ") +
-                   tr("Réfutation : %1.").arg(s(beforeTraining_.nodes[node.children.front()].san));
+                   tr("Réfutation : %1.").arg(moveText(beforeTraining_.nodes[node.children.front()].san));
         break;
     }
     return why;

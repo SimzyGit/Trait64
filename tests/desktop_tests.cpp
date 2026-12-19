@@ -1998,6 +1998,8 @@ int main(int argc, char **argv) {
             // écrit en variante, accepté pour 2 points ; 2.Dh5, autre variante commentée,
             // expliqué à l'élève avec sa réfutation.
             Controller coach(dir.path() + "/coach");
+            const auto coachLanguage = QSettings().value("language");
+            coach.setPreference("language", "fr"); // les coups s’affichent en lettres françaises
             for (const auto *uci : {"e2e4", "e7e5", "g1f3", "b8c6"})
                 coach.move(uci);
             coach.navigate(2);
@@ -2032,7 +2034,7 @@ int main(int argc, char **argv) {
             QSignalSpy said(&coach, &Controller::message);
             coach.move("d1h5");
             check(!said.isEmpty() && said.last().at(0).toString().contains("La dame sort trop tôt.") &&
-                      said.last().at(0).toString().contains("Réfutation : Nc6"),
+                      said.last().at(0).toString().contains("Réfutation : Cc6"),
                   "A wrong move is explained by the coach's words, then by the study's refutation");
             coach.questionHint();
             check(coach.state()["coach"].toMap()["hints"].toStringList() == QStringList{"Le cavalier"} &&
@@ -2041,12 +2043,13 @@ int main(int argc, char **argv) {
             coach.move("d2d4");
             check(coach.state()["trainingComplete"].toBool() && coach.state()["guessFound"].toInt() == 0 &&
                       coach.state()["guessAsked"].toInt() == 3 &&
-                      std::ranges::any_of(said, [](const QList<QVariant>& m) { return m.at(0).toString().contains("Nf3"); }),
+                      std::ranges::any_of(said, [](const QList<QVariant>& m) { return m.at(0).toString().contains("Cf3"); }),
                   "Another accepted answer scores its own points and the study goes on with the main move");
             coach.finishTraining();
             coach.navigate(3);
             coach.setQuestion({{"marked", false}});
             check(!coach.state()["question"].toBool(), "The coach can take the question off");
+            coach.setPreference("language", coachLanguage.isValid() ? coachLanguage.toString() : QString("fr"));
         }
         {
             // Questions d'entraînement : 2.Cf3 marqué à trouver ; un faux essai, puis le bon

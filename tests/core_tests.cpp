@@ -190,6 +190,9 @@ int main() {
                       english.find("\"Correct \u201d\u2039b\u203a\u201d.\"") != std::string::npos &&
                       english.find("Voir la réponse") != std::string::npos,
                   "The HTML page is translated phrase by phrase, safely, and keeps the rest");
+            check(t64::studyHtml(quiz, {}, "fr", [](const std::string &san) { return san == "e5" ? std::string("Pe5") : san; })
+                          .find("s:\"Pe5\"") != std::string::npos,
+                  "The HTML page shows moves in the chosen notation");
         }
         {
             // Export HTML : une page entière, fermée sur elle-même.

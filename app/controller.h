@@ -764,6 +764,7 @@ class Controller : public QObject {
 
   private:
     int frenchNotation() const; // t64::Notation used to display SAN
+    QString moveText(const std::string &san) const; // un coup affiché selon la notation choisie
     struct PreparationResult {
         QVariantList rows;
         QString error, fen;
