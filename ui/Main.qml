@@ -122,6 +122,7 @@ ApplicationWindow {
                 {text: qsTr("Tournois de la bibliothèque…"), icon: "trophy", run: function() { tournamentFinder.open() }},
                 {text: qsTr("Graphiques de la sélection…"), icon: "chart", run: function() { libraryCharts.open() }},
                 {text: qsTr("Fusionner les parties affichées en une étude"), icon: "merge", on: function() { return controller.games.length > 1 }, run: function() { controller.mergeShownGames() }},
+                {text: qsTr("Retirer les parties d’un joueur…"), icon: "players", on: function() { return win.selectedBaseId > 0 }, run: function() { removePlayerDialog.ask(win.selectedBaseId) }},
                 {text: qsTr("Supprimer la base…"), icon: "trash", on: function() { return win.selectedBaseId > 0 }, run: function() { removeBaseDialog.ask(win.selectedBaseId) }}]}]},
         {title: qsTr("Partie"), groups: [
             {title: qsTr("Bilan"), items: [
@@ -996,6 +997,7 @@ ApplicationWindow {
                 onOpenLibrary: openDatabaseDialog.open()
                 onEditTags: function(b) { if (b) baseTagsDialog.load().ask("base", b.id, b.title, b.tags) }
                 onRemoveBase: function(id) { removeBaseDialog.ask(id) }
+                onRemovePlayer: function(id) { removePlayerDialog.ask(id) }
             }
 
             // LIBRARY
@@ -1886,6 +1888,32 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
                 text:qsTr("Ses %1 partie(s) vont à la corbeille de la bibliothèque, d’où vous pouvez les restaurer. Celles qu’une autre base contient aussi restent en place.").arg(removeBaseDialog.base.games||0)}
             Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;color:win.muted;visible:/^(lichess|chesscom):/.test(removeBaseDialog.base.slug||"")
                 text:qsTr("Cette base est alimentée par un compte en ligne : retirez aussi le compte, sinon ses parties reviendront à la prochaine synchronisation.")}
+        }
+    }
+    // Retirer d'une base les parties d'un joueur : on le cherche parmi ceux de la base, ses
+    // parties partent, et les imports suivants de la base l'ignorent.
+    TDialog {id:removePlayerDialog;objectName:"removePlayerDialog";title:qsTr("Retirer les parties d’un joueur");anchors.centerIn:parent;modal:true
+        width:Math.min(520,parent.width-32);height:Math.min(560,parent.height-32);standardButtons:Dialog.Close
+        property double baseId:0
+        property var players:[]
+        property var excluded:[]
+        function refresh(){players=controller.basePlayers(baseId,playerFilter.text);excluded=controller.baseExclusions(baseId)}
+        function ask(id){baseId=id;playerFilter.text="";refresh();open()}
+        ColumnLayout {anchors.fill:parent;spacing:8
+            Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;color:win.muted
+                text:qsTr("Ses parties quittent cette base (celles qu’aucune autre base ne garde vont à la corbeille) et ne reviendront pas quand la base sera actualisée.")}
+            TTextField {id:playerFilter;objectName:"removePlayerFilter";Layout.fillWidth:true;placeholderText:qsTr("Nom du joueur…");onTextChanged:removePlayerDialog.refresh()}
+            ListView {id:playerList;objectName:"removePlayerList";Layout.fillWidth:true;Layout.fillHeight:true;clip:true;spacing:2;model:removePlayerDialog.players
+                ScrollBar.vertical:ScrollBar{}
+                delegate:RowLayout {required property var modelData;width:playerList.width
+                    Label {text:modelData.name;Layout.fillWidth:true;elide:Text.ElideRight}
+                    Label {text:qsTr("%n partie(s)","",modelData.games);color:win.muted}
+                    TButton {text:qsTr("Retirer");onClicked:{controller.excludeBasePlayer(removePlayerDialog.baseId,modelData.name);removePlayerDialog.refresh();win.filterLibrary()}}}
+                EmptyState {anchors.centerIn:parent;visible:playerList.count===0;icon:"qrc:/assets/icons/search.svg";title:qsTr("Aucun joueur correspondant dans cette base.")}}
+            Label {visible:removePlayerDialog.excluded.length>0;text:qsTr("Joueurs écartés");font.weight:Font.DemiBold}
+            Flow {Layout.fillWidth:true;spacing:6;visible:removePlayerDialog.excluded.length>0
+                Repeater {model:removePlayerDialog.excluded
+                    TButton {required property string modelData;text:modelData+" ✕";ToolTip.visible:hovered;ToolTip.text:qsTr("Ne plus l’écarter");onClicked:{controller.includeBasePlayer(removePlayerDialog.baseId,modelData);removePlayerDialog.refresh()}}}}
         }
     }
     LazyDialog {id:stoykoDialog;Stoyko {objectName:"stoykoDialog";backend:controller}}

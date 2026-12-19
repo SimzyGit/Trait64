@@ -583,6 +583,25 @@ int main(int argc, char **argv) {
                       rivals[0].toMap()["losses"].toInt() == 1,
                   "Rivals met at least three times come with their record");
             {
+                // Les titres se lisent dans le PGN, les pays dans le PGN ou dans le cache des sites.
+                t64::Database titled(dir.filePath("titled.sqlite"));
+                titled.importGames(t64::parsePgn(
+                    "[White \"Moi\"]\n[Black \"Magnus\"]\n[BlackTitle \"GM\"]\n[Result \"0-1\"]\n\n1.e4 e5 0-1\n\n"
+                    "[White \"Bot\"]\n[WhiteTitle \"BOT\"]\n[Black \"Moi\"]\n[Result \"0-1\"]\n\n1.d4 d5 0-1\n\n"
+                    "[White \"Moi\"]\n[Black \"Jean\"]\n[BlackFed \"FRA\"]\n[Result \"1-0\"]\n\n1.c4 c5 1-0\n\n"
+                    "[White \"Moi\"]\n[Black \"pierre\"]\n[Result \"1/2-1/2\"]\n\n1.Nf3 Nf6 1/2-1/2\n"));
+                titled.savePlayerCountries({{"Pierre", "FRA"}, {"Bot", ""}});
+                const auto seen = titled.personalStats({"Moi"}, QDate(2026, 11, 20));
+                const auto titles = seen["titles"].toList();
+                const auto countries = seen["countries"].toList();
+                check(titles.size() == 1 && titles[0].toMap()["title"] == "GM" && titles[0].toMap()["score"].toInt() == 0 &&
+                          seen["titled"].toList().value(0).toMap()["name"] == "Magnus",
+                      "Titled opponents are counted, BOT accounts are not");
+                check(countries.size() == 1 && countries[0].toMap()["country"] == "FRA" &&
+                          countries[0].toMap()["players"].toInt() == 2 && countries[0].toMap()["score"].toInt() == 75,
+                      "Opponents are grouped by country, from the PGN or the cached site answer");
+            }
+            {
                 // Les causes des défaites se lisent dans review_findings, côté du joueur.
                 auto raw = QSqlDatabase::addDatabase("QSQLITE", "findings-raw");
                 raw.setDatabaseName(dir.filePath("evening.sqlite"));
@@ -1224,6 +1243,62 @@ int main(int argc, char **argv) {
                 told = QString::fromUtf8(e.what()).contains("variantes");
             }
             check(told, "A file of variants only says why nothing was imported");
+        }
+        {
+            // Retirer un joueur d'une base téléchargée : ses parties partent et ne reviennent
+            // pas quand la base est réimportée.
+            const auto path = dir.path() + "/excluded.pgn";
+            QFile file(path);
+            check(file.open(QIODevice::WriteOnly), "Open exclusion fixture");
+            file.write("[White \"Carlsen, Magnus\"]\n[Black \"X\"]\n1.e4 e6 1-0\n\n"
+                       "[White \"Y\"]\n[Black \"Carlsen, Magnus\"]\n1.d4 g6 0-1\n\n"
+                       "[White \"Y\"]\n[Black \"X\"]\n1.c4 c6 1/2-1/2\n");
+            file.close();
+            const QVariantMap origin{{"id", "fixture:exclusion"}, {"title", "Exclusion"}};
+            db.importPgnFile(path, [](int) { return true; }, origin);
+            const auto sourceId = [&] {
+                for (const auto &row : db.sources())
+                    if (row.toMap()["slug"] == "fixture:exclusion")
+                        return row.toMap()["id"].toLongLong();
+                return 0LL;
+            }();
+            const auto players = db.sourcePlayers(sourceId, "carl");
+            check(players.size() == 1 && players[0].toMap()["games"].toInt() == 2,
+                  "The players of a database are listed with their game count");
+            check(db.excludePlayer(sourceId, "carlsen, magnus") == 2, "A player's games leave the database");
+            check(db.sourceChapters(sourceId).size() == 1, "The other games stay");
+            db.importPgnFile(path, [](int) { return true; }, origin);
+            check(db.sourceChapters(sourceId).size() == 1, "An excluded player stays out after a re-import");
+            check(db.excludedPlayers(sourceId) == QStringList{"carlsen, magnus"}, "Excluded players are listed");
+            db.includePlayer(sourceId, "carlsen, magnus");
+            db.importPgnFile(path, [](int) { return true; }, origin);
+            check(db.sourceChapters(sourceId).size() == 3, "An included player comes back on the next import");
+        }
+        {
+            // Les lignes d'une ouverture : la Sicilienne Najdorf jouée trois fois, la
+            // variante du dragon une fois, chacune suivie tant que deux parties la partagent.
+            const auto path = dir.path() + "/lines.pgn";
+            QFile file(path);
+            check(file.open(QIODevice::WriteOnly), "Open opening-lines fixture");
+            const char *najdorf = "1.e4 c5 2.Nf3 d6 3.d4 cxd4 4.Nxd4 Nf6 5.Nc3 a6";
+            int round = 0;
+            for (const char *result : {"1-0", "1-0", "0-1"})
+                file.write("[Round \"" + QByteArray::number(++round) +
+                           "\"]\n[White \"Lines Player\"]\n[Black \"Z\"]\n[ECO \"B90\"]\n" + najdorf + " 6.Be3 e5 " +
+                           result + "\n\n");
+            file.write("[White \"Lines Player\"]\n[Black \"Z\"]\n[ECO \"B70\"]\n1.e4 c5 2.Nf3 d6 3.d4 cxd4 "
+                       "4.Nxd4 Nf6 5.Nc3 g6 1/2-1/2\n\n");
+            file.close();
+            db.importPgnFile(path, [](int) { return true; });
+            const auto lines = db.openingLines({"Lines Player"}, "B9");
+            check(lines.size() == 1, "One line stands out in the Najdorf");
+            const auto line = lines.value(0).toMap();
+            check(line["white"].toBool() && line["games"].toInt() == 3 && line["share"].toInt() == 100 &&
+                      line["score"].toInt() == 67 && line["moves"].toStringList().size() == 12 &&
+                      line["moves"].toStringList().value(9) == "a6",
+                  "The line carries its moves, frequency and score");
+            check(db.openingLines({"Lines Player"}, "B").size() == 1,
+                  "A lone game does not make a line of its own");
         }
         {
             // Le répertoire d'un adversaire : ses lignes régulières et ses choix par année.

@@ -6,6 +6,7 @@
 #include <QSqlError>
 #include <QSqlQuery>
 #include <algorithm>
+#include <cmath>
 #include <stdexcept>
 
 namespace t64 {
@@ -138,6 +139,7 @@ QVariantMap Database::opponentTree(const QStringList &names, bool white, const Q
         list << QVariantMap{{"uci", it.key()},
                             {"san", it->san},
                             {"games", it->games},
+                            {"share", games ? qRound(100.0 * it->games / games) : 0},
                             {"score", it->finished ? qRound(100 * it->points / it->finished) : -1},
                             {"last", it->last}};
     std::sort(list.begin(), list.end(), [](const QVariant &a, const QVariant &b) {
@@ -191,5 +193,99 @@ QVariantList Database::opponentWeaknesses(const QStringList &names, int minimum)
                                                         : x["games"].toInt() > y["games"].toInt();
     });
     return out;
+}
+QVariantList Database::openingLines(const QStringList &names, const QString &eco, int maxPlies) const {
+    if (names.isEmpty() || eco.trimmed().isEmpty())
+        return {};
+    QSqlQuery q(db_);
+    q.setForwardOnly(true);
+    q.prepare("SELECT p.game_id,p.san,g.white COLLATE NOCASE IN (" + marks(names.size()) +
+              "),g.result FROM positions p JOIN games g ON g.id=p.game_id WHERE g.deleted=0 AND g.eco LIKE ? AND "
+              "(g.white COLLATE NOCASE IN (" + marks(names.size()) + ") OR g.black COLLATE NOCASE IN (" +
+              marks(names.size()) + ")) AND p.ply<? AND p.san IS NOT NULL ORDER BY p.game_id,p.ply");
+    for (const auto &n : names)
+        q.addBindValue(n);
+    q.addBindValue(eco.trimmed().left(3) + '%');
+    for (int i = 0; i < 2; ++i)
+        for (const auto &n : names)
+            q.addBindValue(n);
+    q.addBindValue(std::clamp(maxPlies, 2, 40));
+    need(q.exec(), q.lastError().text());
+    // Un arbre des coups par couleur : chaque nœud compte ses parties et leurs points.
+    struct Node {
+        QMap<QString, int> children;
+        int games = 0, finished = 0;
+        double points = 0;
+        qint64 example = 0;
+        int depth = 0;
+    };
+    std::vector<Node> tree(2); // 0 : avec les Blancs, 1 : avec les Noirs
+    int totals[2] = {0, 0};
+    qint64 game = -1;
+    int at = 0;
+    double points = -1;
+    auto count = [&](int node) {
+        auto &n = tree[node];
+        ++n.games;
+        if (points >= 0)
+            ++n.finished, n.points += points;
+        if (!n.example)
+            n.example = game;
+    };
+    while (q.next()) {
+        if (const auto id = q.value(0).toLongLong(); id != game) {
+            game = id;
+            const bool white = q.value(2).toBool();
+            points = pointsFor(q.value(3).toString(), white);
+            at = white ? 0 : 1;
+            ++totals[at];
+            count(at);
+        }
+        const auto san = q.value(1).toString();
+        auto it = tree[at].children.find(san);
+        int next;
+        if (it == tree[at].children.end()) {
+            next = int(tree.size());
+            const int depth = tree[at].depth + 1;
+            tree[at].children.insert(san, next);
+            tree.push_back({});
+            tree.back().depth = depth;
+        } else
+            next = *it;
+        at = next;
+        count(at);
+    }
+    // Une ligne s'arrête où ses parties se dispersent : au dernier nœud que partagent au
+    // moins 8 % des parties de cette couleur (et deux parties au moins).
+    QVariantList lines;
+    for (int side = 0; side < 2; ++side) {
+        const int floor = std::max(2, int(std::ceil(totals[side] * 0.08)));
+        std::function<void(int, QStringList &)> walk = [&](int node, QStringList &path) {
+            bool deeper = false;
+            for (auto it = tree[node].children.cbegin(); it != tree[node].children.cend(); ++it)
+                if (tree[*it].games >= floor) {
+                    deeper = true;
+                    path << it.key();
+                    walk(*it, path);
+                    path.removeLast();
+                }
+            const auto &n = tree[node];
+            if (deeper || path.isEmpty())
+                return;
+            lines << QVariantMap{{"white", side == 0},
+                                 {"moves", path},
+                                 {"games", n.games},
+                                 {"share", qRound(100.0 * n.games / totals[side])},
+                                 {"score", n.finished ? qRound(100 * n.points / n.finished) : -1},
+                                 {"example", n.example},
+                                 {"ply", n.depth}};
+        };
+        QStringList path;
+        walk(side, path);
+    }
+    std::sort(lines.begin(), lines.end(), [](const QVariant &a, const QVariant &b) {
+        return a.toMap()["games"].toInt() > b.toMap()["games"].toInt();
+    });
+    return lines.mid(0, 12);
 }
 } // namespace t64

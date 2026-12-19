@@ -172,6 +172,12 @@ Database::Database(const QString &path) : connection_(QUuid::createUuid().toStri
             "decisive INTEGER NOT NULL,cause INTEGER NOT NULL,"
             "missed_mates INTEGER NOT NULL,resigned_early INTEGER NOT NULL,"
             "PRIMARY KEY(game,side)) WITHOUT ROWID");
+        sql("CREATE TABLE IF NOT EXISTS player_countries(name TEXT PRIMARY KEY COLLATE NOCASE,country TEXT NOT "
+            "NULL,checked TEXT NOT NULL DEFAULT (date('now'))) WITHOUT ROWID");
+        // Les joueurs écartés d'une base : ajoutée sans changer de version, comme la précédente.
+        sql("CREATE TABLE IF NOT EXISTS source_exclusions("
+            "source_id INTEGER NOT NULL REFERENCES sources(id) ON DELETE CASCADE,"
+            "name TEXT NOT NULL COLLATE NOCASE,PRIMARY KEY(source_id,name)) WITHOUT ROWID");
         fts_ = db_.tables().contains("games_fts");
         sql("PRAGMA foreign_keys=ON");
         sql("PRAGMA journal_mode=WAL");

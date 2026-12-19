@@ -65,6 +65,164 @@
     "minGlibc": "2.38"
   },
   {
+    "id": "lc0",
+    "kind": "engine",
+    "category": "Moteurs",
+    "title": "Lc0",
+    "version": "0.32.1",
+    "license": "GPL-3.0 (Lc0 et Maia)",
+    "source": "https://lczero.org",
+    "sourceCode": "https://github.com/LeelaChessZero/lc0/tree/v0.32.1",
+    "url": "https://github.com/SimzyGit/Trait64/releases/download/engines-lc0-0.32.1/lc0-0.32.1-linux-x86_64.tar.gz",
+    "bytes": 38433221,
+    "sha256": "fb81c3731e2e472d5fca828bcb6bb8df3d5987b7a9f12e3792610d38fb425a6c",
+    "format": "tar.gz",
+    "executable": "lc0",
+    "files": {
+      "lc0-0.32.1-linux-x86_64/lc0": "lc0",
+      "lc0-0.32.1-linux-x86_64/t1-256x10-distilled-swa-2432500.pb.gz": "t1-256x10-distilled-swa-2432500.pb.gz",
+      "lc0-0.32.1-linux-x86_64/COPYING": "LICENSE",
+      "lc0-0.32.1-linux-x86_64/SOURCE.txt": "BUILD.txt"
+    },
+    "description": "Leela Chess Zero, le moteur à réseau de neurones, compilé pour Linux x86_64 (processeur seul) avec le réseau T1 256×10 distillé. Jeu plus « humain » et stratégique que Stockfish, mais bien plus lent sans carte graphique. glibc ≥ 2.34.",
+    "minGlibc": "2.34"
+  },
+  {
+    "id": "maia-1100",
+    "kind": "engine",
+    "category": "Moteurs",
+    "title": "Maia 1100",
+    "version": "0.32.1",
+    "license": "GPL-3.0 (Lc0 et Maia)",
+    "source": "https://maiachess.com",
+    "sourceCode": "https://github.com/CSSLab/maia-chess",
+    "url": "https://github.com/SimzyGit/Trait64/releases/download/engines-lc0-0.32.1/maia-1100-lc0-0.32.1-linux-x86_64.tar.gz",
+    "bytes": 2622238,
+    "sha256": "628bb825958d26230410efd0af98498c2405ffc19fa03dc5a49fc758bf2e9961",
+    "format": "tar.gz",
+    "executable": "lc0",
+    "files": {
+      "maia-1100-lc0-0.32.1-linux-x86_64/lc0": "lc0",
+      "maia-1100-lc0-0.32.1-linux-x86_64/maia-1100.pb.gz": "maia-1100.pb.gz",
+      "maia-1100-lc0-0.32.1-linux-x86_64/COPYING": "LICENSE",
+      "maia-1100-lc0-0.32.1-linux-x86_64/SOURCE.txt": "BUILD.txt"
+    },
+    "description": "Le réseau Maia entraîné sur des parties Lichess de joueurs classés autour de 1100 : il joue les coups qu’un humain de ce niveau jouerait, fautes comprises. Idéal comme adversaire d’entraînement réaliste (laisser un temps de réflexion court). Fourni avec Lc0. glibc ≥ 2.34.",
+    "minGlibc": "2.34",
+    "profile": {
+      "moveTime": 200,
+      "multiPV": 1
+    }
+  },
+  {
+    "id": "maia-1300",
+    "kind": "engine",
+    "category": "Moteurs",
+    "title": "Maia 1300",
+    "version": "0.32.1",
+    "license": "GPL-3.0 (Lc0 et Maia)",
+    "source": "https://maiachess.com",
+    "sourceCode": "https://github.com/CSSLab/maia-chess",
+    "url": "https://github.com/SimzyGit/Trait64/releases/download/engines-lc0-0.32.1/maia-1300-lc0-0.32.1-linux-x86_64.tar.gz",
+    "bytes": 2553617,
+    "sha256": "81354023fde882774e555c27976d7650d60356544d764abeda3145dfc98456e0",
+    "format": "tar.gz",
+    "executable": "lc0",
+    "files": {
+      "maia-1300-lc0-0.32.1-linux-x86_64/lc0": "lc0",
+      "maia-1300-lc0-0.32.1-linux-x86_64/maia-1300.pb.gz": "maia-1300.pb.gz",
+      "maia-1300-lc0-0.32.1-linux-x86_64/COPYING": "LICENSE",
+      "maia-1300-lc0-0.32.1-linux-x86_64/SOURCE.txt": "BUILD.txt"
+    },
+    "description": "Le réseau Maia entraîné sur des parties Lichess de joueurs classés autour de 1300 : il joue les coups qu’un humain de ce niveau jouerait, fautes comprises. Idéal comme adversaire d’entraînement réaliste (laisser un temps de réflexion court). Fourni avec Lc0. glibc ≥ 2.34.",
+    "minGlibc": "2.34",
+    "profile": {
+      "moveTime": 200,
+      "multiPV": 1
+    }
+  },
+  {
+    "id": "maia-1500",
+    "kind": "engine",
+    "category": "Moteurs",
+    "title": "Maia 1500",
+    "version": "0.32.1",
+    "license": "GPL-3.0 (Lc0 et Maia)",
+    "source": "https://maiachess.com",
+    "sourceCode": "https://github.com/CSSLab/maia-chess",
+    "url": "https://github.com/SimzyGit/Trait64/releases/download/engines-lc0-0.32.1/maia-1500-lc0-0.32.1-linux-x86_64.tar.gz",
+    "bytes": 2568668,
+    "sha256": "52835ce4799e3f0ab957f2041cc0afe1f03e811fd233dd5faa1c17002722e541",
+    "format": "tar.gz",
+    "executable": "lc0",
+    "files": {
+      "maia-1500-lc0-0.32.1-linux-x86_64/lc0": "lc0",
+      "maia-1500-lc0-0.32.1-linux-x86_64/maia-1500.pb.gz": "maia-1500.pb.gz",
+      "maia-1500-lc0-0.32.1-linux-x86_64/COPYING": "LICENSE",
+      "maia-1500-lc0-0.32.1-linux-x86_64/SOURCE.txt": "BUILD.txt"
+    },
+    "description": "Le réseau Maia entraîné sur des parties Lichess de joueurs classés autour de 1500 : il joue les coups qu’un humain de ce niveau jouerait, fautes comprises. Idéal comme adversaire d’entraînement réaliste (laisser un temps de réflexion court). Fourni avec Lc0. glibc ≥ 2.34.",
+    "minGlibc": "2.34",
+    "profile": {
+      "moveTime": 200,
+      "multiPV": 1
+    }
+  },
+  {
+    "id": "maia-1700",
+    "kind": "engine",
+    "category": "Moteurs",
+    "title": "Maia 1700",
+    "version": "0.32.1",
+    "license": "GPL-3.0 (Lc0 et Maia)",
+    "source": "https://maiachess.com",
+    "sourceCode": "https://github.com/CSSLab/maia-chess",
+    "url": "https://github.com/SimzyGit/Trait64/releases/download/engines-lc0-0.32.1/maia-1700-lc0-0.32.1-linux-x86_64.tar.gz",
+    "bytes": 2622349,
+    "sha256": "8cbd4826314afc495e03eac3b8c5f47fb2e3539296620b5ffe3e963d69b34aa9",
+    "format": "tar.gz",
+    "executable": "lc0",
+    "files": {
+      "maia-1700-lc0-0.32.1-linux-x86_64/lc0": "lc0",
+      "maia-1700-lc0-0.32.1-linux-x86_64/maia-1700.pb.gz": "maia-1700.pb.gz",
+      "maia-1700-lc0-0.32.1-linux-x86_64/COPYING": "LICENSE",
+      "maia-1700-lc0-0.32.1-linux-x86_64/SOURCE.txt": "BUILD.txt"
+    },
+    "description": "Le réseau Maia entraîné sur des parties Lichess de joueurs classés autour de 1700 : il joue les coups qu’un humain de ce niveau jouerait, fautes comprises. Idéal comme adversaire d’entraînement réaliste (laisser un temps de réflexion court). Fourni avec Lc0. glibc ≥ 2.34.",
+    "minGlibc": "2.34",
+    "profile": {
+      "moveTime": 200,
+      "multiPV": 1
+    }
+  },
+  {
+    "id": "maia-1900",
+    "kind": "engine",
+    "category": "Moteurs",
+    "title": "Maia 1900",
+    "version": "0.32.1",
+    "license": "GPL-3.0 (Lc0 et Maia)",
+    "source": "https://maiachess.com",
+    "sourceCode": "https://github.com/CSSLab/maia-chess",
+    "url": "https://github.com/SimzyGit/Trait64/releases/download/engines-lc0-0.32.1/maia-1900-lc0-0.32.1-linux-x86_64.tar.gz",
+    "bytes": 2573314,
+    "sha256": "5e4ea085655eedc8899be8813761a08f4b4297dc0dc1991b5a3c10e9943a9afd",
+    "format": "tar.gz",
+    "executable": "lc0",
+    "files": {
+      "maia-1900-lc0-0.32.1-linux-x86_64/lc0": "lc0",
+      "maia-1900-lc0-0.32.1-linux-x86_64/maia-1900.pb.gz": "maia-1900.pb.gz",
+      "maia-1900-lc0-0.32.1-linux-x86_64/COPYING": "LICENSE",
+      "maia-1900-lc0-0.32.1-linux-x86_64/SOURCE.txt": "BUILD.txt"
+    },
+    "description": "Le réseau Maia entraîné sur des parties Lichess de joueurs classés autour de 1900 : il joue les coups qu’un humain de ce niveau jouerait, fautes comprises. Idéal comme adversaire d’entraînement réaliste (laisser un temps de réflexion court). Fourni avec Lc0. glibc ≥ 2.34.",
+    "minGlibc": "2.34",
+    "profile": {
+      "moveTime": 200,
+      "multiPV": 1
+    }
+  },
+  {
     "id": "twic-recent",
     "kind": "database",
     "category": "Grandes bases",

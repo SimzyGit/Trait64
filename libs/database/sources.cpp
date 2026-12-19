@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "database.h"
+#include <QSet>
 #include <QSqlError>
 #include <QSqlQuery>
 #include <QSqlRecord>
@@ -242,6 +243,161 @@ int Database::removeSource(qint64 source) {
         sql("RELEASE remove_source");
         throw;
     }
+}
+int Database::excludePlayer(qint64 source, const QString &name) {
+    const auto player = name.simplified();
+    if (!source || player.isEmpty())
+        return 0;
+    sql("SAVEPOINT exclude_player");
+    try {
+        QSqlQuery add(db_);
+        add.prepare("INSERT OR IGNORE INTO source_exclusions(source_id,name) VALUES(?,?)");
+        add.addBindValue(source);
+        add.addBindValue(player);
+        run(add);
+        // Les parties du joueur quittent la base ; celles qu'aucune autre base ne garde vont
+        // à la corbeille, comme à la suppression d'une base.
+        sql("CREATE TEMP TABLE IF NOT EXISTS excluded_games(id INTEGER PRIMARY KEY)");
+        sql("DELETE FROM excluded_games");
+        QSqlQuery pick(db_);
+        pick.prepare("INSERT INTO excluded_games SELECT s.game_id FROM source_games s JOIN games g ON "
+                     "g.id=s.game_id WHERE s.source_id=? AND (g.white=? COLLATE NOCASE OR g.black=? "
+                     "COLLATE NOCASE)");
+        pick.addBindValue(source);
+        pick.addBindValue(player);
+        pick.addBindValue(player);
+        run(pick);
+        QSqlQuery unlink(db_);
+        unlink.prepare("DELETE FROM source_games WHERE source_id=? AND game_id IN(SELECT id FROM excluded_games)");
+        unlink.addBindValue(source);
+        run(unlink);
+        const int removed = unlink.numRowsAffected();
+        sql("UPDATE games SET deleted=1 WHERE deleted=0 AND id IN(SELECT id FROM excluded_games) AND id NOT "
+            "IN(SELECT game_id FROM source_games)");
+        sql("DELETE FROM excluded_games");
+        sql("RELEASE exclude_player");
+        return removed;
+    } catch (...) {
+        sql("ROLLBACK TO exclude_player");
+        sql("RELEASE exclude_player");
+        throw;
+    }
+}
+void Database::includePlayer(qint64 source, const QString &name) {
+    QSqlQuery q(db_);
+    q.prepare("DELETE FROM source_exclusions WHERE source_id=? AND name=?");
+    q.addBindValue(source);
+    q.addBindValue(name.simplified());
+    run(q);
+}
+std::function<bool(const Game &)> Database::exclusionFilter(qint64 source) const {
+    QSet<QString> names;
+    for (const auto &name : excludedPlayers(source))
+        names.insert(name.toCaseFolded());
+    if (names.isEmpty())
+        return [](const Game &) { return false; };
+    return [names](const Game &game) {
+        for (const char *side : {"White", "Black"}) {
+            const auto it = game.tags.find(side);
+            if (it != game.tags.end() &&
+                names.contains(QString::fromStdString(it->second).simplified().toCaseFolded()))
+                return true;
+        }
+        return false;
+    };
+}
+int Database::playerGameCount(const QString &name) const {
+    QSqlQuery q(db_);
+    q.prepare("SELECT (SELECT COUNT(*) FROM games WHERE deleted=0 AND white=?)+(SELECT COUNT(*) FROM games WHERE "
+              "deleted=0 AND black=?)");
+    q.addBindValue(name);
+    q.addBindValue(name);
+    run(q);
+    return q.next() ? q.value(0).toInt() : 0;
+}
+QHash<QString, QString> Database::playerCountries() const {
+    QSqlQuery q(db_);
+    q.setForwardOnly(true);
+    q.prepare("SELECT name,country FROM player_countries WHERE country<>''");
+    run(q);
+    QHash<QString, QString> out;
+    while (q.next())
+        out.insert(q.value(0).toString().toLower(), q.value(1).toString());
+    return out;
+}
+void Database::savePlayerCountries(const QHash<QString, QString> &countries) {
+    sql("SAVEPOINT player_countries");
+    try {
+        QSqlQuery q(db_);
+        q.prepare("INSERT OR REPLACE INTO player_countries(name,country) VALUES(?,?)");
+        for (auto it = countries.cbegin(); it != countries.cend(); ++it) {
+            q.addBindValue(it.key().left(100));
+            q.addBindValue(it.value().left(12));
+            run(q);
+        }
+        sql("RELEASE player_countries");
+    } catch (...) {
+        sql("ROLLBACK TO player_countries");
+        sql("RELEASE player_countries");
+        throw;
+    }
+}
+QStringList Database::opponentsWithoutCountry(const QStringList &names, const QString &platform,
+                                              int limit) const {
+    if (names.isEmpty())
+        return {};
+    QStringList marks;
+    for (qsizetype i = 0; i < names.size(); ++i)
+        marks << "?";
+    const auto in = marks.join(',');
+    QSqlQuery q(db_);
+    q.setForwardOnly(true);
+    q.prepare("SELECT o,COUNT(*) n FROM(SELECT CASE WHEN white COLLATE NOCASE IN (" + in +
+              ") THEN black ELSE white END o FROM games WHERE deleted=0 AND site LIKE ? AND (white COLLATE NOCASE "
+              "IN (" + in + ") OR black COLLATE NOCASE IN (" + in +
+              "))) WHERE o<>'' AND o NOT IN (SELECT name FROM player_countries) GROUP BY o ORDER BY n DESC "
+              "LIMIT ?");
+    for (const auto &n : names)
+        q.addBindValue(n);
+    q.addBindValue(platform == "lichess" ? "%lichess%" : "%chess.com%");
+    for (int i = 0; i < 2; ++i)
+        for (const auto &n : names)
+            q.addBindValue(n);
+    q.addBindValue(std::clamp(limit, 1, 1000));
+    run(q);
+    QStringList out;
+    while (q.next())
+        out << q.value(0).toString();
+    return out;
+}
+QStringList Database::excludedPlayers(qint64 source) const {
+    QSqlQuery q(db_);
+    q.prepare("SELECT name FROM source_exclusions WHERE source_id=? ORDER BY name");
+    q.addBindValue(source);
+    run(q);
+    QStringList names;
+    while (q.next())
+        names << q.value(0).toString();
+    return names;
+}
+QVariantList Database::sourcePlayers(qint64 source, const QString &filter, int limit) const {
+    QSqlQuery q(db_);
+    q.setForwardOnly(true);
+    q.prepare("SELECT name,COUNT(*) n FROM(SELECT g.white name FROM source_games s JOIN games g ON g.id=s.game_id "
+              "WHERE s.source_id=? AND g.deleted=0 UNION ALL SELECT g.black FROM source_games s JOIN games g ON "
+              "g.id=s.game_id WHERE s.source_id=? AND g.deleted=0) WHERE name LIKE ? ESCAPE '\\' AND "
+              "name<>'' GROUP BY name ORDER BY n DESC,name LIMIT ?");
+    auto pattern = filter.simplified();
+    pattern.replace('\\', "\\\\").replace('%', "\\%").replace('_', "\\_");
+    q.addBindValue(source);
+    q.addBindValue(source);
+    q.addBindValue('%' + pattern + '%');
+    q.addBindValue(std::clamp(limit, 1, 200));
+    run(q);
+    QVariantList rows;
+    while (q.next())
+        rows << QVariantMap{{"name", q.value(0)}, {"games", q.value(1)}};
+    return rows;
 }
 qint64 Database::registerSource(const QVariantMap &source) {
     if (source.value("id").toString().isEmpty())

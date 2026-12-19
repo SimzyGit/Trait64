@@ -22,19 +22,27 @@ void Controller::initContent() {
                                     "dans les paramètres."));
                     return;
                 }
-            profiles << QVariantMap{{"name", item["title"].toString() + " " + item["version"].toString()},
-                                    {"enginePath", path},
-                                    {"threads", t64::recommendedThreads()},
-                                    {"hash", t64::recommendedHashMb()},
-                                    {"multiPV", 3},
-                                    {"skill", 12},
-                                    {"moveTime", 1000},
-                                    {"analysisDepth", 0},
-                                    {"syzygyPath", ""},
-                                    {"uciOptions", QVariantMap()}};
+            // Un réseau (Maia) se nomme par son niveau ; un moteur, par sa version.
+            const auto overrides = item["profile"].toMap();
+            QVariantMap profile{{"name", item["title"].toString() +
+                                             (overrides.isEmpty() ? " " + item["version"].toString() : QString())},
+                                {"enginePath", path},
+                                {"threads", t64::recommendedThreads()},
+                                {"hash", t64::recommendedHashMb()},
+                                {"multiPV", 3},
+                                {"skill", 12},
+                                {"moveTime", 1000},
+                                {"analysisDepth", 0},
+                                {"syzygyPath", ""},
+                                {"uciOptions", QVariantMap()}};
+            // Les réglages propres au contenu : Maia joue juste avec peu de réflexion.
+            for (auto it = overrides.begin(); it != overrides.end(); ++it)
+                if (profile.contains(it.key()))
+                    profile[it.key()] = it.value();
+            profiles << profile;
             settings_.setValue("engineProfiles", profiles);
             emit preferencesChanged();
-            emit message(tr("Profil ajouté : ") + item[tr("title")].toString() +
+            emit message(tr("Profil ajouté : ") + item["title"].toString() +
                          tr(". Ouvrez les paramètres pour le charger."));
         } else
             importSourceFile(path, item);

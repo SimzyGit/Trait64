@@ -169,7 +169,7 @@ int main(int argc, char **argv) {
             if (row["category"] == "Champions du monde")
                 ++champions;
         }
-        check(engines == 3 && champions == 23, "Three engines, 19 classical and four other FIDE champions");
+        check(engines == 9 && champions == 23, "Nine engines (Lc0 and five Maia), 23 world champions");
         check(ids.contains("pgnmentor-sindarov") && ids.contains("lichess-worldchamp2026"),
               "Sindarov and the 2026 match are in the catalogue");
         manager.install("../unknown");
@@ -180,7 +180,7 @@ int main(int argc, char **argv) {
             for (const auto &value : catalog) {
                 const auto row = value.toMap();
                 const auto source = real + '/' + QUrl(row["url"].toString()).fileName();
-                if (!QFileInfo::exists(source) || !row["compatible"].toBool())
+                if (!QFileInfo(source).isFile() || !row["compatible"].toBool())
                     continue;
                 auto installed = t64::Content::installPackage(row, source, dir.path() + "/real", canceled);
                 if (row["kind"] == "engine") {

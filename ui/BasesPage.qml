@@ -19,6 +19,7 @@ Item {
     signal openLibrary()
     signal editTags(var base)
     signal removeBase(double id)
+    signal removePlayer(double id)
 
     // La catégorie se lit dans l'identifiant de la base : « lichess:… » et « chesscom:… »
     // pour les comptes, « prep: » pour les préparations, « reference: » pour la référence.
@@ -274,6 +275,7 @@ Item {
         MenuItem { text: qsTr("Ouvrir"); onTriggered: root.openBase(root.selectedId) }
         MenuItem { text: qsTr("Étiquettes…"); onTriggered: root.editTags(root.selected) }
         MenuSeparator {}
+        MenuItem { text: qsTr("Retirer les parties d’un joueur…"); onTriggered: root.removePlayer(root.selectedId) }
         MenuItem { text: qsTr("Supprimer…"); onTriggered: root.removeBase(root.selectedId) }
     }
 }

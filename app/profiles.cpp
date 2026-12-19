@@ -355,14 +355,51 @@ QStringList Controller::profileAccountNames(int profileIndex) const {
     const auto all = profiles();
     if (profileIndex < 0 || profileIndex >= all.size())
         return {};
-    // Les parties sont rangées sous le pseudo du site : un profil mesure donc ce que ses
-    // comptes rattachés ont joué, et rien d'autre.
+    // Les parties sont rangées sous le nom du joueur : un profil réunit les pseudos de ses
+    // comptes en ligne, son nom FIDE et les graphies de ses parties à la pendule (TWIC,
+    // Lumbra, PGN de club…) qu'on lui a ajoutées.
+    const auto profile = all[profileIndex].toMap();
     QStringList names;
-    for (const auto &value : all[profileIndex].toMap()["accounts"].toList())
+    for (const auto &value : profile["accounts"].toList())
         names << value.toMap()["user"].toString();
+    names << profile["fideName"].toString().simplified() << profile["aliases"].toStringList();
     names.removeAll(QString());
     names.removeDuplicates();
     return names;
+}
+void Controller::setProfileAliases(int index, const QStringList &aliases) {
+    auto list = settings_.value("profiles").toList();
+    if (index < 0 || index >= list.size())
+        return;
+    QStringList clean;
+    for (const auto &alias : aliases)
+        if (const auto name = alias.simplified().left(100);
+            !name.isEmpty() && !clean.contains(name, Qt::CaseInsensitive) && clean.size() < 20)
+            clean << name;
+    auto profile = list[index].toMap();
+    profile["aliases"] = clean;
+    list[index] = profile;
+    settings_.setValue("profiles", list);
+    emit profilesChanged();
+    emit libraryChanged();
+}
+QVariantList Controller::profileNameSuggestions(int index) const {
+    // Les graphies de la bibliothèque qui ressemblent au nom du profil ou à son nom FIDE
+    // (« Feuvrier, S. », « Simhon Feuvrier »…), pas encore réunies dans le profil.
+    const auto profile = profiles().value(index).toMap();
+    const auto taken = profileAccountNames(index);
+    QStringList seen;
+    QVariantList out;
+    try {
+        for (const auto &base : {profile["fideName"].toString(), profile["name"].toString()})
+            for (const auto &name : db_->playerSpellings(base.simplified()))
+                if (!taken.contains(name, Qt::CaseInsensitive) && !seen.contains(name, Qt::CaseInsensitive)) {
+                    seen << name;
+                    out << QVariantMap{{"name", name}, {"games", db_->playerGameCount(name)}};
+                }
+    } catch (const std::exception &) {
+    }
+    return out.mid(0, 12);
 }
 QVariantMap Controller::personalStats(int profileIndex) const {
     try {

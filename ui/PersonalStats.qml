@@ -10,6 +10,7 @@ ScrollView {
     required property var backend
     property int profileIndex: 0
     property var stats: ({})
+    property string openEco: "" // l'ouverture dont on déplie les lignes
     readonly property var names: ({bullet: qsTr("Bullet"), blitz: qsTr("Blitz"), rapid: qsTr("Rapide"),
                                    classical: qsTr("Lente"), correspondence: qsTr("Par correspondance")})
     function refresh() { stats = backend.personalStats(profileIndex) }
@@ -158,6 +159,58 @@ ScrollView {
                 Label { text: modelData.score + " %"; Layout.preferredWidth: 50; horizontalAlignment: Text.AlignRight }
             }
         }
+        // Les titrés affrontés : par titre, puis les plus joués.
+        Label { text: qsTr("Joueurs titrés affrontés"); font.weight: Font.DemiBold; visible: (root.stats.titles || []).length > 0 }
+        Flow {
+            Layout.fillWidth: true; spacing: 8; visible: (root.stats.titles || []).length > 0
+            Repeater {
+                model: root.stats.titles || []
+                Label { required property var modelData
+                        leftPadding: 10; rightPadding: 10; topPadding: 4; bottomPadding: 4
+                        background: Rectangle { radius: height / 2; color: palette.alternateBase; border.color: palette.mid }
+                        text: qsTr("%1 · %2 partie(s) · %3 %").arg(modelData.title).arg(modelData.games).arg(modelData.score) }
+            }
+        }
+        Repeater {
+            model: root.stats.titled || []
+            RowLayout {
+                required property var modelData
+                Layout.fillWidth: true; spacing: 12
+                Label { text: modelData.title; color: "#b8860b"; font.weight: Font.Bold; Layout.preferredWidth: 40 }
+                Label { text: modelData.name; elide: Text.ElideRight; Layout.preferredWidth: 180 }
+                Label { text: qsTr("%1 partie(s)").arg(modelData.games); Layout.preferredWidth: 90; color: palette.placeholderText }
+                ProgressBar { from: 0; to: 100; value: modelData.score; Layout.fillWidth: true }
+                Label { text: modelData.score + " %"; Layout.preferredWidth: 50; horizontalAlignment: Text.AlignRight }
+            }
+        }
+        // Les adversaires par pays : combien de joueurs différents, et le score contre eux.
+        RowLayout {
+            Layout.fillWidth: true; visible: root.stats.ready === true && (root.stats.cadences || []).length > 0
+            Label { text: qsTr("Adversaires par pays"); font.weight: Font.DemiBold; Layout.fillWidth: true }
+            TButton {
+                objectName: "identifyCountries"; text: qsTr("Chercher leur pays")
+                ToolTip.visible: hovered; ToolTip.delay: 400
+                ToolTip.text: qsTr("Demande à Lichess et à Chess.com le pays de vos adversaires ; la réponse est gardée.")
+                onClicked: root.backend.identifyOpponentCountries(root.profileIndex)
+            }
+        }
+        Label {
+            visible: root.stats.ready === true && (root.stats.cadences || []).length > 0 && (root.stats.countries || []).length === 0
+            Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText
+            text: qsTr("Pays inconnus pour l’instant : les PGN de Lichess et Chess.com ne les donnent pas.")
+        }
+        Repeater {
+            model: (root.stats.countries || []).slice(0, 15)
+            RowLayout {
+                required property var modelData
+                Layout.fillWidth: true; spacing: 12
+                Label { text: root.backend.countryName(modelData.country); elide: Text.ElideRight; Layout.preferredWidth: 180 }
+                Label { text: qsTr("%n joueur(s)", "", modelData.players); Layout.preferredWidth: 90 }
+                Label { text: qsTr("%1 partie(s)").arg(modelData.games); Layout.preferredWidth: 90; color: palette.placeholderText }
+                ProgressBar { from: 0; to: 100; value: modelData.score; Layout.fillWidth: true }
+                Label { text: modelData.score + " %"; Layout.preferredWidth: 50; horizontalAlignment: Text.AlignRight }
+            }
+        }
         Label { text: qsTr("Régularité des douze dernières semaines"); font.weight: Font.DemiBold; visible: (root.stats.weeks || []).length > 0 }
         Row {
             objectName: "activityWeeks"; spacing: 4; Layout.preferredHeight: 70
@@ -183,23 +236,38 @@ ScrollView {
             }
         }
         Label { text: qsTr("Performance par ouverture"); font.weight: Font.DemiBold; visible: (root.stats.openings || []).length > 0 }
+        Label {
+            visible: (root.stats.openings || []).length > 0; Layout.fillWidth: true; wrapMode: Text.WordWrap
+            color: palette.placeholderText; font.pixelSize: 11
+            text: qsTr("Cliquez sur une ouverture pour voir les lignes jouées, leur fréquence et votre score sur chacune.")
+        }
         Repeater {
             model: root.stats.openings || []
-            RowLayout {
+            ColumnLayout {
                 required property var modelData
-                Layout.fillWidth: true; spacing: 12
-                // Le nom de l'ouverture d'abord, son code ECO à côté, plus discret.
-                Label { text: modelData.name || modelData.eco; font.weight: Font.DemiBold; elide: Text.ElideRight
-                        Layout.preferredWidth: 230; Layout.minimumWidth: 80
-                        ToolTip.visible: nameHover.hovered && truncated; ToolTip.text: text
-                        HoverHandler { id: nameHover } }
-                Label { text: modelData.name ? modelData.eco : ""; color: palette.placeholderText; Layout.preferredWidth: 34 }
-                Label { text: qsTr("%1 partie(s)").arg(modelData.games); Layout.preferredWidth: 90; color: palette.placeholderText }
-                ProgressBar { from: 0; to: 100; value: modelData.score; Layout.fillWidth: true }
-                Label { text: modelData.score + " %"; Layout.preferredWidth: 50; horizontalAlignment: Text.AlignRight }
-                Label {
-                    text: modelData.performance ? qsTr("perf. %1").arg(modelData.performance) : ""
-                    Layout.preferredWidth: 80; horizontalAlignment: Text.AlignRight; color: palette.placeholderText
+                Layout.fillWidth: true; spacing: 2
+                RowLayout {
+                    Layout.fillWidth: true; spacing: 12
+                    HoverHandler { cursorShape: Qt.PointingHandCursor }
+                    TapHandler { onTapped: root.openEco = root.openEco === modelData.eco ? "" : modelData.eco }
+                    Label { text: root.openEco === modelData.eco ? "▾" : "▸"; color: palette.placeholderText }
+                    // Le nom de l'ouverture d'abord, son code ECO à côté, plus discret.
+                    Label { text: modelData.name || modelData.eco; font.weight: Font.DemiBold; elide: Text.ElideRight
+                            Layout.preferredWidth: 230; Layout.minimumWidth: 80
+                            ToolTip.visible: nameHover.hovered && truncated; ToolTip.text: text
+                            HoverHandler { id: nameHover } }
+                    Label { text: modelData.name ? modelData.eco : ""; color: palette.placeholderText; Layout.preferredWidth: 34 }
+                    Label { text: qsTr("%1 partie(s)").arg(modelData.games); Layout.preferredWidth: 90; color: palette.placeholderText }
+                    ProgressBar { from: 0; to: 100; value: modelData.score; Layout.fillWidth: true }
+                    Label { text: modelData.score + " %"; Layout.preferredWidth: 50; horizontalAlignment: Text.AlignRight }
+                    Label {
+                        text: modelData.performance ? qsTr("perf. %1").arg(modelData.performance) : ""
+                        Layout.preferredWidth: 80; horizontalAlignment: Text.AlignRight; color: palette.placeholderText
+                    }
+                }
+                Loader {
+                    Layout.fillWidth: true; active: root.openEco === modelData.eco; visible: active
+                    sourceComponent: OpeningLines { backend: root.backend; profileIndex: root.profileIndex; eco: modelData.eco }
                 }
             }
         }

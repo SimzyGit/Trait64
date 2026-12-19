@@ -113,7 +113,7 @@ TDialog {
                         RowLayout {
                             anchors.fill: parent; anchors.leftMargin: 8; anchors.rightMargin: 8; spacing: 10
                             Label { text: modelData.san; font.weight: Font.DemiBold; Layout.preferredWidth: 70 }
-                            Label { text: qsTr("%1 partie(s)").arg(modelData.games); Layout.preferredWidth: 100; color: palette.placeholderText }
+                            Label { text: qsTr("%1 partie(s) · %2 %").arg(modelData.games).arg(modelData.share); Layout.preferredWidth: 130; color: palette.placeholderText }
                             ProgressBar { from: 0; to: 100; value: Math.max(0, modelData.score); Layout.fillWidth: true }
                             Label { text: root.scoreText(modelData.score); Layout.preferredWidth: 50; horizontalAlignment: Text.AlignRight }
                             Label { text: modelData.last || ""; Layout.preferredWidth: 90; color: palette.placeholderText; horizontalAlignment: Text.AlignRight }
@@ -157,11 +157,22 @@ TDialog {
                     id: weak; objectName: "opponentWeaknesses"
                     Layout.fillWidth: true; Layout.fillHeight: true; clip: true; spacing: 4
                     model: root.ready && tabs.currentIndex === 2 ? root.backend.opponentWeaknesses() : []
-                    delegate: Label {
+                    property string openEco: ""
+                    // Un clic déplie les lignes qu'il joue dans cette ouverture.
+                    delegate: ColumnLayout {
                         required property var modelData
-                        width: weak.width
-                        text: qsTr("%1 avec les %2 : %3 partie(s), %4 %").arg(modelData.eco)
-                              .arg(modelData.white ? qsTr("Blancs") : qsTr("Noirs")).arg(modelData.games).arg(modelData.score)
+                        width: weak.width; spacing: 2
+                        Label {
+                            Layout.fillWidth: true
+                            text: (weak.openEco === modelData.eco ? "▾ " : "▸ ") + qsTr("%1 avec les %2 : %3 partie(s), %4 %").arg(modelData.eco)
+                                  .arg(modelData.white ? qsTr("Blancs") : qsTr("Noirs")).arg(modelData.games).arg(modelData.score)
+                            HoverHandler { cursorShape: Qt.PointingHandCursor }
+                            TapHandler { onTapped: weak.openEco = weak.openEco === modelData.eco ? "" : modelData.eco }
+                        }
+                        Loader {
+                            Layout.fillWidth: true; active: weak.openEco === modelData.eco; visible: active
+                            sourceComponent: OpeningLines { backend: root.backend; eco: modelData.eco; onOpened: root.close() }
+                        }
                     }
                     Label { anchors.centerIn: parent; visible: weak.count === 0; text: qsTr("Aucune ouverture faible relevée.") }
                 }

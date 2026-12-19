@@ -349,6 +349,16 @@ class Controller : public QObject {
     Q_INVOKABLE QVariantMap skillDashboard(int profileIndex) const;
     // Statistiques d'un profil, tous ses comptes réunis, plus ses classements FIDE.
     Q_INVOKABLE QVariantMap personalStats(int profileIndex) const;
+    // Les autres noms sous lesquels le joueur du profil a joué (parties OTB, FIDE) : ses
+    // parties s'ajoutent à celles de ses comptes en ligne.
+    Q_INVOKABLE void setProfileAliases(int index, const QStringList &aliases);
+    Q_INVOKABLE QVariantList profileNameSuggestions(int index) const;
+    // Demande à Lichess et à Chess.com le pays des adversaires d'un profil (gardé ensuite).
+    Q_INVOKABLE void identifyOpponentCountries(int profileIndex);
+    Q_INVOKABLE QString countryName(const QString &code) const;
+    // Les lignes jouées dans une ouverture : par le joueur d'un profil, ou par l'adversaire
+    // en préparation (profileIndex < 0).
+    Q_INVOKABLE QVariantList openingLines(int profileIndex, const QString &eco) const;
     // L'écart entre un répertoire et les parties du profil : où le joueur quitte sa
     // propre préparation. Il faut les deux au même endroit pour pouvoir le dire.
     Q_INVOKABLE QVariantMap repertoireGap(qint64 repertoireId, int profileIndex) const;
@@ -468,6 +478,12 @@ class Controller : public QObject {
     // compte en ligne, un téléchargement) : ses parties vont à la corbeille, sauf celles
     // qu'une autre base contient aussi.
     Q_INVOKABLE void removeBase(qint64 source);
+    // Les joueurs d'une base, et ceux qu'on en a écartés (leurs parties retirées, et
+    // ignorées aux imports suivants de la même base).
+    Q_INVOKABLE QVariantList basePlayers(qint64 source, const QString &filter) const;
+    Q_INVOKABLE QStringList baseExclusions(qint64 source) const;
+    Q_INVOKABLE void excludeBasePlayer(qint64 source, const QString &name);
+    Q_INVOKABLE void includeBasePlayer(qint64 source, const QString &name);
     // site: "lichess" or "chesscom". Lichess re-imports only games newer than the last import.
     Q_INVOKABLE void importOnline(const QString &site, const QString &user, int max);
     void importOnlineInto(const QString &site, const QString &user, int max, bool preparation);
@@ -1046,6 +1062,9 @@ class Controller : public QObject {
     QFutureWatcher<QVariantMap> positionGamesWorker_;
     QVariantMap positionGames_, opponent_;
     QNetworkAccessManager *opponentNetwork_ = nullptr;
+    QStringList countryQueue_; // comptes Chess.com dont on attend encore le pays
+    QHash<QString, QString> countriesFound_;
+    void nextChesscomCountry();
     t64::Broadcasts *referenceFeed_ = nullptr;
     QFutureWatcher<QVariantMap> syncWorker_;
     QString syncStatus_;

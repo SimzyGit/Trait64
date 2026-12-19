@@ -10,6 +10,7 @@
 #include <QDateTime>
 #include <QTimeZone>
 #include <QRegularExpression>
+#include <QSet>
 #include <QSqlError>
 #include <QSqlQuery>
 #include <algorithm>
@@ -59,6 +60,7 @@ struct Played {
     QDateTime start;
     double points; // 1, 0,5 ou 0 ; -1 pour une partie inachevée
     int rating;    // celui du joueur, 0 s'il n'est pas inscrit
+    QString title, country; // de l'adversaire : son titre (GM, IM…) et son pays, s'ils sont connus
 };
 QVariantMap score(int games, double points) {
     return {{"games", games}, {"score", games ? QVariant(qRound(100 * points / games)) : QVariant()}};
@@ -90,6 +92,9 @@ QVariantMap timeline(std::vector<Played> &games, QVariantList &cadenceRows) {
     };
     Tally hours[24], weekdays[7], ranks[4], afterLoss, afterWin, overall;
     QMap<QString, std::array<int, 3>> rivals; // gains, nulles, pertes
+    QMap<QString, Tally> titles, countries;
+    QMap<QString, QSet<QString>> countryPlayers;
+    QMap<QString, std::pair<QString, Tally>> titled; // adversaire titré → titre, bilan
     int bestStreak = 0, streak = 0;
     const Played *previous = nullptr;
     int rank = 0;
@@ -111,6 +116,16 @@ QVariantMap timeline(std::vector<Played> &games, QVariantList &cadenceRows) {
         streak = g.points == 1 ? streak + 1 : 0;
         bestStreak = std::max(bestStreak, streak);
         overall.add(g.points);
+        if (!g.title.isEmpty()) {
+            titles[g.title].add(g.points);
+            auto &who = titled[g.opponent];
+            who.first = g.title;
+            who.second.add(g.points);
+        }
+        if (!g.country.isEmpty()) {
+            countries[g.country].add(g.points);
+            countryPlayers[g.country].insert(g.opponent.toLower());
+        }
         auto &rival = rivals[g.opponent.toLower()];
         ++rival[g.points == 1 ? 0 : g.points == 0 ? 2 : 1];
         if (!g.start.isValid()) {
@@ -183,7 +198,43 @@ QVariantMap timeline(std::vector<Played> &games, QVariantList &cadenceRows) {
             }
         row = map;
     }
-    return {{"habits", QVariantMap{{"hours", hourRows},
+    // Les titres affrontés, du plus prestigieux au moins, et les titrés les plus joués.
+    static const QStringList ranking{"GM", "WGM", "IM", "WIM", "FM", "WFM", "CM", "WCM", "NM", "WNM", "LM"};
+    QVariantList titleRows, titledRows, countryRows;
+    for (auto it = titles.cbegin(); it != titles.cend(); ++it) {
+        auto row = score(it->games, it->points);
+        row["title"] = it.key();
+        titleRows << row;
+    }
+    auto rankOf = [&](const QString &title) {
+        const auto i = ranking.indexOf(title);
+        return i < 0 ? int(ranking.size()) : int(i);
+    };
+    std::sort(titleRows.begin(), titleRows.end(), [&](const QVariant &a, const QVariant &b) {
+        return rankOf(a.toMap()["title"].toString()) < rankOf(b.toMap()["title"].toString());
+    });
+    for (auto it = titled.cbegin(); it != titled.cend(); ++it) {
+        auto row = score(it->second.games, it->second.points);
+        row["name"] = it.key();
+        row["title"] = it->first;
+        titledRows << row;
+    }
+    std::sort(titledRows.begin(), titledRows.end(), [](const QVariant &a, const QVariant &b) {
+        return a.toMap()["games"].toInt() > b.toMap()["games"].toInt();
+    });
+    for (auto it = countries.cbegin(); it != countries.cend(); ++it) {
+        auto row = score(it->games, it->points);
+        row["country"] = it.key();
+        row["players"] = int(countryPlayers[it.key()].size());
+        countryRows << row;
+    }
+    std::sort(countryRows.begin(), countryRows.end(), [](const QVariant &a, const QVariant &b) {
+        return a.toMap()["players"].toInt() > b.toMap()["players"].toInt();
+    });
+    return {{"titles", titleRows},
+            {"titled", titledRows.mid(0, 12)},
+            {"countries", countryRows},
+            {"habits", QVariantMap{{"hours", hourRows},
                                    {"weekdays", dayRows},
                                    {"sessionRanks", rankRows},
                                    {"afterLoss", score(afterLoss.games, afterLoss.points)},
@@ -227,6 +278,7 @@ QVariantMap Database::personalStats(const QStringList &names, const QDate &today
     QMap<QString, Opening> openings;
     QMap<int, int> weeks; // semaines écoulées → parties
     std::vector<Played> played;
+    const auto flags = playerCountries();
     while (q.next()) {
         const bool white = names.contains(q.value(0).toString(), Qt::CaseInsensitive);
         const auto result = q.value(1).toString();
@@ -240,8 +292,17 @@ QVariantMap Database::personalStats(const QStringList &names, const QDate &today
         const auto header = q.value(6).toString();
         const auto cadence = cadenceOf(header);
         auto &c = cadences[cadence];
-        played.push_back({cadence, date, (white ? q.value(7) : q.value(0)).toString(),
-                          platformOf(q.value(8).toString() + tag(header, "Site")), startOf(header, date), points, mine});
+        const auto opponent = (white ? q.value(7) : q.value(0)).toString();
+        // Le titre se lit dans le PGN (Lichess, TWIC) ; un compte BOT n'est pas un titre.
+        auto title = tag(header, white ? "BlackTitle" : "WhiteTitle").toUpper();
+        if (title == "BOT" || title == "-")
+            title.clear();
+        // Le pays : la fédération inscrite au PGN, sinon celui que le site indique pour le compte.
+        auto country = tag(header, white ? "BlackFed" : "WhiteFed").toUpper();
+        if (country.isEmpty())
+            country = flags.value(opponent.toLower());
+        played.push_back({cadence, date, opponent, platformOf(q.value(8).toString() + tag(header, "Site")),
+                          startOf(header, date), points, mine, title, country});
         ++c.games;
         if (points >= 0)
             ++c.finished, c.points += points;

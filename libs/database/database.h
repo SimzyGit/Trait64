@@ -42,6 +42,22 @@ class Database {
     // Retire un recueil de la base : ses parties qui n'appartiennent à aucun autre recueil
     // vont à la corbeille ; le fichier, s'il y en a un, reste sur le disque.
     int removeSource(qint64 source);
+    // Retire d'une base les parties d'un joueur, et l'écarte des imports suivants de cette
+    // base ; rend le nombre de parties retirées. `sourcePlayers` liste les joueurs de la base.
+    int excludePlayer(qint64 source, const QString &name);
+    QVariantList sourcePlayers(qint64 source, const QString &filter, int limit = 30) const;
+    QStringList excludedPlayers(qint64 source) const;
+    int playerGameCount(const QString &name) const;
+    // Le pays des comptes en ligne, demandé une fois aux sites et gardé : nom en minuscules
+    // → code (FR, GB-ENG…), vide si le compte n'en indique pas.
+    QHash<QString, QString> playerCountries() const;
+    void savePlayerCountries(const QHash<QString, QString> &countries);
+    // Les adversaires de ces joueurs sur un site (« lichess » ou « chesscom ») dont on ignore
+    // encore le pays, les plus joués d'abord.
+    QStringList opponentsWithoutCountry(const QStringList &names, const QString &platform, int limit) const;
+    void includePlayer(qint64 source, const QString &name);
+    // Vrai pour une partie d'un joueur écarté de cette base.
+    std::function<bool(const Game &)> exclusionFilter(qint64 source) const;
     // Le fichier d'un recueil a changé de nom ou de dossier : son chemin suit.
     void moveSourcePath(const QString &from, const QString &to);
     // Le recueil devient celui d'un fichier de l'explorateur (le fichier existe déjà).
@@ -245,6 +261,10 @@ class Database {
     QStringList playerSpellings(const QString &name) const;
     qint64 collectPlayerGames(const QVariantMap &source, const QStringList &names);
     QVariantMap opponentTree(const QStringList &names, bool white, const QStringList &path) const;
+    // Les lignes jouées par ces joueurs dans une ouverture (code ECO, ou son préfixe) : chaque
+    // ligne suit les coups tant qu'assez de parties les partagent, avec sa fréquence, son
+    // score et une partie pour l'ouvrir. Une ligne par couleur et par embranchement.
+    QVariantList openingLines(const QStringList &names, const QString &eco, int maxPlies = 16) const;
     QVariantList opponentWeaknesses(const QStringList &names, int minimum = 5) const;
     // Statistiques personnelles (stats.cpp) : {cadences : [{cadence, games, score, rating,
     // recent, date}], openings : [{eco, games, score, performance}], weeks : [{weeksAgo,

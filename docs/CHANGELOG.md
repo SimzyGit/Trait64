@@ -1,5 +1,15 @@
 # Changements
 
+## Grandes bases, Lc0 et Maia, lignes d'ouverture — 19 décembre 2026
+
+- **Grandes bases en un clic** (Téléchargements → Grandes bases) : TWIC sur les trois derniers mois ou toute l'année 2026 (100 000 à 400 000 parties à la pendule), la base élite de Lichess (un mois ou un trimestre). Lumbra's GigaBase demande d'accepter sa licence sur son site : la page s'ouvre, puis l'archive .7z s'importe telle quelle.
+- **Import des archives** : un .zip ou un .7z s'importe directement, tous ses PGN à la suite.
+- **Lc0 et Maia** : Lc0 0.32.1 compilé pour Linux (processeur seul) avec le réseau T1 256×10, et Maia 1100, 1300, 1500, 1700 et 1900, qui jouent comme un humain de ce niveau. Empreintes SHA-256 épinglées ; un profil moteur est créé à l'installation, réglé pour Maia sur une réflexion courte.
+- **Lignes d'ouverture** : un clic sur une ouverture des statistiques du profil déplie les lignes jouées, chacune avec sa part des parties et votre score, et s'ouvre sur une partie. En préparation, l'arbre de l'adversaire indique la part de chaque coup, et ses ouvertures faibles se déplient de même.
+- **Parties OTB et FIDE dans le profil** : le nom FIDE et les autres noms de feuille de partie réunissent les parties à la pendule (TWIC, Lumbra, PGN de club) avec celles de Lichess et Chess.com, dans les statistiques comme dans le bilan. Les graphies trouvées dans la bibliothèque sont proposées d'un clic.
+- **Retirer les parties d'un joueur** d'une base (menu de la base) : ses parties partent, et ne reviennent pas quand la base est actualisée.
+- **Titres et pays des adversaires** : les titrés affrontés (GM, IM…) et leur bilan ; les adversaires par pays, avec le nombre de joueurs et le score. Le pays vient du PGN, sinon de Lichess et de Chess.com sur demande, et il est gardé.
+
 ## Ce qui décide vos défaites, habitudes et rivaux — 19 décembre 2026
 
 Inspiré de BlunderFind, Statmate et ChessMonitor.

@@ -235,6 +235,7 @@ QVariantMap Database::runImportJob(qint64 id, const std::function<bool(const Imp
         p.verifying = false;
         const auto start = p.committedBytes;
         const auto sourceId = job["sourceId"].toLongLong();
+        const auto excluded = exclusionFilter(sourceId);
         qint64 batchBefore = 0, batchAdded = p.added, nextOffset = start;
         auto gameCount = [&] {
             QSqlQuery count(db_);
@@ -277,7 +278,8 @@ QVariantMap Database::runImportJob(qint64 id, const std::function<bool(const Imp
             [&](Game &&game, uint64_t offset) {
                 notify();
                 begin();
-                linkSource(sourceId, save(game));
+                if (!excluded(game))
+                    linkSource(sourceId, save(game));
                 ++p.processed;
                 nextOffset = start + qint64(offset);
                 p.bytes = std::max(p.bytes, nextOffset);

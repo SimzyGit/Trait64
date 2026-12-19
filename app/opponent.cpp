@@ -3,9 +3,11 @@
 // puis son arbre, ses choix au fil des ans, ses faiblesses observées et ses sorties de
 // mon répertoire.
 #include "controller.h"
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QNetworkAccessManager>
+#include <QLocale>
 #include <QNetworkReply>
 #include <QPdfWriter>
 #include <QSaveFile>
@@ -105,6 +107,116 @@ void Controller::finishOpponent(const QString &name, const QStringList &names, q
     emit opponentChanged();
 }
 
+void Controller::identifyOpponentCountries(int profileIndex) {
+    if (!countryQueue_.isEmpty())
+        return;
+    auto names = profileAccountNames(profileIndex);
+    if (!opponentNetwork_)
+        opponentNetwork_ = new QNetworkAccessManager(this);
+    countriesFound_.clear();
+    // Chess.com répond compte par compte : on s'en tient aux 40 adversaires les plus joués.
+    countryQueue_ = db_->opponentsWithoutCountry(names, "chesscom", 40);
+    // Lichess répond pour 300 comptes d'un coup.
+    const auto lichess = db_->opponentsWithoutCountry(names, "lichess", 300);
+    if (lichess.isEmpty()) {
+        nextChesscomCountry();
+        return;
+    }
+    emit message(tr("Recherche du pays de %n adversaire(s)…", nullptr, int(lichess.size() + countryQueue_.size())));
+    QNetworkRequest request(QUrl("https://lichess.org/api/users"));
+    request.setRawHeader("User-Agent", "Trait64 (https://github.com/SimzyGit/Trait64)");
+    request.setHeader(QNetworkRequest::ContentTypeHeader, "text/plain");
+    request.setTransferTimeout(30000);
+    auto *reply = opponentNetwork_->post(request, lichess.join(',').toUtf8());
+    connect(reply, &QNetworkReply::finished, this, [this, reply, lichess] {
+        reply->deleteLater();
+        if (reply->error() == QNetworkReply::NoError) {
+            // Un compte fermé ne revient pas : noté sans pays, il n'est pas redemandé.
+            for (const auto &name : lichess)
+                countriesFound_.insert(name.toLower(), QString());
+            for (const auto &value : QJsonDocument::fromJson(reply->readAll()).array()) {
+                const auto user = value.toObject();
+                countriesFound_.insert(user["username"].toString().toLower(),
+                                       user["profile"].toObject()["flag"].toString());
+            }
+        }
+        nextChesscomCountry();
+    });
+}
+void Controller::nextChesscomCountry() {
+    if (countryQueue_.isEmpty()) {
+        int known = 0;
+        for (const auto &country : std::as_const(countriesFound_))
+            known += !country.isEmpty();
+        try {
+            db_->savePlayerCountries(countriesFound_);
+        } catch (const std::exception &e) {
+            fail(e);
+        }
+        emit message(tr("Pays trouvé pour %n adversaire(s).", nullptr, known));
+        countriesFound_.clear();
+        emit libraryChanged();
+        return;
+    }
+    const auto name = countryQueue_.first();
+    QNetworkRequest request(QUrl("https://api.chess.com/pub/player/" + name.toLower()));
+    request.setRawHeader("User-Agent", "Trait64 (https://github.com/SimzyGit/Trait64)");
+    request.setTransferTimeout(20000);
+    auto *reply = opponentNetwork_->get(request);
+    connect(reply, &QNetworkReply::finished, this, [this, reply, name] {
+        reply->deleteLater();
+        countryQueue_.removeFirst();
+        // « https://api.chess.com/pub/country/FR » : le code est le dernier morceau.
+        const auto country = QJsonDocument::fromJson(reply->readAll()).object()["country"].toString();
+        if (reply->error() == QNetworkReply::NoError)
+            countriesFound_.insert(name.toLower(), country.section('/', -1));
+        nextChesscomCountry();
+    });
+}
+QString Controller::countryName(const QString &code) const {
+    // Les codes à deux lettres ont un nom ; les autres
+    // (GB-ENG, _earth, codes FIDE à trois lettres) restent tels quels.
+    const auto upper = code.toUpper();
+    if (upper.size() == 2) {
+        const auto territory = QLocale::codeToTerritory(upper);
+        if (territory != QLocale::AnyTerritory) {
+            // Le nom du pays dans sa langue (« Deutschland », « España ») : Qt ne le traduit pas.
+            const auto native = QLocale(QLocale::AnyLanguage, territory).nativeTerritoryName();
+            return native.isEmpty() ? QLocale::territoryToString(territory) : native;
+        }
+    }
+    static const QHash<QString, QString> known{{"GB-ENG", "England"}, {"GB-SCT", "Scotland"},
+                                               {"GB-WLS", "Wales"},   {"_EARTH", "—"},
+                                               {"XE", "England"},     {"XS", "Scotland"}};
+    return known.value(upper, code);
+}
+QVariantList Controller::openingLines(int profileIndex, const QString &eco) const {
+    try {
+        QStringList names;
+        if (profileIndex < 0)
+            names = toNames(opponent_["names"]);
+        else {
+            names = profileAccountNames(profileIndex);
+            const auto own = profiles().value(profileIndex).toMap()["name"].toString().trimmed();
+            if (!own.isEmpty() && !names.contains(own, Qt::CaseInsensitive))
+                names << own;
+        }
+        auto lines = db_->openingLines(names, eco);
+        // La ligne écrite dans la notation choisie, numéros de coups compris.
+        for (auto &value : lines) {
+            auto line = value.toMap();
+            QStringList text;
+            const auto moves = line["moves"].toStringList();
+            for (int i = 0; i < moves.size(); ++i)
+                text << (i % 2 ? QString() : QString::number(i / 2 + 1) + '.') + moveText(moves[i].toStdString());
+            line["text"] = text.join(' ');
+            value = line;
+        }
+        return lines;
+    } catch (const std::exception &e) {
+        return {QVariantMap{{"error", QString::fromUtf8(e.what())}}};
+    }
+}
 QVariantMap Controller::opponentTree(bool white, const QStringList &path) const {
     try {
         return db_->opponentTree(toNames(opponent_["names"]), white, path);

@@ -1345,6 +1345,33 @@ void Controller::removeBase(qint64 source) {
         fail(e);
     }
 }
+QVariantList Controller::basePlayers(qint64 source, const QString &filter) const {
+    return db_->sourcePlayers(source, filter);
+}
+QStringList Controller::baseExclusions(qint64 source) const {
+    return db_->excludedPlayers(source);
+}
+void Controller::excludeBasePlayer(qint64 source, const QString &name) {
+    try {
+        require(!busy_ && !trainingActive(), "Terminez le traitement ou l’entraînement.");
+        const int removed = db_->excludePlayer(source, name);
+        refreshLibrary();
+        emit message(tr("%1 : %n partie(s) retirée(s) de la base. Ses parties seront ignorées aux prochains "
+                        "imports.", nullptr, removed)
+                         .arg(name.simplified()));
+    } catch (const std::exception &e) {
+        fail(e);
+    }
+}
+void Controller::includeBasePlayer(qint64 source, const QString &name) {
+    try {
+        db_->includePlayer(source, name);
+        emit message(tr("%1 n’est plus écarté : ses parties reviendront au prochain import de la base.")
+                         .arg(name.simplified()));
+    } catch (const std::exception &e) {
+        fail(e);
+    }
+}
 void Controller::importOnlineDownload(const QString &downloaded) {
     // Un autre traitement en cours (un import, un classement ECO) : on attend qu'il se
     // termine. Refusées sur le champ, les parties téléchargées étaient perdues et le

@@ -917,6 +917,7 @@ int Database::importPgnFile(const QString &path, const std::function<bool(int)> 
     sql("SAVEPOINT stream_import");
     try {
         const auto sourceId = registerSource(source);
+        const auto excluded = exclusionFilter(sourceId);
         // Une partie illisible ou d'une variante non prise en charge (Crazyhouse, Atomic…)
         // est mise de côté et comptée. Elle faisait échouer tout le fichier : un compte
         // Lichess avec une seule partie de Crazyhouse n'importait aucune de ses 670 parties.
@@ -932,7 +933,8 @@ int Database::importPgnFile(const QString &path, const std::function<bool(int)> 
                 return;
             if (progress && !progress(processed))
                 throw std::runtime_error("Import interrompu : aucune partie ajoutée.");
-            linkSource(sourceId, save(games.front(), 0, source.value("collection").toString()));
+            if (!excluded(games.front()))
+                linkSource(sourceId, save(games.front(), 0, source.value("collection").toString()));
             ++processed;
         });
         if (skipped)

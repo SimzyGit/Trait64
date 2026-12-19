@@ -144,6 +144,12 @@ ColumnLayout {
         nameFilters: [qsTr("Images (*.png *.jpg *.jpeg *.webp *.bmp)"), qsTr("Tous les fichiers (*)")]
         onAccepted: root.backend.setProfilePhoto(index, selectedFile.toString())
     }
+    Native.FileDialog {
+        id: aliasImport
+        title: qsTr("Importer des parties à la pendule")
+        nameFilters: [qsTr("Parties et bases (*.pgn *.zip *.7z *.cbh *.2cbh *.cbv *.si4 *.si5)"), qsTr("Tous les fichiers (*)")]
+        onAccepted: root.backend.importFile(selectedFile.toString())
+    }
 
     // Le profil en entier : identité, fiche FIDE et comptes en ligne, autant qu'on veut
     // de ces derniers (plusieurs comptes Lichess ou Chess.com pour une même personne).
@@ -217,6 +223,54 @@ ColumnLayout {
                 TButton {
                     text: qsTr("Lire mes classements dans les listes FIDE…")
                     onClicked: { fide.index = editor.index; fide.load(editor.current); fide.open() }
+                }
+                Rectangle { Layout.fillWidth: true; implicitHeight: 1; opacity: .4; color: palette.mid }
+                // Les parties à la pendule (FIDE, TWIC, Lumbra, PGN de club) sont rangées sous le
+                // nom inscrit sur la feuille : chaque graphie ajoutée ici rejoint le profil.
+                Label { text: qsTr("Parties OTB et FIDE"); font.bold: true }
+                Label {
+                    Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText
+                    text: qsTr("Le nom FIDE et les noms ci-dessous réunissent vos parties à la pendule avec celles de vos comptes. Importez vos parties de club, ou une grande base (TWIC, Lumbra’s GigaBase) qui les contient.")
+                }
+                Flow {
+                    id: aliasFlow; Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: 6
+                    readonly property var aliases: editor.current.aliases || []
+                    Repeater {
+                        model: aliasFlow.aliases
+                        delegate: TButton {
+                            required property string modelData
+                            text: modelData + "  ✕"
+                            ToolTip.visible: hovered; ToolTip.delay: 400; ToolTip.text: qsTr("Retirer ce nom du profil")
+                            onClicked: root.backend.setProfileAliases(editor.index, aliasFlow.aliases.filter(function(a) { return a !== modelData }))
+                        }
+                    }
+                }
+                RowLayout {
+                    Layout.fillWidth: true; spacing: 8
+                    TTextField {
+                        id: newAlias; objectName: "profileNewAlias"; Layout.fillWidth: true; selectByMouse: true
+                        placeholderText: qsTr("Nom sur la feuille de partie, par exemple « Dupont, Jean »")
+                        onAccepted: if (addAlias.enabled) addAlias.clicked()
+                    }
+                    TButton {
+                        id: addAlias; text: qsTr("Ajouter"); enabled: newAlias.text.trim().length > 0
+                        onClicked: { root.backend.setProfileAliases(editor.index, aliasFlow.aliases.concat([newAlias.text])); newAlias.text = "" }
+                    }
+                    TButton { text: qsTr("Importer des parties…"); onClicked: aliasImport.open() }
+                }
+                Flow {
+                    id: suggestions; Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: 6
+                    readonly property var names: editor.visible && editor.index >= 0 ? root.backend.profileNameSuggestions(editor.index) : []
+                    visible: names.length > 0
+                    Label { text: qsTr("Trouvés dans la bibliothèque :"); color: palette.placeholderText; height: 26 * root.uiZoom; verticalAlignment: Text.AlignVCenter }
+                    Repeater {
+                        model: suggestions.names
+                        delegate: TButton {
+                            required property var modelData
+                            text: qsTr("%1 (%n partie(s))", "", modelData.games).arg(modelData.name)
+                            onClicked: root.backend.setProfileAliases(editor.index, aliasFlow.aliases.concat([modelData.name]))
+                        }
+                    }
                 }
                 Rectangle { Layout.fillWidth: true; implicitHeight: 1; opacity: .4; color: palette.mid }
                 Label { text: qsTr("Comptes en ligne"); font.bold: true }
