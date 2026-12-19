@@ -1,10 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Statistiques personnelles d'un profil, tous comptes réunis : sa force par cadence, sa
-// performance par ouverture et sa régularité des dernières semaines. Rien n'est estimé
+// Statistiques personnelles d'un profil, tous comptes réunis : sa force par cadence et son
+// historique, sa performance par ouverture, sa régularité, ses habitudes (heure, jour,
+// longueur des sessions, réaction après une défaite), ses rivaux et l'écart entre ses
+// classements d'un site à l'autre. Rien n'est estimé
 // au-delà de ce que les parties disent : un classement est celui inscrit dans la partie,
 // une performance celle de la formule FIDE sur les adversaires classés.
 #include "database.h"
 #include <QDate>
+#include <QDateTime>
+#include <QTimeZone>
 #include <QRegularExpression>
 #include <QSqlError>
 #include <QSqlQuery>
@@ -23,6 +27,171 @@ QString cadenceOf(const QString &header) {
     const int seconds = match.captured(1).toInt() + 40 * match.captured(2).toInt();
     return seconds < 180 ? "bullet" : seconds < 480 ? "blitz" : seconds < 1500 ? "rapid" : "classical";
 }
+QString tag(const QString &header, const QString &name) {
+    const auto open = "[" + name + " \"";
+    const auto at = header.indexOf(open);
+    if (at < 0)
+        return {};
+    const auto start = at + open.size(), end = header.indexOf('"', start);
+    return end < 0 ? QString() : header.mid(start, end - start);
+}
+// Le début de la partie en heure locale, quand le PGN le dit : UTCDate/UTCTime (Lichess,
+// Chess.com), à défaut Date/StartTime sans fuseau. Invalide sinon : une heure devinée
+// fausserait les habitudes.
+QDateTime startOf(const QString &header, const QString &date) {
+    auto day = QDate::fromString(tag(header, "UTCDate"), "yyyy.MM.dd");
+    auto time = QTime::fromString(tag(header, "UTCTime"), "HH:mm:ss");
+    if (day.isValid() && time.isValid())
+        return QDateTime(day, time, QTimeZone::utc()).toLocalTime();
+    day = QDate::fromString(date.left(10), "yyyy.MM.dd");
+    time = QTime::fromString(tag(header, "StartTime"), "HH:mm:ss");
+    return day.isValid() && time.isValid() ? QDateTime(day, time) : QDateTime();
+}
+QString platformOf(const QString &site) {
+    return site.contains("lichess", Qt::CaseInsensitive)   ? QString("lichess")
+           : site.contains("chess.com", Qt::CaseInsensitive) ? QString("chesscom")
+                                                             : QString();
+}
+// Ce qu'il faut garder de chaque partie pour la relire dans l'ordre où elle a été jouée :
+// la date seule ne départage pas les dizaines de parties d'une soirée.
+struct Played {
+    QString cadence, date, opponent, platform;
+    QDateTime start;
+    double points; // 1, 0,5 ou 0 ; -1 pour une partie inachevée
+    int rating;    // celui du joueur, 0 s'il n'est pas inscrit
+};
+QVariantMap score(int games, double points) {
+    return {{"games", games}, {"score", games ? QVariant(qRound(100 * points / games)) : QVariant()}};
+}
+// Deux parties séparées de moins de 45 minutes appartiennent à la même session.
+constexpr qint64 sessionGap = 45 * 60;
+
+// Tout ce qui se lit dans l'ordre chronologique : l'historique de classement par cadence
+// (dernier classement de chaque mois, record, plancher, meilleure série de victoires), les
+// habitudes (heure, jour, rang dans la session, partie qui suit une défaite), les rivaux
+// et l'écart entre les classements d'un site à l'autre.
+QVariantMap timeline(std::vector<Played> &games, QVariantList &cadenceRows) {
+    std::stable_sort(games.begin(), games.end(), [](const Played &a, const Played &b) {
+        const auto x = a.start.isValid() ? a.start.toString(Qt::ISODate) : a.date;
+        const auto y = b.start.isValid() ? b.start.toString(Qt::ISODate) : b.date;
+        return a.date.left(10) != b.date.left(10) ? a.date < b.date : x < y;
+    });
+    struct Track {
+        QMap<QString, int> months; // « AAAA.MM » → dernier classement du mois
+        int peak = 0, low = 0, streak = 0, best = 0;
+        QString peakDate, lowDate;
+        QMap<QString, QList<int>> sites; // site → classements, dans l'ordre
+    };
+    QMap<QString, Track> tracks;
+    struct Tally {
+        int games = 0;
+        double points = 0;
+        void add(double p) { ++games, points += p; }
+    };
+    Tally hours[24], weekdays[7], ranks[4], afterLoss, afterWin, overall;
+    QMap<QString, std::array<int, 3>> rivals; // gains, nulles, pertes
+    int bestStreak = 0, streak = 0;
+    const Played *previous = nullptr;
+    int rank = 0;
+    for (const auto &g : games) {
+        auto &t = tracks[g.cadence];
+        if (g.rating > 0) {
+            t.months[g.date.left(7)] = g.rating;
+            if (g.rating > t.peak)
+                t.peak = g.rating, t.peakDate = g.date;
+            if (!t.low || g.rating < t.low)
+                t.low = g.rating, t.lowDate = g.date;
+            if (!g.platform.isEmpty())
+                t.sites[g.platform] << g.rating;
+        }
+        if (g.points < 0)
+            continue;
+        t.streak = g.points == 1 ? t.streak + 1 : 0;
+        t.best = std::max(t.best, t.streak);
+        streak = g.points == 1 ? streak + 1 : 0;
+        bestStreak = std::max(bestStreak, streak);
+        overall.add(g.points);
+        auto &rival = rivals[g.opponent.toLower()];
+        ++rival[g.points == 1 ? 0 : g.points == 0 ? 2 : 1];
+        if (!g.start.isValid()) {
+            previous = nullptr;
+            continue;
+        }
+        hours[g.start.time().hour()].add(g.points);
+        weekdays[g.start.date().dayOfWeek() - 1].add(g.points);
+        const bool sameSession = previous && previous->start.secsTo(g.start) < sessionGap;
+        rank = sameSession ? rank + 1 : 1;
+        ranks[rank == 1 ? 0 : rank <= 3 ? 1 : rank <= 6 ? 2 : 3].add(g.points);
+        if (sameSession && previous->points == 0)
+            afterLoss.add(g.points);
+        else if (sameSession && previous->points == 1)
+            afterWin.add(g.points);
+        previous = &g;
+    }
+    // L'historique et les records s'ajoutent à la ligne de chaque cadence.
+    for (auto &row : cadenceRows) {
+        auto map = row.toMap();
+        const auto &t = tracks[map["cadence"].toString()];
+        QVariantList months;
+        for (auto it = t.months.cbegin(); it != t.months.cend(); ++it)
+            months << QVariantMap{{"month", it.key()}, {"rating", it.value()}};
+        map["history"] = months.mid(std::max<qsizetype>(0, months.size() - 36));
+        map["peak"] = t.peak;
+        map["peakDate"] = t.peakDate;
+        map["low"] = t.low;
+        map["lowDate"] = t.lowDate;
+        map["bestStreak"] = t.best;
+        // Deux sites dans la même cadence : l'écart entre leurs moyennes récentes, mesuré
+        // sur vos propres parties plutôt que par une table de conversion venue d'ailleurs.
+        QVariantMap sites;
+        for (auto it = t.sites.cbegin(); it != t.sites.cend(); ++it) {
+            const auto recent = it.value().mid(std::max<qsizetype>(0, it.value().size() - 20));
+            double sum = 0;
+            for (int r : recent)
+                sum += r;
+            sites[it.key()] = qRound(sum / double(recent.size()));
+        }
+        map["sites"] = sites;
+        row = map;
+    }
+    QVariantList hourRows, dayRows, rankRows;
+    for (int h = 0; h < 24; ++h)
+        hourRows << score(hours[h].games, hours[h].points);
+    for (int d = 0; d < 7; ++d)
+        dayRows << score(weekdays[d].games, weekdays[d].points);
+    for (const auto &r : ranks)
+        rankRows << score(r.games, r.points);
+    // Les rivaux : au moins trois parties, les plus fréquents d'abord.
+    QVariantList rivalRows;
+    for (auto it = rivals.cbegin(); it != rivals.cend(); ++it) {
+        const auto &[wins, draws, losses] = it.value();
+        if (wins + draws + losses >= 3)
+            rivalRows << QVariantMap{{"name", it.key()}, {"wins", wins}, {"draws", draws}, {"losses", losses},
+                                     {"games", wins + draws + losses},
+                                     {"score", qRound(100 * (wins + .5 * draws) / (wins + draws + losses))}};
+    }
+    std::sort(rivalRows.begin(), rivalRows.end(), [](const QVariant &a, const QVariant &b) {
+        return a.toMap()["games"].toInt() > b.toMap()["games"].toInt();
+    });
+    // Le vrai nom de chaque rival, tel qu'écrit dans ses parties.
+    for (auto &row : rivalRows) {
+        auto map = row.toMap();
+        for (const auto &g : games)
+            if (g.opponent.compare(map["name"].toString(), Qt::CaseInsensitive) == 0) {
+                map["name"] = g.opponent;
+                break;
+            }
+        row = map;
+    }
+    return {{"habits", QVariantMap{{"hours", hourRows},
+                                   {"weekdays", dayRows},
+                                   {"sessionRanks", rankRows},
+                                   {"afterLoss", score(afterLoss.games, afterLoss.points)},
+                                   {"afterWin", score(afterWin.games, afterWin.points)},
+                                   {"overall", score(overall.games, overall.points)}}},
+            {"rivals", rivalRows.mid(0, 12)},
+            {"bestStreak", bestStreak}};
+}
 } // namespace
 
 QVariantMap Database::personalStats(const QStringList &names, const QDate &today) const {
@@ -35,7 +204,7 @@ QVariantMap Database::personalStats(const QStringList &names, const QDate &today
     QSqlQuery q(db_);
     q.setForwardOnly(true);
     q.prepare(
-        "SELECT white,result,eco,date,white_elo,black_elo,substr(pgn,1,800) FROM games WHERE deleted=0 AND "
+        "SELECT white,result,eco,date,white_elo,black_elo,substr(pgn,1,1500),black,site FROM games WHERE deleted=0 AND "
         "(white COLLATE NOCASE IN (" +
         marks.join(',') + ") OR black COLLATE NOCASE IN (" + marks.join(',') + ")) ORDER BY date,id");
     for (int i = 0; i < 2; ++i)
@@ -57,6 +226,7 @@ QVariantMap Database::personalStats(const QStringList &names, const QDate &today
     QMap<QString, Cadence> cadences;
     QMap<QString, Opening> openings;
     QMap<int, int> weeks; // semaines écoulées → parties
+    std::vector<Played> played;
     while (q.next()) {
         const bool white = names.contains(q.value(0).toString(), Qt::CaseInsensitive);
         const auto result = q.value(1).toString();
@@ -67,7 +237,11 @@ QVariantMap Database::personalStats(const QStringList &names, const QDate &today
         const auto date = q.value(3).toString();
         const int mine = (white ? q.value(4) : q.value(5)).toInt(),
                   theirs = (white ? q.value(5) : q.value(4)).toInt();
-        auto &c = cadences[cadenceOf(q.value(6).toString())];
+        const auto header = q.value(6).toString();
+        const auto cadence = cadenceOf(header);
+        auto &c = cadences[cadence];
+        played.push_back({cadence, date, (white ? q.value(7) : q.value(0)).toString(),
+                          platformOf(q.value(8).toString() + tag(header, "Site")), startOf(header, date), points, mine});
         ++c.games;
         if (points >= 0)
             ++c.finished, c.points += points;
@@ -85,9 +259,9 @@ QVariantMap Database::personalStats(const QStringList &names, const QDate &today
             if (theirs > 0)
                 ++o.rated, o.opponents += theirs;
         }
-        const auto played = QDate::fromString(date.left(10), "yyyy.MM.dd");
-        if (played.isValid()) {
-            const int ago = int(played.daysTo(today) / 7);
+        const auto day = QDate::fromString(date.left(10), "yyyy.MM.dd");
+        if (day.isValid()) {
+            const int ago = int(day.daysTo(today) / 7);
             if (ago >= 0 && ago < 12)
                 ++weeks[ago];
         }
@@ -130,6 +304,7 @@ QVariantMap Database::personalStats(const QStringList &names, const QDate &today
     QVariantList weekRows;
     for (int w = 11; w >= 0; --w)
         weekRows << QVariantMap{{"weeksAgo", w}, {"games", weeks.value(w)}};
+    out.insert(timeline(played, cadenceRows));
     out["cadences"] = cadenceRows;
     out["openings"] = openingRows.mid(0, 30);
     out["weeks"] = weekRows;

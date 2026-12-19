@@ -250,6 +250,9 @@ class Database {
     // recent, date}], openings : [{eco, games, score, performance}], weeks : [{weeksAgo,
     // games}] sur douze semaines jusqu'à `today`}.
     QVariantMap personalStats(const QStringList &names, const QDate &today) const;
+    // Les défaites passées au moteur et ce qui les a décidées (t64::SideFindings) : causes,
+    // mats manqués, abandons prématurés, avec les parties en cause pour y aller voir.
+    QVariantMap lossFindings(const QStringList &names) const;
     // Les premiers coups SAN d'un texte PGN, sans commentaires ni variantes : de quoi
     // grouper des parties par ligne sans les rejouer.
     static QStringList openingMoves(const QString &pgn, int plies);

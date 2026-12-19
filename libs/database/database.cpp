@@ -163,6 +163,15 @@ Database::Database(const QString &path) : connection_(QUuid::createUuid().toStri
         upgradeV19(v);
         upgradeV20(v);
         createPuzzleTables();
+        // Ce que révèle chaque partie passée au moteur (voir t64::SideFindings). Une table
+        // ajoutée sans changer de version : une version antérieure de Trait64 l'ignore, et
+        // un bilan qui ne l'a pas remplie se lit « à repasser au moteur ».
+        sql("CREATE TABLE IF NOT EXISTS review_findings("
+            "game INTEGER NOT NULL REFERENCES games(id) ON DELETE CASCADE,"
+            "side INTEGER NOT NULL CHECK(side IN (0,1)),"
+            "decisive INTEGER NOT NULL,cause INTEGER NOT NULL,"
+            "missed_mates INTEGER NOT NULL,resigned_early INTEGER NOT NULL,"
+            "PRIMARY KEY(game,side)) WITHOUT ROWID");
         fts_ = db_.tables().contains("games_fts");
         sql("PRAGMA foreign_keys=ON");
         sql("PRAGMA journal_mode=WAL");

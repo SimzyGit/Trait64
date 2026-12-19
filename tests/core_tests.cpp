@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "accuracy.h"
+#include "findings.h"
 #include "book.h"
 #include "cql.h"
 #include "explanation.h"
@@ -717,6 +718,29 @@ int main() {
                           moments[0].before > 40 && moments[0].after < 15,
                       "The game story finds the one move that turned the game");
                 check(t64::keyMoments(played, line, scores, 15, 0).empty(), "A zero limit tells no story");
+            }
+            {
+                // Ce qui décide une défaite : un mat permis, une dame laissée en prise, un mat
+                // manqué, un abandon prématuré.
+                auto findings = [](const char *pgn, std::vector<t64::NodeScore> scores) {
+                    const auto game = t64::parsePgn(pgn)[0];
+                    return t64::gameFindings(game, game.mainline(), scores);
+                };
+                const t64::NodeScore even{true, 20}, mateNow{false, 0, 1};
+                const auto mated = findings("[Result \"1-0\"]\n\n1.e4 e5 2.Bc4 Nc6 3.Qh5 Nf6 4.Qxf7# 1-0",
+                                            {even, even, even, even, even, even, mateNow, mateNow});
+                check(mated[1].decisive == 6 && mated[1].cause == t64::MistakeCause::Mate && mated[0].decisive < 0 &&
+                          mated[0].missedMates == 0 && !mated[1].resignedEarly,
+                      "A move that allows mate decides the game, and its cause is the mate");
+                const t64::NodeScore lost{true, 900};
+                const auto hung = findings("[Result \"1-0\"]\n\n1.d4 e5 2.dxe5 Qg5 3.Bxg5 1-0",
+                                           {even, even, even, even, lost, lost});
+                check(hung[1].decisive == 4 && hung[1].cause == t64::MistakeCause::Undefended,
+                      "A queen left where nothing defends it is an undefended piece");
+                const auto missed = findings("[Result \"0-1\"]\n\n1.e4 e5 2.Bc4 Nc6 3.Qh5 Nf6 4.Qf3 Nd4 0-1",
+                                             {even, even, even, even, even, even, mateNow, even, even});
+                check(missed[0].missedMates == 1 && missed[0].resignedEarly && missed[0].decisive < 0,
+                      "A forced mate let slip is counted, and resigning at equality is early");
             }
             {
                 // Adversaire « humain » : sur mille tirages, le maître joue presque toujours le

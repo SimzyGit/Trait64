@@ -46,6 +46,7 @@ Phase phaseOf(const chess::Board &board, int ply);
 struct NodeScore {
     bool known = false;
     double centipawns = 0;
+    int mate = 0; // mat en n coups, positif si les Blancs matent, 0 sans mat annoncé
 };
 
 // Bilan chiffré d'une partie. Indice 0 pour les Blancs, 1 pour les Noirs ; les phases

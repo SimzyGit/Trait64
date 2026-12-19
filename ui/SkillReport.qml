@@ -308,6 +308,14 @@ Item {
                     }
                 }
 
+                LossFindings {
+                    objectName: "lossFindings"
+                    Layout.fillWidth: true
+                    backend: root.backend
+                    findings: root.report.findings || ({})
+                    uiZoom: root.uiZoom
+                }
+
                 Label { text: qsTr("Fautes pour cent coups"); font.bold: true }
                 RowLayout {
                     Layout.fillWidth: true; spacing: 8

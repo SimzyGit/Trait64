@@ -607,6 +607,70 @@ QVariantMap Database::skillProfile(const QStringList &names) const {
     return result;
 }
 
+QVariantMap Database::lossFindings(const QStringList &names) const {
+    if (names.isEmpty())
+        return {};
+    const auto marks = placeholders(int(names.size()));
+    QSqlQuery q(db_);
+    q.setForwardOnly(true);
+    q.prepare("SELECT g.id,g.white,g.black,g.date,g.result,f.decisive,f.cause,f.missed_mates,f.resigned_early "
+              "FROM games g JOIN review_findings f ON f.game=g.id AND f.side=CASE WHEN g.white COLLATE NOCASE IN (" +
+              marks + ") THEN 0 ELSE 1 END WHERE g.deleted=0 AND (g.white COLLATE NOCASE IN (" + marks +
+              ") OR g.black COLLATE NOCASE IN (" + marks + ")) ORDER BY g.date DESC,g.id DESC");
+    for (int repeat = 0; repeat < 3; ++repeat)
+        for (const auto &name : names)
+            q.addBindValue(name);
+    run(q);
+    int reviewed = 0, losses = 0, decided = 0, missedMates = 0, resigned = 0;
+    int causes[5]{};
+    QVariantList games[5], mates, early;
+    auto row = [&](int ply) {
+        const bool white = names.contains(q.value(1).toString(), Qt::CaseInsensitive);
+        return QVariantMap{{"id", q.value(0)}, {"opponent", white ? q.value(2) : q.value(1)},
+                           {"date", q.value(3)}, {"ply", ply}};
+    };
+    while (q.next()) {
+        ++reviewed;
+        const bool white = names.contains(q.value(1).toString(), Qt::CaseInsensitive);
+        const bool lost = q.value(4).toString() == (white ? "0-1" : "1-0");
+        if (const int missed = q.value(7).toInt(); missed > 0) {
+            missedMates += missed;
+            if (mates.size() < 50)
+                mates << row(0);
+        }
+        if (!lost)
+            continue;
+        ++losses;
+        if (q.value(8).toBool()) {
+            ++resigned;
+            if (early.size() < 50)
+                early << row(0);
+        }
+        const int decisive = q.value(5).toInt(), cause = std::clamp(q.value(6).toInt(), 0, 4);
+        if (decisive < 0)
+            continue;
+        ++decided;
+        ++causes[cause];
+        if (games[cause].size() < 50)
+            games[cause] << row(decisive);
+    }
+    // La faute sur laquelle s'ouvre la partie : celle du coup décisif, donc la position
+    // juste avant (le joueur avait le choix), soit un demi-coup plus tôt.
+    for (auto &list : games)
+        for (auto &value : list) {
+            auto map = value.toMap();
+            map["ply"] = std::max(0, map["ply"].toInt() - 1);
+            value = map;
+        }
+    static const char *keys[]{"none", "undefended", "tactic", "mate", "positional"};
+    QVariantList causeRows;
+    for (int c = 1; c < 5; ++c)
+        causeRows << QVariantMap{{"key", keys[c]}, {"count", causes[c]}, {"games", games[c]}};
+    return {{"reviewed", reviewed}, {"losses", losses}, {"decided", decided}, {"causes", causeRows},
+            {"missedMates", missedMates}, {"missedMateGames", mates},
+            {"resignedEarly", resigned}, {"resignedGames", early}};
+}
+
 QVariantList Database::reviewHistory(const QStringList &names, int months) const {
     if (names.isEmpty())
         return {};

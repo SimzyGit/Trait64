@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "accuracy.h"
 #include "database.h"
+#include "findings.h"
 #include <QHash>
 #include <QJsonDocument>
 #include <QSqlError>
@@ -179,10 +180,14 @@ void Database::recordGameReview(qint64 job, qint64 game, int depth) {
         if (lines.isEmpty())
             continue;
         const auto best = lines.first().toMap();
-        // Une séquence de mat ne se convertit pas en chances de gain : on la laisse de
-        // côté plutôt que d'inventer un équivalent en centipions.
-        if (best["scoreType"].toString() != "cp")
+        // Une séquence de mat ne se convertit pas en chances de gain : elle n'entre pas
+        // dans la précision, mais elle dit qu'un mat existait.
+        if (best["scoreType"].toString() == "mate") {
+            // « Mat en 0 » : la position est mat ; le gagnant donne le signe.
+            const int mate = best["mate"].toInt();
+            byNode.insert(q.value(0).toInt(), {false, 0, mate ? mate : best["winner"].toInt()});
             continue;
+        }
         byNode.insert(q.value(0).toInt(), {true, best["cp"].toDouble()});
     }
     std::vector<t64::NodeScore> scores(line.size());
@@ -233,6 +238,16 @@ void Database::recordGameReview(qint64 job, qint64 game, int depth) {
               QVariant(k.pressureErrors), QVariant(k.calmErrors)})
             skills.addBindValue(value);
         run(skills);
+    }
+    QSqlQuery found(db_);
+    found.prepare("INSERT OR REPLACE INTO review_findings VALUES(?,?,?,?,?,?)");
+    const auto findings = t64::gameFindings(played, line, scores);
+    for (int side = 0; side < 2; ++side) {
+        const auto &f = findings[size_t(side)];
+        for (const QVariant &value : {QVariant(game), QVariant(side), QVariant(f.decisive), QVariant(int(f.cause)),
+                                      QVariant(f.missedMates), QVariant(f.resignedEarly)})
+            found.addBindValue(value);
+        run(found);
     }
 }
 qint64 Database::createAnalysisJob(const QString &pgn, const QVariantMap &config, bool variations,

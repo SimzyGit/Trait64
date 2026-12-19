@@ -403,7 +403,11 @@ QVariantMap Controller::skillDashboard(int profileIndex) const {
             // installation neuve, et l'interface doit pouvoir les dire dans sa langue.
             return {{"ready", false}, {"reason", "noProfile"}};
         const auto profile = all[profileIndex].toMap();
-        const auto names = profileAccountNames(profileIndex);
+        // Comme les statistiques : les comptes en ligne, plus le nom du profil, sous lequel
+        // sont souvent rangées les parties jouées sur l'échiquier.
+        auto names = profileAccountNames(profileIndex);
+        if (const auto own = profile["name"].toString().trimmed(); !own.isEmpty() && !names.contains(own, Qt::CaseInsensitive))
+            names << own;
         if (names.isEmpty())
             return {{"ready", false}, {"reason", "noAccount"}, {"name", profile["name"]}};
         const auto summary = db_->reviewSummary(names);
@@ -458,6 +462,8 @@ QVariantMap Controller::skillDashboard(int profileIndex) const {
         // La tactique ne vient pas des parties mais des exercices résolus : c'est la
         // seule mesure directe d'une compétence, les parties n'en donnant que le reflet.
         result["tactics"] = db_->puzzleStats();
+        // Ce qui a décidé les défaites, à la manière de BlunderFind.
+        result["findings"] = db_->lossFindings(names);
         // Domaines de jeu, chacun comparé aux adversaires des mêmes parties : le point fort
         // et le point faible sont ceux qui s'en écartent le plus, dans un sens ou l'autre.
         auto skills = db_->skillProfile(names);

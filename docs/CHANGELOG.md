@@ -1,5 +1,16 @@
 # Changements
 
+## Ce qui décide vos défaites, habitudes et rivaux — 19 décembre 2026
+
+Inspiré de BlunderFind, Statmate et ChessMonitor.
+
+- **Ce qui décide vos défaites** (bilan du moteur) : la part des défaites jouées sur une seule faute alors que la position était encore égale ou meilleure, et la cause de chacune (pièce laissée sans défense, tactique permise, mat permis, position dégradée). S'y ajoutent les mats manqués et les abandons prématurés. Chaque ligne s'ouvre sur ses parties, chacune juste avant la faute. Calculé à chaque bilan de partie : les parties déjà passées au moteur se comptent après un nouveau bilan.
+- **Historique du classement** : courbe mensuelle par cadence, record, plancher et meilleure série de victoires.
+- **Habitudes de jeu** : score selon l'heure (heure locale) et le jour, selon le rang de la partie dans la session, et juste après une défaite.
+- **Rivaux** : le bilan contre chaque adversaire rencontré au moins trois fois.
+- **Écart entre sites** : classement Lichess contre Chess.com dans la même cadence, mesuré sur vos propres parties plutôt que par une table de conversion.
+- Le bilan du moteur compte aussi les parties rangées sous le nom du profil, comme les statistiques.
+
 ## Notation française dans l'entraînement — 19 décembre 2026
 
 - Les coups cités par l'entraînement (réfutation, coup attendu, coup de la partie, punition d'une erreur) suivent la notation choisie : « Réfutation : Cc6 » en français, figurines si elles sont activées. La page HTML d'exercices fait de même ; le PGN reste en notation anglaise.

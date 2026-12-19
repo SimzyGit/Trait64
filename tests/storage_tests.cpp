@@ -294,6 +294,8 @@ int main(int argc, char **argv) {
                             {"rank", 1}, {"scoreType", "cp"}, {"cp", evaluations[std::min(i, size_t(4))]}}});
                 board.setAnalysisStatus(job, "completed");
             }
+            check(board.lossFindings({"Bob"})["reviewed"].toInt() == 2,
+                  "A finished review also records what decided the game");
             const auto alice = board.reviewSummary({"Alice"});
             check(alice["games"].toInt() == 2 && alice["moves"].toLongLong() > 0,
                   "Both games count for a player who played each colour");
@@ -547,6 +549,59 @@ int main(int argc, char **argv) {
             check(weeks.size() == 12 && weeks.last().toMap()["games"].toInt() == 0 &&
                       weeks[10].toMap()["games"].toInt() == 4,
                   "Activity is counted week by week");
+            // Historique, habitudes, rivaux et sites : une soirée de cinq parties.
+            t64::Database evening(dir.filePath("evening.sqlite"));
+            QString night;
+            const char *rows[][5] = {{"20:00:00", "Rival", "1-0", "1500", "lichess.org/a"},
+                                     {"20:10:00", "Rival", "0-1", "1490", "lichess.org/b"},
+                                     {"20:20:00", "Rival", "1-0", "1510", "lichess.org/c"},
+                                     {"20:30:00", "Autre", "1-0", "1520", "www.chess.com/d"},
+                                     {"23:00:00", "Autre", "1-0", "1530", "www.chess.com/e"}};
+            for (const auto &r : rows)
+                night += QString("[White \"Moi\"]\n[Black \"%1\"]\n[Result \"%2\"]\n[Date \"2026.11.10\"]\n"
+                                 "[Site \"https://%3\"]\n[UTCDate \"2026.11.10\"]\n[UTCTime \"%4\"]\n"
+                                 "[WhiteElo \"%5\"]\n[TimeControl \"180+0\"]\n\n1.e4 e5 %2\n\n")
+                             .arg(r[1], r[2], r[4], r[0], r[3]);
+            evening.importGames(t64::parsePgn(night.toStdString()));
+            const auto lived = evening.personalStats({"Moi"}, QDate(2026, 11, 20));
+            const auto blitz = lived["cadences"].toList().first().toMap();
+            const auto habits = lived["habits"].toMap();
+            int hourGames = 0;
+            for (const auto &h : habits["hours"].toList())
+                hourGames += h.toMap()["games"].toInt();
+            const auto ranks = habits["sessionRanks"].toList();
+            check(blitz["peak"].toInt() == 1530 && blitz["low"].toInt() == 1490 && blitz["bestStreak"].toInt() == 3 &&
+                      blitz["history"].toList().size() == 1 && blitz["sites"].toMap()["lichess"].toInt() == 1500 &&
+                      blitz["sites"].toMap()["chesscom"].toInt() == 1525,
+                  "Each time control keeps its history, records, best streak and rating per site");
+            check(hourGames == 5 && ranks[0].toMap()["games"].toInt() == 2 && ranks[1].toMap()["games"].toInt() == 2 &&
+                      ranks[2].toMap()["games"].toInt() == 1 && habits["afterLoss"].toMap()["score"].toInt() == 100 &&
+                      habits["afterLoss"].toMap()["games"].toInt() == 1 && lived["bestStreak"].toInt() == 3,
+                  "Habits follow the clock: sessions split after 45 minutes, and the game after a loss");
+            const auto rivals = lived["rivals"].toList();
+            check(rivals.size() == 1 && rivals[0].toMap()["name"] == "Rival" && rivals[0].toMap()["wins"].toInt() == 2 &&
+                      rivals[0].toMap()["losses"].toInt() == 1,
+                  "Rivals met at least three times come with their record");
+            {
+                // Les causes des défaites se lisent dans review_findings, côté du joueur.
+                auto raw = QSqlDatabase::addDatabase("QSQLITE", "findings-raw");
+                raw.setDatabaseName(dir.filePath("evening.sqlite"));
+                check(raw.open(), "Open the library beside it");
+                QSqlQuery w(raw);
+                check(w.exec("INSERT INTO review_findings SELECT id,0,CASE WHEN result='0-1' THEN 6 ELSE -1 END,"
+                             "CASE WHEN result='0-1' THEN 1 ELSE 0 END,CASE WHEN id=1 THEN 2 ELSE 0 END,0 FROM games"),
+                      "Findings stored");
+                const auto found = evening.lossFindings({"Moi"});
+                const auto causes = found["causes"].toList();
+                check(found["reviewed"].toInt() == 5 && found["losses"].toInt() == 1 && found["decided"].toInt() == 1 &&
+                          causes[0].toMap()["key"] == "undefended" && causes[0].toMap()["count"].toInt() == 1 &&
+                          causes[0].toMap()["games"].toList()[0].toMap()["ply"].toInt() == 5 &&
+                          found["missedMates"].toInt() == 2,
+                      "Losses are grouped by cause, each game opening just before its mistake");
+                w.finish();
+                raw.close();
+            }
+            QSqlDatabase::removeDatabase("findings-raw");
             const auto base =
                 prep.collectPlayerGames({{"id", "prep:fide:1"}, {"title", "Préparation : Rival"}}, names);
             check(prep.search({}, {}, false, {}, false, {{"sourceId", base}}).size() == 8,
