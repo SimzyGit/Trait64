@@ -258,7 +258,8 @@ ColumnLayout {
                 }
                 Flow {
                     id: suggestions; Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: 6
-                    readonly property var names: editor.visible && editor.index >= 0 ? root.backend.profileNameSuggestions(editor.index) : []
+                    // Relu quand les noms du profil changent : une graphie ajoutée sort de la liste.
+                    readonly property var names: editor.visible && editor.index >= 0 && aliasFlow.aliases ? root.backend.profileNameSuggestions(editor.index) : []
                     visible: names.length > 0
                     Label { text: qsTr("Trouvés dans la bibliothèque :"); color: palette.placeholderText; height: 26 * root.uiZoom; verticalAlignment: Text.AlignVCenter }
                     Repeater {

@@ -114,10 +114,17 @@ void Controller::identifyOpponentCountries(int profileIndex) {
     if (!opponentNetwork_)
         opponentNetwork_ = new QNetworkAccessManager(this);
     countriesFound_.clear();
-    // Chess.com répond compte par compte : on s'en tient aux 40 adversaires les plus joués.
-    countryQueue_ = db_->opponentsWithoutCountry(names, "chesscom", 40);
-    // Lichess répond pour 300 comptes d'un coup.
-    const auto lichess = db_->opponentsWithoutCountry(names, "lichess", 300);
+    QStringList lichess;
+    try {
+        // Chess.com répond compte par compte : on s'en tient aux 40 adversaires les plus joués.
+        countryQueue_ = db_->opponentsWithoutCountry(names, "chesscom", 40);
+        // Lichess répond pour 300 comptes d'un coup.
+        lichess = db_->opponentsWithoutCountry(names, "lichess", 300);
+    } catch (const std::exception &e) {
+        countryQueue_.clear();
+        fail(e);
+        return;
+    }
     if (lichess.isEmpty()) {
         nextChesscomCountry();
         return;
@@ -168,8 +175,11 @@ void Controller::nextChesscomCountry() {
         countryQueue_.removeFirst();
         // « https://api.chess.com/pub/country/FR » : le code est le dernier morceau.
         const auto country = QJsonDocument::fromJson(reply->readAll()).object()["country"].toString();
+        // Un compte fermé (404) est noté sans pays : il n'est pas redemandé.
         if (reply->error() == QNetworkReply::NoError)
             countriesFound_.insert(name.toLower(), country.section('/', -1));
+        else if (reply->error() == QNetworkReply::ContentNotFoundError)
+            countriesFound_.insert(name.toLower(), QString());
         nextChesscomCountry();
     });
 }

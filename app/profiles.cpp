@@ -11,6 +11,7 @@
 #include <QDir>
 #include <QFile>
 #include <QImageReader>
+#include <QRegularExpression>
 #include <QUuid>
 #include <algorithm>
 #include <cmath>
@@ -432,9 +433,13 @@ QString Controller::addOtbGame(int profileIndex, const QVariantMap &info) {
         game = t64::Game(game_.nodes[0].fen, game_.chess960);
         // Les coups de l'échiquier, ligne principale seulement.
         int cursor = 0;
-        for (const int node : game_.mainline())
-            if (node > 0)
-                cursor = game.play(cursor, game_.nodes[size_t(node)].uci);
+        try {
+            for (const int node : game_.mainline())
+                if (node > 0)
+                    cursor = game.play(cursor, game_.nodes[size_t(node)].uci);
+        } catch (const std::exception &e) {
+            return QString::fromUtf8(e.what());
+        }
     } else {
         std::string error;
         game = t64::gameFromMoves(info.value("moves").toString().toStdString(), error);
@@ -451,6 +456,10 @@ QString Controller::addOtbGame(int profileIndex, const QVariantMap &info) {
     // « 14.03.2026 », comme on l'écrit en France, devient « 2026.03.14 ».
     if (const auto parts = date.split('.'); parts.size() == 3 && parts[2].size() == 4)
         date = parts[2] + '.' + parts[1].rightJustified(2, '0') + '.' + parts[0].rightJustified(2, '0');
+    // Une date illisible (« mars 2026 ») ne part pas telle quelle dans le PGN.
+    static const QRegularExpression pgnDate(R"(^\d{4}\.(\d{2}|\?\?)\.(\d{2}|\?\?)$)");
+    if (!pgnDate.match(date).hasMatch())
+        date.clear();
     const std::map<std::string, QString> tags{{"Event", text("event").isEmpty() ? tr("Partie OTB") : text("event")},
                                               {"Site", text("site").isEmpty() ? "OTB" : text("site")},
                                               {"Date", date.isEmpty() ? "????.??.??" : date},
@@ -466,11 +475,13 @@ QString Controller::addOtbGame(int profileIndex, const QVariantMap &info) {
             game.tags[key] = value.toStdString();
     try {
         const auto id = db_->addGameToSource(source, game);
+        if (id <= 0)
+            return tr("Partie non enregistrée.");
         refreshLibrary();
         if (profileIndex < 0)
             finishOpponent(opponent_["name"].toString(), opponent_["names"].toStringList(), opponent_["source"].toLongLong());
         emit message(tr("Partie enregistrée : %1 – %2.").arg(white, black));
-        return id > 0 ? QString() : tr("Partie non enregistrée.");
+        return {};
     } catch (const std::exception &e) {
         return QString::fromUtf8(e.what());
     }
@@ -483,8 +494,11 @@ QVariantList Controller::profileNameSuggestions(int index) const {
     QStringList seen;
     QVariantList out;
     try {
-        for (const auto &base : {profile["fideName"].toString(), profile["name"].toString()})
-            for (const auto &name : db_->playerSpellings(base.simplified()))
+        QStringList bases{profile["fideName"].toString().simplified(), profile["name"].toString().simplified()};
+        bases.removeAll(QString());
+        bases.removeDuplicates();
+        for (const auto &base : std::as_const(bases))
+            for (const auto &name : db_->playerSpellings(base))
                 if (!taken.contains(name, Qt::CaseInsensitive) && !seen.contains(name, Qt::CaseInsensitive)) {
                     seen << name;
                     out << QVariantMap{{"name", name}, {"games", db_->playerGameCount(name)}};
