@@ -20,13 +20,18 @@ public:
         QCoreApplication::installTranslator(this);
     }
     ~UiTranslator() override { QCoreApplication::removeTranslator(this); }
-    // "fr", "en", "es", or "auto" (the system language when it is one of these, else English).
+    // "fr", "en", "es", "de", "it", "pt", "nl", or "auto" (the system language when it is
+    // one of these, else English).
     static QString resolve(const QString &language) {
         if (language != "auto")
             return language;
         switch (QLocale::system().language()) {
         case QLocale::French: return "fr";
         case QLocale::Spanish: return "es";
+        case QLocale::German: return "de";
+        case QLocale::Italian: return "it";
+        case QLocale::Portuguese: return "pt";
+        case QLocale::Dutch: return "nl";
         default: return "en";
         }
     }
@@ -79,10 +84,18 @@ private:
         QFile file(":/translations/" + code + ".json");
         return file.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(file.readAll()).object() : QJsonObject();
     }
-    static QMap<QString,QString> buttons(const QString &code) {
-        if (code == "es")
-            return {{"Close","Cerrar"},{"Cancel","Cancelar"},{"Save","Guardar"},{"Open","Abrir"},{"Yes","Sí"},{"No","No"},{"Apply","Aplicar"},{"Reset","Restablecer"},{"Discard","Descartar"},{"Restore Defaults","Restaurar valores predeterminados"},{"OK","Aceptar"}};
-        return {{"Close","Fermer"},{"Cancel","Annuler"},{"Save","Enregistrer"},{"Open","Ouvrir"},{"Yes","Oui"},{"No","Non"},{"Apply","Appliquer"},{"Reset","Réinitialiser"},{"Discard","Abandonner"},{"Restore Defaults","Rétablir les valeurs par défaut"}};
+    // Built once: translate() is called for every label on screen.
+    static const QHash<QString,QString> &buttons(const QString &code) {
+        static const QHash<QString,QHash<QString,QString>> all{
+            {"es", {{"Close","Cerrar"},{"Cancel","Cancelar"},{"Save","Guardar"},{"Open","Abrir"},{"Yes","Sí"},{"No","No"},{"Apply","Aplicar"},{"Reset","Restablecer"},{"Discard","Descartar"},{"Restore Defaults","Restaurar valores predeterminados"},{"OK","Aceptar"}}},
+            {"de", {{"Close","Schließen"},{"Cancel","Abbrechen"},{"Save","Speichern"},{"Open","Öffnen"},{"Yes","Ja"},{"No","Nein"},{"Apply","Anwenden"},{"Reset","Zurücksetzen"},{"Discard","Verwerfen"},{"Restore Defaults","Standardwerte wiederherstellen"}}},
+            {"it", {{"Close","Chiudi"},{"Cancel","Annulla"},{"Save","Salva"},{"Open","Apri"},{"Yes","Sì"},{"No","No"},{"Apply","Applica"},{"Reset","Ripristina"},{"Discard","Scarta"},{"Restore Defaults","Ripristina predefiniti"}}},
+            {"pt", {{"Close","Fechar"},{"Cancel","Cancelar"},{"Save","Salvar"},{"Open","Abrir"},{"Yes","Sim"},{"No","Não"},{"Apply","Aplicar"},{"Reset","Redefinir"},{"Discard","Descartar"},{"Restore Defaults","Restaurar padrões"}}},
+            {"nl", {{"Close","Sluiten"},{"Cancel","Annuleren"},{"Save","Opslaan"},{"Open","Openen"},{"Yes","Ja"},{"No","Nee"},{"Apply","Toepassen"},{"Reset","Herstellen"},{"Discard","Verwerpen"},{"Restore Defaults","Standaardwaarden herstellen"}}},
+            {"fr", {{"Close","Fermer"},{"Cancel","Annuler"},{"Save","Enregistrer"},{"Open","Ouvrir"},{"Yes","Oui"},{"No","Non"},{"Apply","Appliquer"},{"Reset","Réinitialiser"},{"Discard","Abandonner"},{"Restore Defaults","Rétablir les valeurs par défaut"}}}};
+        static const QHash<QString,QString> none;
+        const auto found = all.constFind(code);
+        return found == all.cend() ? none : *found;
     }
     QJsonObject english_, other_;
     QString language_ = "fr";

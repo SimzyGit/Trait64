@@ -131,7 +131,7 @@ Install the Debian package from a terminal: double-clicking leads nowhere, as De
 - **Library** — resumable PGN import, direct reading of ChessBase databases (`.cbh`, ChessBase 18 `.2cbh`, `.cbv` archives) and SCID 4 and 5 (`.si4`, `.si5`), player cards, collections, medals, trash, automatic backups.
 - **Search** — player, opening, rating, date, result, exact position, pawn structure, pieces on squares, piece manoeuvre (`Nf3-d2-f1`), endgame reached, strategic keys (isolated pawn, hanging pawns, Carlsbad…), CQL queries; similar positions and plans for a structure.
 - **Online accounts** — Lichess and Chess.com, no password; each sync only fetches new games.
-- **Player profiles** — one profile gathers your accounts and your FIDE card, whose ratings are read from the federation’s official lists.
+- **Player profiles** — one profile gathers your accounts and your FIDE card, whose ratings are read from the federation’s official lists. Your over-the-board games join them: a copied scoresheet (English or French notation) or a PGN file, for you or for an opponent you are preparing.
 </details>
 
 <details open>
@@ -163,7 +163,7 @@ Install the Debian package from a terminal: double-clicking leads nowhere, as De
 <details open>
 <summary><b>Comfort</b></summary>
 
-- ChessBase-style (ribbon and tabs), En Croissant-style (sidebar) or custom interface; resizable board; list or inline notation; move sounds (including your MP3s); light or dark theme; adjustable interface size; English, French and Spanish; **Ctrl K** for the command palette.
+- ChessBase-style (ribbon and tabs), En Croissant-style (sidebar) or custom interface; resizable board; list or inline notation; move sounds (including your MP3s); light or dark theme; adjustable interface size; English, French, Spanish, German, Italian, Portuguese and Dutch; **Ctrl K** for the command palette.
 - Starts in about 0.4 s; the interface uses only 1.5 % of a core while the engine is thinking.
 </details>
 

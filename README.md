@@ -131,7 +131,7 @@ Le paquet Debian s’installe depuis un terminal : le double-clic ne mène nulle
 - **Bibliothèque** — import PGN reprenable, lecture directe des bases ChessBase (`.cbh`, `.2cbh` de ChessBase 18, archives `.cbv`) et SCID 4 et 5 (`.si4`, `.si5`), fiches joueurs, collections, médailles, corbeille, sauvegardes automatiques.
 - **Recherche** — joueur, ouverture, Elo, date, résultat, position exacte, structure de pions, pièces sur des cases, manœuvre d’une pièce (`Cf3-d2-f1`), finale atteinte, clés stratégiques (pion isolé, pions pendants, Carlsbad…), requêtes CQL ; positions semblables et plans d’une structure.
 - **Comptes en ligne** — Lichess et Chess.com, sans mot de passe ; chaque synchronisation ne récupère que les parties nouvelles.
-- **Profils de joueur** — un seul profil rassemble vos comptes et votre fiche FIDE, dont les classements se lisent dans les listes officielles de la fédération.
+- **Profils de joueur** — un seul profil rassemble vos comptes et votre fiche FIDE, dont les classements se lisent dans les listes officielles de la fédération. Vos parties à la pendule s’y ajoutent : feuille de partie recopiée (notation française ou anglaise) ou fichier PGN, pour vous comme pour un adversaire que vous préparez.
 </details>
 
 <details open>
@@ -163,7 +163,7 @@ Le paquet Debian s’installe depuis un terminal : le double-clic ne mène nulle
 <details open>
 <summary><b>Confort</b></summary>
 
-- Interface façon ChessBase (ruban et onglets), façon En Croissant (barre latérale) ou personnalisée ; échiquier redimensionnable ; notation en liste ou en ligne ; sons de coups (dont vos MP3) ; thème clair ou sombre ; taille d’interface réglable ; français, anglais et espagnol ; **Ctrl K** pour la palette de commandes.
+- Interface façon ChessBase (ruban et onglets), façon En Croissant (barre latérale) ou personnalisée ; échiquier redimensionnable ; notation en liste ou en ligne ; sons de coups (dont vos MP3) ; thème clair ou sombre ; taille d’interface réglable ; français, anglais, espagnol, allemand, italien, portugais et néerlandais ; **Ctrl K** pour la palette de commandes.
 - Démarrage en 0,4 s environ ; l’interface ne consomme que 1,5 % d’un cœur pendant que le moteur calcule.
 </details>
 

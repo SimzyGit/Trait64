@@ -9,6 +9,7 @@
 - **Parties OTB et FIDE dans le profil** : le nom FIDE et les autres noms de feuille de partie réunissent les parties à la pendule (TWIC, Lumbra, PGN de club) avec celles de Lichess et Chess.com, dans les statistiques comme dans le bilan. Les graphies trouvées dans la bibliothèque sont proposées d'un clic.
 - **Retirer les parties d'un joueur** d'une base (menu de la base) : ses parties partent, et ne reviennent pas quand la base est actualisée.
 - **Parties à la pendule recopiées** (profil → Parties OTB et FIDE → Ajouter des parties, ou préparation d'un adversaire) : joueurs, résultat, tournoi, ronde, cadence, puis les coups tapés tels qu'écrits sur la feuille, en notation française ou anglaise, ou rejoués sur l'échiquier. Un coup refusé est nommé avec son numéro. Les parties rejoignent une base « Parties OTB » propre au profil (ou à l'adversaire), qui accepte aussi les fichiers PGN.
+- **Quatre langues de plus** : allemand, italien, portugais et néerlandais (Apparence → Langue, ou la langue du système). Une phrase pas encore traduite s'affiche en anglais.
 - **Titres et pays des adversaires** : les titrés affrontés (GM, IM…) et leur bilan ; les adversaires par pays, avec le nombre de joueurs et le score. Le pays vient du PGN, sinon de Lichess et de Chess.com sur demande, et il est gardé.
 
 ## Ce qui décide vos défaites, habitudes et rivaux — 19 décembre 2026

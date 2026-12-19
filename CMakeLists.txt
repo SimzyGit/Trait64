@@ -185,7 +185,7 @@ if(T64_BUILD_GUI)
     qt_add_qml_module(${target} URI Trait64 VERSION 1.0 RESOURCE_PREFIX / NO_RESOURCE_TARGET_PATH
                       OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/qml/${target}" QML_FILES ${T64_QML})
     qt_add_resources(${target} "${target}_resources" PREFIX "/" BASE "${CMAKE_CURRENT_SOURCE_DIR}"
-                     FILES translations/en.json translations/es.json ${T64_ASSETS} assets/trait64.svg assets/demo.pgn)
+                     FILES translations/en.json translations/es.json translations/de.json translations/it.json translations/pt.json translations/nl.json ${T64_ASSETS} assets/trait64.svg assets/demo.pgn)
   endfunction()
   t64_add_ui(trait64)
   if(BUILD_TESTING)

@@ -464,7 +464,7 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
             if (!QStringList{"chessbase", "croissant", "custom"}.contains(value.toString()))
                 return;
         } else if (key == "language") {
-            if (!QStringList{"auto", "fr", "en", "es"}.contains(value.toString()))
+            if (!QStringList{"auto", "fr", "en", "es", "de", "it", "pt", "nl"}.contains(value.toString()))
                 return;
         } else if (QStringList{"sidebarCompact", "ribbonMinimized", "figurines", "syncAtStartup", "highContrast", "reduceMotion",
                                "lightTheme", "coordinates", "legalMoves", "lastMove", "engineArrows",

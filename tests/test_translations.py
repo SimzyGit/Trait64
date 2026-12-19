@@ -45,16 +45,20 @@ def wanted():
                         yield path.relative_to(root), phrase
 
 
-# L'anglais, puis chaque autre langue : même liste de phrases, mêmes marques %1.
-catalogues = {"anglaise": translations,
-              "espagnole": json.loads((root / "translations" / "es.json").read_text(encoding="utf-8"))}
+# L'anglais et l'espagnol : toutes les phrases, mêmes marques %1. Les autres langues
+# retombent sur l'anglais pour une phrase manquante : seules leurs marques comptent.
+def catalogue(code):
+    return json.loads((root / "translations" / f"{code}.json").read_text(encoding="utf-8"))
+catalogues = {"anglaise": (translations, True), "espagnole": (catalogue("es"), True),
+              "allemande": (catalogue("de"), False), "italienne": (catalogue("it"), False),
+              "portugaise": (catalogue("pt"), False), "néerlandaise": (catalogue("nl"), False)}
 failed = 0
-for name, catalogue in catalogues.items():
-    missing = sorted({(str(path), phrase) for path, phrase in wanted() if phrase not in catalogue})
+for name, (catalogue, complete) in catalogues.items():
+    missing = sorted({(str(path), phrase) for path, phrase in wanted() if phrase not in catalogue}) if complete else []
     for path, phrase in missing:
         print(f"{path}: pas de traduction {name} pour {phrase!r}", file=sys.stderr)
     marks = [phrase for phrase, text in catalogue.items()
-             if sorted(re.findall(r"%\d", phrase)) != sorted(re.findall(r"%\d", text))]
+             if sorted(re.findall(r"%\d|%n", phrase)) != sorted(re.findall(r"%\d|%n", text))]
     for phrase in marks:
         print(f"traduction {name} : les marques %n diffèrent pour {phrase!r}", file=sys.stderr)
     if missing or marks:
@@ -63,4 +67,4 @@ for name, catalogue in catalogues.items():
 if failed:
     raise SystemExit(1)
 
-print(f"{len(set(p for _, p in wanted()))} phrases, toutes traduites en anglais et en espagnol")
+print(f"{len(set(p for _, p in wanted()))} phrases, toutes traduites en anglais et en espagnol ; marques justes en allemand, italien, portugais et néerlandais")
