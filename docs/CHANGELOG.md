@@ -1,6 +1,6 @@
 # Changements
 
-## Grandes bases, Lc0 et Maia, lignes d'ouverture — 19 décembre 2026
+## Parties OTB, quatre langues, grandes bases, Lc0 et Maia — 19 décembre 2026
 
 - **Grandes bases en un clic** (Téléchargements → Grandes bases) : TWIC sur les trois derniers mois ou toute l'année 2026 (100 000 à 400 000 parties à la pendule), la base élite de Lichess (un mois ou un trimestre). Lumbra's GigaBase demande d'accepter sa licence sur son site : la page s'ouvre, puis l'archive .7z s'importe telle quelle.
 - **Import des archives** : un .zip ou un .7z s'importe directement, tous ses PGN à la suite.
