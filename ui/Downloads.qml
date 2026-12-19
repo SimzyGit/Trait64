@@ -2,6 +2,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Dialogs as Native
 
 TDialog {
     id: root
@@ -16,7 +17,8 @@ TDialog {
     standardButtons: Dialog.Close
     property string removeId: ""
     property string removeTitle: ""
-    function sizeText(bytes) { return bytes > 0 ? (bytes / 1048576).toFixed(1) + " Mio" : qsTr("Taille indiquée au téléchargement") }
+    function sizeText(bytes, approx) { return bytes > 0 ? (bytes / 1048576).toFixed(1) + " Mio" : approx > 0 ? "≈ " + Math.round(approx / 1048576) + " Mio" : qsTr("Taille indiquée au téléchargement") }
+    readonly property bool historyShown: category.currentText === "Historique des imports"
     function imported(id) {
         var bases = root.backend.sources
         for (var i = 0; i < bases.length; ++i) if (bases[i].slug === id) return bases[i].games
@@ -26,8 +28,8 @@ TDialog {
 ColumnLayout {width:downloadsViewport.availableWidth;height:Math.max(downloadsViewport.availableHeight,implicitHeight);
         spacing: 10
         Flow {Layout.fillWidth:true;spacing:8
-            TComboBox { id: category; objectName:"contentCategory"; model: ["Moteurs", "Champions du monde", "Championnes du monde", "Histoire", "Ouvertures", "Historique des imports"]; width:Math.min(parent.width,245*controller.preferences.fontScale*controller.preferences.uiScale) }
-            TTextField { id: search; width:Math.min(parent.width,260*controller.preferences.fontScale*controller.preferences.uiScale); placeholderText: qsTr("Chercher dans le catalogue…"); visible: category.currentIndex < 5 }
+            TComboBox { id: category; objectName:"contentCategory"; model: ["Moteurs", "Grandes bases", "Champions du monde", "Championnes du monde", "Histoire", "Ouvertures", "Historique des imports"]; width:Math.min(parent.width,245*controller.preferences.fontScale*controller.preferences.uiScale) }
+            TTextField { id: search; width:Math.min(parent.width,260*controller.preferences.fontScale*controller.preferences.uiScale); placeholderText: qsTr("Chercher dans le catalogue…"); visible: !root.historyShown }
             TButton {text: qsTr("Profils moteurs"); onClicked: {root.close(); root.configureEngines()} }
         }
         Label {
@@ -37,7 +39,7 @@ ColumnLayout {width:downloadsViewport.availableWidth;height:Math.max(downloadsVi
         ListView {
             id: list; objectName:"contentList"
             Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumHeight:180
-            clip: true; spacing: 8; visible: category.currentIndex < 5
+            clip: true; spacing: 8; visible: !root.historyShown
             model: root.manager.catalog.filter(function(item) { return item.category === category.currentText && (item.title + " " + item.description).toLowerCase().indexOf(search.text.toLowerCase()) >= 0 })
             ScrollBar.vertical: ScrollBar {}
             delegate: Rectangle {
@@ -50,18 +52,31 @@ ColumnLayout {width:downloadsViewport.availableWidth;height:Math.max(downloadsVi
                     RowLayout {
                         Layout.fillWidth: true
                         Label { text: modelData.title + (modelData.kind === "engine" ? " " + modelData.version : ""); font.bold: true; Layout.fillWidth: true }
-                        Label {text: root.sizeText(modelData.bytes || modelData.downloadedBytes); font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
+                        Label {text: root.sizeText(modelData.bytes || modelData.downloadedBytes, modelData.approxBytes || 0); font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
                     }
                     Label {text: modelData.description; wrapMode: Text.WordWrap; Layout.fillWidth: true; font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
                     Label {text: modelData.license; wrapMode: Text.WordWrap; Layout.fillWidth: true; font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale); opacity: .75}
                     Label {
                         Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)
+                        visible: modelData.kind !== "external"
                         text: modelData.kind === "engine" ? (modelData.compatible ? qsTr("SHA-256 épinglé au catalogue · ") + (modelData.installed ? qsTr("Version installée : ") + modelData.installedVersion : qsTr("Non installé")) : qsTr("Binaire incompatible avec ce système ; glibc ≥ ") + modelData.minGlibc + " requise.")
                               : (root.imported(modelData.id) >= 0 ? root.imported(modelData.id) + qsTr(" parties dans cette base locale.") : qsTr("Pas encore importée.")) + qsTr(" Empreinte enregistrée à réception ; le fournisseur ne publie pas de SHA-256.")
                     }
                     Flow {
                         Layout.fillWidth: true; spacing: 8
                         TButton {
+                            text: qsTr("Ouvrir la page de téléchargement"); accent: true
+                            visible: modelData.kind === "external"
+                            onClicked: Qt.openUrlExternally(modelData.url)
+                        }
+                        TButton {
+                            text: qsTr("Importer l’archive téléchargée")
+                            visible: modelData.kind === "external"
+                            enabled: !root.manager.busy && !root.backend.busy
+                            onClicked: archiveDialog.open()
+                        }
+                        TButton {
+                            visible: modelData.kind !== "external"
                             text: modelData.installed ? (modelData.update ? qsTr("Mettre à jour") : modelData.kind === "engine" ? qsTr("Installé") : qsTr("Actualiser la base")) : qsTr("Télécharger")
                             enabled: !root.manager.busy && !root.backend.busy && modelData.compatible && (!modelData.installed || modelData.update || modelData.kind !== "engine")
                             onClicked: root.manager.install(modelData.id)
@@ -89,7 +104,7 @@ ColumnLayout {width:downloadsViewport.availableWidth;height:Math.max(downloadsVi
         }
         ListView {
             id: history
-            Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumHeight:180; visible: category.currentIndex === 5
+            Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumHeight:180; visible: root.historyShown
             clip: true; spacing: 10; model: root.backend.importHistory
             ScrollBar.vertical: ScrollBar {}
             delegate: ColumnLayout {
@@ -110,6 +125,11 @@ ColumnLayout {width:downloadsViewport.availableWidth;height:Math.max(downloadsVi
         }
     }
 }
+    Native.FileDialog {
+        id: archiveDialog; title: qsTr("Importer une grande base")
+        nameFilters: [qsTr("Bases de parties (*.7z *.zip *.pgn)"), qsTr("Tous les fichiers (*)")]
+        onAccepted: root.backend.importFile(selectedFile.toString())
+    }
     TDialog {
         id: confirmRemove; anchors.centerIn: parent; title: qsTr("Supprimer ") + root.removeTitle + " ?"
         width: Math.min(560, root.width-40); height: 205; modal: true; standardButtons: Dialog.Yes | Dialog.No

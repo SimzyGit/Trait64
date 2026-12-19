@@ -56,7 +56,9 @@ bool Content::allowedUrl(const QUrl &url, bool engine) {
                host == "objects.githubusercontent.com";
     // Lichess : les retransmissions officielles (une partie par ronde) pour les matchs
     // récents, que PGN Mentor n'a pas encore.
-    return host == "www.pgnmentor.com" || host == "pgnmentor.com" ||
+    // TWIC et la base élite de Lichess : les grandes bases OTB et en ligne en un clic.
+    return host == "www.pgnmentor.com" || host == "pgnmentor.com" || host == "theweekinchess.com" ||
+           host == "database.nikonoel.fr" ||
            (host == "lichess.org" && !url.path().contains("..") && url.path().startsWith("/api/broadcast/"));
 }
 bool Content::compatible(const QVariantMap &entry) {
@@ -140,6 +142,12 @@ void Content::install(const QString &id) {
         fail("Contenu introuvable dans le catalogue.");
         return;
     }
+    // Une base « externe » (Lumbra's GigaBase) se télécharge depuis son site, licence acceptée.
+    if (active_["kind"] == "external") {
+        active_.clear();
+        fail("Cette base se télécharge depuis la page de son éditeur, puis s’importe telle quelle.");
+        return;
+    }
     if (!compatible(active_)) {
         fail("Ce téléchargement nécessite Linux x86_64 et glibc ≥ " + active_["minGlibc"].toString() + '.');
         return;
@@ -152,7 +160,7 @@ void Content::install(const QString &id) {
     }
     canceled_->store(false);
     received_ = 0;
-    total_ = active_.value("bytes", 0).toLongLong();
+    total_ = active_.value("bytes", active_.value("approxBytes", 0)).toLongLong();
     redirects_ = 0;
     temporary_ = std::make_unique<QTemporaryDir>(root_ + "/.download-XXXXXX");
     if (!temporary_->isValid()) {
@@ -193,8 +201,10 @@ void Content::request(const QUrl &url) {
         const auto bytes = reply_->readAll();
         const auto declared = reply_->header(QNetworkRequest::ContentLengthHeader).toLongLong();
         const auto expected = active_.value("bytes", 0).toLongLong();
-        if (declared > 256LL * 1024 * 1024 || (expected && declared > 0 && expected != declared) ||
-            received_ + bytes.size() > (expected ? expected : 256LL * 1024 * 1024)) {
+        // Une grande base en plusieurs archives peut atteindre 2 Gio au total ; le reste, 256 Mio.
+        const qint64 cap = (active_["urls"].toStringList().size() > 1 ? 2048LL : 256LL) * 1024 * 1024;
+        if (declared > cap || (expected && declared > 0 && expected != declared) ||
+            received_ + bytes.size() > (expected ? expected : cap)) {
             fail("Taille reçue non conforme au catalogue.");
             return;
         }
@@ -203,7 +213,8 @@ void Content::request(const QUrl &url) {
             return;
         }
         received_ += bytes.size();
-        total_ = expected ? expected : declared;
+        // Plusieurs archives : la taille approximative du catalogue sert de total.
+        total_ = expected ? expected : active_.value("approxBytes", declared).toLongLong();
         if (progressTimer_.elapsed() >= 100) {
             progressTimer_.restart();
             emit changed();
@@ -236,11 +247,25 @@ void Content::request(const QUrl &url) {
         reply_->deleteLater();
         reply_ = nullptr;
         if (!pending_.isEmpty()) {
-            if (file_->write("\n\n") != 2) {
-                fail(file_->errorString());
-                return;
+            // Des PGN se mettent bout à bout ; des archives, chacune dans son fichier.
+            if (active_["format"] == "pgn") {
+                if (file_->write("\n\n") != 2) {
+                    fail(file_->errorString());
+                    return;
+                }
+                received_ += 2;
+            } else {
+                const auto part = active_["urls"].toStringList().size() - pending_.size();
+                if (!file_->flush()) {
+                    fail(file_->errorString());
+                    return;
+                }
+                file_ = std::make_unique<QFile>(temporary_->path() + "/payload." + QString::number(part));
+                if (!file_->open(QIODevice::WriteOnly)) {
+                    fail(file_->errorString());
+                    return;
+                }
             }
-            received_ += 2;
             redirects_ = 0;
             this->request(QUrl(pending_.takeFirst()));
             return;
@@ -253,7 +278,7 @@ void Content::request(const QUrl &url) {
         status_ = "Vérification et extraction…";
         emit changed();
         const auto entry = active_;
-        const auto path = file_->fileName();
+        const auto path = temporary_->path() + "/payload";
         const auto root = root_;
         const auto canceled = canceled_;
         worker_.setFuture(QtConcurrent::run([entry, path, root, canceled] {

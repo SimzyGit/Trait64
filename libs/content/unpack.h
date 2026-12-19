@@ -2,6 +2,8 @@
 #pragma once
 #include <QByteArray>
 #include <QString>
+#include <atomic>
+#include <memory>
 
 namespace t64 {
 // Rend le contenu d'un fichier, déplié s'il est compressé (gzip, zstd, bzip2, xz). Le
@@ -13,4 +15,7 @@ QByteArray unpackIfCompressed(const QString &path, qint64 limit);
 // Le premier fichier .pgn d'une archive zip, écrit dans `target` ; rend un message
 // d'erreur, vide si tout s'est bien passé.
 QString extractPgnFromZip(const QString &zip, const QString &target);
+// Tous les PGN d'une archive (zip, 7z, tar compressé), mis bout à bout dans `target`.
+QString extractPgnFromArchive(const QString &archive, const QString &target,
+                              const std::shared_ptr<std::atomic_bool> &cancel = {});
 } // namespace t64

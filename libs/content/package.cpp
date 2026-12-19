@@ -13,6 +13,7 @@
 #include <QUuid>
 #include <archive.h>
 #include <archive_entry.h>
+#include <algorithm>
 #include <stdexcept>
 
 namespace t64 {
@@ -47,8 +48,19 @@ QVariantMap Content::installPackage(const QVariantMap &entry, const QString &fil
     const QString id = entry["id"].toString(), version = entry["version"].toString();
     require(nameSafe(id) && nameSafe(version), "Identifiant de contenu invalide.");
     require(QFileInfo(file).isFile() && !QFileInfo(file).isSymLink(), "Téléchargement introuvable.");
-    const auto size = QFileInfo(file).size();
-    require(size > 0 && size <= 256LL * 1024 * 1024, "Taille du téléchargement non autorisée.");
+    // Un contenu en plusieurs archives (les numéros de TWIC, les mois de la base élite)
+    // arrive en « payload », « payload.1 », « payload.2 »… : chacune est dépliée à la suite.
+    QStringList parts{file};
+    if (entry["urls"].toStringList().size() > 1 && entry["format"] != "pgn")
+        for (int i = 1; QFileInfo::exists(file + '.' + QString::number(i)); ++i)
+            parts << file + '.' + QString::number(i);
+    qint64 size = 0;
+    for (const auto &part : parts)
+        size += QFileInfo(part).size();
+    // Une grande base reste bornée : 2 Gio reçus, 6 Gio dépliés.
+    const qint64 maxDownload = (engine ? 256LL : 2048LL) * 1024 * 1024,
+                 maxUnpacked = (engine ? 512LL : 6144LL) * 1024 * 1024;
+    require(size > 0 && size <= maxDownload, "Taille du téléchargement non autorisée.");
     if (engine) {
         require(compatible(entry), "Ce moteur est proposé pour Linux x86_64. Vous pouvez ajouter un autre "
                                    "exécutable UCI manuellement.");
@@ -62,8 +74,9 @@ QVariantMap Content::installPackage(const QVariantMap &entry, const QString &fil
                 "Échec de vérification SHA-256. Aucun contenu installé.");
     require(QDir().mkpath(root), "Impossible de créer le dossier de contenu.");
     QStorageInfo storage(root);
-    require(!storage.isValid() || storage.bytesAvailable() > 600LL * 1024 * 1024,
-            "Au moins 600 Mio libres sont nécessaires à l’extraction sûre.");
+    const qint64 needed = std::max(600LL * 1024 * 1024, size * 6);
+    require(!storage.isValid() || storage.bytesAvailable() > needed,
+            QString("Au moins %1 Mio libres sont nécessaires à l’extraction sûre.").arg(needed >> 20));
     QTemporaryDir temporary(root + "/.install-XXXXXX");
     require(temporary.isValid(), "Impossible de préparer l’installation.");
     const auto format = entry["format"].toString();
@@ -83,6 +96,7 @@ QVariantMap Content::installPackage(const QVariantMap &entry, const QString &fil
         extracted.insert(target);
     } else {
         require(format == "tar.gz" || format == "zip", "Format non pris en charge.");
+        for (const auto &part : parts) {
         std::unique_ptr<struct archive, decltype(&archive_read_free)> archive(archive_read_new(),
                                                                               &archive_read_free);
         require(bool(archive), "Extraction indisponible.");
@@ -92,7 +106,7 @@ QVariantMap Content::installPackage(const QVariantMap &entry, const QString &fil
             archive_read_support_filter_gzip(archive.get());
             archive_read_support_format_tar(archive.get());
         }
-        require(archive_read_open_filename(archive.get(), QFile::encodeName(file).constData(), 65536) ==
+        require(archive_read_open_filename(archive.get(), QFile::encodeName(part).constData(), 65536) ==
                     ARCHIVE_OK,
                 "Archive illisible.");
         struct archive_entry *item = nullptr;
@@ -110,9 +124,9 @@ QVariantMap Content::installPackage(const QVariantMap &entry, const QString &fil
             }
             require(archive_entry_filetype(item) == AE_IFREG, "Fichier spécial interdit dans l’archive.");
             const auto declared = archive_entry_size(item);
-            require(declared >= 0 && declared <= 512LL * 1024 * 1024, "Fichier décompressé trop volumineux.");
+            require(declared >= 0 && declared <= maxUnpacked, "Fichier décompressé trop volumineux.");
             total += declared;
-            require(total <= 512LL * 1024 * 1024, "Archive décompressée trop volumineuse.");
+            require(total <= maxUnpacked, "Archive décompressée trop volumineuse.");
             QString target = expected.value(name);
             if (!engine && name.endsWith(".pgn", Qt::CaseInsensitive))
                 target = "games.pgn";
@@ -121,23 +135,28 @@ QVariantMap Content::installPackage(const QVariantMap &entry, const QString &fil
                 continue;
             }
             // Arasan contains the same LICENSE entry twice; only identical duplicates are accepted.
+            // Les PGN d'une base, eux, se mettent bout à bout dans games.pgn.
             const auto output = temporary.path() + '/' + target;
-            const auto writing = extracted.contains(target) ? output + ".duplicate" : output;
+            const bool append = !engine && extracted.contains(target);
+            const auto writing = extracted.contains(target) && !append ? output + ".duplicate" : output;
             QFile out(writing);
-            require(out.open(QIODevice::WriteOnly | QIODevice::Truncate), out.errorString());
+            require(out.open(QIODevice::WriteOnly | (append ? QIODevice::Append : QIODevice::Truncate)),
+                    out.errorString());
+            if (append)
+                require(out.write("\n\n") == 2, out.errorString());
             char bytes[65536];
             qint64 written = 0;
             la_ssize_t n;
             while ((n = archive_read_data(archive.get(), bytes, sizeof(bytes))) > 0) {
                 require(!cancel->load(), "Téléchargement annulé.");
                 written += n;
-                require(written <= declared && written <= 512LL * 1024 * 1024,
+                require(written <= declared && written <= maxUnpacked,
                         "Taille décompressée incorrecte.");
                 require(out.write(bytes, n) == n, out.errorString());
             }
             out.close();
             require(n == 0 && written == declared, "Archive tronquée ou taille incorrecte.");
-            if (extracted.contains(target)) {
+            if (extracted.contains(target) && !append) {
                 require(engine && hashFile(writing, cancel) == hashFile(output, cancel),
                         "Fichier dupliqué ambigu dans l’archive.");
                 require(QFile::remove(writing), "Impossible de terminer l’extraction.");
@@ -145,6 +164,7 @@ QVariantMap Content::installPackage(const QVariantMap &entry, const QString &fil
             extracted.insert(target);
         }
         require(status == ARCHIVE_EOF, "Archive endommagée.");
+        }
         for (const auto &target : expected)
             require(extracted.contains(target), "Fichier attendu absent : " + target);
     }

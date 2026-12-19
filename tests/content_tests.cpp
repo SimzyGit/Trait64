@@ -108,6 +108,24 @@ int main(int argc, char **argv) {
               "The extracted PGN is intact");
         check(!t64::extractPgnFromZip(dir.path() + "/missing.zip", dir.path() + "/x.pgn").isEmpty(),
               "A missing archive is reported");
+        check(t64::extractPgnFromArchive(archive, dir.path() + "/any.pgn").isEmpty(),
+              "Any archive format yields its PGN");
+        // Une grande base en plusieurs archives (les numéros de TWIC) : les PGN s'ajoutent.
+        {
+            const QByteArray second("[Event \"Deux\"]\n1.d4 d5 *\n");
+            QTemporaryDir parts;
+            zip(parts.path() + "/payload", "a.pgn", pgn);
+            zip(parts.path() + "/payload.1", "b.pgn", second);
+            auto multi = entry;
+            multi["id"] = "multi";
+            multi["urls"] = QStringList{"https://theweekinchess.com/zips/twic1g.zip",
+                                        "https://theweekinchess.com/zips/twic2g.zip"};
+            const auto both = t64::Content::installPackage(multi, parts.path() + "/payload",
+                                                           dir.path() + "/multi", canceled);
+            QFile merged(both["path"].toString());
+            check(merged.open(QIODevice::ReadOnly) && merged.readAll() == pgn + "\n\n" + second,
+                  "Every archive of a multi-part base is unpacked in order");
+        }
         auto installed = t64::Content::installPackage(entry, archive, dir.path() + "/data", canceled);
         QFile file(installed["path"].toString());
         check(file.open(QIODevice::ReadOnly), "Installed data accessible");
@@ -138,7 +156,8 @@ int main(int argc, char **argv) {
             const auto row = value.toMap();
             check(!ids.contains(row["id"].toString()), "Unique catalogue identifiers");
             ids.insert(row["id"].toString());
-            check(t64::Content::allowedUrl(QUrl(row["url"].toString()), row["kind"] == "engine"),
+            check(row["kind"] == "external" ||
+                      t64::Content::allowedUrl(QUrl(row["url"].toString()), row["kind"] == "engine"),
                   "Catalogue URL policy");
             for (const auto &part : row["urls"].toStringList())
                 check(t64::Content::allowedUrl(QUrl(part), false), "Every part of a multi-file entry is allowed");

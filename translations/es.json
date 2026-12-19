@@ -2497,5 +2497,10 @@
   "mar.": "mar.",
   "mer.": "mié.",
   "sam.": "sáb.",
-  "ven.": "vie."
+  "ven.": "vie.",
+  "Importer l’archive téléchargée": "Importar el archivo descargado",
+  "Importer une grande base": "Importar una base grande",
+  "Bases de parties (*.7z *.zip *.pgn)": "Bases de partidas (*.7z *.zip *.pgn)",
+  "Parties, positions et bases (*.pgn *.zip *.7z *.t64 *.epd *.fen *.db3 *.si4 *.si5 *.cbh *.2cbh *.cbv)": "Partidas, posiciones y bases (*.pgn *.zip *.7z *.t64 *.epd *.fen *.db3 *.si4 *.si5 *.cbh *.2cbh *.cbv)",
+  "Grandes bases": "Bases grandes"
 }

@@ -1,0 +1,77 @@
+# Lc0 ne publie pas d'exécutable Linux : on le compile ici (processeur seul, glibc 2.35),
+# puis on l'empaquette avec un réseau Leela et avec chacun des réseaux Maia. Les archives
+# vont dans une release « engines-lc0-… » que le catalogue de Trait64 épingle par SHA-256.
+name: Lc0 et Maia pour le catalogue
+
+on:
+  workflow_dispatch:
+    inputs:
+      lc0:
+        description: Version de Lc0 (étiquette Git)
+        default: v0.32.1
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    env:
+      LC0: ${{ inputs.lc0 }}
+      NET: t1-256x10-distilled-swa-2432500.pb.gz
+    steps:
+      - uses: actions/checkout@v6
+      - name: Outils
+        run: sudo apt-get update && sudo apt-get install -y meson ninja-build libeigen3-dev zlib1g-dev
+      - name: Compiler Lc0 (Eigen, sans optimisation propre à la machine)
+        run: |
+          git clone --depth 1 -b "$LC0" --recurse-submodules https://github.com/LeelaChessZero/lc0.git src
+          cd src
+          meson setup build --buildtype=release -Dnative_arch=false -Deigen=true -Dopenblas=false \
+            -Dgtest=false -Dcpp_link_args='-static-libstdc++ -static-libgcc'
+          ninja -C build lc0
+          strip build/lc0
+          file build/lc0
+          objdump -T build/lc0 | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -1
+      - name: Réseaux
+        run: |
+          mkdir nets && cd nets
+          curl -fsSLO "https://storage.lczero.org/files/networks-contrib/$NET"
+          for level in 1100 1300 1500 1700 1900; do
+            curl -fsSLO "https://github.com/CSSLab/maia-chess/releases/download/v1.0/maia-$level.pb.gz"
+          done
+          ls -l
+      - name: Archives
+        run: |
+          version="${LC0#v}"
+          mkdir out
+          pack() { # nom, réseau
+            rm -rf stage && mkdir -p "stage/$1"
+            cp src/build/lc0 "stage/$1/lc0"
+            cp src/COPYING "stage/$1/COPYING"
+            cp "nets/$2" "stage/$1/"
+            printf 'Lc0 %s, compilé depuis %s\nRéseau : %s\n' "$version" \
+              "https://github.com/LeelaChessZero/lc0/tree/$LC0" "$2" > "stage/$1/SOURCE.txt"
+            tar -C stage -czf "out/$1.tar.gz" "$1"
+          }
+          pack "lc0-$version-linux-x86_64" "$NET"
+          for level in 1100 1300 1500 1700 1900; do
+            pack "maia-$level-lc0-$version-linux-x86_64" "maia-$level.pb.gz"
+          done
+          cd out && sha256sum *.tar.gz | tee SHA256SUMS && ls -l
+      - name: Vérifier que le moteur répond en UCI
+        run: |
+          cd out && tar xzf "lc0-${LC0#v}-linux-x86_64.tar.gz"
+          printf 'uci\nisready\nposition startpos\ngo nodes 50\n' | timeout 120 "lc0-${LC0#v}-linux-x86_64/lc0" | tee log
+          grep -q '^bestmove' log
+          rm -rf "lc0-${LC0#v}-linux-x86_64" log
+      - name: Publier
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="engines-lc0-${LC0#v}"
+          gh release delete "$tag" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$tag" out/*.tar.gz out/SHA256SUMS --prerelease --target "$GITHUB_SHA" \
+            --title "Lc0 ${LC0#v} et Maia pour Linux" \
+            --notes "Lc0 ${LC0#v} compilé pour Linux x86_64 (processeur seul), avec un réseau Leela ou un réseau Maia. Proposé au téléchargement depuis Trait64. Lc0 et Maia sont sous GPL-3.0."

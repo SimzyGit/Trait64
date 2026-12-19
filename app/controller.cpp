@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "controller.h"
+#include "unpack.h"
 #include "accuracy.h"
 #include "bookfile.h"
 #include "archive.h"
@@ -1404,7 +1405,11 @@ void Controller::importSourceFile(const QString &url, const QVariantMap &source)
                     "dizaines de gigaoctets, chaque position étant indexée. Interrogez-la plutôt en ligne "
                     "depuis le dossier de la position.");
         }
-        const bool foreign = croissant || scidBase || chessBase;
+        // Une archive .zip ou .7z (Lumbra's GigaBase, TWIC, base élite) : ses PGN sont
+        // dépliés à la suite, puis importés.
+        const bool packed =
+            path.endsWith(".zip", Qt::CaseInsensitive) || path.endsWith(".7z", Qt::CaseInsensitive);
+        const bool foreign = croissant || scidBase || chessBase || packed;
         if (foreign || path.endsWith(".pgn", Qt::CaseInsensitive)) {
             require(QFileInfo(path).isFile(), "PGN introuvable.");
             if (trainingActive())
@@ -1418,7 +1423,7 @@ void Controller::importSourceFile(const QString &url, const QVariantMap &source)
             const auto canceled = cancelTask_;
             const auto progress = taskProgress_;
             importer_.setFuture(QtConcurrent::run(
-                [databasePath, path, canceled, progress, source, croissant, scidBase, chessBase] {
+                [databasePath, path, canceled, progress, source, croissant, scidBase, chessBase, packed] {
                     ImportResult r;
                     r.operation = source.isEmpty()                  ? "import"
                                   : source.value("online").toBool() ? "online"
@@ -1429,7 +1434,11 @@ void Controller::importSourceFile(const QString &url, const QVariantMap &source)
                                            QUuid::createUuid().toString(QUuid::WithoutBraces) + ".pgn";
                     const auto cleanup = qScopeGuard([&] { QFile::remove(converted); });
                     try {
-                        if (croissant || scidBase || chessBase) {
+                        if (packed) {
+                            if (const auto error = t64::extractPgnFromArchive(path, converted, canceled);
+                                !error.isEmpty())
+                                throw std::runtime_error(error.toStdString());
+                        } else if (croissant || scidBase || chessBase) {
                             QFile out(converted);
                             if (!out.open(QIODevice::WriteOnly))
                                 throw std::runtime_error(out.errorString().toStdString());
@@ -1447,7 +1456,7 @@ void Controller::importSourceFile(const QString &url, const QVariantMap &source)
                         }
                         t64::Database db(databasePath);
                         r.count = db.importPgnFile(
-                            croissant || scidBase || chessBase ? converted : path,
+                            croissant || scidBase || chessBase || packed ? converted : path,
                             [&](int n) {
                                 progress->store(n);
                                 return !canceled->load();

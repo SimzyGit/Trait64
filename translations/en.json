@@ -2497,5 +2497,10 @@
   "mar.": "Tue",
   "mer.": "Wed",
   "sam.": "Sat",
-  "ven.": "Fri"
+  "ven.": "Fri",
+  "Importer l’archive téléchargée": "Import the downloaded archive",
+  "Importer une grande base": "Import a large database",
+  "Bases de parties (*.7z *.zip *.pgn)": "Game databases (*.7z *.zip *.pgn)",
+  "Parties, positions et bases (*.pgn *.zip *.7z *.t64 *.epd *.fen *.db3 *.si4 *.si5 *.cbh *.2cbh *.cbv)": "Games, positions and databases (*.pgn *.zip *.7z *.t64 *.epd *.fen *.db3 *.si4 *.si5 *.cbh *.2cbh *.cbv)",
+  "Grandes bases": "Large databases"
 }

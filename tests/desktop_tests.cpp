@@ -1936,6 +1936,9 @@ int main(int argc, char **argv) {
                     check(category && list, "Catalogue category controls exist");
                     category->setProperty("currentIndex", 1);
                     QTest::qWait(30);
+                    check(list->property("count").toInt() == 5, "Large OTB and online bases are listed");
+                    category->setProperty("currentIndex", 2);
+                    QTest::qWait(30);
                     check(list->property("count").toInt() == 23, "All listed world champions are selectable");
                     category->setProperty("currentIndex", 0);
                 }

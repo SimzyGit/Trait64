@@ -86,4 +86,48 @@ QString extractPgnFromZip(const QString &zip, const QString &target) {
     }
     return "Aucun fichier PGN dans l’archive.";
 }
+QString extractPgnFromArchive(const QString &archive, const QString &target,
+                              const std::shared_ptr<std::atomic_bool> &cancel) {
+    std::unique_ptr<struct archive, decltype(&archive_read_free)> reader(archive_read_new(),
+                                                                         &archive_read_free);
+    if (!reader)
+        return "Extraction indisponible.";
+    archive_read_support_format_zip(reader.get());
+    archive_read_support_format_7zip(reader.get());
+    archive_read_support_format_tar(reader.get());
+    archive_read_support_filter_all(reader.get());
+    if (archive_read_open_filename(reader.get(), QFile::encodeName(archive).constData(), 1 << 16) !=
+        ARCHIVE_OK)
+        return "Archive illisible.";
+    QFile out(target);
+    if (!out.open(QIODevice::WriteOnly | QIODevice::Truncate))
+        return out.errorString();
+    struct archive_entry *item = nullptr;
+    qint64 written = 0;
+    int found = 0, status;
+    char bytes[1 << 16];
+    while ((status = archive_read_next_header(reader.get(), &item)) == ARCHIVE_OK) {
+        const auto name = QString::fromUtf8(archive_entry_pathname(item));
+        if (archive_entry_filetype(item) != AE_IFREG || !name.endsWith(".pgn", Qt::CaseInsensitive)) {
+            archive_read_data_skip(reader.get());
+            continue;
+        }
+        if (found++ && out.write("\n\n") != 2)
+            return out.errorString();
+        la_ssize_t n;
+        // Lumbra's GigaBase complète dépasse 10 Go une fois dépliée : on borne à 32 Go.
+        while ((n = archive_read_data(reader.get(), bytes, sizeof(bytes))) > 0) {
+            if (cancel && cancel->load())
+                return "Import annulé.";
+            written += n;
+            if (written > 32LL * 1024 * 1024 * 1024 || out.write(bytes, n) != n)
+                return "Fichier décompressé trop volumineux ou disque plein.";
+        }
+        if (n < 0)
+            return "Archive tronquée.";
+    }
+    if (status != ARCHIVE_EOF)
+        return "Archive endommagée.";
+    return found ? QString() : QString("Aucun fichier PGN dans l’archive.");
+}
 } // namespace t64
