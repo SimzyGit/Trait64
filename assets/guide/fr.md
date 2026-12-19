@@ -54,6 +54,7 @@ Chaque étude ouverte a son onglet, jusqu'à seize ; ils sont retrouvés au red�
 - Les flèches bleues montrent les meilleurs coups ; *Menace* (touche *M*) montre en rouge ce que jouerait l'adversaire si vous passiez votre tour.
 - Le nombre de fils et la mémoire du moteur sont réglés d'après votre machine ; *Paramètres* permet de les changer.
 - Plusieurs moteurs peuvent analyser côte à côte, et des tournois entre moteurs se jouent depuis *Moteur → Tournoi de moteurs*. Le classement donne l'écart d'Elo avec sa marge d'erreur à 95 % et la LOS, la probabilité que le moteur soit réellement plus fort : en dessous de 95 %, le résultat peut encore tenir du hasard.
+- **Lc0 et Maia** : *Téléchargements → Moteurs* installe Lc0 (réseau de neurones, processeur seul) et Maia 1100 à 1900, qui jouent comme un humain de ce niveau : idéal pour s'entraîner contre un adversaire crédible. Un profil moteur est créé à l'installation.
 
 ## Comprendre ses erreurs
 
@@ -78,6 +79,8 @@ Toutes vos parties enregistrées (*Ctrl+S*) vivent dans la bibliothèque.
 - **Réparer** : *Outils → Réparer la base* recopie ce qui se lit encore d'une bibliothèque abîmée dans une base neuve ; l'original reste dans les sauvegardes.
 - **Joueurs** : la fiche d'un joueur montre ses lignes régulières avec chaque couleur et l'évolution de ses choix année par année ; *Dossier PDF…* l'exporte.
 - **Dossier de position** : pour la position affichée, les coups joués, les résultats par niveau et les meilleures parties.
+- **Grandes bases** : *Téléchargements → Grandes bases* installe d'un clic TWIC (trois derniers mois ou toute l'année) ou la base élite de Lichess. Un `.zip` ou un `.7z` s'importe aussi tel quel, tous ses PGN à la suite.
+- **Retirer un joueur** : le menu d'une base (*Retirer les parties d'un joueur…*) enlève ses parties, et elles ne reviennent pas quand la base est actualisée.
 
 ## Études et fichiers
 
@@ -115,6 +118,10 @@ Après un mauvais coup dans un puzzle ou une carte, le coup tenté est fléché 
 La page *Profils* réunit sous un seul nom vos comptes Lichess et Chess.com (*Fichier → Comptes Lichess et Chess.com*) et votre fiche FIDE. Une synchronisation récupère jusqu'à 5 000 parties par compte, puis seulement les nouvelles ; les parties de variantes (Crazyhouse, Atomic…) sont laissées de côté.
 
 *Analyser le profil* envoie toutes les parties du profil dans la file d'analyse, à la profondeur choisie (12, 18, 22 comme Lichess, ou 24). Le rapport se complète à mesure : il dit combien de parties sont déjà passées en revue sur le total, et combien attendent encore. Une partie déjà vue aussi loin n'est pas refaite. Précision par phase, fautes pour cent coups, force estimée et progression mois par mois se lisent ensuite au même endroit.
+
+**Parties à la pendule (OTB)** : dans le profil, la section *Parties OTB et FIDE* réunit vos parties de tournoi à celles jouées en ligne. Ajoutez les noms écrits sur les feuilles (« Dupont, Jean ») ; les graphies trouvées dans la bibliothèque sont proposées d'un clic. *Ajouter des parties…* ouvre la saisie : joueurs, résultat, tournoi, ronde, cadence, puis les coups tapés tels qu'écrits, en notation française (*Cf3, Fb5, Td1, Dh5, Rg1*) ou anglaise, ou rejoués sur l'échiquier. Un coup refusé est nommé avec son numéro pour corriger la feuille. *Importer un fichier PGN…* fait de même pour un fichier entier. La même saisie existe dans la préparation d'un adversaire, pour les parties de lui que vous avez sous la main.
+
+**Statistiques** : un clic sur une ouverture déplie les lignes réellement jouées, avec leur part et votre score. Les adversaires titrés (GM, MI…) et les adversaires par pays ont leur bilan ; *Chercher leur pays* complète les pays manquants depuis Lichess et Chess.com.
 
 ## Jouer
 

@@ -54,6 +54,7 @@ Each open study has its own tab, up to sixteen; they come back after a restart.
 - Blue arrows show the best moves; *Threat* (key *M*) shows in red what the opponent would play if you passed your turn.
 - The engine's threads and memory are set from your machine; *Settings* lets you change them.
 - Several engines can analyse side by side, and engine tournaments are run from *Engine → Engine tournament*. The standings give the Elo gap with its 95% error margin and the LOS, the likelihood that the engine is really stronger: below 95%, the result may still be down to chance.
+- **Lc0 and Maia**: *Downloads → Engines* installs Lc0 (neural network, CPU only) and Maia 1100 to 1900, which play like a human of that level: ideal for practising against a believable opponent. An engine profile is created on installation.
 
 ## Understanding your mistakes
 
@@ -78,6 +79,8 @@ Every game you save (*Ctrl+S*) lives in the library.
 - **Repair**: *Tools → Repair the database* copies everything still readable from a damaged library into a new one; the original stays among the backups.
 - **Players**: a player's card shows their regular lines with each colour and how their choices changed year by year; *PDF file…* exports it.
 - **Position dossier**: for the position shown, the moves played, results by level and the best games.
+- **Large databases**: *Downloads → Large databases* installs TWIC (last three months or the whole year) or the Lichess elite database in one click. A `.zip` or `.7z` also imports as is, all its PGN files one after another.
+- **Removing a player**: a database's menu (*Remove a player's games…*) takes their games out, and they don't come back when the database is refreshed.
 
 ## Studies and files
 
@@ -115,6 +118,10 @@ After a wrong move in a puzzle or card, the move tried is drawn in red and what 
 The *Profiles* page gathers your Lichess and Chess.com accounts (*File → Lichess and Chess.com accounts*) and your FIDE record under one name. A sync fetches up to 5,000 games per account, then only the new ones; variant games (Crazyhouse, Atomic…) are left aside.
 
 *Review this profile* sends every game of the profile to the analysis queue at the chosen depth (12, 18, 22 like Lichess, or 24). The report fills in as it goes: it says how many games have been reviewed out of the total, and how many are still waiting. A game already reviewed as deep is not redone. Accuracy by phase, errors per hundred moves, estimated strength and month-by-month progress are then read in the same place.
+
+**Over-the-board games**: in a profile, the *OTB and FIDE games* section brings your tournament games together with those played online. Add the names written on scoresheets ("Smith, John"); spellings found in the library are offered in one click. *Add games…* opens the entry form: players, result, tournament, round, time control, then the moves typed as written, in English or French notation, or replayed on the board. A refused move is named with its number so you can correct the sheet. *Import a PGN file…* does the same for a whole file. The same form exists in an opponent's preparation, for the games of theirs you have at hand.
+
+**Statistics**: clicking an opening unfolds the lines actually played, with their share and your score. Titled opponents (GM, IM…) and opponents by country get their own record; *Look up their country* fills in missing countries from Lichess and Chess.com.
 
 ## Playing
 
