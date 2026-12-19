@@ -24,12 +24,12 @@ jobs:
       - uses: actions/checkout@v6
       - name: Outils
         run: sudo apt-get update && sudo apt-get install -y meson ninja-build libeigen3-dev zlib1g-dev
-      - name: Compiler Lc0 (Eigen, sans optimisation propre à la machine)
+      - name: Compiler Lc0 (BLAS Eigen, sans optimisation propre à la machine)
         run: |
           git clone --depth 1 -b "$LC0" --recurse-submodules https://github.com/LeelaChessZero/lc0.git src
           cd src
-          meson setup build --buildtype=release -Dnative_arch=false -Deigen=true -Dopenblas=false \
-            -Dgtest=false -Dcpp_link_args='-static-libstdc++ -static-libgcc'
+          meson setup build --buildtype=release -Dnative_arch=false -Dblas=true -Dopenblas=false -Dmkl=false -Ddnnl=false \
+            -Dcudnn=false -Dplain_cuda=false -Dopencl=false -Dpext=false -Dgtest=false -Dcpp_link_args='-static-libstdc++ -static-libgcc'
           ninja -C build lc0
           strip build/lc0
           file build/lc0
