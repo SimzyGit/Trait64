@@ -63,7 +63,7 @@ jobs:
       - name: Vérifier que le moteur répond en UCI
         run: |
           cd out && tar xzf "lc0-${LC0#v}-linux-x86_64.tar.gz"
-          printf 'uci\nisready\nposition startpos\ngo nodes 50\n' | timeout 120 "lc0-${LC0#v}-linux-x86_64/lc0" | tee log
+          { printf 'uci\nisready\nposition startpos\ngo nodes 50\n'; sleep 30; echo quit; } | timeout 120 "lc0-${LC0#v}-linux-x86_64/lc0" | tee log
           grep -q '^bestmove' log
           rm -rf "lc0-${LC0#v}-linux-x86_64" log
       - name: Publier
