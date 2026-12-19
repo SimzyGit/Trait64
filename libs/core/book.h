@@ -20,4 +20,9 @@ struct BookSection {
 // figurines ; « 12. », « 12... » ou « 12… » situent une suite dans l'arbre du chapitre.
 std::vector<Game> gamesFromBook(const std::vector<BookSection> &sections, const std::string &bookTitle);
 
+// Les coups d'une feuille de partie recopiés tels quels (« 1.e4 c5 2.Cf3 d6… », notation
+// anglaise, française ou figurines) : une partie, ou l'erreur qui nomme le premier coup
+// refusé. Numéros, annotations (! ?) et résultat final sont ignorés.
+Game gameFromMoves(const std::string &text, std::string &error);
+
 } // namespace t64

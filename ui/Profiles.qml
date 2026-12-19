@@ -144,12 +144,7 @@ ColumnLayout {
         nameFilters: [qsTr("Images (*.png *.jpg *.jpeg *.webp *.bmp)"), qsTr("Tous les fichiers (*)")]
         onAccepted: root.backend.setProfilePhoto(index, selectedFile.toString())
     }
-    Native.FileDialog {
-        id: aliasImport
-        title: qsTr("Importer des parties à la pendule")
-        nameFilters: [qsTr("Parties et bases (*.pgn *.zip *.7z *.cbh *.2cbh *.cbv *.si4 *.si5)"), qsTr("Tous les fichiers (*)")]
-        onAccepted: root.backend.importFile(selectedFile.toString())
-    }
+    OtbGameDialog { id: otbGames; backend: root.backend }
 
     // Le profil en entier : identité, fiche FIDE et comptes en ligne, autant qu'on veut
     // de ces derniers (plusieurs comptes Lichess ou Chess.com pour une même personne).
@@ -256,7 +251,10 @@ ColumnLayout {
                         id: addAlias; text: qsTr("Ajouter"); enabled: newAlias.text.trim().length > 0
                         onClicked: { root.backend.setProfileAliases(editor.index, aliasFlow.aliases.concat([newAlias.text])); newAlias.text = "" }
                     }
-                    TButton { text: qsTr("Importer des parties…"); onClicked: aliasImport.open() }
+                    TButton {
+                        objectName: "profileOtbGames"; text: qsTr("Ajouter des parties…")
+                        onClicked: otbGames.ask(editor.index, root.backend.profileOtbName(editor.index))
+                    }
                 }
                 Flow {
                     id: suggestions; Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: 6

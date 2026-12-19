@@ -4,6 +4,7 @@
 // d'être enregistrés comme avant et portent seulement le nom de leur profil : la
 // synchronisation existante n'en sait rien et n'a pas à changer.
 #include "accuracy.h"
+#include "book.h"
 #include "controller.h"
 #include <QDate>
 #include <QDateTime>
@@ -382,6 +383,97 @@ void Controller::setProfileAliases(int index, const QStringList &aliases) {
     settings_.setValue("profiles", list);
     emit profilesChanged();
     emit libraryChanged();
+}
+QString Controller::profileOtbName(int profileIndex) const {
+    const auto profile = profiles().value(profileIndex).toMap();
+    const auto fide = profile["fideName"].toString().simplified();
+    return fide.isEmpty() ? profile["name"].toString().simplified() : fide;
+}
+std::pair<QVariantMap, QStringList> Controller::otbTarget(int profileIndex) const {
+    // La base OTB d'un profil, ou celle de l'adversaire en préparation, et les noms sous
+    // lesquels ses parties comptent. En cas d'échec : une base vide et le message.
+    if (profileIndex >= 0) {
+        const auto profile = profiles().value(profileIndex).toMap();
+        if (profile.isEmpty())
+            return {{}, {tr("Profil introuvable.")}};
+        const auto name = profile["name"].toString();
+        return {{{"id", "otb:" + name.toLower()}, {"title", tr("Parties OTB — %1").arg(name)},
+                 {"license", tr("Parties personnelles")}},
+                QStringList{profileOtbName(profileIndex), name} + profileAccountNames(profileIndex)};
+    }
+    const auto name = opponent_["name"].toString();
+    if (name.isEmpty())
+        return {{}, {tr("Aucun adversaire en préparation.")}};
+    return {{{"id", "otb:prep:" + name.toLower()}, {"title", tr("Parties OTB — %1").arg(name)},
+             {"license", tr("Parties saisies à la main")}},
+            QStringList{name} + opponent_["names"].toStringList()};
+}
+void Controller::importOtbFile(int profileIndex, const QString &url) {
+    const auto [source, owners] = otbTarget(profileIndex);
+    if (source.isEmpty()) {
+        emit message(owners.value(0), true);
+        return;
+    }
+    importSourceFile(url, source);
+}
+QString Controller::addOtbGame(int profileIndex, const QVariantMap &info) {
+    auto text = [&](const char *key) { return info.value(key).toString().simplified().left(200); };
+    const auto white = text("white"), black = text("black");
+    if (white.isEmpty() || black.isEmpty())
+        return tr("Indiquez les deux joueurs.");
+    const auto [source, owners] = otbTarget(profileIndex);
+    if (source.isEmpty())
+        return owners.value(0);
+    // La partie doit être la sienne : sinon elle ne compterait nulle part.
+    if (!owners.contains(white, Qt::CaseInsensitive) && !owners.contains(black, Qt::CaseInsensitive))
+        return tr("L’un des deux joueurs doit être %1 (ou un nom ajouté au profil).").arg(owners.value(0));
+    t64::Game game;
+    if (info.value("fromBoard").toBool()) {
+        game = t64::Game(game_.nodes[0].fen, game_.chess960);
+        // Les coups de l'échiquier, ligne principale seulement.
+        int cursor = 0;
+        for (const int node : game_.mainline())
+            if (node > 0)
+                cursor = game.play(cursor, game_.nodes[size_t(node)].uci);
+    } else {
+        std::string error;
+        game = t64::gameFromMoves(info.value("moves").toString().toStdString(), error);
+        if (error == "-")
+            return tr("Aucun coup saisi.");
+        if (!error.empty())
+            return tr("Coup refusé : %1. Vérifiez la feuille à cet endroit.").arg(QString::fromStdString(error));
+    }
+    if (game.nodes.size() < 2)
+        return tr("Aucun coup saisi.");
+    const QString result = QStringList{"1-0", "0-1", "1/2-1/2"}.contains(text("result")) ? text("result") : "*";
+    auto date = text("date");
+    date.replace('-', '.').replace('/', '.');
+    // « 14.03.2026 », comme on l'écrit en France, devient « 2026.03.14 ».
+    if (const auto parts = date.split('.'); parts.size() == 3 && parts[2].size() == 4)
+        date = parts[2] + '.' + parts[1].rightJustified(2, '0') + '.' + parts[0].rightJustified(2, '0');
+    const std::map<std::string, QString> tags{{"Event", text("event").isEmpty() ? tr("Partie OTB") : text("event")},
+                                              {"Site", text("site").isEmpty() ? "OTB" : text("site")},
+                                              {"Date", date.isEmpty() ? "????.??.??" : date},
+                                              {"Round", text("round").isEmpty() ? "?" : text("round")},
+                                              {"White", white},
+                                              {"Black", black},
+                                              {"Result", result},
+                                              {"WhiteElo", text("whiteElo")},
+                                              {"BlackElo", text("blackElo")},
+                                              {"TimeControl", text("timeControl")}};
+    for (const auto &[key, value] : tags)
+        if (!value.isEmpty())
+            game.tags[key] = value.toStdString();
+    try {
+        const auto id = db_->addGameToSource(source, game);
+        refreshLibrary();
+        if (profileIndex < 0)
+            finishOpponent(opponent_["name"].toString(), opponent_["names"].toStringList(), opponent_["source"].toLongLong());
+        emit message(tr("Partie enregistrée : %1 – %2.").arg(white, black));
+        return id > 0 ? QString() : tr("Partie non enregistrée.");
+    } catch (const std::exception &e) {
+        return QString::fromUtf8(e.what());
+    }
 }
 QVariantList Controller::profileNameSuggestions(int index) const {
     // Les graphies de la bibliothèque qui ressemblent au nom du profil ou à son nom FIDE

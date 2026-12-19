@@ -41,6 +41,21 @@ template <class F> void rejects(F f) {
 #include "tactics_cases.h"
 int main() {
     {
+        // Une feuille de partie recopiée : notation française ou anglaise, numéros collés
+        // ou non, roques au zéro ; le premier coup refusé est nommé avec son numéro.
+        std::string error;
+        auto game = t64::gameFromMoves("1.e4 c5 2.Cf3 d6 3.d4 cxd4 4.Cxd4 Cf6 5.Cc3 a6 6.Fe2 e5 7.Cb3 Fe7 8.0-0 0-0 1-0", error);
+        check(error.empty() && game.mainline().size() == 17, "A French scoresheet is read move by move");
+        game = t64::gameFromMoves("1. e4 e5 2. Nf3 Nc6 3. Bb5 a6", error);
+        check(error.empty() && game.mainline().size() == 7, "An English scoresheet is read too");
+        game = t64::gameFromMoves("1.e4 e5 2.Rf1", error);
+        check(error == "2. Rf1", "An illegal move is named with its number");
+        game = t64::gameFromMoves("1.e4 e5 2.Ce2 Cc6 3.g3 Fc5 4.Fg2 d6 5.0-0 Fg4 6.Rh1", error);
+        check(error.empty() && game.mainline().size() == 12, "In French, R is the king");
+        t64::gameFromMoves("1-0", error);
+        check(error == "-", "A sheet without moves is refused");
+    }
+    {
         // Mats forcés : la tour mate en un, le roi et la tour en deux de deux façons ; un
         // budget trop court ne conclut rien.
         const auto mates = [](const char *fen, int moves, long budget = 400000) {

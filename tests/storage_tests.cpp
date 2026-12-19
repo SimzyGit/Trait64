@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "archive.h"
+#include "book.h"
 #include "cancellation.h"
 #include "chessbase.h"
 #include "croissant.h"
@@ -1273,6 +1274,13 @@ int main(int argc, char **argv) {
             db.includePlayer(sourceId, "carlsen, magnus");
             db.importPgnFile(path, [](int) { return true; }, origin);
             check(db.sourceChapters(sourceId).size() == 3, "An included player comes back on the next import");
+            std::string error;
+            auto otb = t64::gameFromMoves("1.d4 Cf6 2.c4 e6", error);
+            otb.tags["White"] = "Dupont, Jean";
+            otb.tags["Black"] = "Martin, Paul";
+            const QVariantMap otbBase{{"id", "otb:test"}, {"title", "Parties OTB — test"}};
+            const auto otbId = db.addGameToSource(otbBase, otb);
+            check(otbId > 0 && db.addGameToSource(otbBase, otb) == otbId, "A scoresheet joins its OTB base once");
         }
         {
             // Les lignes d'une ouverture : la Sicilienne Najdorf jouée trois fois, la

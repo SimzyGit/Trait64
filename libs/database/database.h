@@ -48,6 +48,8 @@ class Database {
     QVariantList sourcePlayers(qint64 source, const QString &filter, int limit = 30) const;
     QStringList excludedPlayers(qint64 source) const;
     int playerGameCount(const QString &name) const;
+    // Enregistre une partie et la range dans une base (créée au besoin) ; rend son numéro.
+    qint64 addGameToSource(const QVariantMap &source, const Game &game);
     // Le pays des comptes en ligne, demandé une fois aux sites et gardé : nom en minuscules
     // → code (FR, GB-ENG…), vide si le compte n'en indique pas.
     QHash<QString, QString> playerCountries() const;

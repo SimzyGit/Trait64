@@ -353,6 +353,14 @@ class Controller : public QObject {
     // parties s'ajoutent à celles de ses comptes en ligne.
     Q_INVOKABLE void setProfileAliases(int index, const QStringList &aliases);
     Q_INVOKABLE QVariantList profileNameSuggestions(int index) const;
+    // Une partie à la pendule recopiée d'une feuille (ou jouée sur l'échiquier, `fromBoard`),
+    // rangée dans la base OTB d'un profil (profileIndex ≥ 0) ou dans la préparation de
+    // l'adversaire en cours (profileIndex < 0). Rend l'erreur, vide si elle est enregistrée.
+    Q_INVOKABLE QString addOtbGame(int profileIndex, const QVariantMap &info);
+    // Le nom sous lequel ranger les parties à la pendule d'un profil : son nom FIDE, sinon son nom.
+    Q_INVOKABLE QString profileOtbName(int profileIndex) const;
+    // Un PGN de parties à la pendule rangé dans la même base que les parties saisies.
+    Q_INVOKABLE void importOtbFile(int profileIndex, const QString &url);
     // Demande à Lichess et à Chess.com le pays des adversaires d'un profil (gardé ensuite).
     Q_INVOKABLE void identifyOpponentCountries(int profileIndex);
     Q_INVOKABLE QString countryName(const QString &code) const;
@@ -1065,6 +1073,7 @@ class Controller : public QObject {
     QStringList countryQueue_; // comptes Chess.com dont on attend encore le pays
     QHash<QString, QString> countriesFound_;
     void nextChesscomCountry();
+    std::pair<QVariantMap, QStringList> otbTarget(int profileIndex) const;
     t64::Broadcasts *referenceFeed_ = nullptr;
     QFutureWatcher<QVariantMap> syncWorker_;
     QString syncStatus_;

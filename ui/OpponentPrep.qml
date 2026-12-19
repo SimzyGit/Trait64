@@ -211,10 +211,15 @@ TDialog {
             }
         }
         TButton {
+            objectName: "opponentOtb"; visible: root.ready; text: qsTr("Ajouter des parties à la pendule…")
+            onClicked: otbGames.ask(-1, root.info.name || "")
+        }
+        TButton {
             objectName: "opponentPdf"; visible: root.ready; text: qsTr("Dossier PDF…")
             onClicked: pdfFile.open()
         }
     }
+    OtbGameDialog { id: otbGames; backend: root.backend }
     Native.FileDialog {
         id: pdfFile; title: qsTr("Enregistrer le dossier de préparation"); fileMode: Native.FileDialog.SaveFile
         defaultSuffix: "pdf"; nameFilters: ["PDF (*.pdf)"]

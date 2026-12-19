@@ -4,6 +4,8 @@
 #include <cctype>
 #include <cstring>
 #include <regex>
+#include <array>
+#include <sstream>
 
 namespace t64 {
 namespace {
@@ -219,4 +221,46 @@ std::vector<Game> gamesFromBook(const std::vector<BookSection> &sections, const 
     return games;
 }
 
+Game gameFromMoves(const std::string &text, std::string &error) {
+    Game game;
+    error.clear();
+    int cursor = 0, ply = 0;
+    std::string token;
+    const auto moves = normalized(text);
+    std::istringstream words(moves);
+    static const std::regex number(R"(^\d{1,3}\.+)"), french(R"((^|[\s.])[CFTD][a-hx1-8])");
+    // Une feuille en français se lit d'abord en français : « Rf1 » y est un coup de roi,
+    // pas de tour. Les lettres C, F, T et D ne laissent aucun doute.
+    const bool isFrench = std::regex_search(moves, french);
+    while (words >> token) {
+        token = std::regex_replace(token, number, "");
+        while (!token.empty() && std::strchr("!?+#", token.back()))
+            token.pop_back();
+        if (token.empty() || token == "1-0" || token == "0-1" || token == "1/2-1/2" || token == "½-½" ||
+            token == "*" || token == "e.p." || token == "ep")
+            continue;
+        if (token == "0-0" || token == "o-o")
+            token = "O-O";
+        else if (token == "0-0-0" || token == "o-o-o")
+            token = "O-O-O";
+        int next = -1;
+        const auto translated = fromFrench(token);
+        for (const auto &candidate : isFrench ? std::array{translated, token} : std::array{token, translated}) {
+            try {
+                next = game.playSan(cursor, candidate);
+                break;
+            } catch (const std::exception &) {
+            }
+        }
+        if (next < 0) {
+            error = std::to_string(ply / 2 + 1) + (ply % 2 ? "... " : ". ") + token;
+            return game;
+        }
+        cursor = next;
+        ++ply;
+    }
+    if (!ply)
+        error = "-";
+    return game;
+}
 } // namespace t64

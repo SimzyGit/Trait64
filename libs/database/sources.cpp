@@ -306,6 +306,19 @@ std::function<bool(const Game &)> Database::exclusionFilter(qint64 source) const
         return false;
     };
 }
+qint64 Database::addGameToSource(const QVariantMap &source, const Game &game) {
+    sql("SAVEPOINT add_to_source");
+    try {
+        const auto id = save(game);
+        linkSource(registerSource(source), id);
+        sql("RELEASE add_to_source");
+        return id;
+    } catch (...) {
+        sql("ROLLBACK TO add_to_source");
+        sql("RELEASE add_to_source");
+        throw;
+    }
+}
 int Database::playerGameCount(const QString &name) const {
     QSqlQuery q(db_);
     q.prepare("SELECT (SELECT COUNT(*) FROM games WHERE deleted=0 AND white=?)+(SELECT COUNT(*) FROM games WHERE "
