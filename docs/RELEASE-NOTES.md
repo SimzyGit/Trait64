@@ -1,4 +1,4 @@
-## 1.1.0 — décembre 2026
+## 1.1.1 — décembre 2026
 
 **Plus lisible, plus sûre, et vos parties à la pendule enfin dans vos statistiques.**
 
