@@ -4,7 +4,13 @@
 #include "controller.h"
 #include "sounds.h"
 #include <QDateTime>
+#include <QClipboard>
 #include <QDesktopServices>
+#include <QGuiApplication>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QNetworkAccessManager>
+#include <QNetworkReply>
 #include <QRegularExpression>
 #include <QTimer>
 
@@ -182,4 +188,105 @@ void Controller::previewSound(const QString &theme) {
     for (int i = 0; i < 3; ++i)
         QTimer::singleShot(i * 350, this,
                            [theme, volume, sound = sequence[i]] { t64::playSound(sound, theme, volume); });
+}
+
+// Lichess limite une étude à 64 chapitres ; le premier, vide, est créé d'office puis retiré.
+QStringList Controller::lichessStudyBatches(const QStringList &pgns, int perStudy) {
+    QStringList batches;
+    for (qsizetype i = 0; i < pgns.size(); i += perStudy)
+        batches << pgns.mid(i, perStudy).join("\n\n");
+    return batches;
+}
+
+void Controller::sendToLichessStudy(const QString &visibility) {
+    const auto token = lichessToken();
+    if (token.isEmpty()) {
+        emit message(tr("Ajoutez d’abord un jeton Lichess avec le droit « study:write » (Comptes Lichess et Chess.com)."), true);
+        return;
+    }
+    if (!QStringList{"public", "unlisted", "private"}.contains(visibility)) {
+        emit message(tr("Visibilité inconnue."), true);
+        return;
+    }
+    QStringList pgns;
+    QString title = state_["title"].toString();
+    try {
+        if (const auto chapters = studyNav_.value("chapters").toList(); !chapters.isEmpty()) {
+            title = studyNav_.value("title").toString();
+            for (const auto &chapter : chapters)
+                pgns << QString::fromStdString(db_->load(chapter.toMap()["id"].toLongLong()).pgn());
+        } else {
+            pgns << QString::fromStdString(game_.pgn());
+        }
+    } catch (const std::exception &e) {
+        fail(e);
+        return;
+    }
+    // Lichess demande un nom de 2 à 100 caractères.
+    title = title.trimmed().left(90);
+    if (title.size() < 2)
+        title = "Trait64";
+    if (!opponentNetwork_)
+        opponentNetwork_ = new QNetworkAccessManager(this);
+    emit message(tr("Envoi vers Lichess…"));
+    sendLichessBatch(lichessStudyBatches(pgns), title, visibility, {});
+}
+
+void Controller::sendLichessBatch(QStringList batches, const QString &title, const QString &visibility,
+                                  QStringList urls) {
+    if (batches.isEmpty()) {
+        QGuiApplication::clipboard()->setText(urls.join('\n'));
+        emit message(tr("Étude Lichess créée, lien copié : %1").arg(urls.join(", ")));
+        return;
+    }
+    const auto request = [this](const QString &path) {
+        QNetworkRequest r(QUrl("https://lichess.org/api/study" + path));
+        r.setRawHeader("User-Agent", "Trait64 (https://github.com/SimzyGit/Trait64)");
+        r.setRawHeader("Authorization", "Bearer " + lichessToken().toUtf8());
+        r.setHeader(QNetworkRequest::ContentTypeHeader, "application/x-www-form-urlencoded");
+        r.setTransferTimeout(30000);
+        return r;
+    };
+    const auto failed = [this](QNetworkReply *reply) {
+        const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        emit message(status == 401 || status == 403
+                         ? tr("Lichess refuse le jeton : il lui faut le droit « study:write ».")
+                         : status == 429 ? tr("Lichess limite le nombre d’études créées : réessayez plus tard.")
+                                         : tr("Envoi vers Lichess impossible : %1").arg(reply->errorString()),
+                     true);
+    };
+    const auto name = urls.isEmpty() ? title : QString("%1 (%2)").arg(title).arg(urls.size() + 1);
+    // Tout est encodé : un « + » laissé tel quel serait lu comme une espace.
+    const auto field = [](const char *key, const QString &value) {
+        return QByteArray(key) + '=' + QUrl::toPercentEncoding(value);
+    };
+    QByteArrayList form{field("name", name), field("visibility", visibility), field("chat", "member")};
+    for (const auto *key : {"computer", "explorer", "cloneable", "shareable"})
+        form << field(key, "everyone");
+    auto *reply = opponentNetwork_->post(request({}), form.join('&'));
+    connect(reply, &QNetworkReply::finished, this, [=, this] {
+        reply->deleteLater();
+        const auto id = QJsonDocument::fromJson(reply->readAll()).object()["id"].toString();
+        if (reply->error() != QNetworkReply::NoError || id.isEmpty())
+            return failed(reply);
+        auto *import = opponentNetwork_->post(request("/" + id + "/import-pgn"), field("pgn", batches.first()));
+        connect(import, &QNetworkReply::finished, this, [=, this] {
+            import->deleteLater();
+            if (import->error() != QNetworkReply::NoError)
+                return failed(import);
+            // Le chapitre vide créé avec l'étude est le premier de l'export PGN.
+            auto *pgnReply = opponentNetwork_->get(request("/" + id + ".pgn"));
+            connect(pgnReply, &QNetworkReply::finished, this, [=, this] {
+                pgnReply->deleteLater();
+                static const QRegularExpression chapterUrl(R"re(\[ChapterURL "[^"]*/(\w{8})"\])re");
+                if (const auto m = chapterUrl.match(QString::fromUtf8(pgnReply->readAll())); m.hasMatch()) {
+                    auto *removal = opponentNetwork_->deleteResource(request("/" + id + "/" + m.captured(1)));
+                    connect(removal, &QNetworkReply::finished, removal, &QObject::deleteLater);
+                }
+                auto rest = batches;
+                rest.removeFirst();
+                sendLichessBatch(rest, title, visibility, urls + QStringList{"https://lichess.org/study/" + id});
+            });
+        });
+    });
 }

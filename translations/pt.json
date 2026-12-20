@@ -2602,5 +2602,20 @@
   "Parties en zeitnot, au plus": "Partidas em apuros de tempo, no máximo",
   "Parties par semaine": "Partidas por semana",
   "Précision moyenne": "Precisão média",
-  "Retirer l’objectif": "Remover o objetivo"
+  "Retirer l’objectif": "Remover o objetivo",
+  "Ajoutez d’abord un jeton Lichess avec le droit « study:write » (Comptes Lichess et Chess.com).": "Adicione primeiro um token do Lichess com a permissão «study:write» (Contas Lichess e Chess.com).",
+  "Visibilité inconnue.": "Visibilidade desconhecida.",
+  "Envoi vers Lichess…": "Enviando para o Lichess…",
+  "Étude Lichess créée, lien copié : %1": "Estudo do Lichess criado, link copiado: %1",
+  "Lichess refuse le jeton : il lui faut le droit « study:write ».": "O Lichess recusa o token: ele precisa da permissão «study:write».",
+  "Lichess limite le nombre d’études créées : réessayez plus tard.": "O Lichess limita o número de estudos criados: tente mais tarde.",
+  "Envoi vers Lichess impossible : %1": "Não foi possível enviar para o Lichess: %1",
+  "Envoyer vers une étude Lichess…": "Enviar para um estudo do Lichess…",
+  "Envoyer vers une étude Lichess": "Enviar para um estudo do Lichess",
+  "%n chapitre(s) seront envoyés ; le lien de l’étude est copié à la fin.": "%n capítulo(s) serão enviados; o link do estudo é copiado no final.",
+  "La partie affichée sera envoyée ; le lien de l’étude est copié à la fin.": "A partida exibida será enviada; o link do estudo é copiado no final.",
+  "Visibilité": "Visibilidade",
+  "Non répertoriée (lien seulement)": "Não listado (só link)",
+  "Publique": "Público",
+  "Privée": "Privado"
 }

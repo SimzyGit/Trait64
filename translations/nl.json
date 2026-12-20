@@ -2590,5 +2590,20 @@
   "Parties en zeitnot, au plus": "Partijen in tijdnood, hoogstens",
   "Parties par semaine": "Partijen per week",
   "Précision moyenne": "Gemiddelde nauwkeurigheid",
-  "Retirer l’objectif": "Doel verwijderen"
+  "Retirer l’objectif": "Doel verwijderen",
+  "Ajoutez d’abord un jeton Lichess avec le droit « study:write » (Comptes Lichess et Chess.com).": "Voeg eerst een Lichess-token toe met het recht “study:write” (Lichess- en Chess.com-accounts).",
+  "Visibilité inconnue.": "Onbekende zichtbaarheid.",
+  "Envoi vers Lichess…": "Verzenden naar Lichess…",
+  "Étude Lichess créée, lien copié : %1": "Lichess-studie gemaakt, link gekopieerd: %1",
+  "Lichess refuse le jeton : il lui faut le droit « study:write ».": "Lichess weigert het token: het heeft het recht “study:write” nodig.",
+  "Lichess limite le nombre d’études créées : réessayez plus tard.": "Lichess beperkt het aantal nieuwe studies: probeer het later opnieuw.",
+  "Envoi vers Lichess impossible : %1": "Verzenden naar Lichess mislukt: %1",
+  "Envoyer vers une étude Lichess…": "Naar een Lichess-studie sturen…",
+  "Envoyer vers une étude Lichess": "Naar een Lichess-studie sturen",
+  "%n chapitre(s) seront envoyés ; le lien de l’étude est copié à la fin.": "%n hoofdstuk(ken) worden verzonden; de studielink wordt aan het eind gekopieerd.",
+  "La partie affichée sera envoyée ; le lien de l’étude est copié à la fin.": "De getoonde partij wordt verzonden; de studielink wordt aan het eind gekopieerd.",
+  "Visibilité": "Zichtbaarheid",
+  "Non répertoriée (lien seulement)": "Niet vermeld (alleen link)",
+  "Publique": "Openbaar",
+  "Privée": "Privé"
 }

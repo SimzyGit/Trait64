@@ -2612,5 +2612,20 @@
   "Parties en zeitnot, au plus": "Games in time trouble, at most",
   "Parties par semaine": "Games per week",
   "Précision moyenne": "Average accuracy",
-  "Retirer l’objectif": "Remove goal"
+  "Retirer l’objectif": "Remove goal",
+  "Ajoutez d’abord un jeton Lichess avec le droit « study:write » (Comptes Lichess et Chess.com).": "First add a Lichess token with the “study:write” scope (Lichess and Chess.com accounts).",
+  "Visibilité inconnue.": "Unknown visibility.",
+  "Envoi vers Lichess…": "Sending to Lichess…",
+  "Étude Lichess créée, lien copié : %1": "Lichess study created, link copied: %1",
+  "Lichess refuse le jeton : il lui faut le droit « study:write ».": "Lichess rejects the token: it needs the “study:write” scope.",
+  "Lichess limite le nombre d’études créées : réessayez plus tard.": "Lichess limits how many studies can be created: try again later.",
+  "Envoi vers Lichess impossible : %1": "Could not send to Lichess: %1",
+  "Envoyer vers une étude Lichess…": "Send to a Lichess study…",
+  "Envoyer vers une étude Lichess": "Send to a Lichess study",
+  "%n chapitre(s) seront envoyés ; le lien de l’étude est copié à la fin.": "%n chapter(s) will be sent; the study link is copied at the end.",
+  "La partie affichée sera envoyée ; le lien de l’étude est copié à la fin.": "The displayed game will be sent; the study link is copied at the end.",
+  "Visibilité": "Visibility",
+  "Non répertoriée (lien seulement)": "Unlisted (link only)",
+  "Publique": "Public",
+  "Privée": "Private"
 }

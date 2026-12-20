@@ -137,6 +137,7 @@ ApplicationWindow {
             {title: qsTr("Exporter"), items: [
                 {text: qsTr("Exporter le diagramme…"), icon: "image", run: function() { diagramDialog.open() }},
                 {text: qsTr("Exporter l’étude en PDF…"), icon: "pdf", run: function() { pdfOptions.open() }},
+                {text: qsTr("Envoyer vers une étude Lichess…"), icon: "export", run: function() { lichessStudyDialog.open() }},
                 {text: qsTr("Exporter cette étude"), icon: "export", run: function() { win.openExport(false) }}]}]},
         {title: qsTr("Moteur"), groups: [
             {title: qsTr("Analyse"), items: [
@@ -806,6 +807,7 @@ ApplicationWindow {
             MenuSeparator {}
             MenuItem {text: qsTr("Exporter le diagramme…"); onTriggered: diagramDialog.open()}
             MenuItem {text: qsTr("Exporter l’étude en PDF…"); onTriggered: pdfOptions.open()}
+            MenuItem {text: qsTr("Envoyer vers une étude Lichess…"); onTriggered: lichessStudyDialog.open()}
         }
         Menu { title: qsTr("&Moteur")
             MenuItem {text: controller.state.analysis ? qsTr("Arrêter l’analyse") : qsTr("Analyser la position"); enabled: !controller.state.training; onTriggered: controller.toggleAnalysis()}
@@ -1951,6 +1953,17 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
     Native.FileDialog {id:polyglotDialog;title:qsTr("Exporter un livre Polyglot");fileMode:Native.FileDialog.SaveFile;defaultSuffix:"bin";nameFilters:[qsTr("Livre Polyglot (*.bin)")];onAccepted:controller.exportPolyglot(selectedFile,2)}
     Native.FileDialog {id:diagramDialog;title:qsTr("Exporter le diagramme");fileMode:Native.FileDialog.SaveFile;defaultSuffix:"png";nameFilters:["Image PNG (*.png)","Image vectorielle SVG (*.svg)"];onAccepted:controller.exportDiagram(selectedFile.toString())}
     // Ce que le rapport PDF contient, choisi avant le fichier.
+    TDialog {id:lichessStudyDialog;objectName:"lichessStudyDialog";title:qsTr("Envoyer vers une étude Lichess");modal:true;anchors.centerIn:parent;width:Math.min(420,parent.width-32)
+        standardButtons:Dialog.Ok|Dialog.Cancel
+        onAccepted:controller.sendToLichessStudy(["unlisted","public","private"][lichessVisibility.currentIndex])
+        ColumnLayout {anchors.fill:parent;spacing:8
+            Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;opacity:.75
+                text:controller.studyNav.chapters?qsTr("%n chapitre(s) seront envoyés ; le lien de l’étude est copié à la fin.","",controller.studyNav.chapters.length):qsTr("La partie affichée sera envoyée ; le lien de l’étude est copié à la fin.")}
+            Label {text:qsTr("Visibilité")}
+            TComboBox {id:lichessVisibility;objectName:"lichessVisibility";Layout.fillWidth:true
+                model:[qsTr("Non répertoriée (lien seulement)"),qsTr("Publique"),qsTr("Privée")]}
+        }
+    }
     TDialog {id:pdfOptions;objectName:"pdfOptions";title:qsTr("Rapport PDF de l’étude");modal:true;anchors.centerIn:parent;width:Math.min(420,parent.width-32)
         standardButtons:Dialog.Ok|Dialog.Cancel
         readonly property var options:({headers:pdfHeaders.checked,comments:pdfComments.checked,variations:pdfVariations.checked,diagrams:["none","current","marked","every"][pdfDiagrams.currentIndex]})
@@ -2138,6 +2151,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
             {title:qsTr("Exporter cette étude"),run:function(){win.openExport(false)}},
             {title:qsTr("Exporter le diagramme en PNG"),run:function(){diagramDialog.open()}},
             {title:qsTr("Exporter l’étude en PDF"),run:function(){pdfOptions.open()}},
+            {title:qsTr("Envoyer vers une étude Lichess"),run:function(){lichessStudyDialog.open()}},
             {title:qsTr("Mises à jour"),run:function(){updatesDialog.open()}},
             {title:qsTr("Aide & raccourcis"),run:function(){helpDialog.open()}}
         ]

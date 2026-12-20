@@ -1302,6 +1302,14 @@ int main(int argc, char **argv) {
             c.setProfileGoal(0, "inconnu", 3);
             c.setProfileGoal(0, "blunders", 0);
             check(c.goalReport().isEmpty() && messages.size() == 3, "An unknown goal is refused, a zero target removes one");
+            // Étude Lichess : sans jeton, rien ne part ; au-delà de 63 chapitres, une seconde étude.
+            c.sendToLichessStudy("unlisted");
+            check(messages.size() == 4, "Sending to Lichess without a token is refused");
+            {
+                const auto batches = Controller::lichessStudyBatches(QStringList(70, "1. e4 *"));
+                check(batches.size() == 2 && batches[0].count("e4") == 63 && batches[1].count("e4") == 7,
+                      "A study is split every 63 chapters");
+            }
             c.addOnlineAccount("lichess", "Kim");
             online->cancel();
             settle();

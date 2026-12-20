@@ -553,6 +553,9 @@ class Controller : public QObject {
     // Jeton personnel Lichess pour l'explorateur d'ouvertures (vide : le retirer). Il ne
     // repart jamais vers l'interface : on dit seulement s'il y en a un.
     Q_INVOKABLE void setLichessToken(const QString &token);
+    // Crée une étude Lichess (une ou plusieurs si plus de 63 chapitres) avec l'étude ouverte.
+    Q_INVOKABLE void sendToLichessStudy(const QString &visibility);
+    static QStringList lichessStudyBatches(const QStringList &pgns, int perStudy = 63);
     Q_INVOKABLE bool hasLichessToken() const;
     // Lie un jeton collé à un compte Lichess déjà enregistré (vide : le délier).
     Q_INVOKABLE void setAccountToken(int index, const QString &token);
@@ -1087,6 +1090,7 @@ class Controller : public QObject {
     QFutureWatcher<QVariantMap> positionGamesWorker_;
     QVariantMap positionGames_, opponent_;
     QNetworkAccessManager *opponentNetwork_ = nullptr;
+    void sendLichessBatch(QStringList batches, const QString &title, const QString &visibility, QStringList urls);
     QStringList countryQueue_; // comptes Chess.com dont on attend encore le pays
     QHash<QString, QString> countriesFound_;
     void nextChesscomCountry();
