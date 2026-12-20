@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "unpack.h"
+#include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <archive.h>
 #include <archive_entry.h>
 #include <memory>
@@ -129,5 +131,44 @@ QString extractPgnFromArchive(const QString &archive, const QString &target,
     if (status != ARCHIVE_EOF)
         return "Archive endommagée.";
     return found ? QString() : QString("Aucun fichier PGN dans l’archive.");
+}
+QString extractZipFolder(const QString &zip, const QString &target, qint64 limit) {
+    std::unique_ptr<struct archive, decltype(&archive_read_free)> reader(archive_read_new(),
+                                                                         &archive_read_free);
+    if (!reader)
+        return "Extraction indisponible.";
+    archive_read_support_format_zip(reader.get());
+    if (archive_read_open_filename(reader.get(), QFile::encodeName(zip).constData(), 1 << 16) != ARCHIVE_OK)
+        return "Archive illisible.";
+    const QDir root(target);
+    qint64 total = 0;
+    struct archive_entry *item = nullptr;
+    int status;
+    while ((status = archive_read_next_header(reader.get(), &item)) == ARCHIVE_OK) {
+        const auto name = QString::fromUtf8(archive_entry_pathname(item)).section('/', 1);
+        if (archive_entry_filetype(item) == AE_IFDIR || name.isEmpty()) {
+            archive_read_data_skip(reader.get());
+            continue;
+        }
+        if (archive_entry_filetype(item) != AE_IFREG || name.startsWith('/') || name.contains('\\') ||
+            name.split('/').contains(".."))
+            return "Chemin dangereux dans l’archive.";
+        const auto path = root.filePath(name);
+        if (!QDir().mkpath(QFileInfo(path).path()))
+            return "Dossier impossible à créer.";
+        QFile out(path);
+        if (!out.open(QIODevice::WriteOnly | QIODevice::Truncate))
+            return out.errorString();
+        char bytes[1 << 16];
+        la_ssize_t n;
+        while ((n = archive_read_data(reader.get(), bytes, sizeof(bytes))) > 0) {
+            total += n;
+            if (total > limit || out.write(bytes, n) != n)
+                return "Archive décompressée trop volumineuse ou disque plein.";
+        }
+        if (n < 0)
+            return "Archive tronquée.";
+    }
+    return status == ARCHIVE_EOF ? QString() : QString("Archive tronquée.");
 }
 } // namespace t64

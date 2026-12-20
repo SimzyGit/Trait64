@@ -2617,5 +2617,20 @@
   "Visibilité": "Visibilidade",
   "Non répertoriée (lien seulement)": "Não listado (só link)",
   "Publique": "Público",
-  "Privée": "Privado"
+  "Privée": "Privado",
+  "Saisie vocale prête : dites par exemple « cavalier f3 ».": "Entrada por voz pronta: diga por exemplo «knight f3» (em inglês).",
+  "Saisie vocale coupée.": "Entrada por voz desligada.",
+  "La saisie vocale n’existe pas pour ce système.": "A entrada por voz não está disponível neste sistema.",
+  "À l’écoute : annoncez votre coup.": "Ouvindo: diga o seu lance.",
+  "Téléchargement de la saisie vocale…": "Baixando a entrada por voz…",
+  "Coup non compris : « %1 »": "Lance não entendido: «%1»",
+  "Le fichier téléchargé ne correspond pas à son empreinte.": "O arquivo baixado não corresponde à sua impressão digital.",
+  "La saisie vocale n’est pas installée.": "A entrada por voz não está instalada.",
+  "La bibliothèque Vosk est incomplète.": "A biblioteca Vosk está incompleta.",
+  "Aucun micro n’a pu être ouvert.": "Nenhum microfone pôde ser aberto.",
+  "Le modèle vocal est illisible.": "O modelo de voz está ilegível.",
+  "Annoncer les coups": "Anunciar os lances",
+  "Jouer à la voix": "Jogar por voz",
+  "Annoncer les coups à voix haute": "Ler os lances em voz alta",
+  "La reconnaissance vocale se télécharge une fois (environ 50 Mo). Elle fonctionne ensuite sans connexion : votre voix ne quitte pas l’ordinateur.": "O reconhecimento de voz é baixado uma vez (cerca de 50 MB). Depois funciona sem conexão: sua voz não sai do computador."
 }

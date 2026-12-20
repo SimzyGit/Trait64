@@ -2627,5 +2627,20 @@
   "Visibilité": "Visibility",
   "Non répertoriée (lien seulement)": "Unlisted (link only)",
   "Publique": "Public",
-  "Privée": "Private"
+  "Privée": "Private",
+  "Saisie vocale prête : dites par exemple « cavalier f3 ».": "Voice input ready: say for example “knight f3”.",
+  "Saisie vocale coupée.": "Voice input off.",
+  "La saisie vocale n’existe pas pour ce système.": "Voice input is not available on this system.",
+  "À l’écoute : annoncez votre coup.": "Listening: say your move.",
+  "Téléchargement de la saisie vocale…": "Downloading voice input…",
+  "Coup non compris : « %1 »": "Move not understood: “%1”",
+  "Le fichier téléchargé ne correspond pas à son empreinte.": "The downloaded file does not match its checksum.",
+  "La saisie vocale n’est pas installée.": "Voice input is not installed.",
+  "La bibliothèque Vosk est incomplète.": "The Vosk library is incomplete.",
+  "Aucun micro n’a pu être ouvert.": "No microphone could be opened.",
+  "Le modèle vocal est illisible.": "The voice model cannot be read.",
+  "Annoncer les coups": "Announce moves",
+  "Jouer à la voix": "Play by voice",
+  "Annoncer les coups à voix haute": "Read moves aloud",
+  "La reconnaissance vocale se télécharge une fois (environ 50 Mo). Elle fonctionne ensuite sans connexion : votre voix ne quitte pas l’ordinateur.": "Speech recognition is downloaded once (about 50 MB). It then works offline: your voice never leaves the computer."
 }

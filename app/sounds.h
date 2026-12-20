@@ -3,6 +3,7 @@
 #include <QByteArray>
 #include <QString>
 #include <QStringList>
+#include <functional>
 #include <string_view>
 
 namespace t64 {
@@ -21,4 +22,8 @@ QByteArray soundClip(BoardSound sound, const QString &theme, int volume);
 // macOS, le client PulseAudio (que PipeWire sert aussi) sous Linux. Vrai quand le son a
 // été confié au système ; faux s'il n'y a pas d'écran, pas de volume ou rien pour le jouer.
 bool playSound(BoardSound sound, const QString &theme = QStringLiteral("bois"), int volume = 80);
+// Écoute le micro en PCM 16 bits mono à `rate` Hz et passe chaque tranche (un dixième de
+// seconde) à `chunk`, jusqu'à ce qu'il rende faux. Bloquant : à appeler depuis un fil à
+// part. Faux s'il n'y a pas de micro ou rien pour l'écouter.
+bool recordAudio(int rate, const std::function<bool(const char *, int)> &chunk);
 } // namespace t64

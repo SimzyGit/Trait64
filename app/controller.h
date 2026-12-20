@@ -17,6 +17,7 @@
 #include "uci.h"
 #include "ui_translator.h"
 #include "updater.h"
+#include "voice_input.h"
 #include <QElapsedTimer>
 #include <QFutureWatcher>
 #include <QObject>
@@ -33,6 +34,7 @@ class QNetworkAccessManager;
 class Controller : public QObject {
     Q_OBJECT
     Q_PROPERTY(t64::Content *content READ content CONSTANT)
+    Q_PROPERTY(t64::VoiceInput *voice READ voice CONSTANT)
     Q_PROPERTY(QVariantList sources READ sources NOTIFY sourcesChanged)
     Q_PROPERTY(QVariantList importHistory READ importHistory NOTIFY sourcesChanged)
     Q_PROPERTY(QVariantList importJobs READ importJobs NOTIFY importsChanged)
@@ -127,6 +129,12 @@ class Controller : public QObject {
     explicit Controller(const QString &dataPath, QObject *parent = nullptr);
     ~Controller() override;
     t64::Content *content() const { return content_.get(); }
+    t64::VoiceInput *voice() const { return voice_.get(); }
+    // Jouer à la voix : écoute ou se tait ; demande le téléchargement la première fois.
+    Q_INVOKABLE void toggleVoiceInput();
+    Q_INVOKABLE void installVoice();
+    // Joue le coup que désigne une phrase entendue (« cavalier f3 »), s'il est unique.
+    Q_INVOKABLE void playSpoken(const QString &text);
     QVariantList sources() const { return sources_; }
     QVariantList importHistory() const { return importHistory_; }
     QVariantList importJobs() const { return importJobs_; }
@@ -797,6 +805,7 @@ class Controller : public QObject {
     void busyChanged();
     void message(const QString &text, bool error = false);
     void promotionNeeded(const QString &prefix);
+    void voiceDownloadNeeded();
     void showAnalysis();
     void reviewChanged();
 
@@ -869,6 +878,11 @@ class Controller : public QObject {
     void requestLibrarySearch(bool resetPage = true);
     void startLibrarySearch();
     std::unique_ptr<t64::Content> content_;
+    std::unique_ptr<t64::VoiceInput> voice_;
+    std::unique_ptr<QObject> speech_; // QTextToSpeech, créé à la première annonce
+    void initVoice();
+    void announceMove(const std::string &san);
+    bool pendingVoice_ = false;
     QVariantList sources_, importHistory_;
     void initContent();
     void importSourceFile(const QString &url, const QVariantMap &source);

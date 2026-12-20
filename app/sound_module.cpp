@@ -6,6 +6,7 @@
 #include <pulse/simple.h>
 #include <string>
 #include <thread>
+#include <vector>
 
 namespace {
 std::uint32_t little(const char *at, int bytes) {
@@ -49,4 +50,25 @@ extern "C" __attribute__((visibility("default"))) void t64_sound_play(const char
             pa_simple_drain(stream, &error);
         pa_simple_free(stream);
     }).detach();
+}
+
+// Écoute le micro : chaque dixième de seconde part dans `chunk`, jusqu'à ce qu'il rende 0.
+// Rend 0 si aucun micro ne s'ouvre.
+extern "C" __attribute__((visibility("default"))) int t64_sound_record(int rate, int (*chunk)(const char *, int, void *),
+                                                                       void *user) {
+    const pa_sample_spec spec{PA_SAMPLE_S16LE, std::uint32_t(rate), 1};
+    std::vector<char> buffer(std::size_t(rate / 10 * 2));
+    // Des fragments d'un dixième de seconde : sans cela, PulseAudio en livre de deux secondes.
+    const pa_buffer_attr attr{std::uint32_t(-1), std::uint32_t(-1), std::uint32_t(-1), std::uint32_t(-1),
+                              std::uint32_t(buffer.size())};
+    int error = 0;
+    pa_simple *stream =
+        pa_simple_new(nullptr, "Trait64", PA_STREAM_RECORD, nullptr, "Saisie vocale", &spec, nullptr, &attr, &error);
+    if (!stream)
+        return 0;
+    while (pa_simple_read(stream, buffer.data(), buffer.size(), &error) == 0 &&
+           chunk(buffer.data(), int(buffer.size()), user)) {
+    }
+    pa_simple_free(stream);
+    return 1;
 }

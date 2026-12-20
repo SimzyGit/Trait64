@@ -150,6 +150,7 @@ TDialog {
             Label {text:qsTr("Sons");font.bold:true}
             Flow {Layout.fillWidth:true;Layout.preferredWidth:1;spacing:10
                 TCheckBox {objectName:"soundsEnabled";text:qsTr("Sons des coups");checked:root.backend.preferences.sounds;onToggled:root.backend.setPreference("sounds",checked)}
+                TCheckBox {objectName:"announceMoves";text:qsTr("Annoncer les coups à voix haute");checked:!!root.backend.preferences.announceMoves;onToggled:root.backend.setPreference("announceMoves",checked)}
                 // Les quatre jeux libres de Lichess, puis trois entrées qui ouvrent un dossier à
                 // soi : les sons standard de Lichess et ceux de Chess.com ne sont pas libres, on
                 // ne les livre pas, mais leurs fichiers d'origine se lisent tels quels.

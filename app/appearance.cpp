@@ -208,6 +208,7 @@ QVariantMap Controller::preferences() const {
                          // Envoie la position à Lichess : désactivé tant qu'on ne l'a pas choisi.
                          {"cloudEval", false},
                          {"sounds", true},
+                         {"announceMoves", false},
                          {"autoFlip", true},
                          {"soundTheme", "bois"},
                          {"soundVolume", 80},
@@ -468,7 +469,7 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
                 return;
         } else if (QStringList{"sidebarCompact", "ribbonMinimized", "figurines", "syncAtStartup", "highContrast", "reduceMotion",
                                "lightTheme", "coordinates", "legalMoves", "lastMove", "engineArrows",
-                               "showHanging", "showAttacks", "assistedAnalysis", "sounds", "wheelMoves",
+                               "showHanging", "showAttacks", "assistedAnalysis", "sounds", "announceMoves", "wheelMoves",
                                "autoFlip", "blindfold", "autoBackup", "reviewAfterGame", "cloudEval", "variationArrows"}
                        .contains(key))
             clean = value.toBool();

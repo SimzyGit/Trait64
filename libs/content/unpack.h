@@ -18,4 +18,8 @@ QString extractPgnFromZip(const QString &zip, const QString &target);
 // Tous les PGN d'une archive (zip, 7z, tar compressé), mis bout à bout dans `target`.
 QString extractPgnFromArchive(const QString &archive, const QString &target,
                               const std::shared_ptr<std::atomic_bool> &cancel = {});
+// Tout le contenu d'un zip dans le dossier `target`, sans son dossier de tête (« vosk-model-
+// small-fr-0.22/graph/… » devient « graph/… »). Fichiers ordinaires seulement, aucun chemin
+// qui remonte, `limit` octets au plus. Rend un message d'erreur, vide si tout va bien.
+QString extractZipFolder(const QString &zip, const QString &target, qint64 limit);
 } // namespace t64

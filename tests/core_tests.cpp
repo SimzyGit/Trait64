@@ -13,6 +13,7 @@
 #include "structure.h"
 #include "tactics.h"
 #include "themes.h"
+#include "voice.h"
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -40,6 +41,31 @@ template <class F> void rejects(F f) {
 }
 #include "tactics_cases.h"
 int main() {
+    {
+        // Voix : la phrase lue pour un coup, et le coup que désigne une phrase entendue.
+        check(t64::spokenMove("Nxf3+", "fr") == "Cavalier prend f3, échec", "A capture with check is read in French");
+        check(t64::spokenMove("O-O-O#", "en") == "Castles queenside, checkmate", "Long castling with mate is read in English");
+        check(t64::spokenMove("exd8=Q", "fr") == "E prend d8 promotion dame", "A capturing promotion is read");
+        check(t64::spokenMove("Rae1", "de") == "Turm a e1", "A disambiguated move keeps its file");
+        const chess::Board start;
+        check(t64::moveFromSpeech(start, "e4", "fr") == "e2e4", "A bare square means a pawn");
+        check(t64::moveFromSpeech(start, "cavalier effe trois", "fr") == "g1f3", "Spoken words make a square");
+        check(t64::moveFromSpeech(start, "knight c three", "en") == "b1c3", "English works too");
+        check(t64::moveFromSpeech(start, "cavalier d2", "fr").empty(), "An ambiguous or illegal phrase gives nothing");
+        const chess::Board italian("r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4");
+        check(t64::moveFromSpeech(italian, "petit roque", "fr") == "e1g1", "Short castling is understood");
+        check(t64::moveFromSpeech(italian, "castle", "en") == "e1g1", "A lone castle word is enough when only one is legal");
+        check(t64::moveFromSpeech(italian, "fou prend f7", "fr") == "c4f7", "A capture is understood");
+        const chess::Board knights("4k3/8/8/8/8/8/8/1N2KN2 w - - 0 1");
+        check(t64::moveFromSpeech(knights, "cavalier d2", "fr").empty() &&
+                  t64::moveFromSpeech(knights, "cavalier b d2", "fr") == "b1d2",
+              "A spoken file picks one of two knights");
+        const chess::Board promote("8/4P3/8/8/8/8/k7/4K3 w - - 0 1");
+        check(t64::moveFromSpeech(promote, "e8", "fr") == "e7e8q" &&
+                  t64::moveFromSpeech(promote, "e8 cavalier", "fr") == "e7e8n",
+              "Promotion defaults to a queen unless another piece is named");
+        check(t64::speechGrammar("fr").find("\"cavalier\"") != std::string::npos, "The grammar lists chess words");
+    }
     {
         // Une feuille de partie recopiée : notation française ou anglaise, numéros collés
         // ou non, roques au zéro ; le premier coup refusé est nommé avec son numéro.

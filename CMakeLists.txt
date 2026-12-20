@@ -37,7 +37,7 @@ if(T64_SANITIZERS AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
   add_link_options(-fsanitize=address,undefined)
 endif()
 find_package(Threads REQUIRED)
-add_library(t64core libs/core/game.cpp libs/core/formats.cpp libs/core/parallel.cpp libs/core/explanation.cpp libs/core/html_export.cpp libs/core/training.cpp libs/core/structure.cpp libs/core/tactics.cpp libs/core/polyglot.cpp libs/core/accuracy.cpp libs/core/findings.cpp libs/core/book.cpp libs/core/hardware.cpp libs/core/moveorder.cpp libs/core/qr.cpp libs/core/themes.cpp libs/core/cql.cpp)
+add_library(t64core libs/core/game.cpp libs/core/formats.cpp libs/core/parallel.cpp libs/core/explanation.cpp libs/core/html_export.cpp libs/core/training.cpp libs/core/structure.cpp libs/core/tactics.cpp libs/core/polyglot.cpp libs/core/accuracy.cpp libs/core/findings.cpp libs/core/book.cpp libs/core/hardware.cpp libs/core/moveorder.cpp libs/core/qr.cpp libs/core/themes.cpp libs/core/cql.cpp libs/core/voice.cpp)
 # Nayuki's QR Code generator (MIT), for the links a phone reads off the screen.
 add_library(qrcodegen STATIC third_party/qrcodegen/qrcodegen.cpp)
 target_include_directories(qrcodegen SYSTEM PUBLIC third_party/qrcodegen)
@@ -135,7 +135,7 @@ if(T64_BUILD_GUI)
   target_include_directories(t64content PUBLIC libs/content)
   target_link_libraries(t64content PUBLIC t64core Qt6::Core Qt6::Network Qt6::Concurrent PRIVATE LibArchive::LibArchive fathom cityhash)
   target_compile_options(t64content PRIVATE ${T64_SHADOW_WARNING})
-  qt_add_executable(trait64 app/main.cpp app/controller.cpp app/features.cpp app/appearance.cpp app/sounds.cpp app/reliability.cpp app/content.cpp app/search.cpp app/imports.cpp app/repertoires.cpp app/repertoire_tasks.cpp app/preparation.cpp app/analyses.cpp app/puzzles.cpp app/accounts.cpp app/profiles.cpp app/live.cpp app/stoyko.cpp app/diagram_reader.cpp app/opponent.cpp app/reference.cpp app/sync.cpp app/rows_model.cpp)
+  qt_add_executable(trait64 app/main.cpp app/controller.cpp app/features.cpp app/appearance.cpp app/sounds.cpp app/reliability.cpp app/content.cpp app/search.cpp app/imports.cpp app/repertoires.cpp app/repertoire_tasks.cpp app/preparation.cpp app/analyses.cpp app/puzzles.cpp app/accounts.cpp app/profiles.cpp app/live.cpp app/stoyko.cpp app/diagram_reader.cpp app/opponent.cpp app/reference.cpp app/sync.cpp app/rows_model.cpp app/voice_input.cpp app/voice.cpp)
   # Le décodeur MP3 des sons personnels (domaine public, CC0).
   target_include_directories(trait64 SYSTEM PRIVATE third_party/minimp3)
   target_link_libraries(trait64 PRIVATE t64analysis t64storage t64engine t64updates t64content Qt6::Gui Qt6::Quick Qt6::QuickControls2 Qt6::Qml Qt6::Concurrent)
@@ -161,6 +161,16 @@ if(T64_BUILD_GUI)
     endif()
   endif()
   target_link_libraries(trait64 PRIVATE ${T64_SOUND_LIBRARIES})
+  # L'annonce des coups passe par la voix du système (speech-dispatcher, SAPI, AVSpeech) ;
+  # sans le module Qt TextToSpeech, Trait64 se construit quand même, sans annonce.
+  find_package(Qt6 QUIET COMPONENTS TextToSpeech)
+  function(t64_add_speech target)
+    if(TARGET Qt6::TextToSpeech)
+      target_link_libraries(${target} PRIVATE Qt6::TextToSpeech)
+      target_compile_definitions(${target} PRIVATE T64_HAVE_SPEECH)
+    endif()
+  endfunction()
+  t64_add_speech(trait64)
   # Chaque système va chercher l'icône ailleurs : Linux dans le fichier .desktop, macOS
   # dans Resources à condition qu'Info.plist la nomme, Windows dans le binaire lui-même.
   if(APPLE)
@@ -173,6 +183,8 @@ if(T64_BUILD_GUI)
       MACOSX_BUNDLE_BUNDLE_NAME "Trait64"
       MACOSX_BUNDLE_GUI_IDENTIFIER "org.trait64.Trait64"
       MACOSX_BUNDLE_ICON_FILE "trait64.icns"
+      # Le gabarit de CMake, plus la phrase que macOS montre avant d'ouvrir le micro.
+      MACOSX_BUNDLE_INFO_PLIST "${CMAKE_SOURCE_DIR}/packaging/macos/Info.plist.in"
       # Apple attend trois nombres dans la version courte ; le détail du canal de
       # développement tient dans l'autre, que le Finder affiche entre parenthèses.
       MACOSX_BUNDLE_BUNDLE_VERSION "${T64_RELEASE_VERSION}"
@@ -228,12 +240,13 @@ if(T64_BUILD_GUI)
     set_tests_properties(engine PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60)
     add_test(NAME desktop_smoke COMMAND trait64 --smoke-test)
     set_tests_properties(desktop_smoke PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software" TIMEOUT 20)
-    qt_add_executable(desktop_tests tests/desktop_tests.cpp app/controller.cpp app/features.cpp app/appearance.cpp app/sounds.cpp app/reliability.cpp app/content.cpp app/search.cpp app/imports.cpp app/repertoires.cpp app/repertoire_tasks.cpp app/preparation.cpp app/analyses.cpp app/puzzles.cpp app/accounts.cpp app/profiles.cpp app/live.cpp app/stoyko.cpp app/diagram_reader.cpp app/opponent.cpp app/reference.cpp app/sync.cpp app/rows_model.cpp)
+    qt_add_executable(desktop_tests tests/desktop_tests.cpp app/controller.cpp app/features.cpp app/appearance.cpp app/sounds.cpp app/reliability.cpp app/content.cpp app/search.cpp app/imports.cpp app/repertoires.cpp app/repertoire_tasks.cpp app/preparation.cpp app/analyses.cpp app/puzzles.cpp app/accounts.cpp app/profiles.cpp app/live.cpp app/stoyko.cpp app/diagram_reader.cpp app/opponent.cpp app/reference.cpp app/sync.cpp app/rows_model.cpp app/voice_input.cpp app/voice.cpp)
     target_include_directories(desktop_tests PRIVATE app)
     target_include_directories(desktop_tests SYSTEM PRIVATE third_party/minimp3)
     target_compile_definitions(desktop_tests PRIVATE T64_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/tests")
     target_link_libraries(desktop_tests PRIVATE ${T64_SOUND_LIBRARIES} t64analysis t64storage t64engine t64updates t64content Qt6::Gui Qt6::Quick Qt6::QuickControls2 Qt6::Qml Qt6::Concurrent Qt6::Test)
     t64_add_ui(desktop_tests)
+    t64_add_speech(desktop_tests)
     add_test(NAME move_notebook COMMAND desktop_tests --move-notebook)
     # La notation d'une longue partie se reconstruit à chaque coup : sous ASan/UBSan,
     # sans optimisation, le test frôlait la minute.
@@ -287,7 +300,7 @@ if(T64_BUILD_GUI)
   # introuvable suffit à faire refuser le paquet par un installateur graphique, là où
   # apt se contente d'un avertissement. L'application n'élève aucun privilège, donc
   # polkit n'a rien à y faire non plus.
-  set(CPACK_DEBIAN_PACKAGE_RECOMMENDS "stockfish, qt6-wayland")
+  set(CPACK_DEBIAN_PACKAGE_RECOMMENDS "stockfish, qt6-wayland, qt6-speech-speechd-plugin")
   # Bookworm includes libqsvg in libqt6svg6; Trixie Qt 6.8 packages it separately.
   if(Qt6_VERSION VERSION_GREATER_EQUAL "6.8")
     string(APPEND CPACK_DEBIAN_PACKAGE_DEPENDS ", qt6-svg-plugins")

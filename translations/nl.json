@@ -2605,5 +2605,20 @@
   "Visibilité": "Zichtbaarheid",
   "Non répertoriée (lien seulement)": "Niet vermeld (alleen link)",
   "Publique": "Openbaar",
-  "Privée": "Privé"
+  "Privée": "Privé",
+  "Saisie vocale prête : dites par exemple « cavalier f3 ».": "Spraakinvoer klaar: zeg bijvoorbeeld “knight f3” (in het Engels).",
+  "Saisie vocale coupée.": "Spraakinvoer uit.",
+  "La saisie vocale n’existe pas pour ce système.": "Spraakinvoer is niet beschikbaar op dit systeem.",
+  "À l’écoute : annoncez votre coup.": "Aan het luisteren: zeg uw zet.",
+  "Téléchargement de la saisie vocale…": "Spraakinvoer downloaden…",
+  "Coup non compris : « %1 »": "Zet niet begrepen: “%1”",
+  "Le fichier téléchargé ne correspond pas à son empreinte.": "Het gedownloade bestand komt niet overeen met de controlesom.",
+  "La saisie vocale n’est pas installée.": "Spraakinvoer is niet geïnstalleerd.",
+  "La bibliothèque Vosk est incomplète.": "De Vosk-bibliotheek is onvolledig.",
+  "Aucun micro n’a pu être ouvert.": "Er kon geen microfoon worden geopend.",
+  "Le modèle vocal est illisible.": "Het spraakmodel is onleesbaar.",
+  "Annoncer les coups": "Zetten aankondigen",
+  "Jouer à la voix": "Met de stem spelen",
+  "Annoncer les coups à voix haute": "Zetten hardop voorlezen",
+  "La reconnaissance vocale se télécharge une fois (environ 50 Mo). Elle fonctionne ensuite sans connexion : votre voix ne quitte pas l’ordinateur.": "Spraakherkenning wordt één keer gedownload (ongeveer 50 MB). Daarna werkt het offline: uw stem verlaat de computer niet."
 }

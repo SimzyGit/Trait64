@@ -2618,5 +2618,20 @@
   "Visibilité": "Sichtbarkeit",
   "Non répertoriée (lien seulement)": "Nicht gelistet (nur Link)",
   "Publique": "Öffentlich",
-  "Privée": "Privat"
+  "Privée": "Privat",
+  "Saisie vocale prête : dites par exemple « cavalier f3 ».": "Spracheingabe bereit: Sagen Sie zum Beispiel „knight f3“ (auf Englisch).",
+  "Saisie vocale coupée.": "Spracheingabe aus.",
+  "La saisie vocale n’existe pas pour ce système.": "Spracheingabe ist auf diesem System nicht verfügbar.",
+  "À l’écoute : annoncez votre coup.": "Ich höre zu: Sagen Sie Ihren Zug.",
+  "Téléchargement de la saisie vocale…": "Spracheingabe wird heruntergeladen…",
+  "Coup non compris : « %1 »": "Zug nicht verstanden: „%1“",
+  "Le fichier téléchargé ne correspond pas à son empreinte.": "Die heruntergeladene Datei stimmt nicht mit ihrer Prüfsumme überein.",
+  "La saisie vocale n’est pas installée.": "Spracheingabe ist nicht installiert.",
+  "La bibliothèque Vosk est incomplète.": "Die Vosk-Bibliothek ist unvollständig.",
+  "Aucun micro n’a pu être ouvert.": "Es konnte kein Mikrofon geöffnet werden.",
+  "Le modèle vocal est illisible.": "Das Sprachmodell ist unlesbar.",
+  "Annoncer les coups": "Züge ansagen",
+  "Jouer à la voix": "Per Stimme spielen",
+  "Annoncer les coups à voix haute": "Züge laut vorlesen",
+  "La reconnaissance vocale se télécharge une fois (environ 50 Mo). Elle fonctionne ensuite sans connexion : votre voix ne quitte pas l’ordinateur.": "Die Spracherkennung wird einmal heruntergeladen (etwa 50 MB). Danach funktioniert sie offline: Ihre Stimme verlässt den Computer nicht."
 }

@@ -180,7 +180,9 @@ ApplicationWindow {
                 {text: qsTr("Analyse assistée"), icon: "bulb", checked: function() { return !!controller.preferences.assistedAnalysis }, run: function() { controller.setPreference("assistedAnalysis", !controller.preferences.assistedAnalysis) }},
                 {text: qsTr("Pièces en prise"), icon: "warning", checked: function() { return !!controller.preferences.showHanging }, run: function() { controller.setPreference("showHanging", !controller.preferences.showHanging) }},
                 {text: qsTr("Relations d’attaque"), icon: "arrows", checked: function() { return !!controller.preferences.showAttacks }, run: function() { controller.setPreference("showAttacks", !controller.preferences.showAttacks) }},
-                {text: qsTr("Couper le son"), icon: "sound", checked: function() { return !controller.preferences.sounds }, run: function() { controller.setPreference("sounds", !controller.preferences.sounds) }}]},
+                {text: qsTr("Couper le son"), icon: "sound", checked: function() { return !controller.preferences.sounds }, run: function() { controller.setPreference("sounds", !controller.preferences.sounds) }},
+                {text: qsTr("Annoncer les coups"), icon: "sound", checked: function() { return !!controller.preferences.announceMoves }, run: function() { controller.setPreference("announceMoves", !controller.preferences.announceMoves) }},
+                {name: "ribbonVoice", text: qsTr("Jouer à la voix"), icon: "mic", checked: function() { return controller.voice.state === "listening" }, run: function() { controller.toggleVoiceInput() }}]},
             {title: qsTr("Interface"), items: [
                 {name: "ribbonCroissant", text: qsTr("Style En Croissant"), icon: "menu", hint: qsTr("Barre latérale et barre de menus au lieu du ruban."), run: function() { win.applyStyle("croissant") }},
                 {name: "ribbonStyle", text: qsTr("Style d’interface…"), icon: "layout", run: function() { settingsDialog.open() }},
@@ -877,6 +879,8 @@ ApplicationWindow {
             MenuItem {text: qsTr("Pièces en prise"); checkable: true; checked: !!controller.preferences.showHanging; onTriggered: controller.setPreference("showHanging", checked)}
             MenuItem {text: qsTr("Relations d’attaque"); checkable: true; checked: !!controller.preferences.showAttacks; onTriggered: controller.setPreference("showAttacks", checked)}
             MenuItem {objectName: "muteSounds"; text: qsTr("Couper le son"); checkable: true; checked: !controller.preferences.sounds; onTriggered: controller.setPreference("sounds", !checked)}
+            MenuItem {text: qsTr("Annoncer les coups"); checkable: true; checked: !!controller.preferences.announceMoves; onTriggered: controller.setPreference("announceMoves", checked)}
+            MenuItem {text: qsTr("Jouer à la voix"); checkable: true; checked: controller.voice.state === "listening"; onTriggered: controller.toggleVoiceInput()}
             MenuItem {objectName: "ribbonInterface"; text: qsTr("Style ChessBase"); onTriggered: win.applyStyle("chessbase")}
             MenuItem {text: qsTr("Style d’interface…"); onTriggered: settingsDialog.open()}
             MenuItem {text: qsTr("Raccourcis clavier…"); onTriggered: shortcutsDialog.open()}
@@ -1670,6 +1674,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
         // soixante endroits qui les produisent. Un texte sans traduction revient tel quel.
         function onMessage(text,error){toastLabel.text=controller.uiText(text);toast.error=error;toast.open();toastTimer.restart()}
         function onPromotionNeeded(prefix){win.promotionPrefix=prefix;promotionDialog.open()}
+        function onVoiceDownloadNeeded(){voiceDownload.open()}
         function onShowAnalysis(){win.page=2}
         function onShowAnalysisQueue(){analysisQueueDialog.open()}
     }
@@ -1953,6 +1958,14 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
     Native.FileDialog {id:polyglotDialog;title:qsTr("Exporter un livre Polyglot");fileMode:Native.FileDialog.SaveFile;defaultSuffix:"bin";nameFilters:[qsTr("Livre Polyglot (*.bin)")];onAccepted:controller.exportPolyglot(selectedFile,2)}
     Native.FileDialog {id:diagramDialog;title:qsTr("Exporter le diagramme");fileMode:Native.FileDialog.SaveFile;defaultSuffix:"png";nameFilters:["Image PNG (*.png)","Image vectorielle SVG (*.svg)"];onAccepted:controller.exportDiagram(selectedFile.toString())}
     // Ce que le rapport PDF contient, choisi avant le fichier.
+    TDialog {id:voiceDownload;objectName:"voiceDownload";title:qsTr("Jouer à la voix");modal:true;anchors.centerIn:parent;width:Math.min(440,parent.width-32)
+        standardButtons:Dialog.Ok|Dialog.Cancel
+        onAccepted:controller.installVoice()
+        ColumnLayout {anchors.fill:parent
+            Label {Layout.fillWidth:true;wrapMode:Text.WordWrap
+                text:qsTr("La reconnaissance vocale se télécharge une fois (environ 50 Mo). Elle fonctionne ensuite sans connexion : votre voix ne quitte pas l’ordinateur.")}
+        }
+    }
     TDialog {id:lichessStudyDialog;objectName:"lichessStudyDialog";title:qsTr("Envoyer vers une étude Lichess");modal:true;anchors.centerIn:parent;width:Math.min(420,parent.width-32)
         standardButtons:Dialog.Ok|Dialog.Cancel
         onAccepted:controller.sendToLichessStudy(["unlisted","public","private"][lichessVisibility.currentIndex])

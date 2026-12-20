@@ -15,6 +15,7 @@
 #include <algorithm>
 #include <array>
 #include <cstring>
+#include <vector>
 #ifdef Q_OS_WIN
 // windows.h d'abord : mmsystem.h en dépend. La ligne vide garde cet ordre au formatage.
 #include <windows.h>
@@ -23,6 +24,8 @@
 #elif defined(Q_OS_MACOS)
 #include <AudioToolbox/AudioToolbox.h>
 #include <QStandardPaths>
+#include <atomic>
+#include <thread>
 #else
 #include <QCoreApplication>
 #include <QLibrary>
@@ -155,6 +158,23 @@ QByteArray scaled(QByteArray wav, int volume) {
     }
     return wav;
 }
+
+#if !defined(Q_OS_WIN) && !defined(Q_OS_MACOS)
+// Le module PulseAudio, cherché à côté de l'exécutable ou dans lib/trait64.
+QFunctionPointer soundModule(const char *symbol) {
+    static QLibrary *module = []() -> QLibrary * {
+        const auto here = QCoreApplication::applicationDirPath();
+        for (const auto &folder : {here, here + "/../lib/trait64", here + "/../lib"}) {
+            auto *candidate = new QLibrary(folder + "/t64sound");
+            if (candidate->load())
+                return candidate;
+            delete candidate;
+        }
+        return nullptr;
+    }();
+    return module ? module->resolve(symbol) : nullptr;
+}
+#endif
 } // namespace
 
 QByteArray soundClip(BoardSound sound, const QString &theme, int volume) {
@@ -219,18 +239,95 @@ bool playSound(BoardSound sound, const QString &theme, int volume) {
     return true;
 #else
     using Play = void (*)(const char *, int);
-    static const Play play = []() -> Play {
-        const auto here = QCoreApplication::applicationDirPath();
-        for (const auto &folder : {here, here + "/../lib/trait64", here + "/../lib"}) {
-            QLibrary module(folder + "/t64sound");
-            if (module.load())
-                return reinterpret_cast<Play>(module.resolve("t64_sound_play"));
-        }
-        return nullptr;
-    }();
+    static const auto play = reinterpret_cast<Play>(soundModule("t64_sound_play"));
     if (play)
         play(clip.constData(), int(clip.size()));
     return play != nullptr;
+#endif
+}
+
+bool recordAudio(int rate, const std::function<bool(const char *, int)> &chunk) {
+    const int bytes = rate / 10 * 2;
+#ifdef Q_OS_WIN
+    HANDLE event = CreateEventW(nullptr, FALSE, FALSE, nullptr);
+    WAVEFORMATEX format{WAVE_FORMAT_PCM, 1, DWORD(rate), DWORD(rate * 2), 2, 16, 0};
+    HWAVEIN input = nullptr;
+    if (!event || waveInOpen(&input, WAVE_MAPPER, &format, DWORD_PTR(event), 0, CALLBACK_EVENT) != MMSYSERR_NOERROR) {
+        if (event)
+            CloseHandle(event);
+        return false;
+    }
+    // Trois tampons tournent : pendant qu'on lit l'un, Windows remplit les autres.
+    std::array<std::vector<char>, 3> buffers;
+    std::array<WAVEHDR, 3> headers{};
+    for (std::size_t i = 0; i < headers.size(); ++i) {
+        buffers[i].resize(bytes);
+        headers[i].lpData = buffers[i].data();
+        headers[i].dwBufferLength = DWORD(bytes);
+        waveInPrepareHeader(input, &headers[i], sizeof(WAVEHDR));
+        waveInAddBuffer(input, &headers[i], sizeof(WAVEHDR));
+    }
+    waveInStart(input);
+    for (bool going = true; going;) {
+        WaitForSingleObject(event, 500);
+        for (auto &header : headers)
+            if (going && (header.dwFlags & WHDR_DONE)) {
+                going = chunk(header.lpData, int(header.dwBytesRecorded));
+                header.dwFlags &= ~DWORD(WHDR_DONE);
+                waveInAddBuffer(input, &header, sizeof(WAVEHDR));
+            }
+    }
+    waveInReset(input);
+    for (auto &header : headers)
+        waveInUnprepareHeader(input, &header, sizeof(WAVEHDR));
+    waveInClose(input);
+    CloseHandle(event);
+    return true;
+#elif defined(Q_OS_MACOS)
+    struct Capture {
+        const std::function<bool(const char *, int)> *chunk;
+        std::atomic_bool going{true};
+    } capture{&chunk};
+    AudioStreamBasicDescription format{};
+    format.mSampleRate = rate;
+    format.mFormatID = kAudioFormatLinearPCM;
+    format.mFormatFlags = kLinearPCMFormatFlagIsSignedInteger | kLinearPCMFormatFlagIsPacked;
+    format.mBytesPerPacket = format.mBytesPerFrame = 2;
+    format.mFramesPerPacket = format.mChannelsPerFrame = 1;
+    format.mBitsPerChannel = 16;
+    // Sans boucle d'événements donnée, AudioToolbox rappelle depuis son propre fil.
+    const auto callback = [](void *user, AudioQueueRef queue, AudioQueueBufferRef buffer, const AudioTimeStamp *,
+                             UInt32, const AudioStreamPacketDescription *) {
+        auto *c = static_cast<Capture *>(user);
+        if (c->going && !(*c->chunk)(static_cast<const char *>(buffer->mAudioData), int(buffer->mAudioDataByteSize)))
+            c->going = false;
+        if (c->going)
+            AudioQueueEnqueueBuffer(queue, buffer, 0, nullptr);
+    };
+    AudioQueueRef queue = nullptr;
+    if (AudioQueueNewInput(&format, callback, &capture, nullptr, nullptr, 0, &queue) != noErr)
+        return false;
+    for (int i = 0; i < 3; ++i) {
+        AudioQueueBufferRef buffer = nullptr;
+        if (AudioQueueAllocateBuffer(queue, UInt32(bytes), &buffer) == noErr)
+            AudioQueueEnqueueBuffer(queue, buffer, 0, nullptr);
+    }
+    if (AudioQueueStart(queue, nullptr) != noErr) {
+        AudioQueueDispose(queue, true);
+        return false;
+    }
+    while (capture.going)
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    AudioQueueStop(queue, true);
+    AudioQueueDispose(queue, true);
+    return true;
+#else
+    using Record = int (*)(int, int (*)(const char *, int, void *), void *);
+    static const auto record = reinterpret_cast<Record>(soundModule("t64_sound_record"));
+    const auto forward = [](const char *data, int size, void *user) {
+        return int((*static_cast<const std::function<bool(const char *, int)> *>(user))(data, size));
+    };
+    return record && record(rate, forward, const_cast<void *>(static_cast<const void *>(&chunk)));
 #endif
 }
 } // namespace t64

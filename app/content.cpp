@@ -13,6 +13,7 @@
 
 void Controller::initContent() {
     content_ = std::make_unique<t64::Content>(dataPath_ + "/content");
+    initVoice();
     connect(content_.get(), &t64::Content::ready, this, [this](const QString &path, const QVariantMap &item) {
         if (item["kind"] == "engine") {
             auto profiles = settings_.value("engineProfiles").toList();

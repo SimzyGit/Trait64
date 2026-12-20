@@ -23,7 +23,7 @@ const QStringList syncedPreferences{
     "lightTheme",  "pieceStyle",       "boardLight", "boardDark",      "boardHighlight",    "backgroundColor",
     "accentColor", "coordinates",      "legalMoves", "lastMove",       "engineArrows",      "showHanging",
     "showAttacks", "assistedAnalysis", "sounds",     "soundVolume",    "notebookLayout",    "figurines",
-    "language",    "multiPV",          "dailyGoal",  "dockLayout",     "analysisPanelRatio"};
+    "language",    "multiPV",          "dailyGoal",  "dockLayout",     "analysisPanelRatio", "announceMoves"};
 QByteArray json(const QVariant &value) {
     return QJsonDocument::fromVariant(value).toJson(QJsonDocument::Compact);
 }

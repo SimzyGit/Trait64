@@ -879,6 +879,8 @@ void Controller::publish() {
             t64::playSound(t64::soundFor(game_.nodes[node_].san),
                            settings_.value("soundTheme", "bois").toString(),
                            settings_.value("soundVolume", 80).toInt());
+        if (forward && settings_.value("announceMoves").toBool())
+            announceMove(game_.nodes[node_].san);
     }
     // Les listes : comparées avant d'être annoncées. La plupart des coups ne changent ni
     // les onglets ni les puzzles, et un modèle annoncé reconstruit tout ce qui l'affiche.

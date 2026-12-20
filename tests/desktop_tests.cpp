@@ -1310,6 +1310,21 @@ int main(int argc, char **argv) {
                 check(batches.size() == 2 && batches[0].count("e4") == 63 && batches[1].count("e4") == 7,
                       "A study is split every 63 chapters");
             }
+            // Voix : la phrase entendue joue le coup ; une phrase floue ne joue rien ; la
+            // première écoute demande le téléchargement.
+            {
+                c.newGame();
+                const auto before = messages.size();
+                c.playSpoken("e4");
+                check(c.state()["fen"].toString().startsWith("rnbqkbnr/pppppppp/8/8/4P3/"), "A spoken move is played");
+                c.playSpoken("dame z9");
+                check(messages.size() == before + 1 && c.state()["fen"].toString().contains("/4P3/"),
+                      "A phrase that names no move plays nothing");
+                QSignalSpy asked(&c, &Controller::voiceDownloadNeeded);
+                c.toggleVoiceInput();
+                check(asked.size() == 1 || c.voice()->state() == "unsupported", "Voice input asks for its download first");
+                messages.clear();
+            }
             c.addOnlineAccount("lichess", "Kim");
             online->cancel();
             settle();
