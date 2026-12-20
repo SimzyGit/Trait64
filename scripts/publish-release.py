@@ -2,17 +2,65 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Publish a complete, verified release without intermediate Actions artifacts."""
 import argparse
+import base64
 import hashlib
 import json
 import os
 from pathlib import Path
 import re
 import subprocess
+import tempfile
 import time
 
 VERSION = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-(beta|rc|dev)\.(0|[1-9][0-9]*))?")
 DEVELOPMENT_TAG = re.compile(r"v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-dev\.(0|[1-9][0-9]*)")
 KEEP_DEVELOPMENT_RELEASES = 5
+SIGNATURE_LINE = re.compile(r"<!-- trait64-signature \S+ \S+ -->\n?")
+SIGNATURE_SOURCE = Path(__file__).resolve().parents[1] / "libs/updates/signature.cpp"
+
+
+def signed_message(tag, name, digest):
+    """What Trait64 verifies before offering an update (libs/updates/signature.cpp)."""
+    return f"Trait64 update\n{tag}\n{name}\n{digest.lower()}\n".encode()
+
+
+class Signer:
+    """Ed25519 signatures of the release packages, with the key kept in a GitHub secret.
+
+    The key is checked against the public key built into Trait64: a wrong secret fails the
+    publication instead of shipping releases that no installed copy would accept."""
+    def __init__(self, pem, expected_public_key=None):
+        if "PRIVATE KEY" not in pem:
+            raise ValueError("TRAIT64_SIGNING_KEY is not a PEM private key")
+        self.directory = tempfile.TemporaryDirectory()
+        self.key = Path(self.directory.name) / "key.pem"
+        self.key.touch(mode=0o600)
+        self.key.write_text(pem.strip() + "\n", encoding="ascii")
+        public = subprocess.run(["openssl", "pkey", "-in", str(self.key), "-pubout", "-outform", "DER"],
+                                check=True, capture_output=True).stdout[-32:].hex()
+        if expected_public_key is None:
+            expected_public_key = re.search(r'fromHex\("([0-9a-f]{64})"\)',
+                                            SIGNATURE_SOURCE.read_text(encoding="utf-8")).group(1)
+        if public != expected_public_key:
+            raise ValueError("TRAIT64_SIGNING_KEY does not match the public key built into Trait64")
+
+    def __call__(self, tag, name, digest):
+        # OpenSSL 3.0 wants the whole message in a file for Ed25519 (-rawin).
+        message = Path(self.directory.name) / "message"
+        message.write_bytes(signed_message(tag, name, digest))
+        signature = subprocess.run(["openssl", "pkeyutl", "-sign", "-inkey", str(self.key), "-rawin",
+                                    "-in", str(message)], check=True, capture_output=True).stdout
+        if len(signature) != 64:
+            raise ValueError("Unexpected Ed25519 signature size")
+        return base64.b64encode(signature).decode()
+
+    def close(self):
+        self.directory.cleanup()
+
+
+def signature_lines(signer, tag, manifest):
+    return "".join(f"<!-- trait64-signature {name} {signer(tag, name, info['digest'][7:])} -->\n"
+                   for name, info in manifest.items() if name != "SHA256SUMS")
 
 
 def file_info(path):
@@ -76,7 +124,7 @@ def verify_assets(assets, manifest):
             raise ValueError(f"Remote checksum or size mismatch: {asset['name']}")
 
 
-def publish(api, directory, version, commit, notes):
+def publish(api, directory, version, commit, notes, signer=None):
     manifest = package_manifest(directory, version)
     if not re.fullmatch(r"[0-9a-f]{40}", commit):
         raise ValueError("An exact tested commit SHA is required")
@@ -92,6 +140,12 @@ def publish(api, directory, version, commit, notes):
     api.upload(release, [directory / name for name in manifest])
     validate_draft(api.get_release(release["id"]), tag, commit, marker)
     verify_assets(api.assets(release["id"]), manifest)
+    if signer is not None:
+        # Signed after upload, from the digests GitHub now serves: a draft rebuilt by a
+        # later run gets the signatures of its own packages, the old ones dropped.
+        body = SIGNATURE_LINE.sub("", api.get_release(release["id"]).get("body") or "").rstrip()
+        api.set_body(release["id"], body + "\n\n" + signature_lines(signer, tag, manifest))
+        validate_draft(api.get_release(release["id"]), tag, commit, marker)
     # Check the tag again immediately before exposing the release to updaters.
     api.validate_tag(tag, commit)
     published = api.publish(release["id"], prerelease)
@@ -146,6 +200,9 @@ class GitHub:
     def get_release(self, release_id):
         return self.api(f"releases/{release_id}")
 
+    def set_body(self, release_id, body):
+        return self.api(f"releases/{release_id}", method="PATCH", payload={"body": body})
+
     def assets(self, release_id):
         return self.api(f"releases/{release_id}/assets?per_page=100", pages=True)
 
@@ -197,10 +254,17 @@ def main():
         raise ValueError("Publication requires main or the matching release tag")
     if event == "push" and ref == "refs/heads/main" and "-dev." not in args.version:
         raise ValueError("An ordinary main commit may only publish a development version")
+    # Unsigned releases are never offered by Trait64: publishing one would be pointless.
+    if not os.environ.get("TRAIT64_SIGNING_KEY"):
+        raise ValueError("The TRAIT64_SIGNING_KEY secret is missing: Trait64 only installs signed updates")
+    signer = Signer(os.environ["TRAIT64_SIGNING_KEY"])
     api = GitHub(os.environ["GITHUB_REPOSITORY"])
-    release = publish(api, args.directory, args.version, os.environ["GITHUB_SHA"],
-                      "Trait64 " + args.version + "\n\n" +
-                      Path("docs/RELEASE-NOTES.md").read_text(encoding="utf-8"))
+    try:
+        release = publish(api, args.directory, args.version, os.environ["GITHUB_SHA"],
+                          "Trait64 " + args.version + "\n\n" +
+                          Path("docs/RELEASE-NOTES.md").read_text(encoding="utf-8"), signer)
+    finally:
+        signer.close()
     print("Published verified release:", release["html_url"])
     # The release is out and verified; failing to tidy up behind it must not fail the run.
     try:

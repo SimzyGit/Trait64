@@ -143,6 +143,11 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## TweetNaCl
+
+Daniel J. Bernstein, Wesley Janssen, Tanja Lange, Peter Schwabe — https://tweetnacl.cr.yp.to/
+Domaine public. Utilisé pour vérifier la signature Ed25519 des mises à jour (`third_party/tweetnacl`).
+
 ## Qt 6
 
 https://www.qt.io/ — modules Core, Gui, Qml, Quick, QuickControls2, Sql, Concurrent ; Test pour les tests. Bibliothèques système liées dynamiquement. Les licences des modules Qt distribués par Debian/Ubuntu s’appliquent (notamment LGPL-3.0/GPL-3.0 selon le module et sa distribution). Les sources et avis légaux Qt sont disponibles via le gestionnaire de paquets et https://code.qt.io/. Aucun fichier de Qt n’est incorporé dans les sources de Trait64.

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(Trait64 VERSION 1.0.0 LANGUAGES CXX)
+project(Trait64 VERSION 1.0.0 LANGUAGES C CXX)
 set(T64_DEFAULT_VERSION "${PROJECT_VERSION}-dev.1")
 # Flathub et le Snap Store bâtissent une étiquette sans passer de version : la dernière
 # entrée des notes AppStream fait foi, pour ne pas la recopier dans chaque recette.
@@ -28,7 +28,8 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
 endif()
 if(MSVC)
   # Sources are UTF-8 (accents, figurines); /Zc:__cplusplus reports the real standard.
-  add_compile_options(/utf-8 /W4 /permissive- /Zc:__cplusplus /EHsc)
+  # TweetNaCl est du C : les options propres au C++ ne le concernent pas.
+  add_compile_options(/utf-8 /W4 "$<$<COMPILE_LANGUAGE:CXX>:/permissive-;/Zc:__cplusplus;/EHsc>")
   add_compile_definitions(NOMINMAX _CRT_SECURE_NO_WARNINGS)
 endif()
 if(T64_SANITIZERS AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
@@ -104,8 +105,9 @@ if(T64_BUILD_GUI)
   target_include_directories(t64analysis PUBLIC libs/analysis)
   target_link_libraries(t64analysis PUBLIC t64storage t64engine Qt6::Core)
   target_compile_options(t64analysis PRIVATE ${T64_SHADOW_WARNING})
-  add_library(t64updates libs/updates/releases.cpp libs/updates/updater.cpp)
-  target_include_directories(t64updates PUBLIC libs/updates)
+  add_library(t64updates libs/updates/releases.cpp libs/updates/updater.cpp libs/updates/signature.cpp
+              third_party/tweetnacl/tweetnacl.c)
+  target_include_directories(t64updates PUBLIC libs/updates PRIVATE third_party/tweetnacl)
   target_link_libraries(t64updates PUBLIC Qt6::Core Qt6::Network)
   target_compile_options(t64updates PRIVATE ${T64_SHADOW_WARNING})
   # Fathom (MIT), la sonde des tables Syzygy. Compilée en C++ : le projet n'a pas de

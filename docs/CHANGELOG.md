@@ -4,6 +4,7 @@
 
 - L'interface n'ouvre plus aucune connexion réseau : un PGN piégé (une image distante dans un nom de joueur) ne peut plus révéler votre adresse IP.
 - La synchronisation refuse un paquet non chiffré déposé dans le dossier partagé.
+- **Mises à jour signées** : Trait64 n'installe plus qu'une version signée par la clé de publication du projet (Ed25519), en plus de l'empreinte SHA-256 déjà vérifiée.
 - Le fichier de réglages (jetons Lichess et GitHub) et le dossier de données ne sont plus lisibles par les autres comptes de la machine.
 
 ## Parties OTB, quatre langues, grandes bases, Lc0 et Maia — 19 décembre 2026

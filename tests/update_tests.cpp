@@ -1,5 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "updater.h"
+#include "signature.h"
+extern "C" {
+#include "../third_party/tweetnacl/tweetnacl.h"
+}
+#include <vector>
 #include <QCoreApplication>
 #include <QCryptographicHash>
 #include <QFile>
@@ -89,15 +94,28 @@ class Network : public QNetworkAccessManager {
 };
 // Le nom de la pièce jointe doit porter le suffixe de la machine qui joue le test :
 // l'AppImage en dur ne disait rien à Windows, qui ne trouvait donc aucune mise à jour.
+// Une clé de publication propre aux tests : les versions de test sont signées comme le
+// fait la CI, et la clé publique de Trait64 est remplacée le temps du test.
+unsigned char testSecretKey[crypto_sign_SECRETKEYBYTES];
+QString signatureLine(const QString &tag, const QString &name, const QString &hash) {
+    const auto message = t64::updateSignedMessage(tag, name, hash);
+    std::vector<unsigned char> signedMessage(size_t(message.size()) + crypto_sign_BYTES);
+    unsigned long long length = 0;
+    crypto_sign(signedMessage.data(), &length, reinterpret_cast<const unsigned char *>(message.constData()),
+                static_cast<unsigned long long>(message.size()), testSecretKey);
+    const QByteArray signature(reinterpret_cast<const char *>(signedMessage.data()), crypto_sign_BYTES);
+    return "<!-- trait64-signature " + name + " " + QString::fromLatin1(signature.toBase64()) + " -->";
+}
 QJsonObject release(QString version, bool prerelease, QString hash = QString(64, 'a'),
-                    QString suffix = "-linux-x86_64.AppImage") {
+                    QString suffix = "-linux-x86_64.AppImage", bool sign = true) {
+    const auto name = "Trait64-" + version + suffix;
     return {{"tag_name", version},
             {"prerelease", prerelease},
             {"draft", false},
             {"published_at", "2026-10-10T00:00:00Z"},
-            {"body", "Release notes"},
+            {"body", "Release notes\n" + (sign ? signatureLine(version, name, hash) : QString())},
             {"assets", QJsonArray{QJsonObject{{"id", 42},
-                                              {"name", "Trait64-" + version + suffix},
+                                              {"name", name},
                                               {"state", "uploaded"},
                                               {"size", 100},
                                               {"digest", "sha256:" + hash}}}}};
@@ -117,7 +135,12 @@ int main(int argc, char **argv) {
     QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, dir.path());
     qunsetenv("T64_GITHUB_TOKEN");
     qunsetenv("APPIMAGE");
+    unsigned char testPublicKey[crypto_sign_PUBLICKEYBYTES];
+    crypto_sign_keypair(testPublicKey, testSecretKey);
+    const auto officialKey = t64::updatePublicKey();
+    t64::setUpdatePublicKey(QByteArray(reinterpret_cast<const char *>(testPublicKey), sizeof testPublicKey));
     try {
+        check(officialKey.size() == 32, "The publication key is built in");
         check(t64::Version::parse("v1.2.10")->compare(*t64::Version::parse("1.2.9")) > 0,
               "Numeric semantic comparison");
         check(t64::Version::parse("1.2.0-beta.10")->compare(*t64::Version::parse("1.2.0-beta.2")) > 0,
@@ -151,6 +174,26 @@ int main(int argc, char **argv) {
         check(!t64::selectRelease({draft}, "1.0.0", "stable", suffix).valid(), "Draft not offered");
         check(!t64::selectRelease({release("v9.0.0", false, "")}, "1.0.0", "stable", suffix).valid(),
               "Missing digest not offered");
+        // Signature : absente, faite pour un autre paquet, une autre version ou une autre
+        // empreinte, ou par une autre clé, la version n'est pas proposée.
+        check(!t64::selectRelease({release("v9.0.0", false, QString(64, 'a'), suffix, false)}, "1.0.0", "stable", suffix).valid(),
+              "An unsigned release is not offered");
+        {
+            auto forged = release("v9.0.0", false);
+            forged["body"] = "Notes\n" + signatureLine("v9.0.0", "Trait64-v9.0.0" + suffix, QString(64, 'b'));
+            check(!t64::selectRelease({forged}, "1.0.0", "stable", suffix).valid(),
+                  "A signature for another digest is refused");
+            forged["body"] = "Notes\n" + signatureLine("v8.0.0", "Trait64-v9.0.0" + suffix, QString(64, 'a'));
+            check(!t64::selectRelease({forged}, "1.0.0", "stable", suffix).valid(),
+                  "A signature for another version is refused");
+            const auto good = t64::selectRelease({release("v9.0.0", false)}, "1.0.0", "stable", suffix);
+            check(good.valid() && !good.notes.contains("trait64-signature"),
+                  "A signed release is offered, its signature kept out of the notes");
+            t64::setUpdatePublicKey(officialKey);
+            check(!t64::selectRelease({release("v9.0.0", false)}, "1.0.0", "stable", suffix).valid(),
+                  "A release signed by another key is refused");
+            t64::setUpdatePublicKey(QByteArray(reinterpret_cast<const char *>(testPublicKey), sizeof testPublicKey));
+        }
         check(!t64::trustedUpdateUrl(QUrl("https://api.github.com.evil.test/file")),
               "Deceptive host refused");
         check(!t64::trustedUpdateUrl(QUrl("http://github.com/file")), "TLS downgrade refused");

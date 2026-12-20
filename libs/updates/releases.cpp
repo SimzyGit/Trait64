@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "releases.h"
+#include "signature.h"
 #include <QCryptographicHash>
 #include <QFile>
 #include <QFileInfo>
@@ -81,6 +82,10 @@ Release selectRelease(const QJsonArray &rows, const QString &current, const QStr
     if (!best || suffix.isEmpty() || !QStringList{"stable", "beta", "development"}.contains(channel))
         return {};
     Release chosen;
+    // « <!-- trait64-signature <nom> <signature base64> --> » : une ligne par paquet,
+    // écrite par la CI dans les notes de version, invisible sur la page GitHub.
+    static const QRegularExpression signatureLine(
+        R"(<!-- trait64-signature ([A-Za-z0-9._+~-]+) ([A-Za-z0-9+/]{86}==) -->\n?)");
     for (const auto &row : rows) {
         auto r = row.toObject();
         QString tag = r["tag_name"].toString();
@@ -107,7 +112,19 @@ Release selectRelease(const QJsonArray &rows, const QString &current, const QStr
                 !QRegularExpression("^sha256:[0-9a-f]{64}$").match(hash).hasMatch() || size < 8 ||
                 size > 1024LL * 1024 * 1024 || id <= 0)
                 continue;
-            chosen = {tag, r["body"].toString().left(100000), name, hash.mid(7), id, size};
+            // Sans signature valide de la clé de publication, la version n'est pas proposée :
+            // mieux vaut aucune mise à jour qu'une mise à jour d'origine douteuse.
+            const auto body = r["body"].toString();
+            bool signedByTrait64 = false;
+            for (auto it = signatureLine.globalMatch(body); it.hasNext() && !signedByTrait64;) {
+                const auto line = it.next();
+                signedByTrait64 = line.captured(1) == name &&
+                                  verifyUpdateSignature(tag, name, hash.mid(7),
+                                                        QByteArray::fromBase64(line.captured(2).toLatin1()));
+            }
+            if (!signedByTrait64)
+                continue;
+            chosen = {tag, QString(body).remove(signatureLine).trimmed().left(100000), name, hash.mid(7), id, size};
             best = v;
             break;
         }

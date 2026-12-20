@@ -52,6 +52,10 @@ class FakeGitHub:
         if self.corrupt:
             self.files[0]["digest"] = "sha256:" + "0" * 64
 
+    def set_body(self, release_id, body):
+        self.release["body"] = body
+        return self.get_release(release_id)
+
     def publish(self, release_id, prerelease):
         self.release.update(draft=False, prerelease=prerelease)
         return self.get_release(release_id)
@@ -94,6 +98,38 @@ class PublicationTests(unittest.TestCase):
         for line in lines:
             digest, name = line.split("  ", 1)
             self.assertEqual("sha256:" + digest, publisher.file_info(self.directory / name)["digest"])
+
+    def test_packages_are_signed_with_the_publication_key(self):
+        with tempfile.TemporaryDirectory() as keys:
+            key = Path(keys) / "key.pem"
+            subprocess.run(["openssl", "genpkey", "-algorithm", "ed25519", "-out", str(key)], check=True)
+            public = Path(keys) / "public.pem"
+            subprocess.run(["openssl", "pkey", "-in", str(key), "-pubout", "-out", str(public)], check=True)
+            raw = subprocess.run(["openssl", "pkey", "-in", str(key), "-pubout", "-outform", "DER"],
+                                 check=True, capture_output=True).stdout[-32:].hex()
+            with self.assertRaises(ValueError):
+                publisher.Signer(key.read_text(), "0" * 64)
+            # A draft left by an earlier run keeps stale signatures: they must go.
+            self.owned_draft()
+            self.api.release["body"] += "\n<!-- trait64-signature old.AppImage " + "A" * 86 + "== -->\n"
+            signer = publisher.Signer(key.read_text(), raw)
+            try:
+                release = publisher.publish(self.api, self.directory, self.version, COMMIT, "Test notes", signer)
+            finally:
+                signer.close()
+            lines = publisher.SIGNATURE_LINE.findall(release["body"])
+            self.assertEqual(len(lines), 6)
+            self.assertNotIn("old.AppImage", release["body"])
+            tag = "v" + self.version
+            for line in lines:
+                _, _, name, signature, _ = line.split()
+                digest = publisher.file_info(self.directory / name)["digest"][7:]
+                message = Path(keys) / "message"
+                message.write_bytes(publisher.signed_message(tag, name, digest))
+                (Path(keys) / "signature").write_bytes(publisher.base64.b64decode(signature))
+                subprocess.run(["openssl", "pkeyutl", "-verify", "-pubin", "-inkey", str(public), "-rawin",
+                                "-in", str(message), "-sigfile", str(Path(keys) / "signature")],
+                               check=True, capture_output=True)
 
     def test_missing_sources_cannot_create_a_draft(self):
         (self.directory / "Trait64-runtime-sources.tar").unlink()

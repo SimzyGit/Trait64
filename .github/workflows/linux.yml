@@ -207,4 +207,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_VERSION: ${{ needs.version.outputs.version }}
+          # Clé Ed25519 de publication : Trait64 n'installe que les paquets qu'elle signe.
+          TRAIT64_SIGNING_KEY: ${{ secrets.TRAIT64_SIGNING_KEY }}
         run: python3 scripts/publish-release.py packages "$RELEASE_VERSION"
