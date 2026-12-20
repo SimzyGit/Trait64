@@ -2590,5 +2590,17 @@
   "Roi maté": "Re mattato",
   "Gestion de la pendule": "Gestione dell’orologio",
   "Secondes par coup en ouverture, milieu de partie et finale ; la barre montre la part du temps dépensée dans chaque phase.": "Secondi per mossa in apertura, mediogioco e finale; la barra mostra la parte di tempo spesa in ogni fase.",
-  "zeitnot dans %1 % des parties · %2 perdue(s) au temps (%3 % des défaites) · %4 longue(s) réflexion(s) par partie, la plus longue %5 s": "zeitnot nel %1 % delle partite · %2 persa/e per tempo (%3 % delle sconfitte) · %4 lunga/he riflessione/i per partita, la più lunga %5 s"
+  "zeitnot dans %1 % des parties · %2 perdue(s) au temps (%3 % des défaites) · %4 longue(s) réflexion(s) par partie, la plus longue %5 s": "zeitnot nel %1 % delle partite · %2 persa/e per tempo (%3 % delle sconfitte) · %4 lunga/he riflessione/i per partita, la più lunga %5 s",
+  "Objectif inconnu.": "Obiettivo sconosciuto.",
+  "%1 semaines de suite": "%1 settimane di fila",
+  "Cette semaine : %1": "Questa settimana: %1",
+  "Créez un profil (page Profils) pour vous fixer des objectifs.": "Crea un profilo (pagina Profili) per fissarti degli obiettivi.",
+  "Exercices réussis par semaine": "Esercizi risolti a settimana",
+  "Fixez-vous une cible par semaine : moins de gaffes, plus d’exercices, moins de zeitnot…": "Fissati un obiettivo settimanale: meno sviste, più esercizi, meno zeitnot…",
+  "Gaffes par partie, au plus": "Sviste per partita, al massimo",
+  "Objectifs": "Obiettivi",
+  "Parties en zeitnot, au plus": "Partite in zeitnot, al massimo",
+  "Parties par semaine": "Partite a settimana",
+  "Précision moyenne": "Precisione media",
+  "Retirer l’objectif": "Rimuovi l’obiettivo"
 }

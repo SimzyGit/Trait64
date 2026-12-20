@@ -477,4 +477,94 @@ QVariantMap Database::clockReport(const QStringList &names, int budget) {
     }
     return {{"games", clocked}, {"cadences", cadences}};
 }
+
+QVariantList Database::weeklyProgress(const QStringList &names, const QDate &today, int weeks) {
+    weeks = std::clamp(weeks, 1, 52);
+    const auto first = today.addDays(1 - today.dayOfWeek()).addDays(-7 * (weeks - 1));
+    struct Week {
+        int games = 0, finished = 0, reviewed = 0, blunders = 0, clocked = 0, zeitnot = 0, puzzles = 0;
+        double points = 0, accuracy = 0;
+        int rated = 0;
+    };
+    QVector<Week> rows(weeks);
+    const auto bucket = [&](const QString &date) {
+        const auto day = QDate::fromString(date.left(10).replace('.', '-'), "yyyy-MM-dd");
+        const auto offset = day.isValid() ? first.daysTo(day) : -1;
+        return offset < 0 || offset >= 7 * weeks ? -1 : int(offset / 7);
+    };
+    if (!names.isEmpty()) {
+        clockReport(names, 2000); // la pendule des parties récentes, si elle n'est pas encore lue
+        QStringList marks;
+        for (qsizetype i = 0; i < names.size(); ++i)
+            marks << "?";
+        const auto in = " COLLATE NOCASE IN (" + marks.join(',') + ")";
+        QSqlQuery q(db_);
+        q.setForwardOnly(true);
+        // Le côté du joueur décide de tout : score, précision, gaffes, pendule.
+        q.prepare("SELECT g.date,g.result,CASE WHEN g.white" + in + " THEN 0 ELSE 1 END side,"
+                  "CASE WHEN g.white" + in + " THEN r.white_all ELSE r.black_all END,"
+                  "CASE WHEN g.white" + in + " THEN r.white_blunders ELSE r.black_blunders END,r.game,"
+                  "(SELECT c.start>0 FROM clock_stats c WHERE c.game=g.id AND c.side=CASE WHEN g.white" + in +
+                  " THEN 0 ELSE 1 END),(SELECT c.zeitnot FROM clock_stats c WHERE c.game=g.id AND "
+                  "c.side=CASE WHEN g.white" + in + " THEN 0 ELSE 1 END) "
+                  "FROM games g LEFT JOIN game_reviews r ON r.game=g.id WHERE g.deleted=0 AND (g.white" + in +
+                  " OR g.black" + in + ") AND g.date>=?");
+        for (int i = 0; i < 7; ++i)
+            for (const auto &n : names)
+                q.addBindValue(n);
+        q.addBindValue(first.toString("yyyy.MM.dd"));
+        if (!q.exec())
+            throw std::runtime_error(q.lastError().text().toStdString());
+        while (q.next()) {
+            const int at = bucket(q.value(0).toString());
+            if (at < 0)
+                continue;
+            auto &w = rows[at];
+            ++w.games;
+            const auto result = q.value(1).toString();
+            const bool white = q.value(2).toInt() == 0;
+            if (result == "1-0" || result == "0-1" || result == "1/2-1/2") {
+                ++w.finished;
+                w.points += result == "1/2-1/2" ? .5 : (result == "1-0") == white ? 1 : 0;
+            }
+            if (!q.value(5).isNull()) {
+                ++w.reviewed;
+                w.blunders += q.value(4).toInt();
+                if (!q.value(3).isNull()) {
+                    w.accuracy += q.value(3).toDouble();
+                    ++w.rated;
+                }
+            }
+            if (q.value(6).toBool()) {
+                ++w.clocked;
+                w.zeitnot += q.value(7).toInt();
+            }
+        }
+    }
+    // Les exercices ne sont pas rangés par joueur : ce sont ceux de cette bibliothèque.
+    QSqlQuery puzzles(db_);
+    puzzles.setForwardOnly(true);
+    puzzles.prepare("SELECT at FROM puzzle_attempts WHERE success=1 AND at>=?");
+    puzzles.addBindValue(first.toString("yyyy-MM-dd"));
+    if (!puzzles.exec())
+        throw std::runtime_error(puzzles.lastError().text().toStdString());
+    while (puzzles.next())
+        if (const int at = bucket(puzzles.value(0).toString()); at >= 0)
+            ++rows[at].puzzles;
+    QVariantList out;
+    const auto ratio = [](double part, int whole, double scale) {
+        return whole > 0 ? QVariant(std::round(10 * scale * part / whole) / 10) : QVariant();
+    };
+    for (int i = 0; i < weeks; ++i) {
+        const auto &w = rows[i];
+        out << QVariantMap{{"start", first.addDays(7 * i).toString(Qt::ISODate)},
+                           {"games", w.games},
+                           {"score", ratio(w.points, w.finished, 100)},
+                           {"accuracy", ratio(w.accuracy, w.rated, 1)},
+                           {"blunders", ratio(w.blunders, w.reviewed, 1)},
+                           {"zeitnot", ratio(w.zeitnot, w.clocked, 100)},
+                           {"puzzles", w.puzzles}};
+    }
+    return out;
+}
 } // namespace t64

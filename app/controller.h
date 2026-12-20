@@ -352,6 +352,11 @@ class Controller : public QObject {
     // Les autres noms sous lesquels le joueur du profil a joué (parties OTB, FIDE) : ses
     // parties s'ajoutent à celles de ses comptes en ligne.
     Q_INVOKABLE void setProfileAliases(int index, const QStringList &aliases);
+    // Objectifs de progression, gardés dans le profil : une mesure (games, score, accuracy,
+    // blunders, zeitnot, puzzles) et une cible par semaine. Une cible nulle retire l'objectif.
+    Q_INVOKABLE void setProfileGoal(int index, const QString &metric, double target);
+    // Chaque profil qui a des objectifs, avec les huit dernières semaines de chacun.
+    Q_INVOKABLE QVariantList goalReport() const;
     Q_INVOKABLE QVariantList profileNameSuggestions(int index) const;
     // Une partie à la pendule recopiée d'une feuille (ou jouée sur l'échiquier, `fromBoard`),
     // rangée dans la base OTB d'un profil (profileIndex ≥ 0) ou dans la préparation de

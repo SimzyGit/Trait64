@@ -1290,6 +1290,18 @@ int main(int argc, char **argv) {
             c.removeProfile(1);
             c.addProfile("");
             check(c.profiles().size() == 1 && messages.size() == 2, "A nameless profile is refused");
+            // Objectifs : gardés dans le profil, suivis sur huit semaines, retirés à zéro.
+            c.setProfileGoal(0, "blunders", 1.5);
+            {
+                const auto report = c.goalReport();
+                const auto goal = report.value(0).toMap()["goals"].toList().value(0).toMap();
+                check(report.size() == 1 && goal["metric"] == "blunders" && goal["target"].toDouble() == 1.5 &&
+                          goal["lower"].toBool() && goal["values"].toList().size() == 8,
+                      "A weekly goal is kept in the profile and followed over eight weeks");
+            }
+            c.setProfileGoal(0, "inconnu", 3);
+            c.setProfileGoal(0, "blunders", 0);
+            check(c.goalReport().isEmpty() && messages.size() == 3, "An unknown goal is refused, a zero target removes one");
             c.addOnlineAccount("lichess", "Kim");
             online->cancel();
             settle();

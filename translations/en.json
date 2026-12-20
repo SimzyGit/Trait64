@@ -2600,5 +2600,17 @@
   "Roi maté": "King mated",
   "Gestion de la pendule": "Clock management",
   "Secondes par coup en ouverture, milieu de partie et finale ; la barre montre la part du temps dépensée dans chaque phase.": "Seconds per move in the opening, middlegame and endgame; the bar shows the share of time spent in each phase.",
-  "zeitnot dans %1 % des parties · %2 perdue(s) au temps (%3 % des défaites) · %4 longue(s) réflexion(s) par partie, la plus longue %5 s": "time trouble in %1% of games · %2 lost on time (%3% of losses) · %4 long think(s) per game, longest %5 s"
+  "zeitnot dans %1 % des parties · %2 perdue(s) au temps (%3 % des défaites) · %4 longue(s) réflexion(s) par partie, la plus longue %5 s": "time trouble in %1% of games · %2 lost on time (%3% of losses) · %4 long think(s) per game, longest %5 s",
+  "Objectif inconnu.": "Unknown goal.",
+  "%1 semaines de suite": "%1 weeks in a row",
+  "Cette semaine : %1": "This week: %1",
+  "Créez un profil (page Profils) pour vous fixer des objectifs.": "Create a profile (Profiles page) to set yourself goals.",
+  "Exercices réussis par semaine": "Puzzles solved per week",
+  "Fixez-vous une cible par semaine : moins de gaffes, plus d’exercices, moins de zeitnot…": "Set yourself a weekly target: fewer blunders, more puzzles, less time trouble…",
+  "Gaffes par partie, au plus": "Blunders per game, at most",
+  "Objectifs": "Goals",
+  "Parties en zeitnot, au plus": "Games in time trouble, at most",
+  "Parties par semaine": "Games per week",
+  "Précision moyenne": "Average accuracy",
+  "Retirer l’objectif": "Remove goal"
 }

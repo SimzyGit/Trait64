@@ -2600,5 +2600,17 @@
   "Roi maté": "Rey mateado",
   "Gestion de la pendule": "Gestión del reloj",
   "Secondes par coup en ouverture, milieu de partie et finale ; la barre montre la part du temps dépensée dans chaque phase.": "Segundos por jugada en apertura, medio juego y final; la barra muestra la parte del tiempo gastada en cada fase.",
-  "zeitnot dans %1 % des parties · %2 perdue(s) au temps (%3 % des défaites) · %4 longue(s) réflexion(s) par partie, la plus longue %5 s": "apuros de tiempo en el %1 % de las partidas · %2 perdida(s) por tiempo (%3 % de las derrotas) · %4 reflexión(es) larga(s) por partida, la más larga %5 s"
+  "zeitnot dans %1 % des parties · %2 perdue(s) au temps (%3 % des défaites) · %4 longue(s) réflexion(s) par partie, la plus longue %5 s": "apuros de tiempo en el %1 % de las partidas · %2 perdida(s) por tiempo (%3 % de las derrotas) · %4 reflexión(es) larga(s) por partida, la más larga %5 s",
+  "Objectif inconnu.": "Objetivo desconocido.",
+  "%1 semaines de suite": "%1 semanas seguidas",
+  "Cette semaine : %1": "Esta semana: %1",
+  "Créez un profil (page Profils) pour vous fixer des objectifs.": "Cree un perfil (página Perfiles) para fijarse objetivos.",
+  "Exercices réussis par semaine": "Ejercicios resueltos por semana",
+  "Fixez-vous une cible par semaine : moins de gaffes, plus d’exercices, moins de zeitnot…": "Fíjese un objetivo semanal: menos errores graves, más ejercicios, menos apuros de tiempo…",
+  "Gaffes par partie, au plus": "Errores graves por partida, como máximo",
+  "Objectifs": "Objetivos",
+  "Parties en zeitnot, au plus": "Partidas con apuros de tiempo, como máximo",
+  "Parties par semaine": "Partidas por semana",
+  "Précision moyenne": "Precisión media",
+  "Retirer l’objectif": "Quitar el objetivo"
 }

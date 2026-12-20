@@ -277,6 +277,10 @@ class Database {
     // L'usage de la pendule par cadence (voir t64::ClockUse). Les parties pas encore lues
     // le sont une fois, gardées dans clock_stats ; au plus `budget` par appel.
     QVariantMap clockReport(const QStringList &names, int budget = 5000);
+    // Les `weeks` dernières semaines (lundi à dimanche, la plus ancienne d'abord) : parties,
+    // score, précision et gaffes par partie au moteur, part de zeitnot, exercices réussis.
+    // Une mesure sans donnée de la semaine vaut null.
+    QVariantList weeklyProgress(const QStringList &names, const QDate &today, int weeks);
     // Les défaites passées au moteur et ce qui les a décidées (t64::SideFindings) : causes,
     // mats manqués, abandons prématurés, avec les parties en cause pour y aller voir.
     QVariantMap lossFindings(const QStringList &names) const;

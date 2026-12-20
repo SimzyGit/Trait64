@@ -65,6 +65,81 @@ void Controller::addProfile(const QString &name) {
     }
 }
 
+namespace {
+// Les mesures suivies ; « lower » quand moins vaut mieux.
+const QHash<QString, bool> &goalMetrics() {
+    static const QHash<QString, bool> metrics{{"games", false},   {"score", false},  {"accuracy", false},
+                                              {"blunders", true}, {"zeitnot", true}, {"puzzles", false}};
+    return metrics;
+}
+} // namespace
+
+void Controller::setProfileGoal(int index, const QString &metric, double target) {
+    try {
+        auto list = settings_.value("profiles").toList();
+        require(index >= 0 && index < list.size(), "Profil introuvable.");
+        require(goalMetrics().contains(metric), "Objectif inconnu.");
+        auto profile = list[index].toMap();
+        auto goals = profile["goals"].toMap();
+        if (target > 0)
+            goals[metric] = target;
+        else
+            goals.remove(metric);
+        profile["goals"] = goals;
+        list[index] = profile;
+        settings_.setValue("profiles", list);
+        emit profilesChanged();
+    } catch (const std::exception &e) {
+        fail(e);
+    }
+}
+
+QVariantList Controller::goalReport() const {
+    QVariantList report;
+    const auto all = profiles();
+    for (int index = 0; index < all.size(); ++index) {
+        const auto profile = all[index].toMap();
+        const auto goals = profile["goals"].toMap();
+        if (goals.isEmpty())
+            continue;
+        auto names = profileAccountNames(index);
+        const auto own = profile["name"].toString().trimmed();
+        if (!own.isEmpty() && !names.contains(own, Qt::CaseInsensitive))
+            names << own;
+        QVariantList weeks;
+        try {
+            weeks = db_->weeklyProgress(names, QDate::currentDate(), 8);
+        } catch (const std::exception &) {
+            continue;
+        }
+        QVariantList rows;
+        for (auto it = goals.cbegin(); it != goals.cend(); ++it) {
+            const bool lower = goalMetrics().value(it.key());
+            const double target = it.value().toDouble();
+            QVariantList values, met;
+            int streak = 0;
+            for (const auto &week : weeks) {
+                const auto value = week.toMap()[it.key()];
+                values << value;
+                const bool ok = value.isValid() && !value.isNull() &&
+                                (lower ? value.toDouble() <= target : value.toDouble() >= target);
+                met << ok;
+            }
+            // La série en cours, semaine passée comprise : la semaine entamée ne la casse pas.
+            for (qsizetype i = met.size() - 1; i >= 0; --i) {
+                if (met[i].toBool())
+                    ++streak;
+                else if (i != met.size() - 1)
+                    break;
+            }
+            rows << QVariantMap{{"metric", it.key()}, {"target", target}, {"lower", lower},
+                                {"values", values}, {"met", met}, {"streak", streak}};
+        }
+        report << QVariantMap{{"profile", own}, {"profileIndex", index}, {"goals", rows}};
+    }
+    return report;
+}
+
 void Controller::renameProfile(int index, const QString &name) {
     try {
         const auto wanted = cleanName(name);

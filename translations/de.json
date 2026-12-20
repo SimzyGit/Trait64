@@ -2591,5 +2591,17 @@
   "Roi maté": "König mattgesetzt",
   "Gestion de la pendule": "Zeiteinteilung",
   "Secondes par coup en ouverture, milieu de partie et finale ; la barre montre la part du temps dépensée dans chaque phase.": "Sekunden pro Zug in Eröffnung, Mittelspiel und Endspiel; der Balken zeigt den Zeitanteil jeder Phase.",
-  "zeitnot dans %1 % des parties · %2 perdue(s) au temps (%3 % des défaites) · %4 longue(s) réflexion(s) par partie, la plus longue %5 s": "Zeitnot in %1 % der Partien · %2 auf Zeit verloren (%3 % der Niederlagen) · %4 lange Bedenkzeit(en) pro Partie, längste %5 s"
+  "zeitnot dans %1 % des parties · %2 perdue(s) au temps (%3 % des défaites) · %4 longue(s) réflexion(s) par partie, la plus longue %5 s": "Zeitnot in %1 % der Partien · %2 auf Zeit verloren (%3 % der Niederlagen) · %4 lange Bedenkzeit(en) pro Partie, längste %5 s",
+  "Objectif inconnu.": "Unbekanntes Ziel.",
+  "%1 semaines de suite": "%1 Wochen in Folge",
+  "Cette semaine : %1": "Diese Woche: %1",
+  "Créez un profil (page Profils) pour vous fixer des objectifs.": "Legen Sie ein Profil an (Seite Profile), um sich Ziele zu setzen.",
+  "Exercices réussis par semaine": "Gelöste Aufgaben pro Woche",
+  "Fixez-vous une cible par semaine : moins de gaffes, plus d’exercices, moins de zeitnot…": "Setzen Sie sich ein Wochenziel: weniger grobe Fehler, mehr Aufgaben, weniger Zeitnot…",
+  "Gaffes par partie, au plus": "Grobe Fehler pro Partie, höchstens",
+  "Objectifs": "Ziele",
+  "Parties en zeitnot, au plus": "Partien in Zeitnot, höchstens",
+  "Parties par semaine": "Partien pro Woche",
+  "Précision moyenne": "Durchschnittliche Genauigkeit",
+  "Retirer l’objectif": "Ziel entfernen"
 }

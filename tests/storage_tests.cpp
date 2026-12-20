@@ -11,6 +11,7 @@
 #include "names.h"
 #include "polyglot.h"
 #include "scid.h"
+#include <QDate>
 #include <QBuffer>
 #include <QCoreApplication>
 #include <QDataStream>
@@ -547,6 +548,18 @@ int main(int argc, char **argv) {
                           blitz["flaggedShare"].toInt() == 100 && blitz["perMove"].toList()[0].toDouble() == 88,
                       "The clock report groups games by time control, with time trouble and losses on time");
                 check(clocks.clockReport({"Moi"})["games"].toInt() == 4, "Clock readings are kept, not counted twice");
+                // Semaine par semaine : ici, quatre parties sans date tombent hors des semaines.
+                clocks.importGames(t64::parsePgn(
+                    "[White \"Moi\"]\n[Black \"A\"]\n[Date \"2026.12.15\"]\n[Result \"1-0\"]\n\n1.e4 1-0\n\n"
+                    "[White \"B\"]\n[Black \"Moi\"]\n[Date \"2026.12.16\"]\n[Result \"1-0\"]\n\n1.d4 1-0\n\n"
+                    "[White \"Moi\"]\n[Black \"C\"]\n[Date \"2026.12.08\"]\n[Result \"1/2-1/2\"]\n\n1.c4 1/2-1/2\n\n"));
+                const auto weeks = clocks.weeklyProgress({"Moi"}, QDate(2026, 12, 20), 8);
+                const auto now = weeks.value(7).toMap(), before = weeks.value(6).toMap();
+                check(weeks.size() == 8 && now["start"] == "2026-12-14" && now["games"].toInt() == 2 &&
+                          now["score"].toDouble() == 50 && before["games"].toInt() == 1 &&
+                          before["score"].toDouble() == 50 && now["accuracy"].isNull() &&
+                          weeks.value(0).toMap()["games"].toInt() == 0,
+                      "Weekly progress buckets games by week, Monday first, with score and empty measures");
             }
             {
                 t64::Database rated(dir.filePath("rated.sqlite"));

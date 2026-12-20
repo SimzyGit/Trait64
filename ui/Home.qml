@@ -133,6 +133,65 @@ ScrollView {
                     TButton {text:qsTr("Moteurs");Layout.fillWidth:true;onClicked:root.showEngines()}
                 }
             }
+            // Objectifs de progression : une cible par semaine, les huit dernières en pastilles.
+            Card {
+                id:goals;objectName:"homeGoalsCard";heading:qsTr("Objectifs")
+                property var report:[]
+                function refresh(){report=root.backend.profiles.length?root.backend.goalReport():[]}
+                Component.onCompleted:refresh()
+                onVisibleChanged:if(visible)refresh()
+                Connections {target:root.backend;function onProfilesChanged(){goals.refresh()}function onLibraryChanged(){goals.refresh()}}
+                readonly property var metrics:({
+                    games:{label:qsTr("Parties par semaine"),unit:"",step:1,start:10},
+                    score:{label:qsTr("Score"),unit:" %",step:5,start:55},
+                    accuracy:{label:qsTr("Précision moyenne"),unit:"",step:1,start:80},
+                    blunders:{label:qsTr("Gaffes par partie, au plus"),unit:"",step:0.1,start:1},
+                    zeitnot:{label:qsTr("Parties en zeitnot, au plus"),unit:" %",step:5,start:30},
+                    puzzles:{label:qsTr("Exercices réussis par semaine"),unit:"",step:5,start:30}})
+                function shown(value,metric){return value===undefined||value===null?"—":(Math.round(value*10)/10).toLocaleString(Qt.locale(),"f",metric==="blunders"?1:0)+metrics[metric].unit}
+                Label {visible:root.backend.profiles.length===0;Layout.fillWidth:true;wrapMode:Text.WordWrap;color:root.p.muted
+                    text:qsTr("Créez un profil (page Profils) pour vous fixer des objectifs.")}
+                Label {visible:root.backend.profiles.length>0&&goals.report.length===0;Layout.fillWidth:true;wrapMode:Text.WordWrap;color:root.p.muted
+                    text:qsTr("Fixez-vous une cible par semaine : moins de gaffes, plus d’exercices, moins de zeitnot…")}
+                Repeater {model:goals.report
+                    delegate:ColumnLayout {required property var modelData;readonly property var entry:modelData;Layout.fillWidth:true;spacing:6
+                        Label {visible:goals.report.length>1;text:entry.profile;color:root.p.muted;font.pixelSize:Math.round(11*root.p.fontScale*root.p.uiScale)}
+                        Repeater {model:entry.goals
+                            delegate:RowLayout {id:goalRow;required property var modelData;Layout.fillWidth:true;spacing:8
+                                readonly property var now:modelData.values[modelData.values.length-1]
+                                ColumnLayout {Layout.fillWidth:true;spacing:2
+                                    Label {Layout.fillWidth:true;elide:Text.ElideRight
+                                        text:goals.metrics[modelData.metric].label+" : "+goals.shown(modelData.target,modelData.metric)}
+                                    Label {Layout.fillWidth:true;elide:Text.ElideRight;color:root.p.muted;font.pixelSize:Math.round(11*root.p.fontScale*root.p.uiScale)
+                                        text:qsTr("Cette semaine : %1").arg(goals.shown(goalRow.now,modelData.metric))+(modelData.streak>1?" · "+qsTr("%1 semaines de suite").arg(modelData.streak):"")}
+                                }
+                                // Les huit semaines, la plus récente à droite : vert atteint, rouge manqué.
+                                Row {spacing:3
+                                    Repeater {model:modelData.met.length
+                                        Rectangle {required property int index
+                                            readonly property var value:modelData.values[index]
+                                            width:9*root.p.uiScale;height:width;radius:width/2
+                                            color:value===undefined||value===null?root.p.line:modelData.met[index]?"#3f9a5c":"#c05b4d"
+                                            opacity:index===modelData.met.length-1?1:.75
+                                            HoverHandler {id:weekHover}
+                                            ToolTip.visible:weekHover.hovered;ToolTip.text:goals.shown(value,modelData.metric)}}
+                                }
+                                TButton {text:"×";flat:true;Accessible.name:qsTr("Retirer l’objectif");onClicked:root.backend.setProfileGoal(entry.profileIndex,modelData.metric,0)}
+                            }
+                        }
+                    }
+                }
+                RowLayout {visible:root.backend.profiles.length>0;Layout.fillWidth:true;spacing:6
+                    TComboBox {id:goalMetric;objectName:"goalMetric";Layout.fillWidth:true
+                        model:Object.keys(goals.metrics).map(k=>goals.metrics[k].label)
+                        readonly property string key:Object.keys(goals.metrics)[currentIndex]||"games"
+                        onActivated:goalTarget.value=goals.metrics[key].start*10}
+                    TSpinBox {id:goalTarget;objectName:"goalTarget";from:1;to:10000;editable:true;stepSize:goals.metrics[goalMetric.key].step*10;value:100
+                        textFromValue:function(v){return (v/10).toLocaleString(Qt.locale(),"f",goalMetric.key==="blunders"?1:0)}
+                        valueFromText:function(t){return Math.round(Number.fromLocaleString(Qt.locale(),t)*10)}}
+                    TButton {text:qsTr("Ajouter");objectName:"goalAdd";onClicked:root.backend.setProfileGoal(0,goalMetric.key,goalTarget.value/10)}
+                }
+            }
             Card {
                 objectName:"homePrepareCard";heading:qsTr("Préparer")
                 Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;color:root.p.muted
