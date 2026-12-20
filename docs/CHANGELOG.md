@@ -1,5 +1,9 @@
 # Changements
 
+## Version 1.2.0 — 20 décembre 2026
+
+Publication des nouveautés ci-dessous.
+
 ## GIF, carnet de tournois et captures d’écran — 20 décembre 2026
 
 - **Partie en GIF animé** (Exporter → Animer la partie en GIF) : la ligne affichée, avec votre échiquier, vos pièces, vos flèches et le dernier coup surligné ; seules les cases qui changent sont réencodées, le fichier reste léger.

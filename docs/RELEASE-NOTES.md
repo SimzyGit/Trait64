@@ -1,3 +1,14 @@
+## 1.2.0 — décembre 2026
+
+**Vos parties en GIF, vos tournois en un coup d'œil, et une position lue dans n'importe quelle capture d'écran.**
+
+- **Partie en GIF animé** : Exporter → Animer la partie en GIF. Votre échiquier, vos pièces, vos flèches et le dernier coup surligné, prêts pour Discord, un forum ou un blog ; le fichier reste léger.
+- **Carnet de tournois** (profil → Tournois) : vos tournois à la pendule avec score, Elo moyen des adversaires, performance FIDE et variation Elo estimée ; un clic sur une ronde ouvre la partie.
+- **Position lue dans une capture d'écran entière** : plus besoin de recadrer, l'échiquier est trouvé au milieu de la page.
+- **Plus fiable** : le moteur ne joue plus jamais à la place du joueur quand une analyse arrive en retard.
+
+Bibliothèque toujours au schéma 20.
+
 ## 1.1.1 — décembre 2026
 
 **Plus lisible, plus sûre, et vos parties à la pendule enfin dans vos statistiques.**
