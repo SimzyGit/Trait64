@@ -59,7 +59,7 @@ jobs:
             -DVCPKG_CHAINLOAD_TOOLCHAIN_FILE="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" \
             -DVCPKG_TARGET_TRIPLET=arm64-android \
             -DT64_ANDROID_STOCKFISH="$PWD/libstockfish.so"
-          cmake --build build-android --target apk --parallel 4
+          cmake --build build-android --target apk --parallel 4 -- -k 0
       # Une clé fixe (secret TRAIT64_ANDROID_KEYSTORE, en base64) permet d'installer les
       # mises à jour par-dessus ; sans elle, une clé jetable : l'APK s'installe, mais une
       # nouvelle version demandera de désinstaller l'ancienne.
