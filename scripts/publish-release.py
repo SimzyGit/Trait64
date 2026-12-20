@@ -131,6 +131,8 @@ def publish(api, directory, version, commit, notes, signer=None):
     tag, prerelease = "v" + version, "-" in version
     marker = f"<!-- Trait64 tested commit: {commit} -->"
     api.validate_tag(tag, commit)
+    # Sans étiquette, GitHub rend le brouillon sous un nom « untagged-… » : on la pose d'abord.
+    api.ensure_tag(tag, commit)
     release = api.find_release(tag)
     if release is None:
         release = api.create(tag, commit, prerelease, notes + "\n\n" + marker)
@@ -183,6 +185,11 @@ class GitHub:
         if any(r["ref"] == "refs/tags/" + tag for r in refs):
             if self.api("commits/" + tag)["sha"] != commit:
                 raise ValueError("Existing tag points to another commit")
+
+    def ensure_tag(self, tag, commit):
+        if not any(r["ref"] == "refs/tags/" + tag for r in self.api("git/matching-refs/tags/" + tag)):
+            self.api("git/refs", method="POST", payload={"ref": "refs/tags/" + tag, "sha": commit})
+        self.validate_tag(tag, commit)
 
     def find_release(self, tag):
         matches = [r for r in self.api("releases?per_page=100", pages=True) if r["tag_name"] == tag]

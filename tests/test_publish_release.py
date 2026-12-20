@@ -30,11 +30,16 @@ class FakeGitHub:
         if self.tag_commit and self.tag_commit != commit:
             raise ValueError("Existing tag points to another commit")
 
+    def ensure_tag(self, tag, commit):
+        self.tag_commit = self.tag_commit or commit
+        self.validate_tag(tag, commit)
+
     def find_release(self, tag):
         return copy.deepcopy(self.release)
 
     def create(self, tag, commit, prerelease, notes):
-        self.release = dict(id=1, tag_name=tag, target_commitish=commit, draft=True,
+        # Comme GitHub : un brouillon sans étiquette existante n'en porte pas le nom.
+        self.release = dict(id=1, tag_name=tag if self.tag_commit else "untagged-1", target_commitish=commit, draft=True,
                             prerelease=prerelease, body=notes, html_url="https://example.invalid/release")
         return self.find_release(tag)
 
@@ -82,6 +87,8 @@ class PublicationTests(unittest.TestCase):
         return publisher.publish(self.api, self.directory, self.version, COMMIT, "Test notes")
 
     def owned_draft(self):
+        # Un brouillon d'une course précédente : l'étiquette a été posée avant lui.
+        self.api.tag_commit = COMMIT
         self.api.create("v" + self.version, COMMIT, True, f"<!-- Trait64 tested commit: {COMMIT} -->")
 
     def test_complete_development_release_has_verified_assets(self):
@@ -236,6 +243,11 @@ class PublicationTests(unittest.TestCase):
             result = self.publish()
         self.assertFalse(result["draft"])
         self.assertIsNotNone(find("v" + self.version))
+
+    def test_tag_is_created_before_the_draft(self):
+        # GitHub nomme « untagged-… » un brouillon dont l'étiquette n'existe pas encore.
+        self.assertEqual(self.publish()["tag_name"], "v" + self.version)
+        self.assertEqual(self.api.tag_commit, COMMIT)
 
     def create_without_list(self, tag, commit, prerelease, notes):
         self.api.release = dict(id=1, tag_name=tag, target_commitish=commit, draft=True,
