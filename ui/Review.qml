@@ -46,8 +46,24 @@ ColumnLayout {width:reviewViewport.availableWidth;height:Math.max(reviewViewport
         Label {text:qsTr("Perte moyenne (centipions) — Blancs : ")+root.average(true)+qsTr(" · Noirs : ")+root.average(false);Layout.fillWidth:true;wrapMode:Text.WordWrap;font.bold:true}
         ListView {id:rows;Layout.fillWidth:true;Layout.fillHeight:true;Layout.minimumHeight:170;model:root.backend.review;clip:true;spacing:3;ScrollBar.vertical:ScrollBar{}
             currentIndex:-1
-            delegate:ItemDelegate {required property var modelData;required property int index;width:rows.width;implicitHeight:36*controller.preferences.fontScale*controller.preferences.uiScale;highlighted:ListView.isCurrentItem
-                text:(index+1)+".  "+modelData.move+"    "+modelData.eval+"    "+root.backend.uiText(modelData.label)+(modelData.lossKnown?"    (−"+modelData.loss+" cp)":"");onClicked:{rows.currentIndex=index;root.backend.navigate(modelData.node)}
+            // Une ligne par coup : le point du verdict, le coup, l'évaluation en pastille,
+            // puis le verdict dans sa couleur et la perte.
+            delegate:ItemDelegate {id:reviewRow;required property var modelData;required property int index;width:rows.width;implicitHeight:30*controller.preferences.fontScale*controller.preferences.uiScale;highlighted:ListView.isCurrentItem
+                readonly property string quality:root.backend.reviewQuality[modelData.node]||""
+                readonly property var tints:({blunder:"#cf3d3d",mistake:"#e08b2e",inaccuracy:"#b8901a",good:"#3fa35a",mate:"#8b5cf6"})
+                Accessible.name:(index+1)+". "+modelData.move+" "+modelData.eval+" "+root.backend.uiText(modelData.label)
+                onClicked:{rows.currentIndex=index;root.backend.navigate(modelData.node)}
+                contentItem:RowLayout {spacing:10
+                    Label {text:(index+1)+".";Layout.preferredWidth:34;horizontalAlignment:Text.AlignRight;opacity:.6}
+                    MoveQuality {preferences:root.backend.preferences;quality:reviewRow.quality;side:10;Layout.preferredWidth:10}
+                    Label {text:reviewRow.modelData.move;font.bold:true;Layout.preferredWidth:80;elide:Text.ElideRight}
+                    Rectangle {Layout.preferredWidth:58;Layout.preferredHeight:20;radius:3
+                        readonly property bool black:String(reviewRow.modelData.eval).indexOf("-")===0||String(reviewRow.modelData.eval).indexOf("#-")===0
+                        color:black?"#2a2926":"#f4f1ea";border.color:root.backend.preferences.line
+                        Label {anchors.centerIn:parent;text:reviewRow.modelData.eval;font.weight:Font.DemiBold;color:parent.black?"#f4f1ea":"#2a2926";font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}}
+                    Label {text:root.backend.uiText(reviewRow.modelData.label);color:reviewRow.tints[reviewRow.quality]||palette.text;Layout.fillWidth:true;elide:Text.ElideRight}
+                    Label {visible:reviewRow.modelData.lossKnown;text:"−"+reviewRow.modelData.loss+" cp";opacity:.6}
+                }
             }
         }
         Flow {Layout.fillWidth:true;spacing:8

@@ -31,7 +31,76 @@ ColumnLayout {
         return (row ? row[key + "Moves"] : 0) || 0
     }
 
-    Label { text: qsTr("Précision"); font.bold: true }
+    // Le décompte des coups par verdict, pour chaque camp, à la manière de Chess.com.
+    readonly property var kinds: [
+        {key: "good", one: qsTr("bon coup"), many: qsTr("bons coups"), tint: "#3fa35a"},
+        {key: "inaccuracy", one: qsTr("imprécision"), many: qsTr("imprécisions"), tint: "#e2bb3a"},
+        {key: "mistake", one: qsTr("erreur"), many: qsTr("erreurs"), tint: "#e08b2e"},
+        {key: "blunder", one: qsTr("gaffe"), many: qsTr("gaffes"), tint: "#cf3d3d"}
+    ]
+    readonly property var counts: {
+        const out = {white: {}, black: {}}
+        const review = backend.review || []
+        const quality = backend.reviewQuality || {}
+        for (let i = 0; i < review.length; ++i) {
+            const q = quality[review[i].node]
+            if (!q) continue
+            const side = review[i].white ? out.white : out.black
+            side[q] = (side[q] || 0) + 1
+        }
+        return out
+    }
+
+    // Deux cartes, claire pour les Blancs, sombre pour les Noirs : la précision se lit
+    // d'abord, en grand, le détail ensuite.
+    RowLayout {
+        Layout.fillWidth: true; spacing: 10
+        Repeater {
+            model: [{key: "white", name: controller.state.whiteName, fill: "#f4f1ea", ink: "#2b2925"},
+                    {key: "black", name: controller.state.blackName, fill: "#2b2925", ink: "#f4f1ea"}]
+            delegate: Rectangle {
+                id: card
+                required property var modelData
+                objectName: "accuracyCard_" + modelData.key
+                Layout.fillWidth: true
+                implicitHeight: cardBody.implicitHeight + 20
+                radius: 8; color: modelData.fill; border.color: root.backend.preferences.line
+                ColumnLayout {
+                    id: cardBody
+                    anchors.fill: parent; anchors.margins: 10; spacing: 2
+                    Label {
+                        Layout.fillWidth: true; elide: Text.ElideRight
+                        text: card.modelData.name || ""; color: card.modelData.ink; opacity: .8
+                        font.pixelSize: Math.round(12 * root.uiZoom)
+                    }
+                    Label {
+                        text: root.reading(card.modelData.key, "all"); color: card.modelData.ink
+                        font.pixelSize: Math.round(28 * root.uiZoom); font.weight: Font.Bold
+                    }
+                    Flow {
+                        Layout.fillWidth: true; spacing: 10
+                        Repeater {
+                            model: root.kinds
+                            delegate: Row {
+                                required property var modelData
+                                spacing: 4
+                                Rectangle {
+                                    width: Math.round(8 * root.uiZoom); height: width; radius: width / 2
+                                    color: modelData.tint; anchors.verticalCenter: parent.verticalCenter
+                                }
+                                Label {
+                                    readonly property int n: root.counts[card.modelData.key][modelData.key] || 0
+                                    text: n + " " + (n > 1 ? modelData.many : modelData.one)
+                                    color: card.modelData.ink; font.pixelSize: Math.round(11 * root.uiZoom)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Label { text: qsTr("Précision par phase"); font.bold: true; Layout.topMargin: 4 }
     Rectangle {
         Layout.fillWidth: true
         implicitHeight: table.implicitHeight + 16

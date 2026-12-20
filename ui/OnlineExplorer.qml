@@ -155,13 +155,11 @@ ColumnLayout {
                              : row.modelData.dtz !== undefined && row.modelData.dtz !== null
                                ? qsTr("DTZ %1").arg(row.modelData.dtz) : ""}
                 Label {visible: !root.tables && !root.cloud; text: row.modelData.count || ""; Layout.preferredWidth: root.s(70); horizontalAlignment: Text.AlignRight}
-                Row {
+                ResultBar {
                     visible: !root.tables && !root.cloud
-                    Layout.fillWidth: true; Layout.preferredHeight: 10; Layout.alignment: Qt.AlignVCenter
-                    Rectangle {width: parent.width * row.modelData.white / row.played; height: 10
-                               color: "#f4f4f1"; border.color: root.p.line}
-                    Rectangle {width: parent.width * row.modelData.draw / row.played; height: 10; color: "#a3a8ad"}
-                    Rectangle {width: parent.width * row.modelData.black / row.played; height: 10; color: "#2c3035"}
+                    Layout.fillWidth: true; Layout.preferredHeight: implicitHeight; Layout.alignment: Qt.AlignVCenter
+                    white: row.modelData.white || 0; draw: row.modelData.draw || 0; black: row.modelData.black || 0
+                    line: root.p.line; fontSize: root.s(10)
                 }
                 Label {visible: !root.tables && !root.cloud; text: Number(row.modelData.rating || 0) > 0 ? row.modelData.rating : "—"
                        Layout.preferredWidth: root.s(40); horizontalAlignment: Text.AlignRight; color: root.p.muted}

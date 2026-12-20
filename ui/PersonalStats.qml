@@ -27,26 +27,48 @@ ScrollView {
             text: qsTr("Aucune partie de ce profil dans la bibliothèque : rattachez-lui un compte et synchronisez-le.")
         }
         Label { text: qsTr("Force par cadence"); font.weight: Font.DemiBold; visible: (root.stats.cadences || []).length > 0 }
-        GridLayout {
-            columns: 5; columnSpacing: 16; rowSpacing: 4; Layout.fillWidth: true
+        // Une carte par cadence, comme les tableaux de bord de ChessMonitor : le classement
+        // en grand, la tendance, puis le volume et le score.
+        Flow {
+            objectName: "cadenceCards"
+            Layout.fillWidth: true; spacing: 10
             visible: (root.stats.cadences || []).length > 0
-            Label { text: qsTr("Cadence"); color: palette.placeholderText }
-            Label { text: qsTr("Classement"); color: palette.placeholderText }
-            Label { text: qsTr("Moyenne récente"); color: palette.placeholderText }
-            Label { text: qsTr("Parties"); color: palette.placeholderText }
-            Label { text: qsTr("Score"); color: palette.placeholderText }
             Repeater {
-                model: (root.stats.cadences || []).length * 5
-                Label {
-                    required property int index
-                    readonly property var row: root.stats.cadences[Math.floor(index / 5)]
-                    readonly property int column: index % 5
-                    text: column === 0 ? (root.names[row.cadence] || row.cadence)
-                        : column === 1 ? (row.rating > 0 ? row.rating : "—")
-                        : column === 2 ? (row.recent > 0 ? row.recent : "—")
-                        : column === 3 ? row.games
-                        : (row.score >= 0 ? row.score + " %" : "—")
-                    font.weight: column === 1 ? Font.DemiBold : Font.Normal
+                model: root.stats.cadences || []
+                Rectangle {
+                    id: cadenceCard
+                    required property var modelData
+                    readonly property int trend: modelData.rating > 0 && modelData.recent > 0 ? modelData.rating - modelData.recent : 0
+                    width: Math.max(170, cardBody.implicitWidth + 24); height: cardBody.implicitHeight + 20
+                    radius: 8; color: palette.base; border.color: palette.mid
+                    ColumnLayout {
+                        id: cardBody
+                        anchors.fill: parent; anchors.margins: 12; spacing: 2
+                        Label { text: root.names[cadenceCard.modelData.cadence] || cadenceCard.modelData.cadence; color: palette.placeholderText }
+                        RowLayout {
+                            spacing: 8
+                            Label {
+                                text: cadenceCard.modelData.rating > 0 ? cadenceCard.modelData.rating : "—"
+                                font.pixelSize: Math.round(26 * root.backend.preferences.fontScale * root.backend.preferences.uiScale)
+                                font.weight: Font.Bold
+                            }
+                            // Dernier classement face à la moyenne des vingt dernières parties : ▲ en progrès.
+                            Label {
+                                visible: cadenceCard.trend !== 0
+                                Layout.alignment: Qt.AlignBottom; bottomPadding: 4
+                                text: (cadenceCard.trend > 0 ? "▲ " : "▼ ") + Math.abs(cadenceCard.trend)
+                                color: cadenceCard.trend > 0 ? "#3fa35a" : "#cf3d3d"
+                                ToolTip.visible: trendHover.hovered
+                                ToolTip.text: qsTr("Moyenne récente : %1").arg(cadenceCard.modelData.recent)
+                                HoverHandler { id: trendHover }
+                            }
+                        }
+                        Label {
+                            color: palette.placeholderText
+                            text: qsTr("%1 parties").arg(cadenceCard.modelData.games)
+                                  + (cadenceCard.modelData.score >= 0 ? " · " + qsTr("score %1 %").arg(cadenceCard.modelData.score) : "")
+                        }
+                    }
                 }
             }
         }

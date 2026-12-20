@@ -2551,5 +2551,16 @@
   "⇄ Inverser les couleurs": "⇄ Inverter cores",
   "Ajouter des parties…": "Adicionar partidas…",
   "%n partie(s) enregistrée(s). Saisissez la suivante, ou fermez.": "%n partida( s) salvo( s). Digite o próximo, ou feche.",
-  "Le presse-papiers ne contient ni partie ni position.": "A área de transferência não contém nem partida nem posição."
+  "Le presse-papiers ne contient ni partie ni position.": "A área de transferência não contém nem partida nem posição.",
+  "Précision par phase": "Precisão por fase",
+  "bon coup": "bom lance",
+  "bons coups": "bons lances",
+  "imprécision": "imprecisão",
+  "imprécisions": "imprecisões",
+  "erreur": "erro",
+  "erreurs": "erros",
+  "gaffe": "erro grave",
+  "gaffes": "erros graves",
+  "Moyenne récente : %1": "Média recente: %1",
+  "score %1 %": "pontuação %1%"
 }

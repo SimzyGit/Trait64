@@ -2551,5 +2551,16 @@
   "⇄ Inverser les couleurs": "⇄ Inverti i colori",
   "Ajouter des parties…": "Aggiungi partite…",
   "%n partie(s) enregistrée(s). Saisissez la suivante, ou fermez.": "%n partita(i) salvato. Inserire il prossimo, o chiudere.",
-  "Le presse-papiers ne contient ni partie ni position.": "Gli appunti non contengono né una partita né una posizione."
+  "Le presse-papiers ne contient ni partie ni position.": "Gli appunti non contengono né una partita né una posizione.",
+  "Précision par phase": "Precisione per fase",
+  "bon coup": "buona mossa",
+  "bons coups": "buone mosse",
+  "imprécision": "imprecisione",
+  "imprécisions": "imprecisioni",
+  "erreur": "errore",
+  "erreurs": "errori",
+  "gaffe": "svista",
+  "gaffes": "sviste",
+  "Moyenne récente : %1": "Media recente: %1",
+  "score %1 %": "punteggio %1%"
 }

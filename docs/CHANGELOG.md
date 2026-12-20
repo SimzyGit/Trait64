@@ -1,5 +1,18 @@
 # Changements
 
+## Visuel retravaillé — 20 décembre 2026
+
+Inspiré de Lichess, Chess.com, ChessMonitor et ChessBase.
+
+- **Échiquier sur toute la hauteur** : la notation, la référence (arbre, parties, livre, Lichess) et le moteur s'empilent à droite, comme dans la fenêtre de partie de ChessBase. L'échiquier passe d'environ un tiers à plus de la moitié de la fenêtre. Une disposition déjà personnalisée est gardée ; Paramètres → Interface → ChessBase donne la nouvelle.
+- **Barre d'évaluation** plus large, avec le score écrit au bout du camp qui mène.
+- **Arbre et explorateur** : gains, nulles et défaites en pourcentages dans la barre, comme l'explorateur de Lichess.
+- **Notation colorée** : ?? en rouge, ? en orange, ?! en jaune, !! en turquoise, ! en vert, !? en violet ; sans symbole, la couleur vient du bilan. Lignes plus serrées : plus de coups à l'écran.
+- **Bilan façon Chess.com** : une carte par joueur, claire pour les Blancs, sombre pour les Noirs, avec la précision en grand et le décompte des bons coups, imprécisions, erreurs et gaffes. Chaque coup du bilan a son point de couleur, son évaluation en pastille et son verdict coloré.
+- **Liste des parties** : le résultat en pastille (claire, grise ou sombre) et la partie choisie pour l'aperçu reste marquée.
+- **Statistiques du profil** : une carte par cadence, le classement en grand et sa tendance (▲ en progrès, ▼ en baisse), comme les tableaux de bord de ChessMonitor.
+- Panneau du moteur étroit : « Nuage » et « Menace » passent dans le menu du nombre de lignes au lieu de déborder.
+
 ## Sécurité et collage direct — 20 décembre 2026
 
 - L'interface n'ouvre plus aucune connexion réseau : un PGN piégé (une image distante dans un nom de joueur) ne peut plus révéler votre adresse IP.

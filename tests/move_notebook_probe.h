@@ -119,7 +119,7 @@ int moveNotebookProbe(const QString &directory) {
         cell=visualItem(window->contentItem(),"notebookMove_"+QString::number(id));
         check(c.state()["node"].toInt()==id && cell && cell->property("active").toBool(),"Half-move click selects exact node and highlights its cell");
     }
-    c.navigate(1);QTest::qWait(20);
+    c.navigate(1);settled();
     auto *black=visualItem(window->contentItem(),"notebookMove_"+QString::number(game.nodes[1].children[0]));
     check(black,"Black principal cell exists beside white");
     QTest::mouseClick(window,Qt::LeftButton,Qt::NoModifier,black->mapToScene(QPointF(black->width()/2,black->height()/2)).toPoint());

@@ -2561,5 +2561,16 @@
   "⇄ Inverser les couleurs": "⇄ Swap colours",
   "Ajouter des parties…": "Add games…",
   "%n partie(s) enregistrée(s). Saisissez la suivante, ou fermez.": "%n game(s) saved. Enter the next one, or close.",
-  "Le presse-papiers ne contient ni partie ni position.": "The clipboard holds neither a game nor a position."
+  "Le presse-papiers ne contient ni partie ni position.": "The clipboard holds neither a game nor a position.",
+  "Précision par phase": "Accuracy by phase",
+  "bon coup": "good move",
+  "bons coups": "good moves",
+  "imprécision": "inaccuracy",
+  "imprécisions": "inaccuracies",
+  "erreur": "mistake",
+  "erreurs": "mistakes",
+  "gaffe": "blunder",
+  "gaffes": "blunders",
+  "Moyenne récente : %1": "Recent average: %1",
+  "score %1 %": "score %1%"
 }

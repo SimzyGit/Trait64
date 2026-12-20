@@ -224,11 +224,12 @@ ApplicationWindow {
     // ---- Panneaux ancrés -------------------------------------------------------------
     // La disposition : trois zones (gauche, droite, sous l'échiquier), chacune une liste de
     // piles {panels, current, size}. Elle se garde dans les préférences, en JSON.
-    // Celle d'origine suit la fenêtre de partie de ChessBase : la notation à droite de
-    // l'échiquier, le moteur et la référence (arbre, parties, livre) dessous.
-    readonly property var dockDefault: ({left: [],
-        right: [{panels: ["notation", "notes"], current: 0}],
-        bottom: [{panels: ["engine", "graph"], current: 0}, {panels: ["tree", "games", "book", "online"], current: 0}]})
+    // Celle d'origine suit la fenêtre de partie de ChessBase : l'échiquier sur toute la
+    // hauteur à gauche ; à droite, la notation, puis la référence (arbre, parties, livre)
+    // et le moteur. Sous l'échiquier, les panneaux le réduisaient au tiers de la fenêtre.
+    readonly property var dockDefault: ({left: [], bottom: [],
+        right: [{panels: ["notation", "notes"], current: 0}, {panels: ["tree", "games", "book", "online"], current: 0},
+                {panels: ["engine", "graph"], current: 0}]})
     // Lue une fois : liée aux préférences, elle recréerait tous les panneaux au moindre
     // réglage changé (la langue, une couleur), et chacun perdrait son défilement.
     property var dockLayout: dockDefault
@@ -257,7 +258,7 @@ ApplicationWindow {
         return ({notation: panelNotation, tree: panelTree, games: panelGames, book: panelBook, online: panelOnline,
                  notes: panelNotes, graph: panelGraph, engine: panelEngine, board2: panelSecondBoard})[id] || null
     }
-    function panelHeight(id) { return Math.round((({notes: 104, graph: 140, engine: 200})[id] || 280) * win.textScale) }
+    function panelHeight(id) { return Math.round((({notes: 104, graph: 140, engine: 165, tree: 185, games: 185, book: 185, online: 185})[id] || 280) * win.textScale) }
     function detachable(id) { return id === "notation" || id === "graph" }
     function detachName(id) { return id }
     function locate(d, id) {
@@ -414,11 +415,7 @@ ApplicationWindow {
                                             contentItem:RowLayout {spacing:8
                                                 Label {text:modelData.san;Layout.preferredWidth:58;font.weight:Font.DemiBold}
                                                 Label {text:modelData.count;Layout.preferredWidth:58;horizontalAlignment:Text.AlignRight}
-                                                Row {Layout.fillWidth:true;Layout.preferredHeight:10;Layout.alignment:Qt.AlignVCenter
-                                                    Rectangle {width:parent.width*treeRow.modelData.white/treeRow.total;height:10;color:"#f4f4f1";border.color:win.line}
-                                                    Rectangle {width:parent.width*treeRow.modelData.draw/treeRow.total;height:10;color:"#a3a8ad"}
-                                                    Rectangle {width:parent.width*treeRow.modelData.black/treeRow.total;height:10;color:"#2c3035"}
-                                                }
+                                                ResultBar {Layout.fillWidth:true;Layout.preferredHeight:implicitHeight;Layout.alignment:Qt.AlignVCenter;white:treeRow.modelData.white;draw:treeRow.modelData.draw;black:treeRow.modelData.black;line:win.line;fontSize:Math.round(10*win.textScale)}
                                                 Label {text:Math.round(100*(treeRow.modelData.white+treeRow.modelData.draw/2)/treeRow.total)+" %";Layout.preferredWidth:44;horizontalAlignment:Text.AlignRight;color:win.muted}
                                             }
                                         }
@@ -601,7 +598,7 @@ ApplicationWindow {
                             ColumnLayout {anchors.fill:parent;anchors.margins:6;spacing:4
                                 // L'état du moteur passe au-dessus des boutons quand le panneau est
                                 // étroit : sur une seule rangée, les boutons le recouvraient.
-                                GridLayout {Layout.fillWidth:true;columnSpacing:6;rowSpacing:2
+                                GridLayout {id:engineHeader;Layout.fillWidth:true;readonly property bool narrow:width<420*win.textScale;columnSpacing:6;rowSpacing:2
                                     columns:engineStatusLabel.implicitWidth+engineControls.implicitWidth+6>width?1:2
                                     Label {id:engineStatusLabel;visible:text!=="";text:win.systemText(controller.engineStatus)+(controller.state.opening?" · "+controller.state.opening:"");elide:Text.ElideRight;Layout.fillWidth:true;color:win.muted;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
                                     RowLayout {id:engineControls;spacing:6;Layout.alignment:Qt.AlignRight
@@ -613,7 +610,7 @@ ApplicationWindow {
                                              ToolTip.visible:hovered||visualFocus;ToolTip.text:qsTr("Stockfish depuis votre distribution, ou un moteur du catalogue dans Bibliothèque → Téléchargements.")}
                                     // Le nombre de lignes, comme les boutons − / + de ChessBase.
                                     RowLayout {visible:!!controller.preferences.enginePath;spacing:0
-                                        TButton {objectName:"fewerLines";text:"−";flat:true;implicitWidth:26;enabled:controller.preferences.multiPV>1
+                                        TButton {objectName:"fewerLines";text:"−";flat:true;implicitWidth:26;visible:!engineHeader.narrow;enabled:controller.preferences.multiPV>1
                                                  onClicked:controller.setEngineLines(controller.preferences.multiPV-1)
                                                  ToolTip.visible:hovered;ToolTip.text:qsTr("Une ligne de moins")}
                                         // Un clic propose les nombres courants, la molette ajuste d'une ligne.
@@ -626,15 +623,21 @@ ApplicationWindow {
                                                Menu {id:linesMenu
                                                    Repeater {model:[1,3,5,10,20,50,100]
                                                        MenuItem {required property int modelData;text:modelData===1?qsTr("1 ligne"):qsTr("%1 lignes").arg(modelData)
-                                                           checkable:true;checked:controller.preferences.multiPV===modelData;onTriggered:controller.setEngineLines(modelData)}}}}
-                                        TButton {objectName:"moreLines";text:"+";flat:true;implicitWidth:26;enabled:controller.preferences.multiPV<100
+                                                           checkable:true;checked:controller.preferences.multiPV===modelData;onTriggered:controller.setEngineLines(modelData)}}
+                                                   // Panneau étroit : le nuage et la menace quittent la rangée pour ce menu.
+                                                   MenuSeparator {visible:engineHeader.narrow;height:visible?implicitHeight:0}
+                                                   MenuItem {visible:engineHeader.narrow;height:visible?implicitHeight:0;text:qsTr("Nuage");checkable:true;checked:!!controller.preferences.cloudEval
+                                                       onTriggered:controller.setPreference("cloudEval",!controller.preferences.cloudEval)}
+                                                   MenuItem {visible:engineHeader.narrow;height:visible?implicitHeight:0;text:qsTr("Menace");checkable:true;checked:!!controller.state.threat
+                                                       enabled:!controller.state.training&&!controller.state.playing;onTriggered:controller.toggleThreat()}}}
+                                        TButton {objectName:"moreLines";text:"+";flat:true;implicitWidth:26;visible:!engineHeader.narrow;enabled:controller.preferences.multiPV<100
                                                  onClicked:controller.setEngineLines(controller.preferences.multiPV+1)
                                                  ToolTip.visible:hovered;ToolTip.text:qsTr("Une ligne de plus")}
                                     }
-                                    TButton {objectName:"toggleCloud";visible:!!controller.preferences.enginePath;text:qsTr("Nuage");accent:!!controller.preferences.cloudEval
+                                    TButton {objectName:"toggleCloud";visible:!!controller.preferences.enginePath&&!engineHeader.narrow;text:qsTr("Nuage");accent:!!controller.preferences.cloudEval
                                              onClicked:controller.setPreference("cloudEval",!controller.preferences.cloudEval)
                                              ToolTip.visible:hovered||visualFocus;ToolTip.text:qsTr("Montre aussitôt l’analyse que Lichess garde pour la position, souvent plus profonde. La position est envoyée à Lichess.")}
-                                    TButton {objectName:"toggleThreat";visible:!!controller.preferences.enginePath;text:qsTr("Menace");accent:!!controller.state.threat;enabled:!controller.state.training&&!controller.state.playing;onClicked:controller.toggleThreat();ToolTip.visible:hovered||visualFocus;ToolTip.text:qsTr("Ce que jouerait l’adversaire si vous passiez votre tour (touche M).")}
+                                    TButton {objectName:"toggleThreat";visible:!!controller.preferences.enginePath&&!engineHeader.narrow;text:qsTr("Menace");accent:!!controller.state.threat;enabled:!controller.state.training&&!controller.state.playing;onClicked:controller.toggleThreat();ToolTip.visible:hovered||visualFocus;ToolTip.text:qsTr("Ce que jouerait l’adversaire si vous passiez votre tour (touche M).")}
                                     TButton {objectName:"toggleEngineAnalysis";visible:!!controller.preferences.enginePath;text:controller.state.analysis?qsTr("Arrêter"):qsTr("Analyser");accent:!controller.state.analysis;enabled:!controller.state.training;onClicked:controller.toggleAnalysis()}
                                     }
                                 }
@@ -1117,7 +1120,11 @@ ApplicationWindow {
                                 // Des lignes de 24 pixels sans état de survol : on ne savait pas
                                 // laquelle on visait avant de cliquer.
                                 width:libraryList.width;height:24*win.textScale
-                                color:rowHover.hovered?Qt.rgba(win.accent.r,win.accent.g,win.accent.b,controller.preferences.highContrast?.3:.15)
+                                // La partie choisie pour l'aperçu reste marquée : sans cela, rien ne
+                                // reliait l'aperçu à sa ligne.
+                                readonly property bool picked:libraryPreview.gameId===modelData.id
+                                color:picked?Qt.rgba(win.accent.r,win.accent.g,win.accent.b,.24)
+                                     :rowHover.hovered?Qt.rgba(win.accent.r,win.accent.g,win.accent.b,controller.preferences.highContrast?.3:.15)
                                                       :(index%2?win.bg:win.panel)
                                 HoverHandler {id:rowHover}
                                 Rectangle {anchors.bottom:parent.bottom;width:parent.width;height:1;color:win.line;opacity:.5}
@@ -1133,7 +1140,16 @@ ApplicationWindow {
                                     Label {text:modelData.whiteElo>0?modelData.whiteElo:"";Layout.preferredWidth:libraryList.columns.elo;Layout.maximumWidth:libraryList.columns.elo;Layout.minimumWidth:0;color:win.muted}
                                     Label {text:modelData.black;Layout.fillWidth:true;Layout.preferredWidth:80;Layout.minimumWidth:0;elide:Text.ElideRight;font.weight:modelData.result==="0-1"?Font.DemiBold:Font.Normal}
                                     Label {text:modelData.blackElo>0?modelData.blackElo:"";Layout.preferredWidth:libraryList.columns.elo;Layout.maximumWidth:libraryList.columns.elo;Layout.minimumWidth:0;color:win.muted}
-                                    Label {text:modelData.result==="1/2-1/2"?"½-½":modelData.result;Layout.preferredWidth:libraryList.columns.result;Layout.maximumWidth:libraryList.columns.result;Layout.minimumWidth:0;elide:Text.ElideRight}
+                                    // Le résultat en pastille, claire si les Blancs gagnent, sombre si ce sont
+                                    // les Noirs, grise pour la nulle : la colonne se lit sans les chiffres.
+                                    Item {Layout.preferredWidth:libraryList.columns.result;Layout.maximumWidth:libraryList.columns.result;Layout.minimumWidth:0;Layout.fillHeight:true
+                                        readonly property string r:modelData.result||"*"
+                                        Rectangle {anchors.verticalCenter:parent.verticalCenter;width:Math.min(parent.width,44*win.textScale);height:18*win.textScale;radius:3
+                                            color:parent.r==="1-0"?"#f4f1ea":parent.r==="0-1"?"#2b2925":parent.r==="1/2-1/2"?"#a19c91":"transparent"
+                                            border.color:parent.r==="*"?"transparent":win.line
+                                            Label {anchors.centerIn:parent;text:parent.parent.r==="1/2-1/2"?"½-½":parent.parent.r
+                                                color:parent.parent.r==="1-0"?"#2b2925":parent.parent.r==="*"?win.muted:"#f4f1ea"
+                                                font.pixelSize:Math.round(11*win.textScale);font.weight:Font.DemiBold}}}
                                     Label {text:modelData.plies>0?Math.ceil(modelData.plies/2):"";Layout.preferredWidth:libraryList.columns.moves;Layout.maximumWidth:libraryList.columns.moves;Layout.minimumWidth:0;color:win.muted}
                                     Label {text:modelData.eco||"";Layout.preferredWidth:libraryList.columns.eco;Layout.maximumWidth:libraryList.columns.eco;Layout.minimumWidth:0;elide:Text.ElideRight}
                                     Label {visible:libraryList.detailed;text:[modelData.event,modelData.collection].filter(function(s){return !!s}).join(" · ");Layout.preferredWidth:libraryList.columns.event;Layout.maximumWidth:libraryList.columns.event;Layout.minimumWidth:0;elide:Text.ElideRight;color:win.muted}
@@ -1294,7 +1310,7 @@ objectName:"analysisSplit"
                             Layout.fillWidth:true;Layout.fillHeight:true;Layout.minimumHeight:200
                             // La barre prend sa place d'abord : si l'échiquier se dimensionnait
                             // sur la largeur totale, les deux se poursuivraient sans se poser.
-                            readonly property real barSpace:controller.preferences.evalBar?26:0
+                            readonly property real barSpace:controller.preferences.evalBar?28:0
                             readonly property real fullSide:Math.max(0,Math.min(width-12-barSpace,height-12))
                             // Pendant qu'on tire la poignée, la taille suit la souris ; elle n'est
                             // enregistrée qu'au lâcher.
@@ -1305,7 +1321,7 @@ objectName:"analysisSplit"
                                 // Hauteur tenue de l'échiquier lui-même, et non recalculée à
                                 // côté : deux calculs parallèles finissent toujours par
                                 // diverger d'un arrondi, et la barre ne tombe plus juste.
-                                EvalBar {visible:boardArea.barSpace>0;width:18;height:chessboard.height;anchors.verticalCenter:parent.verticalCenter;backend:controller;flipped:controller.state.flipped}
+                                EvalBar {visible:boardArea.barSpace>0;width:22;height:chessboard.height;anchors.verticalCenter:parent.verticalCenter;backend:controller;flipped:controller.state.flipped}
                                 Item {
                                     width:boardArea.side+12;height:width;anchors.verticalCenter:parent.verticalCenter
                                     // Une ombre douce plutôt qu'un cadre : l'échiquier se détache du
@@ -1472,12 +1488,7 @@ ColumnLayout {width:openingsViewport.availableWidth;height:Math.max(openingsView
                         RowLayout {anchors.fill:parent;anchors.leftMargin:8;anchors.rightMargin:8;spacing:12
                             TButton {text:modelData.san;Layout.preferredWidth:76;onClicked:controller.move(modelData.uci)}
                             Label {text:modelData.count;Layout.preferredWidth:66;font.weight:Font.DemiBold}
-                            Row {Layout.fillWidth:true;Layout.preferredHeight:22
-                                property real total:Math.max(1,modelData.white+modelData.draw+modelData.black)
-                                Rectangle {width:parent.width*modelData.white/parent.total;height:22;color:"#f3f0e8";border.color:win.line;Text {anchors.centerIn:parent;text:modelData.white;color:"#2b2925";font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale);visible:parent.width>25}}
-                                Rectangle {width:parent.width*modelData.draw/parent.total;height:22;color:"#a19c91";Text {anchors.centerIn:parent;text:modelData.draw;color:"#ffffff";font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale);visible:parent.width>25}}
-                                Rectangle {width:parent.width*modelData.black/parent.total;height:22;color:"#2b2925";Text {anchors.centerIn:parent;text:modelData.black;color:"#f3f0e8";font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale);visible:parent.width>25}}
-                            }
+                            ResultBar {Layout.fillWidth:true;Layout.preferredHeight:22;white:modelData.white;draw:modelData.draw;black:modelData.black;line:win.line;fontSize:Math.round(11*win.textScale)}
                             TButton {text:qsTr("Jouer  →");onClicked:controller.move(modelData.uci)}
                         }
                     }
@@ -1837,7 +1848,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
     LazyDialog {id:questionEditor;QuestionEditor {objectName:"questionEditor";backend:controller}}
     LazyDialog {id:positionEditor;PositionEditor {objectName:"positionEditor";backend:controller}}
     LazyDialog {id:analysisQueueDialog;AnalysisQueue {objectName:"analysisQueueDialog";backend:controller}}
-    LazyDialog {id:reviewDialog;Review {objectName:"reviewDialog";backend:controller}}
+    LazyDialog {id:reviewDialog;objectName:"reviewLazy";Review {objectName:"reviewDialog";backend:controller}}
     CompareEngines {id:compareDialog;objectName:"compareDialog";backend:controller}
     LazyDialog {id:tournamentDialog;Tournament {objectName:"tournamentDialog";backend:controller}}
     Puzzles {id:puzzlesDialog;objectName:"puzzlesDialog";backend:controller}

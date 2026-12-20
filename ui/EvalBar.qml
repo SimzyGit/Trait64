@@ -12,7 +12,7 @@ Item {
     // Le trait du thème, pas une teinte fixe : sur fond clair la moitié blanche se
     // confondait avec la page, et la barre semblait flotter sans bas.
     property color line: backend.preferences.line
-    implicitWidth: 18
+    implicitWidth: 22
 
     // Le moteur vide ses lignes dès qu'il change de position ; le contrôleur garde la
     // dernière évaluation reçue, et la barre glisse vers la suivante au lieu de
@@ -45,6 +45,20 @@ Item {
                 enabled: !root.backend.preferences.reduceMotion
                 NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
             }
+        }
+        // Le score, écrit au bout du camp qui mène, comme sur Lichess : « 0.4 », « M3 ».
+        Text {
+            readonly property bool whiteAhead: root.pawns >= 0
+            visible: root.known
+            text: String(root.best ? root.best.eval : "").replace("+", "").replace("#", "M").replace("-", "")
+            width: parent.width
+            horizontalAlignment: Text.AlignHCenter
+            font.pixelSize: Math.max(8, Math.min(10, parent.width * 0.42))
+            font.weight: Font.DemiBold
+            color: whiteAhead ? root.darkSide : root.lightSide
+            // Côté Blancs : en bas, ou en haut si l'échiquier est retourné.
+            y: (whiteAhead !== root.flipped) ? parent.height - height - 3 : 3
+            z: 1
         }
         // Repère de l'équilibre : sans lui, l'œil ne sait pas où est le milieu.
         Rectangle {

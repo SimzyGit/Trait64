@@ -16,7 +16,7 @@ int showcaseProbe(const QString &directory, const QString &output) {
         "[WhiteElo \"2417\"]\n[BlackElo \"2384\"]\n[Result \"1-0\"]\n[ECO \"B90\"]\n\n"
         "1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. Be3 e5 (6... e6 7. f3 b5 8. Qd2 Nbd7 9. g4) 7. Nb3 Be6 "
         "8. f3 {Le plan f3, Dd2 et grand roque : les Blancs visent g4-g5 sur l'aile roi.} Be7 9. Qd2 O-O 10. O-O-O Nbd7 "
-        "11. g4 b5 12. g5 Nh5 13. Nd5 Bxd5 14. exd5 f5 15. gxf6 Bxf6 16. Bh3 b4 17. Kb1 a5 1-0\n\n"
+        "11. g4 b5 12. g5 Nh5 13. Nd5! Bxd5 14. exd5 f5?! 15. gxf6 Bxf6 16. Bh3 b4? 17. Kb1 a5?? 1-0\n\n"
         "[Event \"Championnat régional\"]\n[White \"Durand, Inès\"]\n[Black \"Petit, Hugo\"]\n[WhiteElo \"2290\"]\n"
         "[BlackElo \"2311\"]\n[Result \"1/2-1/2\"]\n[Date \"2025.05.02\"]\n\n1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 "
         "6. Be3 e5 7. Nb3 Be6 8. Be2 Be7 9. O-O O-O 1/2-1/2\n\n"
@@ -58,6 +58,17 @@ int showcaseProbe(const QString &directory, const QString &output) {
     }
     grab("analysis");
     if (c.state()["analysis"].toBool()) c.toggleAnalysis();
+    // Le bilan, s'il y a un moteur : une analyse courte suffit pour les cartes de précision.
+    if (!qEnvironmentVariable("T64_STOCKFISH").isEmpty()) {
+        c.analyseGame(150, false, 12);
+        QElapsedTimer review;
+        review.start();
+        QTest::qWait(200);
+        while (c.reviewState()["running"].toBool() && review.elapsed() < 120000) QTest::qWait(100);
+        if (auto *dialog = window->findChild<QObject *>("reviewLazy")) QMetaObject::invokeMethod(dialog, "open");
+        QTest::qWait(500);
+        grab("review");
+    }
     std::cout << "Showcase screenshots written to " << output.toStdString() << "\n";
     return 0;
 }

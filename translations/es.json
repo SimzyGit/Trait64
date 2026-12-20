@@ -2561,5 +2561,16 @@
   "⇄ Inverser les couleurs": "⇄ Invertir colores",
   "Ajouter des parties…": "Añadir partidas…",
   "%n partie(s) enregistrée(s). Saisissez la suivante, ou fermez.": "%n partida(s) guardada(s). Introduzca la siguiente o cierre.",
-  "Le presse-papiers ne contient ni partie ni position.": "El portapapeles no contiene ni partida ni posición."
+  "Le presse-papiers ne contient ni partie ni position.": "El portapapeles no contiene ni partida ni posición.",
+  "Précision par phase": "Precisión por fase",
+  "bon coup": "buena jugada",
+  "bons coups": "buenas jugadas",
+  "imprécision": "imprecisión",
+  "imprécisions": "imprecisiones",
+  "erreur": "error",
+  "erreurs": "errores",
+  "gaffe": "error grave",
+  "gaffes": "errores graves",
+  "Moyenne récente : %1": "Media reciente: %1",
+  "score %1 %": "puntuación %1 %"
 }

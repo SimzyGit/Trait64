@@ -25,6 +25,15 @@ Item {
         return escaped.replace(/\[\[([^\]]{1,120})\]\]/g, function(all, title) {
             return "<a href=\"study:" + encodeURIComponent(title) + "\">" + title + "</a>" })
     }
+    // La couleur du coup, comme sur Lichess et Chess.com : le symbole écrit d'abord
+    // (?? ? ?! !! ! !?), sinon le verdict du bilan. Teintes fixes : elles portent un sens.
+    readonly property var glyphTints: ({"??": "#cf3d3d", "?": "#e08b2e", "?!": "#b8901a",
+                                        "!!": "#1f9e93", "!": "#3fa35a", "!?": "#8b5cf6"})
+    readonly property var qualityTints: ({blunder: "#cf3d3d", mistake: "#e08b2e", inaccuracy: "#b8901a"})
+    function moveTint(text, quality, fallback) {
+        var m = /^\S*?(\?\?|\?!|!\?|!!|\?|!)(\s|$)/.exec(String(text || ""))
+        return (m && glyphTints[m[1]]) || qualityTints[quality] || fallback
+    }
     function cellWidth(available) { return Math.max(0, Math.min((available - numberWidth) / 2, 170 * textScale)) }
     readonly property bool flowMode: backend.preferences.notebookLayout === "flow"
 
@@ -239,7 +248,8 @@ Item {
                             text: fm.token.text; textFormat: Text.PlainText
                             font.pixelSize: (fm.parent.side ? 11 : 12) * root.textScale
                             font.bold: fm.active || !fm.parent.side
-                            color: fm.parent.side && !fm.active ? root.muted : root.foreground
+                            color: root.moveTint(fm.token.text, root.backend.reviewQuality[fm.token.id] || "",
+                                                 fm.parent.side && !fm.active ? root.muted : root.foreground)
                         }
                         Label {
                             visible: !!fm.token.clock || !!fm.token.eval
@@ -307,7 +317,7 @@ Item {
             Layout.fillHeight: true
             model: root.backend.moveRowsModel
             clip: true
-            spacing: 3
+            spacing: 0
             boundsBehavior: Flickable.StopAtBounds
             ScrollBar.vertical: ScrollBar {}
             highlightFollowsCurrentItem: false
@@ -318,7 +328,7 @@ Item {
                 id: row
                 required property var modelData
                 width: Math.max(0, moves.width - 14)
-                spacing: 3
+                spacing: 1
                 property real indent: Math.min(modelData.depth * 12, width * .16)
                 property real moveHeight: modelData.initial ? initialButton.height : cells.height + (branchLabel.visible ? branchLabel.implicitHeight + row.spacing : 0)
                                                                                 + (heading.visible ? heading.implicitHeight + row.spacing : 0)
@@ -366,7 +376,7 @@ Item {
                     width: row.width - row.indent
                     height: visible ? Math.max(whiteCell.item ? whiteCell.item.implicitHeight : 0,
                                               blackCell.item ? blackCell.item.implicitHeight : 0,
-                                              26 * root.textScale) : 0
+                                              23 * root.textScale) : 0
                     // Les numéros sur une bande à peine teintée, comme la notation de Lichess :
                     // l'œil suit les coups sans lire les chiffres.
                     Label {
@@ -388,7 +398,7 @@ Item {
                         readonly property bool active: !!move.id && move.id === root.backend.state.node
                         objectName: move.id ? "notebookMove_" + move.id : "emptyMoveCell"
                         enabled: !!move.id
-                        implicitHeight: Math.max(24 * root.textScale, contentItem.implicitHeight + 6)
+                        implicitHeight: Math.max(22 * root.textScale, contentItem.implicitHeight + 4)
                         padding: 3; leftPadding: 8
                         Accessible.name: (row.modelData.number || "") + (parent === whiteCell ? ". " : "… ") + (move.text || "")
                         Accessible.description: move.comment || ""
@@ -412,7 +422,7 @@ Item {
                                 verticalAlignment: Text.AlignVCenter
                                 font.pixelSize: 13 * root.textScale
                                 font.weight: cell.active ? Font.Bold : Font.Medium
-                                color: root.foreground
+                                color: root.moveTint(cell.move.text, dot.quality, root.foreground)
                             }
                         }
                         background: Rectangle {
@@ -463,7 +473,7 @@ Item {
                         }
                     }
                 }
-                Rectangle { width: row.width; height: 1; color: root.lineColor; opacity: .5 }
+                Rectangle { width: row.width; height: 1; color: root.lineColor; opacity: .35 }
             }
         }
     }
