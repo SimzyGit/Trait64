@@ -296,7 +296,7 @@ if(T64_BUILD_GUI)
   endif()
   # BUNDLE ne concerne que macOS, où la cible est un paquet depuis qu'elle porte
   # MACOSX_BUNDLE ; RUNTIME reste la destination sur les autres systèmes.
-  install(TARGETS trait64 RUNTIME DESTINATION bin BUNDLE DESTINATION .)
+  install(TARGETS trait64 RUNTIME DESTINATION bin BUNDLE DESTINATION . LIBRARY DESTINATION lib)
   install(FILES assets/trait64.desktop DESTINATION share/applications)
   install(FILES assets/trait64.svg DESTINATION share/icons/hicolor/scalable/apps)
   install(DIRECTORY assets/pieces/ DESTINATION share/doc/trait64/pieces FILES_MATCHING PATTERN "*.txt" PATTERN "*.md")
