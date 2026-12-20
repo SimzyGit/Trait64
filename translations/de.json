@@ -2578,5 +2578,15 @@
   "Jouer contre %1": "Gegen %1 spielen",
   "Sans pendule": "Ohne Uhr",
   "Tant que la partie suit les siennes, %1 joue ses ouvertures à la fréquence où il les joue. Ensuite, %2.": "Solange die Partie seinen folgt, spielt %1 seine Eröffnungen so oft, wie er sie spielt. Danach: %2.",
-  "le moteur joue comme un humain à %1 Elo": "die Engine spielt wie ein Mensch mit %1 Elo"
+  "le moteur joue comme un humain à %1 Elo": "die Engine spielt wie ein Mensch mit %1 Elo",
+  "%1 partie(s) passée(s) au moteur ; un nouveau bilan ajoute les plus anciennes.": "%1 Partie(n) von der Engine geprüft; eine neue Prüfung fügt ältere hinzu.",
+  "Cartes de chaleur": "Heatmaps",
+  "Case de votre roi quand la partie s’est finie sur un mat.": "Feld Ihres Königs, wenn die Partie mit Matt endete.",
+  "Case d’arrivée des coups qui vous ont coûté au moins 10 % de chances.": "Zielfeld der Züge, die Sie mindestens 10 % Gewinnchance gekostet haben.",
+  "Cases où l’adversaire a pris une pièce juste après votre faute.": "Felder, auf denen der Gegner direkt nach Ihrem Fehler eine Figur schlug.",
+  "Les plus touchées : %1.": "Am häufigsten betroffen: %1.",
+  "Mes fautes": "Meine Fehler",
+  "Pièces perdues": "Verlorene Figuren",
+  "Rien de relevé avec cette couleur.": "Mit dieser Farbe nichts erfasst.",
+  "Roi maté": "König mattgesetzt"
 }

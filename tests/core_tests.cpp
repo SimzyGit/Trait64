@@ -756,6 +756,22 @@ int main() {
                                              {even, even, even, even, even, even, mateNow, even, even});
                 check(missed[0].missedMates == 1 && missed[0].resignedEarly && missed[0].decisive < 0,
                       "A forced mate let slip is counted, and resigning at equality is early");
+                // Les cartes de chaleur : la case du coup fautif, la pièce prise aussitôt,
+                // le roi maté.
+                auto squares = [](const char *pgn, std::vector<t64::NodeScore> scores) {
+                    const auto game = t64::parsePgn(pgn)[0];
+                    return t64::gameSquares(game, game.mainline(), scores);
+                };
+                const auto scholar = squares("[Result \"1-0\"]\n\n1.e4 e5 2.Bc4 Nc6 3.Qh5 Nf6 4.Qxf7# 1-0",
+                                             {even, even, even, even, even, even, mateNow, mateNow});
+                check(scholar.errors[1] == std::vector<int>{45} && scholar.losses[1] == std::vector<int>{53} &&
+                          scholar.errors[0].empty() && scholar.mated == 60 && scholar.matedSide == 1,
+                      "Heatmaps mark the faulty move on f6, the pawn lost on f7 and the king mated on e8");
+                const auto queen = squares("[Result \"1-0\"]\n\n1.d4 e5 2.dxe5 Qg5 3.Bxg5 1-0",
+                                           {even, even, even, even, lost, lost});
+                check(queen.errors[1] == std::vector<int>{38} && queen.losses[1] == std::vector<int>{38} &&
+                          queen.mated < 0,
+                      "A queen dropped on g5 is both the fault and the piece lost there");
             }
             {
                 // Adversaire « humain » : sur mille tirages, le maître joue presque toujours le

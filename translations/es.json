@@ -2587,5 +2587,15 @@
   "Jouer contre %1": "Jugar contra %1",
   "Sans pendule": "Sin reloj",
   "Tant que la partie suit les siennes, %1 joue ses ouvertures à la fréquence où il les joue. Ensuite, %2.": "Mientras la partida siga las suyas, %1 juega sus aperturas con la frecuencia con que las juega. Después, %2.",
-  "le moteur joue comme un humain à %1 Elo": "el motor juega como un humano de %1 Elo"
+  "le moteur joue comme un humain à %1 Elo": "el motor juega como un humano de %1 Elo",
+  "%1 partie(s) passée(s) au moteur ; un nouveau bilan ajoute les plus anciennes.": "%1 partida(s) analizada(s) por el motor; un nuevo análisis añade las más antiguas.",
+  "Cartes de chaleur": "Mapas de calor",
+  "Case de votre roi quand la partie s’est finie sur un mat.": "Casilla de su rey cuando la partida terminó en mate.",
+  "Case d’arrivée des coups qui vous ont coûté au moins 10 % de chances.": "Casilla de llegada de las jugadas que le costaron al menos un 10 % de probabilidades.",
+  "Cases où l’adversaire a pris une pièce juste après votre faute.": "Casillas donde el rival capturó una pieza justo después de su error.",
+  "Les plus touchées : %1.": "Las más afectadas: %1.",
+  "Mes fautes": "Mis errores",
+  "Pièces perdues": "Piezas perdidas",
+  "Rien de relevé avec cette couleur.": "Nada registrado con este color.",
+  "Roi maté": "Rey mateado"
 }

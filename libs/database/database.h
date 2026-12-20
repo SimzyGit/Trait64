@@ -277,6 +277,10 @@ class Database {
     // Les défaites passées au moteur et ce qui les a décidées (t64::SideFindings) : causes,
     // mats manqués, abandons prématurés, avec les parties en cause pour y aller voir.
     QVariantMap lossFindings(const QStringList &names) const;
+    // Cartes de chaleur du joueur, par couleur : 64 compteurs (a1 d'abord) pour ses fautes
+    // (`errors`), ses pièces perdues (`losses`) et son roi maté (`mated`), et `games`, le
+    // nombre de parties passées au moteur qui les nourrissent.
+    QVariantMap squareHeatmaps(const QStringList &names) const;
     // Les premiers coups SAN d'un texte PGN, sans commentaires ni variantes : de quoi
     // grouper des parties par ligne sans les rejouer.
     static QStringList openingMoves(const QString &pgn, int plies);

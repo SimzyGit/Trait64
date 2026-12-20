@@ -297,6 +297,20 @@ int main(int argc, char **argv) {
             }
             check(board.lossFindings({"Bob"})["reviewed"].toInt() == 2,
                   "A finished review also records what decided the game");
+            {
+                const auto sum = [](const QVariantMap &maps, const char *kind) {
+                    int total = 0;
+                    for (const auto *colour : {"white", "black"})
+                        for (const auto &n : maps[colour].toMap()[kind].toList())
+                            total += n.toInt();
+                    return total;
+                };
+                const auto bob = board.squareHeatmaps({"Bob"}), alice = board.squareHeatmaps({"Alice"});
+                check(bob["white"].toMap()["games"].toInt() + bob["black"].toMap()["games"].toInt() == 2 &&
+                          sum(bob, "errors") >= 2 && sum(alice, "errors") == 0 &&
+                          bob["white"].toMap()["errors"].toList().size() == 64,
+                      "A finished review records each player's faulty squares, on 64-square grids");
+            }
             const auto alice = board.reviewSummary({"Alice"});
             check(alice["games"].toInt() == 2 && alice["moves"].toLongLong() > 0,
                   "Both games count for a player who played each colour");

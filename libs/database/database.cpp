@@ -172,6 +172,13 @@ Database::Database(const QString &path) : connection_(QUuid::createUuid().toStri
             "decisive INTEGER NOT NULL,cause INTEGER NOT NULL,"
             "missed_mates INTEGER NOT NULL,resigned_early INTEGER NOT NULL,"
             "PRIMARY KEY(game,side)) WITHOUT ROWID");
+        // Les cases des fautes, des pièces perdues et des mats (voir t64::SquareMarks),
+        // pour les cartes de chaleur ; ajoutée sans changer de version, comme la précédente.
+        sql("CREATE TABLE IF NOT EXISTS review_squares("
+            "game INTEGER NOT NULL REFERENCES games(id) ON DELETE CASCADE,"
+            "side INTEGER NOT NULL CHECK(side IN (0,1)),kind INTEGER NOT NULL,"
+            "square INTEGER NOT NULL CHECK(square BETWEEN 0 AND 63),count INTEGER NOT NULL,"
+            "PRIMARY KEY(game,side,kind,square)) WITHOUT ROWID");
         sql("CREATE TABLE IF NOT EXISTS player_countries(name TEXT PRIMARY KEY COLLATE NOCASE,country TEXT NOT "
             "NULL,checked TEXT NOT NULL DEFAULT (date('now'))) WITHOUT ROWID");
         // Les joueurs écartés d'une base : ajoutée sans changer de version, comme la précédente.

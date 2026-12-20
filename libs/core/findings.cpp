@@ -76,4 +76,43 @@ std::array<SideFindings, 2> gameFindings(const Game &game, const std::vector<int
     return out;
 }
 
+namespace {
+// La case d'arrivée écrite dans un coup UCI : « e2e4 » donne e4.
+int arrival(const std::string &uci) {
+    if (uci.size() < 4 || uci[2] < 'a' || uci[2] > 'h' || uci[3] < '1' || uci[3] > '8')
+        return -1;
+    return (uci[3] - '1') * 8 + (uci[2] - 'a');
+}
+} // namespace
+
+SquareMarks gameSquares(const Game &game, const std::vector<int> &nodes, const std::vector<NodeScore> &scores) {
+    SquareMarks out;
+    const auto count = std::min(nodes.size(), scores.size());
+    for (size_t i = 1; i < count; ++i) {
+        const auto board = game.boardAt(nodes[i - 1]);
+        const int side = board.sideToMove() == chess::Color::WHITE ? 0 : 1;
+        const auto before = chances(scores, i - 1, side), after = chances(scores, i, side);
+        if (!before || !after || *before - *after < 10)
+            continue;
+        if (const int to = arrival(game.nodes[size_t(nodes[i])].uci); to >= 0)
+            out.errors[side].push_back(to);
+        // La réponse jouée prend-elle une pièce du fautif ? C'est là qu'il l'a perdue.
+        if (i + 1 < nodes.size())
+            if (const int taken = arrival(game.nodes[size_t(nodes[i + 1])].uci); taken >= 0) {
+                const auto piece = game.boardAt(nodes[i]).at(chess::Square(taken));
+                const auto own = side == 0 ? chess::Color::WHITE : chess::Color::BLACK;
+                if (piece != chess::Piece::NONE && piece.color() == own)
+                    out.losses[side].push_back(taken);
+            }
+    }
+    if (!nodes.empty()) {
+        const auto last = game.boardAt(nodes.back());
+        if (last.isGameOver().first == chess::GameResultReason::CHECKMATE) {
+            out.matedSide = last.sideToMove() == chess::Color::WHITE ? 0 : 1;
+            out.mated = last.kingSq(last.sideToMove()).index();
+        }
+    }
+    return out;
+}
+
 } // namespace t64

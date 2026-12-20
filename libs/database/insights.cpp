@@ -671,6 +671,43 @@ QVariantMap Database::lossFindings(const QStringList &names) const {
             {"resignedEarly", resigned}, {"resignedGames", early}};
 }
 
+QVariantMap Database::squareHeatmaps(const QStringList &names) const {
+    if (names.isEmpty())
+        return {};
+    const auto marks = placeholders(int(names.size()));
+    const auto mine = "CASE WHEN g.white COLLATE NOCASE IN (" + marks + ") THEN 0 ELSE 1 END";
+    const auto own = " AND g.deleted=0 AND (g.white COLLATE NOCASE IN (" + marks + ") OR g.black COLLATE NOCASE IN (" +
+                     marks + "))";
+    QSqlQuery q(db_);
+    q.setForwardOnly(true);
+    q.prepare("SELECT s.side,s.kind,s.square,SUM(s.count) FROM review_squares s JOIN games g ON g.id=s.game "
+              "WHERE s.side=" + mine + own + " GROUP BY s.side,s.kind,s.square");
+    for (int repeat = 0; repeat < 3; ++repeat)
+        for (const auto &name : names)
+            q.addBindValue(name);
+    run(q);
+    QVariantList grids[2][3];
+    int games[2]{};
+    for (auto &side : grids)
+        for (auto &grid : side)
+            for (int i = 0; i < 64; ++i)
+                grid << 0;
+    while (q.next()) {
+        const int side = q.value(0).toInt(), kind = q.value(1).toInt(), square = q.value(2).toInt();
+        if (side < 0 || side > 1 || square < 0 || square > 63)
+            continue;
+        if (kind == 3)
+            games[side] = q.value(3).toInt();
+        else if (kind >= 0 && kind < 3)
+            grids[side][kind][square] = q.value(3).toInt();
+    }
+    QVariantMap out;
+    for (int side = 0; side < 2; ++side)
+        out[side ? "black" : "white"] = QVariantMap{{"errors", grids[side][0]}, {"losses", grids[side][1]},
+                                                    {"mated", grids[side][2]}, {"games", games[side]}};
+    return out;
+}
+
 QVariantList Database::reviewHistory(const QStringList &names, int months) const {
     if (names.isEmpty())
         return {};

@@ -2587,5 +2587,15 @@
   "Jouer contre %1": "Play against %1",
   "Sans pendule": "No clock",
   "Tant que la partie suit les siennes, %1 joue ses ouvertures à la fréquence où il les joue. Ensuite, %2.": "As long as the game follows theirs, %1 plays their openings as often as they play them. After that, %2.",
-  "le moteur joue comme un humain à %1 Elo": "the engine plays like a human at %1 Elo"
+  "le moteur joue comme un humain à %1 Elo": "the engine plays like a human at %1 Elo",
+  "%1 partie(s) passée(s) au moteur ; un nouveau bilan ajoute les plus anciennes.": "%1 game(s) reviewed by the engine; a new review adds older ones.",
+  "Cartes de chaleur": "Heatmaps",
+  "Case de votre roi quand la partie s’est finie sur un mat.": "Your king's square when the game ended in checkmate.",
+  "Case d’arrivée des coups qui vous ont coûté au moins 10 % de chances.": "Destination square of moves that cost you at least 10% of your chances.",
+  "Cases où l’adversaire a pris une pièce juste après votre faute.": "Squares where your opponent took a piece right after your mistake.",
+  "Les plus touchées : %1.": "Most hit: %1.",
+  "Mes fautes": "My mistakes",
+  "Pièces perdues": "Pieces lost",
+  "Rien de relevé avec cette couleur.": "Nothing recorded with this colour.",
+  "Roi maté": "King mated"
 }

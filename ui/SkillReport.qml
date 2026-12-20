@@ -316,6 +316,14 @@ Item {
                     uiZoom: root.uiZoom
                 }
 
+                SquareHeatmaps {
+                    objectName: "squareHeatmaps"
+                    Layout.fillWidth: true
+                    backend: root.backend
+                    heatmaps: root.report.heatmaps || ({})
+                    uiZoom: root.uiZoom
+                }
+
                 Label { text: qsTr("Fautes pour cent coups"); font.bold: true }
                 RowLayout {
                     Layout.fillWidth: true; spacing: 8

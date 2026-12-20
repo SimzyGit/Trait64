@@ -30,4 +30,14 @@ struct SideFindings {
 std::array<SideFindings, 2> gameFindings(const Game &game, const std::vector<int> &nodes,
                                          const std::vector<NodeScore> &scores);
 
+// Cases marquantes d'une partie, pour les cartes de chaleur (case 0 = a1, 63 = h8) :
+// - `errors` : la case d'arrivée de chaque coup qui coûte au moins 10 % de chances ;
+// - `losses` : la case où l'adversaire prend aussitôt une pièce après ce coup ;
+// - `mated` : la case du roi maté en fin de partie, -1 sinon, côté `matedSide`.
+struct SquareMarks {
+    std::vector<int> errors[2], losses[2];
+    int mated = -1, matedSide = -1;
+};
+SquareMarks gameSquares(const Game &game, const std::vector<int> &nodes, const std::vector<NodeScore> &scores);
+
 } // namespace t64

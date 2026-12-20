@@ -607,6 +607,8 @@ QVariantMap Controller::skillDashboard(int profileIndex) const {
         result["tactics"] = db_->puzzleStats();
         // Ce qui a décidé les défaites, à la manière de BlunderFind.
         result["findings"] = db_->lossFindings(names);
+        // Où tombent ses fautes, ses pièces perdues et ses mats, case par case.
+        result["heatmaps"] = db_->squareHeatmaps(names);
         // Domaines de jeu, chacun comparé aux adversaires des mêmes parties : le point fort
         // et le point faible sont ceux qui s'en écartent le plus, dans un sens ou l'autre.
         auto skills = db_->skillProfile(names);

@@ -249,6 +249,30 @@ void Database::recordGameReview(qint64 job, qint64 game, int depth) {
             found.addBindValue(value);
         run(found);
     }
+    // Les cases, pour les cartes de chaleur : 0 fautes, 1 pièces perdues, 2 roi maté ;
+    // 3, sur a1, marque la partie comme relevée, fautes ou non.
+    QSqlQuery clear(db_);
+    clear.prepare("DELETE FROM review_squares WHERE game=?");
+    clear.addBindValue(game);
+    run(clear);
+    QSqlQuery mark(db_);
+    mark.prepare("INSERT INTO review_squares VALUES(?,?,?,?,1) "
+                 "ON CONFLICT(game,side,kind,square) DO UPDATE SET count=count+1");
+    const auto add = [&](int side, int kind, int square) {
+        for (const QVariant &value : {QVariant(game), QVariant(side), QVariant(kind), QVariant(square)})
+            mark.addBindValue(value);
+        run(mark);
+    };
+    const auto squares = t64::gameSquares(played, line, scores);
+    for (int side = 0; side < 2; ++side) {
+        add(side, 3, 0);
+        for (const int square : squares.errors[side])
+            add(side, 0, square);
+        for (const int square : squares.losses[side])
+            add(side, 1, square);
+    }
+    if (squares.mated >= 0)
+        add(squares.matedSide, 2, squares.mated);
 }
 qint64 Database::createAnalysisJob(const QString &pgn, const QVariantMap &config, bool variations,
                                    int total, qint64 gameId) {

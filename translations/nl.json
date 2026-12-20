@@ -2565,5 +2565,15 @@
   "Jouer contre %1": "Spelen tegen %1",
   "Sans pendule": "Zonder klok",
   "Tant que la partie suit les siennes, %1 joue ses ouvertures à la fréquence où il les joue. Ensuite, %2.": "Zolang de partij de zijne volgt, speelt %1 zijn openingen zo vaak als hij ze speelt. Daarna: %2.",
-  "le moteur joue comme un humain à %1 Elo": "de engine speelt als een mens op %1 Elo"
+  "le moteur joue comme un humain à %1 Elo": "de engine speelt als een mens op %1 Elo",
+  "%1 partie(s) passée(s) au moteur ; un nouveau bilan ajoute les plus anciennes.": "%1 partij(en) door de engine beoordeeld; een nieuwe beoordeling voegt oudere toe.",
+  "Cartes de chaleur": "Heatmaps",
+  "Case de votre roi quand la partie s’est finie sur un mat.": "Veld van uw koning wanneer de partij in mat eindigde.",
+  "Case d’arrivée des coups qui vous ont coûté au moins 10 % de chances.": "Doelveld van zetten die u minstens 10% winkans kostten.",
+  "Cases où l’adversaire a pris une pièce juste après votre faute.": "Velden waar de tegenstander direct na uw fout een stuk sloeg.",
+  "Les plus touchées : %1.": "Meest getroffen: %1.",
+  "Mes fautes": "Mijn fouten",
+  "Pièces perdues": "Verloren stukken",
+  "Rien de relevé avec cette couleur.": "Niets vastgelegd met deze kleur.",
+  "Roi maté": "Koning mat"
 }
