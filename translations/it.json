@@ -2550,5 +2550,6 @@
   "Élo": "Elo",
   "⇄ Inverser les couleurs": "⇄ Inverti i colori",
   "Ajouter des parties…": "Aggiungi partite…",
-  "%n partie(s) enregistrée(s). Saisissez la suivante, ou fermez.": "%n partita(i) salvato. Inserire il prossimo, o chiudere."
+  "%n partie(s) enregistrée(s). Saisissez la suivante, ou fermez.": "%n partita(i) salvato. Inserire il prossimo, o chiudere.",
+  "Le presse-papiers ne contient ni partie ni position.": "Gli appunti non contengono né una partita né una posizione."
 }

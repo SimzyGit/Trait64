@@ -2151,7 +2151,8 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
     function takenLine(white){var lead=(controller.state.materialLead||0)*(white?1:-1);return ((white?controller.state.takenByWhite:controller.state.takenByBlack)||"")+(lead>0?" +"+lead:"")}
     // Les raccourcis viennent des réglages ; Raccourcis clavier… permet de les changer.
     function keyFor(action){return (controller.preferences.shortcuts||{})[action]||""}
-    function navigationKeys(){var f=win.activeFocusItem;return win.page===2&&!(f && (f.cursorPosition!==undefined || f.editable===true))&&!downloadsDialog.shown&&!appearanceDialog.shown&&!shortcutsDialog.shown&&!positionEditor.shown&&!settingsDialog.visible&&!fenDialog.visible&&!tagsDialog.shown&&!cardDialog.shown&&!commands.visible&&!playDialog.shown&&!analysisQueueDialog.shown&&!reviewDialog.shown&&!compareDialog.visible&&!updatesDialog.visible&&!preparationDialog.shown&&!repertoiresDialog.shown&&!importsDialog.shown&&!advancedDialog.shown&&!helpDialog.shown&&!pgnDialog.visible&&!collectionDialog.visible&&!promotionDialog.visible&&!chess960Dialog.visible&&!deleteCardDialog.visible&&!deleteVariationDialog.visible&&!analysisMenu.visible&&!positionMenu.visible}
+    function navigationKeys(){return win.page===2&&win.freeKeys()}
+    function freeKeys(){var f=win.activeFocusItem;return !(f && (f.cursorPosition!==undefined || f.editable===true))&&!downloadsDialog.shown&&!appearanceDialog.shown&&!shortcutsDialog.shown&&!positionEditor.shown&&!settingsDialog.visible&&!fenDialog.visible&&!tagsDialog.shown&&!cardDialog.shown&&!commands.visible&&!playDialog.shown&&!analysisQueueDialog.shown&&!reviewDialog.shown&&!compareDialog.visible&&!updatesDialog.visible&&!preparationDialog.shown&&!repertoiresDialog.shown&&!importsDialog.shown&&!advancedDialog.shown&&!helpDialog.shown&&!pgnDialog.visible&&!collectionDialog.visible&&!promotionDialog.visible&&!chess960Dialog.visible&&!deleteCardDialog.visible&&!deleteVariationDialog.visible&&!analysisMenu.visible&&!positionMenu.visible}
     // Lecture automatique : un coup toutes les secondes et demie, jusqu'au bout de la
     // variante ; quitter l'analyse ou reprendre la main l'arrête.
     Timer {
@@ -2165,6 +2166,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
     function spaceIsFree(){var f=win.activeFocusItem;return win.navigationKeys()&&!(f&&f.down!==undefined)}
     Shortcut {sequence:win.keyFor("boardOnly");onActivated:{win.boardOnly=!win.boardOnly;win.page=2}}
     Shortcut {sequence:win.keyFor("fullScreen");onActivated:win.toggleFullScreen()}
+    Shortcut {sequences:[StandardKey.Paste];enabled:win.freeKeys()&&!controller.state.playing;onActivated:{win.page=2;controller.pasteClipboard()}}
     Shortcut {sequence:win.keyFor("typeMove");onActivated:{win.page=2;moveEntry.forceActiveFocus()}}
     Shortcut {sequence:win.keyFor("threat");enabled:win.navigationKeys();onActivated:controller.toggleThreat()}
     Shortcut {sequence:win.keyFor("autoplay");enabled:win.spaceIsFree();onActivated:autoplay.running=!autoplay.running}

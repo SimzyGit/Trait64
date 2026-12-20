@@ -1226,6 +1226,35 @@ void Controller::importText(const QString &text) {
     }
     importBytes(text.toUtf8());
 }
+// Ctrl+V hors d'un champ de texte : une FEN pose la position, une partie seule s'ouvre
+// sur l'échiquier, le reste (liens, plusieurs parties) suit le chemin de l'import.
+void Controller::pasteClipboard() {
+    const auto text = QGuiApplication::clipboard()->text().trimmed();
+    if (text.isEmpty()) {
+        emit message(tr("Le presse-papiers ne contient ni partie ni position."), true);
+        return;
+    }
+    if (!text.contains('\n') && text.count('/') == 7 && !text.contains("://")) {
+        setFen(text);
+        return;
+    }
+    if (lichessStudy(text).isEmpty() && lichessGameId(text).isEmpty()) {
+        try {
+            if (auto games = t64::parsePgn(text.toStdString(), 2); games.size() == 1) {
+                if (trainingActive())
+                    finishTraining();
+                replaceGame(std::move(games.front()));
+                dirty_ = true;
+                writeSession();
+                refresh();
+                return;
+            }
+        } catch (const std::exception &) {
+            // Pas une partie lisible telle quelle : l'import dira pourquoi.
+        }
+    }
+    importText(text);
+}
 void Controller::importOnline(const QString &site, const QString &user, int max) {
     importOnlineInto(site, user, max, false);
 }

@@ -148,6 +148,7 @@ Your data is in the folder shown in *Settings*; the library is `library.sqlite`.
 | M | Threat |
 | Ctrl+B / F11 | Board only / full screen |
 | Ctrl+L | Type a move (“Nf3”, “e4”, “O-O”, or “e2e4”) then Enter |
+| Ctrl+V | Paste a FEN position or a PGN game copied elsewhere: it opens on the board |
 | Delete | Delete the move and what follows |
 | Ctrl+Z / Ctrl+Shift+Z | Undo / redo |
 | Ctrl+N / Ctrl+O / Ctrl+S | New study / import / save |

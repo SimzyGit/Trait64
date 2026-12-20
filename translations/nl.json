@@ -2538,5 +2538,6 @@
   "Élo": "Elo",
   "⇄ Inverser les couleurs": "⇄ Kleuren wisselen",
   "Ajouter des parties…": "Partijen toevoegen…",
-  "%n partie(s) enregistrée(s). Saisissez la suivante, ou fermez.": "%n partij(s) opgeslagen. Voer de volgende in, of sluit."
+  "%n partie(s) enregistrée(s). Saisissez la suivante, ou fermez.": "%n partij(s) opgeslagen. Voer de volgende in, of sluit.",
+  "Le presse-papiers ne contient ni partie ni position.": "Het klembord bevat geen partij of stelling."
 }

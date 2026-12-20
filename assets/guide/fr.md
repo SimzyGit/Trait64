@@ -148,6 +148,7 @@ Vos données sont dans le dossier indiqué par *Paramètres* ; la bibliothèque 
 | M | Menace |
 | Ctrl+B / F11 | Échiquier seul / plein écran |
 | Ctrl+L | Taper un coup (« Cf3 », « e4 », « O-O », ou « e2e4 ») puis Entrée |
+| Ctrl+V | Coller une position FEN ou une partie PGN copiée ailleurs : elle s’ouvre sur l’échiquier |
 | Suppr | Supprimer le coup et sa suite |
 | Ctrl+Z / Ctrl+Maj+Z | Annuler / rétablir |
 | Ctrl+N / Ctrl+O / Ctrl+S | Nouvelle étude / importer / enregistrer |

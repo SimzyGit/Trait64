@@ -460,6 +460,7 @@ class Controller : public QObject {
     Q_INVOKABLE void loadGameAt(qint64 id, const QString &fen);
     Q_INVOKABLE void saveGame(bool copy = false);
     Q_INVOKABLE void setFen(const QString &fen);
+    Q_INVOKABLE void pasteClipboard();
     // Un diagramme lu dans une image (fichier ou presse-papiers) : sa FEN, à vérifier dans
     // l'éditeur de position, ou une chaîne vide et un message.
     Q_INVOKABLE QString readDiagramImage(const QString &url);

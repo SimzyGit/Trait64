@@ -2560,5 +2560,6 @@
   "Élo": "Elo",
   "⇄ Inverser les couleurs": "⇄ Swap colours",
   "Ajouter des parties…": "Add games…",
-  "%n partie(s) enregistrée(s). Saisissez la suivante, ou fermez.": "%n game(s) saved. Enter the next one, or close."
+  "%n partie(s) enregistrée(s). Saisissez la suivante, ou fermez.": "%n game(s) saved. Enter the next one, or close.",
+  "Le presse-papiers ne contient ni partie ni position.": "The clipboard holds neither a game nor a position."
 }

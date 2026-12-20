@@ -2560,5 +2560,6 @@
   "Élo": "Elo",
   "⇄ Inverser les couleurs": "⇄ Invertir colores",
   "Ajouter des parties…": "Añadir partidas…",
-  "%n partie(s) enregistrée(s). Saisissez la suivante, ou fermez.": "%n partida(s) guardada(s). Introduzca la siguiente o cierre."
+  "%n partie(s) enregistrée(s). Saisissez la suivante, ou fermez.": "%n partida(s) guardada(s). Introduzca la siguiente o cierre.",
+  "Le presse-papiers ne contient ni partie ni position.": "El portapapeles no contiene ni partida ni posición."
 }

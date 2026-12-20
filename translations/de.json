@@ -2551,5 +2551,6 @@
   "Élo": "Elo",
   "⇄ Inverser les couleurs": "⇄ Farben tauschen",
   "Ajouter des parties…": "Partien hinzufügen…",
-  "%n partie(s) enregistrée(s). Saisissez la suivante, ou fermez.": "%n Partie(e) gespeichert. Geben Sie das nächste ein oder schließen Sie es."
+  "%n partie(s) enregistrée(s). Saisissez la suivante, ou fermez.": "%n Partie(e) gespeichert. Geben Sie das nächste ein oder schließen Sie es.",
+  "Le presse-papiers ne contient ni partie ni position.": "Die Zwischenablage enthält weder eine Partie noch eine Stellung."
 }

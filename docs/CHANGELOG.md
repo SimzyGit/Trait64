@@ -1,11 +1,13 @@
 # Changements
 
-## Sécurité — 20 décembre 2026
+## Sécurité et collage direct — 20 décembre 2026
 
 - L'interface n'ouvre plus aucune connexion réseau : un PGN piégé (une image distante dans un nom de joueur) ne peut plus révéler votre adresse IP.
 - La synchronisation refuse un paquet non chiffré déposé dans le dossier partagé.
 - **Mises à jour signées** : Trait64 n'installe plus qu'une version signée par la clé de publication du projet (Ed25519), en plus de l'empreinte SHA-256 déjà vérifiée.
 - Le fichier de réglages (jetons Lichess et GitHub) et le dossier de données ne sont plus lisibles par les autres comptes de la machine.
+- Les actions tierces de l'intégration continue (Qt, Flatpak, Snap) sont épinglées sur une révision précise : une étiquette déplacée chez leur auteur ne peut plus changer ce qui construit les paquets.
+- **Ctrl+V** hors d'un champ de texte : une position FEN ou une partie PGN copiée ailleurs (site, courriel, forum) s'ouvre directement sur l'échiquier ; plusieurs parties ou un lien Lichess passent par l'import habituel.
 
 ## Parties OTB, quatre langues, grandes bases, Lc0 et Maia — 19 décembre 2026
 

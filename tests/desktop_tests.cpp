@@ -753,6 +753,19 @@ int main(int argc, char **argv) {
                 check(deep.state()["takenByBlack"].toString().count("♟") == 7 &&
                           deep.state()["materialLead"] == 1,
                       "Taken pieces are listed from queen to pawn, with the lead in points");
+                {
+                    // Ctrl+V : une FEN pose la position, une partie seule s'ouvre sur l'échiquier.
+                    const auto before = QGuiApplication::clipboard()->text();
+                    QGuiApplication::clipboard()->setText("4k3/8/8/8/8/8/4P3/4K3 w - - 0 1");
+                    deep.pasteClipboard();
+                    check(deep.state()["fen"].toString().startsWith("4k3/8/8/8/8/8/4P3/4K3"), "A pasted FEN sets the position");
+                    QGuiApplication::clipboard()->setText("[White \"A\"]\n[Black \"B\"]\n\n1. e4 e5 2. Nf3 *");
+                    deep.pasteClipboard();
+                    deep.step(2);
+                    check(deep.state()["fen"].toString().startsWith("rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R b"),
+                          "A pasted game opens on the board");
+                    QGuiApplication::clipboard()->setText(before);
+                }
                 deep.toggleAnalysis();
             }
             {

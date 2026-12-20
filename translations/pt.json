@@ -2550,5 +2550,6 @@
   "Élo": "Elo",
   "⇄ Inverser les couleurs": "⇄ Inverter cores",
   "Ajouter des parties…": "Adicionar partidas…",
-  "%n partie(s) enregistrée(s). Saisissez la suivante, ou fermez.": "%n partida( s) salvo( s). Digite o próximo, ou feche."
+  "%n partie(s) enregistrée(s). Saisissez la suivante, ou fermez.": "%n partida( s) salvo( s). Digite o próximo, ou feche.",
+  "Le presse-papiers ne contient ni partie ni position.": "A área de transferência não contém nem partida nem posição."
 }
