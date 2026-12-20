@@ -9,6 +9,8 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
+import urllib.parse
 import tempfile
 import time
 
@@ -194,8 +196,14 @@ class GitHub:
                 raise ValueError("Existing tag points to another commit")
 
     def ensure_tag(self, tag, commit):
+        # Au mieux : le jeton du workflow n'a pas toujours le droit de créer une étiquette
+        # (403). La publication du brouillon la crée alors elle-même, sur target_commitish.
         if not any(r["ref"] == "refs/tags/" + tag for r in self.api("git/matching-refs/tags/" + tag)):
-            self.api("git/refs", method="POST", payload={"ref": "refs/tags/" + tag, "sha": commit})
+            try:
+                self.api("git/refs", method="POST", payload={"ref": "refs/tags/" + tag, "sha": commit})
+            except subprocess.CalledProcessError:
+                print(f"Tag {tag} will be created when the release is published", file=sys.stderr)
+                return
         self.validate_tag(tag, commit)
 
     def find_release(self, tag, commit):
@@ -229,8 +237,8 @@ class GitHub:
 
     def upload(self, release, paths):
         # Only an owned, unpublished draft can reach this operation.
-        # gh release upload resolves its tag through the release listing. Wait
-        # for that index without retrying creation or weakening draft checks.
+        # The draft must be visible in the listing, under the same ID, before
+        # anything is sent; files then go to that ID, never to a tag name.
         tag = release["tag_name"]
         marker = f"<!-- Trait64 tested commit: {release['target_commitish']} -->"
         for delay in (0, 1, 2, 4, 8):
@@ -245,7 +253,20 @@ class GitHub:
             break
         else:
             raise ValueError("Draft is not indexed yet; retry this tested version later")
-        self.release_command("upload", tag, *map(str, paths), "--clobber")
+        self.upload_assets(release["id"], paths)
+
+    def upload_assets(self, release_id, paths):
+        # Par l'identifiant du brouillon : « gh release upload » cherche une étiquette, et un
+        # brouillon dont l'étiquette n'existe pas encore lui reste introuvable.
+        existing = {a["name"]: a["id"] for a in self.assets(release_id)}
+        for path in paths:
+            if path.name in existing:
+                subprocess.run(["gh", "api", "--method", "DELETE", "--silent",
+                                f"repos/{self.repository}/releases/assets/{existing[path.name]}"], check=True)
+            url = (f"https://uploads.github.com/repos/{self.repository}/releases/{release_id}"
+                   f"/assets?name={urllib.parse.quote(path.name)}")
+            subprocess.run(["gh", "api", "--method", "POST", "--silent", url,
+                            "-H", "Content-Type: application/octet-stream", "--input", str(path)], check=True)
 
     def delete_release(self, release_id):
         # A deletion answers 204 with an empty body, which the JSON helper cannot read.

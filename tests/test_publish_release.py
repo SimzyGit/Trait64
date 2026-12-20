@@ -294,12 +294,12 @@ class PublicationTests(unittest.TestCase):
         self.owned_draft()
         github = publisher.GitHub("owner/repo")
         with patch.object(github, "find_release", side_effect=[None, None, self.api.release]) as find, \
-                patch.object(github, "release_command") as command, patch.object(publisher.time, "sleep") as sleep:
+                patch.object(github, "upload_assets") as command, patch.object(publisher.time, "sleep") as sleep:
             github.upload(self.api.release, [self.directory / "SHA256SUMS"])
             self.assertEqual(find.call_count, 3)
             self.assertEqual([call.args[0] for call in sleep.call_args_list], [1, 2])
             self.assertEqual(command.call_count, 1)
-            self.assertEqual(command.call_args.args[0], "upload")
+            self.assertEqual(command.call_args.args[0], self.api.release["id"])
 
     def test_invisible_or_changed_draft_never_uploaded(self):
         self.owned_draft()
@@ -309,10 +309,29 @@ class PublicationTests(unittest.TestCase):
         for response in (None, other_id, published):
             with self.subTest(response=response), \
                     patch.object(github, "find_release", return_value=response), \
-                    patch.object(github, "release_command") as command, patch.object(publisher.time, "sleep"):
+                    patch.object(github, "upload_assets") as command, patch.object(publisher.time, "sleep"):
                 with self.assertRaises(ValueError):
                     github.upload(self.api.release, [self.directory / "SHA256SUMS"])
                 command.assert_not_called()
+
+    def test_tag_refusal_leaves_it_to_publication(self):
+        github = publisher.GitHub("owner/repo")
+        refused = publisher.subprocess.CalledProcessError(1, ["gh"])
+        with patch.object(github, "api", side_effect=[[], refused]) as api, \
+                patch.object(github, "validate_tag") as validate:
+            github.ensure_tag("v1.0.0", COMMIT)
+            self.assertEqual(api.call_count, 2)
+            validate.assert_not_called()
+
+    def test_assets_go_to_the_draft_id(self):
+        github = publisher.GitHub("owner/repo")
+        path = self.directory / "SHA256SUMS"
+        with patch.object(github, "assets", return_value=[dict(name="SHA256SUMS", id=4)]), \
+                patch.object(publisher.subprocess, "run") as run:
+            github.upload_assets(12, [path])
+            delete, post = (call.args[0] for call in run.call_args_list)
+            self.assertIn("repos/owner/repo/releases/assets/4", delete)
+            self.assertIn("https://uploads.github.com/repos/owner/repo/releases/12/assets?name=SHA256SUMS", post)
 
 
 if __name__ == "__main__":
