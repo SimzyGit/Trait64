@@ -1,0 +1,89 @@
+name: Android
+# L'APK de Trait64 : l'interface téléphone (ui/MobileMain.qml), Stockfish livré dedans.
+# Appelé par la publication, ou lancé à la main pour essayer une branche.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version, e.g. 1.2.0; empty = development'
+        required: false
+        type: string
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      STOCKFISH_URL: https://github.com/official-stockfish/Stockfish/releases/download/sf_17.1/stockfish-android-armv8.tar
+      STOCKFISH_SHA256: 634d8e7af7f776e641d909b49fa52e7f88e8ec3f18c0535ee63d564bf246ebcd
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
+        with:
+          version: '6.8.3'
+          target: android
+          arch: android_arm64_v8a
+          autodesktop: 'true'
+          cache: true
+      # Qt 6.8 est construit avec le NDK r26 ; on le prend s'il est là.
+      - name: NDK
+        run: |
+          ndk=$(ls -d "$ANDROID_SDK_ROOT"/ndk/26.* 2>/dev/null | tail -1)
+          echo "ANDROID_NDK_HOME=${ndk:-$ANDROID_NDK_LATEST_HOME}" >> "$GITHUB_ENV"
+      - name: Bibliothèques Android
+        run: |
+          "$VCPKG_INSTALLATION_ROOT/vcpkg" install --triplet arm64-android "libarchive[core,bzip2,lzma,zstd]" sqlite3
+      - name: Stockfish pour Android
+        run: |
+          curl -sSLfo stockfish.tar "$STOCKFISH_URL"
+          echo "$STOCKFISH_SHA256  stockfish.tar" | sha256sum -c -
+          tar xf stockfish.tar stockfish/stockfish-android-armv8
+          mv stockfish/stockfish-android-armv8 libstockfish.so
+      - name: Construction
+        run: |
+          version="${{ inputs.version }}"
+          "$QT_ROOT_DIR/bin/qt-cmake" -S . -B build-android -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
+            -DT64_RELEASE_VERSION="${version:-1.0.0-dev.1}" \
+            -DANDROID_NDK="$ANDROID_NDK_HOME" -DANDROID_SDK_ROOT="$ANDROID_SDK_ROOT" \
+            -DQT_CHAINLOAD_TOOLCHAIN_FILE="$VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" \
+            -DVCPKG_CHAINLOAD_TOOLCHAIN_FILE="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" \
+            -DVCPKG_TARGET_TRIPLET=arm64-android \
+            -DT64_ANDROID_STOCKFISH="$PWD/libstockfish.so"
+          cmake --build build-android --target apk --parallel 4
+      # Une clé fixe (secret TRAIT64_ANDROID_KEYSTORE, en base64) permet d'installer les
+      # mises à jour par-dessus ; sans elle, une clé jetable : l'APK s'installe, mais une
+      # nouvelle version demandera de désinstaller l'ancienne.
+      - name: Signature
+        env:
+          KEYSTORE: ${{ secrets.TRAIT64_ANDROID_KEYSTORE }}
+          KEYSTORE_PASSWORD: ${{ secrets.TRAIT64_ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          apk=$(find build-android -name '*-release-unsigned.apk' | head -1)
+          tools=$(ls -d "$ANDROID_SDK_ROOT"/build-tools/* | sort -V | tail -1)
+          if [ -n "$KEYSTORE" ]; then
+            echo "$KEYSTORE" | base64 -d > release.jks
+            pass="$KEYSTORE_PASSWORD"
+          else
+            pass=$(openssl rand -hex 16)
+            keytool -genkeypair -keystore release.jks -storepass "$pass" -keypass "$pass" -alias trait64 \
+              -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=Trait64"
+          fi
+          "$tools/zipalign" -f -p 4 "$apk" aligned.apk
+          "$tools/apksigner" sign --ks release.jks --ks-pass "pass:$pass" --out Trait64.apk aligned.apk
+          "$tools/apksigner" verify Trait64.apk
+          rm -f release.jks
+      - uses: actions/upload-artifact@v7
+        with:
+          name: trait64-android
+          path: Trait64.apk
+          if-no-files-found: error

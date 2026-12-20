@@ -2633,5 +2633,11 @@
   "Annoncer les coups": "Züge ansagen",
   "Jouer à la voix": "Per Stimme spielen",
   "Annoncer les coups à voix haute": "Züge laut vorlesen",
-  "La reconnaissance vocale se télécharge une fois (environ 50 Mo). Elle fonctionne ensuite sans connexion : votre voix ne quitte pas l’ordinateur.": "Die Spracherkennung wird einmal heruntergeladen (etwa 50 MB). Danach funktioniert sie offline: Ihre Stimme verlässt den Computer nicht."
+  "La reconnaissance vocale se télécharge une fois (environ 50 Mo). Elle fonctionne ensuite sans connexion : votre voix ne quitte pas l’ordinateur.": "Die Spracherkennung wird einmal heruntergeladen (etwa 50 MB). Danach funktioniert sie offline: Ihre Stimme verlässt den Computer nicht.",
+  "Moteur arrêté": "Engine angehalten",
+  "Le moteur réfléchit…": "Die Engine rechnet…",
+  "Stop": "Stopp",
+  "Joueur, tournoi, ouverture…": "Spieler, Turnier, Eröffnung…",
+  "Aucune partie pour l’instant.": "Noch keine Partien.",
+  "Bilans": "Berichte"
 }

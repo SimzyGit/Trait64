@@ -2179,6 +2179,12 @@ void Controller::copyText(const QString &what) {
     emit message(what.toUpper() + tr(" copié."));
 }
 QStringList Controller::detectEngines() const {
+#ifdef Q_OS_ANDROID
+    // Android n'exécute que les fichiers du dossier des bibliothèques de l'APK : Stockfish
+    // y est livré sous le nom libstockfish.so, et ce dossier change à chaque mise à jour.
+    if (const auto bundled = QCoreApplication::applicationDirPath() + "/libstockfish.so"; QFileInfo(bundled).isExecutable())
+        return {bundled};
+#endif
     // Les moteurs installés depuis le catalogue vivent dans le dossier des données.
     return t64::findEngines(
         t64::engineSearchFolders(QDir::homePath(), qEnvironmentVariable("PATH"), {dataPath_ + "/content"}));

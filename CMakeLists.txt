@@ -193,7 +193,7 @@ if(T64_BUILD_GUI)
     target_sources(trait64 PRIVATE assets/trait64.rc)
   endif()
   file(GLOB_RECURSE T64_ASSETS CONFIGURE_DEPENDS assets/sounds/*.wav assets/guide/*.md assets/icons/*.svg assets/app/*.png assets/flags/*.png assets/pieces/*.svg assets/openings/*.tsv assets/content/* assets/fonts/*.ttf)
-  set(T64_QML ui/MoveNotebook.qml ui/TDialog.qml ui/TComboBox.qml ui/TTextField.qml ui/TCheckBox.qml ui/TSpinBox.qml ui/T64Sidebar.qml ui/T64Icon.qml ui/AnalysisQueue.qml ui/Preparation.qml ui/Repertoires.qml ui/Imports.qml ui/Downloads.qml ui/EngineOptions.qml ui/Home.qml ui/TTabButton.qml ui/Main.qml ui/Board.qml ui/TButton.qml ui/Piece.qml ui/Appearance.qml ui/PositionEditor.qml ui/Review.qml ui/Players.qml ui/Updates.qml ui/CompareEngines.qml ui/Tournament.qml ui/Puzzles.qml ui/Accounts.qml ui/ReviewImported.qml ui/AccuracyPanel.qml ui/Profiles.qml ui/SkillDashboard.qml ui/EvalBar.qml ui/EvalGraph.qml ui/SkillReport.qml ui/ProfilePage.qml ui/StudiesPage.qml ui/StudyCover.qml ui/PlayerName.qml ui/Avatar.qml ui/MoveQuality.qml ui/OpeningReport.qml ui/GamePreview.qml ui/StudyExplorer.qml ui/OnlineExplorer.qml ui/Coordinates.qml ui/Endgames.qml ui/Shortcuts.qml ui/Backups.qml ui/Guide.qml ui/TChip.qml ui/Crosstable.qml ui/Names.qml ui/Live.qml ui/MiniBoard.qml ui/TextZoom.qml ui/TournamentFinder.qml ui/LibraryCharts.qml ui/PositionQr.qml ui/Stoyko.qml ui/Plans.qml ui/Similar.qml ui/PanelWindow.qml ui/DockStack.qml ui/DockColumn.qml ui/TagsDialog.qml ui/OpponentPrep.qml ui/ReferenceBase.qml ui/PersonalStats.qml ui/SyncDialog.qml ui/Ribbon.qml ui/BasesPage.qml ui/InterfaceSettings.qml ui/LazyDialog.qml ui/LazyPage.qml ui/EmptyState.qml ui/QuestionEditor.qml ui/LossFindings.qml ui/SquareHeatmaps.qml ui/RatingHistory.qml ui/OpeningLines.qml ui/OtbGameDialog.qml ui/ResultBar.qml)
+  set(T64_QML ui/MoveNotebook.qml ui/TDialog.qml ui/TComboBox.qml ui/TTextField.qml ui/TCheckBox.qml ui/TSpinBox.qml ui/T64Sidebar.qml ui/T64Icon.qml ui/AnalysisQueue.qml ui/Preparation.qml ui/Repertoires.qml ui/Imports.qml ui/Downloads.qml ui/EngineOptions.qml ui/Home.qml ui/TTabButton.qml ui/Main.qml ui/Board.qml ui/TButton.qml ui/Piece.qml ui/Appearance.qml ui/PositionEditor.qml ui/Review.qml ui/Players.qml ui/Updates.qml ui/CompareEngines.qml ui/Tournament.qml ui/Puzzles.qml ui/Accounts.qml ui/ReviewImported.qml ui/AccuracyPanel.qml ui/Profiles.qml ui/SkillDashboard.qml ui/EvalBar.qml ui/EvalGraph.qml ui/SkillReport.qml ui/ProfilePage.qml ui/StudiesPage.qml ui/StudyCover.qml ui/PlayerName.qml ui/Avatar.qml ui/MoveQuality.qml ui/OpeningReport.qml ui/GamePreview.qml ui/StudyExplorer.qml ui/OnlineExplorer.qml ui/Coordinates.qml ui/Endgames.qml ui/Shortcuts.qml ui/Backups.qml ui/Guide.qml ui/TChip.qml ui/Crosstable.qml ui/Names.qml ui/Live.qml ui/MiniBoard.qml ui/TextZoom.qml ui/TournamentFinder.qml ui/LibraryCharts.qml ui/PositionQr.qml ui/Stoyko.qml ui/Plans.qml ui/Similar.qml ui/PanelWindow.qml ui/DockStack.qml ui/DockColumn.qml ui/TagsDialog.qml ui/OpponentPrep.qml ui/ReferenceBase.qml ui/PersonalStats.qml ui/SyncDialog.qml ui/Ribbon.qml ui/BasesPage.qml ui/InterfaceSettings.qml ui/LazyDialog.qml ui/LazyPage.qml ui/EmptyState.qml ui/QuestionEditor.qml ui/LossFindings.qml ui/SquareHeatmaps.qml ui/RatingHistory.qml ui/OpeningLines.qml ui/OtbGameDialog.qml ui/ResultBar.qml ui/MobileMain.qml)
   # Les QML sont compilés avec l'application : le premier lancement n'a plus à le faire.
   function(t64_add_ui target)
     qt_add_qml_module(${target} URI Trait64 VERSION 1.0 RESOURCE_PREFIX / NO_RESOURCE_TARGET_PATH
@@ -202,6 +202,23 @@ if(T64_BUILD_GUI)
                      FILES translations/en.json translations/es.json translations/de.json translations/it.json translations/pt.json translations/nl.json ${T64_ASSETS} assets/trait64.svg assets/demo.pgn)
   endfunction()
   t64_add_ui(trait64)
+  if(ANDROID)
+    # L'APK : le manifeste de packaging/android, un numéro de version croissant tiré de la
+    # version (1.2.3 → 10203), et Stockfish posé parmi les bibliothèques natives.
+    string(REGEX MATCH "^([0-9]+)\\.([0-9]+)\\.([0-9]+)" t64_numbers "${T64_RELEASE_VERSION}")
+    math(EXPR t64_version_code "${CMAKE_MATCH_1} * 10000 + ${CMAKE_MATCH_2} * 100 + ${CMAKE_MATCH_3}")
+    set_target_properties(trait64 PROPERTIES
+      QT_ANDROID_PACKAGE_SOURCE_DIR "${CMAKE_SOURCE_DIR}/packaging/android"
+      QT_ANDROID_PACKAGE_NAME "io.github.simzygit.trait64"
+      QT_ANDROID_VERSION_NAME "${T64_RELEASE_VERSION}"
+      QT_ANDROID_VERSION_CODE "${t64_version_code}"
+      QT_ANDROID_MIN_SDK_VERSION 28
+      QT_ANDROID_TARGET_SDK_VERSION 34)
+    set(T64_ANDROID_STOCKFISH "" CACHE FILEPATH "Stockfish for Android, renamed libstockfish.so")
+    if(T64_ANDROID_STOCKFISH)
+      set_property(TARGET trait64 APPEND PROPERTY QT_ANDROID_EXTRA_LIBS "${T64_ANDROID_STOCKFISH}")
+    endif()
+  endif()
   if(BUILD_TESTING)
     add_executable(content_tests tests/content_tests.cpp)
     target_link_libraries(content_tests PRIVATE t64content t64engine Qt6::Test LibArchive::LibArchive)

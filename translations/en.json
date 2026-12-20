@@ -2642,5 +2642,11 @@
   "Annoncer les coups": "Announce moves",
   "Jouer à la voix": "Play by voice",
   "Annoncer les coups à voix haute": "Read moves aloud",
-  "La reconnaissance vocale se télécharge une fois (environ 50 Mo). Elle fonctionne ensuite sans connexion : votre voix ne quitte pas l’ordinateur.": "Speech recognition is downloaded once (about 50 MB). It then works offline: your voice never leaves the computer."
+  "La reconnaissance vocale se télécharge une fois (environ 50 Mo). Elle fonctionne ensuite sans connexion : votre voix ne quitte pas l’ordinateur.": "Speech recognition is downloaded once (about 50 MB). It then works offline: your voice never leaves the computer.",
+  "Moteur arrêté": "Engine stopped",
+  "Le moteur réfléchit…": "The engine is thinking…",
+  "Stop": "Stop",
+  "Joueur, tournoi, ouverture…": "Player, event, opening…",
+  "Aucune partie pour l’instant.": "No games yet.",
+  "Bilans": "Reports"
 }

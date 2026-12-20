@@ -2620,5 +2620,11 @@
   "Annoncer les coups": "Zetten aankondigen",
   "Jouer à la voix": "Met de stem spelen",
   "Annoncer les coups à voix haute": "Zetten hardop voorlezen",
-  "La reconnaissance vocale se télécharge une fois (environ 50 Mo). Elle fonctionne ensuite sans connexion : votre voix ne quitte pas l’ordinateur.": "Spraakherkenning wordt één keer gedownload (ongeveer 50 MB). Daarna werkt het offline: uw stem verlaat de computer niet."
+  "La reconnaissance vocale se télécharge une fois (environ 50 Mo). Elle fonctionne ensuite sans connexion : votre voix ne quitte pas l’ordinateur.": "Spraakherkenning wordt één keer gedownload (ongeveer 50 MB). Daarna werkt het offline: uw stem verlaat de computer niet.",
+  "Moteur arrêté": "Engine gestopt",
+  "Le moteur réfléchit…": "De engine denkt na…",
+  "Stop": "Stop",
+  "Joueur, tournoi, ouverture…": "Speler, toernooi, opening…",
+  "Aucune partie pour l’instant.": "Nog geen partijen.",
+  "Bilans": "Rapporten"
 }

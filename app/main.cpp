@@ -78,7 +78,13 @@ int main(int argc, char *argv[]) {
         bool qmlWarnings = false;
         QObject::connect(&engine, &QQmlEngine::warnings, &app,
                          [&](const QList<QQmlError> &) { qmlWarnings = true; });
-        engine.load(QUrl("qrc:/ui/Main.qml"));
+#ifdef Q_OS_ANDROID
+        const bool mobile = true;
+#else
+        // L'interface téléphone s'essaie aussi sur l'ordinateur.
+        const bool mobile = qEnvironmentVariableIntValue("T64_MOBILE") == 1;
+#endif
+        engine.load(QUrl(mobile ? "qrc:/ui/MobileMain.qml" : "qrc:/ui/Main.qml"));
         if (engine.rootObjects().isEmpty())
             return 3;
         if (!smoke)

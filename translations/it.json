@@ -2632,5 +2632,11 @@
   "Annoncer les coups": "Annunciare le mosse",
   "Jouer à la voix": "Giocare a voce",
   "Annoncer les coups à voix haute": "Leggere le mosse ad alta voce",
-  "La reconnaissance vocale se télécharge une fois (environ 50 Mo). Elle fonctionne ensuite sans connexion : votre voix ne quitte pas l’ordinateur.": "Il riconoscimento vocale si scarica una volta (circa 50 MB). Poi funziona senza connessione: la vostra voce non lascia il computer."
+  "La reconnaissance vocale se télécharge une fois (environ 50 Mo). Elle fonctionne ensuite sans connexion : votre voix ne quitte pas l’ordinateur.": "Il riconoscimento vocale si scarica una volta (circa 50 MB). Poi funziona senza connessione: la vostra voce non lascia il computer.",
+  "Moteur arrêté": "Motore fermo",
+  "Le moteur réfléchit…": "Il motore sta pensando…",
+  "Stop": "Ferma",
+  "Joueur, tournoi, ouverture…": "Giocatore, torneo, apertura…",
+  "Aucune partie pour l’instant.": "Ancora nessuna partita.",
+  "Bilans": "Resoconti"
 }
