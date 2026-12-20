@@ -2597,5 +2597,8 @@
   "Mes fautes": "My mistakes",
   "Pièces perdues": "Pieces lost",
   "Rien de relevé avec cette couleur.": "Nothing recorded with this colour.",
-  "Roi maté": "King mated"
+  "Roi maté": "King mated",
+  "Gestion de la pendule": "Clock management",
+  "Secondes par coup en ouverture, milieu de partie et finale ; la barre montre la part du temps dépensée dans chaque phase.": "Seconds per move in the opening, middlegame and endgame; the bar shows the share of time spent in each phase.",
+  "zeitnot dans %1 % des parties · %2 perdue(s) au temps (%3 % des défaites) · %4 longue(s) réflexion(s) par partie, la plus longue %5 s": "time trouble in %1% of games · %2 lost on time (%3% of losses) · %4 long think(s) per game, longest %5 s"
 }

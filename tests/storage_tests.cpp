@@ -531,6 +531,24 @@ int main(int argc, char **argv) {
                   "The tree follows a line and knows whose move it is");
             check(prep.recentRating(names) == 0, "A player without rated games has no recent rating");
             {
+                t64::Database clocks(dir.filePath("clocks.sqlite"));
+                QString games;
+                for (int i = 0; i < 4; ++i)
+                    games += QString("[White \"Moi\"]\n[Black \"X%1\"]\n[TimeControl \"180+2\"]\n"
+                                     "[Termination \"%2\"]\n[Result \"%3\"]\n\n1. e4 {[%clk 0:03:00]} e5 "
+                                     "{[%clk 0:03:00]} 2. Nf3 {[%clk 0:02:50]} Nc6 {[%clk 0:02:50]} 3. Bb5 "
+                                     "{[%clk 0:00:08]} %3\n\n")
+                                 .arg(i).arg(i ? "Normal" : "Time forfeit").arg(i ? "1-0" : "0-1");
+                clocks.importGames(t64::parsePgn(games.toStdString()));
+                const auto report = clocks.clockReport({"Moi"});
+                const auto blitz = report["cadences"].toList().value(0).toMap();
+                check(report["games"].toInt() == 4 && blitz["cadence"] == "blitz" && blitz["games"].toInt() == 4 &&
+                          blitz["zeitnot"].toInt() == 100 && blitz["flagged"].toInt() == 1 &&
+                          blitz["flaggedShare"].toInt() == 100 && blitz["perMove"].toList()[0].toDouble() == 88,
+                      "The clock report groups games by time control, with time trouble and losses on time");
+                check(clocks.clockReport({"Moi"})["games"].toInt() == 4, "Clock readings are kept, not counted twice");
+            }
+            {
                 t64::Database rated(dir.filePath("rated.sqlite"));
                 rated.importGames(t64::parsePgn(
                     "[White \"A\"]\n[Black \"B\"]\n[WhiteElo \"1600\"]\n[BlackElo \"2000\"]\n[Date \"2025.01.01\"]\n[Result \"1-0\"]\n\n1.e4 1-0\n\n"

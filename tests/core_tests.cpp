@@ -772,6 +772,15 @@ int main() {
                 check(queen.errors[1] == std::vector<int>{38} && queen.losses[1] == std::vector<int>{38} &&
                           queen.mated < 0,
                       "A queen dropped on g5 is both the fault and the piece lost there");
+                // La pendule : temps par coup avec l'incrément, zeitnot, perte au temps.
+                const auto clocks = t64::clockUse(t64::parsePgn("[TimeControl \"180+2\"]\n[Termination \"Time forfeit\"]\n[Result \"1-0\"]\n\n1. e4 {[%clk 0:03:00]} e5 {[%clk 0:03:00]} 2. Nf3 {[%clk 0:02:50]} Nc6 {[%clk 0:02:20]} 3. Bb5 {[%clk 0:02:45]} a6 {[%clk 0:00:05]} 1-0")[0]);
+                check(clocks[0].start == 180 && clocks[0].spent[0] == 19 && clocks[0].moves[0] == 2 &&
+                          clocks[0].longThinks == 0 && !clocks[0].zeitnot && !clocks[0].flagged,
+                      "White's clock: 12 then 7 seconds, increment counted, no time trouble");
+                check(clocks[1].spent[0] == 179 && clocks[1].longThinks == 2 && clocks[1].longest == 137 &&
+                          clocks[1].zeitnot && clocks[1].flagged,
+                      "Black thinks long twice, falls into time trouble and loses on time");
+                check(t64::clockUse(t64::parsePgn("1.e4 e5 *")[0])[0].start < 0, "No clock, no measurement");
             }
             {
                 // Adversaire « humain » : sur mille tirages, le maître joue presque toujours le

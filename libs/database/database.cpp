@@ -179,6 +179,14 @@ Database::Database(const QString &path) : connection_(QUuid::createUuid().toStri
             "side INTEGER NOT NULL CHECK(side IN (0,1)),kind INTEGER NOT NULL,"
             "square INTEGER NOT NULL CHECK(square BETWEEN 0 AND 63),count INTEGER NOT NULL,"
             "PRIMARY KEY(game,side,kind,square)) WITHOUT ROWID");
+        // L'usage de la pendule, lu une fois par partie dans ses [%clk] (voir t64::ClockUse).
+        sql("CREATE TABLE IF NOT EXISTS clock_stats("
+            "game INTEGER NOT NULL REFERENCES games(id) ON DELETE CASCADE,"
+            "side INTEGER NOT NULL CHECK(side IN (0,1)),start REAL NOT NULL,"
+            "spent0 REAL NOT NULL,spent1 REAL NOT NULL,spent2 REAL NOT NULL,"
+            "moves0 INTEGER NOT NULL,moves1 INTEGER NOT NULL,moves2 INTEGER NOT NULL,"
+            "zeitnot INTEGER NOT NULL,flagged INTEGER NOT NULL,long_thinks INTEGER NOT NULL,longest REAL NOT NULL,"
+            "PRIMARY KEY(game,side)) WITHOUT ROWID");
         sql("CREATE TABLE IF NOT EXISTS player_countries(name TEXT PRIMARY KEY COLLATE NOCASE,country TEXT NOT "
             "NULL,checked TEXT NOT NULL DEFAULT (date('now'))) WITHOUT ROWID");
         // Les joueurs écartés d'une base : ajoutée sans changer de version, comme la précédente.

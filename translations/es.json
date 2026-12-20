@@ -2597,5 +2597,8 @@
   "Mes fautes": "Mis errores",
   "Pièces perdues": "Piezas perdidas",
   "Rien de relevé avec cette couleur.": "Nada registrado con este color.",
-  "Roi maté": "Rey mateado"
+  "Roi maté": "Rey mateado",
+  "Gestion de la pendule": "Gestión del reloj",
+  "Secondes par coup en ouverture, milieu de partie et finale ; la barre montre la part du temps dépensée dans chaque phase.": "Segundos por jugada en apertura, medio juego y final; la barra muestra la parte del tiempo gastada en cada fase.",
+  "zeitnot dans %1 % des parties · %2 perdue(s) au temps (%3 % des défaites) · %4 longue(s) réflexion(s) par partie, la plus longue %5 s": "apuros de tiempo en el %1 % de las partidas · %2 perdida(s) por tiempo (%3 % de las derrotas) · %4 reflexión(es) larga(s) por partida, la más larga %5 s"
 }

@@ -4,6 +4,7 @@
 // les céder dans une position égale coûte la partie. On passe donc par les chances de
 // gain, puis on note chaque coup par ce qu'il en a fait perdre.
 #pragma once
+#include <array>
 #include "chess.hpp"
 #include "game.h"
 #include <utility>
@@ -93,6 +94,22 @@ std::vector<KeyMoment> keyMoments(const Game &game, const std::vector<int> &node
 
 // Secondes restantes lues dans un commentaire « [%clk 0:03:12.4] », -1 sans pendule.
 double clockSeconds(const std::string &comment);
+
+// L'usage de la pendule par un camp, lu dans les [%clk] seuls, sans moteur :
+// - `start` : temps initial (première pendule lue), -1 sans pendule ;
+// - `spent`, `moves` : secondes passées et coups mesurés, par phase (ordre de Phase) ;
+// - `zeitnot` : il est descendu sous 10 % du temps initial (au plus 30 s, au moins 10 s) ;
+// - `flagged` : il a perdu au temps ;
+// - `longThinks` : coups de plus de 10 % du temps initial, le plus long dans `longest`.
+struct ClockUse {
+    double start = -1;
+    double spent[3]{};
+    int moves[3]{};
+    bool zeitnot = false, flagged = false;
+    int longThinks = 0;
+    double longest = 0;
+};
+std::array<ClockUse, 2> clockUse(const Game &game);
 
 // Note une partie à partir des évaluations de sa ligne principale. `nodes` est la ligne
 // principale, `scores` porte une entrée par nœud dans le même ordre. Un coup n'est noté

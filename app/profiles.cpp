@@ -526,6 +526,8 @@ QVariantMap Controller::personalStats(int profileIndex) const {
             openings << opening;
         }
         stats["openings"] = openings;
+        // La pendule, lue dans les [%clk] : temps par phase, zeitnot, parties perdues au temps.
+        stats["clock"] = db_->clockReport(names);
         stats["ready"] = true;
         stats["name"] = own;
         QVariantMap fide;

@@ -6,6 +6,8 @@
 // au-delà de ce que les parties disent : un classement est celui inscrit dans la partie,
 // une performance celle de la formule FIDE sur les adversaires classés.
 #include "database.h"
+#include "accuracy.h"
+#include "game.h"
 #include <QDate>
 #include <QDateTime>
 #include <QTimeZone>
@@ -14,6 +16,7 @@
 #include <QSqlError>
 #include <QSqlQuery>
 #include <algorithm>
+#include <cmath>
 #include <stdexcept>
 
 namespace t64 {
@@ -370,5 +373,108 @@ QVariantMap Database::personalStats(const QStringList &names, const QDate &today
     out["openings"] = openingRows.mid(0, 30);
     out["weeks"] = weekRows;
     return out;
+}
+} // namespace t64
+
+namespace t64 {
+QVariantMap Database::clockReport(const QStringList &names, int budget) {
+    if (names.isEmpty())
+        return {};
+    QStringList marks;
+    for (qsizetype i = 0; i < names.size(); ++i)
+        marks << "?";
+    const auto in = " COLLATE NOCASE IN (" + marks.join(',') + ")";
+    const auto bind = [&](QSqlQuery &q, int times) {
+        for (int i = 0; i < times; ++i)
+            for (const auto &n : names)
+                q.addBindValue(n);
+    };
+    // Les parties pas encore lues : une fois chacune, pendule ou non.
+    QSqlQuery pending(db_);
+    pending.setForwardOnly(true);
+    pending.prepare("SELECT id,pgn FROM games g WHERE deleted=0 AND (white" + in + " OR black" + in +
+                    ") AND NOT EXISTS(SELECT 1 FROM clock_stats c WHERE c.game=g.id) LIMIT ?");
+    bind(pending, 2);
+    pending.addBindValue(budget);
+    if (!pending.exec())
+        throw std::runtime_error(pending.lastError().text().toStdString());
+    QList<QPair<qint64, std::array<ClockUse, 2>>> read;
+    while (pending.next()) {
+        std::array<ClockUse, 2> use{};
+        try {
+            if (const auto games = parsePgn(pending.value(1).toString().toStdString()); !games.empty())
+                use = clockUse(games.front());
+        } catch (const std::exception &) {
+            // Une partie illisible compte sans pendule : elle n'est pas relue à chaque fois.
+        }
+        read.append({pending.value(0).toLongLong(), use});
+    }
+    pending.finish();
+    if (!read.isEmpty()) {
+        sql("SAVEPOINT clock_stats");
+        try {
+            QSqlQuery insert(db_);
+            insert.prepare("INSERT OR REPLACE INTO clock_stats VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)");
+            for (const auto &[game, use] : read)
+                for (int side = 0; side < 2; ++side) {
+                    const auto &u = use[size_t(side)];
+                    for (const QVariant &value :
+                         {QVariant(game), QVariant(side), QVariant(u.start), QVariant(u.spent[0]), QVariant(u.spent[1]),
+                          QVariant(u.spent[2]), QVariant(u.moves[0]), QVariant(u.moves[1]), QVariant(u.moves[2]),
+                          QVariant(u.zeitnot), QVariant(u.flagged), QVariant(u.longThinks), QVariant(u.longest)})
+                        insert.addBindValue(value);
+                    if (!insert.exec())
+                        throw std::runtime_error(insert.lastError().text().toStdString());
+                }
+            sql("RELEASE clock_stats");
+        } catch (...) {
+            sql("ROLLBACK TO clock_stats");
+            sql("RELEASE clock_stats");
+            throw;
+        }
+    }
+    // Par cadence, d'après le temps initial : bullet, blitz, rapide, lente.
+    QSqlQuery q(db_);
+    q.setForwardOnly(true);
+    q.prepare("SELECT CASE WHEN c.start<180 THEN 0 WHEN c.start<600 THEN 1 WHEN c.start<1800 THEN 2 ELSE 3 END k,"
+              "COUNT(*),SUM(c.spent0),SUM(c.spent1),SUM(c.spent2),SUM(c.moves0),SUM(c.moves1),SUM(c.moves2),"
+              "SUM(c.zeitnot),SUM(c.flagged),SUM(c.long_thinks),MAX(c.longest),"
+              "SUM(CASE WHEN g.result=(CASE c.side WHEN 0 THEN '0-1' ELSE '1-0' END) THEN 1 ELSE 0 END) "
+              "FROM clock_stats c JOIN games g ON g.id=c.game WHERE g.deleted=0 AND c.start>0 AND "
+              "c.side=CASE WHEN g.white" + in + " THEN 0 ELSE 1 END AND (g.white" + in + " OR g.black" + in +
+              ") GROUP BY k ORDER BY k");
+    bind(q, 3);
+    if (!q.exec())
+        throw std::runtime_error(q.lastError().text().toStdString());
+    static const char *const keys[] = {"bullet", "blitz", "rapid", "classical"};
+    QVariantList cadences;
+    int clocked = 0;
+    while (q.next()) {
+        const int games = q.value(1).toInt();
+        clocked += games;
+        if (games < 3) // trop peu pour dire quoi que ce soit
+            continue;
+        double spent[3], total = 0;
+        QVariantList perMove, share;
+        for (int p = 0; p < 3; ++p) {
+            spent[p] = q.value(2 + p).toDouble();
+            total += spent[p];
+            const int moves = q.value(5 + p).toInt();
+            perMove << (moves > 0 ? QVariant(std::round(10 * spent[p] / moves) / 10) : QVariant());
+        }
+        for (const double part : spent)
+            share << (total > 0 ? int(std::lround(100 * part / total)) : 0);
+        const int losses = q.value(12).toInt(), flagged = q.value(9).toInt();
+        cadences << QVariantMap{{"cadence", keys[std::clamp(q.value(0).toInt(), 0, 3)]},
+                                {"games", games},
+                                {"perMove", perMove},
+                                {"share", share},
+                                {"zeitnot", int(std::lround(100. * q.value(8).toInt() / games))},
+                                {"flagged", flagged},
+                                {"flaggedShare", losses > 0 ? int(std::lround(100. * flagged / losses)) : 0},
+                                {"longThinks", std::round(10. * q.value(10).toInt() / games) / 10},
+                                {"longest", int(std::lround(q.value(11).toDouble()))}};
+    }
+    return {{"games", clocked}, {"cadences", cadences}};
 }
 } // namespace t64

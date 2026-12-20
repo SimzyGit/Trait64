@@ -168,6 +168,50 @@ ScrollView {
             text: qsTr("Juste après une défaite : %1 % sur %2 partie(s) ; après une victoire : %3 %. Un écart net invite à faire une pause après une défaite.")
                       .arg(loss.score).arg(loss.games).arg(win.score === undefined ? "—" : win.score)
         }
+        // La pendule : où part le temps selon la phase, combien de parties finissent en
+        // zeitnot ou perdues au temps, et les longues réflexions. Lu dans les [%clk].
+        Label { text: qsTr("Gestion de la pendule"); font.weight: Font.DemiBold; visible: clockRows.count > 0 }
+        Label {
+            Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText
+            visible: clockRows.count > 0
+            text: qsTr("Secondes par coup en ouverture, milieu de partie et finale ; la barre montre la part du temps dépensée dans chaque phase.")
+        }
+        Repeater {
+            id: clockRows
+            objectName: "clockRows"
+            model: (root.stats.clock || {}).cadences || []
+            delegate: RowLayout {
+                required property var modelData
+                readonly property var names: ({bullet: qsTr("Bullet"), blitz: qsTr("Blitz"), rapid: qsTr("Rapide"), classical: qsTr("Lente")})
+                Layout.fillWidth: true; spacing: 12
+                Label { text: names[modelData.cadence]; font.weight: Font.DemiBold; Layout.preferredWidth: 70 }
+                Label { text: qsTr("%1 partie(s)").arg(modelData.games); Layout.preferredWidth: 90; color: palette.placeholderText }
+                Label {
+                    Layout.preferredWidth: 130
+                    text: modelData.perMove.map(v => v === null || v === undefined ? "—" : v.toLocaleString(Qt.locale(), "f", 1) + " s").join(" · ")
+                }
+                // La part du temps par phase, en trois teintes.
+                Row {
+                    Layout.preferredWidth: 120; Layout.preferredHeight: 10
+                    Repeater {
+                        model: modelData.share
+                        Rectangle {
+                            required property int modelData
+                            required property int index
+                            width: 120 * modelData / 100; height: 10
+                            color: ["#7fb2d9", "#3f7fb5", "#1f4f7a"][index]
+                        }
+                    }
+                }
+                Label {
+                    Layout.fillWidth: true; wrapMode: Text.WordWrap
+                    color: modelData.zeitnot >= 40 || modelData.flaggedShare >= 25 ? "#c05b4d" : palette.windowText
+                    text: qsTr("zeitnot dans %1 % des parties · %2 perdue(s) au temps (%3 % des défaites) · %4 longue(s) réflexion(s) par partie, la plus longue %5 s")
+                              .arg(modelData.zeitnot).arg(modelData.flagged).arg(modelData.flaggedShare)
+                              .arg(modelData.longThinks.toLocaleString(Qt.locale(), "f", 1)).arg(modelData.longest)
+                }
+            }
+        }
         // Rivaux : les adversaires rencontrés au moins trois fois.
         Label { text: qsTr("Rivaux"); font.weight: Font.DemiBold; visible: (root.stats.rivals || []).length > 0 }
         Repeater {

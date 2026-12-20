@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "accuracy.h"
 #include <algorithm>
+#include <cctype>
 #include <cmath>
+#include <cstdlib>
 
 namespace t64 {
 namespace {
@@ -87,6 +89,53 @@ double clockSeconds(const std::string &comment) {
         }
     }
     return digits ? total + part : -1;
+}
+
+std::array<ClockUse, 2> clockUse(const Game &game) {
+    std::array<ClockUse, 2> out;
+    // L'incrément vient de la balise « 300+3 » ; sans elle, on le suppose nul.
+    double increment = 0;
+    if (const auto tag = game.tags.find("TimeControl"); tag != game.tags.end())
+        if (const auto plus = tag->second.find('+'); plus != std::string::npos)
+            increment = std::max(0., std::atof(tag->second.c_str() + plus + 1));
+    double last[2]{-1, -1};
+    const auto line = game.mainline();
+    for (size_t i = 1; i < line.size(); ++i) {
+        const auto board = game.boardAt(line[i - 1]);
+        const int side = board.sideToMove() == chess::Color::WHITE ? 0 : 1;
+        const double clock = clockSeconds(game.nodes[size_t(line[i])].comment);
+        if (clock < 0)
+            continue;
+        auto &use = out[size_t(side)];
+        if (use.start < 0)
+            use.start = clock;
+        else if (last[side] >= 0) {
+            // Ce qu'il avait, plus l'incrément gagné, moins ce qui lui reste.
+            const double spent = std::max(0., last[side] + increment - clock);
+            const auto phase = size_t(phaseOf(board, int(i) - 1));
+            use.spent[phase] += spent;
+            ++use.moves[phase];
+            use.longest = std::max(use.longest, spent);
+            if (use.start > 0 && spent > use.start * .1)
+                ++use.longThinks;
+        }
+        if (use.start > 0 && clock < std::clamp(use.start * .1, 10., 30.))
+            use.zeitnot = true;
+        last[side] = clock;
+    }
+    // Perdu au temps : la terminaison le dit (« Time forfeit », « won on time »).
+    const auto tag = [&](const char *name) {
+        const auto it = game.tags.find(name);
+        return it == game.tags.end() ? std::string() : it->second;
+    };
+    auto termination = tag("Termination");
+    std::transform(termination.begin(), termination.end(), termination.begin(),
+                   [](unsigned char c) { return char(std::tolower(c)); });
+    const auto result = tag("Result");
+    const int loser = result == "1-0" ? 1 : result == "0-1" ? 0 : -1;
+    if (loser >= 0 && termination.find("time") != std::string::npos)
+        out[size_t(loser)].flagged = true;
+    return out;
 }
 
 AccuracySummary summarize(const Game &game, const std::vector<int> &nodes,
