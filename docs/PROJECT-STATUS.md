@@ -6,7 +6,7 @@ Ce document présente **le code fusionné dans `main` et les versions réellemen
 
 ## Dernière version publiée
 
-**[v1.1.0](https://github.com/SimzyGit/Trait64/releases/tag/v1.1.0)** — décembre 2026. Mises à jour signées, visuel retravaillé (échiquier pleine hauteur, bilan façon Chess.com), collage direct, parties OTB et grandes bases dans les statistiques, Lc0 et Maia, quatre langues de plus ([notes de version](RELEASE-NOTES.md)).
+**[v1.1.1](https://github.com/SimzyGit/Trait64/releases/tag/v1.1.1)** — décembre 2026. Mises à jour signées, visuel retravaillé (échiquier pleine hauteur, bilan façon Chess.com), collage direct, parties OTB et grandes bases dans les statistiques, Lc0 et Maia, quatre langues de plus ([notes de version](RELEASE-NOTES.md)).
 
 **[v1.0.0](https://github.com/SimzyGit/Trait64/releases/tag/v1.0.0)** — décembre 2026. Première version stable : formats figés (schéma 20, migrations vérifiées depuis les schémas 15, 16, 18 et 20), lecture des bases ChessBase 18 (`.2cbh`) et des archives `.cbv`, mode entraîneur complet avec page HTML d'exercices traduite, premier lancement en 0,4 s ([notes de version](RELEASE-NOTES.md)).
 

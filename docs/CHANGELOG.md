@@ -1,6 +1,6 @@
 # Changements
 
-## Version 1.1.0 — 20 décembre 2026
+## Version 1.1.1 — 20 décembre 2026
 
 Notes de version : mises à jour signées, visuel retravaillé, parties OTB, quatre langues ([détail](RELEASE-NOTES.md)).
 
