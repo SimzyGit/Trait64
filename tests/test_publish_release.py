@@ -34,14 +34,24 @@ class FakeGitHub:
         self.tag_commit = self.tag_commit or commit
         self.validate_tag(tag, commit)
 
-    def find_release(self, tag):
-        return copy.deepcopy(self.release)
+    def find_release(self, tag, commit=None):
+        return self.shown(self.release)
+
+    @staticmethod
+    def shown(release):
+        # Comme GitHub : un brouillon relu n'affiche pas son étiquette, mais « untagged-… ».
+        if release is None:
+            return None
+        release = copy.deepcopy(release)
+        if release["draft"]:
+            release["tag_name"] = "untagged-1"
+        return release
 
     def create(self, tag, commit, prerelease, notes):
-        # Comme GitHub : un brouillon sans étiquette existante n'en porte pas le nom.
-        self.release = dict(id=1, tag_name=tag if self.tag_commit else "untagged-1", target_commitish=commit, draft=True,
+        self.release = dict(id=1, tag_name=tag, target_commitish=commit, draft=True,
                             prerelease=prerelease, body=notes, html_url="https://example.invalid/release")
-        return self.find_release(tag)
+        # La réponse à la création, elle, porte encore le nom demandé.
+        return copy.deepcopy(self.release)
 
     def assets(self, release_id):
         return copy.deepcopy(self.files)
@@ -49,7 +59,7 @@ class FakeGitHub:
     def get_release(self, release_id):
         if self.release["id"] != release_id:
             raise ValueError("Unknown release")
-        return copy.deepcopy(self.release)
+        return self.shown(self.release)
 
     def upload(self, release, paths):
         self.uploads += 1
@@ -61,8 +71,8 @@ class FakeGitHub:
         self.release["body"] = body
         return self.get_release(release_id)
 
-    def publish(self, release_id, prerelease):
-        self.release.update(draft=False, prerelease=prerelease)
+    def publish(self, release_id, prerelease, tag):
+        self.release.update(draft=False, prerelease=prerelease, tag_name=tag)
         return self.get_release(release_id)
 
 
@@ -265,10 +275,20 @@ class PublicationTests(unittest.TestCase):
             self.assertEqual(data["body"], notes)
             self.assertTrue(data["draft"])
             self.assertEqual(data["target_commitish"], COMMIT)
-            self.assertEqual(github.publish(123, True), {"id": 123})
+            self.assertEqual(github.publish(123, True, "v1.0.0"), {"id": 123})
             self.assertEqual(run.call_args.args[0][2], "repos/owner/repo/releases/123")
             self.assertEqual(json.loads(run.call_args.kwargs["input"]),
-                             {"draft": False, "prerelease": True, "make_latest": "false"})
+                             {"tag_name": "v1.0.0", "draft": False, "prerelease": True, "make_latest": "false"})
+
+    def test_untagged_draft_is_found_by_its_commit(self):
+        github = publisher.GitHub("owner/repo")
+        mark = lambda commit: f"<!-- Trait64 tested commit: {commit} -->"
+        listing = [dict(id=5, tag_name="untagged-a", draft=True, target_commitish=COMMIT, body=mark(COMMIT)),
+                   dict(id=7, tag_name="untagged-b", draft=True, target_commitish=COMMIT, body=mark(COMMIT)),
+                   dict(id=9, tag_name="untagged-c", draft=True, target_commitish="f" * 40, body=mark("f" * 40))]
+        with patch.object(github, "api", return_value=listing):
+            self.assertEqual(github.find_release("v1.0.0", COMMIT)["id"], 7)
+            self.assertIsNone(github.find_release("v1.0.0", "e" * 40))
 
     def test_upload_waits_for_same_draft_without_creating_it_again(self):
         self.owned_draft()
