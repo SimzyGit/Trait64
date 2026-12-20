@@ -247,7 +247,9 @@ bool playSound(BoardSound sound, const QString &theme, int volume) {
 }
 
 bool recordAudio(int rate, const std::function<bool(const char *, int)> &chunk) {
-    const int bytes = rate / 10 * 2;
+#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
+    const int bytes = rate / 10 * 2; // un dixième de seconde
+#endif
 #ifdef Q_OS_WIN
     HANDLE event = CreateEventW(nullptr, FALSE, FALSE, nullptr);
     WAVEFORMATEX format{WAVE_FORMAT_PCM, 1, DWORD(rate), DWORD(rate * 2), 2, 16, 0};

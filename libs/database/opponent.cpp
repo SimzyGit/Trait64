@@ -230,14 +230,14 @@ QVariantList Database::openingLines(const QStringList &names, const QString &eco
     q.addBindValue(std::clamp(maxPlies, 2, 40));
     need(q.exec(), q.lastError().text());
     // Un arbre des coups par couleur : chaque nœud compte ses parties et leurs points.
-    struct Node {
+    struct LineNode {
         QMap<QString, int> children;
         int games = 0, finished = 0;
         double points = 0;
         qint64 example = 0;
         int depth = 0;
     };
-    std::vector<Node> tree(2); // 0 : avec les Blancs, 1 : avec les Noirs
+    std::vector<LineNode> tree(2); // 0 : avec les Blancs, 1 : avec les Noirs
     int totals[2] = {0, 0};
     qint64 game = -1;
     int at = 0;

@@ -115,6 +115,7 @@ QVariantMap Controller::sparPlan() const {
     try {
         elo = db_->recentRating(toNames(opponent_["names"]));
     } catch (const std::exception &) {
+        // Sans classement lisible : pas de Maia, le moteur réglé prend le relais.
     }
     // Le Maia installé le plus proche de son niveau ; au-delà de 2100, aucun Maia ne lui
     // ressemble et le moteur « humain » joue à son Elo.

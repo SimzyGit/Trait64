@@ -2291,9 +2291,10 @@ int main(int argc, char **argv) {
                         QTest::qWait(10);
                 };
                 sortBy("white");
-                check(whites() == QStringList{"Anand", "Morphy", "Tal"}, "A click on White sorts A to Z");
+                // Sous charge, la recherche peut démarrer après l'attente : on attend le résultat.
+                check(QTest::qWaitFor([&] { return whites() == QStringList{"Anand", "Morphy", "Tal"}; }, 10000), "A click on White sorts A to Z");
                 sortBy("white");
-                check(whites() == QStringList{"Tal", "Morphy", "Anand"}, "A second click reverses it");
+                check(QTest::qWaitFor([&] { return whites() == QStringList{"Tal", "Morphy", "Anand"}; }, 10000), "A second click reverses it");
                 sortBy("updated");
                 // Les meilleures parties d'une position : la bibliothèque filtrée et triée.
                 QMetaObject::invokeMethod(window, "bestGamesHere");

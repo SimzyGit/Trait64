@@ -126,7 +126,8 @@ std::string moveFromSpeech(const chess::Board &board, const std::string &text, c
     int piece = -1, promotion = -1, pendingFile = -1, castle = 0; // castle : 1 petit, 2 grand, 3 l'un ou l'autre
     bool capture = false, afterSquare = false, promoting = false;
     std::vector<int> squares, loneFiles, loneRanks;
-    for (const auto &word : tokens(text)) {
+    const auto words = tokens(text);
+    for (const auto &word : words) {
         if (const auto f = lex.files.find(word); f != lex.files.end()) {
             if (pendingFile >= 0)
                 loneFiles.push_back(pendingFile);
@@ -167,7 +168,6 @@ std::string moveFromSpeech(const chess::Board &board, const std::string &text, c
     if (pendingFile >= 0)
         loneFiles.push_back(pendingFile);
     // « grand roque » : « grand » seul ne suffit pas, il faut « roque » quelque part.
-    const auto words = tokens(text);
     const bool saidCastle = std::any_of(words.begin(), words.end(), [&](const auto &w) { return among(lex.castle, w); });
     if (castle && castle != 3 && !saidCastle && language.rfind("fr", 0) == 0)
         castle = 0;

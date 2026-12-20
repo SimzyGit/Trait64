@@ -39,11 +39,12 @@ ApplicationWindow {
     }
 
     component Pill: Button {
+        id: pill
         flat: true
         font.pixelSize: 15
         Layout.fillWidth: true
         Layout.preferredHeight: 44
-        background: Rectangle { radius: 10; color: parent.down ? win.line : win.raised }
+        background: Rectangle { radius: 10; color: pill.down ? win.line : win.raised }
     }
 
     Rectangle { anchors.fill: parent; color: win.bg }

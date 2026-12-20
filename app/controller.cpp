@@ -297,11 +297,11 @@ Controller::Controller(const QString &path, QObject *parent)
             assistRefresh_.start();
     });
     connect(&engine_, &t64::Uci::bestMove, this, [this](const QString &move, const QString &fen) {
-        if (!humanStyle())
+        if (!humanStyle() && fen != personaFen_)
             playEngineMove(move, fen);
     });
     connect(&engine_, &t64::Uci::completed, this, [this](const QString &fen, const QVariantList &lines) {
-        if (humanStyle())
+        if (humanStyle() && fen != personaFen_)
             chooseHumanMove(fen, lines);
     });
     connect(&bookReader_, &QFutureWatcher<QStringList>::finished, this, [this] {
@@ -2302,6 +2302,10 @@ int Controller::playMoveTime() const {
 void Controller::playEngineMove(const QString &move, const QString &fen) {
     if (!playing_ || fen != s(game_.nodes[node_].fen))
         return;
+    // Jamais à la place du joueur : un résultat d'analyse arrivé en retard peut porter
+    // sur la même position que la partie, mais au trait du joueur.
+    if ((game_.boardAt(node_).sideToMove() == chess::Color::WHITE) == humanWhite_)
+        return;
     try {
         if (clockRunning_) {
             tickClock();
@@ -2398,7 +2402,14 @@ bool Controller::playPersonaMove() {
     const auto uci = moves[t64::weightedChoice(weights, QRandomGenerator::global()->generateDouble())]
                          .toMap()["uci"].toString();
     const auto fen = s(game_.nodes[node_].fen);
-    QTimer::singleShot(std::min(playMoveTime(), 1500), this, [this, uci, fen] { playEngineMove(uci, fen); });
+    // Le temps que ce coup « réfléchisse », le moteur pourrait finir une recherche sur la
+    // même position et jouer le sien à la place : la position lui est réservée.
+    personaFen_ = fen;
+    QTimer::singleShot(std::min(playMoveTime(), 1500), this, [this, uci, fen] {
+        if (personaFen_ == fen)
+            personaFen_.clear();
+        playEngineMove(uci, fen);
+    });
     return true;
 }
 void Controller::requestCloud(const QString &fen) {
@@ -2516,6 +2527,7 @@ void Controller::stopPlaying() {
     clock_.stop();
     playing_ = false;
     sparring_ = false;
+    personaFen_.clear();
     analysis_ = false;
     analysisTimer_.stop();
     engine_.stop();

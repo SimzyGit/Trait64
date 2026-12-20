@@ -883,6 +883,7 @@ class Controller : public QObject {
     void initVoice();
     void announceMove(const std::string &san);
     bool pendingVoice_ = false;
+    QString personaFen_; // position où un coup imité attend d'être joué
     QVariantList sources_, importHistory_;
     void initContent();
     void importSourceFile(const QString &url, const QVariantMap &source);
