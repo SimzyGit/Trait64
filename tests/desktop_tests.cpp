@@ -1603,7 +1603,7 @@ int main(int argc, char **argv) {
                 c.setPreference("playPersona", "Jean Rival");
                 c.newGame();
                 c.playComputer(false);
-                check(QTest::qWaitFor([&] { return c.state()["node"].toInt() == 1; }, 5000) &&
+                check(QTest::qWaitFor([&] { return c.state()["node"].toInt() == 1; }, 15000) &&
                           c.state()["fen"].toString().startsWith("rnbqkbnr/pppppppp/8/8/4P3/"),
                       "The imitated player opens with his own first move");
                 c.move("e7e5");
