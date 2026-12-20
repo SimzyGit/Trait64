@@ -1579,6 +1579,25 @@ int main(int argc, char **argv) {
                 c.setPreference("playStyle", "engine");
                 c.setPreference("playPersona", "");
             }
+            {
+                // Le sparring : lancé depuis la préparation, sans réglage à toucher.
+                const auto plan = c.sparPlan();
+                check(plan["name"] == "Rival, Jean" && plan["elo"].toInt() == 0 &&
+                          plan["engineName"].toString().isEmpty(),
+                      "The sparring plan names him, without rating nor Maia installed");
+                c.sparOpponent(false, 0, 0);
+                check(QTest::qWaitFor([&] { return c.state()["node"].toInt() == 1; }, 5000) &&
+                          c.state()["fen"].toString().startsWith("rnbqkbnr/pppppppp/8/8/4P3/") &&
+                          c.state()["tags"].toMap()["White"] == "Rival, Jean",
+                      "In sparring he opens with his own move and sits at the board");
+                c.move("e7e5");
+                check(QTest::qWaitFor([&] { return c.state()["node"].toInt() == 3; }, 5000) &&
+                          c.state()["fen"].toString().contains("5N2"),
+                      "In sparring he follows his games");
+                c.stopPlaying();
+                check(c.preferences()["playStyle"] == "engine" && c.preferences()["playElo"].toInt() == 0,
+                      "Sparring leaves the play settings untouched");
+            }
             // Base de référence : un fichier importé rejoint sa base, sans doublon.
             QFile reference(dir.path() + "/elite.pgn");
             check(reference.open(QIODevice::WriteOnly) &&

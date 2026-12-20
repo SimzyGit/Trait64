@@ -10,6 +10,7 @@
 #include <QLocale>
 #include <QNetworkReply>
 #include <QPdfWriter>
+#include <QRegularExpression>
 #include <QSaveFile>
 #include <QTextDocument>
 
@@ -105,6 +106,63 @@ void Controller::finishOpponent(const QString &name, const QStringList &names, q
                  {"whiteScore", white["score"]},
                  {"blackScore", black["score"]}};
     emit opponentChanged();
+}
+
+QVariantMap Controller::sparPlan() const {
+    if (opponent_["status"] != "ready")
+        return {};
+    int elo = 0;
+    try {
+        elo = db_->recentRating(toNames(opponent_["names"]));
+    } catch (const std::exception &) {
+    }
+    // Le Maia installé le plus proche de son niveau ; au-delà de 2100, aucun Maia ne lui
+    // ressemble et le moteur « humain » joue à son Elo.
+    QString engine, title;
+    int gap = 1 << 30;
+    static const QRegularExpression level("^Maia (\\d{4})");
+    for (const auto &value : settings_.value("engineProfiles").toList()) {
+        const auto profile = value.toMap();
+        const auto match = level.match(profile["name"].toString());
+        if (!match.hasMatch() || elo > 2100)
+            continue;
+        const int distance = std::abs(match.captured(1).toInt() - (elo > 0 ? elo : 1500));
+        if (distance < gap) {
+            gap = distance;
+            engine = profile["enginePath"].toString();
+            title = profile["name"].toString();
+        }
+    }
+    return {{"name", opponent_["name"]}, {"elo", elo}, {"engine", engine}, {"engineName", title}};
+}
+
+void Controller::sparOpponent(bool humanWhite, int minutes, int increment) {
+    try {
+        need(opponent_["status"] == "ready", tr("Préparez d’abord un joueur."));
+        const auto plan = sparPlan();
+        stopPlaying();
+        newGame();
+        sparNames_ = toNames(opponent_["names"]);
+        // Son niveau inconnu : un adversaire de club plutôt qu'un moteur à pleine force.
+        const int elo = plan["elo"].toInt();
+        sparElo_ = elo > 0 ? elo : 1500;
+        sparEngine_ = plan["engine"].toString();
+        const auto name = opponent_["name"].toString().toStdString();
+        game_.tags[humanWhite ? "Black" : "White"] = name;
+        game_.tags["Event"] = tr("Entraînement contre %1").arg(opponent_["name"].toString()).toStdString();
+        if (minutes > 0)
+            startLocalGame(minutes, increment, 1, humanWhite, true);
+        else
+            playComputer(humanWhite, true);
+        emit showAnalysis();
+        emit message(sparEngine_.isEmpty()
+                         ? tr("%1 joue ses ouvertures, puis le moteur prend le relais à %2 Elo.")
+                               .arg(opponent_["name"].toString()).arg(sparElo_)
+                         : tr("%1 joue ses ouvertures, puis %2 prend le relais.")
+                               .arg(opponent_["name"].toString(), plan["engineName"].toString()));
+    } catch (const std::exception &e) {
+        fail(e);
+    }
 }
 
 void Controller::identifyOpponentCountries(int profileIndex) {

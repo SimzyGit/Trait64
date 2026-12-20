@@ -2574,5 +2574,18 @@
   "Moyenne récente : %1": "Recent average: %1",
   "score %1 %": "score %1%",
   "analyse locale": "local analysis",
-  "réfléchit…": "thinking…"
+  "réfléchit…": "thinking…",
+  "%1 joue ses ouvertures, puis %2 prend le relais.": "%1 plays their openings, then %2 takes over.",
+  "%1 joue ses ouvertures, puis le moteur prend le relais à %2 Elo.": "%1 plays their openings, then the engine takes over at %2 Elo.",
+  "Entraînement contre %1": "Training against %1",
+  "%1 joue comme un humain de ce niveau": "%1 plays like a human of that level",
+  "Aucun classement dans ses parties : niveau 1500 par défaut.": "No rating in their games: level 1500 by default.",
+  "Classement récent dans ses parties : %1.": "Recent rating in their games: %1.",
+  "Installez un réseau Maia (Téléchargements → Moteurs) pour un adversaire plus humain.": "Install a Maia network (Downloads → Engines) for a more human opponent.",
+  "Je prends les Blancs": "I take White",
+  "Je prends les Noirs": "I take Black",
+  "Jouer contre %1": "Play against %1",
+  "Sans pendule": "No clock",
+  "Tant que la partie suit les siennes, %1 joue ses ouvertures à la fréquence où il les joue. Ensuite, %2.": "As long as the game follows theirs, %1 plays their openings as often as they play them. After that, %2.",
+  "le moteur joue comme un humain à %1 Elo": "the engine plays like a human at %1 Elo"
 }

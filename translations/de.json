@@ -2565,5 +2565,18 @@
   "Moyenne récente : %1": "Aktueller Schnitt: %1",
   "score %1 %": "Punkte %1 %",
   "analyse locale": "lokale Analyse",
-  "réfléchit…": "denkt nach…"
+  "réfléchit…": "denkt nach…",
+  "%1 joue ses ouvertures, puis %2 prend le relais.": "%1 spielt seine Eröffnungen, dann übernimmt %2.",
+  "%1 joue ses ouvertures, puis le moteur prend le relais à %2 Elo.": "%1 spielt seine Eröffnungen, dann übernimmt die Engine mit %2 Elo.",
+  "Entraînement contre %1": "Training gegen %1",
+  "%1 joue comme un humain de ce niveau": "%1 spielt wie ein Mensch dieser Stärke",
+  "Aucun classement dans ses parties : niveau 1500 par défaut.": "Keine Wertung in seinen Partien: standardmäßig Stärke 1500.",
+  "Classement récent dans ses parties : %1.": "Aktuelle Wertung in seinen Partien: %1.",
+  "Installez un réseau Maia (Téléchargements → Moteurs) pour un adversaire plus humain.": "Installieren Sie ein Maia-Netz (Downloads → Engines) für einen menschlicheren Gegner.",
+  "Je prends les Blancs": "Ich nehme Weiß",
+  "Je prends les Noirs": "Ich nehme Schwarz",
+  "Jouer contre %1": "Gegen %1 spielen",
+  "Sans pendule": "Ohne Uhr",
+  "Tant que la partie suit les siennes, %1 joue ses ouvertures à la fréquence où il les joue. Ensuite, %2.": "Solange die Partie seinen folgt, spielt %1 seine Eröffnungen so oft, wie er sie spielt. Danach: %2.",
+  "le moteur joue comme un humain à %1 Elo": "die Engine spielt wie ein Mensch mit %1 Elo"
 }

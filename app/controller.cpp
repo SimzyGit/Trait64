@@ -92,8 +92,8 @@ Controller::Controller(const QString &path, QObject *parent)
     adoptLoneCustomPieceSet();
     openBook();
     connect(&engine_, &t64::Uci::initialized, this, [this] {
-        const int elo = settings_.value("playElo", 0).toInt();
-        if (!playing_ || elo <= 0 || humanStyle())
+        const int elo = playElo();
+        if (!playing_ || elo <= 0 || humanStyle() || sparring_)
             return;
         if (engine_.appliedElo() > 0)
             emit message(tr("Force du moteur limitée à %1 Elo.").arg(engine_.appliedElo()));
@@ -2194,7 +2194,9 @@ QString Controller::useDetectedEngine() {
     return found.first();
 }
 void Controller::startEngine() {
-    auto options = settings_.value("uciOptions").toMap();
+    // En sparring, Maia remplace le moteur réglé : ni ses options ni sa force bridée.
+    const bool maia = playing_ && sparring_ && !sparEngine_.isEmpty();
+    auto options = maia ? QVariantMap() : settings_.value("uciOptions").toMap();
     const bool human = humanStyle();
     if (!playing_ || human)
         options["UCI_LimitStrength"] = false;
@@ -2206,10 +2208,10 @@ void Controller::startEngine() {
     lineCache_.clear();
     lineCacheOrder_.clear();
     // L'adversaire « humain » joue à pleine force sur quatre suites, puis choisit lui-même.
-    engine_.setLimitElo(playing_ && !human ? settings_.value("playElo", 0).toInt() : 0);
-    engine_.start(settings_.value("enginePath").toString(), engineThreads(), engineHashMb(),
-                  human ? 4 : settings_.value("multiPV", 3).toInt(),
-                  playing_ && !human ? settings_.value("skill", 12).toInt() : 20,
+    engine_.setLimitElo(playing_ && !human && !maia ? playElo() : 0);
+    engine_.start(maia ? sparEngine_ : settings_.value("enginePath").toString(), engineThreads(), engineHashMb(),
+                  human ? 4 : maia ? 1 : settings_.value("multiPV", 3).toInt(),
+                  playing_ && !human && !maia ? settings_.value("skill", 12).toInt() : 20,
                   settings_.value("syzygyPath").toString(), options);
     if (analysis_ || playing_)
         requestEngine();
@@ -2253,7 +2255,7 @@ void Controller::requestEngine() {
         if ((b.sideToMove() == chess::Color::WHITE) != humanWhite_ && !playPersonaMove()) {
             // L'adversaire « humain » calcule moins loin à bas niveau : il voit les menaces
             // immédiates, pas les combinaisons profondes.
-            const int elo = settings_.value("playElo", 0).toInt();
+            const int elo = playElo();
             const int depth = humanStyle() && elo > 0 && elo < 2600 ? std::clamp(elo / 150, 4, 17)
                                                                      : settings_.value("analysisDepth", 0).toInt();
             engine_.analyse(s(game_.nodes[node_].fen), positionCommand(), true, playMoveTime(), depth,
@@ -2283,8 +2285,9 @@ void Controller::requestEngine() {
 // À force limitée, le moteur joue à un rythme humain : de la moitié à une fois et demie
 // le temps réglé, au lieu d'un coup toutes les secondes pile.
 int Controller::playMoveTime() const {
-    const int base = settings_.value("moveTime", 1000).toInt();
-    if (settings_.value("playElo", 0).toInt() <= 0)
+    // Maia joue d'instinct : une réflexion courte lui suffit et lui ressemble.
+    const int base = sparring_ && !sparEngine_.isEmpty() ? 300 : settings_.value("moveTime", 1000).toInt();
+    if (playElo() <= 0)
         return base;
     return std::max(100, int(base * (0.5 + QRandomGenerator::global()->generateDouble())));
 }
@@ -2318,7 +2321,12 @@ QString Controller::playerLabel(const std::string &name, bool white) const {
     return s(name);
 }
 bool Controller::humanStyle() const {
+    if (sparring_)
+        return playing_ && sparEngine_.isEmpty();
     return playing_ && settings_.value("playStyle", "engine").toString() == "human";
+}
+int Controller::playElo() const {
+    return sparring_ ? sparElo_ : settings_.value("playElo", 0).toInt();
 }
 // Le coup du moteur « humain » : une des suites trouvées, tirée selon les chances qu'elle
 // perd face à la meilleure et le niveau réglé. Un débutant laisse passer bien plus.
@@ -2344,7 +2352,7 @@ void Controller::chooseHumanMove(const QString &fen, const QVariantList &lines) 
     }
     if (moves.isEmpty())
         return;
-    int elo = settings_.value("playElo", 0).toInt();
+    int elo = playElo();
     elo = elo > 0 ? elo : 2900;
     // Pendule presque vide : on se trompe plus, comme tout le monde.
     const auto left = white ? whiteMs_ : blackMs_;
@@ -2355,10 +2363,13 @@ void Controller::chooseHumanMove(const QString &fen, const QVariantList &lines) 
 // Tant que la partie suit les siennes, le joueur imité joue ses propres coups, tirés selon
 // leur fréquence dans ses parties de la bibliothèque.
 bool Controller::playPersonaMove() {
-    const auto persona = settings_.value("playPersona").toString().trimmed();
-    if (persona.isEmpty() || game_.nodes[0].fen != chess::constants::STARTPOS)
+    const auto persona = sparring_ ? QString() : settings_.value("playPersona").toString().trimmed();
+    if ((persona.isEmpty() && !sparring_) || game_.nodes[0].fen != chess::constants::STARTPOS)
         return false;
-    if (persona != personaFor_) {
+    if (sparring_) {
+        personaNames_ = sparNames_;
+        personaFor_.clear();
+    } else if (persona != personaFor_) {
         personaFor_ = persona;
         personaNames_ = db_->playerSpellings(persona);
     }
@@ -2474,9 +2485,10 @@ void Controller::addEngineLine(int index) {
         fail(e);
     }
 }
-void Controller::playComputer(bool humanWhite) {
+void Controller::playComputer(bool humanWhite, bool spar) {
     if (trainingActive())
         return;
+    sparring_ = spar;
     comparison_.stop();
     cancelReview();
     clockRunning_ = false;
@@ -2495,6 +2507,7 @@ void Controller::stopPlaying() {
     localGame_ = false;
     clock_.stop();
     playing_ = false;
+    sparring_ = false;
     analysis_ = false;
     analysisTimer_.stop();
     engine_.stop();

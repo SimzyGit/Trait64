@@ -451,7 +451,12 @@ class Controller : public QObject {
     Q_INVOKABLE void saveEngineProfile(const QString &name);
     Q_INVOKABLE void loadEngineProfile(int index);
     Q_INVOKABLE void removeEngineProfile(int index);
-    Q_INVOKABLE void startLocalGame(int minutes, int increment, int opponent, bool humanWhite);
+    Q_INVOKABLE void startLocalGame(int minutes, int increment, int opponent, bool humanWhite, bool spar = false);
+    // S'entraîner contre le joueur préparé : ses ouvertures, puis Maia (ou le moteur
+    // « humain ») à son niveau. Sans minutes, pas de pendule.
+    Q_INVOKABLE void sparOpponent(bool humanWhite, int minutes, int increment);
+    // Ce que serait ce sparring : son classement et le moteur qui prendra le relais.
+    Q_INVOKABLE QVariantMap sparPlan() const;
     Q_INVOKABLE void resignGame();
     Q_INVOKABLE void claimDraw();
     Q_INVOKABLE void newGame();
@@ -674,7 +679,7 @@ class Controller : public QObject {
     Q_INVOKABLE void setEngineLines(int count);
     Q_INVOKABLE void toggleThreat();
     Q_INVOKABLE void addEngineLine(int index);
-    Q_INVOKABLE void playComputer(bool humanWhite);
+    Q_INVOKABLE void playComputer(bool humanWhite, bool spar = false);
     Q_INVOKABLE void stopPlaying();
     Q_INVOKABLE void takeBack();
     Q_INVOKABLE void createCard(const QString &title);
@@ -1004,6 +1009,8 @@ class Controller : public QObject {
     // Adversaire « humain » : choix parmi plusieurs suites du moteur, ouvertures d'un
     // joueur de la bibliothèque s'il en imite un.
     bool humanStyle() const;
+    // Le niveau joué : celui du réglage, ou celui du joueur imité en sparring.
+    int playElo() const;
     // Le nom d'un camp à l'écran : « Blancs » et « Noirs », les noms par défaut d'une
     // étude, ou « ? », deviennent ceux de la langue choisie.
     QString playerLabel(const std::string &name, bool white) const;
@@ -1012,6 +1019,10 @@ class Controller : public QObject {
     bool playPersonaMove();
     QStringList personaNames_;
     QString personaFor_;
+    bool sparring_ = false;
+    QStringList sparNames_;
+    int sparElo_ = 0;
+    QString sparEngine_;
     t64::OpeningExplorer *cloud_ = nullptr;
     QTimer cloudTimer_;
     QString cloudFen_;

@@ -83,6 +83,24 @@ qint64 Database::collectPlayerGames(const QVariantMap &source, const QStringList
     return id;
 }
 
+int Database::recentRating(const QStringList &names, int games) const {
+    if (names.isEmpty())
+        return 0;
+    QSqlQuery q(db_);
+    q.setForwardOnly(true);
+    const auto in = " COLLATE NOCASE IN (" + marks(names.size()) + ")";
+    // AVG porte sur toute la sous-requête : on borne d'abord aux dernières parties classées.
+    q.prepare("SELECT AVG(elo) FROM (SELECT elo FROM (SELECT CASE WHEN white" + in +
+              " THEN white_elo ELSE black_elo END elo,date,id FROM games WHERE deleted=0 AND (white" + in +
+              " OR black" + in + ")) WHERE elo>0 ORDER BY date DESC,id DESC LIMIT ?)");
+    for (int i = 0; i < 3; ++i)
+        for (const auto &n : names)
+            q.addBindValue(n);
+    q.addBindValue(games);
+    need(q.exec(), q.lastError().text());
+    return q.next() ? int(std::lround(q.value(0).toDouble())) : 0;
+}
+
 QVariantMap Database::opponentTree(const QStringList &names, bool white, const QStringList &path) const {
     Game game;
     int node = 0;

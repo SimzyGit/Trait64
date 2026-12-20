@@ -263,6 +263,8 @@ class Database {
     QStringList playerSpellings(const QString &name) const;
     qint64 collectPlayerGames(const QVariantMap &source, const QStringList &names);
     QVariantMap opponentTree(const QStringList &names, bool white, const QStringList &path) const;
+    // Son classement moyen sur ses dernières parties classées ; 0 s'il n'en a aucune.
+    int recentRating(const QStringList &names, int games = 20) const;
     // Les lignes jouées par ces joueurs dans une ouverture (code ECO, ou son préfixe) : chaque
     // ligne suit les coups tant qu'assez de parties les partagent, avec sa fréquence, son
     // score et une partie pour l'ouvrir. Une ligne par couleur et par embranchement.

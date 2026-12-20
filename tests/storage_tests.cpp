@@ -515,6 +515,16 @@ int main(int argc, char **argv) {
             const auto deeper = prep.opponentTree(names, true, {"e2e4", "e7e5"});
             check(deeper["hisTurn"].toBool() && deeper["moves"].toList().first().toMap()["san"] == "Nf3",
                   "The tree follows a line and knows whose move it is");
+            check(prep.recentRating(names) == 0, "A player without rated games has no recent rating");
+            {
+                t64::Database rated(dir.filePath("rated.sqlite"));
+                rated.importGames(t64::parsePgn(
+                    "[White \"A\"]\n[Black \"B\"]\n[WhiteElo \"1600\"]\n[BlackElo \"2000\"]\n[Date \"2025.01.01\"]\n[Result \"1-0\"]\n\n1.e4 1-0\n\n"
+                    "[White \"C\"]\n[Black \"A\"]\n[WhiteElo \"1900\"]\n[BlackElo \"1700\"]\n[Date \"2025.02.01\"]\n[Result \"0-1\"]\n\n1.d4 0-1\n\n"
+                    "[White \"A\"]\n[Black \"D\"]\n[Date \"2025.03.01\"]\n[Result \"*\"]\n\n1.c4 *\n\n"));
+                check(rated.recentRating({"A"}) == 1650 && rated.recentRating({"A"}, 1) == 1700,
+                      "The recent rating averages his own rated games, latest first");
+            }
             const auto weak = prep.opponentWeaknesses(names);
             check(weak.size() == 1 && weak.first().toMap()["eco"] == "C50" &&
                       weak.first().toMap()["score"].toInt() == 17,

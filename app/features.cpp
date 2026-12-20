@@ -1339,10 +1339,11 @@ void Controller::createMistakeCards() {
         fail(e);
     }
 }
-void Controller::startLocalGame(int minutes, int increment, int opponent, bool humanWhite) {
+void Controller::startLocalGame(int minutes, int increment, int opponent, bool humanWhite, bool spar) {
     if (trainingActive())
         return;
     stopPlaying();
+    sparring_ = spar && opponent != 0;
     remember();
     clearReview();
     game_.tags["Result"] = "*";

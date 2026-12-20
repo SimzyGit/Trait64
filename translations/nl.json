@@ -2552,5 +2552,18 @@
   "Moyenne récente : %1": "Recent gemiddelde: %1",
   "score %1 %": "score %1%",
   "analyse locale": "lokale analyse",
-  "réfléchit…": "denkt na…"
+  "réfléchit…": "denkt na…",
+  "%1 joue ses ouvertures, puis %2 prend le relais.": "%1 speelt zijn openingen, daarna neemt %2 het over.",
+  "%1 joue ses ouvertures, puis le moteur prend le relais à %2 Elo.": "%1 speelt zijn openingen, daarna neemt de engine het over op %2 Elo.",
+  "Entraînement contre %1": "Training tegen %1",
+  "%1 joue comme un humain de ce niveau": "%1 speelt als een mens van dat niveau",
+  "Aucun classement dans ses parties : niveau 1500 par défaut.": "Geen rating in zijn partijen: standaard niveau 1500.",
+  "Classement récent dans ses parties : %1.": "Recente rating in zijn partijen: %1.",
+  "Installez un réseau Maia (Téléchargements → Moteurs) pour un adversaire plus humain.": "Installeer een Maia-netwerk (Downloads → Engines) voor een menselijkere tegenstander.",
+  "Je prends les Blancs": "Ik neem wit",
+  "Je prends les Noirs": "Ik neem zwart",
+  "Jouer contre %1": "Spelen tegen %1",
+  "Sans pendule": "Zonder klok",
+  "Tant que la partie suit les siennes, %1 joue ses ouvertures à la fréquence où il les joue. Ensuite, %2.": "Zolang de partij de zijne volgt, speelt %1 zijn openingen zo vaak als hij ze speelt. Daarna: %2.",
+  "le moteur joue comme un humain à %1 Elo": "de engine speelt als een mens op %1 Elo"
 }

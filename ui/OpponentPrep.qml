@@ -72,6 +72,7 @@ TDialog {
             TTabButton { text: qsTr("Évolution") }
             TTabButton { text: qsTr("Faiblesses") }
             TTabButton { text: qsTr("Face à mon répertoire") }
+            TTabButton { objectName: "opponentSparTab"; text: qsTr("S’entraîner") }
         }
         StackLayout {
             visible: root.ready; Layout.fillWidth: true; Layout.fillHeight: true
@@ -208,6 +209,52 @@ TDialog {
                         TButton { text: qsTr("Ouvrir"); onClicked: { root.backend.loadGameAtPly(modelData.id, modelData.ply); root.close() } }
                     }
                 }
+            }
+            // Jouer contre lui : ses ouvertures à la fréquence où il les joue, puis un
+            // adversaire de son niveau.
+            ColumnLayout {
+                id: spar
+                spacing: 12
+                readonly property var plan: root.ready && tabs.currentIndex === 4 ? root.backend.sparPlan() : ({})
+                property bool white: true
+                property int minutes: 10
+                property int increment: 5
+                Label {
+                    Layout.fillWidth: true; wrapMode: Text.WordWrap
+                    text: qsTr("Tant que la partie suit les siennes, %1 joue ses ouvertures à la fréquence où il les joue. Ensuite, %2.")
+                          .arg(spar.plan.name || "")
+                          .arg(spar.plan.engineName ? qsTr("%1 joue comme un humain de ce niveau").arg(spar.plan.engineName)
+                                                    : qsTr("le moteur joue comme un humain à %1 Elo").arg(spar.plan.elo > 0 ? spar.plan.elo : 1500))
+                }
+                Label {
+                    Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText
+                    text: (spar.plan.elo > 0 ? qsTr("Classement récent dans ses parties : %1.").arg(spar.plan.elo)
+                                             : qsTr("Aucun classement dans ses parties : niveau 1500 par défaut."))
+                          + (spar.plan.engineName || spar.plan.elo > 2100 ? ""
+                             : " " + qsTr("Installez un réseau Maia (Téléchargements → Moteurs) pour un adversaire plus humain."))
+                }
+                Flow {
+                    Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: 6
+                    TChip { objectName: "sparWhite"; text: qsTr("Je prends les Blancs"); checked: spar.white; onToggled: spar.white = true }
+                    TChip { text: qsTr("Je prends les Noirs"); checked: !spar.white; onToggled: spar.white = false }
+                }
+                Flow {
+                    Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: 6
+                    Repeater {
+                        model: [{t: qsTr("Sans pendule"), m: 0, i: 0}, {t: "3 + 2", m: 3, i: 2}, {t: "10 + 5", m: 10, i: 5}, {t: "15 + 10", m: 15, i: 10}, {t: "30 + 20", m: 30, i: 20}]
+                        TChip {
+                            required property var modelData
+                            text: modelData.t
+                            checked: spar.minutes === modelData.m && spar.increment === modelData.i
+                            onToggled: { spar.minutes = modelData.m; spar.increment = modelData.i }
+                        }
+                    }
+                }
+                TButton {
+                    objectName: "sparStart"; accent: true; text: qsTr("Jouer contre %1").arg(spar.plan.name || "")
+                    onClicked: { root.backend.sparOpponent(spar.white, spar.minutes, spar.increment); root.close() }
+                }
+                Item { Layout.fillHeight: true }
             }
         }
         TButton {

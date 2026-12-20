@@ -2564,5 +2564,18 @@
   "Moyenne récente : %1": "Média recente: %1",
   "score %1 %": "pontuação %1%",
   "analyse locale": "análise local",
-  "réfléchit…": "pensando…"
+  "réfléchit…": "pensando…",
+  "%1 joue ses ouvertures, puis %2 prend le relais.": "%1 joga as suas aberturas e depois %2 assume.",
+  "%1 joue ses ouvertures, puis le moteur prend le relais à %2 Elo.": "%1 joga as suas aberturas e depois o motor assume a %2 Elo.",
+  "Entraînement contre %1": "Treino contra %1",
+  "%1 joue comme un humain de ce niveau": "%1 joga como um humano desse nível",
+  "Aucun classement dans ses parties : niveau 1500 par défaut.": "Sem rating nas suas partidas: nível 1500 por omissão.",
+  "Classement récent dans ses parties : %1.": "Rating recente nas suas partidas: %1.",
+  "Installez un réseau Maia (Téléchargements → Moteurs) pour un adversaire plus humain.": "Instale uma rede Maia (Transferências → Motores) para um adversário mais humano.",
+  "Je prends les Blancs": "Fico com as brancas",
+  "Je prends les Noirs": "Fico com as pretas",
+  "Jouer contre %1": "Jogar contra %1",
+  "Sans pendule": "Sem relógio",
+  "Tant que la partie suit les siennes, %1 joue ses ouvertures à la fréquence où il les joue. Ensuite, %2.": "Enquanto a partida seguir as suas, %1 joga as suas aberturas com a frequência com que as joga. Depois, %2.",
+  "le moteur joue comme un humain à %1 Elo": "o motor joga como um humano a %1 Elo"
 }
