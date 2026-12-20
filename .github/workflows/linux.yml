@@ -159,6 +159,7 @@ jobs:
     uses: ./.github/workflows/android.yml
     with:
       version: ${{ needs.version.outputs.version }}
+      require_key: ${{ needs.version.outputs.publish == 'true' }}
     secrets: inherit
 
   linux:

@@ -13,6 +13,12 @@ on:
       version:
         required: true
         type: string
+      # Une version publiée exige la clé fixe : signé d'une clé jetable, l'APK ne
+      # pourrait pas être mis à jour sans désinstaller (et perdre ses données).
+      require_key:
+        required: false
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -68,12 +74,16 @@ jobs:
           KEYSTORE: ${{ secrets.TRAIT64_ANDROID_KEYSTORE }}
           KEYSTORE_PASSWORD: ${{ secrets.TRAIT64_ANDROID_KEYSTORE_PASSWORD }}
           VERSION: ${{ inputs.version }}
+          REQUIRE_KEY: ${{ inputs.require_key }}
         run: |
           apk=$(find build-android -name '*-release-unsigned.apk' | head -1)
           tools=$(ls -d "$ANDROID_SDK_ROOT"/build-tools/* | sort -V | tail -1)
           if [ -n "$KEYSTORE" ]; then
             echo "$KEYSTORE" | base64 -d > release.jks
             pass="$KEYSTORE_PASSWORD"
+          elif [ "$REQUIRE_KEY" = "true" ]; then
+            echo "::error::Secret TRAIT64_ANDROID_KEYSTORE manquant : une version publiée doit être signée par la clé fixe."
+            exit 1
           else
             pass=$(openssl rand -hex 16)
             keytool -genkeypair -keystore release.jks -storepass "$pass" -keypass "$pass" -alias trait64 \
