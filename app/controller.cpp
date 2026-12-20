@@ -791,6 +791,12 @@ void Controller::refresh(bool content) {
     }
     try {
         openings_ = db_->explorer(s(current.fen));
+        // Les coups de l'arbre dans la notation choisie, comme la notation : « Cf3 » en français.
+        for (auto &value : openings_) {
+            auto row = value.toMap();
+            row["san"] = t64::displaySan(row["san"].toString().toStdString(), frenchNotation());
+            value = row;
+        }
         // En finale, ce qu'est devenu ce même matériel dans la bibliothèque. Au-delà de six
         // pièces hors pions et rois, ce n'est plus une finale et la requête serait vaine.
         const auto placement = current.fen.substr(0, current.fen.find(' '));

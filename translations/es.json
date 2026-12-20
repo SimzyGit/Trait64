@@ -2572,5 +2572,7 @@
   "gaffe": "error grave",
   "gaffes": "errores graves",
   "Moyenne récente : %1": "Media reciente: %1",
-  "score %1 %": "puntuación %1 %"
+  "score %1 %": "puntuación %1 %",
+  "analyse locale": "análisis local",
+  "réfléchit…": "pensando…"
 }

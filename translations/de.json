@@ -2563,5 +2563,7 @@
   "gaffe": "grober Fehler",
   "gaffes": "grobe Fehler",
   "Moyenne récente : %1": "Aktueller Schnitt: %1",
-  "score %1 %": "Punkte %1 %"
+  "score %1 %": "Punkte %1 %",
+  "analyse locale": "lokale Analyse",
+  "réfléchit…": "denkt nach…"
 }

@@ -77,6 +77,12 @@ public:
             if (!start.isEmpty())
                 return start + text.mid(head.size());
         }
+        // L'état d'un moteur, « Stockfish 16 · analyse locale » : le nom reste, la fin se traduit.
+        if (const auto cut = text.lastIndexOf(QString::fromUtf8(" · ")); cut > 0) {
+            const auto tail = translate("Trait64", text.mid(cut + 3).toUtf8().constData());
+            if (!tail.isEmpty())
+                return text.left(cut + 3) + tail;
+        }
         return text;
     }
 private:

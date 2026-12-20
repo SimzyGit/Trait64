@@ -368,6 +368,9 @@ ApplicationWindow {
         Item {
                                     // Opening tree: move, games, result bar (White / draws / Black), score.
                                     ListView {id:miniExplorer;anchors.fill:parent;anchors.margins:6;objectName:"openingTree";model:controller.openingsModel;clip:true;spacing:0
+                                        // Une autre position, d'autres coups : on repart du haut, en-tête compris.
+                                        readonly property string shownFen:controller.state.fen||""
+                                        onShownFenChanged:positionViewAtBeginning()
                                         // Les parties qui passent par ici, les mieux classées d'abord : la
                                         // bibliothèque filtrée sur la position, triée par Elo.
                                         // En finale, le score de ce matériel dans la bibliothèque, quelle
