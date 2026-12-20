@@ -131,7 +131,7 @@ Le paquet Debian s’installe depuis un terminal : le double-clic ne mène nulle
 - **Bibliothèque** — import PGN reprenable, lecture directe des bases ChessBase (`.cbh`, `.2cbh` de ChessBase 18, archives `.cbv`) et SCID 4 et 5 (`.si4`, `.si5`), fiches joueurs, collections, médailles, corbeille, sauvegardes automatiques.
 - **Recherche** — joueur, ouverture, Elo, date, résultat, position exacte, structure de pions, pièces sur des cases, manœuvre d’une pièce (`Cf3-d2-f1`), finale atteinte, clés stratégiques (pion isolé, pions pendants, Carlsbad…), requêtes CQL ; positions semblables et plans d’une structure.
 - **Comptes en ligne** — Lichess et Chess.com, sans mot de passe ; chaque synchronisation ne récupère que les parties nouvelles.
-- **Profils de joueur** — un seul profil rassemble vos comptes et votre fiche FIDE, dont les classements se lisent dans les listes officielles de la fédération. Vos parties à la pendule s’y ajoutent : feuille de partie recopiée (notation française ou anglaise) ou fichier PGN, pour vous comme pour un adversaire que vous préparez.
+- **Profils de joueur** — un seul profil rassemble vos comptes et votre fiche FIDE, dont les classements se lisent dans les listes officielles de la fédération. Vos parties à la pendule s’y ajoutent : feuille de partie recopiée (notation française ou anglaise) ou fichier PGN, pour vous comme pour un adversaire que vous préparez. Le carnet de tournois en tire score, performance et variation Elo estimée.
 </details>
 
 <details open>
@@ -154,7 +154,7 @@ Le paquet Debian s’installe depuis un terminal : le double-clic ne mène nulle
 <details open>
 <summary><b>Études et entraînement</b></summary>
 
-- **Études** — notation avec titres de rubrique, diagrammes, étiquettes, livres (EPUB, HTML, PDF) transformés en études.
+- **Études** — notation avec titres de rubrique, diagrammes (PNG, SVG, ou toute la partie en GIF animé), position lue dans une capture d’écran, étiquettes, livres (EPUB, HTML, PDF) transformés en études.
 - **Mode entraîneur** — *Rédiger la question…* sur un coup : énoncé, deux indices, points en jeu, autres réponses acceptées. L’élève voit la question, chaque essai raté ou indice coûte un point, et un coup faux est expliqué par la variante de l’étude et sa réfutation. Les questions s’écrivent au format de ChessBase et s’exportent en page HTML interactive.
 - **Entraînement** — puzzles notés (base Lichess libre, vos propres gaffes, mats tirés de votre bibliothèque), cartes à répétition espacée, révision de répertoire, exercice de Stoyko, méthode Woodpecker.
 - **Jeu** — contre le moteur à six niveaux ou à un Elo choisi, avec un adversaire « humain » qui peut imiter un joueur de votre bibliothèque ; à deux avec pendule ; tournois entre moteurs avec Elo, marge d’erreur et LOS.

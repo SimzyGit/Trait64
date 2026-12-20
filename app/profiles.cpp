@@ -582,6 +582,17 @@ QVariantList Controller::profileNameSuggestions(int index) const {
     }
     return out.mid(0, 12);
 }
+QVariantList Controller::tournamentLog(int profileIndex) const {
+    try {
+        auto names = profileAccountNames(profileIndex);
+        const auto own = profiles().value(profileIndex).toMap()["name"].toString().trimmed();
+        if (!own.isEmpty() && !names.contains(own, Qt::CaseInsensitive))
+            names << own;
+        return db_->playerTournaments(names);
+    } catch (const std::exception &) {
+        return {};
+    }
+}
 QVariantMap Controller::personalStats(int profileIndex) const {
     try {
         const auto all = profiles();

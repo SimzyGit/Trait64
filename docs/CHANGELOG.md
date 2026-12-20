@@ -1,5 +1,12 @@
 # Changements
 
+## GIF, carnet de tournois et captures d’écran — 20 décembre 2026
+
+- **Partie en GIF animé** (Exporter → Animer la partie en GIF) : la ligne affichée, avec votre échiquier, vos pièces, vos flèches et le dernier coup surligné ; seules les cases qui changent sont réencodées, le fichier reste léger.
+- **Carnet de tournois** (profil → Tournois) : vos tournois à la pendule, score, Elo moyen des adversaires, performance FIDE et variation Elo estimée, puis les rondes ; un clic ouvre la partie.
+- **Lire une position dans une capture d’écran entière** : l’échiquier est trouvé au milieu de la page, plus besoin de recadrer l’image.
+- Le moteur ne joue plus jamais à la place du joueur quand une analyse arrive en retard ; deux tests instables rendus fiables.
+
 ## Version 1.1.1 — 20 décembre 2026
 
 Notes de version : mises à jour signées, visuel retravaillé, parties OTB, quatre langues ([détail](RELEASE-NOTES.md)).

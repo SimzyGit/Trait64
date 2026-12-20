@@ -136,6 +136,7 @@ ApplicationWindow {
                 {text: qsTr("Créer une carte d’entraînement"), icon: "cards", run: function() { cardDialog.open() }}]},
             {title: qsTr("Exporter"), items: [
                 {text: qsTr("Exporter le diagramme…"), icon: "image", run: function() { diagramDialog.open() }},
+                {text: qsTr("Animer la partie en GIF…"), icon: "play", run: function() { gifDialog.open() }},
                 {text: qsTr("Exporter l’étude en PDF…"), icon: "pdf", run: function() { pdfOptions.open() }},
                 {text: qsTr("Envoyer vers une étude Lichess…"), icon: "export", run: function() { lichessStudyDialog.open() }},
                 {text: qsTr("Exporter cette étude"), icon: "export", run: function() { win.openExport(false) }}]}]},
@@ -808,6 +809,7 @@ ApplicationWindow {
             MenuItem {text: qsTr("Tableau du tournoi"); enabled: controller.state.savedId > 0; onTriggered: crosstableDialog.load().show(controller.state.savedId)}
             MenuSeparator {}
             MenuItem {text: qsTr("Exporter le diagramme…"); onTriggered: diagramDialog.open()}
+            MenuItem {text: qsTr("Animer la partie en GIF…"); onTriggered: gifDialog.open()}
             MenuItem {text: qsTr("Exporter l’étude en PDF…"); onTriggered: pdfOptions.open()}
             MenuItem {text: qsTr("Envoyer vers une étude Lichess…"); onTriggered: lichessStudyDialog.open()}
         }
@@ -1957,6 +1959,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
     SkillDashboard {id:skillDialog;objectName:"skillDashboardDialog";backend:controller}
     Native.FileDialog {id:polyglotDialog;title:qsTr("Exporter un livre Polyglot");fileMode:Native.FileDialog.SaveFile;defaultSuffix:"bin";nameFilters:[qsTr("Livre Polyglot (*.bin)")];onAccepted:controller.exportPolyglot(selectedFile,2)}
     Native.FileDialog {id:diagramDialog;title:qsTr("Exporter le diagramme");fileMode:Native.FileDialog.SaveFile;defaultSuffix:"png";nameFilters:["Image PNG (*.png)","Image vectorielle SVG (*.svg)"];onAccepted:controller.exportDiagram(selectedFile.toString())}
+    Native.FileDialog {id:gifDialog;title:qsTr("Animer la partie en GIF");fileMode:Native.FileDialog.SaveFile;defaultSuffix:"gif";nameFilters:[qsTr("Animation GIF (*.gif)")];onAccepted:controller.exportGif(selectedFile.toString(),80)}
     // Ce que le rapport PDF contient, choisi avant le fichier.
     TDialog {id:voiceDownload;objectName:"voiceDownload";title:qsTr("Jouer à la voix");modal:true;anchors.centerIn:parent;width:Math.min(440,parent.width-32)
         standardButtons:Dialog.Ok|Dialog.Cancel
@@ -2163,6 +2166,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
             {title:qsTr("Guide de l’utilisateur"),run:function(){guideDialog.load().openAt(0)}},
             {title:qsTr("Exporter cette étude"),run:function(){win.openExport(false)}},
             {title:qsTr("Exporter le diagramme en PNG"),run:function(){diagramDialog.open()}},
+            {title:qsTr("Animer la partie en GIF"),run:function(){gifDialog.open()}},
             {title:qsTr("Exporter l’étude en PDF"),run:function(){pdfOptions.open()}},
             {title:qsTr("Envoyer vers une étude Lichess"),run:function(){lichessStudyDialog.open()}},
             {title:qsTr("Mises à jour"),run:function(){updatesDialog.open()}},

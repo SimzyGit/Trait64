@@ -7,6 +7,7 @@
 #define CALLGRIND_STOP_INSTRUMENTATION
 #endif
 #include "controller.h"
+#include "diagram_reader.h"
 #include "local_network.h"
 #include <QQmlComponent>
 #include <QTcpServer>
@@ -23,6 +24,7 @@
 #include <QGuiApplication>
 #include <QImage>
 #include <QImageReader>
+#include <QPainter>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -3133,6 +3135,21 @@ int main(int argc, char **argv) {
             QImage diagram(dir.path() + "/diagram.png");
             check(!diagram.isNull() && diagram.size() == QSize(832, 832), "Styled PNG diagram exported");
             {
+                // Une partie animée en GIF : une image par coup, et la dernière se relit.
+                Controller animator(dir.path() + "/gif");
+                for (const char *uci : {"e2e4", "e7e5", "g1f3", "b8c6", "f1b5", "a7a6"})
+                    animator.move(uci);
+                animator.exportGif(dir.path() + "/game.gif", 50);
+                QImageReader gif(dir.path() + "/game.gif");
+                const int frames = gif.imageCount();
+                QImage last;
+                for (int i = 0; i < frames; ++i)
+                    last = gif.read();
+                check(frames == 7 && !last.isNull() && last.width() == last.height(), "Game animated as a GIF");
+                check(t64::readDiagram(last).startsWith("r1bqkbnr/1ppp1ppp/p1n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R"),
+                      "The last GIF frame shows the final position");
+            }
+            {
                 // Un diagramme exporté se relit, quel que soit le jeu de pièces et le sens.
                 Controller reader(dir.path() + "/diagram-reader");
                 QStringList misread;
@@ -3161,6 +3178,30 @@ int main(int argc, char **argv) {
                 if (!misread.isEmpty())
                     qWarning() << misread;
                 check(misread.isEmpty(), "An exported diagram is read back into the same position");
+                // Une capture d'écran entière : l'échiquier est trouvé au milieu du reste.
+                QStringList missed;
+                for (const auto *set : {"cburnett", "merida"})
+                    for (const QPoint at : {QPoint(300, 140), QPoint(37, 251)}) {
+                        reader.setPreference("pieceStyle", set);
+                        reader.setPosition("r1bq1rk1/pp2bppp/2n1pn2/3p4/2PP4/2N2N2/PP2BPPP/R2QKB1R w KQ - 0 1", false);
+                        reader.exportDiagram(dir.path() + "/screen.png");
+                        QImage screen(1500, 1000, QImage::Format_RGB32);
+                        screen.fill(QColor("#262421"));
+                        QPainter painter(&screen);
+                        painter.fillRect(1100, 0, 400, 1000, QColor("#3a3733"));
+                        painter.setPen(Qt::white);
+                        painter.setFont(QFont("DejaVu Sans", 18));
+                        for (int line = 0; line < 12; ++line)
+                            painter.drawText(1120, 60 + line * 40, QString("%1. Nf3 d5 c4 e6 Nc3").arg(line + 1));
+                        painter.drawImage(QRect(at, QSize(700, 700)), QImage(dir.path() + "/screen.png"));
+                        painter.end();
+                        const auto read = t64::readDiagram(screen);
+                        if (!read.startsWith("r1bq1rk1/pp2bppp/2n1pn2/3p4/2PP4/2N2N2/PP2BPPP/R2QKB1R"))
+                            missed << QString("%1 %2,%3: %4").arg(set).arg(at.x()).arg(at.y()).arg(read);
+                    }
+                if (!missed.isEmpty())
+                    qWarning() << missed;
+                check(missed.isEmpty(), "The board is found inside a whole screenshot");
             }
             c.identifyOpening();
             check(!c.state()["tags"].toMap()["ECO"].toString().isEmpty(), "Opening tags persisted");

@@ -1,0 +1,103 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Le carnet de tournois d'un profil : ses tournois à la pendule, avec score, performance
+// et variation Elo estimée, puis ses rondes. Un clic sur une ronde ouvre la partie.
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+
+ScrollView {
+    id: root
+    required property var backend
+    property int profileIndex: 0
+    property var events: []
+    property string opened: "" // le tournoi dont on lit les rondes
+    readonly property real ui: backend.preferences.uiScale
+    function refresh() { events = backend.tournamentLog(profileIndex) }
+    function points(p) { return p < 0 ? "*" : p === 0.5 ? "½" : String(p) }
+    function scoreText(s) { return String(Math.floor(s)) + (s % 1 ? "½" : "") }
+    onProfileIndexChanged: refresh()
+    Component.onCompleted: refresh()
+    Connections { target: root.backend; function onLibraryChanged() { root.refresh() } }
+    contentWidth: availableWidth; clip: true
+    ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+    ColumnLayout {
+        width: root.availableWidth; spacing: 8
+        Label {
+            visible: root.events.length === 0
+            Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText
+            text: qsTr("Aucun tournoi à la pendule : ajoutez vos parties depuis le profil (feuille de partie ou fichier PGN) avec le nom du tournoi.")
+        }
+        Repeater {
+            objectName: "tournamentLogRows"
+            model: root.events
+            Rectangle {
+                id: card
+                required property var modelData
+                readonly property string key: modelData.event + modelData.start
+                readonly property bool open: root.opened === card.key
+                Layout.fillWidth: true
+                implicitHeight: body.implicitHeight + 20
+                radius: 8; color: palette.base; border.color: palette.mid
+                ColumnLayout {
+                    id: body
+                    anchors.fill: parent; anchors.margins: 10; spacing: 4
+                    RowLayout {
+                        Layout.fillWidth: true; spacing: 10
+                        ColumnLayout {
+                            Layout.fillWidth: true; spacing: 0
+                            Label { text: card.modelData.event; font.weight: Font.DemiBold; elide: Text.ElideRight; Layout.fillWidth: true }
+                            Label {
+                                color: palette.placeholderText
+                                text: [card.modelData.start === card.modelData.end ? card.modelData.start : card.modelData.start + " – " + card.modelData.end,
+                                       card.modelData.average > 0 ? qsTr("adversaires %1 de moyenne").arg(card.modelData.average) : ""].filter(Boolean).join(" · ")
+                            }
+                        }
+                        Label {
+                            text: root.scoreText(card.modelData.score) + "/" + card.modelData.games
+                            font.pixelSize: Math.round(22 * root.backend.preferences.fontScale * root.ui); font.weight: Font.Bold
+                            ToolTip.visible: scoreHover.hovered
+                            ToolTip.text: qsTr("%1 gains, %2 nulles, %3 pertes").arg(card.modelData.wins).arg(card.modelData.draws).arg(card.modelData.losses)
+                            HoverHandler { id: scoreHover }
+                        }
+                        ColumnLayout {
+                            spacing: 0
+                            Label { text: card.modelData.performance > 0 ? qsTr("Perf. %1").arg(card.modelData.performance) : ""; Layout.alignment: Qt.AlignRight }
+                            Label {
+                                visible: card.modelData.change !== 0
+                                Layout.alignment: Qt.AlignRight
+                                text: (card.modelData.change > 0 ? "▲ +" : "▼ ") + card.modelData.change.toLocaleString(Qt.locale(), "f", 1)
+                                color: card.modelData.change > 0 ? "#3fa35a" : "#cf3d3d"
+                                ToolTip.visible: changeHover.hovered
+                                ToolTip.text: qsTr("Variation Elo estimée à partir de votre Elo de %1 (K = %2) ; la fédération peut appliquer un autre coefficient.")
+                                              .arg(card.modelData.elo).arg(card.modelData.elo >= 2400 ? 10 : 20)
+                                HoverHandler { id: changeHover }
+                            }
+                        }
+                        TButton { text: card.open ? "▴" : "▾"; flat: true; onClicked: root.opened = card.open ? "" : card.key }
+                    }
+                    Repeater {
+                        model: card.open ? card.modelData.rounds : []
+                        ItemDelegate {
+                            id: round
+                            required property var modelData
+                            Layout.fillWidth: true; implicitHeight: 26 * root.ui
+                            onClicked: root.backend.loadGame(modelData.id)
+                            contentItem: RowLayout {
+                                spacing: 8
+                                Label { text: round.modelData.round ? qsTr("R%1").arg(round.modelData.round) : "·"; Layout.preferredWidth: 40 * root.ui; color: palette.placeholderText }
+                                Label { text: round.modelData.white ? "○" : "●" }
+                                Label { text: round.modelData.opponent; Layout.fillWidth: true; elide: Text.ElideRight }
+                                Label { text: round.modelData.opponentElo > 0 ? round.modelData.opponentElo : ""; color: palette.placeholderText }
+                                Label {
+                                    text: root.points(round.modelData.points); Layout.preferredWidth: 24 * root.ui; horizontalAlignment: Text.AlignRight
+                                    font.weight: Font.DemiBold
+                                    color: round.modelData.points === 1 ? "#3fa35a" : round.modelData.points === 0 ? "#cf3d3d" : palette.text
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

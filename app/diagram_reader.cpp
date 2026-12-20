@@ -106,9 +106,119 @@ std::vector<char> silhouette(const QImage &cell, QRgb background) {
         r = !r;
     return reached;
 }
+// L'échiquier dans une capture d'écran entière : ses sept lignes intérieures, où le
+// dégradé change de signe d'une case à l'autre (clair → foncé puis foncé → clair), forment
+// un peigne régulier. On cherche, sur chaque axe, le pas et le départ qui le révèlent le
+// mieux, en pénalisant les demi-pas pour ne pas prendre deux cases pour une.
+QRect locateBoard(const QImage &image) {
+    const int w = image.width(), h = image.height();
+    if (std::min(w, h) < 80)
+        return {};
+    std::vector<int> gray(size_t(w) * size_t(h));
+    for (int y = 0; y < h; ++y) {
+        const auto *line = reinterpret_cast<const QRgb *>(image.constScanLine(y));
+        for (int x = 0; x < w; ++x)
+            gray[size_t(y * w + x)] = qGray(line[x]);
+    }
+    // Pour une colonne : (somme des dégradés positifs) × (somme des négatifs), normalisé.
+    const auto profile = [&](bool columns) {
+        const int n = columns ? w : h, m = columns ? h : w;
+        std::vector<double> out(size_t(n), 0);
+        for (int i = 0; i + 1 < n; ++i) {
+            double up = 0, down = 0;
+            for (int j = 0; j < m; ++j) {
+                const int a = columns ? gray[size_t(j * w + i)] : gray[size_t(i * w + j)];
+                const int b = columns ? gray[size_t(j * w + i + 1)] : gray[size_t((i + 1) * w + j)];
+                (b > a ? up : down) += std::abs(b - a);
+            }
+            out[size_t(i)] = std::sqrt(up * down) / m;
+        }
+        return out;
+    };
+    struct Comb {
+        double score = 0, start = 0, step = 0;
+    };
+    const auto best = [](const std::vector<double> &f) {
+        Comb found;
+        const int n = int(f.size());
+        const auto at = [&](double x) { return x >= 0 && x < n ? f[size_t(std::lround(x))] : 0.0; };
+        for (double step = 10; step * 8 <= n; step += 0.25)
+            for (double start = 0; start + 8 * step <= n; start += 1) {
+                double score = 0;
+                for (int k = 1; k < 8; ++k)
+                    score += at(start + k * step - 1) - at(start + (k - .5) * step - 1);
+                score -= at(start + 7.5 * step - 1);
+                if (score > found.score)
+                    found = {score, start, step};
+            }
+        return found;
+    };
+    const Comb x = best(profile(true)), y = best(profile(false));
+    if (x.step <= 0 || y.step <= 0 || std::abs(x.step - y.step) > std::max(x.step, y.step) * 0.08)
+        return {};
+    return QRect(int(std::lround(x.start)), int(std::lround(y.start)), int(std::lround(8 * x.step)),
+                 int(std::lround(8 * y.step)));
+}
+
+// Le nombre de cases voisines de teintes nettement différentes, coins de case seulement
+// (les pièces les touchent rarement) : 112 pour un damier bien cadré.
+int checkered(const QImage &image, const QRect &box) {
+    std::array<int, 64> shade{};
+    const double cell = box.width() / 8.0;
+    for (int i = 0; i < 64; ++i) {
+        const int x = box.left() + int((i % 8) * cell), y = box.top() + int((i / 8) * cell), d = std::max(1, int(cell * .08));
+        int sum = 0;
+        for (const QPoint p : {QPoint(x + d, y + d), QPoint(x + int(cell) - d, y + d), QPoint(x + d, y + int(cell) - d),
+                               QPoint(x + int(cell) - d, y + int(cell) - d)})
+            sum += qGray(image.pixel(std::min(p.x(), image.width() - 1), std::min(p.y(), image.height() - 1)));
+        shade[size_t(i)] = sum / 4;
+    }
+    int count = 0;
+    for (int i = 0; i < 64; ++i) {
+        if (i % 8 < 7)
+            count += std::abs(shade[size_t(i)] - shade[size_t(i + 1)]) > 12;
+        if (i < 56)
+            count += std::abs(shade[size_t(i)] - shade[size_t(i + 8)]) > 12;
+    }
+    return count;
+}
+
+QString readCropped(const QImage &source, QString *why);
 } // namespace
 
 QString readDiagram(const QImage &source, QString *why) {
+    QString first;
+    if (const auto fen = readCropped(source, &first); !fen.isEmpty())
+        return fen;
+    // Pas un diagramme recadré : on cherche l'échiquier dans l'image.
+    if (!source.isNull()) {
+        QImage image = source.convertToFormat(QImage::Format_RGB32);
+        if (std::max(image.width(), image.height()) > 1200)
+            image = image.scaled(1200, 1200, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+        // Le bord d'un échiquier posé sur un fond intermédiaire ressemble à une ligne
+        // intérieure : le peigne peut tomber une case à côté. On essaie aussi ses voisins.
+        if (const QRect box = locateBoard(image); !box.isEmpty()) {
+            const int cell = box.width() / 8;
+            std::vector<std::pair<int, QRect>> candidates;
+            for (const int dy : {0, -1, 1})
+                for (const int dx : {0, -1, 1})
+                    if (const QRect moved = box.translated(dx * cell, dy * cell); image.rect().contains(moved))
+                        candidates.emplace_back(-checkered(image, moved), moved);
+            // Le vrai damier alterne partout ; un cadre décalé contient une bande de fond unie.
+            std::stable_sort(candidates.begin(), candidates.end(),
+                             [](const auto &a, const auto &b) { return a.first < b.first; });
+            for (const auto &[score, moved] : candidates)
+                if (const auto fen = readCropped(image.copy(moved), nullptr); !fen.isEmpty())
+                    return fen;
+        }
+    }
+    if (why)
+        *why = first;
+    return {};
+}
+
+namespace {
+QString readCropped(const QImage &source, QString *why) {
     const auto refuse = [&](const char *text) {
         if (why)
             *why = QObject::tr(text);
@@ -261,4 +371,5 @@ QString readDiagram(const QImage &source, QString *why) {
         castling += 'q';
     return placement + " w " + (castling.isEmpty() ? "-" : castling) + " - 0 1";
 }
+} // namespace
 } // namespace t64

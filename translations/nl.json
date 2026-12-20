@@ -2626,5 +2626,15 @@
   "Stop": "Stop",
   "Joueur, tournoi, ouverture…": "Speler, toernooi, opening…",
   "Aucune partie pour l’instant.": "Nog geen partijen.",
-  "Bilans": "Rapporten"
+  "Bilans": "Rapporten",
+  "%1 gains, %2 nulles, %3 pertes": "%1 winst, %2 remise, %3 verlies",
+  "Animation GIF (*.gif)": "GIF-animatie (*.gif)",
+  "Animation GIF exportée : %1 coups, %2 Ko.": "GIF-animatie geëxporteerd: %1 zetten, %2 KB.",
+  "Animer la partie en GIF": "Partij als GIF animeren",
+  "Animer la partie en GIF…": "Partij als GIF animeren…",
+  "Aucun tournoi à la pendule : ajoutez vos parties depuis le profil (feuille de partie ou fichier PGN) avec le nom du tournoi.": "Geen bordtoernooi: voeg je partijen toe vanuit het profiel (notatieformulier of PGN-bestand) met de toernooinaam.",
+  "Perf. %1": "TPR %1",
+  "Variation Elo estimée à partir de votre Elo de %1 (K = %2) ; la fédération peut appliquer un autre coefficient.": "Geschatte Elo-wijziging vanaf je rating van %1 (K = %2); de bond kan een andere factor toepassen.",
+  "adversaires %1 de moyenne": "tegenstanders gemiddeld %1",
+  "R%1": "R%1"
 }

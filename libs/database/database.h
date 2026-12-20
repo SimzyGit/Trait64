@@ -274,6 +274,8 @@ class Database {
     // recent, date}], openings : [{eco, games, score, performance}], weeks : [{weeksAgo,
     // games}] sur douze semaines jusqu'à `today`}.
     QVariantMap personalStats(const QStringList &names, const QDate &today) const;
+    // Ses tournois à la pendule, sous l'un de ces noms : voir tournamentLog.
+    QVariantList playerTournaments(const QStringList &names) const;
     // L'usage de la pendule par cadence (voir t64::ClockUse). Les parties pas encore lues
     // le sont une fois, gardées dans clock_stats ; au plus `budget` par appel.
     QVariantMap clockReport(const QStringList &names, int budget = 5000);

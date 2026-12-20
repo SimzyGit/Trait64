@@ -81,6 +81,7 @@ ColumnLayout {
                 id: profileTabs; Layout.fillWidth: true
                 TTabButton { objectName: "profileStatsTab"; text: qsTr("Statistiques") }
                 TTabButton { text: qsTr("Bilan du moteur") }
+                TTabButton { objectName: "profileTournamentsTab"; text: qsTr("Tournois") }
             }
             StackLayout {
                 Layout.fillWidth: true; Layout.fillHeight: true
@@ -92,6 +93,11 @@ ColumnLayout {
                 }
                 SkillReport {
                     objectName: "profilePageReport"
+                    backend: root.backend
+                    profileIndex: root.profileIndex
+                }
+                TournamentLog {
+                    objectName: "tournamentLog"
                     backend: root.backend
                     profileIndex: root.profileIndex
                 }

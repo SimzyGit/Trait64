@@ -2638,5 +2638,15 @@
   "Stop": "Ferma",
   "Joueur, tournoi, ouverture…": "Giocatore, torneo, apertura…",
   "Aucune partie pour l’instant.": "Ancora nessuna partita.",
-  "Bilans": "Resoconti"
+  "Bilans": "Resoconti",
+  "%1 gains, %2 nulles, %3 pertes": "%1 vittorie, %2 patte, %3 sconfitte",
+  "Animation GIF (*.gif)": "Animazione GIF (*.gif)",
+  "Animation GIF exportée : %1 coups, %2 Ko.": "Animazione GIF esportata: %1 mosse, %2 KB.",
+  "Animer la partie en GIF": "Anima la partita in GIF",
+  "Animer la partie en GIF…": "Anima la partita in GIF…",
+  "Aucun tournoi à la pendule : ajoutez vos parties depuis le profil (feuille de partie ou fichier PGN) avec le nom du tournoi.": "Nessun torneo a tavolino: aggiungi le tue partite dal profilo (formulario o file PGN) con il nome del torneo.",
+  "Perf. %1": "Perf. %1",
+  "Variation Elo estimée à partir de votre Elo de %1 (K = %2) ; la fédération peut appliquer un autre coefficient.": "Variazione Elo stimata partendo dal tuo Elo di %1 (K = %2); la federazione può applicare un altro coefficiente.",
+  "adversaires %1 de moyenne": "avversari %1 di media",
+  "R%1": "T%1"
 }

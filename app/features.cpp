@@ -3,6 +3,7 @@
 #include "controller.h"
 #include "diagram_reader.h"
 #include "explanation.h"
+#include "gif.h"
 #include "move_notation.h"
 #include "structure.h"
 #include <QClipboard>
@@ -350,8 +351,11 @@ void Controller::newChess960(int number) {
     setPosition(qs(t64::chess960Fen(std::clamp(number, 0, 959))), true);
 }
 QVariantList Controller::annotations() const {
+    return annotationsAt(node_);
+}
+QVariantList Controller::annotationsAt(int node) const {
     QVariantList out;
-    QString comment = qs(game_.nodes[node_].comment);
+    QString comment = qs(game_.nodes[size_t(node)].comment);
     auto matches = QRegularExpression("\\[%c(al|sl)\\s+([^\\]]+)\\]").globalMatch(comment);
     while (matches.hasNext()) {
         auto match = matches.next();
@@ -1797,6 +1801,90 @@ QByteArray Controller::diagramSvg() const {
         }
     return (svg + "</svg>\n").toUtf8();
 }
+namespace {
+// L'échiquier dessiné avec l'apparence choisie : pièces, flèches, dernier coup, coordonnées.
+// pieces garde les pièces déjà lues, pour qu'une animation ne relise pas les SVG.
+QImage paintDiagram(const QVariantMap &pref, const chess::Board &board, bool flipped, const QVariantList &arrows,
+                    int cell, const QString &lastMove, QHash<QString, QImage> &pieces) {
+    const int margin = pref["coordinates"].toBool() ? cell / 3 : cell / 8, size = 8 * cell + 2 * margin;
+    QImage diagram(size, size, QImage::Format_ARGB32_Premultiplied);
+    diagram.fill(QColor(pref["background"].toString()));
+    QPainter painter(&diagram);
+    painter.setRenderHint(QPainter::Antialiasing);
+    const auto squareAt = [&](int sq) {
+        const int row = flipped ? sq / 8 : 7 - sq / 8, col = flipped ? 7 - sq % 8 : sq % 8;
+        return QRect(margin + col * cell, margin + row * cell, cell, cell);
+    };
+    const auto index = [](QStringView name) { return (name[1].unicode() - '1') * 8 + name[0].unicode() - 'a'; };
+    for (int sq = 0; sq < 64; ++sq) {
+        const QRect box = squareAt(sq);
+        painter.fillRect(box, QColor(pref[(sq / 8 + sq % 8) % 2 ? "boardLight" : "boardDark"].toString()));
+    }
+    if (lastMove.size() >= 4)
+        for (const int sq : {index(QStringView(lastMove).mid(0, 2)), index(QStringView(lastMove).mid(2, 2))})
+            painter.fillRect(squareAt(sq), QColor(255, 214, 64, 90));
+    const auto style = pref["pieceStyle"].toString();
+    for (int sq = 0; sq < 64; ++sq) {
+        const auto piece = board.at(chess::Square(sq));
+        if (piece == chess::Piece::NONE)
+            continue;
+        const QRect box = squareAt(sq);
+        const bool white = piece.color() == chess::Color::WHITE;
+        const QString code = (white ? QString("w") : QString("b")) + QString("PNBRQK")[int(piece.type())];
+        if (style == "unicode") {
+            QPainterPath outline;
+            outline.addText(box.left() + cell * .1, box.bottom() - cell * .19, QFont("DejaVu Sans", cell * 5 / 8),
+                            QString("♟♞♝♜♛♚")[int(piece.type())]);
+            painter.setPen(QPen(QColor("#26372e"), cell / 64.));
+            painter.setBrush(white ? QColor("#fffaf0") : QColor("#23302e"));
+            painter.drawPath(outline);
+            continue;
+        }
+        auto &image = pieces[code];
+        if (image.isNull()) {
+            QImageReader reader(style == "custom" ? pref["customPiecePath"].toString() + "/" + code + ".svg"
+                                                  : ":/assets/pieces/" + style + "/" + code + ".svg");
+            reader.setScaledSize(QSize(cell * 11 / 12, cell * 11 / 12));
+            image = reader.read();
+            need(!image.isNull(), "Pièce illisible pendant l’export.");
+        }
+        painter.drawImage(box.adjusted(cell / 24, cell / 24, -cell / 24, -cell / 24), image);
+    }
+    static const QHash<QString, QColor> colors{
+        {"G", QColor(89, 156, 70, 205)}, {"R", QColor(215, 80, 80, 205)},
+        {"B", QColor(66, 137, 204, 205)}, {"Y", QColor(220, 172, 53, 205)}};
+    for (const auto &v : arrows) {
+        const auto a = v.toMap();
+        const QColor color = colors.value(a["color"].toString());
+        const QPointF from = QRectF(squareAt(index(a["from"].toString()))).center();
+        const QPointF to = QRectF(squareAt(index(a["to"].toString()))).center();
+        painter.setPen(QPen(color, cell / 9.6, Qt::SolidLine, Qt::RoundCap));
+        painter.setBrush(Qt::NoBrush);
+        if (from == to) {
+            painter.drawEllipse(from, cell * .4, cell * .4);
+            continue;
+        }
+        const double angle = std::atan2(to.y() - from.y(), to.x() - from.x()), head = cell * .31;
+        painter.drawLine(from, to - QPointF(cell * .19 * std::cos(angle), cell * .19 * std::sin(angle)));
+        painter.setPen(Qt::NoPen);
+        painter.setBrush(color);
+        painter.drawPolygon(QPolygonF{to, to - QPointF(head * std::cos(angle - .5), head * std::sin(angle - .5)),
+                                      to - QPointF(head * std::cos(angle + .5), head * std::sin(angle + .5))});
+    }
+    if (pref["coordinates"].toBool()) {
+        painter.setFont(QFont("DejaVu Sans", std::max(7, cell * 13 / 96)));
+        painter.setPen(QColor(pref["foreground"].toString()));
+        for (int i = 0; i < 8; ++i) {
+            painter.drawText(QRect(margin + i * cell, size - margin, cell, margin), Qt::AlignCenter,
+                             QString(QChar('a' + (flipped ? 7 - i : i))));
+            painter.drawText(QRect(0, margin + i * cell, margin, cell), Qt::AlignCenter,
+                             QString::number(flipped ? i + 1 : 8 - i));
+        }
+    }
+    return diagram;
+}
+} // namespace
+
 void Controller::exportDiagram(const QString &url) {
     try {
         db_->validateOutputPath(localPath(url));
@@ -1808,90 +1896,69 @@ void Controller::exportDiagram(const QString &url) {
             emit message(tr("Diagramme SVG exporté avec votre apparence et vos flèches."));
             return;
         }
-        const auto pref = preferences();
-        const int margin = 32, cell = 96, size = 8 * cell + 2 * margin;
-        QImage diagram(size, size, QImage::Format_ARGB32_Premultiplied);
-        diagram.fill(QColor(pref["background"].toString()));
-        QPainter painter(&diagram);
-        painter.setRenderHint(QPainter::Antialiasing);
-        painter.setFont(QFont("DejaVu Sans", 13));
-        const auto board = game_.boardAt(node_);
-        for (int row = 0; row < 8; ++row)
-            for (int col = 0; col < 8; ++col) {
-                const int sq = flipped_ ? row * 8 + 7 - col : (7 - row) * 8 + col;
-                const QRect box(margin + col * cell, margin + row * cell, cell, cell);
-                painter.fillRect(box, QColor(pref[(row + col) % 2 ? "boardDark" : "boardLight"].toString()));
-                const auto piece = board.at(chess::Square(sq));
-                if (piece == chess::Piece::NONE)
-                    continue;
-                const bool white = piece.color() == chess::Color::WHITE;
-                QString code = (white ? QString("w") : QString("b")) + QString("PNBRQK")[int(piece.type())];
-                const auto style = pref["pieceStyle"].toString();
-                if (style == "unicode") {
-                    QFont font("DejaVu Sans", 60);
-                    QPainterPath outline;
-                    outline.addText(box.left() + 10, box.bottom() - 18, font,
-                                    QString("♟♞♝♜♛♚")[int(piece.type())]);
-                    painter.setPen(QPen(QColor("#26372e"), 1.5));
-                    painter.setBrush(white ? QColor("#fffaf0") : QColor("#23302e"));
-                    painter.drawPath(outline);
-                } else {
-                    const auto path = style == "custom"
-                                          ? pref["customPiecePath"].toString() + "/" + code + ".svg"
-                                          : ":/assets/pieces/" + style + "/" + code + ".svg";
-                    QImageReader reader(path);
-                    reader.setScaledSize(QSize(88, 88));
-                    auto image = reader.read();
-                    need(!image.isNull(), "Pièce illisible pendant l’export.");
-                    painter.drawImage(box.adjusted(4, 4, -4, -4), image);
-                }
-            }
-        auto center = [&](QString square) {
-            int n = (square[1].unicode() - '1') * 8 + square[0].unicode() - 'a';
-            int row = flipped_ ? n / 8 : 7 - n / 8, col = flipped_ ? 7 - n % 8 : n % 8;
-            return QPointF(margin + (col + .5) * cell, margin + (row + .5) * cell);
-        };
-        for (const auto &v : annotations()) {
-            auto a = v.toMap();
-            QColor color = QMap<QString, QColor>{{"G", QColor("#599c46")},
-                                                 {"R", QColor("#d75050")},
-                                                 {"B", QColor("#4289cc")},
-                                                 {"Y", QColor("#dcac35")}}
-                               .value(a["color"].toString());
-            color.setAlpha(205);
-            painter.setPen(QPen(color, 10, Qt::SolidLine, Qt::RoundCap));
-            painter.setBrush(Qt::NoBrush);
-            auto from = center(a["from"].toString()), to = center(a["to"].toString());
-            if (from == to)
-                painter.drawEllipse(from, 38, 38);
-            else {
-                QLineF line(from, to);
-                const double angle = std::atan2(line.dy(), line.dx());
-                QPointF base = to - QPointF(18 * std::cos(angle), 18 * std::sin(angle));
-                painter.drawLine(from, base);
-                painter.setPen(Qt::NoPen);
-                painter.setBrush(color);
-                QPolygonF head;
-                head << to << to - QPointF(30 * std::cos(angle - .5), 30 * std::sin(angle - .5))
-                     << to - QPointF(30 * std::cos(angle + .5), 30 * std::sin(angle + .5));
-                painter.drawPolygon(head);
-            }
-        }
-        if (pref["coordinates"].toBool()) {
-            painter.setPen(QColor(pref["foreground"].toString()));
-            for (int i = 0; i < 8; ++i) {
-                painter.drawText(QRect(margin + i * cell, size - margin, cell, margin), Qt::AlignCenter,
-                                 QString(QChar('a' + (flipped_ ? 7 - i : i))));
-                painter.drawText(QRect(0, margin + i * cell, margin, cell), Qt::AlignCenter,
-                                 QString::number(flipped_ ? i + 1 : 8 - i));
-            }
-        }
-        painter.end();
+        QHash<QString, QImage> pieces;
+        const auto diagram = paintDiagram(preferences(), game_.boardAt(node_), flipped_, annotations(), 96,
+                                          QString(), pieces);
         QSaveFile file(localPath(url));
         need(file.open(QIODevice::WriteOnly), file.errorString());
         need(diagram.save(&file, "PNG"), "Écriture PNG impossible.");
         need(file.commit(), file.errorString());
         emit message(tr("Diagramme PNG exporté avec votre apparence et vos flèches."));
+    } catch (const std::exception &e) {
+        fail(e);
+    }
+}
+
+void Controller::exportGif(const QString &url, int delay) {
+    try {
+        db_->validateOutputPath(localPath(url));
+        // La ligne affichée, du début jusqu'à son dernier coup : la variante en cours si
+        // on s'y trouve, sinon la partie.
+        std::vector<int> line;
+        for (int n = node_; n >= 0; n = game_.nodes[size_t(n)].parent)
+            line.push_back(n);
+        std::reverse(line.begin(), line.end());
+        for (int n = node_; !game_.nodes[size_t(n)].children.empty();)
+            line.push_back(n = game_.nodes[size_t(n)].children.front());
+        need(line.size() > 1, "Il n’y a aucun coup à animer.");
+        need(line.size() <= 1500, "Partie trop longue pour une animation.");
+        const auto pref = preferences();
+        QHash<QString, QImage> pieces;
+        const auto frame = [&](int n) {
+            return paintDiagram(pref, game_.boardAt(n), flipped_, annotationsAt(n), 56,
+                                qs(game_.nodes[size_t(n)].uci), pieces)
+                .convertToFormat(QImage::Format_RGB32);
+        };
+        // Une palette commune, tirée des positions de départ et d’arrivée côte à côte.
+        const QImage sample = frame(line.front());
+        QImage wide(sample.width() * 2, sample.height(), QImage::Format_RGB32);
+        {
+            QPainter painter(&wide);
+            painter.drawImage(0, 0, sample);
+            painter.drawImage(sample.width(), 0, frame(line.back()));
+        }
+        auto table = wide.convertToFormat(QImage::Format_Indexed8, Qt::ThresholdDither).colorTable();
+        std::vector<std::uint32_t> palette;
+        for (const auto c : std::as_const(table))
+            palette.push_back(c & 0xffffff);
+        t64::GifWriter gif(sample.width(), sample.height(), palette);
+        delay = std::clamp(delay, 20, 500);
+        for (size_t i = 0; i < line.size(); ++i) {
+            const QImage indexed = frame(line[i]).convertToFormat(QImage::Format_Indexed8, table, Qt::ThresholdDither);
+            std::vector<std::uint8_t> pixels(size_t(indexed.width()) * size_t(indexed.height()));
+            for (int y = 0; y < indexed.height(); ++y)
+                std::copy_n(indexed.constScanLine(y), indexed.width(), pixels.begin() + y * indexed.width());
+            // La première et la dernière position restent affichées plus longtemps.
+            gif.addFrame(pixels, i == 0 || i + 1 == line.size() ? std::max(delay, 100) * 2 : delay);
+        }
+        const auto bytes = gif.finish();
+        QSaveFile file(localPath(url));
+        need(file.open(QIODevice::WriteOnly), file.errorString());
+        need(file.write(bytes.data(), qint64(bytes.size())) == qint64(bytes.size()) && file.commit(),
+             file.errorString());
+        emit message(tr("Animation GIF exportée : %1 coups, %2 Ko.")
+                         .arg(line.size() - 1)
+                         .arg((bytes.size() + 1023) / 1024));
     } catch (const std::exception &e) {
         fail(e);
     }

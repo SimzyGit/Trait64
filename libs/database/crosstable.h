@@ -24,4 +24,18 @@ struct CrossGame {
 //   matrix : vrai si le tableau carré se lit (au plus 20 joueurs, tous se sont rencontrés
 //            au moins à moitié) ; sinon on montre les rondes, comme un open suisse.
 QVariantMap crosstable(const std::vector<CrossGame> &games);
+
+// Une partie de son propre carnet de tournois, vue de son côté.
+struct LogGame {
+    qint64 id = 0;
+    QString event, date, round, opponent;
+    double points = -1; // 1, ½, 0 ; -1 : pas terminée
+    bool white = true;
+    int myElo = 0, opponentElo = 0;
+};
+// Ses tournois, du plus récent au plus ancien : [{event, start, end, games, score, wins,
+// draws, losses, elo, average (Elo moyen des adversaires classés), performance (FIDE),
+// change (variation Elo estimée, K = 20, 10 dès 2400), rounds : [{round, white,
+// opponent, opponentElo, points, id}]}]. Un événement s'entend par nom et par année.
+QVariantList tournamentLog(const std::vector<LogGame> &games);
 } // namespace t64

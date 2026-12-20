@@ -357,6 +357,8 @@ class Controller : public QObject {
     Q_INVOKABLE QVariantMap skillDashboard(int profileIndex) const;
     // Statistiques d'un profil, tous ses comptes réunis, plus ses classements FIDE.
     Q_INVOKABLE QVariantMap personalStats(int profileIndex) const;
+    // Son carnet de tournois à la pendule : voir t64::tournamentLog.
+    Q_INVOKABLE QVariantList tournamentLog(int profileIndex) const;
     // Les autres noms sous lesquels le joueur du profil a joué (parties OTB, FIDE) : ses
     // parties s'ajoutent à celles de ses comptes en ligne.
     Q_INVOKABLE void setProfileAliases(int index, const QStringList &aliases);
@@ -440,6 +442,7 @@ class Controller : public QObject {
     Q_INVOKABLE void createMistakeCards();
     Q_INVOKABLE void exportStudyPdf(const QString &url, const QVariantMap &options = {});
     Q_INVOKABLE void exportDiagram(const QString &url);
+    Q_INVOKABLE void exportGif(const QString &url, int delay = 80);
     Q_INVOKABLE void exportPolyglot(const QString &url, int minGames);
     QByteArray diagramSvg() const;
     Q_INVOKABLE void identifyOpening();
@@ -1161,6 +1164,7 @@ class Controller : public QObject {
     void storeTab(bool history = true);
     void initFeatures();
     QVariantList annotations() const;
+    QVariantList annotationsAt(int node) const;
     void requestReviewPosition();
     void finishReviewPosition(const QString &fen, const QVariantList &lines);
     void tickClock();

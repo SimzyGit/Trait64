@@ -2099,6 +2099,42 @@ int main(int argc, char **argv) {
                   "Buchholz sums the opponents' points, the rating change follows the FIDE formula");
         }
         {
+            // Le carnet de tournois : ses parties à la pendule, groupées par événement.
+            QTemporaryDir logDir;
+            t64::Database log(logDir.path() + "/log.sqlite");
+            QString pgn;
+            const auto add = [&](const char *event, const char *date, const char *round, const char *white,
+                                 const char *black, int we, int be, const char *result, const char *site = "Paris") {
+                pgn += QString("[Event \"%1\"]\n[Site \"%2\"]\n[Date \"%3\"]\n[Round \"%4\"]\n[White \"%5\"]\n"
+                               "[Black \"%6\"]\n[WhiteElo \"%7\"]\n[BlackElo \"%8\"]\n[Result \"%9\"]\n\n1. e4 e5 %9\n\n")
+                           .arg(event, site, date, round, white, black)
+                           .arg(we)
+                           .arg(be)
+                           .arg(result);
+            };
+            add("Open de Paris", "2026.07.01", "2", "Moi", "Durand", 1800, 2000, "1-0");
+            add("Open de Paris", "2026.06.30", "1", "Martin", "Moi", 1700, 1800, "1/2-1/2");
+            add("Open de Paris", "2026.07.02", "3", "Petit", "moi", 1900, 1800, "1-0");
+            add("Rated Blitz game", "2026.07.05", "-", "Moi", "X", 1800, 1800, "1-0", "https://lichess.org/abc");
+            add("Coupe du club", "2026.09.12", "1", "Moi", "Leroy", 1810, 0, "1-0");
+            check(log.importGames(t64::parsePgn(pgn.toStdString())) == 5, "Tournament log games imported");
+            const auto events = log.playerTournaments({"Moi"});
+            check(events.size() == 2 && events[0].toMap()["event"] == "Coupe du club",
+                  "The tournament log keeps over-the-board events, most recent first");
+            const auto paris = events.value(1).toMap();
+            const auto rounds = paris["rounds"].toList();
+            check(paris["score"].toDouble() == 1.5 && paris["games"].toInt() == 3 && paris["elo"].toInt() == 1800 &&
+                      paris["average"].toInt() == 1866 && paris["start"] == "2026.06.30" &&
+                      rounds.size() == 3 && rounds[0].toMap()["opponent"] == "Martin" &&
+                      !rounds[0].toMap()["white"].toBool() && rounds[2].toMap()["points"].toDouble() == 0,
+                  "A tournament gives its score, average opponent and rounds in order");
+            // 1,5 sur 3 : écart nul, performance = moyenne ; espérance 0,64 + 0,24 + 0,36.
+            check(paris["performance"].toInt() == 1866 && std::abs(paris["change"].toDouble() - 5.2) < 0.11,
+                  "The performance and the rating change follow the FIDE formulas");
+            check(events[0].toMap()["performance"].toInt() == 0 && events[0].toMap()["change"].toDouble() == 0,
+                  "Without a rated opponent there is no performance");
+        }
+        {
             // La même base SCID aux deux formats, écrite à partir de tests/scid/essai.pgn :
             // par SCID 4.7 au format 4, par le code de SCID 5 au format 5 (README) :
             // variantes imbriquées, commentaires, NAG, sous-promotion depuis une FEN,

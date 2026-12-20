@@ -178,4 +178,99 @@ QVariantMap crosstable(const std::vector<CrossGame> &games) {
                               {"category", average >= 2251 ? (average - 2251) / 25 + 1 : 0}};
     return {{"players", rows}, {"rounds", rounds}, {"matrix", matrix}, {"summary", summary}};
 }
+
+namespace {
+// La performance FIDE : Elo moyen des adversaires plus l'écart que donne le score, lu
+// dans la courbe logistique dont la table officielle est tirée (±800 aux extrêmes).
+int ratingGap(double ratio) {
+    if (ratio <= 0)
+        return -800;
+    if (ratio >= 1)
+        return 800;
+    return int(std::lround(std::clamp(-400 * std::log10(1 / ratio - 1), -800.0, 800.0)));
+}
+} // namespace
+
+QVariantList tournamentLog(const std::vector<LogGame> &games) {
+    struct Event {
+        QString name, start, end;
+        int wins = 0, draws = 0, losses = 0, rated = 0, opponents = 0;
+        double score = 0, ratedScore = 0;
+        QList<int> elos;
+        std::vector<const LogGame *> games;
+    };
+    QHash<QString, Event> events;
+    for (const auto &g : games) {
+        auto &event = events[g.event + '\x1f' + g.date.left(4)];
+        event.name = g.event;
+        event.games.push_back(&g);
+        if (!g.date.contains('?') && !g.date.isEmpty()) {
+            if (event.start.isEmpty() || g.date < event.start)
+                event.start = g.date;
+            if (g.date > event.end)
+                event.end = g.date;
+        }
+        if (g.myElo > 0)
+            event.elos << g.myElo;
+        if (g.points < 0)
+            continue;
+        event.score += g.points;
+        event.wins += g.points == 1, event.draws += g.points == .5, event.losses += g.points == 0;
+        if (g.opponentElo > 0)
+            ++event.rated, event.ratedScore += g.points, event.opponents += g.opponentElo;
+    }
+    QList<Event *> ordered;
+    for (auto &event : events)
+        ordered << &event;
+    std::sort(ordered.begin(), ordered.end(), [](const Event *a, const Event *b) {
+        return a->end != b->end ? a->end > b->end : a->name < b->name;
+    });
+    QVariantList out;
+    for (auto *event : ordered) {
+        // Son Elo d'avant le tournoi : la valeur la plus fréquente de ses parties.
+        int elo = 0;
+        if (!event->elos.isEmpty()) {
+            std::sort(event->elos.begin(), event->elos.end());
+            int best = 0;
+            for (qsizetype i = 0, j = 0; i < event->elos.size(); i = j) {
+                for (j = i; j < event->elos.size() && event->elos[j] == event->elos[i];)
+                    ++j;
+                if (j - i > best)
+                    best = int(j - i), elo = event->elos[i];
+            }
+        }
+        std::sort(event->games.begin(), event->games.end(), [](const LogGame *a, const LogGame *b) {
+            const double ra = a->round.toDouble(), rb = b->round.toDouble();
+            return ra != rb ? ra < rb : a->date != b->date ? a->date < b->date : a->id < b->id;
+        });
+        QVariantList rounds;
+        double expected = 0;
+        for (const auto *g : event->games) {
+            rounds << QVariantMap{{"round", g->round}, {"white", g->white}, {"opponent", g->opponent},
+                                  {"opponentElo", g->opponentElo}, {"points", g->points}, {"id", g->id},
+                                  {"date", g->date}};
+            // L'espérance de gain FIDE, l'écart plafonné à 400 points.
+            if (elo > 0 && g->opponentElo > 0 && g->points >= 0)
+                expected += 1 / (1 + std::pow(10.0, std::clamp(g->opponentElo - elo, -400, 400) / 400.0));
+        }
+        const int average = event->rated ? event->opponents / event->rated : 0;
+        out << QVariantMap{
+            {"event", event->name},
+            {"start", event->start},
+            {"end", event->end},
+            {"games", int(event->games.size())},
+            {"score", event->score},
+            {"wins", event->wins},
+            {"draws", event->draws},
+            {"losses", event->losses},
+            {"elo", elo},
+            {"average", average},
+            {"performance", event->rated ? average + ratingGap(event->ratedScore / event->rated) : 0},
+            {"change", elo > 0 && event->rated
+                           ? std::round((elo >= 2400 ? 10 : 20) * (event->ratedScore - expected) * 10) / 10
+                           : 0.0},
+            {"rounds", rounds}};
+    }
+    return out;
+}
 } // namespace t64

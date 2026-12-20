@@ -6,6 +6,7 @@
 // au-delà de ce que les parties disent : un classement est celui inscrit dans la partie,
 // une performance celle de la formule FIDE sur les adversaires classés.
 #include "database.h"
+#include "crosstable.h"
 #include "accuracy.h"
 #include "game.h"
 #include <QDate>
@@ -247,6 +248,44 @@ QVariantMap timeline(std::vector<Played> &games, QVariantList &cadenceRows) {
             {"bestStreak", bestStreak}};
 }
 } // namespace
+
+QVariantList Database::playerTournaments(const QStringList &names) const {
+    if (names.isEmpty())
+        return {};
+    QStringList marks;
+    for (qsizetype i = 0; i < names.size(); ++i)
+        marks << "?";
+    // Les parties à la pendule seulement : celles des sites en ligne ont leur propre bilan.
+    QSqlQuery q(db_);
+    q.setForwardOnly(true);
+    q.prepare("SELECT id,white,black,result,event,date,white_elo,black_elo,substr(pgn,1,1500) FROM games WHERE "
+              "deleted=0 AND event NOT IN ('','?','Étude Trait64') AND site NOT LIKE '%lichess%' AND site NOT "
+              "LIKE '%chess.com%' AND (white COLLATE NOCASE IN (" +
+              marks.join(',') + ") OR black COLLATE NOCASE IN (" + marks.join(',') + "))");
+    for (int i = 0; i < 2; ++i)
+        for (const auto &n : names)
+            q.addBindValue(n);
+    if (!q.exec())
+        throw std::runtime_error(q.lastError().text().toStdString());
+    static const QRegularExpression roundTag(R"re(\[Round "([^"]*)"\])re");
+    std::vector<LogGame> games;
+    while (q.next()) {
+        LogGame g;
+        g.id = q.value(0).toLongLong();
+        g.white = names.contains(q.value(1).toString(), Qt::CaseInsensitive);
+        g.opponent = q.value(g.white ? 2 : 1).toString();
+        const auto result = q.value(3).toString();
+        g.points = result == "1-0" ? (g.white ? 1 : 0) : result == "0-1" ? (g.white ? 0 : 1) : result == "1/2-1/2" ? .5 : -1;
+        g.event = q.value(4).toString();
+        g.date = q.value(5).toString();
+        g.myElo = q.value(g.white ? 6 : 7).toInt();
+        g.opponentElo = q.value(g.white ? 7 : 6).toInt();
+        if (const auto round = roundTag.match(q.value(8).toString()).captured(1); round != "?" && round != "-")
+            g.round = round;
+        games.push_back(std::move(g));
+    }
+    return tournamentLog(games);
+}
 
 QVariantMap Database::personalStats(const QStringList &names, const QDate &today) const {
     QVariantMap out{{"cadences", QVariantList()}, {"openings", QVariantList()}, {"weeks", QVariantList()}};

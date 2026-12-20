@@ -2648,5 +2648,14 @@
   "Stop": "Stop",
   "Joueur, tournoi, ouverture…": "Player, event, opening…",
   "Aucune partie pour l’instant.": "No games yet.",
-  "Bilans": "Reports"
+  "Bilans": "Reports",
+  "%1 gains, %2 nulles, %3 pertes": "%1 wins, %2 draws, %3 losses",
+  "Animation GIF (*.gif)": "GIF animation (*.gif)",
+  "Animation GIF exportée : %1 coups, %2 Ko.": "GIF animation exported: %1 moves, %2 KB.",
+  "Animer la partie en GIF": "Animate the game as a GIF",
+  "Animer la partie en GIF…": "Animate the game as a GIF…",
+  "Aucun tournoi à la pendule : ajoutez vos parties depuis le profil (feuille de partie ou fichier PGN) avec le nom du tournoi.": "No over-the-board tournament: add your games from the profile (scoresheet or PGN file) with the tournament name.",
+  "Perf. %1": "Perf. %1",
+  "Variation Elo estimée à partir de votre Elo de %1 (K = %2) ; la fédération peut appliquer un autre coefficient.": "Estimated rating change from your rating of %1 (K = %2); the federation may apply another factor.",
+  "adversaires %1 de moyenne": "opponents average %1"
 }
