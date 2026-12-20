@@ -154,8 +154,15 @@ jobs:
           path: Trait64-*-macos-arm64.dmg
           if-no-files-found: error
 
+  android:
+    needs: version
+    uses: ./.github/workflows/android.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+    secrets: inherit
+
   linux:
-    needs: [version, core-sanitizers, desktop-sanitizers, windows, macos]
+    needs: [version, core-sanitizers, desktop-sanitizers, windows, macos, android]
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:

@@ -237,6 +237,9 @@ int main(int argc, char **argv) {
                   "Windows is offered its archive, to install by hand");
             check(p("macos", "arm64", false, false).suffix == "-macos-arm64.dmg",
                   "An Apple Silicon Mac is offered its disk image");
+            check(p("android", "arm64", false, false).suffix == "-android-arm64.apk" &&
+                      p("android", "arm64", false, false).kind == "manual",
+                  "An Android phone is offered its APK, to install by hand");
             check(p("macos", "x86_64", false, false).suffix.isEmpty(),
                   "No package is published for an Intel Mac, and none is claimed");
             check(p("linux", "x86_64", true, false).suffix == "-linux-x86_64.AppImage" &&

@@ -67,6 +67,7 @@ jobs:
         env:
           KEYSTORE: ${{ secrets.TRAIT64_ANDROID_KEYSTORE }}
           KEYSTORE_PASSWORD: ${{ secrets.TRAIT64_ANDROID_KEYSTORE_PASSWORD }}
+          VERSION: ${{ inputs.version }}
         run: |
           apk=$(find build-android -name '*-release-unsigned.apk' | head -1)
           tools=$(ls -d "$ANDROID_SDK_ROOT"/build-tools/* | sort -V | tail -1)
@@ -82,8 +83,9 @@ jobs:
           "$tools/apksigner" sign --ks release.jks --ks-pass "pass:$pass" --out Trait64.apk aligned.apk
           "$tools/apksigner" verify Trait64.apk
           rm -f release.jks
+          mv Trait64.apk "Trait64-${VERSION:-1.0.0-dev.1}-android-arm64.apk"
       - uses: actions/upload-artifact@v7
         with:
-          name: trait64-android
-          path: Trait64.apk
+          name: android-package
+          path: Trait64-*-android-arm64.apk
           if-no-files-found: error

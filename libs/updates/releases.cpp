@@ -67,6 +67,9 @@ Packaging packagingFor(const QString &os, const QString &arch, bool appImage, bo
         return {"manual", arch == "x86_64" ? "-windows-x86_64.zip" : QString()};
     if (os == "macos")
         return {"manual", arch == "arm64" ? "-macos-arm64.dmg" : QString()};
+    // Un APK se remplace par l'installateur d'Android : on le pose, on ne l'installe pas.
+    if (os == "android")
+        return {"manual", arch == "arm64" ? "-android-arm64.apk" : QString()};
     if (arch != "x86_64")
         return {appImage || !systemPath ? "AppImage" : "deb", {}};
     if (appImage || !systemPath)

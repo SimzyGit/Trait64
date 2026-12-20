@@ -29,6 +29,8 @@ Updater::Updater(const QString &path, QObject *parent, QNetworkAccessManager *ne
         "windows";
 #elif defined(Q_OS_MACOS)
         "macos";
+#elif defined(Q_OS_ANDROID)
+        "android";
 #else
         "linux";
 #endif

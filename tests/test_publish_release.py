@@ -90,7 +90,8 @@ class PublicationTests(unittest.TestCase):
                      f"trait64_{self.version}_debian13_amd64.deb",
                      f"Trait64-{self.version}-linux-x86_64.AppImage", "Trait64-runtime-sources.tar",
                      f"Trait64-{self.version}-windows-x86_64.zip",
-                     f"Trait64-{self.version}-macos-arm64.dmg"]:
+                     f"Trait64-{self.version}-macos-arm64.dmg",
+                     f"Trait64-{self.version}-android-arm64.apk"]:
             (self.directory / name).write_text("test package " + name)
 
     def publish(self):
@@ -135,7 +136,7 @@ class PublicationTests(unittest.TestCase):
             finally:
                 signer.close()
             lines = publisher.SIGNATURE_LINE.findall(release["body"])
-            self.assertEqual(len(lines), 6)
+            self.assertEqual(len(lines), 7)
             self.assertNotIn("old.AppImage", release["body"])
             tag = "v" + self.version
             for line in lines:
