@@ -75,7 +75,7 @@
   </screenshots>
   <releases>
     <release version="1.1.1" date="2026-12-20">
-      <description><p>Signed updates, a redesigned board and review (full-height board, Chess.com-style accuracy cards, coloured notation), Ctrl+V to open a FEN or PGN, over-the-board games and big databases in your statistics, Lc0 and Maia, and four more languages.</p></description>
+      <description><p>Signed updates, a redesigned board and review (full-height board, Chess.com-style accuracy cards, coloured notation), Ctrl+V to open a FEN or PGN, over-the-board games and big databases in your statistics, Lc0 and Maia, four more languages, sparring against an opponent's style, square heatmaps, clock management, weekly goals, sending a study to Lichess, and moves read aloud or played by voice.</p></description>
     </release>
     <release version="1.0.0" date="2026-12-18">
       <description><p>First stable release: frozen formats, ChessBase 18 and .cbv reading, a full coach mode available from the ribbon, interactive HTML exercises in the interface language, and a fast first start.</p></description>

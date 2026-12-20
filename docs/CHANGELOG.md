@@ -4,6 +4,16 @@
 
 Notes de version : mises à jour signées, visuel retravaillé, parties OTB, quatre langues ([détail](RELEASE-NOTES.md)).
 
+## Entraînement, voix et Lichess — 20 décembre 2026
+
+- **S’entraîner contre un adversaire** (Préparation → S’entraîner) : ses ouvertures, puis Maia au niveau de son classement récent (moyenne de ses vingt dernières parties classées), avec ou sans pendule.
+- **Cartes de chaleur** (bilan du profil) : où tombent vos fautes (chances perdues d’au moins 10 %), les pièces perdues dans la foulée et la case du roi maté, sur un échiquier vu de votre côté.
+- **Gestion de la pendule** (statistiques) : temps moyen par coup en ouverture, milieu et finale, part de parties en zeitnot, pertes au temps, longues réflexions — par cadence.
+- **Objectifs de la semaine** (accueil) : fautes par partie, précision, score, puzzles, zeitnot ; huit semaines de points et la série en cours.
+- **Envoi vers une étude Lichess** (Fichier → Exporter) : un chapitre par partie, 63 par étude, le chapitre vide de Lichess retiré, le lien copié. Il faut un jeton Lichess avec le droit « study:write ».
+- **La voix** : « Annoncer les coups » lit chaque coup avec la voix du système ; « Jouer à la voix » écoute le micro et joue « cavalier f3 », « petit roque », « fou prend c6 ». Reconnaissance Vosk hors ligne (français ou anglais), téléchargée une fois (environ 50 Mo) et vérifiée par SHA-256.
+- **Android** (en préparation) : interface téléphone en trois onglets (analyse, parties, bilans), Stockfish inclus ; APK construit par la CI.
+
 ## Visuel retravaillé — 20 décembre 2026
 
 Inspiré de Lichess, Chess.com, ChessMonitor et ChessBase.

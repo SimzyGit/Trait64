@@ -4,6 +4,12 @@
 
 - **Visuel retravaillé** : échiquier sur toute la hauteur avec notation, référence et moteur empilés à droite (comme la fenêtre de partie de ChessBase) ; barre d'évaluation avec le score ; notation colorée selon les symboles ; bilan façon Chess.com avec une carte de précision par joueur ; résultats en pastilles dans la liste des parties ; une carte par cadence dans les statistiques.
 - **Mises à jour signées** : Trait64 n'installe plus qu'une version signée par la clé du projet (Ed25519), en plus de l'empreinte SHA-256. L'interface n'ouvre plus aucune connexion réseau, les réglages ne sont plus lisibles par les autres comptes, la synchronisation refuse un paquet non chiffré.
+- **S’entraîner contre un adversaire** : dans la préparation, une partie contre son style (ses ouvertures, puis Maia au niveau de son classement récent), à la cadence choisie.
+- **Cartes de chaleur** : les cases de vos fautes, des pièces perdues et du roi maté, vues de votre côté.
+- **Gestion de la pendule** : temps par coup, zeitnot et pertes au temps, par cadence.
+- **Objectifs de la semaine** sur l’accueil (fautes, précision, puzzles…), suivis sur huit semaines.
+- **Envoi vers une étude Lichess** : l’étude ouverte part en un clic sur Lichess, lien copié.
+- **La voix** : coups annoncés à voix haute, et jeu à la voix hors ligne (« cavalier f3 ») avec Vosk, téléchargé au premier usage.
 - **Ctrl+V** : une FEN ou une partie PGN copiée ailleurs s'ouvre directement sur l'échiquier.
 - **Parties OTB et FIDE** : saisie des feuilles de partie (notation française ou anglaise), import de PGN de club, grandes bases en un clic (TWIC, élite Lichess, Lumbra), archives .zip et .7z ; tout rejoint les statistiques et le bilan du profil.
 - **Ce qui décide vos défaites**, historique du classement, habitudes de jeu, rivaux, écart Lichess / Chess.com, titres et pays des adversaires, lignes d'ouverture dépliables.
