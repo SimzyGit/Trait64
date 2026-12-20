@@ -1,3 +1,18 @@
+## 1.1.0 — décembre 2026
+
+**Plus lisible, plus sûre, et vos parties à la pendule enfin dans vos statistiques.**
+
+- **Visuel retravaillé** : échiquier sur toute la hauteur avec notation, référence et moteur empilés à droite (comme la fenêtre de partie de ChessBase) ; barre d'évaluation avec le score ; notation colorée selon les symboles ; bilan façon Chess.com avec une carte de précision par joueur ; résultats en pastilles dans la liste des parties ; une carte par cadence dans les statistiques.
+- **Mises à jour signées** : Trait64 n'installe plus qu'une version signée par la clé du projet (Ed25519), en plus de l'empreinte SHA-256. L'interface n'ouvre plus aucune connexion réseau, les réglages ne sont plus lisibles par les autres comptes, la synchronisation refuse un paquet non chiffré.
+- **Ctrl+V** : une FEN ou une partie PGN copiée ailleurs s'ouvre directement sur l'échiquier.
+- **Parties OTB et FIDE** : saisie des feuilles de partie (notation française ou anglaise), import de PGN de club, grandes bases en un clic (TWIC, élite Lichess, Lumbra), archives .zip et .7z ; tout rejoint les statistiques et le bilan du profil.
+- **Ce qui décide vos défaites**, historique du classement, habitudes de jeu, rivaux, écart Lichess / Chess.com, titres et pays des adversaires, lignes d'ouverture dépliables.
+- **Lc0 et Maia** à télécharger, empreintes épinglées.
+- **Quatre langues de plus** : allemand, italien, portugais, néerlandais.
+- L'arbre des ouvertures suit la notation choisie (« Cc6 » en français).
+
+Bibliothèque toujours au schéma 20 : les nouvelles tables s'ajoutent d'elles-mêmes à l'ouverture.
+
 ## 1.0.0 — décembre 2026
 
 **La première version stable.** Trait64 sort de bêta : les formats sont figés et chaque mise à jour reprend vos bibliothèques existantes. Elle reprend tout le contenu de la 1.0.0-rc.1 (ChessBase 18 et archives `.cbv`, mode entraîneur, démarrage rapide), avec ces finitions :

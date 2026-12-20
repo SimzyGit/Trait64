@@ -1,5 +1,9 @@
 # Changements
 
+## Version 1.1.0 — 20 décembre 2026
+
+Notes de version : mises à jour signées, visuel retravaillé, parties OTB, quatre langues ([détail](RELEASE-NOTES.md)).
+
 ## Visuel retravaillé — 20 décembre 2026
 
 Inspiré de Lichess, Chess.com, ChessMonitor et ChessBase.
