@@ -58,6 +58,11 @@ QString readSyncBundle(const QString &path, const QString &passphrase, QMap<QStr
             archive_read_data_skip(reader.get());
             continue;
         }
+        // Un fichier en clair n'a pas été écrit par Trait64 : quiconque a accès au dossier
+        // partagé pourrait sinon glisser un faux paquet, lu sans la phrase de passe. Le
+        // chiffrement AES de WinZip authentifie aussi chaque fichier (HMAC).
+        if (!archive_entry_is_data_encrypted(item))
+            return "Paquet de synchronisation non chiffré : refusé.";
         QByteArray content;
         char bytes[1 << 16];
         la_ssize_t n;

@@ -66,6 +66,17 @@ void atomicWrite(const QString &path, const QByteArray &bytes) {
     require(f.commit(), f.errorString());
 }
 } // namespace
+// Les réglages gardent les jetons Lichess et GitHub, le dossier de données la bibliothèque
+// et les sauvegardes : lisibles par le seul propriétaire, pas par les autres comptes de la
+// machine (le masque par défaut les laisse ouverts en lecture à tous).
+void Controller::restrictPrivateFiles() {
+    constexpr auto owner = QFileDevice::ReadOwner | QFileDevice::WriteOwner;
+    settings_.sync();
+    if (QFileInfo::exists(settings_.fileName()))
+        QFile::setPermissions(settings_.fileName(), owner);
+    if (QFileInfo(dataPath_).isDir())
+        QFile::setPermissions(dataPath_, owner | QFileDevice::ExeOwner);
+}
 Controller::Controller(const QString &path, QObject *parent)
     : QObject(parent), dataPath_(path), sessionPath_(path + "/session.json"), engine_(this),
       comparison_(this) {
@@ -76,6 +87,7 @@ Controller::Controller(const QString &path, QObject *parent)
     cells_ = new QQmlPropertyMap(this);
     translator_ = std::make_unique<t64::UiTranslator>();
     translator_->setLanguage(settings_.value("language", "auto").toString());
+    restrictPrivateFiles();
     syncPreferences();
     adoptLoneCustomPieceSet();
     openBook();

@@ -1073,6 +1073,7 @@ class Controller : public QObject {
     QStringList countryQueue_; // comptes Chess.com dont on attend encore le pays
     QHash<QString, QString> countriesFound_;
     void nextChesscomCountry();
+    void restrictPrivateFiles();
     std::pair<QVariantMap, QStringList> otbTarget(int profileIndex) const;
     t64::Broadcasts *referenceFeed_ = nullptr;
     QFutureWatcher<QVariantMap> syncWorker_;

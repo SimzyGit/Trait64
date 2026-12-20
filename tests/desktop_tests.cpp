@@ -7,6 +7,9 @@
 #define CALLGRIND_STOP_INSTRUMENTATION
 #endif
 #include "controller.h"
+#include "local_network.h"
+#include <QQmlComponent>
+#include <QTcpServer>
 #include "discovery.h"
 #include "move_notation.h"
 #include "sounds.h"
@@ -2178,8 +2181,24 @@ int main(int argc, char **argv) {
         {
             Controller c(dir.path() + "/features");
             QSignalSpy errors(&c, &Controller::message);
+            check(!(QFileInfo(QSettings().fileName()).permissions() & (QFileDevice::ReadOther | QFileDevice::ReadGroup)),
+                  "Settings holding the tokens are readable by their owner only");
+            t64::LocalOnlyNetworkFactory localOnly;
             QQmlApplicationEngine engine;
+            engine.setNetworkAccessManagerFactory(&localOnly);
             engine.rootContext()->setContextProperty("controller", &c);
+            {
+                // Un nom de joueur piégé (« <img src=http://…> ») ne fait partir aucune
+                // requête : le moteur QML ne lit que les ressources et fichiers locaux.
+                QTcpServer spy;
+                check(spy.listen(QHostAddress::LocalHost), "Local spy server listens");
+                QQmlComponent text(&engine);
+                text.setData(QString("import QtQuick\nText { text: '<b>X</b><img src=\"http://127.0.0.1:%1/p.png\">' }")
+                                 .arg(spy.serverPort()).toUtf8(), QUrl("qrc:/probe.qml"));
+                std::unique_ptr<QObject> item(text.create());
+                QTest::qWait(300);
+                check(item && !spy.hasPendingConnections(), "Rich text from a PGN never reaches the network");
+            }
             QSignalSpy warnings(&engine, &QQmlEngine::warnings);
             engine.load(QUrl("qrc:/ui/Main.qml"));
             check(!engine.rootObjects().empty(), "Feature QML loaded");

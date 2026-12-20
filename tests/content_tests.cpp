@@ -2,6 +2,7 @@
 #include "bookfile.h"
 #include "content.h"
 #include "game.h"
+#include "syncbundle.h"
 #include "uci.h"
 #include "unpack.h"
 #include <QCoreApplication>
@@ -17,6 +18,7 @@
 #include <archive.h>
 #include <archive_entry.h>
 #include <iostream>
+#include <memory>
 
 void check(bool ok, const char *text) {
     if (!ok)
@@ -61,6 +63,36 @@ int main(int argc, char **argv) {
     QCoreApplication app(argc, argv);
     QTemporaryDir dir;
     try {
+        {
+            // Le paquet de synchronisation : chiffré, il s'ouvre avec sa phrase seulement ;
+            // un paquet en clair déposé dans le dossier partagé est refusé.
+            const auto bundle = dir.path() + "/sync.t64z";
+            check(t64::writeSyncBundle(bundle, {{"settings.json", "{}"}}, "phrase secrète").isEmpty(),
+                  "A sync bundle is written encrypted");
+            QMap<QString, QByteArray> files;
+            check(t64::readSyncBundle(bundle, "phrase secrète", &files).isEmpty() && files.value("settings.json") == "{}",
+                  "The sync bundle opens with its passphrase");
+            files.clear();
+            check(!t64::readSyncBundle(bundle, "mauvaise phrase", &files).isEmpty(),
+                  "A wrong passphrase is refused");
+            const auto forged = dir.path() + "/forged.t64z";
+            {
+                std::unique_ptr<struct archive, decltype(&archive_write_free)> writer(archive_write_new(), &archive_write_free);
+                archive_write_set_format_zip(writer.get());
+                archive_write_open_filename(writer.get(), QFile::encodeName(forged).constData());
+                std::unique_ptr<struct archive_entry, decltype(&archive_entry_free)> entry(archive_entry_new(), &archive_entry_free);
+                archive_entry_set_pathname(entry.get(), "settings.json");
+                archive_entry_set_filetype(entry.get(), AE_IFREG);
+                archive_entry_set_perm(entry.get(), 0600);
+                archive_entry_set_size(entry.get(), 2);
+                archive_write_header(writer.get(), entry.get());
+                archive_write_data(writer.get(), "{}", 2);
+                archive_write_close(writer.get());
+            }
+            files.clear();
+            check(!t64::readSyncBundle(forged, "phrase secrète", &files).isEmpty() && files.isEmpty(),
+                  "An unencrypted bundle dropped in the shared folder is refused");
+        }
         const auto chapters = t64::sectionsFromPlainText(
             "Avant-propos\n\nChapitre 1 : Le centre\n\n1.e4 e5 2.Cf3\n\nChapter 2\n\n1.d4 d5", "Livre");
         check(chapters.size() == 3 && chapters[1].title.starts_with("Chapitre 1")

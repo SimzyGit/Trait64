@@ -1,5 +1,11 @@
 # Changements
 
+## Sécurité — 20 décembre 2026
+
+- L'interface n'ouvre plus aucune connexion réseau : un PGN piégé (une image distante dans un nom de joueur) ne peut plus révéler votre adresse IP.
+- La synchronisation refuse un paquet non chiffré déposé dans le dossier partagé.
+- Le fichier de réglages (jetons Lichess et GitHub) et le dossier de données ne sont plus lisibles par les autres comptes de la machine.
+
 ## Parties OTB, quatre langues, grandes bases, Lc0 et Maia — 19 décembre 2026
 
 - **Grandes bases en un clic** (Téléchargements → Grandes bases) : TWIC sur les trois derniers mois ou toute l'année 2026 (100 000 à 400 000 parties à la pendule), la base élite de Lichess (un mois ou un trimestre). Lumbra's GigaBase demande d'accepter sa licence sur son site : la page s'ouvre, puis l'archive .7z s'importe telle quelle.

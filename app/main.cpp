@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "controller.h"
+#include "local_network.h"
 #include <QDebug>
 #include <QDir>
 #include <QElapsedTimer>
@@ -70,7 +71,9 @@ int main(int argc, char *argv[]) {
     }
     try {
         Controller controller(data);
+        t64::LocalOnlyNetworkFactory localOnly; // doit survivre au moteur
         QQmlApplicationEngine engine;
+        engine.setNetworkAccessManagerFactory(&localOnly);
         engine.rootContext()->setContextProperty("controller", &controller);
         bool qmlWarnings = false;
         QObject::connect(&engine, &QQmlEngine::warnings, &app,
