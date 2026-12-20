@@ -90,10 +90,17 @@ def package_manifest(directory, version):
     return manifest
 
 
+def draft_tag_matches(release, tag):
+    # GitHub montre un brouillon sous un nom « untagged-… », même quand son étiquette
+    # existe : il se reconnaît alors à son commit et à sa marque, vérifiés à côté.
+    name = release.get("tag_name") or ""
+    return name == tag or (release.get("draft") and name.startswith("untagged-"))
+
+
 def validate_draft(release, tag, commit, marker):
     if release is None:
         raise ValueError("The expected draft is not visible in the GitHub response")
-    if (not release.get("draft") or release.get("tag_name") != tag
+    if (not release.get("draft") or not draft_tag_matches(release, tag)
             or release.get("target_commitish") != commit or marker not in (release.get("body") or "")):
         raise ValueError("Refusing to modify a published release or an unrelated draft")
 
@@ -133,7 +140,7 @@ def publish(api, directory, version, commit, notes, signer=None):
     api.validate_tag(tag, commit)
     # Sans étiquette, GitHub rend le brouillon sous un nom « untagged-… » : on la pose d'abord.
     api.ensure_tag(tag, commit)
-    release = api.find_release(tag)
+    release = api.find_release(tag, commit)
     if release is None:
         release = api.create(tag, commit, prerelease, notes + "\n\n" + marker)
     validate_draft(release, tag, commit, marker)
@@ -150,7 +157,7 @@ def publish(api, directory, version, commit, notes, signer=None):
         validate_draft(api.get_release(release["id"]), tag, commit, marker)
     # Check the tag again immediately before exposing the release to updaters.
     api.validate_tag(tag, commit)
-    published = api.publish(release["id"], prerelease)
+    published = api.publish(release["id"], prerelease, tag)
     if (not published or published["id"] != release["id"] or published["tag_name"] != tag
             or published["draft"] or published["target_commitish"] != commit
             or published["prerelease"] != prerelease):
@@ -191,11 +198,18 @@ class GitHub:
             self.api("git/refs", method="POST", payload={"ref": "refs/tags/" + tag, "sha": commit})
         self.validate_tag(tag, commit)
 
-    def find_release(self, tag):
-        matches = [r for r in self.api("releases?per_page=100", pages=True) if r["tag_name"] == tag]
+    def find_release(self, tag, commit):
+        releases = self.api("releases?per_page=100", pages=True)
+        matches = [r for r in releases if r["tag_name"] == tag]
         if len(matches) > 1:
             raise ValueError("Ambiguous release tag")
-        return matches[0] if matches else None
+        if matches:
+            return matches[0]
+        # Un brouillon « untagged-… » de ce même commit : le plus récent, s'il y en a plusieurs.
+        marker = f"<!-- Trait64 tested commit: {commit} -->"
+        drafts = [r for r in releases if r.get("draft") and draft_tag_matches(r, tag)
+                  and r.get("target_commitish") == commit and marker in (r.get("body") or "")]
+        return max(drafts, key=lambda r: r["id"]) if drafts else None
 
     def create(self, tag, commit, prerelease, notes):
         # Use the creation response, not the release listing: the latter may
@@ -222,7 +236,7 @@ class GitHub:
         for delay in (0, 1, 2, 4, 8):
             if delay:
                 time.sleep(delay)
-            visible = self.find_release(tag)
+            visible = self.find_release(tag, release["target_commitish"])
             if visible is None:
                 continue
             validate_draft(visible, tag, release["target_commitish"], marker)
@@ -239,11 +253,11 @@ class GitHub:
         subprocess.run(["gh", "api", "--method", "DELETE", "--silent",
                         f"repos/{self.repository}/releases/{release_id}"], check=True)
 
-    def publish(self, release_id, prerelease):
+    def publish(self, release_id, prerelease, tag):
         # The PATCH response describes this precise release even while the
         # listing still shows its earlier draft state.
         return self.api(f"releases/{release_id}", method="PATCH", payload={
-            "draft": False, "prerelease": prerelease,
+            "tag_name": tag, "draft": False, "prerelease": prerelease,
             "make_latest": str(not prerelease).lower()})
 
 
