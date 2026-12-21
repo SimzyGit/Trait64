@@ -15,12 +15,14 @@
 #include "training.h"
 #include "tournament.h"
 #include "uci.h"
+#include "variant.h"
 #include "ui_translator.h"
 #include "updater.h"
 #include "voice_input.h"
 #include <QElapsedTimer>
 #include <QFutureWatcher>
 #include <QObject>
+#include <QProcess>
 #include <QQmlPropertyMap>
 #include <QSettings>
 #include <QTimer>
@@ -80,6 +82,7 @@ class Controller : public QObject {
     Q_PROPERTY(QVariantMap syzygyDownload READ syzygyDownload NOTIFY syzygyDownloadChanged)
     Q_PROPERTY(QVariantList bookMoves READ bookMoves NOTIFY bookMovesChanged)
     Q_PROPERTY(QVariantMap puzzles READ puzzles NOTIFY puzzlesChanged)
+    Q_PROPERTY(QVariantMap variantGame READ variantGame NOTIFY variantGameChanged)
     // Les tournois de club organisés dans Trait64 : voir app/club.cpp.
     Q_PROPERTY(QVariantList clubTournaments READ clubTournaments NOTIFY clubTournamentsChanged)
     Q_PROPERTY(QVariantList cards READ cards NOTIFY libraryChanged)
@@ -284,6 +287,17 @@ class Controller : public QObject {
     Q_INVOKABLE void startDuel(int seconds, const QString &first, const QString &second);
     Q_INVOKABLE void continueDuel();
     Q_INVOKABLE void startDailyPuzzle();
+    // Les variantes contre Fairy-Stockfish ou à deux : « crazyhouse », « kingofthehill »,
+    // « 3check », « atomic ». opponent : 0 à deux, 1 contre le moteur ; level : 1 à 8.
+    QVariantMap variantGame() const;
+    Q_INVOKABLE void startVariant(const QString &name, bool humanWhite, int opponent, int level);
+    Q_INVOKABLE bool variantMove(const QString &uci);
+    Q_INVOKABLE QVariantList variantTargets(int square) const; // cases d'arrivée ; -1 à -5 : parachutage P N B R Q
+    Q_INVOKABLE void variantTakeBack();
+    Q_INVOKABLE void stopVariant();
+    Q_INVOKABLE QString variantPgn() const;
+    Q_INVOKABLE void exportVariant(const QString &url);
+    Q_INVOKABLE QString fairyPath() const; // vide si Fairy-Stockfish est introuvable
     // Visualisation : niveau 1 à 3 (2, 4 ou 6 demi-coups à suivre de tête).
     Q_INVOKABLE QVariantMap visualisationQuiz(int level);
     // Trouver le plan : trois idées pour une position calme, une seule est la bonne.
@@ -484,6 +498,12 @@ class Controller : public QObject {
     Q_INVOKABLE void loadEngineProfile(int index);
     Q_INVOKABLE void removeEngineProfile(int index);
     Q_INVOKABLE void startLocalGame(int minutes, int increment, int opponent, bool humanWhite, bool spar = false);
+    // Les cadences au-delà de l'incrément : mode « fischer », « bronstein » ou « delay », et une
+    // période ajoutée tous les `periodMoves` coups (40 coups → +30 min, par exemple).
+    Q_INVOKABLE void startTimedGame(int minutes, int increment, int opponent, bool humanWhite, const QString &mode,
+                                    int periodMoves, int periodMinutes);
+    // Reprendre une partie à la position affichée, contre le moteur : la suite est laissée.
+    Q_INVOKABLE void playFromHere(bool humanWhite);
     // S'entraîner contre le joueur préparé : ses ouvertures, puis Maia (ou le moteur
     // « humain ») à son niveau. Sans minutes, pas de pendule.
     Q_INVOKABLE void sparOpponent(bool humanWhite, int minutes, int increment);
@@ -819,6 +839,7 @@ class Controller : public QObject {
     void openingsChanged();
     void bookMovesChanged();
     void puzzlesChanged();
+    void variantGameChanged();
     void clubTournamentsChanged();
     void tabsChanged();
     void onlineReportChanged();
@@ -999,6 +1020,24 @@ class Controller : public QObject {
     QVariantMap endgame_; // finale en cours : key, goal, maxMoves
     void finishEndgame(bool won, bool drawn);
     QVariantList puzzleOpenings_; // cache, vidé à chaque import
+    struct VariantSession {
+        t64::variant::Kind kind;
+        std::vector<t64::variant::Position> positions;
+        std::vector<t64::variant::Move> moves;
+        QStringList sans;
+        bool humanWhite = true;
+        int opponent = 0, level = 4;
+        QString result, reason;
+    };
+    std::optional<VariantSession> variant_;
+    QProcess *fairy_ = nullptr;
+    QByteArray fairyBuffer_;
+    bool fairyReady_ = false, fairyThinking_ = false;
+    int fairyGeneration_ = 0, fairyAsked_ = -1;
+    void fairyLine(const QString &line);
+    void fairyGo();
+    void stopFairy();
+    void applyVariantMove(const t64::variant::Move &move);
     void recordDaily(bool success);
     QString describeMove(const chess::Board &board, const chess::Move &move) const;
     void launchRush(int seconds, const QVariantList &ids);
@@ -1203,6 +1242,12 @@ class Controller : public QObject {
     bool beforeFlipped_ = false;
     qint64 whiteMs_ = 0, blackMs_ = 0;
     int incrementMs_ = 0;
+    // La pendule : « fischer » (incrément ajouté), « bronstein » (le temps pris rendu, au plus
+    // l'incrément), « delay » (le décompte attend l'incrément à chaque coup) ; et, pour les
+    // cadences classiques, une période de plus tous les `periodMoves_` coups.
+    QString clockMode_ = "fischer";
+    int periodMoves_ = 0;
+    qint64 periodMs_ = 0, moveUsedMs_ = 0;
     bool clockRunning_ = false, localGame_ = false;
     QString clockResult_;
     void remember();

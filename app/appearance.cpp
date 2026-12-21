@@ -140,6 +140,7 @@ void Controller::syncPreferences() {
 QVariantMap Controller::preferences() const {
     QVariantMap defaults{{"enginePath", ""},
                          {"coordinatesBest", 0},
+                         {"fairyPath", QString()},
                          {"uciOptions", QVariantMap()},
                          // Mesurées sur la machine : une valeur fixe n'utilisait qu'une
                          // fraction d'un processeur moderne, et personne ne songe à la régler.

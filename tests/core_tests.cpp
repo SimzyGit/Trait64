@@ -13,6 +13,7 @@
 #include "qr.h"
 #include "structure.h"
 #include "tactics.h"
+#include "variant.h"
 #include "themes.h"
 #include "voice.h"
 #include <algorithm>
@@ -42,6 +43,21 @@ template <class F> void rejects(F f) {
 }
 #include "tactics_cases.h"
 int main() {
+    {
+        // Variantes : nombres de positions vérifiés avec Fairy-Stockfish.
+        namespace v = t64::variant;
+        check(v::perft(v::Kind::Crazyhouse, v::startPosition(v::Kind::Crazyhouse), 4) == 197281 &&
+                  v::perft(v::Kind::KingOfTheHill, v::startPosition(v::Kind::KingOfTheHill), 4) == 197281 &&
+                  v::perft(v::Kind::ThreeCheck, v::startPosition(v::Kind::ThreeCheck), 4) == 197281 &&
+                  v::perft(v::Kind::Atomic, v::startPosition(v::Kind::Atomic), 4) == 197326,
+              "Variant perft from the start position");
+        const auto zh = v::parseFen(v::Kind::Crazyhouse,
+                                    "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2N2N2/PPPP1PPP/R1BQK2R[Pp] w KQkq - 0 5");
+        const auto atomic =
+            v::parseFen(v::Kind::Atomic, "rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 2");
+        check(v::perft(v::Kind::Crazyhouse, zh, 3) == 185250 && v::perft(v::Kind::Atomic, atomic, 3) == 27247,
+              "Variant perft with drops and explosions");
+    }
     {
         // Tournoi de club : toutes-rondes, suisse et classement.
         const auto meetings = [](const std::vector<t64::Round> &rounds, int n) {

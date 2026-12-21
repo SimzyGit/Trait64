@@ -1140,6 +1140,38 @@ int main(int argc, char **argv) {
                 const auto result = q.endgameResults()["test"].toMap();
                 check(result["tries"].toInt() == 1 && result["wins"].toInt() == 1 && result["best"].toInt() == 1,
                       "A won endgame keeps its record");
+                // Variantes à deux, puis contre Fairy-Stockfish s'il est installé.
+                const auto cell = [&q](const char *name) {
+                    return q.variantGame()["cells"].toList()[(7 - (name[1] - '1')) * 8 + name[0] - 'a'].toString();
+                };
+                const auto playAll = [&q](std::initializer_list<const char *> moves) {
+                    for (const auto *m : moves)
+                        if (!q.variantMove(m))
+                            return false;
+                    return true;
+                };
+                q.startVariant("crazyhouse", true, 0, 1);
+                check(playAll({"e2e4", "d7d5", "e4d5", "d8d5"}) && q.variantTargets(-1).size() == 33 &&
+                          q.variantMove("P@e6") && cell("e6") == "wP" && !q.variantMove("P@e1"),
+                      "A captured pawn is dropped back in crazyhouse");
+                check(q.variantPgn().contains("[Variant \"Crazyhouse\"]") && q.variantPgn().contains("P@e6"),
+                      "The crazyhouse game exports as PGN");
+                q.variantTakeBack();
+                check(cell("e6").isEmpty() && q.variantGame()["moves"].toList().size() == 4, "A drop is taken back");
+                q.startVariant("atomic", true, 0, 1);
+                check(playAll({"e2e4", "d7d5", "e4d5"}) && cell("d5").isEmpty() && cell("d7").isEmpty(),
+                      "An atomic capture removes both pawns");
+                q.startVariant("kingofthehill", true, 0, 1);
+                check(playAll({"e2e4", "a7a6", "e1e2", "a6a5", "e2d3", "a5a4", "d3d4"}) &&
+                          q.variantGame()["result"] == "1-0" && !q.variantMove("a4a3"),
+                      "A king on the hill wins");
+                if (const auto fairy = q.fairyPath(); !fairy.isEmpty()) {
+                    q.startVariant("3check", true, 1, 1);
+                    check(q.variantMove("e2e4") &&
+                              QTest::qWaitFor([&] { return q.variantGame()["moves"].toList().size() == 2; }, 15000),
+                          "Fairy-Stockfish answers in three-check");
+                }
+                q.stopVariant();
             }
             {
                 // Tournoi de club : un suisse à cinq, deux rondes saisies, classement et PGN.
@@ -3183,6 +3215,10 @@ int main(int argc, char **argv) {
                     }
                     check(legal,
                           "Every endgame is a legal position, with the player to move and not in check");
+                    // Handicap : la tour a du moteur (Blancs) disparaît, et son grand roque avec.
+                    QMetaObject::invokeMethod(window, "applyOdds", Q_ARG(QVariant, 3), Q_ARG(QVariant, true));
+                    check(c.state()["fen"].toString() == "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/1NBQKBNR w Kkq - 0 1",
+                          "Rook odds remove the engine's rook and its castling");
                     const auto savedEngine = c.preferences()["enginePath"];
                     c.setPreference("enginePath", qEnvironmentVariable("T64_STOCKFISH"));
                     if (!c.preferences()["enginePath"].toString().isEmpty()) {
@@ -3344,6 +3380,37 @@ int main(int argc, char **argv) {
                   "Take back removes the last move and keeps the clock running");
             c.stopPlaying();
             check(!c.state()["clockRunning"].toBool(), "Stopping game stops clock");
+            // Délai simple, Bronstein, période : trois façons de rendre le temps.
+            c.newGame();
+            c.startTimedGame(1, 2, 0, true, "delay", 0, 0);
+            QTest::qWait(300);
+            c.move("e2e4");
+            check(c.state()["whiteClock"].toString() == "1:00" &&
+                      c.state()["tags"].toMap()["TimeControl"] == "60d2",
+                  "A simple delay is not counted against the clock");
+            c.stopPlaying();
+            c.newGame();
+            c.startTimedGame(1, 5, 0, true, "bronstein", 0, 0);
+            QTest::qWait(300);
+            c.move("e2e4");
+            check(c.state()["whiteClock"].toString() == "1:00", "Bronstein gives back only the time used");
+            c.stopPlaying();
+            c.newGame();
+            c.startTimedGame(1, 0, 0, true, "fischer", 1, 1);
+            c.move("e2e4");
+            check(c.state()["whiteClock"].toString().startsWith("1:5") ||
+                      c.state()["whiteClock"].toString() == "2:00",
+                  "A new period adds its time after the last move of the previous one");
+            check(c.state()["tags"].toMap()["TimeControl"] == "1/60+0:60", "The period is written in the PGN");
+            c.stopPlaying();
+            c.newGame();
+            c.move("e2e4");
+            c.move("e7e5");
+            c.playFromHere(true);
+            check(c.state()["playing"].toBool() && c.state()["node"].toInt() == 2 &&
+                      c.state()["tags"].toMap()["Event"].toString().contains("? – ?"),
+                  "A game is resumed against the engine from the position shown");
+            c.stopPlaying();
             c.setPreference("reviewAfterGame", false);
             c.newGame();
             c.startLocalGame(5, 0, 0, true);

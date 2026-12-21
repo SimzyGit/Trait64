@@ -1343,9 +1343,53 @@ void Controller::createMistakeCards() {
         fail(e);
     }
 }
+void Controller::startTimedGame(int minutes, int increment, int opponent, bool humanWhite, const QString &mode,
+                                int periodMoves, int periodMinutes) {
+    startLocalGame(minutes, increment, opponent, humanWhite);
+    if (!clockRunning_)
+        return;
+    clockMode_ = QStringList{"bronstein", "delay"}.contains(mode) ? mode : QStringLiteral("fischer");
+    periodMoves_ = periodMinutes > 0 ? std::clamp(periodMoves, 0, 100) : 0;
+    periodMs_ = periodMoves_ ? std::clamp(periodMinutes, 1, 180) * 60000LL : 0;
+    // Notation PGN : « 40/5400:1800 » pour une période, « d » ou « b » signalent le délai.
+    const auto seconds = std::to_string(std::clamp(minutes, 1, 180) * 60);
+    const auto bonus = std::to_string(std::clamp(increment, 0, 120));
+    const std::string base = clockMode_ == "delay"       ? seconds + "d" + bonus
+                             : clockMode_ == "bronstein" ? seconds + "b" + bonus
+                                                         : seconds + "+" + bonus;
+    game_.tags["TimeControl"] =
+        periodMoves_ ? std::to_string(periodMoves_) + "/" + base + ":" + std::to_string(periodMs_ / 1000) : base;
+    refresh(true);
+}
+
+void Controller::playFromHere(bool humanWhite) {
+    try {
+        need(!trainingActive(), "Terminez d’abord l’exercice en cours.");
+        QStringList path;
+        for (int n = node_; n > 0; n = game_.nodes[n].parent)
+            path.prepend(qs(game_.nodes[n].uci));
+        const auto origin = QString("%1 – %2").arg(qs(game_.tags["White"]), qs(game_.tags["Black"]));
+        t64::Game copy(game_.nodes[0].fen, game_.chess960);
+        int at = 0;
+        for (const auto &uci : path)
+            at = copy.play(at, uci.toStdString());
+        copy.tags["Event"] = tr("Reprise de %1").arg(origin).toStdString();
+        copy.tags["White"] = (humanWhite ? tr("Vous") : tr("Moteur")).toStdString();
+        copy.tags["Black"] = (humanWhite ? tr("Moteur") : tr("Vous")).toStdString();
+        replaceGame(std::move(copy));
+        node_ = at;
+        playComputer(humanWhite);
+    } catch (const std::exception &e) {
+        fail(e);
+    }
+}
+
 void Controller::startLocalGame(int minutes, int increment, int opponent, bool humanWhite, bool spar) {
     if (trainingActive())
         return;
+    clockMode_ = "fischer";
+    periodMoves_ = 0;
+    periodMs_ = moveUsedMs_ = 0;
     stopPlaying();
     sparring_ = spar && opponent != 0;
     remember();
@@ -1375,7 +1419,11 @@ void Controller::tickClock() {
     const auto elapsed = clockElapsed_.restart();
     const bool white = game_.boardAt(node_).sideToMove() == chess::Color::WHITE;
     auto &remaining = white ? whiteMs_ : blackMs_;
-    remaining = std::max<qint64>(0, remaining - elapsed);
+    // En délai simple, les premières secondes de chaque coup ne sont pas décomptées.
+    const qint64 free = clockMode_ == "delay" ? incrementMs_ : 0;
+    const qint64 charged = std::max<qint64>(0, moveUsedMs_ + elapsed - free) - std::max<qint64>(0, moveUsedMs_ - free);
+    moveUsedMs_ += elapsed;
+    remaining = std::max<qint64>(0, remaining - charged);
     if (!remaining) {
         clockRunning_ = false;
         playing_ = false;
@@ -1406,7 +1454,22 @@ void Controller::afterClockMove(bool white) {
     if (!clockRunning_)
         return;
     auto &remaining = white ? whiteMs_ : blackMs_;
-    remaining += incrementMs_;
+    if (clockMode_ == "fischer")
+        remaining += incrementMs_;
+    else if (clockMode_ == "bronstein")
+        remaining += std::min<qint64>(incrementMs_, moveUsedMs_);
+    if (periodMoves_) {
+        // Le coup qui vient d'être joué est le n-ième de ce camp : à chaque multiple de la
+        // période, le temps de la suivante s'ajoute.
+        int plies = 0;
+        for (int n = node_; n > 0; n = game_.nodes[n].parent)
+            ++plies;
+        const bool whiteStarted = game_.boardAt(0).sideToMove() == chess::Color::WHITE;
+        const int own = white == whiteStarted ? (plies + 1) / 2 : plies / 2;
+        if (own > 0 && own % periodMoves_ == 0)
+            remaining += periodMs_;
+    }
+    moveUsedMs_ = 0;
     clockElapsed_.restart();
 }
 void Controller::resignGame() {

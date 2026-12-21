@@ -61,6 +61,19 @@ ApplicationWindow {
         var who = rush.duel ? rush.duel.names[rush.duel.turn] + " · " : ""
         return who + qsTr("Course · %1 résolu(s)").arg(rush.score) + " · " + lives + time
     }
+    // Le handicap : la position de départ sans une pièce du camp du moteur (pion f,
+    // cavalier b, tour a, dame), le roque perdu avec la tour.
+    function applyOdds(kind, engineWhite) {
+        if (!(kind > 0)) return
+        var rows = ["rnbqkbnr", "pppppppp", "8", "8", "8", "8", "PPPPPPPP", "RNBQKBNR"]
+        var row = kind === 1 ? (engineWhite ? 6 : 1) : (engineWhite ? 7 : 0)
+        var file = [0, 5, 1, 0, 3][kind]
+        var cells = rows[row].split("")
+        cells[file] = "1"
+        rows[row] = cells.join("").replace(/1+/g, function(m) { return String(m.length) })
+        var castle = kind === 3 ? (engineWhite ? "Kkq" : "KQk") : "KQkq"
+        controller.setPosition(rows.join("/") + " w " + castle + " - 0 1", false)
+    }
     function medalList(mask) { return medalNames.filter(function(name, i) { return (mask & (1 << i)) !== 0 }).join(", ") }
     property var nav: [qsTr("Bases"), qsTr("Parties"), qsTr("Analyse"), qsTr("Ouvertures"), qsTr("Entraînement"), qsTr("Outils"), qsTr("Joueurs"), qsTr("Profils"), qsTr("Études"), qsTr("Accueil")]
     // Le ruban : les commandes des menus, rangées comme dans ChessBase. Les menus restent
@@ -165,6 +178,7 @@ ApplicationWindow {
                 {text: qsTr("Coordonnées…"), icon: "coordinates", run: function() { coordinatesDialog.open() }},
                 {text: qsTr("Finales à jouer…"), icon: "endgame", run: function() { endgamesDialog.open() }},
                 {text: qsTr("Calcul de tête…"), icon: "bulb", run: function() { mindDialog.open() }},
+                {text: qsTr("Variantes…"), icon: "play", run: function() { variantsDialog.open() }},
                 {text: qsTr("Vérifier mes variantes (exercice de Stoyko)…"), icon: "check", run: function() { stoykoDialog.open() }}]},
             {title: qsTr("Deviner"), items: [
                 {text: qsTr("Deviner les coups des Blancs"), icon: "guess", on: function() { return !controller.busy }, run: function() { controller.startGuessing(true) }},
@@ -856,6 +870,7 @@ ApplicationWindow {
             MenuItem {text: qsTr("Coordonnées…"); onTriggered: coordinatesDialog.open()}
             MenuItem {text: qsTr("Finales à jouer…"); onTriggered: endgamesDialog.open()}
             MenuItem {text: qsTr("Calcul de tête…"); onTriggered: mindDialog.open()}
+            MenuItem {text: qsTr("Variantes…"); onTriggered: variantsDialog.open()}
             MenuItem {text: qsTr("Deviner les coups des Blancs"); enabled: !controller.busy; onTriggered: controller.startGuessing(true)}
             MenuItem {text: qsTr("Deviner les coups des Noirs"); enabled: !controller.busy; onTriggered: controller.startGuessing(false)}
             MenuItem {text: qsTr("Coup à trouver (question d’entraînement)"); checkable: true; checked: !!controller.state.question; enabled: !controller.state.training && controller.state.node > 0; onTriggered: controller.toggleQuestion()}
@@ -1758,6 +1773,25 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
             TComboBox {id:opponent;model:["Deux joueurs sur cet ordinateur","Contre le moteur UCI"];currentIndex:1;Layout.fillWidth:true}
             GridLayout {columns:2;Layout.fillWidth:true;Label {text:qsTr("Minutes")} TSpinBox {id:clockMinutes;from:1;to:180;value:10;editable:true} Label {text:qsTr("Incrément (s)")} TSpinBox {id:clockIncrement;from:0;to:120;value:5;editable:true}}
             TComboBox {id:playSide;model:["Je joue les Blancs","Je joue les Noirs"];Layout.fillWidth:true}
+            // La cadence : l'incrément classique, Bronstein ou le délai simple ; une période
+            // de temps en plus au n-ième coup pour les cadences longues.
+            GridLayout {columns:2;Layout.fillWidth:true;columnSpacing:10
+                Label {text:qsTr("Pendule")}
+                TComboBox {id:clockMode;objectName:"clockMode";Layout.fillWidth:true
+                    model:[qsTr("Incrément (Fischer)"),qsTr("Bronstein : le temps pris est rendu"),qsTr("Délai simple : le décompte attend")]}
+                Label {text:qsTr("Période")}
+                RowLayout {spacing:6
+                    TSpinBox {id:periodMoves;objectName:"periodMoves";from:0;to:100;value:0;editable:true}
+                    Label {text:qsTr("coups → +")}
+                    TSpinBox {id:periodMinutes;objectName:"periodMinutes";from:0;to:180;value:30;editable:true;enabled:periodMoves.value>0}
+                    Label {text:qsTr("min");color:win.muted}
+                }
+                Label {text:qsTr("Handicap");visible:opponent.currentIndex===1}
+                TComboBox {id:odds;objectName:"playOdds";visible:opponent.currentIndex===1;Layout.fillWidth:true
+                    model:[qsTr("Aucun"),qsTr("Le moteur joue sans le pion f"),qsTr("Le moteur joue sans un cavalier"),qsTr("Le moteur joue sans une tour"),qsTr("Le moteur joue sans la dame")]}
+            }
+            TCheckBox {objectName:"playBlind";Layout.fillWidth:true;Layout.preferredWidth:0;text:qsTr("Partie à l’aveugle");checked:controller.preferences.blindfold;onToggled:controller.setPreference("blindfold",checked)}
+            TCheckBox {objectName:"playAnnounce";Layout.fillWidth:true;Layout.preferredWidth:0;text:qsTr("Annoncer les coups du moteur à voix haute");checked:controller.preferences.announceMoves;onToggled:controller.setPreference("announceMoves",checked)}
             // Des niveaux tout faits : la force limitée de Stockfish, à un rythme humain.
             Flow {Layout.fillWidth:true;visible:opponent.currentIndex===1;spacing:6
                 Repeater {model:[{t:qsTr("Débutant"),e:800},{t:qsTr("Club"),e:1400},{t:qsTr("Confirmé"),e:1900},{t:qsTr("Expert"),e:2300},{t:qsTr("Maître"),e:2700},{t:qsTr("Maximum"),e:0}]
@@ -1784,8 +1818,11 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
                 onEditingFinished:controller.setPreference("playPersona",text)
                 ToolTip.visible:hovered&&text.length===0;ToolTip.text:qsTr("Tant que la partie suit les siennes, le moteur joue les ouvertures de ce joueur, à la fréquence où il les joue.")}
             TCheckBox {objectName:"reviewAfterGame";text:qsTr("Bilan de la partie à la fin");checked:controller.preferences.reviewAfterGame;onToggled:controller.setPreference("reviewAfterGame",checked)}
-            TButton {text:qsTr("Démarrer avec pendule");accent:true;Layout.fillWidth:true;onClicked:{controller.startLocalGame(clockMinutes.value,clockIncrement.value,opponent.currentIndex,playSide.currentIndex===0);playDialog.close()}}
-            TButton {text:qsTr("Moteur sans pendule");visible:opponent.currentIndex===1;Layout.fillWidth:true;onClicked:{controller.playComputer(playSide.currentIndex===0);playDialog.close()}}
+            TButton {text:qsTr("Démarrer avec pendule");accent:true;Layout.fillWidth:true
+                onClicked:{win.applyOdds(opponent.currentIndex===1?odds.currentIndex:0,playSide.currentIndex===1)
+                           controller.startTimedGame(clockMinutes.value,clockIncrement.value,opponent.currentIndex,playSide.currentIndex===0,["fischer","bronstein","delay"][clockMode.currentIndex],periodMoves.value,periodMinutes.value);playDialog.close()}}
+            TButton {text:qsTr("Moteur sans pendule");visible:opponent.currentIndex===1;Layout.fillWidth:true
+                onClicked:{win.applyOdds(odds.currentIndex,playSide.currentIndex===1);controller.playComputer(playSide.currentIndex===0);playDialog.close()}}
             Label {text:qsTr("La partie démarre depuis la position de l’échiquier. Parcourir les coups arrête la pendule.");wrapMode:Text.WordWrap;Layout.fillWidth:true;color:win.muted;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
         }
         }
@@ -1809,6 +1846,8 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
         MenuItem {text:qsTr("Éditer la position");onTriggered:positionEditor.open()}
         MenuItem {text:qsTr("Copier la position FEN");onTriggered:controller.copyText("fen")}
         MenuItem {text:controller.state.playing?qsTr("Arrêter la partie"):qsTr("Jouer une partie");onTriggered:controller.state.playing?controller.stopPlaying():playDialog.open()}
+        MenuItem {objectName:"playFromHere";text:qsTr("Reprendre ici contre le moteur");enabled:!controller.state.playing&&controller.state.node>0
+            onTriggered:controller.playFromHere(controller.state.fen.split(" ")[1]==="w")}
         MenuItem {text:qsTr("Nouvelle partie Chess960");onTriggered:chess960Dialog.open()}
         MenuItem {text:qsTr("Dupliquer l’étude");onTriggered:controller.duplicateStudy()}
         MenuItem {text:qsTr("Identifier et renseigner l’ouverture");onTriggered:controller.identifyOpening()}
@@ -1957,6 +1996,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
         }
     }
     LazyDialog {id:mindDialog;MindTraining {objectName:"mindDialog";backend:controller}}
+    LazyDialog {id:variantsDialog;Variants {objectName:"variantsDialog";backend:controller}}
     LazyDialog {id:stoykoDialog;Stoyko {objectName:"stoykoDialog";backend:controller}}
     LazyDialog {id:positionQr;PositionQr {objectName:"positionQrDialog";backend:controller}}
     LazyDialog {id:libraryCharts;LibraryCharts {objectName:"libraryChartsDialog";backend:controller}}
