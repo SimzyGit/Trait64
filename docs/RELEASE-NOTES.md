@@ -1,3 +1,15 @@
+## 1.5.0 — décembre 2026
+
+**Jouer autrement : variantes, pendules de tournoi, handicap et partie à l'aveugle.**
+
+- **Variantes** (menu Partie → Variantes…, ou Accueil → Nouveau) : Crazyhouse, Roi de la colline, Trois échecs et Atomique, à deux ou contre Fairy-Stockfish (huit niveaux). Fairy-Stockfish s'installe en un clic depuis « Moteurs et bases à télécharger » ; il est livré dans l'APK Android.
+- **Pendules** : incrément Fischer, Bronstein, délai simple, contrôles par périodes (40 coups en 90 min…).
+- **Handicap** : le moteur joue sans le pion f, un cavalier, une tour ou la dame.
+- **À l'aveugle** et **sur un vrai échiquier** : pièces cachées, coups du moteur annoncés à voix haute.
+- **Reprendre ici contre le moteur** : depuis n'importe quelle position d'une partie de maître ou de votre analyse.
+
+Bibliothèque toujours au schéma 20.
+
 ## 1.4.0 — décembre 2026
 
 **L'entraînement s'agrandit : puzzles par ouverture, puzzle du jour, duel, calcul de tête et finales théoriques.**

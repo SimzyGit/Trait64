@@ -74,6 +74,9 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="1.5.0" date="2026-12-21">
+      <description><p>Chess variants (Crazyhouse, King of the Hill, Three-check, Atomic) for two players or against Fairy-Stockfish, Bronstein, delay and multi-period clocks, odds games, blindfold play with spoken engine moves, and resuming any position against the engine.</p></description>
+    </release>
     <release version="1.4.0" date="2026-12-21">
       <description><p>Puzzles by opening and every Lichess theme, a daily puzzle with streaks, a two-player puzzle duel, mental calculation drills (visualisation, find the plan) and seven new theoretical endgames with move limits and records.</p></description>
     </release>

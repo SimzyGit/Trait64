@@ -1753,9 +1753,12 @@ int main(int argc, char **argv) {
                         c.closeTab(i);
                 c.newGame();
                 c.playComputer(false);
-                check(QTest::qWaitFor([&] { return c.state()["node"].toInt() == 1; }, 15000) &&
-                          c.state()["fen"].toString().startsWith("rnbqkbnr/pppppppp/8/8/4P3/"),
-                      "The imitated player opens with his own first move");
+                const bool opened = QTest::qWaitFor([&] { return c.state()["node"].toInt() == 1; }, 15000) &&
+                                    c.state()["fen"].toString().startsWith("rnbqkbnr/pppppppp/8/8/4P3/");
+                if (!opened) // l'échec est rare : on garde de quoi le comprendre
+                    std::cerr << "persona: node " << c.state()["node"].toInt() << ", tabs " << c.tabs().size()
+                              << ", fen " << c.state()["fen"].toString().toStdString() << '\n';
+                check(opened, "The imitated player opens with his own first move");
                 c.move("e7e5");
                 check(QTest::qWaitFor([&] { return c.state()["node"].toInt() == 3; }, 5000) &&
                           c.state()["fen"].toString().contains("5N2"),

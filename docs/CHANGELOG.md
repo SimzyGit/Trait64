@@ -1,5 +1,14 @@
 # Changements
 
+## Version 1.5.0 — 21 décembre 2026
+
+- **Variantes** : Crazyhouse (réserve et parachutages), Roi de la colline, Trois échecs et Atomique, avec des règles propres vérifiées position par position contre Fairy-Stockfish (perft). À deux sur le même écran, ou contre Fairy-Stockfish sur huit niveaux ; reprise de coup, export PGN avec l’étiquette `Variant`.
+- **Fairy-Stockfish** : compilé avec toutes les variantes pour Linux x86_64 (catalogue des moteurs) et Android arm64 (livré dans l’APK) ; recommandé par le paquet Debian.
+- **Pendules** : Bronstein, délai simple et contrôles par périodes, en plus de l’incrément Fischer ; le contrôle est écrit dans l’étiquette `TimeControl`.
+- **Handicap** : pion f, cavalier, tour ou dame en moins pour le moteur.
+- **Partie à l’aveugle** et **annonce vocale** des coups du moteur, pour jouer sur un vrai échiquier.
+- **Reprendre ici contre le moteur** depuis la position affichée.
+
 ## Version 1.4.0 — 21 décembre 2026
 
 - **Puzzles par ouverture** : la base Lichess est classée par famille d’ouverture (sicilienne, française…) ; on s’entraîne sur l’une d’elles, avec son taux de réussite. Réimporter la base ajoute les ouvertures sans perdre l’historique.

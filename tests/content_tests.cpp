@@ -201,7 +201,7 @@ int main(int argc, char **argv) {
             if (row["category"] == "Champions du monde")
                 ++champions;
         }
-        check(engines == 9 && champions == 23, "Nine engines (Lc0 and five Maia), 23 world champions");
+        check(engines == 10 && champions == 23, "Ten engines (Lc0, five Maia, Fairy-Stockfish), 23 world champions");
         check(ids.contains("pgnmentor-sindarov") && ids.contains("lichess-worldchamp2026"),
               "Sindarov and the 2026 match are in the catalogue");
         manager.install("../unknown");

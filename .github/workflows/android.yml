@@ -28,6 +28,9 @@ jobs:
     env:
       STOCKFISH_URL: https://github.com/official-stockfish/Stockfish/releases/download/sf_17.1/stockfish-android-armv8.tar
       STOCKFISH_SHA256: 634d8e7af7f776e641d909b49fa52e7f88e8ec3f18c0535ee63d564bf246ebcd
+      # Compilé par fairy.yml, pour les variantes.
+      FAIRY_URL: https://github.com/SimzyGit/Trait64/releases/download/engines-fairy-4779441312/fairy-stockfish-4779441312-android-arm64
+      FAIRY_SHA256: fe9b0cbe450ba12959cf11620237b384166bde3e77f7d9a689a6c0ecaf962a76
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v5
@@ -55,6 +58,8 @@ jobs:
           echo "$STOCKFISH_SHA256  stockfish.tar" | sha256sum -c -
           tar xf stockfish.tar stockfish/stockfish-android-armv8
           mv stockfish/stockfish-android-armv8 libstockfish.so
+          curl -sSLfo libfairystockfish.so "$FAIRY_URL"
+          echo "$FAIRY_SHA256  libfairystockfish.so" | sha256sum -c -
       - name: Construction
         run: |
           version="${{ inputs.version }}"
@@ -64,7 +69,8 @@ jobs:
             -DQT_CHAINLOAD_TOOLCHAIN_FILE="$VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" \
             -DVCPKG_CHAINLOAD_TOOLCHAIN_FILE="$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake" \
             -DVCPKG_TARGET_TRIPLET=arm64-android \
-            -DT64_ANDROID_STOCKFISH="$PWD/libstockfish.so"
+            -DT64_ANDROID_STOCKFISH="$PWD/libstockfish.so" \
+            -DT64_ANDROID_FAIRY="$PWD/libfairystockfish.so"
           cmake --build build-android --target apk --parallel 4 -- -k 0
       # Une clé fixe (secret TRAIT64_ANDROID_KEYSTORE, en base64) permet d'installer les
       # mises à jour par-dessus ; sans elle, une clé jetable : l'APK s'installe, mais une
@@ -82,7 +88,8 @@ jobs:
           # bibliothèques que Qt charge au démarrage (un exécutable y ferme l'application),
           # et aucune permission superflue.
           unzip -l "$apk" | grep -q 'lib/arm64-v8a/libstockfish.so' || { echo "::error::Stockfish absent de l'APK"; exit 1; }
-          if unzip -p "$apk" resources.arsc | grep -aq ';stockfish'; then
+          unzip -l "$apk" | grep -q 'lib/arm64-v8a/libfairystockfish.so' || { echo "::error::Fairy-Stockfish absent de l'APK"; exit 1; }
+          if unzip -p "$apk" resources.arsc | grep -aqE ';(fairy)?stockfish'; then
             echo "::error::Stockfish déclaré comme bibliothèque à charger : l'application ne démarrerait pas"; exit 1
           fi
           "$tools/aapt2" dump badging "$apk" | grep -E "^(package|sdkVersion|targetSdkVersion|uses-permission)"

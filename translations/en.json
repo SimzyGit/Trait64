@@ -2852,5 +2852,6 @@
   "Règles": "Rules",
   "Variantes d’échecs": "Chess variants",
   "Partie à l’aveugle": "Blindfold game",
-  "Annoncer les coups du moteur à voix haute": "Read the engine's moves aloud"
+  "Annoncer les coups du moteur à voix haute": "Read the engine's moves aloud",
+  "Fairy-Stockfish est prêt : ouvrez « Variantes… » pour jouer contre lui.": "Fairy-Stockfish is ready: open “Variants…” to play against it."
 }

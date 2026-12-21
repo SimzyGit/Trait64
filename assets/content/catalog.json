@@ -88,6 +88,28 @@
     "minGlibc": "2.34"
   },
   {
+    "id": "fairy-stockfish",
+    "kind": "engine",
+    "category": "Moteurs",
+    "title": "Fairy-Stockfish",
+    "version": "4779441312",
+    "license": "GPL-3.0",
+    "source": "https://fairy-stockfish.github.io",
+    "sourceCode": "https://github.com/fairy-stockfish/Fairy-Stockfish/tree/4779441312a5ddfbee5e340ce46a6b95d23cd421",
+    "url": "https://github.com/SimzyGit/Trait64/releases/download/engines-fairy-4779441312/fairy-stockfish-4779441312-linux-x86_64.tar.gz",
+    "bytes": 881689,
+    "sha256": "33bdc71738c3b75143ade4d20c9df0fecea929cd1e838bc672f798976d18cf1b",
+    "format": "tar.gz",
+    "executable": "fairy-stockfish",
+    "files": {
+      "fairy-stockfish-4779441312-linux-x86_64/fairy-stockfish": "fairy-stockfish",
+      "fairy-stockfish-4779441312-linux-x86_64/COPYING": "LICENSE",
+      "fairy-stockfish-4779441312-linux-x86_64/SOURCE.txt": "BUILD.txt"
+    },
+    "description": "Le moteur des variantes : Crazyhouse, Roi de la colline, Trois échecs et Atomique, à affronter depuis « Variantes… ». Compilé pour Linux x86_64 avec toutes les variantes. glibc ≥ 2.34.",
+    "minGlibc": "2.34"
+  },
+  {
     "id": "maia-1100",
     "kind": "engine",
     "category": "Moteurs",

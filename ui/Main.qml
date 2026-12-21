@@ -84,6 +84,7 @@ ApplicationWindow {
             {title: qsTr("Nouveau"), items: [
                 {name: "ribbonNew", text: qsTr("Nouvelle étude"), icon: "new", large: true, run: function() { controller.newGame(); win.page = 2 }},
                 {text: qsTr("Nouvelle partie Chess960…"), icon: "shuffle", run: function() { chess960Dialog.open() }},
+                {text: qsTr("Variantes…"), icon: "play", run: function() { variantsDialog.open() }},
                 {text: qsTr("Coller un PGN"), icon: "paste", run: function() { pgnDialog.open() }}]},
             {title: qsTr("Ouvrir"), items: [
                 {text: qsTr("Ouvrir une bibliothèque…"), icon: "database", large: true, run: function() { openDatabaseDialog.open() }},
@@ -178,7 +179,6 @@ ApplicationWindow {
                 {text: qsTr("Coordonnées…"), icon: "coordinates", run: function() { coordinatesDialog.open() }},
                 {text: qsTr("Finales à jouer…"), icon: "endgame", run: function() { endgamesDialog.open() }},
                 {text: qsTr("Calcul de tête…"), icon: "bulb", run: function() { mindDialog.open() }},
-                {text: qsTr("Variantes…"), icon: "play", run: function() { variantsDialog.open() }},
                 {text: qsTr("Vérifier mes variantes (exercice de Stoyko)…"), icon: "check", run: function() { stoykoDialog.open() }}]},
             {title: qsTr("Deviner"), items: [
                 {text: qsTr("Deviner les coups des Blancs"), icon: "guess", on: function() { return !controller.busy }, run: function() { controller.startGuessing(true) }},
@@ -825,6 +825,7 @@ ApplicationWindow {
             MenuItem {text: qsTr("Informations de la partie…"); onTriggered: tagsDialog.open()}
             MenuItem {text: controller.state.playing ? qsTr("Arrêter la partie") : qsTr("Jouer une partie…"); onTriggered: controller.state.playing ? controller.stopPlaying() : playDialog.open()}
             MenuItem {text: qsTr("Nouvelle partie Chess960…"); onTriggered: chess960Dialog.open()}
+            MenuItem {text: qsTr("Variantes…"); onTriggered: variantsDialog.open()}
             MenuSeparator {}
             MenuItem {text: qsTr("Bilan de la partie…"); enabled: !controller.state.training; onTriggered: reviewDialog.open()}
             MenuItem {text: qsTr("Chercher la nouveauté"); onTriggered: controller.findNovelty()}
@@ -870,7 +871,6 @@ ApplicationWindow {
             MenuItem {text: qsTr("Coordonnées…"); onTriggered: coordinatesDialog.open()}
             MenuItem {text: qsTr("Finales à jouer…"); onTriggered: endgamesDialog.open()}
             MenuItem {text: qsTr("Calcul de tête…"); onTriggered: mindDialog.open()}
-            MenuItem {text: qsTr("Variantes…"); onTriggered: variantsDialog.open()}
             MenuItem {text: qsTr("Deviner les coups des Blancs"); enabled: !controller.busy; onTriggered: controller.startGuessing(true)}
             MenuItem {text: qsTr("Deviner les coups des Noirs"); enabled: !controller.busy; onTriggered: controller.startGuessing(false)}
             MenuItem {text: qsTr("Coup à trouver (question d’entraînement)"); checkable: true; checked: !!controller.state.question; enabled: !controller.state.training && controller.state.node > 0; onTriggered: controller.toggleQuestion()}
