@@ -1216,6 +1216,47 @@ int main(int argc, char **argv) {
                 check(club["current"].toInt() == 2 && table.size() == 5 && total == 6,
                       "The standings count every point, the byes included");
                 check(c.clubPgn(0).count("[Event \"Open du club\"]") == 4, "Played games export to PGN");
+                const auto trf = c.clubTrf(0).split('\n');
+                check(trf.value(0) == "012 Open du club" && trf.filter(QRegularExpression("^001 ")).size() == 5 &&
+                          trf.filter(QRegularExpression("^001 ")).first().size() == 89 + 2 * 10 &&
+                          trf.filter(QRegularExpression("^001 ")).first().mid(48, 4) == "2000",
+                      "The tournament exports to FIDE TRF with fixed columns, one block per round");
+                c.exportClubPdf(0, 1, QUrl::fromLocalFile(dir.path() + "/round.pdf").toString());
+                QFile pdf(dir.path() + "/round.pdf");
+                check(pdf.open(QIODevice::ReadOnly) && pdf.read(5) == "%PDF-", "A round prints to PDF");
+                check(c.clubPlayerHistory("a").size() == 1 && c.clubPlayerHistory("a").first().toMap()["tournament"] == "Open du club",
+                      "A member's card lists their club tournaments");
+                c.removeClubTournament(0);
+                check(c.createClubTournament("Équipes", "robin", 0, "A 2000 ; Nord\nB ; Sud\nC ; Nord") == QString(),
+                      "Players can be entered with their team");
+                c.setClubResult(0, 0, 0, 1);
+                const auto teams = c.clubTeams(0);
+                check(teams.size() == 2 && teams[0].toMap()["players"].toInt() + teams[1].toMap()["players"].toInt() == 3,
+                      "Teams are ranked on their players' points");
+                {
+                    // La saisie liée : une partie de la ronde, enregistrée, reporte son résultat.
+                    Controller linked(dir.path() + "/club");
+                    const auto board = linked.clubTournaments().first().toMap()["pairings"].toList()[0].toList();
+                    int open = -1;
+                    for (int b = 0; b < board.size(); ++b)
+                        if (board[b].toMap()["black"].toInt() >= 0 && board[b].toMap()["result"].toDouble() < 0)
+                            open = b;
+                    if (open < 0) { // le seul échiquier joué a déjà son résultat : on l'efface
+                        for (int b = 0; b < board.size(); ++b)
+                            if (board[b].toMap()["black"].toInt() >= 0)
+                                open = b;
+                        linked.setClubResult(0, 0, open, -1);
+                    }
+                    linked.playClubGame(0, 0, open);
+                    check(linked.state()["title"].toString().contains(
+                              linked.clubTournaments().first().toMap()["players"].toList()[board[open].toMap()["white"].toInt()].toMap()["name"].toString()),
+                          "A paired game starts with the tournament's headers");
+                    linked.move("e2e4");
+                    linked.setTags(QVariantMap{{"Result", "0-1"}});
+                    linked.saveGame();
+                    check(linked.clubTournaments().first().toMap()["pairings"].toList()[0].toList()[open].toMap()["result"].toDouble() == 0,
+                          "Saving the game reports its result in the pairings");
+                }
                 c.removeClubTournament(0);
                 check(c.clubTournaments().isEmpty(), "A tournament can be removed");
             }

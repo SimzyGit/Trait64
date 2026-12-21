@@ -1,5 +1,9 @@
 # Changements
 
+## Version 1.8.0 — 21 décembre 2026
+
+- **Tournoi de club** : impression PDF de la ronde et du classement, export FIDE TRF16, équipes facultatives avec classement par équipe, fiche de chaque membre (tous ses tournois), saisie d’une partie d’appariement dont l’enregistrement reporte le résultat, affichage plein écran alterné pour la salle.
+
 ## Version 1.7.0 — 21 décembre 2026
 
 - **Alerte de sortie de répertoire** : la ligne d’état sous l’échiquier indique le répertoire suivi le plus loin et sa suite prévue, ou le coup qui en sort (le vôtre ou celui de l’adversaire) avec les coups attendus.

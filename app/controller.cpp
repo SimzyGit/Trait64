@@ -1172,6 +1172,7 @@ void Controller::saveGame(bool copy) {
         require(!busy_, "Attendez la fin du traitement avant d’enregistrer.");
         gameId_ = db_->save(game_, copy ? 0 : gameId_);
         dirty_ = false;
+        linkClubResult();
         if (!copy)
             syncStudyFile(db_->studyOf(gameId_, studyHint_));
         writeSession();

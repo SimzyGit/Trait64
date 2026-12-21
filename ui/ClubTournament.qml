@@ -5,6 +5,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Dialogs as Native
+import QtQuick.Window
 TDialog {
     id: root
     property var backend
@@ -13,6 +14,7 @@ TDialog {
     readonly property var all: backend.clubTournaments
     readonly property var current: selected >= 0 && selected < all.length ? all[selected] : null
     readonly property var standings: current ? backend.clubStandings(selected) : []
+    readonly property var teams: current ? backend.clubTeams(selected) : []
     readonly property real ui: backend.preferences.uiScale
     function scoreText(s) { return String(Math.floor(s)) + (s % 1 ? "½" : "") }
     function playerName(i) { return current && i >= 0 ? current.players[i].name + (current.players[i].rating > 0 ? " (" + current.players[i].rating + ")" : "") : "" }
@@ -52,7 +54,7 @@ TDialog {
                 Label { text: qsTr("Rondes"); visible: system.currentIndex === 0 }
                 TSpinBox { id: roundCount; objectName: "clubRounds"; from: 1; to: 15; value: 5; visible: system.currentIndex === 0 }
             }
-            Label { text: qsTr("Joueurs : un par ligne, le classement Elo à la fin si connu (« Dupont Marie 1850 »)"); color: palette.placeholderText; wrapMode: Text.WordWrap; Layout.fillWidth: true }
+            Label { text: qsTr("Joueurs : un par ligne, l’Elo à la fin si connu, l’équipe après un point-virgule (« Dupont Marie 1850 ; Échiquier Nord »)"); color: palette.placeholderText; wrapMode: Text.WordWrap; Layout.fillWidth: true }
             ScrollView {
                 Layout.fillWidth: true; Layout.fillHeight: true
                 TextArea {
@@ -86,13 +88,20 @@ TDialog {
                     text: qsTr("Apparier la ronde %1").arg(root.current ? root.current.pairings.length + 1 : 0); accent: true
                     onClicked: { const why = root.backend.pairClubRound(root.selected); if (why) root.backend.message(why, true); else root.shownRound = root.current.pairings.length - 1 }
                 }
-                TButton { text: qsTr("Exporter en PGN…"); onClicked: pgnDialog.open() }
+                TButton { objectName: "clubFullScreen"; text: qsTr("Plein écran"); onClicked: display.showFullScreen() }
+                TButton { text: qsTr("Imprimer…"); onClicked: pdfDialog.open() }
+                TButton { text: qsTr("Exporter…"); onClicked: exportMenu.popup() }
+                Menu { id: exportMenu
+                    MenuItem { text: qsTr("Parties PGN…"); onTriggered: pgnDialog.open() }
+                    MenuItem { text: qsTr("FIDE TRF…"); onTriggered: trfDialog.open() }
+                }
                 TButton { text: qsTr("Supprimer"); onClicked: confirmRemove.open() }
             }
             TabBar {
                 id: tabs; Layout.fillWidth: true
                 TTabButton { text: qsTr("Rondes") }
                 TTabButton { objectName: "clubStandingsTab"; text: qsTr("Classement") }
+                TTabButton { text: qsTr("Équipes"); visible: root.teams.length > 0; width: visible ? implicitWidth : 0 }
             }
             StackLayout {
                 Layout.fillWidth: true; Layout.fillHeight: true; currentIndex: tabs.currentIndex
@@ -119,6 +128,9 @@ TDialog {
                             Label { text: root.playerName(board.modelData.white); Layout.fillWidth: true; Layout.preferredWidth: 1; elide: Text.ElideRight }
                             Label { visible: board.modelData.black < 0; text: qsTr("exempt · 1 point"); color: palette.placeholderText; Layout.fillWidth: true; Layout.preferredWidth: 1 }
                             Label { visible: board.modelData.black >= 0; text: root.playerName(board.modelData.black); Layout.fillWidth: true; Layout.preferredWidth: 1; elide: Text.ElideRight }
+                            TButton { visible: board.modelData.black >= 0; text: "♞"; flat: true
+                                ToolTip.visible: hovered; ToolTip.text: qsTr("Saisir la partie : son résultat sera reporté à l’enregistrement")
+                                onClicked: { root.backend.playClubGame(root.selected, root.shownRound, board.index); root.close() } }
                             Repeater {
                                 model: board.modelData.black >= 0 ? [{v: 1, t: "1-0"}, {v: 0.5, t: "½-½"}, {v: 0, t: "0-1"}] : []
                                 TButton {
@@ -146,11 +158,25 @@ TDialog {
                         required property var modelData
                         width: ListView.view.width; spacing: 8; height: 26 * root.ui
                         Label { text: modelData.rank; Layout.preferredWidth: 28 * root.ui }
-                        Label { text: modelData.name + (modelData.rating > 0 ? " (" + modelData.rating + ")" : ""); Layout.fillWidth: true; elide: Text.ElideRight }
+                        Label { text: modelData.name + (modelData.rating > 0 ? " (" + modelData.rating + ")" : ""); Layout.fillWidth: true; elide: Text.ElideRight
+                            color: nameArea.containsMouse ? palette.highlight : palette.windowText
+                            MouseArea { id: nameArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                                onClicked: { history.member = modelData.name; history.open() } } }
                         Label { text: root.scoreText(modelData.score); Layout.preferredWidth: 56 * root.ui; horizontalAlignment: Text.AlignRight; font.bold: true }
                         Label { text: root.scoreText(modelData.buchholz); Layout.preferredWidth: 72 * root.ui; horizontalAlignment: Text.AlignRight }
                         Label { text: modelData.sonneborn.toLocaleString(Qt.locale(), "f", 2); Layout.preferredWidth: 56 * root.ui; horizontalAlignment: Text.AlignRight }
                         Label { text: modelData.performance > 0 ? modelData.performance : ""; Layout.preferredWidth: 56 * root.ui; horizontalAlignment: Text.AlignRight }
+                    }
+                }
+                ListView {
+                    objectName: "clubTeams"; clip: true; model: root.teams
+                    delegate: RowLayout {
+                        required property var modelData
+                        width: ListView.view.width; spacing: 8; height: 26 * root.ui
+                        Label { text: modelData.rank; Layout.preferredWidth: 28 * root.ui }
+                        Label { text: modelData.team; Layout.fillWidth: true; elide: Text.ElideRight }
+                        Label { text: qsTr("%n joueur(s)", "", modelData.players); opacity: .7 }
+                        Label { text: root.scoreText(modelData.score); Layout.preferredWidth: 56 * root.ui; horizontalAlignment: Text.AlignRight; font.bold: true }
                     }
                 }
             }
@@ -160,6 +186,53 @@ TDialog {
         id: pgnDialog; title: qsTr("Exporter le tournoi"); fileMode: Native.FileDialog.SaveFile; defaultSuffix: "pgn"
         nameFilters: [qsTr("Parties PGN (*.pgn)")]
         onAccepted: root.backend.exportClubTournament(root.selected, selectedFile.toString())
+    }
+    Native.FileDialog {
+        id: pdfDialog; title: qsTr("Imprimer la ronde"); fileMode: Native.FileDialog.SaveFile; defaultSuffix: "pdf"
+        nameFilters: [qsTr("Documents PDF (*.pdf)")]
+        onAccepted: root.backend.exportClubPdf(root.selected, root.shownRound, selectedFile.toString())
+    }
+    Native.FileDialog {
+        id: trfDialog; title: qsTr("Exporter pour la FIDE"); fileMode: Native.FileDialog.SaveFile; defaultSuffix: "trf"
+        nameFilters: [qsTr("Fichiers TRF (*.trf *.txt)")]
+        onAccepted: root.backend.exportClubTrf(root.selected, selectedFile.toString())
+    }
+    // La fiche d'un membre : tous ses tournois du club.
+    TDialog {
+        id: history; objectName: "clubPlayerHistory"; property string member; anchors.centerIn: parent; modal: true
+        title: member; standardButtons: Dialog.Close; width: Math.min(520, root.width - 32)
+        ColumnLayout {
+            width: history.availableWidth; spacing: 4
+            Repeater {
+                model: history.visible ? root.backend.clubPlayerHistory(history.member) : []
+                Label { required property var modelData; Layout.fillWidth: true; wrapMode: Text.WordWrap
+                    text: qsTr("%1 (%2) : %3 / %4, %5ᵉ sur %6").arg(modelData.tournament).arg(modelData.date).arg(root.scoreText(modelData.score))
+                          .arg(modelData.games).arg(modelData.rank).arg(modelData.entrants) + (modelData.performance > 0 ? qsTr(" · perf. %1").arg(modelData.performance) : "") }
+            }
+        }
+    }
+    // L'écran de la salle : les appariements de la ronde en cours, puis le classement, en alternance.
+    Window {
+        id: display; title: root.current ? root.current.name : ""; color: "#101418"
+        property bool showStandings: false
+        Timer { running: display.visible; interval: 20000; repeat: true; onTriggered: display.showStandings = !display.showStandings }
+        Shortcut { sequences: ["Escape"]; enabled: display.visible; onActivated: display.close() }
+        MouseArea { anchors.fill: parent; onClicked: display.showStandings = !display.showStandings }
+        Column {
+            anchors.fill: parent; anchors.margins: 40; spacing: 12
+            readonly property real size: Math.max(16, Math.min(display.height / 26, display.width / 50))
+            Text { color: "#e8c46a"; font.pixelSize: parent.size * 1.6; font.bold: true
+                text: (root.current ? root.current.name : "") + " — " + (display.showStandings ? qsTr("Classement") : qsTr("Ronde %1").arg(root.shownRound + 1)) }
+            Repeater {
+                model: display.showStandings ? root.standings.slice(0, 20) : (root.current && root.current.pairings[root.shownRound] ? root.current.pairings[root.shownRound] : [])
+                Text { required property var modelData; required property int index; color: "white"; font.pixelSize: parent.size
+                    width: parent.width; elide: Text.ElideRight
+                    text: display.showStandings
+                        ? modelData.rank + ".  " + modelData.name + "   " + root.scoreText(modelData.score)
+                        : (index + 1) + ".  " + root.playerName(modelData.white) + "  –  " + (modelData.black < 0 ? qsTr("exempt") : root.playerName(modelData.black))
+                          + (modelData.result >= 0 && modelData.black >= 0 ? "   " + (modelData.result === 1 ? "1-0" : modelData.result === 0 ? "0-1" : "½-½") : "") }
+            }
+        }
     }
     TDialog {
         id: confirmRemove; anchors.centerIn: parent; modal: true; title: qsTr("Supprimer ce tournoi ?")

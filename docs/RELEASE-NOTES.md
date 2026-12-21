@@ -1,3 +1,14 @@
+## 1.8.0 — décembre 2026
+
+**Le tournoi de club, de l'inscription à l'homologation.**
+
+- **Impression** de la ronde (appariements et classement) en PDF.
+- **Export FIDE TRF** pour l'homologation.
+- **Équipes** : « Nom Elo ; Équipe » à l'inscription, et un classement par équipe.
+- **Fiche de membre** : un clic sur un joueur du classement liste tous ses tournois du club.
+- **Saisie liée** : le cavalier d'un échiquier ouvre la partie avec ses en-têtes ; l'enregistrer reporte le résultat.
+- **Plein écran** pour la salle : la ronde, puis le classement, en alternance.
+
 ## 1.7.0 — décembre 2026
 
 **Vos répertoires vous suivent : alerte de sortie, répertoire tiré de vos parties, fiche FIDE officielle.**

@@ -4,8 +4,11 @@
 #include "controller.h"
 #include "pairing.h"
 #include <QDate>
+#include <QPageSize>
+#include <QPdfWriter>
 #include <QRegularExpression>
 #include <QSaveFile>
+#include <QTextDocument>
 
 namespace {
 std::vector<t64::Entrant> entrants(const QVariantMap &t) {
@@ -61,7 +64,10 @@ QString Controller::createClubTournament(const QString &name, const QString &sys
     QVariantList list;
     QStringList seen;
     static const QRegularExpression line(R"(^\s*(.+?)(?:\s+(\d{3,4}))?\s*$)");
-    for (const auto &text : players.split('\n', Qt::SkipEmptyParts)) {
+    for (const auto &entry : players.split('\n', Qt::SkipEmptyParts)) {
+        // « Nom Elo ; Équipe » : l'équipe est facultative.
+        const auto text = entry.section(';', 0, 0);
+        const auto team = entry.section(';', 1).simplified().left(60);
         const auto m = line.match(text);
         const auto player = m.captured(1).simplified().left(80);
         if (player.isEmpty())
@@ -69,7 +75,10 @@ QString Controller::createClubTournament(const QString &name, const QString &sys
         if (seen.contains(player, Qt::CaseInsensitive))
             return tr("%1 est inscrit deux fois.").arg(player);
         seen << player;
-        list << QVariantMap{{"name", player}, {"rating", std::clamp(m.captured(2).toInt(), 0, 3500)}};
+        QVariantMap row{{"name", player}, {"rating", std::clamp(m.captured(2).toInt(), 0, 3500)}};
+        if (!team.isEmpty())
+            row["team"] = team;
+        list << row;
     }
     if (name.simplified().isEmpty())
         return tr("Donnez un nom au tournoi.");
@@ -206,6 +215,14 @@ QString Controller::clubPgn(int index) const {
     return pgn;
 }
 
+namespace {
+void writeFile(const QString &path, const QByteArray &bytes) {
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly) || file.write(bytes) != bytes.size() || !file.commit())
+        throw std::runtime_error(file.errorString().toStdString());
+}
+} // namespace
+
 void Controller::exportClubTournament(int index, const QString &url) {
     try {
         const auto pgn = clubPgn(index).toUtf8();
@@ -214,10 +231,218 @@ void Controller::exportClubTournament(int index, const QString &url) {
             return;
         }
         db_->validateOutputPath(localPath(url));
-        QSaveFile file(localPath(url));
-        if (!file.open(QIODevice::WriteOnly) || file.write(pgn) != pgn.size() || !file.commit())
-            throw std::runtime_error(file.errorString().toStdString());
+        writeFile(localPath(url), pgn);
         emit message(tr("Résultats du tournoi exportés en PGN."));
+    } catch (const std::exception &e) {
+        fail(e);
+    }
+}
+
+void Controller::playClubGame(int index, int round, int board) {
+    const auto all = settings_.value("clubTournaments").toList();
+    const auto t = all.value(index).toMap();
+    const auto game = t["pairings"].toList().value(round).toList().value(board).toMap();
+    if (game.isEmpty() || game["black"].toInt() < 0)
+        return;
+    const auto players = t["players"].toList();
+    const auto white = players.value(game["white"].toInt()).toMap(), black = players.value(game["black"].toInt()).toMap();
+    newGame();
+    QVariantMap tags{{"Event", t["name"]},
+                     {"Date", QDate::currentDate().toString("yyyy.MM.dd")},
+                     {"Round", QString("%1.%2").arg(round + 1).arg(board + 1)},
+                     {"White", white["name"]},
+                     {"Black", black["name"]}};
+    if (white["rating"].toInt() > 0)
+        tags["WhiteElo"] = white["rating"].toString();
+    if (black["rating"].toInt() > 0)
+        tags["BlackElo"] = black["rating"].toString();
+    setTags(tags);
+}
+
+void Controller::linkClubResult() {
+    const auto tag = [&](const char *name) {
+        const auto it = game_.tags.find(name);
+        return it == game_.tags.end() ? QString() : QString::fromStdString(it->second);
+    };
+    const QHash<QString, double> scores{{"1-0", 1}, {"0-1", 0}, {"1/2-1/2", 0.5}};
+    const auto round = tag("Round").split('.');
+    if (!scores.contains(tag("Result")) || round.size() != 2)
+        return;
+    const auto all = settings_.value("clubTournaments").toList();
+    for (int i = 0; i < all.size(); ++i) {
+        const auto t = all[i].toMap();
+        if (t["name"].toString() != tag("Event"))
+            continue;
+        const int r = round[0].toInt() - 1, b = round[1].toInt() - 1;
+        const auto game = t["pairings"].toList().value(r).toList().value(b).toMap();
+        const auto players = t["players"].toList();
+        if (game.isEmpty() || players.value(game["white"].toInt()).toMap()["name"] != tag("White") ||
+            players.value(game["black"].toInt()).toMap()["name"] != tag("Black"))
+            continue;
+        setClubResult(i, r, b, scores[tag("Result")]);
+        emit message(tr("Résultat reporté dans « %1 », ronde %2.").arg(t["name"].toString()).arg(r + 1));
+        return;
+    }
+}
+
+// TRF16 : colonnes fixes, une ligne 001 par joueur puis un bloc de dix caractères par
+// ronde (adversaire, couleur, résultat). Les numéros de départ suivent l'inscription.
+QString Controller::clubTrf(int index) const {
+    const auto all = settings_.value("clubTournaments").toList();
+    if (index < 0 || index >= all.size())
+        return {};
+    const auto t = all[index].toMap();
+    const auto players = t["players"].toList();
+    const auto pairings = t["pairings"].toList();
+    const auto table = t64::standings(entrants(t), rounds(t));
+    QHash<int, std::pair<double, int>> rank;
+    for (const auto &s : table)
+        rank[s.player] = {s.score, s.rank};
+    const auto date = t["date"].toString().replace('-', '/');
+    QString out = "012 " + t["name"].toString() + "\n042 " + date + "\n062 " + QString::number(players.size()) +
+                  "\n092 " + (t["system"] == "robin" ? "Round robin" : "Swiss") + "\nXXR " + t["rounds"].toString() + "\n";
+    for (int p = 0; p < players.size(); ++p) {
+        const auto player = players[p].toMap();
+        QString line = QString("001 %1      %2 %3").arg(p + 1, 4).arg(player["name"].toString().left(33), -33)
+                           .arg(player["rating"].toInt() > 0 ? player["rating"].toString() : QString(), 4);
+        line += QString(" %1 %2 %3 %4 %5").arg(QString(), 3).arg(QString(), 11).arg(QString(), 10)
+                    .arg(QString::number(rank[p].first, 'f', 1), 4).arg(rank[p].second, 4);
+        for (const auto &r : pairings) {
+            QString block = "  0000 - Z";
+            for (const auto &v : r.toList()) {
+                const auto g = v.toMap();
+                const int w = g["white"].toInt(), b = g["black"].toInt();
+                const double res = g["result"].toDouble();
+                if (w == p && b < 0)
+                    block = "  0000 - U"; // exempt : le point de l'appariement
+                else if (w == p || b == p) {
+                    const bool white = w == p;
+                    const double mine = res < 0 ? -1 : white ? res : 1 - res;
+                    block = QString("  %1 %2 %3").arg((white ? b : w) + 1, 4).arg(white ? 'w' : 'b')
+                                .arg(mine < 0 ? QChar(' ') : mine == 1 ? QChar('1') : mine == 0 ? QChar('0') : QChar('='));
+                }
+            }
+            line += block;
+        }
+        out += line + "\n";
+    }
+    return out;
+}
+
+void Controller::exportClubTrf(int index, const QString &url) {
+    try {
+        db_->validateOutputPath(localPath(url));
+        writeFile(localPath(url), clubTrf(index).toUtf8());
+        emit message(tr("Tournoi exporté au format FIDE TRF."));
+    } catch (const std::exception &e) {
+        fail(e);
+    }
+}
+
+QVariantList Controller::clubTeams(int index) const {
+    const auto t = settings_.value("clubTournaments").toList().value(index).toMap();
+    const auto players = t["players"].toList();
+    QMap<QString, std::pair<double, int>> teams;
+    for (const auto &s : t64::standings(entrants(t), rounds(t))) {
+        const auto team = players.value(s.player).toMap()["team"].toString();
+        if (team.isEmpty())
+            continue;
+        teams[team].first += s.score;
+        ++teams[team].second;
+    }
+    QVariantList out;
+    for (auto it = teams.cbegin(); it != teams.cend(); ++it)
+        out << QVariantMap{{"team", it.key()}, {"score", it->first}, {"players", it->second}};
+    std::stable_sort(out.begin(), out.end(), [](const QVariant &a, const QVariant &b) {
+        return a.toMap()["score"].toDouble() > b.toMap()["score"].toDouble();
+    });
+    for (int i = 0; i < out.size(); ++i) {
+        auto row = out[i].toMap();
+        row["rank"] = i + 1;
+        out[i] = row;
+    }
+    return out;
+}
+
+QVariantList Controller::clubPlayerHistory(const QString &name) const {
+    QVariantList out;
+    const auto all = clubTournaments();
+    for (int i = 0; i < all.size(); ++i)
+        for (const auto &s : clubStandings(i))
+            if (s.toMap()["name"].toString().compare(name, Qt::CaseInsensitive) == 0) {
+                auto row = s.toMap();
+                row["tournament"] = all[i].toMap()["name"];
+                row["date"] = all[i].toMap()["date"];
+                row["entrants"] = all[i].toMap()["players"].toList().size();
+                out << row;
+            }
+    return out;
+}
+
+void Controller::exportClubPdf(int index, int round, const QString &url) {
+    try {
+        const auto all = settings_.value("clubTournaments").toList();
+        if (index < 0 || index >= all.size())
+            throw std::runtime_error(tr("Tournoi introuvable.").toStdString());
+        const auto t = all[index].toMap();
+        const auto players = t["players"].toList();
+        const auto name = [&](int i) {
+            const auto p = players.value(i).toMap();
+            return (p["name"].toString() + (p["rating"].toInt() > 0 ? " (" + p["rating"].toString() + ")" : QString()))
+                .toHtmlEscaped();
+        };
+        const auto score = [](double s) { return QString::number(int(s)) + (s - int(s) > 0 ? "½" : ""); };
+        QString html = "<h1>" + t["name"].toString().toHtmlEscaped() + "</h1>";
+        const auto games = t["pairings"].toList().value(round).toList();
+        if (!games.isEmpty()) {
+            html += "<h2>" + tr("Ronde %1").arg(round + 1).toHtmlEscaped() +
+                    "</h2><table width='100%' cellpadding='5' border='1' cellspacing='0'><tr><th>" +
+                    tr("Éch.").toHtmlEscaped() + "</th><th>" + tr("Blancs").toHtmlEscaped() + "</th><th>" +
+                    tr("Résultat").toHtmlEscaped() + "</th><th>" + tr("Noirs").toHtmlEscaped() + "</th></tr>";
+            for (int b = 0; b < games.size(); ++b) {
+                const auto g = games[b].toMap();
+                const double r = g["result"].toDouble();
+                const bool bye = g["black"].toInt() < 0;
+                html += QString("<tr><td align='center'>%1</td><td>%2</td><td align='center'>%3</td><td>%4</td></tr>")
+                            .arg(b + 1)
+                            .arg(name(g["white"].toInt()),
+                                 bye ? "1" : r < 0 ? "" : r == 1 ? "1-0" : r == 0 ? "0-1" : "½-½",
+                                 bye ? tr("exempt").toHtmlEscaped() : name(g["black"].toInt()));
+            }
+            html += "</table>";
+        }
+        html += "<h2>" + tr("Classement").toHtmlEscaped() +
+                "</h2><table width='100%' cellpadding='4' border='1' cellspacing='0'><tr><th>#</th><th>" +
+                tr("Joueur").toHtmlEscaped() + "</th><th>" + tr("Points").toHtmlEscaped() +
+                "</th><th>Buchholz</th><th>S.-B.</th><th>" + tr("Perf.").toHtmlEscaped() + "</th></tr>";
+        for (const auto &v : clubStandings(index)) {
+            const auto s = v.toMap();
+            html += QString("<tr><td align='center'>%1</td><td>%2</td><td align='center'><b>%3</b></td><td "
+                            "align='center'>%4</td><td align='center'>%5</td><td align='center'>%6</td></tr>")
+                        .arg(s["rank"].toInt())
+                        .arg(s["name"].toString().toHtmlEscaped(), score(s["score"].toDouble()),
+                             score(s["buchholz"].toDouble()), QString::number(s["sonneborn"].toDouble(), 'f', 2),
+                             s["performance"].toInt() > 0 ? s["performance"].toString() : QString());
+        }
+        html += "</table>";
+        db_->validateOutputPath(localPath(url));
+        QSaveFile file(localPath(url));
+        if (!file.open(QIODevice::WriteOnly))
+            throw std::runtime_error(file.errorString().toStdString());
+        {
+            QPdfWriter writer(&file);
+            writer.setResolution(96);
+            writer.setPageSize(QPageSize(QPageSize::A4));
+            writer.setTitle(t["name"].toString());
+            QTextDocument doc;
+            doc.setDefaultFont(QFont("DejaVu Sans", 11));
+            doc.setHtml(html);
+            doc.setPageSize(QSizeF(writer.width(), writer.height()));
+            doc.print(&writer);
+        }
+        if (!file.commit())
+            throw std::runtime_error(file.errorString().toStdString());
+        emit message(tr("Appariements et classement prêts à imprimer."));
     } catch (const std::exception &e) {
         fail(e);
     }

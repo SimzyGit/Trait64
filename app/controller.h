@@ -551,6 +551,15 @@ class Controller : public QObject {
     Q_INVOKABLE QVariantList clubStandings(int index) const;
     Q_INVOKABLE QString clubPgn(int index) const;
     Q_INVOKABLE void exportClubTournament(int index, const QString &url);
+    // Une partie de la ronde à saisir : l'échiquier repart de zéro avec les en-têtes du
+    // tournoi (Event, Round « ronde.échiquier », joueurs, Elo) ; l'enregistrer reporte
+    // son résultat dans les appariements.
+    Q_INVOKABLE void playClubGame(int index, int round, int board);
+    Q_INVOKABLE QString clubTrf(int index) const; // format FIDE TRF16, pour l'homologation
+    Q_INVOKABLE void exportClubTrf(int index, const QString &url);
+    Q_INVOKABLE void exportClubPdf(int index, int round, const QString &url); // appariements et classement à afficher
+    Q_INVOKABLE QVariantList clubTeams(int index) const;              // classement par équipe
+    Q_INVOKABLE QVariantList clubPlayerHistory(const QString &name) const; // la fiche d'un membre du club
     Q_INVOKABLE void importFile(const QString &url);
     // Un livre (EPUB, PDF, HTML ou texte) devient une étude : un chapitre par chapitre
     // du livre, ses suites de coups en arbre, ses phrases en commentaires.
@@ -890,6 +899,7 @@ class Controller : public QObject {
     void reviewChanged();
 
   private:
+    void linkClubResult(); // reporte le résultat d'une partie de tournoi enregistrée
     int frenchNotation() const; // t64::Notation used to display SAN
     QString moveText(const std::string &san) const; // un coup affiché selon la notation choisie
     struct PreparationResult {
