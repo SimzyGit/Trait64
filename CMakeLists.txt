@@ -326,7 +326,7 @@ if(T64_BUILD_GUI)
   # introuvable suffit à faire refuser le paquet par un installateur graphique, là où
   # apt se contente d'un avertissement. L'application n'élève aucun privilège, donc
   # polkit n'a rien à y faire non plus.
-  set(CPACK_DEBIAN_PACKAGE_RECOMMENDS "stockfish, qt6-wayland, qt6-speech-speechd-plugin")
+  set(CPACK_DEBIAN_PACKAGE_RECOMMENDS "stockfish, fairy-stockfish, qt6-wayland, qt6-speech-speechd-plugin")
   # Bookworm includes libqsvg in libqt6svg6; Trixie Qt 6.8 packages it separately.
   if(Qt6_VERSION VERSION_GREATER_EQUAL "6.8")
     string(APPEND CPACK_DEBIAN_PACKAGE_DEPENDS ", qt6-svg-plugins")

@@ -1,0 +1,68 @@
+# Fairy-Stockfish pour les variantes : compilé ici avec toutes les variantes (dont l'atomique,
+# absente du paquet Debian), pour Linux x86_64 (glibc 2.35) et pour Android arm64. Les fichiers
+# vont dans une release « engines-fairy-… » que le catalogue et l'APK épinglent par SHA-256.
+name: Fairy-Stockfish pour le catalogue
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Commit de Fairy-Stockfish (empreinte complète)
+        default: 4779441312a5ddfbee5e340ce46a6b95d23cd421
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    env:
+      FSF: ${{ inputs.commit }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Sources
+        run: |
+          git init -q src && cd src
+          git fetch -q --depth 1 https://github.com/fairy-stockfish/Fairy-Stockfish.git "$FSF"
+          git checkout -q FETCH_HEAD
+      - name: Linux x86_64
+        run: |
+          cd src/src
+          make -j4 build ARCH=x86-64-modern largeboards=yes nnue=no EXTRALDFLAGS='-static-libstdc++ -static-libgcc'
+          strip stockfish && mv stockfish ../../fairy-stockfish
+          make clean >/dev/null
+          objdump -T ../../fairy-stockfish | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -1
+      - name: Android arm64
+        run: |
+          export PATH="$ANDROID_NDK_LATEST_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin:$PATH"
+          cd src/src
+          make -j4 build ARCH=armv8 COMP=ndk largeboards=yes nnue=no STRIP=llvm-strip
+          llvm-strip stockfish && mv stockfish ../../libfairystockfish.so
+          file ../../libfairystockfish.so
+      - name: Vérifier les variantes
+        run: |
+          for v in crazyhouse kingofthehill 3check atomic; do
+            printf 'uci\nsetoption name UCI_Variant value %s\nposition startpos\ngo perft 4\nquit\n' "$v" \
+              | ./fairy-stockfish | grep -q 'Nodes searched: 1973' || { echo "::error::$v"; exit 1; }
+          done
+      - name: Archives
+        run: |
+          short="${FSF:0:10}"
+          name="fairy-stockfish-$short-linux-x86_64"
+          mkdir -p out "stage/$name"
+          cp fairy-stockfish "stage/$name/"
+          cp src/Copying.txt "stage/$name/COPYING"
+          printf 'Fairy-Stockfish compilé depuis %s\n' "https://github.com/fairy-stockfish/Fairy-Stockfish/tree/$FSF" > "stage/$name/SOURCE.txt"
+          tar -C stage -czf "out/$name.tar.gz" "$name"
+          cp libfairystockfish.so "out/fairy-stockfish-$short-android-arm64"
+          cd out && sha256sum * | tee SHA256SUMS && ls -l
+      - name: Publier
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="engines-fairy-${FSF:0:10}"
+          gh release delete "$tag" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$tag" out/* --prerelease --target "$GITHUB_SHA" \
+            --title "Fairy-Stockfish ${FSF:0:10} pour Linux et Android" \
+            --notes "Fairy-Stockfish compilé avec toutes les variantes (Crazyhouse, Roi de la colline, Trois échecs, Atomique…), pour Linux x86_64 et Android arm64. Utilisé par les variantes de Trait64. Fairy-Stockfish est sous GPL-3.0."

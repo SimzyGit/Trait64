@@ -521,6 +521,8 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
             refresh();
         }
         emit preferencesChanged();
+        if (key == "fairyPath")
+            emit variantGameChanged();
     } catch (const std::exception &e) {
         fail(e);
     }

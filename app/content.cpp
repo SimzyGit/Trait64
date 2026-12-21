@@ -15,6 +15,13 @@ void Controller::initContent() {
     content_ = std::make_unique<t64::Content>(dataPath_ + "/content");
     initVoice();
     connect(content_.get(), &t64::Content::ready, this, [this](const QString &path, const QVariantMap &item) {
+        // Fairy-Stockfish ne sert qu'aux variantes : il n'a pas de profil de moteur.
+        if (item["id"] == "fairy-stockfish") {
+            setPreference("fairyPath", path);
+            emit variantGameChanged();
+            emit message(tr("Fairy-Stockfish est prêt : ouvrez « Variantes… » pour jouer contre lui."));
+            return;
+        }
         if (item["kind"] == "engine") {
             auto profiles = settings_.value("engineProfiles").toList();
             for (const auto &profile : profiles)
