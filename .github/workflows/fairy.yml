@@ -43,8 +43,8 @@ jobs:
       - name: Vérifier les variantes
         run: |
           for v in crazyhouse kingofthehill 3check atomic; do
-            out=$(printf 'uci\nsetoption name UCI_Variant value %s\nposition startpos\ngo perft 4\nquit\n' "$v" | ./fairy-stockfish)
-            grep 'Nodes searched: 1973' <<< "$out" || { echo "::error::$v"; exit 1; }
+            out=$({ printf 'uci\nsetoption name UCI_Variant value %s\nposition startpos\ngo perft 4\n' "$v"; sleep 5; echo quit; } | ./fairy-stockfish 2>&1)
+            grep 'Nodes searched: 1973' <<< "$out" || { tail -5 <<< "$out"; echo "::error::$v"; exit 1; }
           done
       - name: Archives
         run: |
