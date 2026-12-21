@@ -34,6 +34,14 @@ QVariantMap Controller::puzzles() const {
     rush["best"] = settings_.value("rushBest").toMap();
     rush["history"] = settings_.value("rushHistory").toList();
     state["rush"] = rush;
+    auto daily = settings_.value("dailyPuzzle").toMap();
+    const auto today = QDate::currentDate();
+    const auto last = QDate::fromString(daily["date"].toString(), Qt::ISODate);
+    // Une série dont le dernier jour n'est ni aujourd'hui ni hier est rompue.
+    if (!(daily["success"].toBool() && last >= today.addDays(-1)))
+        daily["streak"] = 0;
+    daily["done"] = last == today;
+    state["daily"] = daily;
     auto series = settings_.value("woodpecker").toMap();
     if (!series.isEmpty()) {
         series.remove("ids");
@@ -53,7 +61,7 @@ void Controller::refreshPuzzleStats() {
 }
 
 void Controller::startPuzzle(const QString &theme, const QString &source) {
-    woodpecker_ = false;
+    woodpecker_ = daily_ = false;
     if (rushActive())
         endRush({});
     servePuzzle(theme, source);
@@ -64,6 +72,7 @@ void Controller::startWoodpecker(int count, const QString &theme, const QString 
         need(!busy_, "Un traitement est déjà en cours.");
         if (rushActive())
             endRush({});
+        daily_ = false;
         const auto ids = db_->pickPuzzles(std::clamp(count, 10, 1000),
                                           settings_.value("puzzleRating", 1500).toInt(), 200, theme, source);
         need(!ids.isEmpty(), "Aucun puzzle pour cette série : importez la base Lichess, ou élargissez le thème.");
@@ -88,6 +97,7 @@ void Controller::continueWoodpecker() {
     if (settings_.value("woodpecker").toMap().isEmpty())
         return;
     woodpecker_ = true;
+    daily_ = false;
     servePuzzle({}, {});
 }
 
@@ -104,7 +114,16 @@ void Controller::servePuzzle(const QString &theme, const QString &source) {
             finishTraining();
         const int rating = settings_.value("puzzleRating", 1500).toInt();
         QVariantMap next;
-        if (rushActive()) {
+        if (rushActive() && !rush_["ids"].toList().isEmpty()) {
+            const auto ids = rush_["ids"].toList();
+            if (rushSeen_.size() >= ids.size()) {
+                endRush(tr("Plus de puzzles disponibles."));
+                return;
+            }
+            next = db_->puzzle(ids[rushSeen_.size()].toLongLong());
+            need(!next.isEmpty(), "Un puzzle du duel a disparu de la base.");
+            rushSeen_ << next["id"].toLongLong();
+        } else if (rushActive()) {
             // Chaque puzzle résolu monte la barre de 60 points, à partir de 600 ; jamais
             // deux fois le même puzzle dans une course.
             const int target = std::min(2900, 600 + 60 * rush_["score"].toInt());
@@ -122,6 +141,9 @@ void Controller::servePuzzle(const QString &theme, const QString &source) {
                 return;
             }
             rushSeen_ << next["id"].toLongLong();
+        } else if (daily_) {
+            next = db_->dailyPuzzle(QDate::currentDate());
+            need(!next.isEmpty(), "Le puzzle du jour demande la base de puzzles Lichess : importez-la d’abord.");
         } else if (woodpecker_) {
             const auto series = settings_.value("woodpecker").toMap();
             const auto ids = series["ids"].toList();
@@ -178,6 +200,44 @@ void Controller::servePuzzle(const QString &theme, const QString &source) {
     } catch (const std::exception &e) {
         fail(e);
     }
+}
+
+void Controller::startDailyPuzzle() {
+    woodpecker_ = false;
+    if (rushActive())
+        endRush({});
+    daily_ = true;
+    servePuzzle({}, {});
+    if (!puzzleId_)
+        daily_ = false;
+}
+
+// Seule la première tentative du jour compte ; la série s'allonge d'un jour à l'autre tant
+// que le puzzle est résolu sans aide.
+void Controller::recordDaily(bool success) {
+    daily_ = false;
+    const auto today = QDate::currentDate();
+    auto daily = settings_.value("dailyPuzzle").toMap();
+    if (daily["date"].toString() == today.toString(Qt::ISODate))
+        return;
+    const bool chained = daily["success"].toBool() &&
+                         QDate::fromString(daily["date"].toString(), Qt::ISODate) == today.addDays(-1);
+    const int streak = success ? (chained ? daily["streak"].toInt() : 0) + 1 : 0;
+    daily["date"] = today.toString(Qt::ISODate);
+    daily["success"] = success;
+    daily["streak"] = streak;
+    daily["best"] = std::max(streak, daily["best"].toInt());
+    settings_.setValue("dailyPuzzle", daily);
+}
+
+QVariantList Controller::puzzleOpenings() {
+    if (puzzleOpenings_.isEmpty())
+        try {
+            puzzleOpenings_ = db_->puzzleOpenings();
+        } catch (const std::exception &e) {
+            fail(e);
+        }
+    return puzzleOpenings_;
 }
 
 void Controller::nextPuzzle() {
@@ -276,6 +336,8 @@ void Controller::finishPuzzle() {
     } catch (const std::exception &e) {
         fail(e);
     }
+    if (daily_)
+        recordDaily(success);
     refreshPuzzleStats();
     const auto delta = QString("%1%2").arg(after >= before ? "+" : "").arg(after - before);
     emit message(success
@@ -310,7 +372,7 @@ void Controller::importPuzzles(const QString &url, int max, int minRating, int m
                         rows.reserve(batch.size());
                         for (auto &p : batch)
                             rows.push_back(
-                                {p.ref, p.fen, p.solution, p.themes, "lichess", p.rating, p.popularity});
+                                {p.ref, p.fen, p.solution, p.themes, "lichess", p.rating, p.popularity, p.openings});
                         r.count += database.addPuzzles(rows);
                         read += int(batch.size());
                         progress->store(read);
@@ -423,11 +485,52 @@ void Controller::createMistakePuzzles() {
     }
 }
 void Controller::startRush(int seconds) {
+    launchRush(seconds, {});
+}
+
+// Le duel tire d'avance une suite de puzzles de plus en plus durs : les deux joueurs
+// affrontent exactement les mêmes.
+void Controller::startDuel(int seconds, const QString &first, const QString &second) {
     try {
         need(!busy_, "Un traitement est déjà en cours.");
-        need(db_->pickPuzzles(1, 1500, 3000, {}, "lichess").size() == 1,
+        QVariantList ids;
+        for (int k = 0; k < 90; ++k) {
+            const auto p = db_->nextPuzzle(std::min(2900, 600 + 60 * k), 60, {}, "lichess");
+            if (!p.isEmpty() && !ids.contains(p["id"]))
+                ids << p["id"];
+        }
+        need(!ids.isEmpty(), "Le duel demande la base de puzzles Lichess : importez-la d’abord.");
+        const auto a = first.trimmed().isEmpty() ? tr("Joueur 1") : first.trimmed();
+        const auto b = second.trimmed().isEmpty() ? tr("Joueur 2") : second.trimmed();
+        launchRush(seconds, ids);
+        if (rushActive()) {
+            rush_["duel"] = QVariantMap{{"names", QStringList{a, b}}, {"scores", QVariantList()}, {"turn", 0}};
+            emit puzzlesChanged();
+            emit message(tr("Duel : à %1 de jouer.").arg(a));
+        }
+    } catch (const std::exception &e) {
+        fail(e);
+    }
+}
+
+void Controller::continueDuel() {
+    auto duel = rush_.value("duel").toMap();
+    if (rushActive() || duel.isEmpty() || duel["turn"].toInt() != 1)
+        return;
+    const auto ids = rush_["ids"].toList();
+    launchRush(rush_["seconds"].toInt(), ids);
+    if (rushActive()) {
+        rush_["duel"] = duel;
+        emit puzzlesChanged();
+    }
+}
+
+void Controller::launchRush(int seconds, const QVariantList &ids) {
+    try {
+        need(!busy_, "Un traitement est déjà en cours.");
+        need(!ids.isEmpty() || db_->pickPuzzles(1, 1500, 3000, {}, "lichess").size() == 1,
              "La course demande la base de puzzles Lichess : importez-la d’abord.");
-        woodpecker_ = false;
+        woodpecker_ = daily_ = false;
         if (rushActive())
             endRush({});
         if (trainingActive() && !puzzleId_)
@@ -438,6 +541,7 @@ void Controller::startRush(int seconds) {
                  {"seconds", seconds},
                  {"score", 0},
                  {"errors", 0},
+                 {"ids", ids},
                  {"deadline", QDateTime::currentMSecsSinceEpoch() + qint64(seconds) * 1000}};
         rushTimer_.setInterval(250);
         connect(&rushTimer_, &QTimer::timeout, this, &Controller::tickRush, Qt::UniqueConnection);
@@ -501,6 +605,32 @@ void Controller::endRush(const QString &why) {
     const int score = rush_["score"].toInt(), seconds = rush_["seconds"].toInt();
     rush_["active"] = false;
     trainingComplete_ = true;
+    auto duel = rush_.value("duel").toMap();
+    if (!duel.isEmpty()) {
+        // En duel, ni record ni historique : seul compte l'écart entre les deux joueurs.
+        const auto names = duel["names"].toStringList();
+        auto scores = duel["scores"].toList();
+        scores << score;
+        duel["scores"] = scores;
+        duel["turn"] = scores.size();
+        rush_["duel"] = duel;
+        refresh();
+        emit puzzlesChanged();
+        if (scores.size() == 1)
+            emit message(tr("%1 %2 marque %3. Au tour de %4 : mêmes puzzles, même temps.")
+                             .arg(why, names.value(0))
+                             .arg(score)
+                             .arg(names.value(1)));
+        else {
+            const int a = scores[0].toInt(), b = scores[1].toInt();
+            emit message(a == b ? tr("%1 Égalité, %2 partout.").arg(why).arg(a)
+                                : tr("%1 %2 gagne le duel, %3 à %4.")
+                                      .arg(why, names.value(a > b ? 0 : 1))
+                                      .arg(std::max(a, b))
+                                      .arg(std::min(a, b)));
+        }
+        return;
+    }
     const auto key = seconds > 0 ? QString::number(seconds) : QStringLiteral("survival");
     auto best = settings_.value("rushBest").toMap();
     const bool record = score > best.value(key).toInt();

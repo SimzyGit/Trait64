@@ -280,6 +280,16 @@ class Controller : public QObject {
     // puzzles de plus en plus durs ; le score est le nombre de puzzles résolus.
     Q_INVOKABLE void startRush(int seconds);
     Q_INVOKABLE void stopRush();
+    // Le duel : deux joueurs, la même suite de puzzles, chacun son tour sur le même écran.
+    Q_INVOKABLE void startDuel(int seconds, const QString &first, const QString &second);
+    Q_INVOKABLE void continueDuel();
+    Q_INVOKABLE void startDailyPuzzle();
+    // Visualisation : niveau 1 à 3 (2, 4 ou 6 demi-coups à suivre de tête).
+    Q_INVOKABLE QVariantMap visualisationQuiz(int level);
+    // Trouver le plan : trois idées pour une position calme, une seule est la bonne.
+    Q_INVOKABLE QVariantMap planQuiz();
+    // Les familles d'ouvertures des puzzles Lichess ; le thème « opening:<famille> » les tire.
+    Q_INVOKABLE QVariantList puzzleOpenings();
     Q_INVOKABLE void continueWoodpecker();
     Q_INVOKABLE void stopWoodpecker();
     // Visualisation : un puzzle les pièces masquées ; l'option « À l'aveugle » revient à son
@@ -717,6 +727,11 @@ class Controller : public QObject {
     Q_INVOKABLE void addEngineLine(int index);
     Q_INVOKABLE void playComputer(bool humanWhite, bool spar = false);
     Q_INVOKABLE void stopPlaying();
+    // Une finale d'entraînement : la position, le camp du joueur, le but (« win » ou
+    // « draw ») et, pour un mat, le nombre de coups permis (0 = sans limite).
+    Q_INVOKABLE void startEndgame(const QString &key, const QString &fen, bool white, const QString &goal,
+                                  int maxMoves);
+    Q_INVOKABLE QVariantMap endgameResults() const;
     Q_INVOKABLE void takeBack();
     Q_INVOKABLE void createCard(const QString &title);
     Q_INVOKABLE void startCard(qint64 id);
@@ -980,7 +995,13 @@ class Controller : public QObject {
         emit reviewChanged();
     }
     void servePuzzle(const QString &theme, const QString &source);
-    bool woodpecker_ = false;
+    bool woodpecker_ = false, daily_ = false;
+    QVariantMap endgame_; // finale en cours : key, goal, maxMoves
+    void finishEndgame(bool won, bool drawn);
+    QVariantList puzzleOpenings_; // cache, vidé à chaque import
+    void recordDaily(bool success);
+    QString describeMove(const chess::Board &board, const chess::Move &move) const;
+    void launchRush(int seconds, const QVariantList &ids);
     QVariantMap rush_; // active, seconds, score, errors, deadline (ms), best
     QList<qint64> rushSeen_;
     QTimer rushTimer_;

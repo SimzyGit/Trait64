@@ -358,6 +358,7 @@ Controller::Controller(const QString &path, QObject *parent)
             return;
         }
         if (r.operation == "puzzles") {
+            puzzleOpenings_.clear();
             refreshPuzzleStats();
             publish();
             emit message(
@@ -591,6 +592,10 @@ void Controller::refresh(bool content) {
                 game_.tags["Result"] = end.first == chess::GameResultReason::CHECKMATE
                                            ? (board.sideToMove() == chess::Color::WHITE ? "0-1" : "1-0")
                                            : "1/2-1/2";
+            if (playing_ && !endgame_.isEmpty())
+                finishEndgame(end.first == chess::GameResultReason::CHECKMATE &&
+                                  (board.sideToMove() == chess::Color::WHITE) != humanWhite_,
+                              end.first != chess::GameResultReason::CHECKMATE);
             playing_ = false;
             localGame_ = false;
             clockRunning_ = false;
@@ -610,9 +615,13 @@ void Controller::refresh(bool content) {
             status = "Nulle · Matériel insuffisant";
             break;
         case chess::GameResultReason::FIFTY_MOVE_RULE:
+            if (playing_ && !endgame_.isEmpty())
+                finishEndgame(false, true);
             status = "Nulle réclamable · Règle des 50 coups";
             break;
         case chess::GameResultReason::THREEFOLD_REPETITION:
+            if (playing_ && !endgame_.isEmpty())
+                finishEndgame(false, true);
             status = "Nulle réclamable · Triple répétition";
             break;
         default:
@@ -2540,6 +2549,7 @@ void Controller::stopPlaying() {
     clock_.stop();
     playing_ = false;
     sparring_ = false;
+    endgame_.clear();
     personaFen_.clear();
     analysis_ = false;
     analysisTimer_.stop();

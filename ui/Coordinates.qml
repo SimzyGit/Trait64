@@ -12,7 +12,7 @@ TDialog {
     property string target:""
     property int score:0
     property int errors:0
-    property int best:0
+    property int best:controller.preferences.coordinatesBest||0
     property int remaining:30
     property string missed:""
     title:qsTr("Coordonnées")
@@ -21,7 +21,7 @@ TDialog {
     function squareName(index){var d=blackSide?63-index:index;return "abcdefgh"[d%8]+(8-Math.floor(d/8))}
     function next(){var name;do{name="abcdefgh"[Math.floor(Math.random()*8)]+(1+Math.floor(Math.random()*8))}while(name===target);target=name}
     function start(){score=0;errors=0;remaining=30;missed="";running=true;next()}
-    function stop(){running=false;best=Math.max(best,score)}
+    function stop(){running=false;if(score>best){best=score;controller.setPreference("coordinatesBest",score)}}
     // Vrai si la case cliquée était la bonne.
     function answer(name){
         if(!running)return false

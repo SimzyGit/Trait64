@@ -58,7 +58,8 @@ ApplicationWindow {
     function rushLine(rush) {
         var lives = "♥♥♥".slice(0, Math.max(0, 3 - rush.errors)) + "♡♡♡".slice(0, Math.min(3, rush.errors))
         var time = rush.seconds > 0 ? " · " + Math.floor(rush.remaining / 60) + ":" + String(rush.remaining % 60).padStart(2, "0") : ""
-        return qsTr("Course · %1 résolu(s)").arg(rush.score) + " · " + lives + time
+        var who = rush.duel ? rush.duel.names[rush.duel.turn] + " · " : ""
+        return who + qsTr("Course · %1 résolu(s)").arg(rush.score) + " · " + lives + time
     }
     function medalList(mask) { return medalNames.filter(function(name, i) { return (mask & (1 << i)) !== 0 }).join(", ") }
     property var nav: [qsTr("Bases"), qsTr("Parties"), qsTr("Analyse"), qsTr("Ouvertures"), qsTr("Entraînement"), qsTr("Outils"), qsTr("Joueurs"), qsTr("Profils"), qsTr("Études"), qsTr("Accueil")]
@@ -163,6 +164,7 @@ ApplicationWindow {
                 {text: qsTr("Puzzles tactiques…"), icon: "puzzle", large: true, run: function() { puzzlesDialog.open() }},
                 {text: qsTr("Coordonnées…"), icon: "coordinates", run: function() { coordinatesDialog.open() }},
                 {text: qsTr("Finales à jouer…"), icon: "endgame", run: function() { endgamesDialog.open() }},
+                {text: qsTr("Calcul de tête…"), icon: "bulb", run: function() { mindDialog.open() }},
                 {text: qsTr("Vérifier mes variantes (exercice de Stoyko)…"), icon: "check", run: function() { stoykoDialog.open() }}]},
             {title: qsTr("Deviner"), items: [
                 {text: qsTr("Deviner les coups des Blancs"), icon: "guess", on: function() { return !controller.busy }, run: function() { controller.startGuessing(true) }},
@@ -853,6 +855,7 @@ ApplicationWindow {
             MenuItem {text: qsTr("Puzzles tactiques…"); onTriggered: puzzlesDialog.open()}
             MenuItem {text: qsTr("Coordonnées…"); onTriggered: coordinatesDialog.open()}
             MenuItem {text: qsTr("Finales à jouer…"); onTriggered: endgamesDialog.open()}
+            MenuItem {text: qsTr("Calcul de tête…"); onTriggered: mindDialog.open()}
             MenuItem {text: qsTr("Deviner les coups des Blancs"); enabled: !controller.busy; onTriggered: controller.startGuessing(true)}
             MenuItem {text: qsTr("Deviner les coups des Noirs"); enabled: !controller.busy; onTriggered: controller.startGuessing(false)}
             MenuItem {text: qsTr("Coup à trouver (question d’entraînement)"); checkable: true; checked: !!controller.state.question; enabled: !controller.state.training && controller.state.node > 0; onTriggered: controller.toggleQuestion()}
@@ -1280,6 +1283,9 @@ ColumnLayout {width:analysisViewport.availableWidth;height:Math.max(analysisView
                              ToolTip.visible:hovered;ToolTip.text:qsTr("Un indice de l’entraîneur, puis la case de la pièce à jouer ; chacun coûte un point.")}
                     TButton {objectName:"puzzleHint";text:qsTr("Indice");visible:controller.puzzles.active&&!controller.state.trainingComplete&&!(controller.puzzles.rush||{}).active;onClicked:controller.puzzleHint();ToolTip.visible:hovered;ToolTip.text:qsTr("Montre la pièce à jouer ; compte comme un échec.")}
                     TButton {objectName:"nextLessonChapter";text:controller.state.lessonIndex<controller.state.lessonCount?qsTr("Chapitre suivant"):qsTr("Terminer la leçon");accent:true;visible:controller.state.lessonCount>0&&controller.state.trainingComplete;onClicked:controller.nextLessonChapter()}
+                    TButton {objectName:"continueDuel";accent:true;readonly property var duel:(controller.puzzles.rush||{}).duel||null
+                             visible:!!duel&&duel.turn===1&&!(controller.puzzles.rush||{}).active
+                             text:duel?qsTr("Au tour de %1").arg(duel.names[1]):"";onClicked:controller.continueDuel()}
                     TButton {objectName:"stopRush";text:qsTr("Arrêter la course");visible:!!(controller.puzzles.rush||{}).active;onClicked:controller.stopRush()}
                     TButton {objectName:"nextPuzzle";text:qsTr("Puzzle suivant");accent:true;visible:controller.puzzles.active&&controller.state.trainingComplete&&!(controller.puzzles.rush||{}).active;onClicked:controller.nextPuzzle()}
                     TButton {text:qsTr("Position suivante");visible:controller.state.repertoireTraining>0;enabled:controller.state.trainingComplete && controller.state.repertoireDue>0;onClicked:controller.startRepertoireTraining(controller.state.repertoireTraining)}
@@ -1552,13 +1558,15 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
                 ColumnLayout {objectName:"trainingPlan";Layout.fillWidth:true;spacing:6
                     readonly property var items:{
                         const list=[], p=controller.puzzles||{}, due=controller.stats.due||0
+                        const daily=p.daily||{}
+                        if((p.total||0)>0)list.push({title:qsTr("Puzzle du jour"),detail:daily.done?qsTr("fait · série de %1 jour(s)").arg(daily.streak||0):qsTr("série en cours : %1 jour(s)").arg(daily.streak||0),run:function(){controller.startDailyPuzzle()}})
                         if(due>0)list.push({title:qsTr("Réviser vos cartes"),detail:qsTr("%1 carte(s) à revoir aujourd’hui").arg(due),run:function(){controller.nextDueCard()}})
                         if((p.mine||0)>0)list.push({title:qsTr("Vos erreurs"),detail:qsTr("%1 puzzle(s) tirés de vos parties").arg(p.mine),run:function(){controller.startPuzzle("","mine")}})
                         const weak=(p.themes||[]).filter(t=>t.attempts>=5&&t.success<70).sort((x,y)=>x.success-y.success)[0]
                         if(weak)list.push({title:qsTr("Votre point faible"),detail:qsTr("%1 : %2 % de réussite").arg(puzzlesDialog.themeLabel(weak.tag)).arg(weak.success),run:function(){controller.startPuzzle(weak.tag,"")}})
                         else if((p.total||0)>0)list.push({title:qsTr("Puzzles variés"),detail:qsTr("pour situer vos points faibles"),run:function(){controller.startPuzzle("","")}})
                         list.push({title:qsTr("Calcul"),detail:qsTr("vérifier une variante sans bouger les pièces (exercice de Stoyko)"),run:function(){stoykoDialog.open()}})
-                        if((p.total||0)>0)list.push({title:qsTr("Visualisation"),detail:qsTr("un puzzle les pièces masquées"),run:function(){controller.startBlindPuzzle()}})
+                        if((p.total||0)>0)list.push({title:qsTr("Visualisation"),detail:qsTr("suivre une suite de coups de tête"),run:function(){mindDialog.open()}})
                         return list
                     }
                     Label {text:qsTr("Programme du jour");font.pixelSize:Math.round(13*controller.preferences.fontScale*controller.preferences.uiScale);font.weight:Font.DemiBold}
@@ -1948,6 +1956,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
                     TButton {required property string modelData;text:modelData+" ✕";ToolTip.visible:hovered;ToolTip.text:qsTr("Ne plus l’écarter");onClicked:{controller.includeBasePlayer(removePlayerDialog.baseId,modelData);removePlayerDialog.refresh()}}}}
         }
     }
+    LazyDialog {id:mindDialog;MindTraining {objectName:"mindDialog";backend:controller}}
     LazyDialog {id:stoykoDialog;Stoyko {objectName:"stoykoDialog";backend:controller}}
     LazyDialog {id:positionQr;PositionQr {objectName:"positionQrDialog";backend:controller}}
     LazyDialog {id:libraryCharts;LibraryCharts {objectName:"libraryChartsDialog";backend:controller}}

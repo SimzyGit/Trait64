@@ -23,6 +23,7 @@ struct ImportProgress {
 struct Puzzle {
     QString ref, fen, solution, themes, source;
     int rating = 1500, popularity = 0;
+    QString openings; // étiquettes d'ouverture Lichess (« Sicilian_Defense … »)
 };
 class Database {
   public:
@@ -238,6 +239,12 @@ class Database {
     QVariantMap puzzle(qint64 id) const;
     void recordPuzzle(qint64 id, bool success, double seconds, int ratingAfter);
     QVariantMap puzzleStats() const;
+    // Les familles d'ouvertures des puzzles Lichess, des plus fournies aux plus rares :
+    // [{tag, count, success, attempts}].
+    QVariantList puzzleOpenings() const;
+    // Le puzzle du jour : le même pour tout le monde à une date donnée, pris dans la base
+    // Lichess entre 1400 et 2200.
+    QVariantMap dailyPuzzle(const QDate &day) const;
     // First main-line move no other game of the library played from that position.
     // `self` is the game's own library id (its moves are not counted), 0 if unsaved.
     QVariantMap novelty(const Game &game, qint64 self = 0) const;

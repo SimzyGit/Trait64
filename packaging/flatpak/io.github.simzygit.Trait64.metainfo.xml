@@ -74,6 +74,9 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="1.4.0" date="2026-12-21">
+      <description><p>Puzzles by opening and every Lichess theme, a daily puzzle with streaks, a two-player puzzle duel, mental calculation drills (visualisation, find the plan) and seven new theoretical endgames with move limits and records.</p></description>
+    </release>
     <release version="1.3.0" date="2026-12-21">
       <description><p>Puzzle rush (3 minutes, 5 minutes or survival, with records) and a club tournament organiser: Swiss or round-robin pairings, results, standings with tie-breaks and PGN export.</p></description>
     </release>

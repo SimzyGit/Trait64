@@ -1,5 +1,15 @@
 # Changements
 
+## Version 1.4.0 — 21 décembre 2026
+
+- **Puzzles par ouverture** : la base Lichess est classée par famille d’ouverture (sicilienne, française…) ; on s’entraîne sur l’une d’elles, avec son taux de réussite. Réimporter la base ajoute les ouvertures sans perdre l’historique.
+- **Tous les thèmes Lichess** (une soixantaine : mats nommés, rayons X, coup intermédiaire, finales par type…).
+- **Puzzle du jour** : le même pour tous chaque jour, avec une série de jours réussis ; il apparaît aussi dans le programme de l’accueil.
+- **Duel à deux** : deux joueurs, la même suite de puzzles, chacun son tour sur le même écran.
+- **Calcul de tête** (Entraînement → Calcul de tête) : *Visualisation* (suivre 2, 4 ou 6 demi-coups sans bouger les pièces, puis dire ce qui se trouve sur une case) et *Trouver le plan* (trois idées décrites en mots, une seule juste).
+- **Finales** : sept nouvelles positions (règle du carré, Réti, fou de la mauvaise couleur, Saavedra, tour contre fou, dame contre pion, dame contre tour), nombre de coups maximum pour les mats élémentaires, réussites et records gardés.
+- **Coordonnées** : la meilleure série est conservée d’une session à l’autre.
+
 ## Version 1.3.0 — 21 décembre 2026
 
 - **Course aux puzzles** (Puzzles → Course aux puzzles) : 3 minutes, 5 minutes ou survie ; des puzzles de plus en plus durs, une erreur passe au suivant, la troisième arrête la course. Records et dernières courses gardés ; le classement des puzzles n’en tient pas compte, mais les puzzles ratés reviennent en révision.

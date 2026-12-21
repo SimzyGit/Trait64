@@ -10,14 +10,73 @@ TDialog {
     readonly property var state: backend.puzzles
     // Lichess theme tags, with French labels.
     readonly property var themes: [
-        {tag: "", label: qsTr("Tous les thèmes")}, {tag: "mateIn1", label: qsTr("Mat en 1")},
-        {tag: "mateIn2", label: qsTr("Mat en 2")}, {tag: "mateIn3", label: qsTr("Mat en 3")},
+        {tag: "", label: qsTr("Tous les thèmes")},
+        {tag: "mateIn1", label: qsTr("Mat en 1")}, {tag: "mateIn2", label: qsTr("Mat en 2")},
+        {tag: "mateIn3", label: qsTr("Mat en 3")}, {tag: "mateIn4", label: qsTr("Mat en 4")},
+        {tag: "mateIn5", label: qsTr("Mat en 5 ou plus")}, {tag: "mate", label: qsTr("Mat")},
+        {tag: "backRankMate", label: qsTr("Mat du couloir")}, {tag: "smotheredMate", label: qsTr("Mat étouffé")},
+        {tag: "anastasiaMate", label: qsTr("Mat d’Anastasia")}, {tag: "arabianMate", label: qsTr("Mat arabe")},
+        {tag: "bodenMate", label: qsTr("Mat de Boden")}, {tag: "doubleBishopMate", label: qsTr("Mat des deux fous")},
+        {tag: "dovetailMate", label: qsTr("Mat en queue d’aronde")}, {tag: "hookMate", label: qsTr("Mat de l’hameçon")},
         {tag: "fork", label: qsTr("Fourchette")}, {tag: "pin", label: qsTr("Clouage")},
         {tag: "skewer", label: qsTr("Enfilade")}, {tag: "discoveredAttack", label: qsTr("Attaque à la découverte")},
-        {tag: "sacrifice", label: qsTr("Sacrifice")}, {tag: "deflection", label: qsTr("Déviation")},
-        {tag: "hangingPiece", label: qsTr("Pièce en prise")}, {tag: "backRankMate", label: qsTr("Mat du couloir")},
-        {tag: "promotion", label: qsTr("Promotion")}, {tag: "endgame", label: qsTr("Finale")},
-        {tag: "opening", label: qsTr("Ouverture")}, {tag: "short", label: qsTr("Court")}, {tag: "long", label: qsTr("Long")}]
+        {tag: "doubleCheck", label: qsTr("Échec double")}, {tag: "sacrifice", label: qsTr("Sacrifice")},
+        {tag: "deflection", label: qsTr("Déviation")}, {tag: "attraction", label: qsTr("Attraction")},
+        {tag: "clearance", label: qsTr("Dégagement")}, {tag: "interference", label: qsTr("Interception")},
+        {tag: "intermezzo", label: qsTr("Coup intermédiaire")}, {tag: "xRayAttack", label: qsTr("Rayons X")},
+        {tag: "capturingDefender", label: qsTr("Élimination du défenseur")}, {tag: "hangingPiece", label: qsTr("Pièce en prise")},
+        {tag: "trappedPiece", label: qsTr("Pièce piégée")}, {tag: "exposedKing", label: qsTr("Roi exposé")},
+        {tag: "kingsideAttack", label: qsTr("Attaque à l’aile roi")}, {tag: "queensideAttack", label: qsTr("Attaque à l’aile dame")},
+        {tag: "attackingF2F7", label: qsTr("Attaque sur f2/f7")}, {tag: "quietMove", label: qsTr("Coup tranquille")},
+        {tag: "defensiveMove", label: qsTr("Coup défensif")}, {tag: "zugzwang", label: qsTr("Zugzwang")},
+        {tag: "advancedPawn", label: qsTr("Pion avancé")}, {tag: "promotion", label: qsTr("Promotion")},
+        {tag: "underPromotion", label: qsTr("Sous-promotion")}, {tag: "enPassant", label: qsTr("Prise en passant")},
+        {tag: "castling", label: qsTr("Roque")}, {tag: "opening", label: qsTr("Ouverture")},
+        {tag: "middlegame", label: qsTr("Milieu de partie")}, {tag: "endgame", label: qsTr("Finale")},
+        {tag: "pawnEndgame", label: qsTr("Finale de pions")}, {tag: "rookEndgame", label: qsTr("Finale de tours")},
+        {tag: "bishopEndgame", label: qsTr("Finale de fous")}, {tag: "knightEndgame", label: qsTr("Finale de cavaliers")},
+        {tag: "queenEndgame", label: qsTr("Finale de dames")}, {tag: "queenRookEndgame", label: qsTr("Finale dame et tour")},
+        {tag: "crushing", label: qsTr("Écrasant")}, {tag: "advantage", label: qsTr("Avantage")},
+        {tag: "equality", label: qsTr("Égalité")}, {tag: "oneMove", label: qsTr("En un coup")},
+        {tag: "short", label: qsTr("Court")}, {tag: "long", label: qsTr("Long")}, {tag: "veryLong", label: qsTr("Très long")},
+        {tag: "master", label: qsTr("Partie de maître")}, {tag: "masterVsMaster", label: qsTr("Maître contre maître")},
+        {tag: "superGM", label: qsTr("Super-GM")}]
+    // Les familles d'ouvertures de la base Lichess, lues à l'ouverture du dialogue.
+    property var openings: []
+    onAboutToShow: openings = backend.puzzleOpenings()
+    // Les noms Lichess sont anglais ; les plus courants ont leur nom français.
+    readonly property var frenchOpenings: ({
+        Sicilian_Defense: "Défense sicilienne", French_Defense: "Défense française", "Caro-Kann_Defense": "Défense Caro-Kann",
+        Italian_Game: "Partie italienne", Ruy_Lopez: "Partie espagnole", Queens_Pawn_Game: "Partie du pion dame",
+        Queens_Gambit_Declined: "Gambit dame refusé", Queens_Gambit_Accepted: "Gambit dame accepté",
+        English_Opening: "Partie anglaise", Scandinavian_Defense: "Défense scandinave", Kings_Indian_Defense: "Défense est-indienne",
+        "Nimzo-Indian_Defense": "Défense nimzo-indienne", Slav_Defense: "Défense slave", "Semi-Slav_Defense": "Défense semi-slave",
+        Scotch_Game: "Partie écossaise", Kings_Gambit_Accepted: "Gambit du roi accepté", Kings_Gambit_Declined: "Gambit du roi refusé",
+        Pirc_Defense: "Défense Pirc", Alekhine_Defense: "Défense Alekhine", Philidor_Defense: "Défense Philidor",
+        Petrovs_Defense: "Défense russe", Russian_Game: "Défense russe", Four_Knights_Game: "Partie des quatre cavaliers",
+        Three_Knights_Opening: "Partie des trois cavaliers", Vienna_Game: "Partie viennoise", Bishops_Opening: "Ouverture du fou",
+        Dutch_Defense: "Défense hollandaise", Grunfeld_Defense: "Défense Grünfeld", Benoni_Defense: "Défense Benoni",
+        Modern_Defense: "Défense moderne", Kings_Pawn_Game: "Partie du pion roi", Zukertort_Opening: "Ouverture Zukertort",
+        Indian_Defense: "Défense indienne", Queens_Indian_Defense: "Défense ouest-indienne", Catalan_Opening: "Ouverture catalane",
+        Center_Game: "Partie du centre", Owen_Defense: "Défense Owen", Englund_Gambit: "Gambit Englund",
+        Elephant_Gambit: "Gambit de l’éléphant", Bird_Opening: "Ouverture Bird", Polish_Opening: "Ouverture polonaise",
+        Hungarian_Opening: "Ouverture hongroise", Nimzowitsch_Defense: "Défense Nimzowitsch", Horwitz_Defense: "Défense Horwitz",
+        Danish_Gambit: "Gambit danois", Ponziani_Opening: "Partie Ponziani", "Blackmar-Diemer_Gambit": "Gambit Blackmar-Diemer",
+        Trompowsky_Attack: "Attaque Trompowsky", London_System: "Système de Londres", Kings_Indian_Attack: "Attaque est-indienne",
+        Tarrasch_Defense: "Défense Tarrasch", Benko_Gambit: "Gambit Benko", Budapest_Defense: "Gambit de Budapest",
+        Latvian_Gambit: "Gambit letton", "Bogo-Indian_Defense": "Défense bogo-indienne", Old_Indian_Defense: "Ancienne défense indienne",
+        Rat_Defense: "Défense du rat", Mieses_Opening: "Ouverture Mieses", Van_t_Kruijs_Opening: "Ouverture Van ’t Kruijs",
+        Saint_George_Defense: "Défense Saint-Georges", Portuguese_Opening: "Ouverture portugaise", Amar_Opening: "Ouverture Amar",
+        Grob_Opening: "Ouverture Grob", Nimzo_Larsen_Attack: "Attaque Nimzo-Larsen"})
+    function openingLabel(tag) {
+        return uiLanguage === "fr" && frenchOpenings[tag] ? frenchOpenings[tag] : tag.replace(/_/g, " ")
+    }
+    // Une ouverture choisie l'emporte sur le thème : c'est elle qui tire les puzzles.
+    function chosenTheme() {
+        return opening.currentIndex > 0 ? "opening:" + openings[opening.currentIndex - 1].tag : themes[theme.currentIndex].tag
+    }
+    readonly property var workedOpenings: openings.filter(o => o.attempts >= 5).sort((a, b) => a.success - b.success || b.attempts - a.attempts)
+    readonly property var daily: state.daily || {}
     // Les thèmes travaillés au moins cinq fois, du moins réussi au mieux réussi : c'est
     // l'ordre dans lequel il vaut la peine de les reprendre.
     readonly property var worked: (state.themes || []).filter(t => t.attempts >= 5 && root.themes.some(k => k.tag === t.tag))
@@ -51,10 +110,35 @@ TDialog {
                     }
                 }
             }
+            RowLayout {
+                Layout.fillWidth: true; spacing: 12
+                ColumnLayout {
+                    Layout.fillWidth: true; spacing: 2
+                    Label { text: qsTr("Puzzle du jour"); font.bold: true }
+                    Label {
+                        Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText
+                        text: (root.daily.done ? (root.daily.success ? qsTr("Résolu aujourd’hui.") : qsTr("Manqué aujourd’hui : revenez demain."))
+                                               : qsTr("Le même pour tout le monde, un nouveau chaque jour."))
+                              + " " + qsTr("Série : %1 jour(s) · record %2").arg(root.daily.streak || 0).arg(root.daily.best || 0)
+                    }
+                }
+                TButton {
+                    objectName: "dailyPuzzle"; text: root.daily.done ? qsTr("Revoir") : qsTr("Jouer"); accent: !root.daily.done
+                    enabled: !root.backend.busy
+                    onClicked: { root.backend.startDailyPuzzle(); if (root.backend.puzzles.active) root.close() }
+                }
+            }
             GridLayout {
                 columns: 2; columnSpacing: 12; rowSpacing: 8; Layout.fillWidth: true
                 Label { text: qsTr("Thème") }
                 TComboBox { id: theme; objectName: "puzzleTheme"; Layout.fillWidth: true; model: root.themes.map(t => t.label) }
+                Label { text: qsTr("Ouverture") }
+                TComboBox {
+                    id: opening; objectName: "puzzleOpening"; Layout.fillWidth: true; translateOptions: false
+                    model: [qsTr("Toutes les ouvertures")].concat(root.openings.map(o => root.openingLabel(o.tag) + " (" + o.count + ")"))
+                    ToolTip.visible: hovered && root.openings.length === 0
+                    ToolTip.text: qsTr("Importez (ou réimportez) la base Lichess pour classer ses puzzles par ouverture.")
+                }
                 Label { text: qsTr("Origine") }
                 TComboBox {
                     id: source; objectName: "puzzleSource"; Layout.fillWidth: true
@@ -65,7 +149,7 @@ TDialog {
             TButton {
                 objectName: "startPuzzle"; text: qsTr("Commencer"); accent: true; enabled: !root.backend.busy
                 onClicked: {
-                    root.backend.startPuzzle(root.themes[theme.currentIndex].tag, ["", "lichess", "mine", "library"][source.currentIndex])
+                    root.backend.startPuzzle(root.chosenTheme(), ["", "lichess", "mine", "library"][source.currentIndex])
                     if (root.backend.puzzles.active) root.close()
                 }
             }
@@ -101,6 +185,27 @@ TDialog {
                 text: qsTr("Dernières courses : ") + ((root.state.rush || {}).history || []).slice(0, 8)
                       .map(h => (h.mode === "survival" ? qsTr("survie") : (h.mode / 60) + " min") + " " + h.score).join(" · ")
             }
+            Label { text: qsTr("Duel à deux"); font.bold: true }
+            Label {
+                Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText
+                text: qsTr("Chacun son tour sur le même écran, les mêmes puzzles dans le même temps : le meilleur score gagne.")
+            }
+            Flow {
+                Layout.fillWidth: true; spacing: 8
+                TTextField { id: duelFirst; objectName: "duelFirst"; placeholderText: qsTr("Joueur 1"); implicitWidth: 200 }
+                TTextField { id: duelSecond; objectName: "duelSecond"; placeholderText: qsTr("Joueur 2"); implicitWidth: 200 }
+                Repeater {
+                    model: [{seconds: 180, label: qsTr("3 minutes")}, {seconds: 300, label: qsTr("5 minutes")}]
+                    TButton {
+                        required property var modelData
+                        objectName: "duel" + modelData.seconds; text: modelData.label; enabled: !root.backend.busy
+                        onClicked: {
+                            root.backend.startDuel(modelData.seconds, duelFirst.text, duelSecond.text)
+                            if ((root.backend.puzzles.rush || {}).active) root.close()
+                        }
+                    }
+                }
+            }
             Rectangle { Layout.fillWidth: true; implicitHeight: 1; opacity: .4; color: palette.mid }
             Label { text: qsTr("Méthode Woodpecker"); font.bold: true }
             readonly property var series: root.state.woodpecker || null
@@ -118,7 +223,7 @@ TDialog {
                 TButton {
                     objectName: "startWoodpecker"; text: parent.series ? qsTr("Nouvelle série") : qsTr("Créer la série"); enabled: !root.backend.busy
                     onClicked: {
-                        root.backend.startWoodpecker(seriesSize.value, root.themes[theme.currentIndex].tag, ["", "lichess", "mine", "library"][source.currentIndex])
+                        root.backend.startWoodpecker(seriesSize.value, root.chosenTheme(), ["", "lichess", "mine", "library"][source.currentIndex])
                         if (root.backend.puzzles.active) root.close()
                     }
                 }
@@ -153,6 +258,22 @@ TDialog {
                     TButton {
                         objectName: "trainTheme" + index; text: qsTr("Travailler"); accent: index === 0; enabled: !root.backend.busy
                         onClicked: { root.backend.startPuzzle(modelData.tag, ""); if (root.backend.puzzles.active) root.close() }
+                    }
+                }
+            }
+            Label { text: qsTr("Vos résultats par ouverture"); font.bold: true; visible: root.workedOpenings.length > 0 }
+            Repeater {
+                model: root.workedOpenings.slice(0, 12)
+                RowLayout {
+                    required property var modelData
+                    required property int index
+                    Layout.fillWidth: true; spacing: 10
+                    Label { text: root.openingLabel(modelData.tag); Layout.preferredWidth: 190; elide: Text.ElideRight }
+                    ProgressBar { from: 0; to: 100; value: modelData.success; Layout.fillWidth: true }
+                    Label { text: qsTr("%1 % sur %2").arg(modelData.success).arg(modelData.attempts); Layout.preferredWidth: 110; color: palette.placeholderText }
+                    TButton {
+                        objectName: "trainOpening" + index; text: qsTr("Travailler"); enabled: !root.backend.busy
+                        onClicked: { root.backend.startPuzzle("opening:" + modelData.tag, ""); if (root.backend.puzzles.active) root.close() }
                     }
                 }
             }

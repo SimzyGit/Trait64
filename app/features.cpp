@@ -2143,3 +2143,46 @@ QVariantMap Controller::reviewMarks(int node) const {
     }
     return {};
 }
+
+void Controller::startEndgame(const QString &key, const QString &fen, bool white, const QString &goal,
+                              int maxMoves) {
+    setPosition(fen, false);
+    playComputer(white);
+    if (playing_)
+        endgame_ = {{"key", key}, {"goal", goal}, {"maxMoves", std::max(0, maxMoves)}};
+}
+
+QVariantMap Controller::endgameResults() const {
+    return settings_.value("endgameResults").toMap();
+}
+
+// La finale s'arrête au mat, à la nulle, ou dès que la limite de coups est dépassée : le
+// score retient les essais, les réussites et le mat le plus rapide.
+void Controller::finishEndgame(bool won, bool drawn) {
+    const auto key = endgame_["key"].toString();
+    const bool wantWin = endgame_["goal"] == "win";
+    const int limit = endgame_["maxMoves"].toInt();
+    int plies = 0;
+    for (int n = node_; n > 0; n = game_.nodes[n].parent)
+        ++plies;
+    const int moves = (plies + 1) / 2;
+    const bool success = wantWin ? won && (limit == 0 || moves <= limit) : drawn;
+    endgame_.clear();
+    auto all = settings_.value("endgameResults").toMap();
+    auto entry = all[key].toMap();
+    entry["tries"] = entry["tries"].toInt() + 1;
+    if (success) {
+        entry["wins"] = entry["wins"].toInt() + 1;
+        if (wantWin && (entry["best"].toInt() == 0 || moves < entry["best"].toInt()))
+            entry["best"] = moves;
+    }
+    all[key] = entry;
+    settings_.setValue("endgameResults", all);
+    QTimer::singleShot(0, this, [this, success, wantWin, won, moves, limit] {
+        emit message(success ? (wantWin ? tr("Finale réussie : mat en %1 coup(s).").arg(moves)
+                                        : tr("Finale réussie : la nulle est tenue."))
+                     : wantWin && won ? tr("Mat en %1 coups : il fallait y arriver en %2 au plus.").arg(moves).arg(limit)
+                                      : tr("Finale manquée : réessayez."),
+                     !success);
+    });
+}

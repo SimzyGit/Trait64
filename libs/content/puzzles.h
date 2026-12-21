@@ -8,7 +8,7 @@
 
 namespace t64 {
 struct PuzzleRecord {
-    QString ref, fen, solution, themes;
+    QString ref, fen, solution, themes, openings;
     int rating = 1500, popularity = 0;
 };
 // Reads the Lichess puzzle export (CSV, optionally .zst/.gz/.bz2/.xz compressed).

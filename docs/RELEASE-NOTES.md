@@ -1,3 +1,15 @@
+## 1.4.0 — décembre 2026
+
+**L'entraînement s'agrandit : puzzles par ouverture, puzzle du jour, duel, calcul de tête et finales théoriques.**
+
+- **Puzzles par ouverture** et **tous les thèmes Lichess** (une soixantaine), avec vos résultats pour chacun.
+- **Puzzle du jour** et sa série de jours réussis, aussi sur l'accueil.
+- **Duel à deux** sur le même écran : les mêmes puzzles, chacun son tour.
+- **Calcul de tête** : suivre une suite de coups sans bouger les pièces, ou trouver le bon plan parmi trois idées.
+- **Finales** : sept nouvelles positions théoriques (Réti, Saavedra, règle du carré…), mats élémentaires en un nombre de coups limité, records gardés.
+
+Réimportez la base de puzzles Lichess pour la classer par ouverture : votre historique est conservé. Bibliothèque toujours au schéma 20.
+
 ## 1.3.0 — décembre 2026
 
 **Une course contre la montre aux puzzles, et votre propre tournoi de club organisé dans Trait64.**

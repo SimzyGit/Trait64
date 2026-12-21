@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Tactical puzzles: a local bank (Lichess CC0 export, own mistakes) and the attempt history.
 #include "database.h"
+#include <QDate>
+#include <QHash>
 #include <QRandomGenerator>
 #include <QSqlError>
 #include <QSqlQuery>
@@ -11,6 +13,15 @@ namespace {
 void run(QSqlQuery &q) {
     if (!q.exec())
         throw std::runtime_error(q.lastError().text().toStdString());
+}
+// Un thème Lichess (« fork ») ou une ouverture (« opening:Sicilian_Defense ») : les deux se
+// cherchent mot à mot, dans leur colonne.
+void filterTheme(QString &statement, QVariantList &args, const QString &theme, const QString &alias = {}) {
+    if (theme.isEmpty())
+        return;
+    const bool opening = theme.startsWith("opening:");
+    statement += QString(" AND (' '||%1%2||' ') LIKE ?").arg(alias, opening ? "openings" : "themes");
+    args << "% " + (opening ? theme.mid(8) : theme) + " %";
 }
 } // namespace
 
@@ -28,14 +39,25 @@ void Database::createPuzzleTables() {
         "puzzles(id) ON DELETE CASCADE,at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,success INTEGER NOT NULL,"
         "seconds REAL NOT NULL,rating_after INTEGER NOT NULL)");
     sql("CREATE INDEX IF NOT EXISTS puzzle_attempts_puzzle ON puzzle_attempts(puzzle,success)");
+    // Les ouvertures des puzzles Lichess, ajoutées après coup : un nouvel import les complète.
+    QSqlQuery columns(db_);
+    bool hasOpenings = false;
+    if (columns.exec("PRAGMA table_info(puzzles)"))
+        while (columns.next())
+            hasOpenings |= columns.value(1).toString() == "openings";
+    if (!hasOpenings)
+        sql("ALTER TABLE puzzles ADD COLUMN openings TEXT NOT NULL DEFAULT ''");
 }
 
 int Database::addPuzzles(const std::vector<Puzzle> &puzzles) {
     sql("SAVEPOINT puzzles_add");
     try {
         QSqlQuery q(db_);
-        q.prepare("INSERT OR IGNORE INTO puzzles(ref,fen,solution,rating,themes,popularity,source) "
-                  "VALUES(?,?,?,?,?,?,?)");
+        // Un puzzle déjà présent garde son historique ; seules ses ouvertures manquantes
+        // sont complétées.
+        q.prepare("INSERT INTO puzzles(ref,fen,solution,rating,themes,popularity,source,openings) "
+                  "VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(ref) DO UPDATE SET openings=excluded.openings "
+                  "WHERE puzzles.openings='' AND excluded.openings<>''");
         int added = 0;
         for (const auto &p : puzzles) {
             q.bindValue(0, p.ref);
@@ -45,6 +67,7 @@ int Database::addPuzzles(const std::vector<Puzzle> &puzzles) {
             q.bindValue(4, p.themes.left(500));
             q.bindValue(5, p.popularity);
             q.bindValue(6, p.source);
+            q.bindValue(7, p.openings.isEmpty() ? QStringLiteral("") : p.openings.left(300)); // jamais NULL
             run(q);
             added += q.numRowsAffected();
         }
@@ -70,10 +93,7 @@ QVariantMap Database::nextPuzzle(int rating, int spread, const QString &theme, c
             statement += " AND source=?";
             args << source;
         }
-        if (!theme.isEmpty()) {
-            statement += " AND (' '||themes||' ') LIKE ?";
-            args << "% " + theme + " %";
-        }
+        filterTheme(statement, args, theme);
         statement +=
             " AND NOT EXISTS(SELECT 1 FROM puzzle_attempts a WHERE a.puzzle=puzzles.id AND a.success=1) "
             "ORDER BY rating LIMIT 20";
@@ -104,10 +124,7 @@ QList<qint64> Database::pickPuzzles(int count, int rating, int spread, const QSt
             statement += " AND source=?";
             args << source;
         }
-        if (!theme.isEmpty()) {
-            statement += " AND (' '||themes||' ') LIKE ?";
-            args << "% " + theme + " %";
-        }
+        filterTheme(statement, args, theme);
         statement += " ORDER BY random() LIMIT ?";
         args << count;
         QSqlQuery q(db_);
@@ -157,10 +174,7 @@ QVariantMap Database::duePuzzle(const QString &theme, const QString &source, con
         statement += " AND p.source=?";
         args << source;
     }
-    if (!theme.isEmpty()) {
-        statement += " AND (' '||p.themes||' ') LIKE ?";
-        args << "% " + theme + " %";
-    }
+    filterTheme(statement, args, theme, "p.");
     QSqlQuery q(db_);
     q.prepare(statement + " ORDER BY d.last LIMIT 1");
     for (const auto &arg : args)
@@ -220,5 +234,53 @@ QVariantMap Database::puzzleStats() const {
             {"library", q.value(2)}, {"solved", q.value(3)},
             {"today", q.value(4)},   {"recentSuccess", qRound(q.value(5).toDouble() * 100)},
             {"themes", themes},      {"due", duePuzzles()}};
+}
+QVariantList Database::puzzleOpenings() const {
+    // La famille est la première étiquette ; les variantes qui suivent l'affinent. Les
+    // tentatives, peu nombreuses, sont comptées à part du gros de la base.
+    const QString family = "substr(p.openings,1,instr(p.openings||' ',' ')-1)";
+    QSqlQuery q(db_);
+    q.prepare(QString("SELECT %1,COUNT(*),SUM(a.success) FROM puzzle_attempts a JOIN puzzles p ON p.id=a.puzzle "
+                      "WHERE p.openings<>'' GROUP BY 1").arg(family));
+    run(q);
+    QHash<QString, QPair<int, int>> tally;
+    while (q.next())
+        tally[q.value(0).toString()] = {q.value(1).toInt(), q.value(2).toInt()};
+    // Une famille trop rare pour remplir une séance est laissée de côté ; sur une petite
+    // banque, tout compte.
+    q.prepare(QString("SELECT %1,COUNT(*) FROM puzzles p WHERE p.openings<>'' GROUP BY 1 HAVING COUNT(*)>="
+                      "MAX(1,(SELECT COUNT(*) FROM puzzles)/50000) ORDER BY 2 DESC").arg(family));
+    run(q);
+    QVariantList out;
+    while (q.next()) {
+        const auto [tried, won] = tally.value(q.value(0).toString());
+        out << QVariantMap{{"tag", q.value(0)},
+                           {"count", q.value(1)},
+                           {"attempts", tried},
+                           {"success", tried ? qRound(100.0 * won / tried) : 0}};
+    }
+    return out;
+}
+
+QVariantMap Database::dailyPuzzle(const QDate &day) const {
+    QSqlQuery q(db_);
+    q.prepare("SELECT MIN(id),MAX(id) FROM puzzles WHERE source='lichess'");
+    run(q);
+    if (!q.next() || q.value(1).isNull())
+        return {};
+    const qint64 low = q.value(0).toLongLong(), high = q.value(1).toLongLong();
+    // Un mélange de la date (Knuth) plutôt que le jour brut : deux jours voisins ne tombent
+    // pas sur des puzzles voisins.
+    const quint64 seed = quint64(day.toJulianDay()) * 2654435761ULL;
+    const qint64 start = low + qint64(seed % quint64(high - low + 1));
+    for (const char *order : {"id>=? ORDER BY id", "id<? ORDER BY id DESC"}) {
+        q.prepare(QString("SELECT id FROM puzzles WHERE source='lichess' AND rating BETWEEN 1400 AND 2200 AND %1 "
+                          "LIMIT 1").arg(order));
+        q.addBindValue(start);
+        run(q);
+        if (q.next())
+            return puzzle(q.value(0).toLongLong());
+    }
+    return {};
 }
 } // namespace t64

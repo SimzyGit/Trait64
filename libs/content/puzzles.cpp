@@ -34,6 +34,7 @@ bool parseLichessPuzzle(const QString &line, PuzzleRecord &out) {
         out.rating = rating;
         out.popularity = fields[5].toInt();
         out.themes = fields[7];
+        out.openings = fields.value(9).trimmed();
         return true;
     } catch (const std::exception &) {
         return false;

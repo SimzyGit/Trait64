@@ -978,9 +978,9 @@ int main(int argc, char **argv) {
             csv.write(
                 "PuzzleId,FEN,Moves,Rating,RatingDeviation,Popularity,NbPlays,Themes,GameUrl,OpeningTags\n"
                 "p1,r5k1/5ppp/8/8/8/8/5PPP/3RR1K1 b - - 0 1,a8a7 d1d8,1500,75,95,1000,backRankMate "
-                "mateIn1,u,\n"
+                "mateIn1,u,Sicilian_Defense Sicilian_Defense_Najdorf_Variation\n"
                 "p2,r5k1/5ppp/8/8/8/8/5PPP/3R2K1 b - - 0 1,a8a7 d1d8,1520,75,95,1000,backRankMate "
-                "mateIn1,u,\n");
+                "mateIn1,u,French_Defense\n");
             csv.close();
             c.importPuzzles(csv.fileName(), 100, 0, 0);
             QElapsedTimer wait;
@@ -1078,6 +1078,68 @@ int main(int argc, char **argv) {
                           rush()["history"].toList().size() == 1 && c.puzzles()["rating"].toInt() == rushRating,
                       "The rush ends when no puzzle is left, keeps its record and leaves the rating alone");
                 c.finishTraining();
+            }
+            {
+                // Puzzles par ouverture, puzzle du jour.
+                const auto families = c.puzzleOpenings();
+                check(families.size() == 2 && families[0].toMap()["count"].toInt() == 1,
+                      "Puzzle openings are listed by family");
+                c.startWoodpecker(10, "opening:French_Defense", "");
+                check(c.state()["fen"].toString().startsWith("6k1/r4ppp/8/8/8/8/5PPP/3R2K1"),
+                      "An opening draws its own puzzles");
+                c.finishTraining();
+                c.stopWoodpecker();
+                c.startDailyPuzzle();
+                check(c.puzzles()["active"].toBool(), "The daily puzzle starts");
+                c.move("d1d8");
+                const auto daily = c.puzzles()["daily"].toMap();
+                check(daily["done"].toBool() && daily["success"].toBool() && daily["streak"].toInt() == 1,
+                      "The daily puzzle starts a streak");
+                c.finishTraining();
+            }
+            {
+                // Calcul de tête, duel et finales, sur une banque à part.
+                Controller q(dir.path() + "/quiz");
+                QFile bank(dir.path() + "/quiz.csv");
+                check(bank.open(QIODevice::WriteOnly), "Quiz bank written");
+                bank.write("PuzzleId,FEN,Moves,Rating,RatingDeviation,Popularity,NbPlays,Themes,GameUrl,OpeningTags\n"
+                           "q1,6k1/5ppp/8/8/8/8/5PPP/R5K1 b - - 0 1,g8f8 a1a8 f8e7 a8a7,1500,75,95,10,long,u,\n");
+                bank.close();
+                q.importPuzzles(bank.fileName(), 10, 0, 0);
+                QTest::qWaitFor([&] { return !q.busy(); }, 10000);
+                const auto seen = q.visualisationQuiz(1);
+                const QMap<QString, QString> after{{"a1", ""}, {"a8", "wR"}, {"f8", ""}, {"e7", "bK"}};
+                check(seen["moves"].toStringList().size() == 2 && after.contains(seen["square"].toString()) &&
+                          after[seen["square"].toString()] == seen["answer"].toString(),
+                      "The visualisation question matches the position after the moves");
+                const auto plan = q.planQuiz();
+                const auto choices = plan["choices"].toList();
+                check(choices.size() == 3 &&
+                          choices[plan["answer"].toInt()].toMap()["uci"].toString() == "a1a8" &&
+                          choices[plan["answer"].toInt()].toMap()["text"].toString().contains("a8"),
+                      "The plan quiz hides the puzzle move among three described ideas");
+                q.startDuel(0, "Ana", "Bob");
+                const auto duel = [&q] { return q.puzzles()["rush"].toMap(); };
+                check(duel()["active"].toBool() && duel()["duel"].toMap()["names"].toStringList().size() == 2,
+                      "A duel starts with the first player");
+                q.move("a1a2");
+                check(QTest::qWaitFor([&] { return !duel()["active"].toBool(); }, 3000) &&
+                          duel()["duel"].toMap()["turn"].toInt() == 1,
+                      "The first turn ends and the second player is next");
+                q.continueDuel();
+                check(duel()["active"].toBool() &&
+                          q.puzzles()["current"].toMap()["fen"] == seen["fen"],
+                      "The second player gets the same puzzles");
+                q.move("a1a2");
+                check(QTest::qWaitFor([&] { return !duel()["active"].toBool(); }, 3000) &&
+                          duel()["duel"].toMap()["scores"].toList().size() == 2,
+                      "The duel ends after both turns");
+                q.finishTraining();
+                q.startEndgame("test", "7k/5Q2/6K1/8/8/8/8/8 w - - 0 1", true, "win", 10);
+                q.move("f7g7");
+                const auto result = q.endgameResults()["test"].toMap();
+                check(result["tries"].toInt() == 1 && result["wins"].toInt() == 1 && result["best"].toInt() == 1,
+                      "A won endgame keeps its record");
             }
             {
                 // Tournoi de club : un suisse à cinq, deux rondes saisies, classement et PGN.
@@ -3124,7 +3186,7 @@ int main(int argc, char **argv) {
                     const auto savedEngine = c.preferences()["enginePath"];
                     c.setPreference("enginePath", qEnvironmentVariable("T64_STOCKFISH"));
                     if (!c.preferences()["enginePath"].toString().isEmpty()) {
-                        QMetaObject::invokeMethod(endgames, "start", Q_ARG(QVariant, 5));
+                        QMetaObject::invokeMethod(endgames, "start", Q_ARG(QVariant, 6));
                         check(c.state()["playing"].toBool() && c.state()["flipped"].toBool() &&
                                   c.state()["fen"].toString().startsWith("4k3/8/8/4P3/4K3/8/8/8 b"),
                               "Starting an endgame sets the position and plays the engine, board turned for "
