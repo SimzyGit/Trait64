@@ -78,6 +78,17 @@ jobs:
         run: |
           apk=$(find build-android -name '*-release-unsigned.apk' | head -1)
           tools=$(ls -d "$ANDROID_SDK_ROOT"/build-tools/* | sort -V | tail -1)
+          # Garde-fous du lancement : Stockfish présent, mais absent de la liste des
+          # bibliothèques que Qt charge au démarrage (un exécutable y ferme l'application),
+          # et aucune permission superflue.
+          unzip -l "$apk" | grep -q 'lib/arm64-v8a/libstockfish.so' || { echo "::error::Stockfish absent de l'APK"; exit 1; }
+          if unzip -p "$apk" resources.arsc | grep -aq ';stockfish'; then
+            echo "::error::Stockfish déclaré comme bibliothèque à charger : l'application ne démarrerait pas"; exit 1
+          fi
+          "$tools/aapt2" dump badging "$apk" | grep -E "^(package|sdkVersion|targetSdkVersion|uses-permission)"
+          if "$tools/aapt2" dump badging "$apk" | grep -q "uses-permission: name='android.permission.\(DUMP\|WRITE_EXTERNAL_STORAGE\)'"; then
+            echo "::error::Permission superflue dans le manifeste"; exit 1
+          fi
           if [ -n "$KEYSTORE" ]; then
             echo "$KEYSTORE" | base64 -d > release.jks
             pass="$KEYSTORE_PASSWORD"

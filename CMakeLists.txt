@@ -214,9 +214,18 @@ if(T64_BUILD_GUI)
       QT_ANDROID_VERSION_CODE "${t64_version_code}"
       QT_ANDROID_MIN_SDK_VERSION 28
       QT_ANDROID_TARGET_SDK_VERSION 34)
+    # Stockfish est un exécutable, pas une bibliothèque : déclaré dans QT_ANDROID_EXTRA_LIBS,
+    # Qt le chargerait au lancement et l'application se fermerait aussitôt. Il est donc posé
+    # dans le dossier libs/ d'une copie du paquet : Gradle l'emporte, extrait à
+    # l'installation (exécutable), sans que Qt ne cherche à le charger.
     set(T64_ANDROID_STOCKFISH "" CACHE FILEPATH "Stockfish for Android, renamed libstockfish.so")
     if(T64_ANDROID_STOCKFISH)
-      set_property(TARGET trait64 APPEND PROPERTY QT_ANDROID_EXTRA_LIBS "${T64_ANDROID_STOCKFISH}")
+      set(t64_package "${CMAKE_BINARY_DIR}/android-package")
+      file(REMOVE_RECURSE "${t64_package}")
+      file(COPY "${CMAKE_SOURCE_DIR}/packaging/android/" DESTINATION "${t64_package}")
+      file(MAKE_DIRECTORY "${t64_package}/libs/${ANDROID_ABI}")
+      file(COPY_FILE "${T64_ANDROID_STOCKFISH}" "${t64_package}/libs/${ANDROID_ABI}/libstockfish.so")
+      set_property(TARGET trait64 PROPERTY QT_ANDROID_PACKAGE_SOURCE_DIR "${t64_package}")
     endif()
   endif()
   if(BUILD_TESTING)

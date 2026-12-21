@@ -64,11 +64,16 @@ int main(int argc, char *argv[]) {
     if (smoke)
         data = qEnvironmentVariable("T64_SCREENSHOT_DATA", temporary.path());
     QDir().mkpath(data);
+#ifndef Q_OS_ANDROID
+    // Sur Android, une seule instance existe d'office, et le verrou laissé par une
+    // application tuée en arrière-plan bloquerait le lancement suivant : le système cache
+    // les autres processus, le numéro réutilisé passe pour une instance encore ouverte.
     QLockFile lock(data + "/trait64.lock");
     if (!lock.tryLock(app.arguments().contains("--wait-for-unlock") ? 10000 : 0)) {
         qCritical() << "Trait64 est déjà ouvert pour ce dossier de données.";
         return 2;
     }
+#endif
     try {
         Controller controller(data);
         t64::LocalOnlyNetworkFactory localOnly; // doit survivre au moteur
