@@ -1,3 +1,11 @@
+## 1.2.1 — décembre 2026
+
+**Correctif Android : l'application se lance.**
+
+- **Android** : la 1.2.0 se fermait dès l'ouverture (Stockfish, un programme, était chargé comme une bibliothèque). C'est corrigé ; Stockfish est toujours livré dans l'application.
+- **Android** : permissions réduites au strict nécessaire (Internet et état du réseau) ; un verrou laissé par une application fermée en arrière-plan ne bloque plus le lancement suivant.
+- Aucune autre modification : bureau identique à la 1.2.0.
+
 ## 1.2.0 — décembre 2026
 
 **Vos parties en GIF, vos tournois en un coup d'œil, et une position lue dans n'importe quelle capture d'écran.**

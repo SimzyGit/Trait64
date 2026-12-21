@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(Trait64 VERSION 1.2.1 LANGUAGES C CXX)
+project(Trait64 VERSION 1.2.2 LANGUAGES C CXX)
 set(T64_DEFAULT_VERSION "${PROJECT_VERSION}-dev.1")
 # Flathub et le Snap Store bâtissent une étiquette sans passer de version : la dernière
 # entrée des notes AppStream fait foi, pour ne pas la recopier dans chaque recette.

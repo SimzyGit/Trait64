@@ -1,5 +1,10 @@
 # Changements
 
+## Version 1.2.1 — 21 décembre 2026
+
+- **Android** : l'application se fermait au lancement, Qt chargeant Stockfish (un exécutable) comme une bibliothèque. Stockfish est désormais posé parmi les fichiers natifs sans être chargé ; la construction vérifie qu'il ne revient pas dans la liste.
+- **Android** : plus de verrou d'instance, permissions réduites à Internet et à l'état du réseau.
+
 ## Version 1.2.0 — 20 décembre 2026
 
 Publication des nouveautés ci-dessous.

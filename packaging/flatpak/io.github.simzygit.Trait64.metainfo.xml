@@ -74,6 +74,9 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="1.2.1" date="2026-12-21">
+      <description><p>Android fix: the app now starts, and asks only for network access.</p></description>
+    </release>
     <release version="1.2.0" date="2026-12-20">
       <description><p>Export a game as an animated GIF, a tournament log in the profile with score, FIDE performance and estimated rating change, positions read from a whole screenshot, and a fix so the engine never plays the player's move.</p></description>
     </release>
