@@ -1652,8 +1652,11 @@ int main(int argc, char **argv) {
                 c.setPreference("playPersona", "Jean Rival");
                 // Les tests précédents laissent des onglets ouverts : au seizième, « Nouvelle
                 // partie » est refusée et la ligne précédente resterait sur l'échiquier.
-                for (int i = 0; i < 16 && c.state()["activeTab"].toInt() > 0; ++i)
-                    c.closeTab(0);
+                // Fermer une étude attend la fin du traitement en cours (la base de préparation).
+                QTest::qWaitFor([&] { return !c.busy(); }, 30000);
+                for (int i = int(c.tabs().size()) - 1; i >= 0; --i)
+                    if (i != c.state()["activeTab"].toInt())
+                        c.closeTab(i);
                 c.newGame();
                 c.playComputer(false);
                 check(QTest::qWaitFor([&] { return c.state()["node"].toInt() == 1; }, 15000) &&
