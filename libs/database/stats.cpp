@@ -606,4 +606,58 @@ QVariantList Database::weeklyProgress(const QStringList &names, const QDate &tod
     }
     return out;
 }
+QList<QPair<QString, bool>> Database::playerPgns(const QStringList &names, int limit) const {
+    QList<QPair<QString, bool>> out;
+    if (names.isEmpty())
+        return out;
+    const auto marks = QStringList(names.size(), "?").join(',');
+    QSqlQuery q(db_);
+    q.setForwardOnly(true);
+    q.prepare("SELECT pgn, white COLLATE NOCASE IN (" + marks + ") FROM games WHERE deleted=0 AND (white COLLATE NOCASE IN (" +
+              marks + ") OR black COLLATE NOCASE IN (" + marks + ")) ORDER BY date DESC, id DESC LIMIT ?");
+    for (int i = 0; i < 3; ++i)
+        for (const auto &n : names)
+            q.addBindValue(n);
+    q.addBindValue(limit);
+    if (!q.exec())
+        throw std::runtime_error(q.lastError().text().toStdString());
+    while (q.next())
+        out.append({q.value(0).toString(), q.value(1).toBool()});
+    return out;
+}
+
+QStringList Database::samplePgns(int limit) const {
+    // Un pas régulier dans les identifiants plutôt qu'un tri au hasard : pas de parcours
+    // complet de la table, et le même échantillon d'une fois sur l'autre.
+    QSqlQuery q(db_);
+    q.setForwardOnly(true);
+    q.prepare("SELECT pgn FROM games WHERE deleted=0 AND id % MAX(1, (SELECT COUNT(*) FROM games) / ?) = 0 LIMIT ?");
+    q.addBindValue(std::max(1, limit));
+    q.addBindValue(limit);
+    if (!q.exec())
+        throw std::runtime_error(q.lastError().text().toStdString());
+    QStringList out;
+    while (q.next())
+        out << q.value(0).toString();
+    return out;
+}
+QList<qint64> Database::gameIdsAfter(qint64 after, const QStringList &names, int limit) const {
+    const auto marks = QStringList(names.size(), "?").join(',');
+    QSqlQuery q(db_);
+    q.setForwardOnly(true);
+    q.prepare("SELECT id FROM games WHERE deleted=0 AND id>?" +
+              (names.isEmpty() ? QString() : " AND (white COLLATE NOCASE IN (" + marks + ") OR black COLLATE NOCASE IN (" + marks + "))") +
+              " ORDER BY id LIMIT ?");
+    q.addBindValue(after);
+    for (int i = 0; i < (names.isEmpty() ? 0 : 2); ++i)
+        for (const auto &n : names)
+            q.addBindValue(n);
+    q.addBindValue(limit);
+    if (!q.exec())
+        throw std::runtime_error(q.lastError().text().toStdString());
+    QList<qint64> out;
+    while (q.next())
+        out << q.value(0).toLongLong();
+    return out;
+}
 } // namespace t64

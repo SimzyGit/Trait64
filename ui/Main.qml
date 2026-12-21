@@ -884,6 +884,7 @@ ApplicationWindow {
         Menu { title: qsTr("&Affichage")
             MenuItem {text: win.light ? qsTr("Thème sombre") : qsTr("Thème clair"); onTriggered: {controller.setPreference("lightTheme", !win.light); controller.setPreference("backgroundColor", "")}}
             MenuItem {text: qsTr("Pièces, échiquier et couleurs…"); onTriggered: appearanceDialog.open()}
+            MenuItem {text: qsTr("Arbre des variantes"); onTriggered: variationTreeDialog.open()}
             MenuItem {text: qsTr("Échiquier seul"); checkable: true; checked: win.boardOnly; onTriggered: {win.boardOnly = checked; win.page = 2}}
             Menu { title: qsTr("Détacher dans une fenêtre")
                 MenuItem {objectName: "detachBoard"; text: qsTr("Échiquier"); onTriggered: win.detach("board")}
@@ -1842,6 +1843,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
     Menu {id:analysisMenu;x:win.width-width-32;y:172
         MenuItem {text:qsTr("Analyses en arrière-plan");onTriggered:analysisQueueDialog.open()}
         MenuItem {text:qsTr("Comparer plusieurs moteurs");onTriggered:compareDialog.open()}
+        MenuItem {objectName:"variationTreeItem";text:qsTr("Arbre des variantes");onTriggered:variationTreeDialog.open()}
         MenuItem {text:qsTr("Tournoi de moteurs");onTriggered:tournamentDialog.open()}
         MenuItem {text:qsTr("Éditer la position");onTriggered:positionEditor.open()}
         MenuItem {text:qsTr("Copier la position FEN");onTriggered:controller.copyText("fen")}
@@ -1997,6 +1999,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
     }
     LazyDialog {id:mindDialog;MindTraining {objectName:"mindDialog";backend:controller}}
     LazyDialog {id:variantsDialog;Variants {objectName:"variantsDialog";backend:controller}}
+    LazyDialog {id:variationTreeDialog;VariationTree {objectName:"variationTreeDialog";backend:controller}}
     LazyDialog {id:stoykoDialog;Stoyko {objectName:"stoykoDialog";backend:controller}}
     LazyDialog {id:positionQr;PositionQr {objectName:"positionQrDialog";backend:controller}}
     LazyDialog {id:libraryCharts;LibraryCharts {objectName:"libraryChartsDialog";backend:controller}}

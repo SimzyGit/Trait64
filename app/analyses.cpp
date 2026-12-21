@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "controller.h"
+#include <QDateTime>
 #include <QFileInfo>
 #include <algorithm>
 
@@ -18,6 +19,38 @@ void Controller::initAnalyses() {
         }
     });
     analysisQueue_.setLibrary(db_->path());
+    nightTimer_.setInterval(5 * 60 * 1000);
+    connect(&nightTimer_, &QTimer::timeout, this, [this] {
+        const auto now = QDateTime::currentDateTime();
+        if (settings_.value("nightAnalysis").toBool() && now.time().hour() == settings_.value("nightHour", 2).toInt() &&
+            settings_.value("nightAnalysisDate").toString() != now.date().toString(Qt::ISODate))
+            runNightAnalysis();
+    });
+    nightTimer_.start();
+}
+int Controller::runNightAnalysis() {
+    try {
+        QStringList names;
+        for (int i = 0; i < profiles().size(); ++i)
+            for (const auto &name : profileAccountNames(i) + QStringList{profiles()[i].toMap()["name"].toString().trimmed()})
+                if (!name.isEmpty() && !names.contains(name, Qt::CaseInsensitive))
+                    names << name;
+        const auto config = analysisConfig(1000, -1);
+        if (!QFileInfo(config["enginePath"].toString()).isExecutable())
+            throw std::runtime_error(tr("Choisissez un moteur UCI dans les paramètres.").toStdString());
+        const auto ids = db_->gameIdsAfter(settings_.value("nightAnalysisLastId", 0).toLongLong(), names,
+                                           settings_.value("nightGames", 50).toInt());
+        for (const auto id : ids)
+            analysisQueue_.enqueue(QString::fromStdString(db_->load(id).pgn()), config, false);
+        if (!ids.isEmpty())
+            settings_.setValue("nightAnalysisLastId", ids.last());
+        settings_.setValue("nightAnalysisDate", QDate::currentDate().toString(Qt::ISODate));
+        emit message(tr("Analyse de nuit : %n partie(s) ajoutée(s) à la file.", nullptr, int(ids.size())));
+        return int(ids.size());
+    } catch (const std::exception &e) {
+        fail(e);
+        return 0;
+    }
 }
 void Controller::enqueueAnalysis(bool variations, int milliseconds, int profile) {
     try {

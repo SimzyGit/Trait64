@@ -3,6 +3,7 @@
 // seul nom ses comptes Lichess et Chess.com et son profil FIDE. Les comptes continuent
 // d'être enregistrés comme avant et portent seulement le nom de leur profil : la
 // synchronisation existante n'en sait rien et n'a pas à changer.
+#include "style.h"
 #include "accuracy.h"
 #include "book.h"
 #include "controller.h"
@@ -622,6 +623,73 @@ QVariantMap Controller::personalStats(int profileIndex) const {
                 fide[speed.toLower()] = profile["fide" + speed];
         stats["fide"] = fide;
         return stats;
+    } catch (const std::exception &e) {
+        return {{"ready", false}, {"error", QString::fromUtf8(e.what())}};
+    }
+}
+QVariantMap Controller::styleProfile(int profileIndex) const {
+    try {
+        const auto all = profiles();
+        if (profileIndex < 0 || profileIndex >= all.size())
+            return {{"ready", false}};
+        auto names = profileAccountNames(profileIndex);
+        if (const auto own = all[profileIndex].toMap()["name"].toString().trimmed();
+            !own.isEmpty() && !names.contains(own, Qt::CaseInsensitive))
+            names << own;
+        t64::StyleCounts mine, others;
+        for (const auto &[pgn, white] : db_->playerPgns(names, 300))
+            for (const auto &game : t64::parsePgn(pgn.toStdString(), 1))
+                mine.add(game, white);
+        if (mine.games < 5)
+            return {{"ready", false}, {"games", mine.games}};
+        // La référence : les deux couleurs de chaque partie de l'échantillon.
+        for (const auto &pgn : db_->samplePgns(400))
+            for (const auto &game : t64::parsePgn(pgn.toStdString(), 1)) {
+                others.add(game, true);
+                others.add(game, false);
+            }
+        const auto metric = [](const char *key, double value, double reference) {
+            return QVariantMap{{"key", key}, {"value", qRound(value * 10) / 10.}, {"reference", qRound(reference * 10) / 10.}};
+        };
+        const QVariantList metrics{
+            metric("checks", mine.perMove(mine.checks), others.perMove(others.checks)),
+            metric("captures", mine.perMove(mine.captures), others.perMove(others.captures)),
+            metric("pawnPushes", double(mine.pawnPushes) / mine.games, others.games ? double(others.pawnPushes) / others.games : 0),
+            metric("shortCastle", mine.rate(mine.shortCastle), others.rate(others.shortCastle)),
+            metric("longCastle", mine.rate(mine.longCastle), others.rate(others.longCastle)),
+            metric("oppositeCastle", mine.rate(mine.oppositeCastle), others.rate(others.oppositeCastle)),
+            metric("queensOff", mine.rate(mine.queensOff), others.rate(others.queensOff)),
+            metric("endgames", mine.rate(mine.endgames), others.rate(others.endgames)),
+            metric("length", mine.plies / 2.0 / mine.games, others.games ? others.plies / 2.0 / others.games : 0),
+            metric("decisive", mine.rate(mine.decisive), others.rate(others.decisive))};
+        // Un trait n'est retenu que s'il s'écarte nettement de la référence.
+        QStringList traits;
+        const auto above = [&](int i, double factor) {
+            const auto m = metrics[i].toMap();
+            return m["reference"].toDouble() > 0 && m["value"].toDouble() > m["reference"].toDouble() * factor;
+        };
+        const auto below = [&](int i, double factor) {
+            const auto m = metrics[i].toMap();
+            return m["value"].toDouble() < m["reference"].toDouble() * factor;
+        };
+        if (above(0, 1.2) || above(2, 1.3) || above(5, 1.4))
+            traits << "attacker";
+        if (below(0, 0.8) && below(1, 0.9))
+            traits << "positional";
+        if (above(6, 1.3))
+            traits << "queenTrader";
+        if (above(7, 1.2))
+            traits << "endgame";
+        if (above(8, 1.15))
+            traits << "patient";
+        if (above(9, 1.1))
+            traits << "fighter";
+        else if (below(9, 0.85))
+            traits << "solid";
+        if (above(4, 1.5))
+            traits << "longCastler";
+        return {{"ready", true}, {"games", mine.games}, {"referenceGames", others.games / 2},
+                {"winRate", qRound(mine.rate(mine.wins))}, {"metrics", metrics}, {"traits", traits}};
     } catch (const std::exception &e) {
         return {{"ready", false}, {"error", QString::fromUtf8(e.what())}};
     }

@@ -1,5 +1,12 @@
 # Changements
 
+## Version 1.6.0 — 21 décembre 2026
+
+- **Rapport d’analyse en PDF** depuis la revue de partie : précision par camp et par phase, courbe d’évaluation, moments clés en diagrammes avec le coup préféré du moteur, toutes les fautes avec le meilleur coup.
+- **Profil de style** dans les statistiques personnelles : dix mesures (échecs et prises pour 100 coups, poussées de pions, petit et grand roque, roques opposés, dames échangées avant le 25e coup, finales atteintes, longueur, parties décisives) sur les 300 dernières parties du profil, comparées à un échantillon de la bibliothèque, et les traits qui s’en écartent nettement.
+- **Analyse de nuit** : à l’heure choisie, les parties arrivées depuis la dernière fois (celles des profils) sont mises dans la file d’analyse, jamais deux fois.
+- **Arbre des variantes** : chaque coup à sa colonne, chaque variante sur sa ligne, reliée au coup d’où elle part ; un clic y amène l’échiquier.
+
 ## Version 1.5.0 — 21 décembre 2026
 
 - **Variantes** : Crazyhouse (réserve et parachutages), Roi de la colline, Trois échecs et Atomique, avec des règles propres vérifiées position par position contre Fairy-Stockfish (perft). À deux sur le même écran, ou contre Fairy-Stockfish sur huit niveaux ; reprise de coup, export PGN avec l’étiquette `Variant`.

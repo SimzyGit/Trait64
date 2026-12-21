@@ -27,6 +27,23 @@ TDialog {
     ScrollView {id:analysisqueueViewport;anchors.fill:parent;contentWidth:availableWidth;clip:true;ScrollBar.horizontal.policy:ScrollBar.AlwaysOff
 ColumnLayout {width:analysisqueueViewport.availableWidth;height:Math.max(analysisqueueViewport.availableHeight,implicitHeight);
         spacing: 8
+        Label { text: qsTr("Analyse de nuit"); font.bold: true }
+        RowLayout {
+            Layout.fillWidth: true; spacing: 8
+            TCheckBox { objectName: "nightAnalysis"; text: qsTr("Chaque nuit, à"); checked: !!root.backend.preferences.nightAnalysis
+                        onToggled: root.backend.setPreference("nightAnalysis", checked) }
+            TSpinBox { objectName: "nightHour"; from: 0; to: 23; value: root.backend.preferences.nightHour
+                       onValueModified: root.backend.setPreference("nightHour", value) }
+            Label { text: qsTr("analyser jusqu’à") }
+            TSpinBox { objectName: "nightGames"; from: 1; to: 500; value: root.backend.preferences.nightGames
+                       onValueModified: root.backend.setPreference("nightGames", value) }
+            Label { text: qsTr("nouvelles parties"); Layout.fillWidth: true; elide: Text.ElideRight }
+            TButton { objectName: "nightNow"; text: qsTr("Lancer maintenant"); onClicked: root.backend.runNightAnalysis() }
+        }
+        Label {
+            Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText; font.pixelSize: 11
+            text: qsTr("Les parties de vos profils arrivées depuis la dernière fois (toutes, sans profil), une seconde par position. Trait64 doit rester ouvert.")
+        }
         Label { text: qsTr("Ajouter une copie de l’étude ouverte à la file"); font.bold: true }
         RowLayout {
             Layout.fillWidth: true

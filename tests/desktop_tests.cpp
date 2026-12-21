@@ -1227,6 +1227,15 @@ int main(int argc, char **argv) {
                     QTest::qWait(10);
                 check(c.analysisQueue()->jobs().size() == jobs + 2,
                       "Library games are queued for analysis up to the limit");
+                c.setPreference("nightGames", 3);
+                const int night = c.runNightAnalysis();
+                wait.restart();
+                while (c.analysisQueue()->jobs().size() < jobs + 2 + night && wait.elapsed() < 5000)
+                    QTest::qWait(10);
+                const int second = c.runNightAnalysis();
+                // Les trois parties de la bibliothèque du test : le second passage n'a rien de neuf.
+                check(night == 3 && c.analysisQueue()->jobs().size() == jobs + 5 && second == 0,
+                      "The night analysis queues the next new games, never the same twice");
                 c.analysisQueue()->pauseAll();
                 c.setPreference("enginePath", "");
             }
@@ -3196,6 +3205,13 @@ int main(int argc, char **argv) {
                 c.annotateReview();
                 check(c.state()["comment"].toString().contains("[%eval"),
                       "Review annotations persist to PGN");
+                {
+                    const auto report = dir.filePath("report.pdf");
+                    c.exportReviewPdf(QUrl::fromLocalFile(report).toString());
+                    QFile pdf(report);
+                    check(pdf.open(QIODevice::ReadOnly) && pdf.read(5) == "%PDF-" && pdf.size() > 20000,
+                          "The analysis report is written as a PDF with its graph");
+                }
                 c.analyseGame(500);
                 c.newGame();
                 QTest::qWait(80);
@@ -3406,6 +3422,20 @@ int main(int argc, char **argv) {
                   "A new period adds its time after the last move of the previous one");
             check(c.state()["tags"].toMap()["TimeControl"] == "1/60+0:60", "The period is written in the PGN");
             c.stopPlaying();
+            c.newGame();
+            c.move("e2e4");
+            c.move("e7e5");
+            c.navigate(1);
+            c.move("c7c5");
+            {
+                const auto tree = c.variationTree();
+                const auto nodes = tree["nodes"].toList();
+                const auto c5 = std::find_if(nodes.begin(), nodes.end(), [](const QVariant &n) { return n.toMap()["text"].toString().endsWith("c5"); });
+                check(nodes.size() == 3 && tree["edges"].toList().size() == 2 && tree["rows"].toInt() == 2 && tree["columns"].toInt() == 3 &&
+                          c5 != nodes.end() && c5->toMap()["x"].toInt() == 2 && c5->toMap()["y"].toInt() == 1 && c5->toMap()["current"].toBool() &&
+                          c5->toMap()["text"].toString().startsWith("1…"),
+                      "The variation tree puts a side line on its own row, under the move it leaves");
+            }
             c.newGame();
             c.move("e2e4");
             c.move("e7e5");

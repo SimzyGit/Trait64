@@ -348,6 +348,9 @@ class Controller : public QObject {
     Q_INVOKABLE void enqueueAnalysis(bool variations = true, int milliseconds = 500, int profile = -1);
     // Every game matching the current library filters (main lines), up to `maxGames`.
     Q_INVOKABLE void enqueueLibrary(int milliseconds = 500, int profile = -1, int maxGames = 200);
+    // L'analyse de nuit : les parties arrivées depuis la dernière fois (celles des profils
+    // s'il y en a), mises dans la file à l'heure choisie. Renvoie le nombre de parties.
+    Q_INVOKABLE int runNightAnalysis();
     // Bilan du lot que la dernière synchronisation ou le dernier import vient d'ajouter.
     // Les parties déjà parcourues au moins aussi loin sont laissées de côté.
     Q_INVOKABLE void reviewImported(int depth, int profile = -1);
@@ -387,6 +390,9 @@ class Controller : public QObject {
     Q_INVOKABLE QVariantMap skillDashboard(int profileIndex) const;
     // Statistiques d'un profil, tous ses comptes réunis, plus ses classements FIDE.
     Q_INVOKABLE QVariantMap personalStats(int profileIndex) const;
+    // Le style de jeu du profil, mesuré dans ses 300 dernières parties et comparé à un
+    // échantillon de la bibliothèque : métriques et traits marquants (codes traduits par l'interface).
+    Q_INVOKABLE QVariantMap styleProfile(int profileIndex) const;
     // Son carnet de tournois à la pendule : voir t64::tournamentLog.
     Q_INVOKABLE QVariantList tournamentLog(int profileIndex) const;
     // Les autres noms sous lesquels le joueur du profil a joué (parties OTB, FIDE) : ses
@@ -471,6 +477,10 @@ class Controller : public QObject {
     Q_INVOKABLE bool openReviewLine(int index, bool alternative = false);
     Q_INVOKABLE void createMistakeCards();
     Q_INVOKABLE void exportStudyPdf(const QString &url, const QVariantMap &options = {});
+    Q_INVOKABLE void exportReviewPdf(const QString &url); // rapport d'analyse de la partie revue
+    // L'arbre des variantes à dessiner : chaque coup à sa colonne (le demi-coup) et à sa
+    // ligne (la variante), avec les traits qui le relient à son parent.
+    Q_INVOKABLE QVariantMap variationTree() const;
     Q_INVOKABLE void exportDiagram(const QString &url);
     Q_INVOKABLE void exportGif(const QString &url, int delay = 80);
     Q_INVOKABLE void exportPolyglot(const QString &url, int minGames);
@@ -907,6 +917,7 @@ class Controller : public QObject {
     // Les pseudos sous lesquels ce profil joue. Partagé par le tableau de bord et par la
     // mise en revue : deux résolutions distinctes finiraient par désigner deux lots.
     QStringList profileAccountNames(int profileIndex) const;
+    QTimer nightTimer_; // l'analyse de nuit : vérifiée toutes les cinq minutes
     qint64 selectedRepertoire_ = 0;
     QVariantList repertoires_;
     QVariantMap repertoireState_, repertoireExercise_;

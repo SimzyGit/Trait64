@@ -1611,6 +1611,32 @@ void Controller::exportPlayerPdf(const QString &url) {
 // Le rapport d'une étude, à composer : en-têtes, commentaires, variantes, et des
 // diagrammes nulle part, à la position affichée, aux coups marqués [#] ou de plus tous
 // les dix coups.
+namespace {
+// Un diagramme en tableau HTML, pour les PDF : QTextDocument ne dessine ni SVG ni grille CSS.
+QString boardTable(const chess::Board &board, bool flipped, int cell) {
+    const QString glyphs = "♙♘♗♖♕♔♟♞♝♜♛♚";
+    QString html = "<table cellspacing='0' cellpadding='0' style='margin:6px 0'>";
+    for (int row = 7; row >= 0; --row) {
+        html += "<tr>";
+        for (int col = 0; col < 8; ++col) {
+            const int square = flipped ? (7 - row) * 8 + 7 - col : row * 8 + col;
+            const auto p = board.at(chess::Square(square));
+            const QString piece = p == chess::Piece::NONE
+                                      ? " "
+                                      : QString(glyphs[int(p.type()) + (p.color() == chess::Color::WHITE ? 0 : 6)]);
+            html += QString("<td width='%1' height='%1' align='center' bgcolor='%2' "
+                            "style='font-size:%3pt;color:#111'>%4</td>")
+                        .arg(cell)
+                        .arg((row + col) % 2 ? "#eee4d0" : "#9ca88e")
+                        .arg(cell * 2 / 3)
+                        .arg(piece);
+        }
+        html += "</tr>";
+    }
+    return html + "</table>";
+}
+} // namespace
+
 void Controller::exportStudyPdf(const QString &url, const QVariantMap &options) {
     try {
         db_->validateOutputPath(localPath(url));
@@ -1627,30 +1653,7 @@ void Controller::exportStudyPdf(const QString &url, const QVariantMap &options) 
             writer.setTitle(state_["title"].toString());
             QTextDocument doc;
             doc.setDefaultFont(QFont("DejaVu Sans", 10));
-            const auto boardHtml = [&](int node, int cell) {
-                const auto board = game_.boardAt(node);
-                const QString glyphs = "♙♘♗♖♕♔♟♞♝♜♛♚";
-                QString html = "<table cellspacing='0' cellpadding='0' style='margin:6px 0'>";
-                for (int row = 7; row >= 0; --row) {
-                    html += "<tr>";
-                    for (int col = 0; col < 8; ++col) {
-                        const int square = flipped_ ? (7 - row) * 8 + 7 - col : row * 8 + col;
-                        const auto p = board.at(chess::Square(square));
-                        const QString piece =
-                            p == chess::Piece::NONE
-                                ? " "
-                                : QString(glyphs[int(p.type()) + (p.color() == chess::Color::WHITE ? 0 : 6)]);
-                        html += QString("<td width='%1' height='%1' align='center' bgcolor='%2' "
-                                        "style='font-size:%3pt;color:#111'>%4</td>")
-                                    .arg(cell)
-                                    .arg((row + col) % 2 ? "#eee4d0" : "#9ca88e")
-                                    .arg(cell * 2 / 3)
-                                    .arg(piece);
-                    }
-                    html += "</tr>";
-                }
-                return html + "</table>";
-            };
+            const auto boardHtml = [&](int node, int cell) { return boardTable(game_.boardAt(node), flipped_, cell); };
             QString html = "<h1>" + state_["title"].toString().toHtmlEscaped() + "</h1>";
             if (headers) {
                 html += "<table cellpadding='2'>";
@@ -1713,6 +1716,167 @@ void Controller::exportStudyPdf(const QString &url, const QVariantMap &options) 
     } catch (const std::exception &e) {
         fail(e);
     }
+}
+// Le rapport d'analyse : précision par phase, courbe d'évaluation, moments clés en
+// diagrammes avec le coup préféré du moteur, puis toutes les fautes de la partie.
+void Controller::exportReviewPdf(const QString &url) {
+    try {
+        need(!review_.isEmpty(), tr("Analysez d’abord la partie (Revue de partie)."));
+        db_->validateOutputPath(localPath(url));
+        QSaveFile file(localPath(url));
+        need(file.open(QIODevice::WriteOnly), file.errorString());
+        {
+            QPdfWriter writer(&file);
+            writer.setResolution(96);
+            writer.setPageSize(QPageSize(QPageSize::A4));
+            writer.setTitle(state_["title"].toString());
+            QTextDocument doc;
+            doc.setDefaultFont(QFont("DejaVu Sans", 10));
+            const auto e = [](const QVariant &v) { return v.toString().toHtmlEscaped(); };
+            const auto tag = [&](const char *name) {
+                const auto it = game_.tags.find(name);
+                return it == game_.tags.end() ? QString() : qs(it->second).toHtmlEscaped();
+            };
+            QString html = "<h1>" + e(state_["title"]) + "</h1><p>" + tag("Event") + " " + tag("Date") + " — " +
+                           tag("Result") + "<br>" + e(state_["opening"]) + "</p>";
+            // La précision, par camp et par phase.
+            html += "<h2>" + tr("Précision").toHtmlEscaped() + "</h2><table cellpadding='4' border='0'><tr><th></th>";
+            const QStringList phases{"opening", "middlegame", "endgame", "all"};
+            for (const auto &label : {tr("Ouverture"), tr("Milieu de partie"), tr("Finale"), tr("Partie")})
+                html += "<th>" + label.toHtmlEscaped() + "</th>";
+            html += "<th>" + tr("Gaffes").toHtmlEscaped() + "</th><th>" + tr("Erreurs").toHtmlEscaped() + "</th><th>" +
+                    tr("Imprécisions").toHtmlEscaped() + "</th></tr>";
+            for (const auto &[side, name] : {std::pair{"white", tr("Blancs")}, {"black", tr("Noirs")}}) {
+                const auto s = reviewAccuracy_[side].toMap();
+                html += "<tr><td><b>" + name.toHtmlEscaped() + "</b></td>";
+                for (const auto &phase : phases)
+                    html += "<td align='center'>" + (s[phase].isNull() ? QString("–") : s[phase].toString() + " %") + "</td>";
+                html += "<td align='center'>" + e(s["blunders"]) + "</td><td align='center'>" + e(s["mistakes"]) +
+                        "</td><td align='center'>" + e(s["inaccuracies"]) + "</td></tr>";
+            }
+            html += "</table>";
+            // La courbe d'évaluation, dessinée en image (±5 pions, les Blancs en haut).
+            QImage graph(1400, 360, QImage::Format_RGB32);
+            graph.fill(QColor("#f6f4ef"));
+            {
+                QPainter painter(&graph);
+                painter.setRenderHint(QPainter::Antialiasing);
+                const int count = int(review_.size());
+                const auto y = [&](double score) { return 180 - std::clamp(score, -5.0, 5.0) * 34; };
+                QPainterPath path;
+                path.moveTo(0, 180);
+                for (int i = 0; i < count; ++i)
+                    path.lineTo(1400.0 * (i + 1) / count, y(review_[i].toMap()["score"].toDouble()));
+                path.lineTo(1400, 180);
+                painter.fillPath(path, QColor("#e9e4d8"));
+                painter.setPen(QPen(QColor("#9a958a"), 1));
+                painter.drawLine(0, 180, 1400, 180);
+                painter.setPen(QPen(QColor("#2b3a35"), 3));
+                painter.drawPath(path);
+                for (int i = 0; i < count; ++i) {
+                    const auto quality = review_[i].toMap()["quality"].toString();
+                    const QColor color = quality == "blunder" ? QColor("#c0392b") : quality == "mistake" ? QColor("#e67e22") : QColor();
+                    if (color.isValid()) {
+                        painter.setBrush(color);
+                        painter.setPen(Qt::NoPen);
+                        painter.drawEllipse(QPointF(1400.0 * (i + 1) / count, y(review_[i].toMap()["score"].toDouble())), 7, 7);
+                    }
+                }
+            }
+            doc.addResource(QTextDocument::ImageResource, QUrl("t64://graph"), graph);
+            html += "<h2>" + tr("Évaluation").toHtmlEscaped() + "</h2><img src='t64://graph' width='600' height='154'>";
+            // Les moments clés, chacun avec la position et le coup préféré du moteur.
+            const auto story = reviewAccuracy_["story"].toMap();
+            const auto moments = story["moments"].toList();
+            if (!moments.isEmpty()) {
+                html += "<h2>" + tr("Moments clés").toHtmlEscaped() + "</h2>";
+                for (const auto &value : moments) {
+                    const auto m = value.toMap();
+                    const int node = m["node"].toInt();
+                    QString fen;
+                    for (const auto &row : review_)
+                        if (row.toMap()["node"].toInt() == node)
+                            fen = row.toMap()["fen"].toString();
+                    if (!fen.isEmpty())
+                        html += boardTable(t64::checkedBoard(fen.toStdString(), game_.chess960), m["side"] == "black", 26);
+                    html += "<p><b>" + e(m["move"]) + "</b> — " +
+                            tr("les chances de gain passent de %1 % à %2 %.").arg(m["before"].toInt()).arg(m["after"].toInt()).toHtmlEscaped();
+                    if (!m["best"].toString().isEmpty())
+                        html += " " + tr("Le moteur préférait %1.").arg(m["best"].toString()).toHtmlEscaped();
+                    html += "</p>";
+                }
+            }
+            // Toutes les fautes, dans l'ordre de la partie.
+            QString faults;
+            for (const auto &value : review_) {
+                const auto r = value.toMap();
+                const auto quality = r["quality"].toString();
+                if (quality != "blunder" && quality != "mistake" && quality != "inaccuracy")
+                    continue;
+                const auto board = t64::checkedBoard(r["fen"].toString().toStdString(), game_.chess960);
+                const auto number = QString::number(board.fullMoveNumber()) + (r["white"].toBool() ? ". " : "... ");
+                QString best;
+                if (const auto uci = r["best"].toString(); !uci.isEmpty()) {
+                    const auto move = chess::uci::uciToMove(board, uci.toStdString());
+                    if (move != chess::Move::NO_MOVE)
+                        best = t64::displaySan(chess::uci::moveToSan(board, move), frenchNotation());
+                }
+                const auto kind = quality == "blunder" ? tr("gaffe") : quality == "mistake" ? tr("erreur") : tr("imprécision");
+                faults += "<tr><td>" + number.toHtmlEscaped() + e(r["move"]) + "</td><td>" + kind.toHtmlEscaped() +
+                          "</td><td>" + e(r["eval"]) + "</td><td>" + best.toHtmlEscaped() + "</td></tr>";
+            }
+            if (!faults.isEmpty())
+                html += "<h2>" + tr("Fautes").toHtmlEscaped() + "</h2><table cellpadding='3'><tr><th align='left'>" +
+                        tr("Coup").toHtmlEscaped() + "</th><th align='left'>" + tr("Nature").toHtmlEscaped() +
+                        "</th><th align='left'>" + tr("Évaluation").toHtmlEscaped() + "</th><th align='left'>" +
+                        tr("Meilleur coup").toHtmlEscaped() + "</th></tr>" + faults + "</table>";
+            html += "<p style='color:#777'>" + tr("Analyse : %1.").arg(review_.first().toMap()["engine"].toString()).toHtmlEscaped() + "</p>";
+            doc.setHtml(html);
+            doc.print(&writer);
+        }
+        need(file.commit(), file.errorString());
+        emit message(tr("Rapport d’analyse exporté en PDF."));
+    } catch (const std::exception &e) {
+        fail(e);
+    }
+}
+QVariantMap Controller::variationTree() const {
+    QVariantList nodes, edges;
+    std::vector<int> column(game_.nodes.size(), 0), row(game_.nodes.size(), 0);
+    // Parcours en profondeur : le premier enfant prolonge la ligne de son parent, chaque
+    // autre ouvre une ligne sous les précédentes.
+    int rows = 0;
+    std::vector<int> stack{0};
+    while (!stack.empty() && nodes.size() < 4000) {
+        const int id = stack.back();
+        stack.pop_back();
+        // Une variante prend sa ligne quand on l'atteint : les lignes suivent l'ordre du parcours.
+        if (row[size_t(id)] < 0)
+            row[size_t(id)] = ++rows;
+        const auto &node = game_.nodes[size_t(id)];
+        if (id > 0) {
+            const auto fields = QString::fromStdString(game_.nodes[size_t(node.parent)].fen).split(' ');
+            const auto number = fields.value(5, "1") + (fields.value(1) == "w" ? "." : "…");
+            nodes << QVariantMap{{"id", id}, {"x", column[size_t(id)]}, {"y", row[size_t(id)]},
+                                 {"text", number + t64::displaySan(node.san, frenchNotation())},
+                                 {"current", id == node_}};
+            if (node.parent > 0)
+                edges.append(QVariant(QVariantList{column[size_t(node.parent)], row[size_t(node.parent)], column[size_t(id)], row[size_t(id)]}));
+        }
+        // Empilés à l'envers : le premier enfant, qui prolonge la ligne, sort en premier.
+        for (size_t i = node.children.size(); i-- > 0;) {
+            const int child = node.children[i];
+            column[size_t(child)] = column[size_t(id)] + 1;
+            row[size_t(child)] = i == 0 ? row[size_t(id)] : -1;
+            stack.push_back(child);
+        }
+    }
+    int width = 0, height = 0;
+    for (const auto &value : nodes) {
+        width = std::max(width, value.toMap()["x"].toInt());
+        height = std::max(height, value.toMap()["y"].toInt());
+    }
+    return {{"nodes", nodes}, {"edges", edges}, {"columns", width + 1}, {"rows", height + 1}, {"current", node_}};
 }
 void Controller::identifyOpening() {
     if (trainingActive())

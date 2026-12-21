@@ -591,6 +591,10 @@ int main(int argc, char **argv) {
                      "\"2026.06.01\"]\n[TimeControl \"600+5\"]\n\n1.d4 d5 1/2-1/2\n\n";
             mine.importGames(t64::parsePgn(games.toStdString()));
             const auto stats = mine.personalStats({"Moi"}, QDate(2026, 11, 20));
+            const auto pgns = mine.playerPgns({"Moi"}, 10);
+            check(pgns.size() == 5 && std::count_if(pgns.begin(), pgns.end(), [](const auto &p) { return p.second; }) == 4 &&
+                      pgns.first().first.contains("1. d4") == false && mine.samplePgns(10).size() == 5,
+                  "A player's games come back as PGN with his colour, and a library sample");
             const auto cadences = stats["cadences"].toList();
             check(cadences.size() == 2 && cadences[0].toMap()["cadence"] == "blitz" &&
                       cadences[0].toMap()["rating"].toInt() == 1930 &&

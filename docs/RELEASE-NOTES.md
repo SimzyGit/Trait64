@@ -1,3 +1,14 @@
+## 1.6.0 — décembre 2026
+
+**L'analyse va plus loin : rapport PDF, profil de style, analyse de nuit et arbre des variantes.**
+
+- **Rapport d'analyse en PDF** (Revue de partie → Rapport PDF…) : précision par phase, courbe d'évaluation, moments clés en diagrammes avec le coup du moteur, liste des fautes.
+- **Profil de style** (Statistiques personnelles) : échecs, prises, poussées de pions, roques, dames échangées, finales, longueur et issue des parties, comparés à votre bibliothèque, avec vos traits marquants (attaquant, positionnel, joueur de finales…).
+- **Analyse de nuit** (Analyses en arrière-plan) : chaque nuit à l'heure choisie, les nouvelles parties de vos profils partent dans la file d'analyse.
+- **Arbre des variantes** (menu Analyse ou Affichage) : la partie et toutes ses variantes en dessin, un clic pour s'y rendre.
+
+Bibliothèque toujours au schéma 20.
+
 ## 1.5.0 — décembre 2026
 
 **Jouer autrement : variantes, pendules de tournoi, handicap et partie à l'aveugle.**

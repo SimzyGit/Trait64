@@ -13,7 +13,24 @@ ScrollView {
     property string openEco: "" // l'ouverture dont on déplie les lignes
     readonly property var names: ({bullet: qsTr("Bullet"), blitz: qsTr("Blitz"), rapid: qsTr("Rapide"),
                                    classical: qsTr("Lente"), correspondence: qsTr("Par correspondance")})
-    function refresh() { stats = backend.personalStats(profileIndex) }
+    property var style: ({})
+    function refresh() { stats = backend.personalStats(profileIndex); style = backend.styleProfile(profileIndex) }
+    readonly property var styleLabels: ({
+        checks: qsTr("Échecs donnés, pour 100 coups"), captures: qsTr("Prises, pour 100 coups"),
+        pawnPushes: qsTr("Pions poussés loin avant le 25e coup, par partie"),
+        shortCastle: qsTr("Petit roque (% des parties)"), longCastle: qsTr("Grand roque (% des parties)"),
+        oppositeCastle: qsTr("Roques opposés (% des parties)"), queensOff: qsTr("Dames échangées avant le 25e coup (%)"),
+        endgames: qsTr("Finales atteintes (%)"), length: qsTr("Longueur moyenne (coups)"),
+        decisive: qsTr("Parties décisives (%)")})
+    readonly property var traitLabels: ({
+        attacker: qsTr("Joueur d’attaque : plus d’échecs, de poussées de pions et de roques opposés que la moyenne"),
+        positional: qsTr("Joueur positionnel : peu d’échecs et de prises, le jeu se construit lentement"),
+        queenTrader: qsTr("Échange volontiers les dames tôt"),
+        endgame: qsTr("Mène souvent la partie jusqu’à la finale"),
+        patient: qsTr("Patient : des parties plus longues que la moyenne"),
+        fighter: qsTr("Combatif : peu de nulles"),
+        solid: qsTr("Solide : beaucoup de nulles"),
+        longCastler: qsTr("Roque souvent du côté dame")})
     onProfileIndexChanged: refresh()
     Component.onCompleted: refresh()
     Connections { target: root.backend; function onLibraryChanged() { root.refresh() } }
@@ -298,6 +315,48 @@ ScrollView {
                     }
                     Label { anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter
                             text: modelData.games; font.pixelSize: 10; color: palette.placeholderText }
+                }
+            }
+        }
+        Label { text: qsTr("Style de jeu"); font.weight: Font.DemiBold; visible: !!root.style.ready }
+        Label {
+            visible: !!root.style.ready; Layout.fillWidth: true; wrapMode: Text.WordWrap
+            color: palette.placeholderText; font.pixelSize: 11
+            text: qsTr("Mesuré dans vos %1 dernières parties, comparé à %2 parties de la bibliothèque.").arg(root.style.games || 0).arg(root.style.referenceGames || 0)
+        }
+        Repeater {
+            model: root.style.ready ? root.style.traits : []
+            Label { required property string modelData; objectName: "styleTrait"; Layout.fillWidth: true; wrapMode: Text.WordWrap
+                    text: "• " + (root.traitLabels[modelData] || modelData) }
+        }
+        GridLayout {
+            visible: !!root.style.ready; columns: 3; columnSpacing: 12; rowSpacing: 2; Layout.fillWidth: true
+            Repeater {
+                model: root.style.ready ? root.style.metrics : []
+                delegate: Label {
+                    required property var modelData
+                    required property int index
+                    Layout.row: index; Layout.column: 0; Layout.fillWidth: true; elide: Text.ElideRight
+                    text: root.styleLabels[modelData.key] || modelData.key
+                }
+            }
+            Repeater {
+                model: root.style.ready ? root.style.metrics : []
+                delegate: Label {
+                    required property var modelData
+                    required property int index
+                    Layout.row: index; Layout.column: 1; font.weight: Font.DemiBold
+                    color: modelData.value > modelData.reference * 1.15 ? "#2f7d5b" : modelData.value < modelData.reference * 0.85 ? "#b5523b" : palette.windowText
+                    text: modelData.value
+                }
+            }
+            Repeater {
+                model: root.style.ready ? root.style.metrics : []
+                delegate: Label {
+                    required property var modelData
+                    required property int index
+                    Layout.row: index; Layout.column: 2; color: palette.placeholderText
+                    text: qsTr("moyenne %1").arg(modelData.reference)
                 }
             }
         }

@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Dialogs as Native
 TDialog {
     id: root
     property var backend
@@ -69,6 +70,8 @@ ColumnLayout {width:reviewViewport.availableWidth;height:Math.max(reviewViewport
         Flow {Layout.fillWidth:true;spacing:8
 TButton {objectName:"explainReviewButton";text:qsTr("Comprendre ce coup");enabled:rows.currentIndex>=0&&rows.currentIndex<root.backend.review.length;onClicked:root.explain(rows.currentIndex)}
             TButton {text:qsTr("Annoter le PGN");enabled:!root.backend.reviewState.running&&root.backend.review.length>0;onClicked:root.backend.annotateReview()}
+            TButton {objectName:"reviewPdfButton";text:qsTr("Rapport PDF…");enabled:!root.backend.reviewState.running&&root.backend.review.length>0;onClicked:reviewPdfDialog.open()}
+            Native.FileDialog {id:reviewPdfDialog;title:qsTr("Exporter le rapport d’analyse");fileMode:Native.FileDialog.SaveFile;defaultSuffix:"pdf";nameFilters:["PDF (*.pdf)"];onAccepted:root.backend.exportReviewPdf(selectedFile.toString())}
             TButton {text:qsTr("Créer des exercices des erreurs");enabled:!root.backend.reviewState.running&&root.backend.review.length>0;onClicked:root.backend.createMistakeCards()}
             TButton {objectName:"mistakePuzzles";text:qsTr("Créer des puzzles des erreurs");enabled:!root.backend.reviewState.running&&root.backend.review.length>0;onClicked:root.backend.createMistakePuzzles()}
         }

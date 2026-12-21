@@ -74,6 +74,9 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="1.6.0" date="2026-12-21">
+      <description><p>A PDF analysis report with accuracy by phase, evaluation graph, key moments and every mistake; a playing-style profile compared with your library; scheduled overnight analysis of new games; and a graphical variation tree.</p></description>
+    </release>
     <release version="1.5.0" date="2026-12-21">
       <description><p>Chess variants (Crazyhouse, King of the Hill, Three-check, Atomic) for two players or against Fairy-Stockfish, Bronstein, delay and multi-period clocks, odds games, blindfold play with spoken engine moves, and resuming any position against the engine.</p></description>
     </release>

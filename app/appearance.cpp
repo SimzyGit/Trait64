@@ -141,6 +141,9 @@ QVariantMap Controller::preferences() const {
     QVariantMap defaults{{"enginePath", ""},
                          {"coordinatesBest", 0},
                          {"fairyPath", QString()},
+                         {"nightAnalysis", false},
+                         {"nightHour", 2},
+                         {"nightGames", 50},
                          {"uciOptions", QVariantMap()},
                          // Mesurées sur la machine : une valeur fixe n'utilisait qu'une
                          // fraction d'un processeur moderne, et personne ne songe à la régler.
@@ -410,7 +413,7 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
         const QMap<QString, QPair<int, int>> limits{{"threads", {1, 1024}},     {"hash", {16, 262144}},
                                                     {"multiPV", {1, 100}},      {"skill", {0, 20}},
                                                     {"playElo", {0, 4000}},     {"moveTime", {100, 10000}},
-                                                    {"analysisDepth", {0, 99}}, {"dailyGoal", {1, 1000}},
+                                                    {"analysisDepth", {0, 99}}, {"dailyGoal", {1, 1000}}, {"nightHour", {0, 23}}, {"nightGames", {1, 500}},
                                                     {"importWorkers", {1, 8}},  {"soundVolume", {0, 100}}};
         QVariant clean = value;
         if (limits.contains(key)) {

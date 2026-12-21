@@ -281,6 +281,13 @@ class Database {
     // recent, date}], openings : [{eco, games, score, performance}], weeks : [{weeksAgo,
     // games}] sur douze semaines jusqu'à `today`}.
     QVariantMap personalStats(const QStringList &names, const QDate &today) const;
+    // Le PGN des dernières parties d'un joueur (et s'il avait les Blancs), puis un
+    // échantillon de toute la bibliothèque : de quoi mesurer son style et le comparer.
+    QList<QPair<QString, bool>> playerPgns(const QStringList &names, int limit) const;
+    QStringList samplePgns(int limit) const;
+    // Les parties ajoutées après `after` (par identifiant croissant), de ces joueurs si la
+    // liste n'est pas vide.
+    QList<qint64> gameIdsAfter(qint64 after, const QStringList &names, int limit) const;
     // Ses tournois à la pendule, sous l'un de ces noms : voir tournamentLog.
     QVariantList playerTournaments(const QStringList &names) const;
     // L'usage de la pendule par cadence (voir t64::ClockUse). Les parties pas encore lues

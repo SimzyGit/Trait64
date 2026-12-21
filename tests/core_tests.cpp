@@ -14,6 +14,7 @@
 #include "structure.h"
 #include "tactics.h"
 #include "variant.h"
+#include "style.h"
 #include "themes.h"
 #include "voice.h"
 #include <algorithm>
@@ -43,6 +44,17 @@ template <class F> void rejects(F f) {
 }
 #include "tactics_cases.h"
 int main() {
+    {
+        // Style : ce qu'on compte dans une partie, pour chaque couleur.
+        const auto game = t64::parsePgn("[Result \"1-0\"]\n\n1.e4 e5 2.Qh5 Nc6 3.Bc4 Nf6 4.Qxf7# 1-0\n").front();
+        t64::StyleCounts white, black;
+        white.add(game, true);
+        black.add(game, false);
+        check(white.games == 1 && white.moves == 4 && white.checks == 1 && white.captures == 1 && white.wins == 1 &&
+                  white.decisive == 1 && black.moves == 3 && black.checks == 0 && black.wins == 0 &&
+                  white.pawnPushes == 0 && white.endgames == 0 && white.perMove(white.checks) == 25,
+              "Style counts checks, captures and results for each side");
+    }
     {
         // Variantes : nombres de positions vérifiés avec Fairy-Stockfish.
         namespace v = t64::variant;
