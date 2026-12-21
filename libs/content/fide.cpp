@@ -2,6 +2,9 @@
 #include "fide.h"
 #include <QFile>
 #include <QHash>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QNetworkRequest>
@@ -19,6 +22,25 @@ void require(bool ok, const QString &error) {
         throw std::runtime_error(error.toStdString());
 }
 } // namespace
+
+QVariantList FideList::parseSearch(const QByteArray &json) {
+    QVariantList out;
+    for (const auto &value : QJsonDocument::fromJson(json).array()) {
+        const auto o = value.toObject();
+        if (o["name"].toString().isEmpty())
+            continue;
+        QVariantMap player{{"id", QString::number(o["id"].toVariant().toLongLong())},
+                           {"name", o["name"].toString()},
+                           {"title", o["title"].toString()},
+                           {"federation", o["federation"].toString()},
+                           {"year", o["year"].toInt()}};
+        for (const auto *speed : {"standard", "rapid", "blitz"})
+            if (o[speed].toInt() > 0)
+                player[speed] = o[speed].toInt();
+        out << player;
+    }
+    return out;
+}
 
 bool FideList::validId(const QString &fideId) {
     return !fideId.isEmpty() && fideId.size() <= 12 &&

@@ -149,6 +149,7 @@ Le paquet Debian s’installe depuis un terminal : le double-clic ne mène nulle
 
 - **Arbre d’ouvertures** de votre base, probabilités et tendances des finales, analyse dans le nuage de Lichess, classement ECO automatique, dossier d’une position (coups joués, score, découpage par force des joueurs, parties modèles), livres Polyglot.
 - **Répertoires** avec transpositions et détection des nouveautés, import d’un dossier venu d’En Croissant ou de Pawn Appétit, et comparaison avec vos parties : à quel coup vous quittez votre préparation, et ce qui était prévu à la place.
+- **Alerte de sortie de répertoire** sous l’échiquier, **répertoire tiré de vos parties**, **classement FIDE officiel** de tout joueur de la bibliothèque.
 - **Préparer un adversaire** — son répertoire tiré de votre bibliothèque et de ses parties en ligne.
 </details>
 

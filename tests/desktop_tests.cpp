@@ -1172,6 +1172,24 @@ int main(int argc, char **argv) {
                           "Fairy-Stockfish answers in three-check");
                 }
                 q.stopVariant();
+                // Un répertoire tiré de ses propres parties.
+                q.addProfile("Moi");
+                QFile mine(dir.path() + "/mine.pgn");
+                check(mine.open(QIODevice::WriteOnly), "Own games written");
+                for (int i = 0; i < 3; ++i)
+                    mine.write(QString("[White \"Moi\"]\n[Black \"B%1\"]\n[Result \"1-0\"]\n\n1.e4 c5 2.Nf3 d6 1-0\n\n").arg(i).toUtf8());
+                mine.close();
+                q.importOtbFile(0, QUrl::fromLocalFile(mine.fileName()).toString());
+                QTest::qWaitFor([&] { return !q.busy(); }, 10000);
+                q.buildRepertoireFromGames(0, true, 4, 2);
+                check(QTest::qWaitFor([&] {
+                          for (const auto &r : q.repertoires())
+                              if (r.toMap()["white"].toBool() && r.toMap()["positions"].toInt() >= 2)
+                                  return true;
+                          return false;
+                      }, 10000),
+                      "A repertoire is built from one's own games");
+                q.removeProfile(0); // les réglages sont partagés entre contrôleurs : on laisse la place nette
             }
             {
                 // Tournoi de club : un suisse à cinq, deux rondes saisies, classement et PGN.
@@ -3746,6 +3764,17 @@ int main(int argc, char **argv) {
             check(c.repertoires().size() == 1 && c.repertoireState()["positions"].toInt() == 1,
                   "Create named repertoire from study alternatives");
             auto id = c.repertoireState()["id"].toLongLong();
+            {
+                const int before = c.state()["node"].toInt();
+                c.navigate(0);
+                c.move("c2c4");
+                const auto exit = c.repertoireExit();
+                check(exit["name"] == "Débuts blancs" && !exit["inside"].toBool() && exit["mine"].toBool() &&
+                          exit["move"].toString().endsWith("c4") && exit["expected"].toStringList().size() == 2,
+                      "Leaving the repertoire is noticed, with the moves it expected");
+                c.undo(); // la variante d'essai disparaît : la suite du test retrouve sa partie
+                c.navigate(before);
+            }
             QQmlApplicationEngine engine;
             engine.rootContext()->setContextProperty("controller", &c);
             QSignalSpy warnings(&engine, &QQmlEngine::warnings);

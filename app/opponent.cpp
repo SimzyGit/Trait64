@@ -13,6 +13,8 @@
 #include <QRegularExpression>
 #include <QSaveFile>
 #include <QTextDocument>
+#include <QUrlQuery>
+#include "fide.h"
 
 namespace {
 void need(bool ok, const QString &text) {
@@ -91,6 +93,35 @@ void Controller::prepareOpponent(const QString &site, const QString &query) {
         emit opponentChanged();
         fail(e);
     }
+}
+
+void Controller::lookupFide(const QString &name) {
+    // « Carlsen, Magnus » comme « Magnus Carlsen » : la virgule des bases gêne la recherche.
+    const auto query = QString(name).replace(',', ' ').simplified();
+    if (query.size() < 3)
+        return;
+    fideCard_ = {{"status", "searching"}, {"query", name}};
+    emit fideCardChanged();
+    if (!opponentNetwork_)
+        opponentNetwork_ = new QNetworkAccessManager(this);
+    QUrl url("https://lichess.org/api/fide/player");
+    url.setQuery(QUrlQuery{{"q", query}});
+    QNetworkRequest request(url);
+    request.setRawHeader("User-Agent", "Trait64 (https://github.com/SimzyGit/Trait64)");
+    request.setTransferTimeout(20000);
+    auto *reply = opponentNetwork_->get(request);
+    connect(reply, &QNetworkReply::finished, this, [this, reply, name] {
+        reply->deleteLater();
+        if (fideCard_["query"] != name) // une autre fiche a été demandée entre-temps
+            return;
+        if (reply->error() != QNetworkReply::NoError) {
+            fideCard_ = {{"status", "error"}, {"query", name}, {"error", reply->errorString()}};
+        } else {
+            const auto players = t64::FideList::parseSearch(reply->readAll());
+            fideCard_ = {{"status", "ready"}, {"query", name}, {"players", players.mid(0, 5)}};
+        }
+        emit fideCardChanged();
+    });
 }
 
 void Controller::finishOpponent(const QString &name, const QStringList &names, qint64 source) {

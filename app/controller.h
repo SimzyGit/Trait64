@@ -421,6 +421,13 @@ class Controller : public QObject {
     // L'écart entre un répertoire et les parties du profil : où le joueur quitte sa
     // propre préparation. Il faut les deux au même endroit pour pouvoir le dire.
     Q_INVOKABLE QVariantMap repertoireGap(qint64 repertoireId, int profileIndex) const;
+    // Où la partie affichée quitte vos répertoires : celui qu'elle suit le plus loin, le
+    // coup qui en sort (de votre camp ou de l'adversaire) et les coups prévus. Vide si
+    // aucun répertoire ne commence comme elle. {name, white, ply, move, mine, expected, inside}
+    Q_INVOKABLE QVariantMap repertoireExit() const;
+    // Un répertoire tiré de vos parties : votre coup le plus joué à chaque position, toutes
+    // les réponses adverses vues au moins `minGames` fois, jusqu'à `plies` demi-coups.
+    Q_INVOKABLE void buildRepertoireFromGames(int profileIndex, bool white, int plies = 12, int minGames = 3);
     // Passe en revue les parties synchronisées de ce profil qui n'ont pas encore de
     // bilan, afin d'alimenter son tableau de bord.
     Q_INVOKABLE void reviewProfile(int profileIndex, int depth, int enginePreset = -1);
@@ -581,6 +588,11 @@ class Controller : public QObject {
     Q_PROPERTY(QVariantMap opponent READ opponent NOTIFY opponentChanged)
     QVariantMap opponent() const { return opponent_; }
     Q_INVOKABLE void prepareOpponent(const QString &site, const QString &query);
+    // La fiche FIDE officielle d'un joueur de la bibliothèque, demandée à Lichess :
+    // {status: searching | ready | error, query, players: [...], error}.
+    Q_PROPERTY(QVariantMap fideCard READ fideCard NOTIFY fideCardChanged)
+    QVariantMap fideCard() const { return fideCard_; }
+    Q_INVOKABLE void lookupFide(const QString &name);
     // La base de référence (reference.cpp) : les rondes terminées des diffusions Lichess,
     // ajoutées sans doublon à « Référence — diffusions Lichess », et les fichiers de la base
     // élite de Lichess ou de TWIC importés à la main. {running, status, last, added}.
@@ -850,6 +862,7 @@ class Controller : public QObject {
     void bookMovesChanged();
     void puzzlesChanged();
     void variantGameChanged();
+    void fideCardChanged();
     void clubTournamentsChanged();
     void tabsChanged();
     void onlineReportChanged();
@@ -1029,6 +1042,7 @@ class Controller : public QObject {
     void servePuzzle(const QString &theme, const QString &source);
     bool woodpecker_ = false, daily_ = false;
     QVariantMap endgame_; // finale en cours : key, goal, maxMoves
+    QVariantMap fideCard_;
     void finishEndgame(bool won, bool drawn);
     QVariantList puzzleOpenings_; // cache, vidé à chaque import
     struct VariantSession {

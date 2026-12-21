@@ -63,6 +63,15 @@ ApplicationWindow {
     }
     // Le handicap : la position de départ sans une pièce du camp du moteur (pion f,
     // cavalier b, tour a, dame), le roque perdu avec la tour.
+    // La place de la partie dans vos répertoires, ajoutée à la ligne d'état sous l'échiquier.
+    function repertoireNote(node, repertoires) {
+        if (!node || !(repertoires||[]).length) return ""
+        const exit = controller.repertoireExit()
+        if (!exit.name) return ""
+        const expected = (exit.expected||[]).slice(0, 3).join(", ")
+        if (exit.inside) return "  ·  "+qsTr("Répertoire « %1 » : suite prévue %2").arg(exit.name).arg(expected)
+        return "  ·  "+(exit.mine?qsTr("Vous quittez « %1 » avec %2 (prévu : %3)"):qsTr("L’adversaire sort de « %1 » avec %2 (prévu : %3)")).arg(exit.name).arg(exit.move).arg(expected)
+    }
     function applyOdds(kind, engineWhite) {
         if (!(kind > 0)) return
         var rows = ["rnbqkbnr", "pppppppp", "8", "8", "8", "8", "PPPPPPPP", "RNBQKBNR"]
@@ -1483,7 +1492,7 @@ objectName:"analysisSplit"
                                     font.pixelSize:Math.round(10*controller.preferences.fontScale*controller.preferences.uiScale)}
                             }
                             Label {visible:boardMessage.note===""&&(controller.state.fork||[]).length<2;anchors.centerIn:parent
-                                text:win.systemText(controller.state.clockResult||controller.state.status);color:win.accent
+                                text:win.systemText(controller.state.clockResult||controller.state.status)+win.repertoireNote(controller.state.node,controller.repertoires);color:win.accent
                                 font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
                         }
                         DockColumn {

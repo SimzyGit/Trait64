@@ -52,6 +52,23 @@ ColumnLayout {width:root.availableWidth;height:Math.max(root.availableHeight,imp
                             ToolTip.visible:hovered;ToolTip.text:(root.profile.links||{})[modelData.key]||""}
                     }
                 }
+                // La fiche FIDE officielle, demandée à la volée (Lichess relaie la base de la FIDE).
+                Column {x:20;width:Math.max(1,profileBody.width-20);spacing:4;visible:!!root.profile.name
+                    readonly property var card:root.backend.fideCard.query===root.profile.name?root.backend.fideCard:({})
+                    TButton {objectName:"playerFideLookup";text:parent.card.status==="searching"?qsTr("Recherche FIDE…"):qsTr("Classement FIDE officiel");flat:true
+                        enabled:parent.card.status!=="searching";onClicked:root.backend.lookupFide(root.profile.name)}
+                    Label {visible:parent.card.status==="error";color:"#b5523b";width:parent.width;wrapMode:Text.WordWrap
+                        text:qsTr("FIDE injoignable : %1").arg(parent.card.error||"")}
+                    Label {visible:parent.card.status==="ready"&&!(parent.card.players||[]).length;color:root.p.muted
+                        text:qsTr("Aucun joueur FIDE de ce nom.")}
+                    Repeater {model:parent.card.status==="ready"?parent.card.players:[]
+                        delegate:TButton {required property var modelData;flat:true;objectName:"fidePlayer"+modelData.id
+                            text:(modelData.title?modelData.title+" ":"")+modelData.name+" ("+[modelData.federation,modelData.year||""].filter(String).join(", ")+") — "
+                                 +[modelData.standard?qsTr("Standard %1").arg(modelData.standard):"",modelData.rapid?qsTr("Rapide %1").arg(modelData.rapid):"",
+                                   modelData.blitz?qsTr("Blitz %1").arg(modelData.blitz):""].filter(String).join(" · ")+"  ↗"
+                            onClicked:Qt.openUrlExternally("https://ratings.fide.com/profile/"+modelData.id)}
+                    }
+                }
                 Grid {id:profileStats;visible:!!root.profile.name;x:20;width:Math.max(1,profileBody.width-20);columns:width>650*root.p.fontScale*root.p.uiScale?4:2;spacing:8
                     Repeater {model:[{label:"Victoires",key:"wins"},{label:"Nulles",key:"draws"},{label:"Défaites",key:"losses"},{label:"Score",key:"score"}]
                         delegate:Rectangle {required property var modelData;width:Math.max(1,(profileStats.width-(profileStats.columns-1)*8)/profileStats.columns);height:102*root.p.fontScale*root.p.uiScale;color:root.p.panel;radius:2

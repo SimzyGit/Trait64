@@ -31,6 +31,9 @@ class FideList {
     // "standard", "rapid" ou "blitz". Renvoie une adresse vide pour toute autre cadence.
     static QUrl listUrl(const QString &speed);
     static bool validId(const QString &fideId);
+    // La réponse de la recherche FIDE de Lichess (/api/fide/player?q=…) : une fiche par
+    // joueur, {id, name, title, federation, year, standard, rapid, blitz}.
+    static QVariantList parseSearch(const QByteArray &json);
 
     // Lit l'archive téléchargée et en extrait le seul joueur demandé. La liste standard
     // dépasse le million de joueurs : elle est parcourue par morceaux et rien n'est

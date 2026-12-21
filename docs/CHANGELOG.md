@@ -1,5 +1,11 @@
 # Changements
 
+## Version 1.7.0 — 21 décembre 2026
+
+- **Alerte de sortie de répertoire** : la ligne d’état sous l’échiquier indique le répertoire suivi le plus loin et sa suite prévue, ou le coup qui en sort (le vôtre ou celui de l’adversaire) avec les coups attendus.
+- **Répertoire automatique** tiré des parties du premier profil : votre coup le plus fréquent à chaque position, jusqu’à quatre réponses adverses vues assez souvent, profondeur et seuil réglables.
+- **Fiche FIDE à la demande** pour tout joueur de la bibliothèque (via la recherche FIDE de Lichess) : titre, fédération, année de naissance, Elo standard, rapide et blitz.
+
 ## Version 1.6.0 — 21 décembre 2026
 
 - **Rapport d’analyse en PDF** depuis la revue de partie : précision par camp et par phase, courbe d’évaluation, moments clés en diagrammes avec le coup préféré du moteur, toutes les fautes avec le meilleur coup.

@@ -1,3 +1,13 @@
+## 1.7.0 — décembre 2026
+
+**Vos répertoires vous suivent : alerte de sortie, répertoire tiré de vos parties, fiche FIDE officielle.**
+
+- **Sortie de répertoire** : sous l'échiquier, Trait64 dit si la partie suit l'un de vos répertoires (et la suite prévue), ou qui en sort, avec quel coup, et ce qui était prévu.
+- **Répertoire tiré de vos parties** (Répertoires → Depuis mes parties…) : votre coup le plus joué à chaque position et les réponses adverses fréquentes.
+- **Classement FIDE officiel** sur la fiche de n'importe quel joueur de la bibliothèque : titre, fédération, Elo standard, rapide et blitz, lien vers la FIDE.
+
+Bibliothèque toujours au schéma 20.
+
 ## 1.6.0 — décembre 2026
 
 **L'analyse va plus loin : rapport PDF, profil de style, analyse de nuit et arbre des variantes.**

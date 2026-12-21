@@ -74,6 +74,9 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="1.7.0" date="2026-12-21">
+      <description><p>Repertoire exit alerts under the board, a repertoire built from your own games, and the official FIDE rating card for any player in your library.</p></description>
+    </release>
     <release version="1.6.0" date="2026-12-21">
       <description><p>A PDF analysis report with accuracy by phase, evaluation graph, key moments and every mistake; a playing-style profile compared with your library; scheduled overnight analysis of new games; and a graphical variation tree.</p></description>
     </release>

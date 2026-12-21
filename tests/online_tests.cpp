@@ -289,6 +289,14 @@ int main(int argc, char **argv) {
             check(t64::FideList::validId("1503014") && !t64::FideList::validId("150a014") &&
                       !t64::FideList::validId(""),
                   "Only a numeric identifier is accepted");
+            {
+                const auto found = t64::FideList::parseSearch(
+                    R"([{"id":1503014,"name":"Carlsen, Magnus","federation":"NOR","year":1990,"title":"GM","standard":2804,"rapid":2792,"blitz":0},{"id":1}])");
+                const auto first = found.value(0).toMap();
+                check(found.size() == 1 && first["id"] == "1503014" && first["title"] == "GM" && first["standard"] == 2804 &&
+                          !first.contains("blitz") && t64::FideList::parseSearch("not json").isEmpty(),
+                      "Lichess's FIDE search becomes player cards, without empty ratings");
+            }
             check(t64::FideList::listUrl("standard").toString().endsWith("standard_rating_list_xml.zip") &&
                       t64::FideList::listUrl("bullet").isEmpty(),
                   "Only the three published speeds have a list");

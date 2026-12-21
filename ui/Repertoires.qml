@@ -42,6 +42,7 @@ ColumnLayout {width:repertoiresViewport.availableWidth;height:Math.max(repertoir
             }
             Connections {target:root.backend;function onRepertoiresChanged(){root.syncSelection()}}
             TButton {objectName:"createRepertoire";text:qsTr("Créer depuis l’étude");enabled:root.editable;onClicked:{createName.clear();createDialog.open()}}
+            TButton {objectName:"repertoireFromGames";text:qsTr("Depuis mes parties…");enabled:root.editable;onClicked:fromGamesDialog.open()}
         }
         RowLayout {
             Layout.fillWidth:true
@@ -196,6 +197,21 @@ ColumnLayout {width:repertoiresViewport.availableWidth;height:Math.max(repertoir
             Label {text:qsTr("Toutes les variantes accessibles de l’étude sont ajoutées. Les transpositions partagent leurs réponses et leurs révisions.");Layout.fillWidth:true;wrapMode:Text.WordWrap}
         }
         onAccepted:root.backend.createRepertoire(createName.text,colour.currentIndex===0)
+    }
+    TDialog {
+        id:fromGamesDialog;objectName:"repertoireFromGamesDialog";title:qsTr("Répertoire tiré de mes parties");anchors.centerIn:parent;modal:true;standardButtons:Dialog.Ok|Dialog.Cancel;width:Math.min(480,parent.width-32)
+        ColumnLayout {anchors.fill:parent;spacing:8
+            TComboBox {id:gamesColour;model:[qsTr("Mes parties avec les Blancs"),qsTr("Mes parties avec les Noirs")];Layout.fillWidth:true}
+            RowLayout {spacing:8
+                Label {text:qsTr("Profondeur (demi-coups)")}
+                TSpinBox {id:gamesPlies;from:4;to:30;value:12}
+                Label {text:qsTr("Vu au moins")}
+                TSpinBox {id:gamesMin;from:1;to:50;value:3}
+            }
+            Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;color:palette.placeholderText
+                text:qsTr("Votre coup le plus joué à chaque position, et toutes les réponses adverses rencontrées assez souvent, tirés des parties de votre premier profil.")}
+        }
+        onAccepted:root.backend.buildRepertoireFromGames(0,gamesColour.currentIndex===0,gamesPlies.value,gamesMin.value)
     }
     TDialog {id:renameDialog;objectName:"repertoireRename";title:qsTr("Renommer");anchors.centerIn:parent;modal:true;standardButtons:Dialog.Ok|Dialog.Cancel;width:Math.min(440,parent.width-32)
         TTextField {id:renameField;width:renameDialog.availableWidth;maximumLength:200} onAccepted:root.backend.renameRepertoire(root.selectedId,renameField.text)
