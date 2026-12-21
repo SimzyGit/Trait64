@@ -80,6 +80,8 @@ class Controller : public QObject {
     Q_PROPERTY(QVariantMap syzygyDownload READ syzygyDownload NOTIFY syzygyDownloadChanged)
     Q_PROPERTY(QVariantList bookMoves READ bookMoves NOTIFY bookMovesChanged)
     Q_PROPERTY(QVariantMap puzzles READ puzzles NOTIFY puzzlesChanged)
+    // Les tournois de club organisés dans Trait64 : voir app/club.cpp.
+    Q_PROPERTY(QVariantList clubTournaments READ clubTournaments NOTIFY clubTournamentsChanged)
     Q_PROPERTY(QVariantList cards READ cards NOTIFY libraryChanged)
     Q_PROPERTY(QVariantList engineOptions READ engineOptions NOTIFY engineChanged)
     Q_PROPERTY(QVariantList engineLines READ engineLines NOTIFY engineChanged)
@@ -274,6 +276,10 @@ class Controller : public QObject {
     Q_INVOKABLE void nextPuzzle();
     // Méthode Woodpecker : une série fixe refaite en cycles, de plus en plus vite.
     Q_INVOKABLE void startWoodpecker(int count, const QString &theme = {}, const QString &source = {});
+    // La course aux puzzles : `seconds` de jeu (0 : survie), trois erreurs au plus, des
+    // puzzles de plus en plus durs ; le score est le nombre de puzzles résolus.
+    Q_INVOKABLE void startRush(int seconds);
+    Q_INVOKABLE void stopRush();
     Q_INVOKABLE void continueWoodpecker();
     Q_INVOKABLE void stopWoodpecker();
     // Visualisation : un puzzle les pièces masquées ; l'option « À l'aveugle » revient à son
@@ -487,6 +493,17 @@ class Controller : public QObject {
     Q_INVOKABLE QString readDiagramImage(const QString &url);
     Q_INVOKABLE QString pasteDiagramImage();
     Q_INVOKABLE void importText(const QString &text);
+    // Tournoi de club : création (un joueur par ligne, « Nom 1850 »), appariement de la
+    // ronde suivante, résultats (1, 0,5, 0 ; −1 efface), classement, export PGN.
+    QVariantList clubTournaments() const;
+    Q_INVOKABLE QString createClubTournament(const QString &name, const QString &system, int rounds,
+                                             const QString &players);
+    Q_INVOKABLE QString pairClubRound(int index);
+    Q_INVOKABLE void setClubResult(int index, int round, int board, double result);
+    Q_INVOKABLE void removeClubTournament(int index);
+    Q_INVOKABLE QVariantList clubStandings(int index) const;
+    Q_INVOKABLE QString clubPgn(int index) const;
+    Q_INVOKABLE void exportClubTournament(int index, const QString &url);
     Q_INVOKABLE void importFile(const QString &url);
     // Un livre (EPUB, PDF, HTML ou texte) devient une étude : un chapitre par chapitre
     // du livre, ses suites de coups en arbre, ses phrases en commentaires.
@@ -787,6 +804,7 @@ class Controller : public QObject {
     void openingsChanged();
     void bookMovesChanged();
     void puzzlesChanged();
+    void clubTournamentsChanged();
     void tabsChanged();
     void onlineReportChanged();
     void syzygyDownloadChanged();
@@ -963,6 +981,14 @@ class Controller : public QObject {
     }
     void servePuzzle(const QString &theme, const QString &source);
     bool woodpecker_ = false;
+    QVariantMap rush_; // active, seconds, score, errors, deadline (ms), best
+    QList<qint64> rushSeen_;
+    QTimer rushTimer_;
+    bool rushActive() const { return rush_.value("active").toBool(); }
+    void tickRush();
+    void endRush(const QString &why);
+    void rushMiss();
+    void recordRushAttempt(bool success);
     bool acceptPuzzleMate(const QString &uci);
     t64::OnlineGames *online_ = nullptr;
     t64::LichessLogin *lichessLogin_ = nullptr;

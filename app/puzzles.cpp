@@ -28,6 +28,12 @@ QVariantMap Controller::puzzles() const {
     state["active"] = puzzleId_ != 0;
     state["current"] = puzzle_;
     state["started"] = puzzleStarted_;
+    auto rush = rush_;
+    if (rushActive() && rush["seconds"].toInt() > 0)
+        rush["remaining"] = std::max<qint64>(0, (rush["deadline"].toLongLong() - QDateTime::currentMSecsSinceEpoch() + 999) / 1000);
+    rush["best"] = settings_.value("rushBest").toMap();
+    rush["history"] = settings_.value("rushHistory").toList();
+    state["rush"] = rush;
     auto series = settings_.value("woodpecker").toMap();
     if (!series.isEmpty()) {
         series.remove("ids");
@@ -48,12 +54,16 @@ void Controller::refreshPuzzleStats() {
 
 void Controller::startPuzzle(const QString &theme, const QString &source) {
     woodpecker_ = false;
+    if (rushActive())
+        endRush({});
     servePuzzle(theme, source);
 }
 
 void Controller::startWoodpecker(int count, const QString &theme, const QString &source) {
     try {
         need(!busy_, "Un traitement est déjà en cours.");
+        if (rushActive())
+            endRush({});
         const auto ids = db_->pickPuzzles(std::clamp(count, 10, 1000),
                                           settings_.value("puzzleRating", 1500).toInt(), 200, theme, source);
         need(!ids.isEmpty(), "Aucun puzzle pour cette série : importez la base Lichess, ou élargissez le thème.");
@@ -94,7 +104,25 @@ void Controller::servePuzzle(const QString &theme, const QString &source) {
             finishTraining();
         const int rating = settings_.value("puzzleRating", 1500).toInt();
         QVariantMap next;
-        if (woodpecker_) {
+        if (rushActive()) {
+            // Chaque puzzle résolu monte la barre de 60 points, à partir de 600 ; jamais
+            // deux fois le même puzzle dans une course.
+            const int target = std::min(2900, 600 + 60 * rush_["score"].toInt());
+            for (const int spread : {80, 200, 500}) {
+                for (const auto id : db_->pickPuzzles(12, target, spread, {}, "lichess"))
+                    if (!rushSeen_.contains(id)) {
+                        next = db_->puzzle(id);
+                        break;
+                    }
+                if (!next.isEmpty())
+                    break;
+            }
+            if (next.isEmpty()) {
+                endRush(tr("Plus de puzzles disponibles."));
+                return;
+            }
+            rushSeen_ << next["id"].toLongLong();
+        } else if (woodpecker_) {
             const auto series = settings_.value("woodpecker").toMap();
             const auto ids = series["ids"].toList();
             need(!ids.isEmpty(), "Aucune série Woodpecker en cours.");
@@ -157,7 +185,7 @@ void Controller::nextPuzzle() {
 }
 
 void Controller::puzzleHint() {
-    if (!puzzleId_ || trainingComplete_ || solutionIndex_ >= solution_.size())
+    if (!puzzleId_ || rushActive() || trainingComplete_ || solutionIndex_ >= solution_.size())
         return;
     // A hint shows which piece moves; like the solution, it makes the attempt a failure.
     trainingFailed_ = true;
@@ -187,6 +215,17 @@ bool Controller::acceptPuzzleMate(const QString &uci) {
 }
 
 void Controller::finishPuzzle() {
+    if (rushActive()) {
+        // En course, une erreur a déjà fait passer au suivant : ici, le puzzle est résolu.
+        rush_["score"] = rush_["score"].toInt() + 1;
+        recordRushAttempt(true);
+        emit puzzlesChanged();
+        QTimer::singleShot(250, this, [this, id = puzzleId_] {
+            if (rushActive() && puzzleId_ == id)
+                nextPuzzle();
+        });
+        return;
+    }
     const bool success = !trainingFailed_;
     const double seconds = puzzleClock_.elapsed() / 1000.0;
     const int before = settings_.value("puzzleRating", 1500).toInt();
@@ -383,6 +422,103 @@ void Controller::createMistakePuzzles() {
         fail(e);
     }
 }
+void Controller::startRush(int seconds) {
+    try {
+        need(!busy_, "Un traitement est déjà en cours.");
+        need(db_->pickPuzzles(1, 1500, 3000, {}, "lichess").size() == 1,
+             "La course demande la base de puzzles Lichess : importez-la d’abord.");
+        woodpecker_ = false;
+        if (rushActive())
+            endRush({});
+        if (trainingActive() && !puzzleId_)
+            finishTraining(); // avant la course : sinon il l'arrêterait aussitôt
+        seconds = seconds > 0 ? std::clamp(seconds, 60, 900) : 0;
+        rushSeen_.clear();
+        rush_ = {{"active", true},
+                 {"seconds", seconds},
+                 {"score", 0},
+                 {"errors", 0},
+                 {"deadline", QDateTime::currentMSecsSinceEpoch() + qint64(seconds) * 1000}};
+        rushTimer_.setInterval(250);
+        connect(&rushTimer_, &QTimer::timeout, this, &Controller::tickRush, Qt::UniqueConnection);
+        if (seconds > 0)
+            rushTimer_.start();
+        servePuzzle({}, {});
+        if (!puzzleId_)
+            endRush({});
+    } catch (const std::exception &e) {
+        rush_.clear();
+        fail(e);
+    }
+}
+
+void Controller::stopRush() {
+    if (rushActive())
+        endRush(tr("Course arrêtée."));
+}
+
+void Controller::tickRush() {
+    if (!rushActive()) {
+        rushTimer_.stop();
+        return;
+    }
+    if (QDateTime::currentMSecsSinceEpoch() >= rush_["deadline"].toLongLong())
+        endRush(tr("Temps écoulé !"));
+    else
+        emit puzzlesChanged();
+}
+
+// Une erreur en course : le puzzle est perdu, le suivant arrive aussitôt ; à la troisième,
+// la course s'arrête.
+void Controller::rushMiss() {
+    rush_["errors"] = rush_["errors"].toInt() + 1;
+    trainingComplete_ = true;
+    recordRushAttempt(false);
+    if (rush_["errors"].toInt() >= 3) {
+        endRush(tr("Trois erreurs."));
+        return;
+    }
+    emit puzzlesChanged();
+    QTimer::singleShot(600, this, [this, id = puzzleId_] {
+        if (rushActive() && puzzleId_ == id)
+            nextPuzzle();
+    });
+}
+
+// La tentative compte dans les statistiques et les révisions (un puzzle raté revient plus
+// tard), sans toucher au classement : la course a son propre score.
+void Controller::recordRushAttempt(bool success) {
+    try {
+        db_->recordPuzzle(puzzleId_, success, puzzleClock_.elapsed() / 1000.0,
+                          settings_.value("puzzleRating", 1500).toInt());
+    } catch (const std::exception &e) {
+        fail(e);
+    }
+}
+
+void Controller::endRush(const QString &why) {
+    rushTimer_.stop();
+    const int score = rush_["score"].toInt(), seconds = rush_["seconds"].toInt();
+    rush_["active"] = false;
+    trainingComplete_ = true;
+    const auto key = seconds > 0 ? QString::number(seconds) : QStringLiteral("survival");
+    auto best = settings_.value("rushBest").toMap();
+    const bool record = score > best.value(key).toInt();
+    if (record)
+        best[key] = score;
+    settings_.setValue("rushBest", best);
+    auto history = settings_.value("rushHistory").toList();
+    history.prepend(QVariantMap{{"mode", key}, {"score", score}, {"date", QDate::currentDate().toString(Qt::ISODate)}});
+    while (history.size() > 30)
+        history.removeLast();
+    settings_.setValue("rushHistory", history);
+    refresh();
+    emit puzzlesChanged();
+    if (!why.isEmpty())
+        emit message(record ? tr("%1 Score : %2 — nouveau record !").arg(why).arg(score)
+                            : tr("%1 Score : %2 (record %3).").arg(why).arg(score).arg(best.value(key).toInt()));
+}
+
 void Controller::startBlindPuzzle(const QString &theme, const QString &source) {
     if (!blindSession_) {
         blindBefore_ = settings_.value("blindfold", false).toBool();

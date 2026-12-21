@@ -71,6 +71,36 @@ TDialog {
             }
             // La méthode Woodpecker : la même série refaite en cycles, chacun plus vite que le
             // précédent, jusqu'à ce que les motifs viennent d'eux-mêmes.
+            // La course : des puzzles de plus en plus durs, contre la montre, trois erreurs au plus.
+            Rectangle { Layout.fillWidth: true; implicitHeight: 1; opacity: .4; color: palette.mid }
+            Label { text: qsTr("Course aux puzzles"); font.bold: true }
+            Label {
+                Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText
+                readonly property var best: (root.state.rush || {}).best || {}
+                text: qsTr("Des puzzles de plus en plus difficiles ; une erreur passe au suivant, la troisième arrête la course. Le classement n’en tient pas compte.")
+                      + "\n" + qsTr("Records : 3 min %1 · 5 min %2 · survie %3").arg(best["180"] || 0).arg(best["300"] || 0).arg(best.survival || 0)
+            }
+            Flow {
+                Layout.fillWidth: true; spacing: 8
+                Repeater {
+                    model: [{seconds: 180, label: qsTr("3 minutes")}, {seconds: 300, label: qsTr("5 minutes")}, {seconds: 0, label: qsTr("Survie")}]
+                    TButton {
+                        required property var modelData
+                        objectName: "rush" + modelData.seconds
+                        text: modelData.label; accent: modelData.seconds === 180; enabled: !root.backend.busy
+                        onClicked: {
+                            root.backend.startRush(modelData.seconds)
+                            if ((root.backend.puzzles.rush || {}).active) root.close()
+                        }
+                    }
+                }
+            }
+            Label {
+                visible: ((root.state.rush || {}).history || []).length > 0
+                Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText
+                text: qsTr("Dernières courses : ") + ((root.state.rush || {}).history || []).slice(0, 8)
+                      .map(h => (h.mode === "survival" ? qsTr("survie") : (h.mode / 60) + " min") + " " + h.score).join(" · ")
+            }
             Rectangle { Layout.fillWidth: true; implicitHeight: 1; opacity: .4; color: palette.mid }
             Label { text: qsTr("Méthode Woodpecker"); font.bold: true }
             readonly property var series: root.state.woodpecker || null

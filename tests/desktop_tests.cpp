@@ -1060,6 +1060,53 @@ int main(int argc, char **argv) {
             c.stopWoodpecker();
             check(!c.puzzles().contains("woodpecker"), "The series can be abandoned");
             c.finishTraining();
+            {
+                // La course : un puzzle résolu, une erreur, puis plus rien à servir.
+                const int rushRating = c.puzzles()["rating"].toInt();
+                c.startRush(0);
+                const auto rush = [&c] { return c.puzzles()["rush"].toMap(); };
+                check(rush()["active"].toBool() && c.puzzles()["active"].toBool(), "A puzzle rush starts");
+                const auto firstRush = c.puzzles()["current"].toMap()["id"];
+                c.move("d1d8");
+                check(rush()["score"].toInt() == 1, "A solved puzzle scores in the rush");
+                check(QTest::qWaitFor([&] { return c.puzzles()["current"].toMap()["id"] != firstRush; }, 3000),
+                      "The next rush puzzle comes by itself, never the same one");
+                c.move("d1d2");
+                check(rush()["errors"].toInt() == 1, "A wrong move costs a life");
+                check(QTest::qWaitFor([&] { return !rush()["active"].toBool(); }, 3000) &&
+                          rush()["best"].toMap()["survival"].toInt() == 1 &&
+                          rush()["history"].toList().size() == 1 && c.puzzles()["rating"].toInt() == rushRating,
+                      "The rush ends when no puzzle is left, keeps its record and leaves the rating alone");
+                c.finishTraining();
+            }
+            {
+                // Tournoi de club : un suisse à cinq, deux rondes saisies, classement et PGN.
+                check(!c.createClubTournament("Open", "swiss", 3, "A 2000\nB 1900\nA 1800").isEmpty(),
+                      "A player entered twice is refused");
+                check(c.createClubTournament("Open du club", "swiss", 3, "A 2000\nB 1900\nC 1800\nD 1700\nE") ==
+                          QString(), "A Swiss tournament is created");
+                auto club = c.clubTournaments().first().toMap();
+                check(club["pairings"].toList().size() == 1 && club["pairings"].toList()[0].toList().size() == 3,
+                      "Round 1 is paired at once, with a bye");
+                check(!c.pairClubRound(0).isEmpty(), "The next round waits for every result");
+                for (int round = 0; round < 2; ++round) {
+                    const auto boards = c.clubTournaments().first().toMap()["pairings"].toList()[round].toList();
+                    for (int b = 0; b < boards.size(); ++b)
+                        c.setClubResult(0, round, b, 1);
+                    if (round == 0)
+                        check(c.pairClubRound(0).isEmpty(), "The next round is paired once results are in");
+                }
+                club = c.clubTournaments().first().toMap();
+                const auto table = c.clubStandings(0);
+                double total = 0;
+                for (const auto &row : table)
+                    total += row.toMap()["score"].toDouble();
+                check(club["current"].toInt() == 2 && table.size() == 5 && total == 6,
+                      "The standings count every point, the byes included");
+                check(c.clubPgn(0).count("[Event \"Open du club\"]") == 4, "Played games export to PGN");
+                c.removeClubTournament(0);
+                check(c.clubTournaments().isEmpty(), "A tournament can be removed");
+            }
             c.importText(
                 "[Event \"x\"]\n\n1. e4 e5 *\n\n[Event \"y\"]\n\n1. d4 d5 *\n\n[Event \"z\"]\n\n1. c4 e5 *");
             wait.restart();
@@ -1603,6 +1650,10 @@ int main(int argc, char **argv) {
                 // Jouer contre lui : tant que la partie suit les siennes, ses coups à lui.
                 c.setPreference("playStyle", "human");
                 c.setPreference("playPersona", "Jean Rival");
+                // Les tests précédents laissent des onglets ouverts : au seizième, « Nouvelle
+                // partie » est refusée et la ligne précédente resterait sur l'échiquier.
+                for (int i = 0; i < 16 && c.state()["activeTab"].toInt() > 0; ++i)
+                    c.closeTab(0);
                 c.newGame();
                 c.playComputer(false);
                 check(QTest::qWaitFor([&] { return c.state()["node"].toInt() == 1; }, 15000) &&

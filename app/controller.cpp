@@ -1810,6 +1810,19 @@ void Controller::move(const QString &uci) {
             const bool mate = acceptPuzzleMate(uci);
             if (!mate && (solutionIndex_ >= solution_.size() || uci != solution_[solutionIndex_])) {
                 trainingFailed_ = true;
+                if (rushActive() && puzzleId_) {
+                    selected_ = -1;
+                    QString answer = solution_.value(solutionIndex_);
+                    try {
+                        auto copy = game_;
+                        answer = moveText(copy.nodes[size_t(copy.play(node_, answer.toStdString()))].san);
+                    } catch (...) {
+                    }
+                    emit message(tr("Raté : la solution était %1.").arg(answer));
+                    rushMiss();
+                    refresh();
+                    return;
+                }
                 // Le parcours après une erreur : le coup tenté, ce qui le punit tout de suite
                 // (un mat, sinon la meilleure prise), puis réessayer ou continuer.
                 trainingMistake_.clear();
@@ -3041,6 +3054,8 @@ void Controller::continueTraining() {
 }
 void Controller::finishTraining() {
     trainingMistake_.clear();
+    if (rushActive())
+        endRush(tr("Course arrêtée."));
     // Arrêter l'entraînement arrête la leçon ; passer au chapitre suivant, non.
     if (!lessonAdvancing_)
         lesson_.clear();

@@ -9,6 +9,7 @@
 #include "html_export.h"
 #include "training.h"
 #include "polyglot.h"
+#include "pairing.h"
 #include "qr.h"
 #include "structure.h"
 #include "tactics.h"
@@ -41,6 +42,61 @@ template <class F> void rejects(F f) {
 }
 #include "tactics_cases.h"
 int main() {
+    {
+        // Tournoi de club : toutes-rondes, suisse et classement.
+        const auto meetings = [](const std::vector<t64::Round> &rounds, int n) {
+            std::vector<int> met(size_t(n * n), 0), byes(size_t(n), 0), whites(size_t(n), 0);
+            for (const auto &round : rounds)
+                for (const auto &p : round) {
+                    if (p.black < 0) {
+                        ++byes[size_t(p.white)];
+                        continue;
+                    }
+                    ++met[size_t(p.white * n + p.black)], ++met[size_t(p.black * n + p.white)];
+                    ++whites[size_t(p.white)];
+                }
+            return std::make_tuple(met, byes, whites);
+        };
+        {
+            const auto rr = t64::roundRobin(6);
+            const auto [met, byes, whites] = meetings(rr, 6);
+            bool once = rr.size() == 5;
+            for (int a = 0; a < 6; ++a)
+                for (int b = 0; b < 6; ++b)
+                    once = once && met[size_t(a * 6 + b)] == (a == b ? 0 : 1);
+            check(once && std::all_of(whites.begin(), whites.end(), [](int w) { return w >= 2 && w <= 3; }),
+                  "A round robin meets everyone once with balanced colours");
+            const auto odd = t64::roundRobin(5);
+            const auto [met5, byes5, whites5] = meetings(odd, 5);
+            check(odd.size() == 5 && std::all_of(byes5.begin(), byes5.end(), [](int b) { return b == 1; }),
+                  "An odd round robin gives each player one bye");
+        }
+        {
+            std::vector<t64::Entrant> players;
+            for (int i = 0; i < 9; ++i)
+                players.push_back({"P" + std::to_string(i), 2000 - 50 * i});
+            std::vector<t64::Round> played;
+            for (int r = 0; r < 5; ++r) {
+                auto round = t64::swissRound(players, played);
+                for (auto &p : round)
+                    if (p.black >= 0) // le mieux classé gagne
+                        p.result = players[size_t(p.white)].rating > players[size_t(p.black)].rating ? 1 : 0;
+                played.push_back(round);
+            }
+            const auto first = played.front();
+            check(first.size() == 5 && first.back().black == -1 && first.back().white == 8 &&
+                      ((first[0].white == 0 && first[0].black == 4) || (first[0].white == 4 && first[0].black == 0)),
+                  "The first Swiss round folds the field: top half against bottom half, bye to the last");
+            const auto [met, byes, whites] = meetings(played, 9);
+            check(std::none_of(met.begin(), met.end(), [](int m) { return m > 1; }) &&
+                      std::none_of(byes.begin(), byes.end(), [](int b) { return b > 1; }),
+                  "A Swiss never repeats a pairing nor a bye");
+            const auto table = t64::standings(players, played);
+            check(table.front().player == 0 && table.front().score == 5 && table.front().rank == 1 &&
+                      table.front().buchholz > table[1].buchholz - 100 && table.back().rank <= 9,
+                  "The standings put the winner first with tie-breaks");
+        }
+    }
     {
         // Voix : la phrase lue pour un coup, et le coup que désigne une phrase entendue.
         check(t64::spokenMove("Nxf3+", "fr") == "Cavalier prend f3, échec", "A capture with check is read in French");

@@ -54,6 +54,12 @@ ApplicationWindow {
         qsTr("Nouveauté"), qsTr("Structure de pions"), qsTr("Stratégie"), qsTr("Tactique"), qsTr("Attaque"),
         qsTr("Sacrifice"), qsTr("Défense"), qsTr("Matériel"), qsTr("Jeu des pièces"), qsTr("Finale"),
         qsTr("Gaffe tactique"), qsTr("Erreur stratégique"), qsTr("Personnelle")]
+    // Le bandeau d'une course aux puzzles : score, vies restantes, temps.
+    function rushLine(rush) {
+        var lives = "♥♥♥".slice(0, Math.max(0, 3 - rush.errors)) + "♡♡♡".slice(0, Math.min(3, rush.errors))
+        var time = rush.seconds > 0 ? " · " + Math.floor(rush.remaining / 60) + ":" + String(rush.remaining % 60).padStart(2, "0") : ""
+        return qsTr("Course · %1 résolu(s)").arg(rush.score) + " · " + lives + time
+    }
     function medalList(mask) { return medalNames.filter(function(name, i) { return (mask & (1 << i)) !== 0 }).join(", ") }
     property var nav: [qsTr("Bases"), qsTr("Parties"), qsTr("Analyse"), qsTr("Ouvertures"), qsTr("Entraînement"), qsTr("Outils"), qsTr("Joueurs"), qsTr("Profils"), qsTr("Études"), qsTr("Accueil")]
     // Le ruban : les commandes des menus, rangées comme dans ChessBase. Les menus restent
@@ -120,6 +126,7 @@ ApplicationWindow {
             {title: qsTr("Outils"), items: [
                 {text: qsTr("Comparer avec une autre base…"), icon: "compare", run: function() { compareLibraryDialog.open() }},
                 {text: qsTr("Tournois de la bibliothèque…"), icon: "trophy", run: function() { tournamentFinder.open() }},
+                {text: qsTr("Organiser un tournoi…"), icon: "trophy", run: function() { clubTournament.open() }},
                 {text: qsTr("Graphiques de la sélection…"), icon: "chart", run: function() { libraryCharts.open() }},
                 {text: qsTr("Fusionner les parties affichées en une étude"), icon: "merge", on: function() { return controller.games.length > 1 }, run: function() { controller.mergeShownGames() }},
                 {text: qsTr("Retirer les parties d’un joueur…"), icon: "players", on: function() { return win.selectedBaseId > 0 }, run: function() { removePlayerDialog.ask(win.selectedBaseId) }},
@@ -831,6 +838,7 @@ ApplicationWindow {
             MenuItem {objectName: "referenceMenu"; text: qsTr("Base de référence…"); onTriggered: referenceBase.open()}
             MenuItem {text: qsTr("Comparer avec une autre base…"); onTriggered: compareLibraryDialog.open()}
             MenuItem {text: qsTr("Tournois de la bibliothèque…"); onTriggered: tournamentFinder.open()}
+            MenuItem {text: qsTr("Organiser un tournoi…"); onTriggered: clubTournament.open()}
             MenuItem {text: qsTr("Graphiques de la sélection…"); onTriggered: libraryCharts.open()}
             MenuItem {text: qsTr("Supprimer la base…"); enabled: win.selectedBaseId > 0; onTriggered: removeBaseDialog.ask(win.selectedBaseId)}
             MenuItem {text: qsTr("Fusionner les parties affichées en une étude"); enabled: controller.games.length > 1; onTriggered: controller.mergeShownGames()}
@@ -1261,7 +1269,7 @@ ColumnLayout {width:analysisViewport.availableWidth;height:Math.max(analysisView
                                  Accessible.name:qsTr("Partie suivante");ToolTip.visible:hovered||visualFocus;ToolTip.text:qsTr("Partie suivante de la liste (Alt+→)")}
                     }
                     Label {visible:controller.state.training;Layout.maximumWidth:420;elide:Text.ElideRight;color:win.fg;font.weight:Font.DemiBold
-                        text:controller.puzzles.active?(controller.puzzles.current.review?qsTr("Révision d’un puzzle manqué · "):"")+qsTr("Puzzle %1 · votre classement %2").arg(controller.puzzles.current.rating).arg(controller.puzzles.rating):(controller.state.questions?qsTr("Questions · %1 point(s) sur %2").arg(controller.state.guessFound).arg(controller.state.guessAsked):controller.state.lessonCount>0?qsTr("Leçon · chapitre %1 sur %2 · %3 coup(s) trouvé(s) sur %4").arg(controller.state.lessonIndex).arg(controller.state.lessonCount).arg(controller.state.lessonFound).arg(controller.state.lessonAsked):controller.state.guessing?qsTr("Deviner le coup · %1 trouvé(s) sur %2").arg(controller.state.guessFound).arg(controller.state.guessAsked):(controller.state.repertoireTraining>0?qsTr("Retrouver le coup"):qsTr("Retrouver la ligne"))+" · "+controller.state.trainingProgress)}
+                        text:(controller.puzzles.rush||{}).active?win.rushLine(controller.puzzles.rush):controller.puzzles.active?(controller.puzzles.current.review?qsTr("Révision d’un puzzle manqué · "):"")+qsTr("Puzzle %1 · votre classement %2").arg(controller.puzzles.current.rating).arg(controller.puzzles.rating):(controller.state.questions?qsTr("Questions · %1 point(s) sur %2").arg(controller.state.guessFound).arg(controller.state.guessAsked):controller.state.lessonCount>0?qsTr("Leçon · chapitre %1 sur %2 · %3 coup(s) trouvé(s) sur %4").arg(controller.state.lessonIndex).arg(controller.state.lessonCount).arg(controller.state.lessonFound).arg(controller.state.lessonAsked):controller.state.guessing?qsTr("Deviner le coup · %1 trouvé(s) sur %2").arg(controller.state.guessFound).arg(controller.state.guessAsked):(controller.state.repertoireTraining>0?qsTr("Retrouver le coup"):qsTr("Retrouver la ligne"))+" · "+controller.state.trainingProgress)}
                     TButton {objectName:"guessReveal";text:qsTr("Montrer le coup");visible:!!controller.state.guessing&&!controller.state.trainingComplete;onClicked:controller.revealCard()}
                     // Après une erreur : effacer ses flèches et réessayer, ou jouer le bon coup et
                     // continuer l'exercice (il reste compté comme manqué).
@@ -1270,9 +1278,10 @@ ColumnLayout {width:analysisViewport.availableWidth;height:Math.max(analysisView
                              ToolTip.visible:hovered;ToolTip.text:qsTr("Joue le bon coup et poursuit l’exercice ; il reste compté comme manqué.");onClicked:controller.continueTraining()}
                     TButton {objectName:"questionHint";text:qsTr("Indice");visible:controller.state.coach.points!==undefined;onClicked:controller.questionHint()
                              ToolTip.visible:hovered;ToolTip.text:qsTr("Un indice de l’entraîneur, puis la case de la pièce à jouer ; chacun coûte un point.")}
-                    TButton {objectName:"puzzleHint";text:qsTr("Indice");visible:controller.puzzles.active&&!controller.state.trainingComplete;onClicked:controller.puzzleHint();ToolTip.visible:hovered;ToolTip.text:qsTr("Montre la pièce à jouer ; compte comme un échec.")}
+                    TButton {objectName:"puzzleHint";text:qsTr("Indice");visible:controller.puzzles.active&&!controller.state.trainingComplete&&!(controller.puzzles.rush||{}).active;onClicked:controller.puzzleHint();ToolTip.visible:hovered;ToolTip.text:qsTr("Montre la pièce à jouer ; compte comme un échec.")}
                     TButton {objectName:"nextLessonChapter";text:controller.state.lessonIndex<controller.state.lessonCount?qsTr("Chapitre suivant"):qsTr("Terminer la leçon");accent:true;visible:controller.state.lessonCount>0&&controller.state.trainingComplete;onClicked:controller.nextLessonChapter()}
-                    TButton {objectName:"nextPuzzle";text:qsTr("Puzzle suivant");accent:true;visible:controller.puzzles.active&&controller.state.trainingComplete;onClicked:controller.nextPuzzle()}
+                    TButton {objectName:"stopRush";text:qsTr("Arrêter la course");visible:!!(controller.puzzles.rush||{}).active;onClicked:controller.stopRush()}
+                    TButton {objectName:"nextPuzzle";text:qsTr("Puzzle suivant");accent:true;visible:controller.puzzles.active&&controller.state.trainingComplete&&!(controller.puzzles.rush||{}).active;onClicked:controller.nextPuzzle()}
                     TButton {text:qsTr("Position suivante");visible:controller.state.repertoireTraining>0;enabled:controller.state.trainingComplete && controller.state.repertoireDue>0;onClicked:controller.startRepertoireTraining(controller.state.repertoireTraining)}
                     TButton {text:controller.state.training?qsTr("Quitter l’exercice"):qsTr("Nouvelle étude");onClicked:controller.state.training?controller.finishTraining():controller.newGame()}
                     TButton {objectName:"saveStudy";text:controller.state.training?qsTr("Voir la solution"):qsTr("Enregistrer");accent:true;onClicked:controller.state.training?controller.revealCard():controller.saveGame()}
@@ -1942,6 +1951,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
     LazyDialog {id:stoykoDialog;Stoyko {objectName:"stoykoDialog";backend:controller}}
     LazyDialog {id:positionQr;PositionQr {objectName:"positionQrDialog";backend:controller}}
     LazyDialog {id:libraryCharts;LibraryCharts {objectName:"libraryChartsDialog";backend:controller}}
+    LazyDialog {id:clubTournament;ClubTournament {objectName:"clubTournamentDialog";backend:controller}}
     LazyDialog {id:tournamentFinder;TournamentFinder {objectName:"tournamentFinder";backend:controller;crosstable:crosstableDialog}}
     TDialog {id:saveSearchDialog;objectName:"saveSearchDialog";title:qsTr("Enregistrer cette recherche");anchors.centerIn:parent;modal:true;width:Math.min(440,win.width-32);standardButtons:Dialog.Ok|Dialog.Cancel
         onOpened:{searchName.text=searchField.text||"";searchName.forceActiveFocus()}
@@ -2148,6 +2158,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
             {title:qsTr("Téléchargements"),run:function(){downloadsDialog.open()}},
             {title:qsTr("Tournois en direct"),run:function(){liveDialog.open()}},
             {title:qsTr("Tournois de la bibliothèque"),run:function(){tournamentFinder.open()}},
+            {title:qsTr("Organiser un tournoi"),run:function(){clubTournament.open()}},
             {title:qsTr("Graphiques de la sélection"),run:function(){libraryCharts.open()}},
             {title:qsTr("Plans de cette structure"),run:function(){plansDialog.open()}},
             {title:qsTr("Positions semblables"),run:function(){similarDialog.open()}},
