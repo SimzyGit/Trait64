@@ -1,6 +1,6 @@
 # Changements
 
-## Course aux puzzles et tournois de club — 21 décembre 2026
+## Version 1.3.0 — 21 décembre 2026
 
 - **Course aux puzzles** (Puzzles → Course aux puzzles) : 3 minutes, 5 minutes ou survie ; des puzzles de plus en plus durs, une erreur passe au suivant, la troisième arrête la course. Records et dernières courses gardés ; le classement des puzzles n’en tient pas compte, mais les puzzles ratés reviennent en révision.
 - **Organiser un tournoi** (onglet Base → Outils → Organiser un tournoi) : inscription des joueurs (avec leur Elo), système suisse (sans revanche, un seul exempt par joueur, couleurs équilibrées) ou toutes-rondes (tables de Berger), saisie des résultats, classement avec Buchholz, Sonneborn-Berger et performance, export PGN.

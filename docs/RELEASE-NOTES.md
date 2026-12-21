@@ -1,3 +1,13 @@
+## 1.3.0 — décembre 2026
+
+**Une course contre la montre aux puzzles, et votre propre tournoi de club organisé dans Trait64.**
+
+- **Course aux puzzles** (Puzzles → Course aux puzzles) : 3 minutes, 5 minutes ou survie, des puzzles de plus en plus durs et trois vies. Records et dernières courses gardés ; votre classement puzzles n'en tient pas compte.
+- **Organiser un tournoi** (Base → Outils → Organiser un tournoi) : système suisse sans revanche ou toutes-rondes, saisie des résultats ronde par ronde, classement avec Buchholz, Sonneborn-Berger et performance, export PGN.
+- **Plus fiable** : tests de l'interface stabilisés.
+
+Bibliothèque toujours au schéma 20.
+
 ## 1.2.1 — décembre 2026
 
 **Correctif Android : l'application se lance.**
