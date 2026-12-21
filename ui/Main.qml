@@ -204,6 +204,8 @@ ApplicationWindow {
                 {text: win.light ? qsTr("Thème sombre") : qsTr("Thème clair"), icon: "theme", large: true, run: function() { controller.setPreference("lightTheme", !win.light); controller.setPreference("backgroundColor", "") }},
                 {text: qsTr("Pièces, échiquier et couleurs…"), icon: "palette", large: true, run: function() { appearanceDialog.open() }}]},
             {title: qsTr("Disposition"), items: [
+                {text: qsTr("Mode présentation"), icon: "fullscreen", checked: function() { return win.presenting }, run: function() { win.togglePresentation() }},
+                {text: qsTr("Lire la position à voix haute"), icon: "help", run: function() { controller.message(controller.describePosition(), false) }},
                 {text: qsTr("Échiquier seul"), icon: "board", checked: function() { return win.boardOnly }, run: function() { win.boardOnly = !win.boardOnly; win.page = 2 }},
                 {text: qsTr("Deux échiquiers côte à côte"), icon: "two-boards", run: function() { win.showSideBySide() }},
                 {text: qsTr("Plein écran"), icon: "fullscreen", checked: function() { return win.visibility === Window.FullScreen }, run: function() { win.toggleFullScreen() }},
@@ -763,6 +765,8 @@ ApplicationWindow {
     // Le coup fautif sous les yeux, d'après le bilan : relu à chaque coup et à chaque bilan.
     readonly property var reviewSpot:(controller.review,controller.reviewMarks(controller.state.node))
     function toggleFullScreen(){visibility=visibility===Window.FullScreen?Window.Windowed:Window.FullScreen}
+    property bool presenting:false
+    function togglePresentation(){presenting=!presenting;boardOnly=presenting;if(presenting)page=2;visibility=presenting?Window.FullScreen:Window.Windowed}
     function bestGamesHere(){page=1;positionCheck.checked=true;pawnCheck.checked=false;trashCheck.checked=false;var f=Object.assign({},advanced);f.sort="elo";f.reverse=false;advanced=f;applyAdvanced()}
     // Une recherche enregistrée : tout ce que la bibliothèque filtre, sous un nom.
     function currentSearch(){return {text:searchField.text,result:resultBox.currentIndex,favorite:favoriteCheck.checked,position:positionCheck.checked,pawns:pawnCheck.checked,trash:trashCheck.checked,filters:Object.assign({},advanced)}}
@@ -1415,7 +1419,10 @@ objectName:"analysisSplit"
                                         ToolTip.visible:gripArea.containsMouse&&!gripArea.pressed;ToolTip.delay:600
                                         ToolTip.text:qsTr("Tirer pour redimensionner l’échiquier ; double-clic : pleine taille")
                                     }
-                                    Board {id:chessboard;objectName:"chessboard";backend:controller;cornerRadius:5;hintThreat:!!controller.state.threat;hintMoves:controller.state.analysis&&controller.preferences.engineArrows&&!controller.state.training&&!controller.state.playing?controller.engineLines.filter(l=>l.fen===controller.engineFen).slice(0,3).map(l=>(l.uci||"").split(" ")[0]).filter(m=>m.length>=4).join(" "):"";coordinates:controller.preferences.coordinates;width:boardArea.side;height:width;anchors.centerIn:parent
+                                    Board {id:chessboard;objectName:"chessboard";backend:controller;cornerRadius:5;
+                                        // L'inclinaison en perspective donne le relief ; les clics suivent la transformation.
+                                        transform:Rotation {origin.x:chessboard.width/2;origin.y:chessboard.height;axis.x:1;axis.y:0;axis.z:0;angle:controller.preferences.boardTilt||0}
+                                        hintThreat:!!controller.state.threat;hintMoves:controller.state.analysis&&controller.preferences.engineArrows&&!controller.state.training&&!controller.state.playing?controller.engineLines.filter(l=>l.fen===controller.engineFen).slice(0,3).map(l=>(l.uci||"").split(" ")[0]).filter(m=>m.length>=4).join(" "):"";coordinates:controller.preferences.coordinates;width:boardArea.side;height:width;anchors.centerIn:parent
                                         reviewMarks:(controller.state.mistake||{}).marks||win.reviewSpot.marks||[]}
                                 }
                             }
@@ -2283,6 +2290,10 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
     function spaceIsFree(){var f=win.activeFocusItem;return win.navigationKeys()&&!(f&&f.down!==undefined)}
     Shortcut {sequence:win.keyFor("boardOnly");onActivated:{win.boardOnly=!win.boardOnly;win.page=2}}
     Shortcut {sequence:win.keyFor("fullScreen");onActivated:win.toggleFullScreen()}
+    // Présentation : l'échiquier seul, plein écran ; la même touche ou Échap en sort.
+    Shortcut {sequence:win.keyFor("presentation");onActivated:win.togglePresentation()}
+    Shortcut {sequence:"Escape";enabled:win.presenting;onActivated:win.togglePresentation()}
+    Shortcut {sequence:win.keyFor("describe");onActivated:controller.message(controller.describePosition(),false)}
     Shortcut {sequences:[StandardKey.Paste];enabled:win.freeKeys()&&!controller.state.playing;onActivated:{win.page=2;controller.pasteClipboard()}}
     Shortcut {sequence:win.keyFor("typeMove");onActivated:{win.page=2;moveEntry.forceActiveFocus()}}
     Shortcut {sequence:win.keyFor("threat");enabled:win.navigationKeys();onActivated:controller.toggleThreat()}

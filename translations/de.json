@@ -2927,5 +2927,12 @@
   "Tournoi exporté au format FIDE TRF.": "Turnier im FIDE-TRF-Format exportiert.",
   "exempt": "spielfrei",
   "Éch.": "Br.",
-  "Équipes": "Mannschaften"
+  "Équipes": "Mannschaften",
+  "Blancs : %1.": "Weiß: %1.",
+  "Noirs : %1.": "Schwarz: %1.",
+  "Lire la position à voix haute": "Stellung vorlesen",
+  "Mode présentation": "Präsentationsmodus",
+  "Plateau incliné (3D)": "Geneigtes Brett (3D)",
+  "Trait aux Blancs.": "Weiß am Zug.",
+  "Trait aux Noirs.": "Schwarz am Zug."
 }

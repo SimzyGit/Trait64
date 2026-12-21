@@ -1303,6 +1303,11 @@ int main(int argc, char **argv) {
             c.move("c7c5");
             c.findNovelty();
             check(c.state()["node"].toInt() == 2, "Novelty search jumps to the first unplayed move");
+            {
+                const auto words = c.describePosition(false);
+                check(words.contains("e4") && words.contains("c5") && words.contains("e1") && words.count('.') >= 3,
+                      "The position can be read out, piece by piece, with the side to move");
+            }
             for (const auto &style : {QString("cburnett"), QString("merida"), QString("unicode")}) {
                 c.newGame();
                 c.setPreference("pieceStyle", style);
@@ -3030,9 +3035,9 @@ int main(int argc, char **argv) {
                 {
                     // Raccourcis : on capte une combinaison, une combinaison prise est refusée.
                     const auto keys = [&] { return c.preferences()["shortcuts"].toMap(); };
-                    check(keys()["flip"] == "F" && keys()["back"] == "Left" && keys().size() == 21 &&
+                    check(keys()["flip"] == "F" && keys()["back"] == "Left" && keys().size() == 23 &&
                               keys()["typeMove"] == "Ctrl+L" && keys()["boardOnly"] == "Ctrl+B" &&
-                              keys()["fullScreen"] == "F11",
+                              keys()["fullScreen"] == "F11" && keys()["presentation"] == "F5",
                           "Every shortcut has its default");
                     check(c.keyName(Qt::Key_Shift, Qt::ShiftModifier).isEmpty() &&
                               c.keyName(Qt::Key_F, int(Qt::ControlModifier | Qt::ShiftModifier)) ==

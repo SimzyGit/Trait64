@@ -2926,5 +2926,12 @@
   "Tournoi exporté au format FIDE TRF.": "Torneo esportato in formato FIDE TRF.",
   "exempt": "riposo",
   "Éch.": "Scac.",
-  "Équipes": "Squadre"
+  "Équipes": "Squadre",
+  "Blancs : %1.": "Bianco: %1.",
+  "Noirs : %1.": "Nero: %1.",
+  "Lire la position à voix haute": "Leggi la posizione ad alta voce",
+  "Mode présentation": "Modalità presentazione",
+  "Plateau incliné (3D)": "Scacchiera inclinata (3D)",
+  "Trait aux Blancs.": "Muove il Bianco.",
+  "Trait aux Noirs.": "Muove il Nero."
 }

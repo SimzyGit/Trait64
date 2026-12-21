@@ -52,6 +52,10 @@ void Controller::playSpoken(const QString &text) {
 }
 
 void Controller::announceMove(const std::string &san) {
+    say(QString::fromStdString(t64::spokenMove(san, translator_->language().toStdString())));
+}
+
+void Controller::say(const QString &text) {
 #ifdef T64_HAVE_SPEECH
     if (QGuiApplication::platformName() == "offscreen")
         return;
@@ -63,8 +67,44 @@ void Controller::announceMove(const std::string &san) {
         speech->setLocale(QLocale(language));
     // Un coup en chasse un autre : on ne laisse pas une file d'annonces en retard.
     speech->stop();
-    speech->say(QString::fromStdString(t64::spokenMove(san, language.toStdString())));
+    speech->say(text);
 #else
-    Q_UNUSED(san);
+    Q_UNUSED(text);
 #endif
+}
+
+// La position en mots, pour qui ne voit pas l'échiquier : les pièces de chaque camp de la
+// plus forte au pion, leurs cases, puis le trait. Lue à voix haute et rendue au lecteur d'écran.
+QString Controller::describePosition(bool speak) {
+    const auto fen = QString::fromStdString(game_.nodes[size_t(node_)].fen);
+    const auto rows = fen.section(' ', 0, 0).split('/');
+    QMap<QChar, QStringList> squares;
+    for (int r = 0; r < rows.size(); ++r) {
+        int file = 0;
+        for (const QChar c : rows[r]) {
+            if (c.isDigit()) {
+                file += c.digitValue();
+                continue;
+            }
+            squares[c] << QString(QChar('a' + file)) + QString::number(8 - r);
+            ++file;
+        }
+    }
+    const QList<std::pair<QChar, QString>> names{{'k', tr("roi")},     {'q', tr("dame")}, {'r', tr("tour")},
+                                                 {'b', tr("fou")},     {'n', tr("cavalier")}, {'p', tr("pion")}};
+    QStringList sides;
+    for (const bool white : {true, false}) {
+        QStringList parts;
+        for (const auto &[code, name] : names) {
+            auto list = squares.value(white ? code.toUpper() : code);
+            std::sort(list.begin(), list.end());
+            if (!list.isEmpty())
+                parts << name + " " + list.join(", ");
+        }
+        sides << (white ? tr("Blancs : %1.") : tr("Noirs : %1.")).arg(parts.join(" ; "));
+    }
+    const auto text = sides.join(' ') + ' ' + (fen.section(' ', 1, 1) == "w" ? tr("Trait aux Blancs.") : tr("Trait aux Noirs."));
+    if (speak)
+        say(text);
+    return text;
 }

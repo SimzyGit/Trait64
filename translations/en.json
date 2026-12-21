@@ -2935,5 +2935,12 @@
   "Tournoi exporté au format FIDE TRF.": "Tournament exported in FIDE TRF format.",
   "exempt": "bye",
   "Éch.": "Bd.",
-  "Équipes": "Teams"
+  "Équipes": "Teams",
+  "Blancs : %1.": "White: %1.",
+  "Noirs : %1.": "Black: %1.",
+  "Lire la position à voix haute": "Read the position aloud",
+  "Mode présentation": "Presentation mode",
+  "Plateau incliné (3D)": "Tilted board (3D)",
+  "Trait aux Blancs.": "White to move.",
+  "Trait aux Noirs.": "Black to move."
 }

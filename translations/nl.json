@@ -2914,5 +2914,12 @@
   "Tournoi exporté au format FIDE TRF.": "Toernooi geëxporteerd in FIDE TRF-formaat.",
   "exempt": "vrij",
   "Éch.": "Bord",
-  "Équipes": "Teams"
+  "Équipes": "Teams",
+  "Blancs : %1.": "Wit: %1.",
+  "Noirs : %1.": "Zwart: %1.",
+  "Lire la position à voix haute": "Stelling voorlezen",
+  "Mode présentation": "Presentatiemodus",
+  "Plateau incliné (3D)": "Gekanteld bord (3D)",
+  "Trait aux Blancs.": "Wit aan zet.",
+  "Trait aux Noirs.": "Zwart aan zet."
 }

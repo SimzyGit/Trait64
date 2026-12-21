@@ -783,6 +783,7 @@ class Controller : public QObject {
     Q_INVOKABLE void startEndgame(const QString &key, const QString &fen, bool white, const QString &goal,
                                   int maxMoves);
     Q_INVOKABLE QVariantMap endgameResults() const;
+    Q_INVOKABLE QString describePosition(bool speak = true);
     Q_INVOKABLE void takeBack();
     Q_INVOKABLE void createCard(const QString &title);
     Q_INVOKABLE void startCard(qint64 id);
@@ -971,6 +972,7 @@ class Controller : public QObject {
     std::unique_ptr<t64::Content> content_;
     std::unique_ptr<t64::VoiceInput> voice_;
     std::unique_ptr<QObject> speech_; // QTextToSpeech, créé à la première annonce
+    void say(const QString &text);
     void initVoice();
     void announceMove(const std::string &san);
     bool pendingVoice_ = false;

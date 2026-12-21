@@ -41,6 +41,10 @@ TDialog {
             }
             TCheckBox {objectName:"figurineNotation";text:qsTr("Notation figurine (♘ ♗ ♖ ♕ ♔)");checked:root.backend.preferences.figurines;onToggled:root.backend.setPreference("figurines",checked)}
             TCheckBox {text:qsTr("Contraste renforcé");checked:root.backend.preferences.highContrast;onToggled:root.backend.setPreference("highContrast",checked)}
+            RowLayout {spacing:8
+                Label {text:qsTr("Plateau incliné (3D)")}
+                TSpinBox {objectName:"boardTiltControl";from:0;to:40;stepSize:5;value:root.backend.preferences.boardTilt||0;textFromValue:function(v){return v+"°"};onValueModified:root.backend.setPreference("boardTilt",value)}
+            }
             TCheckBox {text:qsTr("Réduire les animations");checked:root.backend.preferences.reduceMotion;onToggled:root.backend.setPreference("reduceMotion",checked)}
             TButton {text:qsTr("Rétablir la largeur des panneaux");onClicked:root.backend.setPreference("analysisPanelRatio",.58)}
             Label {text:qsTr("Jeu de pièces");font.bold:true}

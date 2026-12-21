@@ -2926,5 +2926,12 @@
   "Tournoi exporté au format FIDE TRF.": "Torneio exportado no formato FIDE TRF.",
   "exempt": "isento",
   "Éch.": "Tab.",
-  "Équipes": "Equipas"
+  "Équipes": "Equipas",
+  "Blancs : %1.": "Brancas: %1.",
+  "Noirs : %1.": "Pretas: %1.",
+  "Lire la position à voix haute": "Ler a posição em voz alta",
+  "Mode présentation": "Modo de apresentação",
+  "Plateau incliné (3D)": "Tabuleiro inclinado (3D)",
+  "Trait aux Blancs.": "Jogam as brancas.",
+  "Trait aux Noirs.": "Jogam as pretas."
 }

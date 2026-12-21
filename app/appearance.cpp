@@ -79,6 +79,8 @@ const QList<QPair<QString, QString>> &Controller::defaultShortcuts() {
                                                      {"typeMove", "Ctrl+L"},
                                                      {"boardOnly", "Ctrl+B"},
                                                      {"fullScreen", "F11"},
+                                                     {"presentation", "F5"},
+                                                     {"describe", "Ctrl+Shift+D"},
                                                      {"autoplay", "Space"},
                                                      {"deleteMove", "Del"},
                                                      {"undo", "Ctrl+Z"},
@@ -179,6 +181,7 @@ QVariantMap Controller::preferences() const {
                          {"figurines", false},
                          {"syncAtStartup", false},
                          {"highContrast", false},
+                         {"boardTilt", 0},
                          {"reduceMotion", false},
                          {"language", "auto"},
                          {"analysisPanelRatio", .58},
@@ -413,7 +416,7 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
         const QMap<QString, QPair<int, int>> limits{{"threads", {1, 1024}},     {"hash", {16, 262144}},
                                                     {"multiPV", {1, 100}},      {"skill", {0, 20}},
                                                     {"playElo", {0, 4000}},     {"moveTime", {100, 10000}},
-                                                    {"analysisDepth", {0, 99}}, {"dailyGoal", {1, 1000}}, {"nightHour", {0, 23}}, {"nightGames", {1, 500}},
+                                                    {"analysisDepth", {0, 99}}, {"dailyGoal", {1, 1000}}, {"nightHour", {0, 23}}, {"boardTilt", {0, 40}}, {"nightGames", {1, 500}},
                                                     {"importWorkers", {1, 8}},  {"soundVolume", {0, 100}}};
         QVariant clean = value;
         if (limits.contains(key)) {
