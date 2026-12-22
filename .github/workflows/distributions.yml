@@ -56,15 +56,23 @@ jobs:
             family: debian
           - image: ubuntu:25.10
             family: debian
+          - image: ubuntu:26.04
+            family: debian
           - image: linuxmintd/mint22-amd64
             family: debian
           - image: fedora:latest
+            family: fedora
+          - image: rockylinux/rockylinux:10
+            family: fedora
+          - image: almalinux:10
             family: fedora
           - image: archlinux:latest
             family: arch
           - image: manjarolinux/base:latest
             family: arch
           - image: opensuse/tumbleweed
+            family: suse
+          - image: opensuse/leap:16.0
             family: suse
           - image: opensuse/leap:15.6
             family: suse
@@ -76,6 +84,7 @@ jobs:
           - image: rockylinux:9
             family: fedora
             too_old: true
+    timeout-minutes: 20
     env:
       QT_QPA_PLATFORM: offscreen
       QT_QUICK_BACKEND: software
@@ -117,11 +126,16 @@ jobs:
             suse)
               # Par bibliothèque fournie, pas par nom de paquet : libOpenGL0 existe sur
               # Tumbleweed, pas sur Leap 15.6, où libglvnd la contient.
-              zypper --non-interactive install 'libOpenGL.so.0()(64bit)' 'libEGL.so.1()(64bit)' \
-                'libGLX.so.0()(64bit)' fontconfig 'libX11-xcb.so.1()(64bit)' 'libxcb.so.1()(64bit)' \
-                'libX11.so.6()(64bit)' 'libwayland-client.so.0()(64bit)' 'libharfbuzz.so.0()(64bit)' \
-                'libfreetype.so.6()(64bit)' 'libSM.so.6()(64bit)' 'libICE.so.6()(64bit)' \
-                'libcom_err.so.2()(64bit)' 'libgpg-error.so.0()(64bit)' dejavu-fonts ;;
+              # Un miroir muet bloque zypper sans fin : on l'arrête et on reprend.
+              installed=
+              for attempt in 1 2 3; do
+                timeout 300 zypper --non-interactive install 'libOpenGL.so.0()(64bit)' 'libEGL.so.1()(64bit)' \
+                  'libGLX.so.0()(64bit)' fontconfig 'libX11-xcb.so.1()(64bit)' 'libxcb.so.1()(64bit)' \
+                  'libX11.so.6()(64bit)' 'libwayland-client.so.0()(64bit)' 'libharfbuzz.so.0()(64bit)' \
+                  'libfreetype.so.6()(64bit)' 'libSM.so.6()(64bit)' 'libICE.so.6()(64bit)' \
+                  'libcom_err.so.2()(64bit)' 'libgpg-error.so.0()(64bit)' dejavu-fonts && installed=1 && break
+              done
+              [ -n "$installed" ] ;;
           esac
       - name: The AppImage starts and passes its smoke test
         if: ${{ !matrix.too_old }}
