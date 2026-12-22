@@ -10,7 +10,8 @@
 #include "hardware.h"
 #include "html_export.h"
 #include "training.h"
-#include "polyglot.h"
+#include "ctg.h"
+#include "eboard.h"
 #include "pairing.h"
 #include "qr.h"
 #include "structure.h"
@@ -701,6 +702,112 @@ int main() {
                   "Invalid book files are rejected");
             std::remove(path.c_str());
             std::remove("polyglot-bad.bin");
+            // Un livre ChessBase d'une seule page. La signature du départ se vérifie à la main
+            // sur la spécification : tour, pion, quatre vides, pion et tour adverses, a1 à a8…
+            const auto signature = t64::ctgSignature(start);
+            check(signature.size() == 22 && signature[0] == (22 | 0x40) && signature[1] == 0xb6 &&
+                      signature[2] == 0x0f && signature[3] == 0x79 && signature[4] == 0x60 &&
+                      signature[5] == 0xf3 && (signature.back() & 15) == 15,
+                  "ChessBase positions are packed as specified");
+            check(t64::ctgSignature(chess::Board("8/8/8/8/8/8/8/K6k w - - 0 1")) ==
+                      t64::ctgSignature(chess::Board("8/8/8/8/8/8/8/k6K w - - 0 1")),
+                  "A king on the queen side is mirrored");
+            std::string page(4096, '\0');
+            size_t used = 4;
+            int positions = 0;
+            const auto store = [&](const chess::Board &board, std::vector<std::array<int, 2>> moves, int games,
+                                   int advice) {
+                std::string bytes;
+                for (const auto byte : t64::ctgSignature(board))
+                    bytes += char(byte);
+                bytes += char(moves.size() * 2 + 1);
+                for (const auto &[code, note] : moves) {
+                    bytes += char(code);
+                    bytes += char(note);
+                }
+                std::string stats(33, '\0');
+                stats[1] = char(games >> 8);
+                stats[2] = char(games);
+                stats[30] = char(advice);
+                bytes += stats;
+                page.replace(used, bytes.size(), bytes);
+                used += bytes.size();
+                ++positions;
+            };
+            const auto after = [&](const char *uci) {
+                auto board = start;
+                board.makeMove(chess::uci::uciToMove(board, uci));
+                return board;
+            };
+            store(start, {{0x5f, 0}, {0xe6, 1}, {0xf3, 0}, {0xdb, 2}}, 450, 0);
+            store(after("e2e4"), {{0x5f, 0}}, 100, 0);
+            store(after("d2d4"), {}, 300, 0x80);
+            store(after("g1f3"), {}, 50, 0x40);
+            page[1] = char(positions);
+            page[2] = char(used >> 8);
+            page[3] = char(used);
+            {
+                std::ofstream("essai.ctg", std::ios::binary) << std::string(4096, '\0') + page;
+                std::ofstream("essai.cto", std::ios::binary) << std::string(16 + 3 * 4, '\0');
+                std::ofstream("essai.ctb", std::ios::binary) << std::string("\0\0\0\0\0\0\0\1\0\0\0\2", 12);
+            }
+            t64::OpeningBook chessBase;
+            check(chessBase.open("essai.ctg"), "A ChessBase book opens with its two neighbours");
+            const auto lines = chessBase.moves(start);
+            check(lines.size() == 4 && chess::uci::moveToUci(lines[0].move) == "d2d4" && lines[0].weight == 300 &&
+                      chess::uci::moveToUci(lines[1].move) == "e2e4" && lines[2].weight == 0 && lines[3].weight == 0,
+                  "Its moves are read with their games; refused moves weigh nothing");
+            const auto replies = chessBase.moves(after("e2e4"));
+            check(replies.size() == 1 && chess::uci::moveToUci(replies[0].move) == "e7e5",
+                  "Black's moves are flipped back");
+            check(chessBase.moves(after("a2a3")).empty(), "An unknown position has no move");
+            page[4] = char(31);
+            {
+                std::ofstream("essai.ctg", std::ios::binary) << std::string(4096, '\0') + page.substr(0, 4000);
+            }
+            check(chessBase.open("essai.ctg") && chessBase.moves(start).empty(), "A truncated book is harmless");
+            std::remove("essai.cto");
+            check(!chessBase.open("essai.ctg"), "A book without its index is refused");
+            std::remove("essai.ctg");
+            std::remove("essai.ctb");
+        }
+        {
+            // Les échiquiers électroniques. Chessnut : la position de départ de sa documentation.
+            const chess::Board start, open("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1");
+            const auto bytes = [](std::initializer_list<int> values) {
+                std::string out;
+                for (const int value : values)
+                    out += char(value);
+                return out;
+            };
+            t64::ElectronicBoardProtocol nut(t64::BoardKind::Chessnut);
+            const auto packet = bytes({1, 0x24, 0x58, 0x23, 0x31, 0x85, 0x44, 0x44, 0x44, 0x44}) + std::string(16, '\0') +
+                                bytes({0x77, 0x77, 0x77, 0x77, 0xa6, 0xc9, 0x9b, 0x6a, 0, 0, 0, 0});
+            check(packet.size() == 38 && !nut.feed(packet.substr(0, 20)) && nut.feed(packet.substr(20)) &&
+                      nut.placement() == t64::placementOf(start),
+                  "Chessnut's documented starting position is read, in two pieces");
+            check(!nut.feed(packet), "The same position is not news");
+            check(nut.lights({36}) == bytes({10, 8, 0, 0, 0, 0, 8, 0, 0, 0}), "Its light on e4 is the documented one");
+            t64::ElectronicBoardProtocol link(t64::BoardKind::Millennium);
+            const auto text = "s" + t64::placementOf(start);
+            unsigned char sum = 0;
+            for (const char c : text)
+                sum = static_cast<unsigned char>(sum ^ c);
+            const std::string digits = "0123456789ABCDEF";
+            const auto status = text + digits[sum >> 4] + digits[sum & 15];
+            auto damaged = status;
+            damaged[9] = 'q';
+            check(!link.feed(damaged) && link.feed("bruit" + status) && link.placement() == t64::placementOf(start),
+                  "ChessLink frames are checked before they are believed");
+            const auto lit = link.lights({0});
+            check(lit.size() == 1 + 2 + 162 + 2 && (lit[3] & 0x7f) == 'F' && (lit[5] & 0x7f) == 'F' && (lit[7] & 0x7f) == '0' &&
+                      (link.lights({})[0] & 0x7f) == 'X',
+                  "Its four corner lights surround a square");
+            auto played = t64::moveTo(open, t64::placementOf(chess::Board("r3k2r/8/8/8/8/8/8/R4RK1 b kq - 1 1")));
+            check(played && played->typeOf() == chess::Move::CASTLING, "Castling is recognised once both pieces have moved");
+            check(!t64::moveTo(open, t64::placementOf(open)), "An unchanged board is not a move");
+            played = t64::moveTo(start, t64::placementOf(chess::Board("rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"), true), true);
+            check(played && chess::uci::moveToUci(*played) == "e2e4", "A turned board gives the same moves");
         }
         {
             const std::string a = "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3";

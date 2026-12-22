@@ -72,6 +72,9 @@ ColumnLayout {width:repertoiresViewport.availableWidth;height:Math.max(repertoir
         Flow {Layout.fillWidth:true;spacing:8
             TButton {text:qsTr("Réviser les positions dues");enabled:root.editable && (root.detail.due||0)>0;onClicked:{root.backend.startRepertoireTraining(root.selectedId);root.close()}}
             TButton {text:qsTr("Révision libre");enabled:root.editable && (root.detail.positions||0)>0;onClicked:{root.backend.startRepertoireTraining(root.selectedId,true);root.close()}}
+            TButton {objectName:"shuffledReview";text:qsTr("Positions au hasard");enabled:root.editable && (root.detail.positions||0)>0;onClicked:{root.backend.startRepertoireTraining(root.selectedId,true,true);root.close()}
+                     ToolTip.visible:hovered;ToolTip.text:qsTr("Des positions tirées de tout le répertoire, sans suivre l’ordre des lignes.")}
+            TButton {objectName:"openScan";text:qsTr("Angles morts et pièges…");enabled:root.editable && (root.detail.positions||0)>0;onClicked:{scanDialog.repertoireId=root.selectedId;scanDialog.repertoireName=root.detail.name||"";scanDialog.open()}}
             Label {text:(root.detail.successes||0)+qsTr(" rappels réussis / ")+(root.detail.reviews||0);Layout.fillWidth:true;horizontalAlignment:Text.AlignRight}
         }
         TabBar {
@@ -156,6 +159,7 @@ ColumnLayout {width:repertoiresViewport.availableWidth;height:Math.max(repertoir
         }
     }
 }
+    RepertoireScan {id:scanDialog;objectName:"scanDialog";parent:root.parent;backend:root.backend;onPositionOpened:root.close()}
     TDialog {
         id:compareDialog;objectName:"compareDialog";title:qsTr("Comparer deux répertoires");anchors.centerIn:parent;modal:true;standardButtons:Dialog.Close
         width:Math.min(760,root.width-24);height:Math.min(600,root.height-24)

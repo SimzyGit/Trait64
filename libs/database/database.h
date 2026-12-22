@@ -163,13 +163,42 @@ class Database {
                             bool principal);
     void removeRepertoireMove(qint64 id, const QString &fen, const QString &uci);
     Game exportRepertoire(qint64 id, const RepertoireProgress &progress = {}) const;
-    QVariantMap nextRepertoirePosition(qint64 id, bool includeFuture = false) const;
+    // `shuffled` tire une position au hasard, autre que `except` : on ne la reconnaît plus à
+    // l'ordre des lignes.
+    QVariantMap nextRepertoirePosition(qint64 id, bool includeFuture = false, bool shuffled = false,
+                                       const QString &except = {}) const;
     void reviewRepertoire(qint64 id, const QString &fen, bool success);
     QVariantList repertoireWeaknesses(qint64 id) const;
     QVariantList repertoireGaps(qint64 id) const;
     // La part des parties de la bibliothèque qui restent dans le répertoire, en suivant à
     // chaque coup adverse les fréquences jouées et, pour soi, le premier coup préparé.
     // `chances` donne, par « clé|coup », la part des parties qui sortent par ce coup-là.
+    struct RepertoirePosition {
+        QString fen;
+        bool whiteToMove = true;
+        std::vector<std::pair<QString, QString>> moves; // coup, clé d'arrivée ; principal d'abord
+    };
+    struct RepertoireGraph {
+        bool white = true;
+        QString root; // clé de la position de départ
+        QHash<QString, RepertoirePosition> positions;
+    };
+    RepertoireGraph repertoireGraph(qint64 id) const;
+    // Le dernier Elo connu de l'un de ces noms, 0 sinon.
+    int recentElo(const QStringList &names) const;
+    qint64 lastGameId() const;
+    // Range des bases dans un dossier, « Tournois/2026 » ; vide : plus de dossier.
+    void setFolder(const QVariantList &sources, const QString &folder);
+    // Rend au disque la place des parties effacées. Rend les tailles avant et après.
+    std::pair<qint64, qint64> compact();
+    // Marque-pages : {id, name, fen, game, path}. `game` vaut 0 sans partie enregistrée.
+    QVariantList bookmarks() const;
+    QVariantMap bookmark(qint64 id) const;
+    void addBookmark(const QString &name, const QString &fen, qint64 game, const QStringList &path);
+    void removeBookmark(qint64 id);
+    // Pour chaque joueur suivi {name, site, since} : combien de parties de lui sont entrées
+    // depuis `since`, et sous quelles graphies. Seules les parties récentes sont lues.
+    QVariantList gamesSince(const QVariantList &players) const;
     struct Coverage {
         double covered = 1;
         QHash<QString, double> chances;

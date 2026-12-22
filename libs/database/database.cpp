@@ -10,6 +10,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QStorageInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QRegularExpression>
@@ -199,6 +200,10 @@ Database::Database(const QString &path) : connection_(QUuid::createUuid().toStri
         sql("CREATE TABLE IF NOT EXISTS source_exclusions("
             "source_id INTEGER NOT NULL REFERENCES sources(id) ON DELETE CASCADE,"
             "name TEXT NOT NULL COLLATE NOCASE,PRIMARY KEY(source_id,name)) WITHOUT ROWID");
+        sql("CREATE TABLE IF NOT EXISTS bookmarks(id INTEGER PRIMARY KEY,name TEXT NOT NULL,fen TEXT NOT NULL,"
+            "game INTEGER REFERENCES games(id) ON DELETE SET NULL,path TEXT NOT NULL)");
+        if (!db_.record("sources").contains("folder"))
+            sql("ALTER TABLE sources ADD COLUMN folder TEXT NOT NULL DEFAULT ''");
         fts_ = db_.tables().contains("games_fts");
         sql("PRAGMA foreign_keys=ON");
         sql("PRAGMA journal_mode=WAL");
@@ -527,6 +532,13 @@ QVariantList Database::search(const QString &query, const QString &result, bool 
         statement +=
             " AND g.id IN(SELECT sg.game_id FROM source_games sg JOIN sources s ON s.id=sg.source_id "
             "WHERE s.kind IN('study','import'))";
+    if (const auto names = filters.value("players").toStringList(); !names.isEmpty()) {
+        const auto marks = QStringList(names.size(), "?").join(',');
+        statement += " AND (g.white IN(" + marks + ") OR g.black IN(" + marks + "))";
+        for (int side = 0; side < 2; ++side)
+            for (const auto &name : names)
+                args << name;
+    }
     if (!filters.value("player").toString().isEmpty()) {
         const auto name = filters["player"].toString();
         const auto colour = filters["colour"].toString();
@@ -588,6 +600,10 @@ QVariantList Database::search(const QString &query, const QString &result, bool 
             statement += key == "dateFrom" ? " AND g.date>=?" : " AND g.date<=?";
             args << filters[key].toString();
         }
+    if (filters.value("afterId").toLongLong() > 0) {
+        statement += " AND g.id>?";
+        args << filters["afterId"];
+    }
     if (filters.value("minElo").toInt() > 0) {
         statement += " AND g.white_elo>=? AND g.black_elo>=?";
         args << filters["minElo"] << filters["minElo"];
@@ -1456,6 +1472,25 @@ void Database::backup(const QString &path) {
         QFile::remove(temp);
         throw;
     }
+}
+std::pair<qint64, qint64> Database::compact() {
+    const QFileInfo file(path_);
+    const auto size = [&] {
+        qint64 total = 0;
+        for (const char *suffix : {"", "-wal"})
+            total += QFileInfo(path_ + suffix).size();
+        return total;
+    };
+    const auto before = size();
+    // SQLite réécrit toute la base à côté avant de la remplacer.
+    const auto room = QStorageInfo(file.absolutePath()).bytesAvailable();
+    check(room < 0 || room > before * 2,
+          "Place insuffisante sur le disque : compacter demande deux fois la taille de la bibliothèque.");
+    sql("VACUUM");
+    sql("PRAGMA optimize");
+    QSqlQuery checkpoint(db_);
+    checkpoint.exec("PRAGMA wal_checkpoint(TRUNCATE)");
+    return {before, size()};
 }
 QString Database::integrity(const std::shared_ptr<std::atomic_bool> &canceled) const {
     const QueryCancellation cancellation(db_, canceled);

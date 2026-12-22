@@ -142,10 +142,11 @@ void Controller::openRepertoirePosition(qint64 id, const QString &fen) {
     }
 }
 
-void Controller::startRepertoireTraining(qint64 id, bool includeFuture) {
+void Controller::startRepertoireTraining(qint64 id, bool includeFuture, bool shuffled) {
     try {
         require(!busy_, "Attendez la fin du traitement.");
-        const auto exercise = db_->nextRepertoirePosition(id, includeFuture);
+        const auto exercise = db_->nextRepertoirePosition(id, includeFuture, shuffled,
+                                                            repertoireExercise_.value("fen").toString());
         require(!exercise.isEmpty(), "Aucune position à réviser dans ce répertoire.");
         if (trainingActive())
             finishTraining();
@@ -158,6 +159,7 @@ void Controller::startRepertoireTraining(qint64 id, bool includeFuture) {
         cancelReview();
         stopPlaying();
         repertoireExercise_ = exercise;
+        shuffledTraining_ = shuffled;
         selectedRepertoire_ = id;
         trainingComplete_ = trainingFailed_ = false;
         trainingMistake_.clear();

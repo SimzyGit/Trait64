@@ -1,0 +1,328 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Répertoires, bases, correspondance, extensions et échiquiers électroniques : des essais qui
+// n'ont besoin ni de la grande fenêtre ni les uns des autres.
+#include "controller.h"
+#include "electronic_board.h"
+#include "xfcc.h"
+#include <QBuffer>
+#include <QDir>
+#include <QFile>
+#include <QQmlApplicationEngine>
+#include <QQmlContext>
+#include <QQuickItem>
+#include <QQuickWindow>
+#include <QSettings>
+#include <QSignalSpy>
+#include <QTcpServer>
+#include <QTcpSocket>
+#include <QTest>
+#include <iostream>
+
+extern int checks;
+void check(bool ok, const char *message);
+
+namespace {
+bool until(const std::function<bool()> &ready, int ms = 15000) { return QTest::qWaitFor(ready, ms); }
+
+// Un câble dont on tient l'autre bout.
+class Cable final : public QIODevice {
+  public:
+    Cable() { open(QIODevice::ReadWrite | QIODevice::Unbuffered); }
+    void arrive(const std::string &bytes) {
+        in_ += QByteArray::fromStdString(bytes);
+        emit readyRead();
+    }
+    static inline QByteArray sent;
+    qint64 bytesAvailable() const override { return in_.size() + QIODevice::bytesAvailable(); }
+    bool isSequential() const override { return true; }
+
+  protected:
+    qint64 readData(char *data, qint64 size) override {
+        const auto part = in_.left(size);
+        std::copy(part.begin(), part.end(), data);
+        in_.remove(0, part.size());
+        return part.size();
+    }
+    qint64 writeData(const char *data, qint64 size) override {
+        sent.append(data, size);
+        return size;
+    }
+
+  private:
+    QByteArray in_;
+};
+std::string dgtBoard(const chess::Board &board) {
+    std::string out("\x86\x00\x43", 3);
+    for (const char piece : t64::placementOf(board))
+        out += char(std::string_view(".PRNBKQprnbkq").find(piece));
+    return out;
+}
+
+void repertoires(Controller &c) {
+    c.newGame();
+    for (const char *uci : {"e2e4", "e7e5", "g1f3"})
+        c.move(uci);
+    c.createRepertoire("Blancs", true);
+    check(until([&] { return !c.busy() && !c.repertoires().isEmpty(); }), "The repertoire is created");
+    const auto id = c.repertoires()[0].toMap()["id"].toLongLong();
+    c.addStudyToRepertoire(id);
+    check(until([&] { return !c.busy(); }), "And filled");
+    // Le moteur suit le répertoire : contre les Noirs, il joue le coup préparé.
+    if (const auto engine = qEnvironmentVariable("T64_STOCKFISH"); !engine.isEmpty()) {
+        c.setPreference("enginePath", engine);
+        c.setPreference("playRepertoire", id);
+        c.newGame();
+        c.playComputer(false);
+        check(until([&] { return c.state()["node"].toInt() == 1; }) && c.state()["fen"].toString().contains("/4P3/"),
+              "The engine opens with the move of the repertoire");
+        c.stopPlaying();
+        c.setPreference("playRepertoire", 0);
+    }
+    c.newGame();
+    c.scanRepertoire(id, false);
+    check(until([&] { return !c.repertoireScan()["running"].toBool(); }) &&
+              c.repertoireScan()["error"].toString().isEmpty() && c.repertoireScan()["asked"].toInt() > 0,
+          "The library scan ends and says how many positions it read");
+    c.startRepertoireTraining(id, true, true);
+    check(c.state()["repertoireShuffled"].toBool(), "Shuffled review stays shuffled for the next position");
+    c.finishTraining();
+    check(!c.state()["training"].toBool(), "And ends");
+    c.follow("Carlsen, Magnus");
+    c.follow("carlsen, magnus");
+    c.follow("pas un pseudo", "lichess");
+    check(c.followed().size() == 1, "A player is followed once, and a bad nickname is refused");
+    c.unfollow(0);
+}
+
+void shelves(Controller &c) {
+    c.newGame();
+    c.move("e2e4");
+    c.move("c7c5");
+    c.saveGame();
+    const auto marked = c.state();
+    c.addBookmark("Sicilienne");
+    check(c.bookmarks().size() == 1 && c.bookmarks()[0].toMap()["name"] == "Sicilienne", "A position is bookmarked");
+    c.newGame();
+    c.openBookmark(c.bookmarks()[0].toMap()["id"].toLongLong());
+    check(c.state()["fen"] == marked["fen"] && c.state()["savedId"] == marked["savedId"] && c.state()["node"].toInt() == 2,
+          "The bookmark goes back to its game, at its move");
+    c.removeBookmark(c.bookmarks()[0].toMap()["id"].toLongLong());
+    check(c.bookmarks().isEmpty(), "And can be removed");
+    const auto kept = c.stats()["games"];
+    c.compactLibrary();
+    check(until([&] { return !c.busy(); }) && c.stats()["games"] == kept, "Compacting keeps the games");
+    if (const auto bases = c.sources(); !bases.isEmpty()) {
+        c.setBaseFolder({bases[0].toMap()["id"]}, " Tournois / 2026 // ");
+        check(c.sources()[0].toMap()["folder"] == "Tournois/2026", "A base goes into a cleaned-up folder");
+        c.setBaseFolder({bases[0].toMap()["id"]}, "");
+        check(c.sources()[0].toMap()["folder"].toString().isEmpty(), "And out of it");
+    }
+    const QVariantMap clock{{"minutes", 90}, {"increment", 30}, {"mode", "fischer"}, {"periodMoves", 40}, {"periodMinutes", 30}};
+    c.saveClock({{"minutes", 3}, {"increment", 2}, {"mode", "n'importe quoi"}});
+    c.saveClock(clock);
+    c.saveClock(clock);
+    check(c.clocks().size() == 2 && c.clocks()[0].toMap() == clock && c.clocks()[1].toMap()["mode"] == "fischer",
+          "Time controls are kept once each, the last first");
+    c.removeClock(7);
+    c.removeClock(0);
+    c.removeClock(0);
+    check(c.clocks().isEmpty(), "And removed");
+}
+
+void transpositions(Controller &c) {
+    c.newGame();
+    for (const char *uci : {"d2d4", "g8f6", "c2c4"})
+        c.move(uci);
+    c.navigate(0);
+    for (const char *uci : {"c2c4", "g8f6", "d2d4"})
+        c.move(uci);
+    const auto twins = c.transpositions();
+    check(twins.size() == 2 && twins["3"].toMap()["to"] == 6 && twins["6"].toMap()["to"] == 3,
+          "Two move orders to one position point at each other");
+    c.newGame();
+    for (const char *uci : {"g1f3", "g8f6", "f3g1", "f6g8"})
+        c.move(uci);
+    check(c.transpositions().isEmpty(), "A repetition is not a transposition");
+}
+
+void extensions(Controller &c) {
+    c.createExtension("Mon essai");
+    c.createExtension("mon ESSAI");
+    check(c.extensions().size() == 1 && c.extensions()[0].toMap()["usable"].toBool(), "A model extension is created once");
+    const auto folder = c.extensionsFolder() + "/" + c.extensions()[0].toMap()["id"].toString();
+    const auto run = [&](const QByteArray &script) {
+        QFile file(folder + "/main.js");
+        check(file.open(QIODevice::WriteOnly) && file.write(script) == script.size(), "The script is written");
+        file.close();
+        QSignalSpy answered(&c, &Controller::extensionAnswered), spoken(&c, &Controller::message);
+        c.runExtension(c.extensions()[0].toMap()["id"].toString());
+        check(until([&] { return !c.extensionRunning(); }, 20000), "The extension ends");
+        return answered.count() ? answered[0][1].toString() : spoken.count() ? "! " + spoken.last()[0].toString() : QString();
+    };
+    c.newGame();
+    c.move("e2e4");
+    check(run("function run(g){return {text:g.moves.length+g.moves[1].san+g.legal.length,comments:{1:'bon coup',99:'non'},"
+              "arrows:[{from:'e7',to:'e5'},{from:'z9',to:'e5'}]}}") == "2e420",
+          "The script reads the game and answers");
+    check(c.state()["comment"].toString().contains("bon coup"), "Its comments join the game");
+    c.undo();
+    check(!c.state()["comment"].toString().contains("bon coup"), "Undo takes them back");
+    check(run("function run(g){return typeof Qt+typeof XMLHttpRequest+typeof require+typeof console}") ==
+              "undefinedundefinedundefinedundefined",
+          "The script reaches neither files nor network");
+    check(run("function run(g){ throw new Error('panne') }").startsWith("! ") && run("var x = ;").startsWith("! "),
+          "Its errors are reported");
+    check(run("function run(g){ while(true){} }").startsWith("! "), "An endless script is stopped");
+}
+
+void electronicBoards(Controller &c) {
+    c.newGame();
+    auto cable = std::make_unique<Cable>();
+    auto *wire = cable.get();
+    Cable::sent.clear();
+    c.eboard().attach(std::move(cable), t64::BoardKind::Dgt);
+    check(Cable::sent == "\x42\x44" && c.electronicBoard()["connected"].toBool(), "The board is asked for its position");
+    chess::Board board;
+    wire->arrive(dgtBoard(board));
+    check(until([&] { return c.electronicBoard()["same"].toBool(); }), "The starting position is recognised");
+    // e2 se vide, puis e4 se remplit : un seul coup, une fois la main partie.
+    wire->arrive(std::string("\x8e\x00\x05\x34\x00", 5));
+    wire->arrive(std::string("\x8e\x00\x05\x24", 4));
+    wire->arrive("\x01");
+    check(until([&] { return c.state()["node"].toInt() == 1; }) && c.state()["fen"].toString().contains("/4P3/"),
+          "A move on the board is played on screen");
+    c.move("e7e5");
+    check(c.electronicBoard()["same"].toBool() == false, "A move on screen is waited for on the board");
+    wire->arrive(std::string("\x8e\x00\x05\x0c\x00\x8e\x00\x05\x1c\x07", 10));
+    check(until([&] { return c.electronicBoard()["same"].toBool(); }) && c.state()["node"].toInt() == 2,
+          "Copying it changes nothing on screen");
+    // Le plateau tourné : les Noirs du côté de h8.
+    c.newGame();
+    auto turned = dgtBoard(chess::Board());
+    std::reverse(turned.begin() + 3, turned.end());
+    wire->arrive(turned);
+    check(until([&] { return c.electronicBoard()["same"].toBool(); }) && c.electronicBoard()["turned"].toBool(),
+          "A board held the other way round is recognised");
+    c.disconnectElectronicBoard();
+    check(!c.electronicBoard()["connected"].toBool(), "And let go");
+}
+
+void correspondence(Controller &c) {
+    // Un faux serveur Xfcc : une partie, au trait, puis l'accusé du coup.
+    QTcpServer server;
+    check(server.listen(QHostAddress::LocalHost), "The test server listens");
+    QList<QByteArray> asked;
+    QObject::connect(&server, &QTcpServer::newConnection, &server, [&] {
+        auto *socket = server.nextPendingConnection();
+        auto *seen = new QByteArray;
+        QObject::connect(socket, &QObject::destroyed, socket, [seen] { delete seen; });
+        QObject::connect(socket, &QTcpSocket::readyRead, socket, [&asked, socket, seen] {
+            *seen += socket->readAll();
+            if (!seen->contains("</soap:Envelope>"))
+                return;
+            asked << *seen;
+            const QByteArray open = "<?xml version=\"1.0\"?><soap:Envelope xmlns:soap=\"http://schemas.xmlsoap.org/soap/envelope/\"><soap:Body>",
+                             close = "</soap:Body></soap:Envelope>";
+            const auto body = seen->contains("<MakeAMove") ? open + "<MakeAMoveResponse><MakeAMoveResult>Success</MakeAMoveResult></MakeAMoveResponse>" + close
+                : open + "<GetMyGamesResponse xmlns=\"x\"><GetMyGamesResult><XfccGame><id>42</id><white>Moi &amp; Cie</white><black>Elle</black>"
+                         "<event>WS/M/1</event><myTurn>true</myTurn><hasWhite>true</hasWhite><moves>1. e4 e5</moves><drawOffered>false</drawOffered>"
+                         "<result>Ongoing</result><daysPlayer>9</daysPlayer><hoursPlayer>3</hoursPlayer><setup>false</setup></XfccGame></GetMyGamesResult></GetMyGamesResponse>" + close;
+            socket->write("HTTP/1.1 200 OK\r\nContent-Type: text/xml\r\nConnection: close\r\nContent-Length: " + QByteArray::number(body.size()) + "\r\n\r\n" + body);
+            socket->disconnectFromHost();
+            seen->clear();
+        });
+    });
+    QSignalSpy spoken(&c, &Controller::message);
+    c.fetchCorrespondence("http://exemple.org/x", "moi", "secret");
+    check(spoken.count() == 1 && asked.isEmpty(), "A password never leaves without encryption");
+    const auto address = QString("http://127.0.0.1:%1/Xfcc.asmx").arg(server.serverPort());
+    c.fetchCorrespondence(address, "moi", "sec<ret&");
+    check(until([&] { return !c.correspondence()["busy"].toBool(); }) && c.correspondence()["games"].toList().size() == 1 &&
+              asked[0].contains("sec&lt;ret&amp;") && asked[0].contains("XfccBasic/GetMyGames\""),
+          "The games are fetched");
+    check(!QSettings().allKeys().join(' ').contains("assword", Qt::CaseInsensitive), "The password is not stored");
+    c.openCorrespondence(42);
+    check(c.state()["node"].toInt() == 2 && c.state()["tags"].toMap()["White"] == "Moi & Cie" && c.correspondenceMove().isEmpty(),
+          "The game opens at its last move, with nothing to send yet");
+    c.move("g1f3");
+    check(c.correspondenceMove()["san"] == "Nf3" && c.correspondenceMove()["number"] == 2, "The reply is ready");
+    c.sendCorrespondence("Bonjour", false);
+    check(until([&] { return asked.size() == 3 && !c.correspondence()["busy"].toBool(); }) &&
+              asked[1].contains("<gameId>42</gameId>") && asked[1].contains("<movecount>2</movecount>") &&
+              asked[1].contains("<myMove>Nf3</myMove>") && asked[1].contains("<resign>false</resign>"),
+          "It is sent once, and the list is read again");
+    check(!t64::xfcc::games("<html>404</html>") && t64::xfcc::outcome("n'importe quoi").isEmpty(), "Other answers are refused");
+}
+
+// Chaque nouvelle fenêtre s'ouvre dans la vraie interface, sans une erreur QML.
+void dialogs(Controller &c) {
+    QStringList warnings;
+    QQmlApplicationEngine view;
+    QObject::connect(&view, &QQmlEngine::warnings, &view, [&](const QList<QQmlError> &found) {
+        for (const auto &each : found)
+            warnings << each.toString();
+    });
+    view.rootContext()->setContextProperty("controller", &c);
+    view.load(QUrl("qrc:/ui/Main.qml"));
+    check(!view.rootObjects().isEmpty(), "The window opens");
+    auto *window = qobject_cast<QQuickWindow *>(view.rootObjects().first());
+    window->resize(1280, 860);
+    if (const auto bases = c.sources(); !bases.isEmpty())
+        c.setBaseFolder({bases[0].toMap()["id"]}, "Tournois/2026");
+    c.saveClock({{"minutes", 90}, {"increment", 30}, {"mode", "fischer"}, {"periodMoves", 40}, {"periodMinutes", 30}});
+    c.newGame();
+    for (const char *uci : {"d2d4", "g8f6", "c2c4"})
+        c.move(uci);
+    c.addBookmark("Une position à revoir");
+    c.navigate(0);
+    for (const char *uci : {"c2c4", "g8f6", "d2d4"})
+        c.move(uci);
+    const auto folder = qEnvironmentVariable("T64_SHOTS");
+    const auto shot = [&](const QString &name) {
+        QTest::qWait(folder.isEmpty() ? 40 : 500);
+        if (!folder.isEmpty())
+            window->grabWindow().save(folder + "/atelier-" + name + ".png");
+    };
+    for (const int page : {0, 1, 2}) {
+        window->setProperty("page", page);
+        shot(QString::number(page));
+        if (page == 1) {
+            const auto *place = window->findChild<QQuickItem *>("libraryPreview")->parentItem();
+
+            const auto beside = [&] { return place->x() + place->width() > place->parentItem()->width() - 2 && place->width() > 200; };
+            check(beside(), "The preview stands beside the list, not over it");
+            for (const int width : {1000, 1280}) {
+                window->resize(width, 860);
+                QTest::qWait(60);
+            }
+            check(beside(), "And still does after a narrow window");
+        }
+    }
+    for (const char *name : {"electronicDialog", "correspondenceDialog", "extensionsDialog", "bookmarksDialog", "followedDialog",
+                             "folderDialog", "passwordDialog", "compactDialog", "playDialog"}) {
+        QVariant opened;
+        QMetaObject::invokeMethod(window, "openDialog", Q_RETURN_ARG(QVariant, opened), Q_ARG(QVariant, name));
+        auto *dialog = window->findChild<QObject *>(name);
+        check(dialog && dialog->property("visible").toBool(), name);
+        shot(name);
+        QMetaObject::invokeMethod(dialog, "close");
+    }
+    if (!warnings.isEmpty())
+        std::cerr << warnings.join('\n').toStdString() << '\n';
+    check(warnings.isEmpty(), "No new window has a QML error");
+}
+} // namespace
+
+int workshopChecks(const QString &folder) {
+    Controller c(folder + "/atelier");
+    c.setPreference("reviewAfterGame", false);
+    transpositions(c);
+    shelves(c);
+    extensions(c);
+    electronicBoards(c);
+    correspondence(c);
+    repertoires(c);
+    dialogs(c);
+    std::cout << checks << " workshop checks passed\n";
+    return 0;
+}

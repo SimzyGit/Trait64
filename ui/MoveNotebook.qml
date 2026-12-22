@@ -44,6 +44,17 @@ Item {
         backend.navigate(id)
         moveMenu.popup(item, 0, item.height)
     }
+    // « ⇄ » : la même position existe ailleurs dans la partie ; un clic y mène.
+    component Twin: Label {
+        property int node: 0
+        readonly property var twin: node ? root.backend.transpositions[node] : undefined
+        objectName: "transposition_" + node
+        visible: !!twin; text: "⇄"; color: root.accent; font.pixelSize: 12 * root.textScale
+        Accessible.name: twin ? qsTr("Même position qu’après %1").arg(twin.text) : ""
+        ToolTip.visible: twinHover.hovered; ToolTip.text: Accessible.name
+        HoverHandler { id: twinHover; cursorShape: Qt.PointingHandCursor }
+        TapHandler { gesturePolicy: TapHandler.WithinBounds; onTapped: root.backend.navigate(parent.twin.to) }
+    }
     Menu {
         id: moveMenu; objectName: "moveMenu"
         MenuItem { objectName: "deleteFromHere"; text: qsTr("Supprimer à partir d’ici"); onTriggered: root.backend.deleteVariation() }
@@ -256,6 +267,7 @@ Item {
                             text: [fm.token.eval, fm.token.clock].filter(v => !!v).join(" · ")
                             color: root.muted; font.pixelSize: 9 * root.textScale
                         }
+                        Twin { node: fm.token.id }
                     }
                     background: Rectangle {
                         radius: 3
@@ -414,7 +426,7 @@ Item {
                                 side: Math.round(8 * root.textScale)
                             }
                             Label {
-                                width: parent.width - (dot.visible ? dot.width + parent.spacing : 0)
+                                width: parent.width - (dot.visible ? dot.width + parent.spacing : 0) - (twin.visible ? twin.width + parent.spacing : 0)
                                 text: (cell.move.text || "") + ([cell.move.eval, cell.move.clock].filter(v => !!v).length
                                                                  ? "   " + [cell.move.eval, cell.move.clock].filter(v => !!v).join(" · ") : "")
                                 textFormat: Text.PlainText
@@ -424,6 +436,7 @@ Item {
                                 font.weight: cell.active ? Font.Bold : Font.Medium
                                 color: root.moveTint(cell.move.text, dot.quality, root.foreground)
                             }
+                            Twin { id: twin; anchors.verticalCenter: parent.verticalCenter; node: cell.move.id || 0 }
                         }
                         background: Rectangle {
                             radius: 3

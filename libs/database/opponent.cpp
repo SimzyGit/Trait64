@@ -31,6 +31,86 @@ double pointsFor(const QString &result, bool white) {
 }
 } // namespace
 
+int Database::recentElo(const QStringList &names) const {
+    int elo = 0;
+    QString latest;
+    for (const auto *side : {"white", "black"}) {
+        QSqlQuery q(db_);
+        q.prepare(QString("SELECT %1_elo,date FROM games WHERE deleted=0 AND %1=? AND %1_elo>0 "
+                          "ORDER BY date DESC LIMIT 1").arg(QLatin1String(side)));
+        for (const auto &name : names) {
+            q.bindValue(0, name);
+            need(q.exec(), q.lastError().text());
+            if (q.next() && (elo == 0 || q.value(1).toString() > latest)) {
+                elo = q.value(0).toInt();
+                latest = q.value(1).toString();
+            }
+        }
+    }
+    return elo;
+}
+qint64 Database::lastGameId() const {
+    QSqlQuery q(db_);
+    need(q.exec("SELECT max(id) FROM games"), q.lastError().text());
+    return q.next() ? q.value(0).toLongLong() : 0;
+}
+QVariantList Database::gamesSince(const QVariantList &players) const {
+    struct Followed {
+        QVariantMap row;
+        QString key;
+        qint64 since;
+        int fresh = 0;
+        QSet<QString> spellings;
+    };
+    std::vector<Followed> followed;
+    qint64 oldest = std::numeric_limits<qint64>::max();
+    for (const auto &value : players) {
+        const auto row = value.toMap();
+        // Un pseudo se compare tel quel ; un nom, à ses autres graphies.
+        const auto name = row["name"].toString();
+        followed.push_back({row, row["site"].toString().isEmpty() ? nameKey(name, true) : name.toLower(),
+                            row["since"].toLongLong(), 0, {}});
+        oldest = std::min(oldest, followed.back().since);
+    }
+    if (followed.empty())
+        return {};
+    // Quelques milliers de noms reviennent sans cesse : à qui ils appartiennent n'est cherché
+    // qu'une fois.
+    QHash<QString, std::vector<int>> owners;
+    const auto ownersOf = [&](const QString &name) -> const std::vector<int> & {
+        if (const auto known = owners.constFind(name); known != owners.cend())
+            return *known;
+        std::vector<int> found;
+        const auto key = nameKey(name, true), plain = name.toLower();
+        for (int i = 0; i < int(followed.size()); ++i)
+            if (followed[i].key == (followed[i].row["site"].toString().isEmpty() ? key : plain))
+                found.push_back(i);
+        return *owners.insert(name, std::move(found));
+    };
+    QSqlQuery q(db_);
+    q.setForwardOnly(true);
+    q.prepare("SELECT id,white,black FROM games WHERE id>? AND deleted=0");
+    q.addBindValue(oldest);
+    need(q.exec(), q.lastError().text());
+    while (q.next()) {
+        const auto id = q.value(0).toLongLong();
+        for (const int side : {1, 2}) {
+            const auto name = q.value(side).toString();
+            for (const int i : ownersOf(name))
+                if (id > followed[i].since) {
+                    ++followed[i].fresh;
+                    followed[i].spellings << name;
+                }
+        }
+    }
+    QVariantList rows;
+    for (auto &one : followed) {
+        one.row["fresh"] = one.fresh;
+        one.row["spellings"] = QStringList(one.spellings.begin(), one.spellings.end());
+        rows << one.row;
+    }
+    return rows;
+}
 QStringList Database::playerSpellings(const QString &name) const {
     // Les graphies d'un même joueur dans la bibliothèque : « Carlsen, Magnus », « Carlsen,M. »,
     // « Magnus Carlsen ». On part du nom de famille, puis la clé de nom tranche.

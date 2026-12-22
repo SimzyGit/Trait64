@@ -9,7 +9,7 @@
 namespace t64 {
 struct BookMove {
     chess::Move move;
-    std::uint16_t weight = 0;
+    std::uint32_t weight = 0;
 };
 
 // Read-only Polyglot opening book (.bin). Entries are 16 bytes, big-endian, sorted by key;

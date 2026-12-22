@@ -108,7 +108,7 @@ class BenchmarkTests(unittest.TestCase):
                                  str(self.database), '--probe-reads'],
                                 capture_output=True, text=True, timeout=10)
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn('e5', result.stderr)
+        self.assertIn('1 partie(s) illisible(s)', result.stderr)
 
 
 if __name__ == '__main__':

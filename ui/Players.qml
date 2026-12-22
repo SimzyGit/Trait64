@@ -6,6 +6,7 @@ ScrollView {id:root
     signal preparePlayer(string name)
     signal prepareOpponent(string name)
     signal importOnline()
+    signal showFollowed()
     property var backend
     property var p: backend.preferences
     function systemText(value) {var language=backend.preferences.language;return backend.uiText(value)}
@@ -16,6 +17,9 @@ ColumnLayout {width:root.availableWidth;height:Math.max(root.availableHeight,imp
     spacing:16
     Flow {Layout.fillWidth:true;spacing:8
         Item {Layout.fillWidth:true}
+        TButton {objectName:"playersFollowed"
+            readonly property int fresh:root.backend.followed.reduce((n,f)=>n+(f.fresh||0),0)
+            text:fresh?qsTr("Joueurs suivis · %1 nouvelle(s)").arg(fresh):qsTr("Joueurs suivis…");accent:fresh>0;onClicked:root.showFollowed()}
         TButton {objectName:"playersImportOnline";text:qsTr("Comptes Lichess / Chess.com");onClicked:root.importOnline()}
         TTextField {id:filter;placeholderText:qsTr("Rechercher un joueur");width:240*root.p.uiScale}
     }

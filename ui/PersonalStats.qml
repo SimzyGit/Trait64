@@ -181,6 +181,45 @@ ScrollView {
             text: qsTr("Dans une session (parties à moins de 45 min d’écart) : %1").arg(
                       ranks.map((r, i) => r.games ? labels[i] + " " + r.score + " % (" + r.games + ")" : "").filter(t => t).join(" · "))
         }
+        // L'écart d'Elo : ce que vous marquez face à plus faible et à plus fort, et ce que la
+        // formule d'Elo en attendait.
+        Label { text: qsTr("Selon l’écart d’Elo"); font.weight: Font.DemiBold; visible: gapRows.visible }
+        ColumnLayout {
+            id: gapRows
+            objectName: "eloGaps"
+            readonly property var rows: (root.stats.habits || {}).gaps || []
+            visible: rows.some(r => r.games > 0)
+            Layout.fillWidth: true; spacing: 3
+            Repeater {
+                model: gapRows.rows
+                RowLayout {
+                    id: gapRow
+                    required property var modelData
+                    required property int index
+                    visible: modelData.games > 0; Layout.fillWidth: true; spacing: 10
+                    Label {
+                        Layout.preferredWidth: 170 * root.backend.preferences.uiScale
+                        text: gapRow.index === 0 ? qsTr("Plus faible de 250 et plus") : gapRow.index === 6 ? qsTr("Plus fort de 250 et plus")
+                            : gapRow.index === 3 ? qsTr("De même niveau (± 50)")
+                            : gapRow.modelData.from < 0 ? qsTr("Plus faible de %1 à %2").arg(-gapRow.modelData.from - 100).arg(-gapRow.modelData.from)
+                                                        : qsTr("Plus fort de %1 à %2").arg(gapRow.modelData.from).arg(gapRow.modelData.from + 100)
+                    }
+                    Rectangle {
+                        Layout.preferredWidth: 160; Layout.preferredHeight: 10; radius: 3; color: palette.mid
+                        Rectangle {
+                            height: parent.height; radius: 3; width: parent.width * gapRow.modelData.score / 100
+                            color: gapRow.modelData.score >= gapRow.modelData.expected ? "#3f9a5c" : "#c05b4d"
+                        }
+                        // Le trait : le score attendu.
+                        Rectangle { x: parent.width * gapRow.modelData.expected / 100 - 1; width: 2; height: 14; y: -2; color: palette.windowText }
+                    }
+                    Label {
+                        Layout.fillWidth: true; elide: Text.ElideRight
+                        text: qsTr("%1 % (attendu %2 %) · %3 partie(s)").arg(gapRow.modelData.score).arg(gapRow.modelData.expected).arg(gapRow.modelData.games)
+                    }
+                }
+            }
+        }
         Label {
             objectName: "habitTilt"
             readonly property var loss: (root.stats.habits || {}).afterLoss || ({})

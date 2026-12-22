@@ -720,7 +720,7 @@ void Controller::startTournament(const QVariantList &indices, int gamesPerPairin
         }
         t64::Tournament::Settings options{gamesPerPairing, moveTime, maxPlies, {}};
         if (bookOpenings) {
-            need(book_.isOpen(), "Indiquez d’abord un livre Polyglot dans Paramètres.");
+            need(book_.isOpen(), "Indiquez d’abord un livre d’ouvertures dans Paramètres.");
             const int pairs = int(profiles.size() * (profiles.size() - 1) / 2);
             options.openings = this->bookOpenings(std::max(1, pairs * std::max(1, gamesPerPairing / 2)), 8);
             need(!options.openings.isEmpty(), "Le livre ne contient pas la position initiale.");

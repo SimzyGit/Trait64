@@ -115,6 +115,8 @@ class PoolGate {
     std::promise<void> release_;
     QFuture<void> worker_;
 };
+int workshopChecks(const QString &folder); // workshop_checks.cpp
+
 int main(int argc, char **argv) {
     QGuiApplication app(argc, argv);
     app.setOrganizationName("Trait64Tests");
@@ -129,6 +131,8 @@ int main(int argc, char **argv) {
     try {
         if (app.arguments().contains("--move-notebook"))
             return moveNotebookProbe(dir.path());
+        if (app.arguments().contains("--workshop"))
+            return workshopChecks(dir.path());
         if (app.arguments().contains("--ui-layout"))
             return uiLayoutProbe(dir.path());
         // Le plus long gel de la fenêtre pendant les gestes courants, sur une vraie grande
@@ -1630,6 +1634,9 @@ int main(int argc, char **argv) {
                       "The position can be read out, piece by piece, with the side to move");
             }
             for (const auto &style : {QString("cburnett"), QString("merida"), QString("unicode")}) {
+                // Refusée tant qu'un traitement court encore : les flèches de l'étude
+                // précédente seraient alors effacées au lieu d'être tracées.
+                check(QTest::qWaitFor([&] { return !c.busy(); }, 30000), "The library is idle again");
                 c.newGame();
                 c.setPreference("pieceStyle", style);
                 c.toggleAnnotation("e2", "e4", "G");
@@ -2167,6 +2174,15 @@ int main(int argc, char **argv) {
                 c.stopPlaying();
                 c.setPreference("playStyle", "engine");
                 c.setPreference("playPersona", "");
+                // Une ouverture choisie par son nom : la partie part du bout de la ligne.
+                const auto choices = c.openingChoices("french advance");
+                check(!choices.isEmpty() && choices.first().toMap()["name"].toString().contains("Advance") &&
+                          c.openingChoices("c02").size() > 1 && c.openingChoices("zzz").isEmpty(),
+                      "Openings are found by name or code");
+                const auto line = choices.first().toMap();
+                check(c.openOpening(line["eco"].toString(), line["name"].toString(), line["moves"].toString()) &&
+                          c.state()["fen"].toString().startsWith("rnbqkbnr/ppp2ppp/4p3/3pP3/3P4/"),
+                      "The board stands at the end of the chosen line");
             }
             {
                 // Le sparring : lancé depuis la préparation, sans réglage à toucher.

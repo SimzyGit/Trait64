@@ -2,6 +2,7 @@
 #include "controller.h"
 #include "hardware.h"
 #include "sounds.h"
+#include <limits>
 #include <QColor>
 #include <QDir>
 #include <QFile>
@@ -156,6 +157,8 @@ QVariantMap Controller::preferences() const {
                          {"playElo", 0},
                          {"playStyle", "engine"},
                          {"playPersona", ""},
+                         {"playRepertoire", 0},
+                         {"followAtStartup", true},
                          {"moveTime", 1000},
                          {"analysisDepth", 0},
                          {"importWorkers", t64::recommendedImportWorkers()},
@@ -417,7 +420,8 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
                                                     {"multiPV", {1, 100}},      {"skill", {0, 20}},
                                                     {"playElo", {0, 4000}},     {"moveTime", {100, 10000}},
                                                     {"analysisDepth", {0, 99}}, {"dailyGoal", {1, 1000}}, {"nightHour", {0, 23}}, {"boardTilt", {0, 40}}, {"nightGames", {1, 500}},
-                                                    {"importWorkers", {1, 8}},  {"soundVolume", {0, 100}}};
+                                                    {"importWorkers", {1, 8}},  {"soundVolume", {0, 100}},
+                                                    {"playRepertoire", {0, std::numeric_limits<int>::max()}}};
         QVariant clean = value;
         if (limits.contains(key)) {
             bool ok;
@@ -475,7 +479,7 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
         } else if (key == "language") {
             if (!QStringList{"auto", "fr", "en", "es", "de", "it", "pt", "nl"}.contains(value.toString()))
                 return;
-        } else if (QStringList{"sidebarCompact", "ribbonMinimized", "figurines", "syncAtStartup", "highContrast", "reduceMotion",
+        } else if (QStringList{"sidebarCompact", "ribbonMinimized", "figurines", "syncAtStartup", "followAtStartup", "highContrast", "reduceMotion",
                                "lightTheme", "coordinates", "legalMoves", "lastMove", "engineArrows",
                                "showHanging", "showAttacks", "assistedAnalysis", "sounds", "announceMoves", "wheelMoves",
                                "autoFlip", "blindfold", "autoBackup", "reviewAfterGame", "cloudEval", "variationArrows"}

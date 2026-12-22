@@ -10,6 +10,8 @@
 #include "moveorder.h"
 #include "names.h"
 #include "polyglot.h"
+#include "cbz.h"
+#include "repertoirescan.h"
 #include "scid.h"
 #include <QDate>
 #include <QBuffer>
@@ -26,6 +28,7 @@
 #include <QSqlQuery>
 #include <QSqlRecord>
 #include <QTemporaryDir>
+#include <QtEndian>
 #include <cstring>
 #include <iostream>
 #include <random>
@@ -437,6 +440,57 @@ int main(int argc, char **argv) {
                   "A name no game carries reports nothing rather than failing");
             check(mine.repertoireGap(id, {})["games"].toLongLong() == 0,
                   "No name at all reports nothing rather than every game");
+            // Des positions au hasard : jamais deux fois la même de suite quand il y en a d'autres.
+            auto last = mine.nextRepertoirePosition(id, true, true)["fen"].toString();
+            bool repeats = last.isEmpty();
+            for (int i = 0; i < 30; ++i) {
+                const auto next = mine.nextRepertoirePosition(id, true, true, last)["fen"].toString();
+                repeats = repeats || next == last || next.isEmpty();
+                last = next;
+            }
+            check(!repeats, "Shuffled review never asks the same position twice in a row");
+            // Angles morts et pièges, avec des fréquences écrites à la main.
+            const auto reply = [](const char *uci, const char *san, int count, int white, int draw) {
+                return QVariantMap{{"uci", uci},     {"san", san},   {"count", count},
+                                   {"white", white}, {"draw", draw}, {"black", count - white - draw}};
+            };
+            t64::RepertoireScan scan(mine.repertoireGraph(id), 10);
+            check(scan.next().startsWith("rnbqkbnr/pppppppp/8/8/8/8/"), "The scan starts from the root");
+            scan.feed({reply("e2e4", "e4", 100, 50, 10)});
+            check(scan.next().contains("4P3/8/PPPP1PPP"), "Then it follows the prepared move");
+            scan.feed({reply("e7e5", "e5", 60, 30, 10), reply("c7c5", "c5", 30, 14, 4),
+                       reply("g7g5", "g5", 9, 9, 0), reply("a7a6", "a6", 1, 1, 0)});
+            scan.next();
+            scan.feed({reply("g1f3", "Nf3", 50, 25, 5), reply("d1h5", "Qh5", 40, 8, 2)});
+            const auto found = scan.report();
+            const auto spots = found["spots"].toList(), traps = found["traps"].toList();
+            check(spots.size() == 2 && spots[0].toMap()["uci"] == "c7c5" && spots[1].toMap()["uci"] == "g7g5",
+                  "Frequent unprepared replies are blind spots, rare ones are not");
+            check(qAbs(spots[0].toMap()["chance"].toDouble() - .3) < 1e-9, "Weighted by how often they are met");
+            check(traps.size() == 1 && traps[0].toMap()["uci"] == "d1h5" && traps[0].toMap()["mine"].toBool(),
+                  "A natural move of ours that scores badly is a trap; too few games prove nothing");
+            check(qAbs(traps[0].toMap()["chance"].toDouble() - .6 * 40 / 90) < 1e-9, "Its chance follows the path");
+            t64::RepertoireScan capped(mine.repertoireGraph(id), 1);
+            capped.next();
+            capped.feed({});
+            check(capped.next().isEmpty() && capped.asked() == 1, "The scan never exceeds its limit");
+            check(t64::RepertoireScan(mine.repertoireGraph(9999), 10).next().isEmpty(),
+                  "An unknown repertoire asks nothing");
+            // Joueurs suivis : ce qui est entré après, sous n'importe quelle graphie.
+            const auto before = mine.lastGameId();
+            mine.importGames(t64::parsePgn((game("Carlsen, Magnus", "X", "1.e4 c5", "1-0") +
+                                            game("Y", "Carlsen,M", "1.d4 d5", "0-1") +
+                                            game("Autre", "SIMZY", "1.c4 e5", "0-1")).toStdString()));
+            const auto news = mine.gamesSince({QVariantMap{{"name", "Magnus Carlsen"}, {"site", ""}, {"since", before}},
+                                               QVariantMap{{"name", "simzy"}, {"site", "lichess"}, {"since", before}},
+                                               QVariantMap{{"name", "simzy"}, {"site", "lichess"}, {"since", 0}}});
+            check(news[0].toMap()["fresh"].toInt() == 2 && news[1].toMap()["fresh"].toInt() == 1 &&
+                      news[2].toMap()["fresh"].toInt() == 5,
+                  "New games of followed players are counted from their own mark");
+            const auto [large, small] = mine.compact();
+            check(small > 0 && small <= large && mine.integrity() == "ok", "Compacting keeps the library sound");
+            check(mine.search({}, {}, false, {}, false, {{"players", news[0].toMap()["spellings"]}, {"afterId", before}}).size() == 2,
+                  "And the library shows exactly those games");
         }
         {
             // Dossier d'une position : ce que la bibliothèque sait de ce qui s'y joue.
@@ -2342,6 +2396,35 @@ int main(int argc, char **argv) {
             // jointe qu'on laisse. Elle doit se relire comme la base d'origine.
             const QString folder = QString(T64_TEST_DATA) + "/chessbase";
             const auto archive = folder + "/essai.cbv";
+            {
+                // La même archive, chiffrée : un vecteur connu du DES d'abord, puis l'aller-retour.
+                using namespace t64::chessbase;
+                check(desBlock(0x0123456789abcdef, 0x133457799bbcdff1, false) == 0x85e813540f0ab405 &&
+                          desBlock(0x85e813540f0ab405, 0x133457799bbcdff1, true) == 0x0123456789abcdef,
+                      "DES matches the published vector");
+                check(archiveKey("abc") == archiveKey("abcabcab") && archiveKey("motdepasse") != archiveKey("motdepas"),
+                      "Short passwords repeat, long ones are folded");
+                QTemporaryDir locked;
+                QFile clear(archive), out(locked.filePath("essai.cbz"));
+                check(clear.open(QIODevice::ReadOnly) && out.open(QIODevice::WriteOnly), "Encrypted fixture opens");
+                auto bytes = clear.readAll();
+                bytes.append(QByteArray((8 - bytes.size() % 8) % 8, '\0'));
+                for (qsizetype i = 0; i < bytes.size(); i += 8)
+                    qToBigEndian(desBlock(qFromBigEndian<quint64>(bytes.constData() + i), archiveKey("motdepasse"), false),
+                                 bytes.data() + i);
+                out.write(bytes);
+                out.close();
+                const auto opened = locked.filePath("essai.cbv");
+                bool refused = false;
+                try {
+                    decryptArchive(out.fileName(), "autre", opened);
+                } catch (const std::exception &) {
+                    refused = true;
+                }
+                check(refused && !QFile::exists(opened), "A wrong password is refused and leaves nothing");
+                decryptArchive(out.fileName(), "motdepasse", opened);
+                check(isChessBase(opened) && records(opened) == records(archive), "The right one gives the archive back");
+            }
             check(t64::chessbase::indexPath(archive) == archive && t64::chessbase::isChessBase(archive) &&
                       t64::chessbase::records(archive) == 10,
                   "A ChessBase archive is recognised and its records counted");

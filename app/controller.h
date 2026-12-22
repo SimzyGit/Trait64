@@ -4,11 +4,12 @@
 #include "comparison.h"
 #include "content.h"
 #include "database.h"
+#include "repertoirescan.h"
 #include "explorer.h"
 #include "fide.h"
 #include "lichess_login.h"
 #include "online.h"
-#include "polyglot.h"
+#include "ctg.h"
 #include "rows_model.h"
 #include "queue.h"
 #include "syzygy_download.h"
@@ -19,6 +20,7 @@
 #include "ui_translator.h"
 #include "updater.h"
 #include "voice_input.h"
+#include <QTemporaryDir>
 #include <QElapsedTimer>
 #include <QFutureWatcher>
 #include <QObject>
@@ -33,6 +35,7 @@
 #include <optional>
 
 class QNetworkAccessManager;
+class ElectronicBoard;
 class Controller : public QObject {
     Q_OBJECT
     Q_PROPERTY(t64::Content *content READ content CONSTANT)
@@ -47,6 +50,16 @@ class Controller : public QObject {
     Q_PROPERTY(QVariantMap repertoireTask READ repertoireTask NOTIFY repertoireTaskChanged)
     Q_PROPERTY(QVariantMap preparation READ preparation NOTIFY preparationChanged)
     Q_PROPERTY(bool librarySearching READ librarySearching NOTIFY searchChanged)
+    Q_PROPERTY(QVariantMap repertoireScan READ repertoireScan NOTIFY repertoireScanChanged)
+    Q_PROPERTY(QVariantList followed READ followed NOTIFY followedChanged)
+    Q_PROPERTY(QVariantList bookmarks READ bookmarks NOTIFY bookmarksChanged)
+    Q_PROPERTY(QVariantMap transpositions READ transpositions NOTIFY notationChanged)
+    Q_PROPERTY(QVariantList clocks READ clocks NOTIFY clocksChanged)
+    Q_PROPERTY(QVariantMap electronicBoard READ electronicBoard NOTIFY electronicBoardChanged)
+    Q_PROPERTY(QVariantMap correspondence READ correspondence NOTIFY correspondenceChanged)
+    Q_PROPERTY(QVariantList extensions READ extensions NOTIFY extensionsChanged)
+    Q_PROPERTY(bool extensionRunning READ extensionRunning NOTIFY extensionsChanged)
+    Q_PROPERTY(bool unlocking READ unlocking NOTIFY unlockingChanged)
     Q_PROPERTY(bool libraryHasNext READ libraryHasNext NOTIFY searchChanged)
     Q_PROPERTY(int libraryPage READ libraryPage NOTIFY searchChanged)
     Q_PROPERTY(QString librarySearchStatus READ librarySearchStatus NOTIFY searchChanged)
@@ -240,7 +253,60 @@ class Controller : public QObject {
     Q_INVOKABLE void removeRepertoireMove(qint64 id, const QString &fen, const QString &uci);
     Q_INVOKABLE void openRepertoirePosition(qint64 id, const QString &fen);
     Q_INVOKABLE QVariantMap compareRepertoires(qint64 first, qint64 second);
-    Q_INVOKABLE void startRepertoireTraining(qint64 id, bool includeFuture = false);
+    // `shuffled` : des positions tirées au hasard, sans suivre l'ordre des lignes.
+    Q_INVOKABLE void startRepertoireTraining(qint64 id, bool includeFuture = false, bool shuffled = false);
+    // Angles morts et pièges d'un répertoire, d'après la bibliothèque ou les parties Lichess
+    // des classements donnés.
+    Q_INVOKABLE void scanRepertoire(qint64 id, bool online, const QStringList &ratings = {});
+    Q_INVOKABLE void cancelRepertoireScan();
+    QVariantMap repertoireScan() const { return repertoireScan_; }
+    // Le dernier Elo connu de votre premier profil, 0 s'il n'en a pas.
+    Q_INVOKABLE int usualElo() const;
+    // Ouvertures dont le nom ou le code contient tous les mots, les plus générales d'abord.
+    Q_INVOKABLE QVariantList openingChoices(const QString &text) const;
+    // Une nouvelle étude, placée au bout de la ligne ; faux si elle n'a pas pu s'ouvrir.
+    Q_INVOKABLE bool openOpening(const QString &eco, const QString &name, const QString &moves);
+    // Range des bases dans un dossier (« Tournois/2026 »), vide pour les en sortir.
+    Q_INVOKABLE void setBaseFolder(const QVariantList &ids, const QString &folder);
+    Q_INVOKABLE void compactLibrary();
+    // Une archive .cbz de ChessBase, dont on a le mot de passe : archiveUnlocked() dit où la lire.
+    Q_INVOKABLE void unlockArchive(const QString &url, const QString &password);
+    bool unlocking() const { return unlocking_; }
+    QVariantList bookmarks() const;
+    // Les positions atteintes par plusieurs chemins : {nœud: {to, text}}.
+    QVariantMap transpositions() const { return transpositions_; }
+    // Les cadences gardées : {minutes, increment, mode, periodMoves, periodMinutes}.
+    QVariantList clocks() const;
+    Q_INVOKABLE void saveClock(const QVariantMap &clock);
+    Q_INVOKABLE void removeClock(int index);
+    // Échiquiers électroniques (eboards.cpp).
+    QVariantMap electronicBoard() const;
+    ElectronicBoard &eboard();
+    Q_INVOKABLE void searchElectronicBoards();
+    Q_INVOKABLE void connectElectronicBoard(const QVariantMap &device, int kind);
+    Q_INVOKABLE void disconnectElectronicBoard();
+    // Parties par correspondance, service Xfcc (correspondence.cpp). Le mot de passe reste en
+    // mémoire le temps de la session.
+    QVariantMap correspondence() const;
+    Q_INVOKABLE void fetchCorrespondence(const QString &server, const QString &user, const QString &password);
+    Q_INVOKABLE void openCorrespondence(int id);
+    Q_INVOKABLE QVariantMap correspondenceMove() const;
+    Q_INVOKABLE void sendCorrespondence(const QString &note, bool offerDraw);
+    // Extensions des utilisateurs (extensions.cpp).
+    QVariantList extensions() const;
+    bool extensionRunning() const { return extensionRunning_; }
+    Q_INVOKABLE QString extensionsFolder() const;
+    Q_INVOKABLE void createExtension(const QString &name);
+    Q_INVOKABLE void runExtension(const QString &id);
+    Q_INVOKABLE void addBookmark(const QString &name = {});
+    Q_INVOKABLE void removeBookmark(qint64 id);
+    Q_INVOKABLE void openBookmark(qint64 id);
+    QVariantList followed() const;
+    // `site` vide : un joueur de la bibliothèque ; sinon « lichess » ou « chesscom ».
+    Q_INVOKABLE void follow(const QString &name, const QString &site = {});
+    Q_INVOKABLE void unfollow(int index);
+    Q_INVOKABLE void followedSeen(int index);
+    Q_INVOKABLE void checkFollowed();
     QVariantMap preparation() const { return preparation_; }
     Q_INVOKABLE void preparePosition(const QVariantMap &filters);
     Q_INVOKABLE void cancelPreparation();
@@ -896,6 +962,16 @@ class Controller : public QObject {
     void wastedWinsReady(int profileIndex, const QVariantList &games);
     void styleReady(int profileIndex, const QVariantMap &style);
     void repertoireTaskChanged();
+    void repertoireScanChanged();
+    void followedChanged();
+    void bookmarksChanged();
+    void unlockingChanged();
+    void clocksChanged();
+    void electronicBoardChanged();
+    void correspondenceChanged();
+    void extensionsChanged();
+    void extensionAnswered(const QString &id, const QString &text);
+    void archiveUnlocked(const QString &url);
     void showAnalysisQueue();
     void preparationChanged();
     void reportChanged();
@@ -1086,7 +1162,7 @@ class Controller : public QObject {
     size_t notationSignature_ = 0;
     QVariantList squares_, games_, openings_, bookMoves_, cards_, engineLines_;
     QVariantMap heldEval_;
-    t64::PolyglotBook book_;
+    t64::OpeningBook book_;
     qint64 puzzleId_ = 0, puzzleStarted_ = 0;
     QVariantMap puzzle_, puzzleStats_;
     QString puzzleTheme_, puzzleSource_;
@@ -1217,6 +1293,36 @@ class Controller : public QObject {
     void playEngineMove(const QString &uci, const QString &fen);
     void chooseHumanMove(const QString &fen, const QVariantList &lines);
     bool playPersonaMove();
+    void playBookReply(const QString &uci);
+    QString repertoireReply() const;
+    void publishScan(bool running, const QString &error = {});
+    void nextScanQuery();
+    std::unique_ptr<t64::RepertoireScan> scan_;
+    t64::OpeningExplorer *scanFeed_ = nullptr;
+    QVariantMap repertoireScan_, scanFilters_;
+    quint64 scanGeneration_ = 0;
+    void readElectronicBoard();
+    void followElectronicBoard();
+    void xfccCall(const QByteArray &body, bool move, std::function<void(const QByteArray &)> done);
+    void applyExtension(const QVariantMap &result, const std::vector<int> &line, int node);
+    void findTranspositions();
+    QVariantMap transpositions_;
+    ElectronicBoard *eboard_ = nullptr;
+    bool eboardTurned_ = false, xfccBusy_ = false, extensionRunning_ = false;
+    QNetworkAccessManager *xfccNetwork_ = nullptr;
+    QString xfccPassword_;
+    QVariantList xfccGames_;
+    int xfccOpen_ = 0;           // la partie du serveur affichée
+    std::uint64_t xfccStart_ = 0; // la position où elle attend un coup
+    bool shuffledTraining_ = false, unlocking_ = false;
+    std::unique_ptr<QTemporaryDir> unlocked_; // l'archive déchiffrée, effacée à la suivante
+    void nextFollowed();
+    void followedChecked();
+    void refreshFollowed();
+    void followedCounted(const QVariantList &counted);
+    QList<int> followQueue_;
+    int checkingFollowed_ = -1;
+    bool countingFollowed_ = false, recountFollowed_ = false;
     QStringList personaNames_;
     QString personaFor_;
     bool sparring_ = false;

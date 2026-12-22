@@ -450,15 +450,19 @@ Game Database::exportRepertoire(qint64 id, const RepertoireProgress &progress) c
     }
 }
 
-QVariantMap Database::nextRepertoirePosition(qint64 id, bool includeFuture) const {
+QVariantMap Database::nextRepertoirePosition(qint64 id, bool includeFuture, bool shuffled,
+                                             const QString &except) const {
     const auto rep = repertoire(id);
     QSqlQuery q(db_);
     q.prepare("SELECT p.fen,p.due,p.reviews,p.successes,p.interval FROM repertoire_positions p JOIN "
               "repertoires r ON r.id=p.repertoire WHERE p.repertoire=? AND p.white=r.white AND "
               "EXISTS(SELECT 1 FROM repertoire_moves m WHERE m.repertoire=p.repertoire AND m.key=p.key) "
-              "AND (? OR p.due<=date('now','localtime')) ORDER BY p.due,p.reviews,p.key LIMIT 1");
+              "AND (? OR p.due<=date('now','localtime')) ORDER BY " +
+              QString(shuffled ? "p.fen=?,random()" : "p.due,p.reviews,p.key") + " LIMIT 1");
     q.addBindValue(id);
-    q.addBindValue(includeFuture);
+    q.addBindValue(includeFuture || shuffled);
+    if (shuffled)
+        q.addBindValue(except);
     run(q);
     if (!q.next())
         return {};
@@ -570,33 +574,34 @@ QVariantMap Database::compareRepertoires(qint64 first, qint64 second) const {
             {"differences", differences}};
 }
 
-Database::Coverage Database::repertoireCoverage(qint64 id) const {
-    Coverage result;
-    QSqlQuery rep(db_);
-    rep.prepare("SELECT root,white FROM repertoires WHERE id=?");
-    rep.addBindValue(id);
-    run(rep);
-    if (!rep.next())
-        return result;
-    const bool white = rep.value(1).toBool();
-    struct Position {
-        QString fen;
-        bool whiteToMove = true;
-        std::vector<std::pair<QString, QString>> moves; // coup, position d'arrivée ; préparés d'abord
-    };
-    QHash<QString, Position> positions;
+Database::RepertoireGraph Database::repertoireGraph(qint64 id) const {
+    RepertoireGraph graph;
     QSqlQuery q(db_);
+    q.prepare("SELECT root,white FROM repertoires WHERE id=?");
+    q.addBindValue(id);
+    run(q);
+    if (!q.next())
+        return graph;
+    graph.root = key(q.value(0).toString());
+    graph.white = q.value(1).toBool();
     q.prepare("SELECT key,fen,white FROM repertoire_positions WHERE repertoire=?");
     q.addBindValue(id);
     run(q);
     while (q.next())
-        positions.insert(q.value(0).toString(), {q.value(1).toString(), q.value(2).toBool(), {}});
+        graph.positions.insert(q.value(0).toString(), {q.value(1).toString(), q.value(2).toBool(), {}});
     q.prepare("SELECT key,uci,target FROM repertoire_moves WHERE repertoire=? ORDER BY priority,uci");
     q.addBindValue(id);
     run(q);
     while (q.next())
-        if (auto found = positions.find(q.value(0).toString()); found != positions.end())
+        if (auto found = graph.positions.find(q.value(0).toString()); found != graph.positions.end())
             found->moves.emplace_back(q.value(1).toString(), q.value(2).toString());
+    return graph;
+}
+Database::Coverage Database::repertoireCoverage(qint64 id) const {
+    Coverage result;
+    const auto graph = repertoireGraph(id);
+    const auto &positions = graph.positions;
+    const bool white = graph.white;
     QSqlQuery stats(db_);
     stats.prepare("SELECT uci,count FROM opening_stats WHERE key=? AND count>0");
     // Les chemins sont suivis un à un : une transposition atteinte par deux chemins reçoit
@@ -636,7 +641,7 @@ Database::Coverage Database::repertoireCoverage(qint64 id) const {
             }
         }
     };
-    walk(key(rep.value(0).toString()), 1.0, 0);
+    walk(graph.root, 1.0, 0);
     result.covered = std::clamp(result.covered, 0.0, 1.0);
     return result;
 }

@@ -644,18 +644,23 @@ ColumnLayout {
                             }
                         }
                     }
-                    GamePreview {
-                        id: studyPreview
-                        objectName: "studyPreview"
-                        // Largeur fixe, comme dans la bibliothèque : sans plafond l'aperçu
-                        // prenait toute la place et la liste des parties n'avait plus un pixel.
-                        Layout.preferredWidth: Math.round(280 * controller.preferences.uiScale)
-                        Layout.minimumWidth: Layout.preferredWidth
-                        Layout.maximumWidth: Layout.preferredWidth
-                        Layout.alignment: Qt.AlignTop
-                        visible: parent.width > Math.round(760 * controller.preferences.uiScale)
-                        backend: root.backend
-                        boardSide: Math.round(240 * controller.preferences.uiScale)
+                    // La place se règle par la largeur, comme dans la bibliothèque.
+                    Item {
+                        readonly property bool shown: collectionPane.width > Math.round(780 * controller.preferences.uiScale)
+                        readonly property real room: shown ? Math.round(280 * controller.preferences.uiScale) : 0
+                        Layout.preferredWidth: room
+                        Layout.minimumWidth: room
+                        Layout.maximumWidth: room
+                        Layout.leftMargin: shown ? 0 : -parent.spacing
+                        Layout.fillHeight: true
+                        GamePreview {
+                            id: studyPreview
+                            objectName: "studyPreview"
+                            width: parent.width
+                            visible: parent.shown
+                            backend: root.backend
+                            boardSide: Math.round(240 * controller.preferences.uiScale)
+                        }
                     }
                 }
             }
@@ -710,6 +715,11 @@ ColumnLayout {
                         text: qsTr("Révision libre")
                         enabled: root.editable && (root.detail.positions || 0) > 0
                         onClicked: root.backend.startRepertoireTraining(root.selectedId, true)
+                    }
+                    TButton {
+                        text: qsTr("Positions au hasard")
+                        enabled: root.editable && (root.detail.positions || 0) > 0
+                        onClicked: root.backend.startRepertoireTraining(root.selectedId, true, true)
                     }
                     TButton {
                         text: qsTr("Ajouter l’étude ouverte")

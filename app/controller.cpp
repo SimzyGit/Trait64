@@ -153,6 +153,7 @@ Controller::Controller(const QString &path, QObject *parent)
     connect(online_, &t64::OnlineGames::failed, this, [this](const QString &text) {
         emit busyChanged();
         emit message(text, true);
+        followedChecked();
         if (syncingAccount_ >= 0)
             accountSynced(0);
     });
@@ -165,11 +166,16 @@ Controller::Controller(const QString &path, QObject *parent)
                 if (!busy() && syncingAccount_ < 0)
                     nextAccountSync();
             });
+        else if (!busy() && !followQueue_.isEmpty())
+            QTimer::singleShot(0, this, &Controller::nextFollowed);
     });
     connect(online_, &t64::OnlineGames::upToDate, this, [this] {
         settings_.setValue(onlineSyncKey_, onlineSyncTime_);
         emit busyChanged();
-        emit message(onlineSyncKey_.section('/', 2) + tr(" : déjà à jour."));
+        // Suivre dix joueurs ne doit pas annoncer dix fois que rien n'a changé.
+        if (checkingFollowed_ < 0)
+            emit message(onlineSyncKey_.section('/', 2) + tr(" : déjà à jour."));
+        followedChecked();
         accountSynced(0);
     });
     connect(online_, &t64::OnlineGames::finished, this, [this](const QString &downloaded, int) {
@@ -196,6 +202,9 @@ Controller::Controller(const QString &path, QObject *parent)
     if (settings_.value("syncAtStartup", false).toBool() &&
         !settings_.value("onlineAccounts").toList().isEmpty())
         QTimer::singleShot(2500, this, &Controller::syncAllAccounts);
+    if (settings_.value("followAtStartup", true).toBool() &&
+        !settings_.value("followed/players").toList().isEmpty())
+        QTimer::singleShot(8000, this, &Controller::checkFollowed);
     flipped_ = settings_.value("flipped", false).toBool();
     loadStudyImages();
     // À chaque lancement tant qu'aucun moteur n'est réglé, ou que celui qui l'était a
@@ -386,6 +395,7 @@ Controller::Controller(const QString &path, QObject *parent)
             if (syncingAccount_ >= 0)
                 QTimer::singleShot(0, this,
                                    [this, added = r.error.isEmpty() ? r.count : 0] { accountSynced(added); });
+            followedChecked();
         }
         finishDownloadedBase(r);
         if (r.operation == "source" && content_)
@@ -404,8 +414,10 @@ Controller::Controller(const QString &path, QObject *parent)
         // Les parties qui viennent d'entrer n'ont pour la plupart aucune balise ECO :
         // sans ce classement, la recherche par ouverture les ignorerait en silence. Avant
         // le rafraîchissement, sans quoi la liste montrerait encore l'état d'avant.
-        if (r.error.isEmpty() && r.count > 0 && !maintenance)
+        if (r.error.isEmpty() && r.count > 0 && !maintenance) {
             classifyQuietly(false);
+            refreshFollowed();
+        }
         refreshLibrary();
         // Un dossier de recueils s'importe fichier par fichier : c'est la fin de l'un
         // qui lance le suivant, la base n'en supportant qu'un à la fois.
@@ -721,6 +733,7 @@ void Controller::refresh(bool content) {
         {"trainingComplete", trainingComplete_},
         {"mistake", trainingMistake_},
         {"repertoireTraining", repertoireExercise_.value("repertoire", 0)},
+        {"repertoireShuffled", shuffledTraining_ && !repertoireExercise_.isEmpty()},
         {"repertoireDue", repertoireState_.value("due", 0)},
         {"trainingProgress", QString::number(solutionIndex_) + " / " +
                                  QString::number(repertoireExercise_.isEmpty() ? solution_.size() : 1)},
@@ -971,7 +984,7 @@ int Controller::frenchNotation() const {
         return t64::Figurines;
     // Les lettres françaises (C, F, T, D, R) en français seulement ; l'espagnol a les
     // siennes, mais les lettres anglaises du PGN restent les plus lues.
-    return t64::UiTranslator::resolve(settings_.value("language", "fr").toString()) == "fr"
+    return t64::UiTranslator::resolve(settings_.value("language", "auto").toString()) == "fr"
                ? t64::FrenchLetters
                : t64::EnglishLetters;
 }
@@ -1011,6 +1024,44 @@ QVariantList Controller::notation() const {
         visit(game_.nodes[0].children[0], 0);
     return notation_;
 }
+// Deux chemins vers la même position : chaque coup renvoie au premier autre qui y mène. Une
+// répétition n'en est pas une : les deux coups seraient sur la même ligne.
+void Controller::findTranspositions() {
+    const auto &nodes = game_.nodes;
+    std::unordered_map<std::uint64_t, std::vector<int>> places;
+    std::vector<int> enter(nodes.size(), -1), leave(nodes.size(), -1), stack{0};
+    int time = 0;
+    while (!stack.empty()) {
+        const int n = stack.back();
+        if (enter[size_t(n)] >= 0) {
+            leave[size_t(n)] = time;
+            stack.pop_back();
+            continue;
+        }
+        enter[size_t(n)] = time++;
+        if (n > 0)
+            places[nodes[size_t(n)].hash].push_back(n);
+        const auto &children = nodes[size_t(n)].children;
+        stack.insert(stack.end(), children.rbegin(), children.rend());
+    }
+    const auto above = [&](int a, int b) {
+        return enter[size_t(a)] <= enter[size_t(b)] && leave[size_t(b)] <= leave[size_t(a)];
+    };
+    QVariantMap found;
+    for (const auto &[hash, same] : places)
+        if (same.size() > 1)
+            for (const int n : same)
+                for (const int other : same)
+                    if (!above(n, other) && !above(other, n)) {
+                        const auto &before = nodes[size_t(nodes[size_t(other)].parent)].fen;
+                        const auto number = QString::fromStdString(before.substr(before.rfind(' ') + 1));
+                        const bool white = before.find(" w ") != std::string::npos;
+                        found[QString::number(n)] =
+                            QVariantMap{{"to", other}, {"text", number + (white ? ". " : "… ") + moveText(nodes[size_t(other)].san)}};
+                        break;
+                    }
+    transpositions_ = std::move(found);
+}
 void Controller::refreshNotation() {
     // La notation ne dépend que du contenu de la partie, pas du coup affiché : une
     // empreinte des coups, commentaires et symboles évite de la rebâtir à chaque pas.
@@ -1030,6 +1081,7 @@ void Controller::refreshNotation() {
     if (signature == notationSignature_ && !moveRows_.isEmpty())
         return;
     notationSignature_ = signature;
+    findTranspositions();
     auto rows = t64::moveRows(game_, -1, frenchNotation());
     auto flow = t64::moveFlow(game_, -1, frenchNotation());
     if (rows == moveRows_ && flow == moveFlow_)
@@ -2464,7 +2516,22 @@ void Controller::chooseHumanMove(const QString &fen, const QVariantList &lines) 
 }
 // Tant que la partie suit les siennes, le joueur imité joue ses propres coups, tirés selon
 // leur fréquence dans ses parties de la bibliothèque.
+void Controller::playBookReply(const QString &uci) {
+    const auto fen = s(game_.nodes[node_].fen);
+    // Le temps que ce coup « réfléchisse », le moteur pourrait finir une recherche sur la
+    // même position et jouer le sien à la place : la position lui est réservée.
+    personaFen_ = fen;
+    QTimer::singleShot(std::min(playMoveTime(), 1500), this, [this, uci, fen] {
+        if (personaFen_ == fen)
+            personaFen_.clear();
+        playEngineMove(uci, fen);
+    });
+}
 bool Controller::playPersonaMove() {
+    if (const auto uci = repertoireReply(); !uci.isEmpty()) {
+        playBookReply(uci);
+        return true;
+    }
     const auto persona = sparring_ ? QString() : settings_.value("playPersona").toString().trimmed();
     if ((persona.isEmpty() && !sparring_) || game_.nodes[0].fen != chess::constants::STARTPOS)
         return false;
@@ -2489,17 +2556,8 @@ bool Controller::playPersonaMove() {
     std::vector<double> weights;
     for (const auto &m : moves)
         weights.push_back(m.toMap()["games"].toDouble());
-    const auto uci = moves[t64::weightedChoice(weights, QRandomGenerator::global()->generateDouble())]
-                         .toMap()["uci"].toString();
-    const auto fen = s(game_.nodes[node_].fen);
-    // Le temps que ce coup « réfléchisse », le moteur pourrait finir une recherche sur la
-    // même position et jouer le sien à la place : la position lui est réservée.
-    personaFen_ = fen;
-    QTimer::singleShot(std::min(playMoveTime(), 1500), this, [this, uci, fen] {
-        if (personaFen_ == fen)
-            personaFen_.clear();
-        playEngineMove(uci, fen);
-    });
+    playBookReply(moves[t64::weightedChoice(weights, QRandomGenerator::global()->generateDouble())]
+                      .toMap()["uci"].toString());
     return true;
 }
 void Controller::requestCloud(const QString &fen) {

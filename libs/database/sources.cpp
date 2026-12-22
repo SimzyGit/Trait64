@@ -578,8 +578,8 @@ void Database::recordImport(qint64 source, const QString &file, const QString &d
 }
 QVariantList Database::sources() const {
     QSqlQuery q(db_);
-    q.prepare("SELECT s.id,s.slug,s.title,s.url,s.license,s.games,s.kind,s.purpose,s.tags FROM sources s "
-              "ORDER BY s.title");
+    q.prepare("SELECT s.id,s.slug,s.title,s.url,s.license,s.games,s.kind,s.purpose,s.tags,s.folder "
+              "FROM sources s ORDER BY s.title");
     run(q);
     QVariantList rows;
     while (q.next())
@@ -591,8 +591,57 @@ QVariantList Database::sources() const {
                             {"games", q.value(5)},
                             {"kind", q.value(6)},
                             {"purpose", q.value(7)},
-                            {"tags", q.value(8).toString().split(',', Qt::SkipEmptyParts)}};
+                            {"tags", q.value(8).toString().split(',', Qt::SkipEmptyParts)},
+                            {"folder", q.value(9)}};
     return rows;
+}
+void Database::setFolder(const QVariantList &sources, const QString &folder) {
+    QStringList levels;
+    for (const auto &level : folder.split('/'))
+        if (const auto clean = level.simplified().left(60); !clean.isEmpty() && levels.size() < 6)
+            levels << clean;
+    QSqlQuery q(db_);
+    q.prepare("UPDATE sources SET folder=? WHERE id=?");
+    for (const auto &id : sources) {
+        q.bindValue(0, levels.join('/'));
+        q.bindValue(1, id);
+        run(q);
+    }
+}
+QVariantList Database::bookmarks() const {
+    QSqlQuery q(db_);
+    q.prepare("SELECT b.id,b.name,b.fen,COALESCE(g.id,0),b.path FROM bookmarks b LEFT JOIN games g ON "
+              "g.id=b.game AND g.deleted=0 ORDER BY b.id DESC");
+    run(q);
+    QVariantList rows;
+    while (q.next())
+        rows << QVariantMap{{"id", q.value(0)},
+                            {"name", q.value(1)},
+                            {"fen", q.value(2)},
+                            {"game", q.value(3)},
+                            {"path", q.value(4).toString().split(' ', Qt::SkipEmptyParts)}};
+    return rows;
+}
+QVariantMap Database::bookmark(qint64 id) const {
+    for (const auto &row : bookmarks())
+        if (row.toMap()["id"].toLongLong() == id)
+            return row.toMap();
+    return {};
+}
+void Database::addBookmark(const QString &name, const QString &fen, qint64 game, const QStringList &path) {
+    QSqlQuery q(db_);
+    q.prepare("INSERT INTO bookmarks(name,fen,game,path) VALUES(?,?,?,?)");
+    q.addBindValue(name);
+    q.addBindValue(fen);
+    q.addBindValue(game > 0 ? QVariant(game) : QVariant());
+    q.addBindValue(path.join(' '));
+    run(q);
+}
+void Database::removeBookmark(qint64 id) {
+    QSqlQuery q(db_);
+    q.prepare("DELETE FROM bookmarks WHERE id=?");
+    q.addBindValue(id);
+    run(q);
 }
 QVariantList Database::importHistory() const {
     QSqlQuery q(db_);

@@ -24,6 +24,7 @@ Item {
     signal importGames()
     signal openLibrary()
     signal editTags(var base)
+    signal editFolder(var ids, string folder)
     signal removeBase(double id)
     signal removePlayer(double id)
 
@@ -44,15 +45,29 @@ Item {
                     {key: "prep", text: qsTr("Préparations"), icon: "preparation"},
                     {key: "reference", text: qsTr("Référence"), icon: "reference"},
                     {key: "study", text: qsTr("Études"), icon: "studies"}]
+        // Les dossiers, en arbre : « Tournois/2026 » se range sous « Tournois ».
+        folders.forEach(function(path) {
+            var levels = path.split("/")
+            list.push({key: "/" + path, text: levels[levels.length - 1], icon: "folder", depth: levels.length - 1})
+        })
         var tags = {}
         backend.sources.forEach(function(b) { (b.tags || []).forEach(function(t) { tags[t] = true }) })
         Object.keys(tags).sort().forEach(function(t) { list.push({key: "#" + t, text: "#" + t, icon: "tag"}) })
         return list
     }
+    readonly property var folders: {
+        var all = {}
+        backend.sources.forEach(function(b) {
+            var levels = (b.folder || "").split("/")
+            for (var i = 1; levels[0] && i <= levels.length; ++i) all[levels.slice(0, i).join("/")] = true
+        })
+        return Object.keys(all).sort(function(a, b) { return a.localeCompare(b) })
+    }
     function count(key) { return backend.sources.filter(function(b) { return matches(b, key, "") }).length }
     function matches(b, key, text) {
         if (text && String(b.title).toLocaleLowerCase().indexOf(text) < 0) return false
         if (key === "all") return true
+        if (key.charAt(0) === "/") return ((b.folder || "") + "/").indexOf(key.slice(1) + "/") === 0
         if (key.charAt(0) === "#") return (b.tags || []).indexOf(key.slice(1)) >= 0
         return kindOf(b) === key
     }
@@ -118,7 +133,8 @@ Item {
                     Accessible.name: modelData.text
                     contentItem: RowLayout {
                         spacing: 8
-                        T64Icon { Layout.preferredWidth: 16 * root.scale; Layout.preferredHeight: 16 * root.scale
+                        T64Icon { Layout.leftMargin: (entry.modelData.depth || 0) * 12 * root.scale
+                                  Layout.preferredWidth: 16 * root.scale; Layout.preferredHeight: 16 * root.scale
                                   source: "qrc:/assets/icons/" + entry.modelData.icon + ".svg"; color: root.prefs.accentColor }
                         Label { text: entry.modelData.text; Layout.fillWidth: true; elide: Text.ElideRight
                                 color: root.prefs.foreground; font.weight: entry.active ? Font.DemiBold : Font.Normal }
@@ -325,6 +341,7 @@ Item {
                               onClicked: root.several ? root.openBases(root.picked) : root.openBase(root.selectedId) }
                     TButton { objectName: "mergeBases"; text: qsTr("Fusionner…"); enabled: backend.sources.length > 1 && !backend.busy; onClicked: root.mergeBases(root.picked)
                               ToolTip.visible: hovered; ToolTip.delay: 400; ToolTip.text: qsTr("Réunir plusieurs bases en une nouvelle, sans toucher aux originales. Ctrl-clic pour en choisir plusieurs.") }
+                    TButton { objectName: "baseFolder"; text: qsTr("Dossier…"); enabled: root.picked.length > 0 && !backend.busy; onClicked: root.editFolder(root.picked, root.selected ? root.selected.folder || "" : "") }
                     TButton { text: qsTr("Étiquettes…"); enabled: !!root.selected && !root.several; onClicked: root.editTags(root.selected) }
                 }
             }
@@ -334,6 +351,7 @@ Item {
         id: baseMenu
         MenuItem { text: root.several ? qsTr("Ouvrir ensemble") : qsTr("Ouvrir"); onTriggered: root.several ? root.openBases(root.picked) : root.openBase(root.selectedId) }
         MenuItem { text: qsTr("Fusionner…"); enabled: backend.sources.length > 1 && !backend.busy; onTriggered: root.mergeBases(root.picked) }
+        MenuItem { objectName: "baseFolderItem"; text: qsTr("Ranger dans un dossier…"); enabled: !backend.busy; onTriggered: root.editFolder(root.picked, root.selected ? root.selected.folder || "" : "") }
         MenuItem { text: qsTr("Étiquettes…"); enabled: !root.several; onTriggered: root.editTags(root.selected) }
         MenuSeparator {}
         MenuItem { text: qsTr("Retirer les parties d’un joueur…"); enabled: !root.several; onTriggered: root.removePlayer(root.selectedId) }
