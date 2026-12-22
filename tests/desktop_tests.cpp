@@ -28,11 +28,11 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <ctime>
 #include <QNetworkProxy>
 #include <QProcess>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
-#include <sys/resource.h>
 #include <QQmlExpression>
 #include <QQuickItem>
 #include <QQuickItemGrabResult>
@@ -245,12 +245,8 @@ int main(int argc, char **argv) {
                 c.move(m);
             c.toggleAnalysis();
             QTest::qWait(1000);
-            const auto cpu = [] {
-                rusage usage{};
-                getrusage(RUSAGE_SELF, &usage);
-                return usage.ru_utime.tv_sec * 1000.0 + usage.ru_utime.tv_usec / 1000.0 + usage.ru_stime.tv_sec * 1000.0 +
-                       usage.ru_stime.tv_usec / 1000.0;
-            };
+            // std::clock : le temps processeur du programme, portable (sys/resource.h manque sous Windows).
+            const auto cpu = [] { return 1000.0 * double(std::clock()) / CLOCKS_PER_SEC; };
             const double before = cpu();
             QTest::qWait(10000);
             qInfo("interface pendant l'analyse : %.0f ms de processeur pour 10 s", cpu() - before);
