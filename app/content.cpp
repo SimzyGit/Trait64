@@ -70,13 +70,15 @@ void Controller::exportSource(const QString &url, qint64 source) {
     try {
         const auto path = localPath(url);
         db_->validateOutputPath(path);
-        QSaveFile out(path);
-        if (!out.open(QIODevice::WriteOnly))
-            throw std::runtime_error(out.errorString().toStdString());
-        db_->exportSource(out, source);
-        if (!out.commit())
-            throw std::runtime_error(out.errorString().toStdString());
-        emit message(tr("Base exportée en PGN."));
+        runLibraryTask("library", [path, source](t64::Database &db, ImportResult &r) {
+            QSaveFile out(path);
+            if (!out.open(QIODevice::WriteOnly))
+                throw std::runtime_error(out.errorString().toStdString());
+            db.exportSource(out, source);
+            if (!out.commit())
+                throw std::runtime_error(out.errorString().toStdString());
+            r.detail = tr("Base exportée en PGN.");
+        });
     } catch (const std::exception &e) {
         fail(e);
     }

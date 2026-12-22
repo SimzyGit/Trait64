@@ -1,5 +1,25 @@
 # Mesures de lecture et limites de qualification
 
+## Import parallèle et lots de 5 000 — 22 décembre 2026
+
+Version Release, 3 lecteurs, 10 000 parties réelles dans une base vide : **611 → 1 056 parties/s**.
+Les parties sont préparées (positions, empreintes, index) par les lecteurs ; l'écriture seule
+reste en série.
+
+Sur une base qui contient déjà 96 000 parties, chaque lot réécrit presque toutes les pages
+d'index (8,5 Go écrits pour 8 000 parties avec des lots de 1 000). Débit relevé par tranches de 4 s :
+
+| Lot | Parties/s |
+|---|---:|
+| 1 000 | 386–459 |
+| 4 000 | 575–851 |
+
+Le lot de 5 000 retenu n'a pas été mesuré séparément sur cette base. En contrepartie, une coupure
+fait reprendre au plus 5 000 parties. Au-delà de 116 000 parties, ces réglages ne sont pas mesurés.
+
+Gel le plus long de la fenêtre sur 116 000 parties (`desktop_tests --library-walk <dossier>`) :
+ouvrir toutes les bases 64 ms, chercher un joueur 53 ms, fusionner 71 ms, supprimer une base 64 ms.
+
 ## Qualifier à 5 et 10 millions de parties — protocole, 23 novembre 2026
 
 **Pas encore mesuré.** La machine de développement n'a ni le corpus (le réseau n'y joint pas

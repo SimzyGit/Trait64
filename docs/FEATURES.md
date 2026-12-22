@@ -17,6 +17,7 @@
 - **Entraînement** : puzzles tactiques notés (import de la base Lichess CC0 et puzzles tirés de vos erreurs, classement Elo, thèmes, indices), cartes depuis vos lignes ou les erreurs analysées, réponses adverses automatiques, solution, suivi quotidien/hebdomadaire, objectif et répétition espacée simple ; révision des positions de répertoire avec plusieurs réponses acceptées, calendrier et suivi des rappels manqués ; mats en 1 à 3 coups tirés de votre bibliothèque ; exercice de Stoyko (vos variantes écrites, jugées ensuite par le moteur) ; force estimée d’après la précision, étalonnée sur votre bibliothèque.
 - **Mises à jour** : vérification GitHub en arrière-plan, Stable/Bêta/Développement, notes de version, téléchargement vérifié SHA-256, installation après sauvegarde et redémarrage.
 - **Fiabilité** : sauvegardes automatiques toutes les 6 heures (14 instantanés), session atomique, sauvegarde SQLite complète, contrôle d’intégrité, sauvegarde avant migration du schéma, import classique annulé intégralement en cas d’erreur, import reprenable conservant les lots validés, protection de la bibliothèque contre un export sur elle-même.
+- **Grandes bases** : diffusions Lichess, TWIC et base élite téléchargées d'un clic (mois récents, année ou tout) et mises à jour sans tout reprendre ; plusieurs bases ouvertes ensemble ; fusion dans une nouvelle base, sans doublons si on le souhaite, originales intactes ; PGN compressés (`.zst`, `.gz`, `.bz2`, `.xz`).
 
 ![Apparence et langue](screenshots/appearance.png)
 

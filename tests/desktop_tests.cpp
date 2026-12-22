@@ -131,6 +131,55 @@ int main(int argc, char **argv) {
             return moveNotebookProbe(dir.path());
         if (app.arguments().contains("--ui-layout"))
             return uiLayoutProbe(dir.path());
+        // Le plus long gel de la fenêtre pendant les gestes courants, sur une vraie grande
+        // bibliothèque : --library-walk <dossier>
+        if (const int at = int(app.arguments().indexOf("--library-walk")); at > 0) {
+            Controller c(app.arguments().value(at + 1));
+            QObject::connect(&c, &Controller::message, [](const QString &text) { qInfo("message : %s", qPrintable(text)); });
+            QQmlApplicationEngine engine;
+            engine.rootContext()->setContextProperty("controller", &c);
+            engine.load(QUrl("qrc:/ui/Main.qml"));
+            auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
+            window->resize(1440, 900);
+            QTest::qWait(2000);
+            QElapsedTimer beat;
+            qint64 worst = 0;
+            QTimer pulse;
+            QObject::connect(&pulse, &QTimer::timeout, [&] { worst = std::max(worst, beat.restart()); });
+            pulse.start(2);
+            const auto gesture = [&](const char *label, const std::function<void()> &work) {
+                QElapsedTimer total;
+                total.start();
+                beat.start();
+                worst = 0;
+                work();
+                (void)QTest::qWaitFor([&] { return !c.busy() && !c.librarySearching(); }, 600000);
+                const auto done = total.elapsed();
+                QTest::qWait(1200);
+                qInfo("%-34s fini en %6lld ms, gel le plus long %5lld ms", label, done, worst);
+            };
+            QVariantList ids;
+            for (const auto &base : c.sources())
+                ids << base.toMap()["id"];
+            for (int page = 0; page < 10; ++page)
+                gesture(qPrintable("page " + QString::number(page)), [&] { window->setProperty("page", page); });
+            window->setProperty("page", 1);
+            for (const auto &id : ids)
+                gesture("ouvrir une base", [&] { QMetaObject::invokeMethod(window, "openBase", Q_ARG(QVariant, id)); });
+            gesture("ouvrir toutes les bases", [&] { QMetaObject::invokeMethod(window, "openBases", Q_ARG(QVariant, QVariant(ids))); });
+            gesture("chercher un joueur", [&] { c.searchLibrary("Carlsen", "", false, false, false, {{"sourceIds", ids}}); });
+            gesture("position de départ", [&] { c.searchLibrary("", "", false, true, false, {{"sourceIds", ids}}); });
+            gesture("trier par Elo", [&] { c.searchLibrary("", "", false, false, false, {{"sourceIds", ids}, {"sort", "elo"}}); });
+            gesture("préparation", [&] {
+                c.preparePosition({{"sourceIds", ids}, {"colour", "both"}});
+                (void)QTest::qWaitFor([&] { return !c.preparation()["running"].toBool(); }, 60000);
+            });
+            gesture("fusionner", [&] { c.mergeBases("Tout", ids, true); });
+            gesture("supprimer la fusion", [&] { c.removeBase(c.sources().last().toMap()["id"].toLongLong()); });
+            if (const auto pgn = app.arguments().value(at + 2); !pgn.isEmpty())
+                gesture("importer", [&] { c.importFile(pgn); });
+            return 0;
+        }
         // Une base du catalogue téléchargée pour de vrai, puis importée : hors de ctest, le
         // réseau étant requis. --download-walk <dossier> <identifiant>… ; un import resté en plan reprend d’abord.
         if (const int at = int(app.arguments().indexOf("--download-walk")); at > 0) {
@@ -1061,6 +1110,7 @@ int main(int argc, char **argv) {
                     base = row.toMap()["id"].toLongLong();
             check(base > 0 && shelf.stats()["games"].toInt() == 2, "A game database appears among the bases");
             shelf.removeBase(base);
+            check(QTest::qWaitFor([&] { return !shelf.busy(); }, 10000), "Deleting a base ends");
             bool gone = true;
             for (const auto &row : shelf.sources())
                 gone = gone && row.toMap()["id"].toLongLong() != base;
@@ -2959,7 +3009,9 @@ int main(int argc, char **argv) {
                         check(mergeDialog->property("ready").toBool(), "Two ticked bases and a name are enough to merge");
                         QMetaObject::invokeMethod(mergeDialog, "close");
                         c.removeBase(merged["id"].toLongLong());
+                        check(QTest::qWaitFor([&] { return !c.busy(); }, 10000), "The merged base is deleted");
                         c.removeBase(moreId);
+                        check(QTest::qWaitFor([&] { return !c.busy(); }, 10000), "The imported base is deleted");
                         window->setProperty("selectedBaseId", 0);
                         QMetaObject::invokeMethod(window, "filterLibrary");
                         QTest::qWait(80);

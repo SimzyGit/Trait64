@@ -79,7 +79,9 @@ Every game you save (*Ctrl+S*) lives in the library.
 - **Repair**: *Tools → Repair the database* copies everything still readable from a damaged library into a new one; the original stays among the backups.
 - **Players**: a player's card shows their regular lines with each colour and how their choices changed year by year; *PDF file…* exports it.
 - **Position dossier**: for the position shown, the moves played, results by level and the best games.
-- **Large databases**: *Downloads → Large databases* installs TWIC (last three months or the whole year) or the Lichess elite database in one click. A `.zip` or `.7z` also imports as is, all its PGN files one after another.
+- **Large databases**: *Downloads → Large databases* installs in one click the games of tournaments broadcast on Lichess (many opens among them), TWIC or the Lichess elite database: recent months, one year or everything. *Update* only fetches what is missing. A `.zip`, `.7z` or `.pgn.zst` also imports as is.
+- **Several databases at once**: Ctrl-click (or Shift-click) in the list of databases, then *Open together*. Search and the tree cover all of them.
+- **Merge databases**: select them, then *Merge…*. A new database brings them together; the originals stay untouched and the games take no extra space.
 - **Removing a player**: a database's menu (*Remove a player's games…*) takes their games out, and they don't come back when the database is refreshed.
 
 ## Studies and files

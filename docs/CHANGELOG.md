@@ -1,5 +1,15 @@
 # Changements
 
+## Version 1.10.0 — 22 décembre 2026
+
+- **Grandes bases en un clic** : diffusions Lichess (opens, championnats, matchs par équipes) et TWIC, par mois récents, par année ou en entier ; base élite de Lichess par année. « Mettre à jour » ne télécharge que ce qui manque. Lumbra's Gigabase : la page s'ouvre, le fichier reçu est reconnu.
+- **Plusieurs bases ouvertes à la fois** : Ctrl-clic ou Maj-clic, puis *Ouvrir ensemble* ; recherche, arbre et préparation portent sur leur réunion.
+- **Fusion de bases** dans une nouvelle, avec ou sans doublons ; les originales restent intactes et les parties ne sont pas copiées.
+- **Import 1,7 fois plus rapide** (611 → 1 056 parties/s sur 10 000 parties) ; `.pgn.zst`, `.gz`, `.bz2` et `.xz` acceptés ; limite d'un million de parties levée ; une partie illisible est comptée et passée au lieu d'arrêter l'import.
+- **PGN de diffusion** : rois posés au centre en fin de partie, Chess960 sous tous ses noms usuels.
+- **Fenêtre jamais figée** : suppression et export d'une base, retrait d'un joueur en arrière-plan (794 → 64 ms de blocage sur 116 000 parties).
+- **Disque** : retélécharger une base retire son ancien exemplaire.
+
 ## Version 1.9.1 — 22 décembre 2026
 
 - **Avancer d’un coup avec des répertoires : 3,9 ms au lieu de 72** (12 000 parties, six répertoires ; mesure : `desktop_tests --scale-timing`). L’alerte de sortie recomptait tous les répertoires à chaque coup ; elle lit la liste en mémoire et chaque position une seule fois.

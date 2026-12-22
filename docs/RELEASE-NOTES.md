@@ -1,3 +1,13 @@
+## 1.10.0 — décembre 2026
+
+**Les grandes bases, simplement.**
+
+- **Télécharger d'un clic** les parties des opens et tournois retransmis, TWIC et la base élite de Lichess : les mois récents, une année ou tout. La mise à jour ne prend que ce qui manque.
+- **Ouvrir plusieurs bases à la fois** : Ctrl-clic, puis *Ouvrir ensemble*.
+- **Fusionner des bases** dans une nouvelle, sans toucher aux originales ni doubler la place prise.
+- **Import plus rapide**, fichiers compressés acceptés, et une partie illisible n'arrête plus le reste.
+- **Fenêtre toujours fluide** pendant la suppression ou l'export d'une grande base.
+
 ## 1.9.1 — décembre 2026
 
 **Plus rapide, et des bugs en moins.**

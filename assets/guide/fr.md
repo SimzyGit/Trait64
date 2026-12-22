@@ -79,7 +79,9 @@ Toutes vos parties enregistrées (*Ctrl+S*) vivent dans la bibliothèque.
 - **Réparer** : *Outils → Réparer la base* recopie ce qui se lit encore d'une bibliothèque abîmée dans une base neuve ; l'original reste dans les sauvegardes.
 - **Joueurs** : la fiche d'un joueur montre ses lignes régulières avec chaque couleur et l'évolution de ses choix année par année ; *Dossier PDF…* l'exporte.
 - **Dossier de position** : pour la position affichée, les coups joués, les résultats par niveau et les meilleures parties.
-- **Grandes bases** : *Téléchargements → Grandes bases* installe d'un clic TWIC (trois derniers mois ou toute l'année) ou la base élite de Lichess. Un `.zip` ou un `.7z` s'importe aussi tel quel, tous ses PGN à la suite.
+- **Grandes bases** : *Téléchargements → Grandes bases* installe d'un clic les parties des tournois retransmis sur Lichess (dont beaucoup d'opens), TWIC ou la base élite de Lichess : mois récents, une année ou tout. *Mettre à jour* ne prend que ce qui manque. Un `.zip`, un `.7z` ou un `.pgn.zst` s'importe aussi tel quel.
+- **Plusieurs bases à la fois** : Ctrl-clic (ou Maj-clic) dans la liste des bases, puis *Ouvrir ensemble*. La recherche et l'arbre portent sur toutes.
+- **Fusionner des bases** : choisissez-les, puis *Fusionner…*. Une nouvelle base les réunit ; les originales restent intactes et les parties ne prennent pas de place une seconde fois.
 - **Retirer un joueur** : le menu d'une base (*Retirer les parties d'un joueur…*) enlève ses parties, et elles ne reviennent pas quand la base est actualisée.
 
 ## Études et fichiers

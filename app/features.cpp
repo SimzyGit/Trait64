@@ -480,23 +480,21 @@ void Controller::rebuildIndexes() {
     }));
 }
 // Les deux traitements longs de la bibliothèque passent par le même fil que l'import.
-void Controller::mergeBases(const QString &title, const QVariantList &sources, bool unique) {
+void Controller::runLibraryTask(const QString &operation,
+                                std::function<void(t64::Database &, ImportResult &)> work) {
     try {
         need(!busy_, "Attendez la fin du traitement.");
-        QList<qint64> ids;
-        for (const auto &value : sources)
-            ids << value.toLongLong();
         busy_ = true;
         cancelTask_->store(false);
         taskProgress_->store(0);
+        taskPoll_.start();
         emit busyChanged();
-        importer_.setFuture(QtConcurrent::run([path = db_->path(), title, ids, unique, canceled = cancelTask_] {
+        importer_.setFuture(QtConcurrent::run([path = db_->path(), operation, work = std::move(work)] {
             ImportResult r;
-            r.operation = "combine";
+            r.operation = operation;
             try {
                 t64::Database db(path);
-                r.job = db.mergeSources(title, ids, unique, [&] { return !canceled->load(); });
-                r.job["title"] = title.trimmed();
+                work(db, r);
             } catch (const std::exception &e) {
                 r.error = QString::fromUtf8(e.what());
             }
@@ -506,35 +504,25 @@ void Controller::mergeBases(const QString &title, const QVariantList &sources, b
         fail(e);
     }
 }
+void Controller::mergeBases(const QString &title, const QVariantList &sources, bool unique) {
+    QList<qint64> ids;
+    for (const auto &value : sources)
+        ids << value.toLongLong();
+    runLibraryTask("combine", [title, ids, unique, canceled = cancelTask_](t64::Database &db, ImportResult &r) {
+        r.job = db.mergeSources(title, ids, unique, [&] { return !canceled->load(); });
+        r.job["title"] = title.trimmed();
+    });
+}
 void Controller::mergeDuplicates() {
-    try {
-        need(!busy_, "Attendez la fin du traitement.");
-        checkpoint();
-        const auto path = db_->path();
-        busy_ = true;
-        cancelTask_->store(false);
-        taskProgress_->store(0);
-        taskPoll_.start();
-        emit busyChanged();
-        importer_.setFuture(QtConcurrent::run([path, canceled = cancelTask_, progress = taskProgress_] {
-            ImportResult r;
-            r.operation = "merge";
-            try {
-                t64::Database db(path);
-                const auto merged = db.mergeDuplicates([&](int n) {
-                    progress->store(n);
-                    return !canceled->load();
-                });
-                r.count = merged["removed"].toInt();
-                r.duplicates = merged["groups"].toInt();
-            } catch (const std::exception &e) {
-                r.error = QString::fromUtf8(e.what());
-            }
-            return r;
-        }));
-    } catch (const std::exception &e) {
-        fail(e);
-    }
+    checkpoint();
+    runLibraryTask("merge", [canceled = cancelTask_, progress = taskProgress_](t64::Database &db, ImportResult &r) {
+        const auto merged = db.mergeDuplicates([&](int n) {
+            progress->store(n);
+            return !canceled->load();
+        });
+        r.count = merged["removed"].toInt();
+        r.duplicates = merged["groups"].toInt();
+    });
 }
 // L'original n'est jamais modifié : il part dans les sauvegardes, la copie réparée prend
 // sa place une fois relue (même échange que la restauration d'une sauvegarde).

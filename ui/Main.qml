@@ -2020,8 +2020,10 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
         property double baseId:0
         property var players:[]
         property var excluded:[]
-        function refresh(){players=controller.basePlayers(baseId,playerFilter.text);excluded=controller.baseExclusions(baseId)}
-        function ask(id){baseId=id;playerFilter.text="";refresh();open()}
+        function refresh(){controller.requestBasePlayers(baseId,playerFilter.text);excluded=controller.baseExclusions(baseId)}
+        Connections {target:controller;function onBasePlayersReady(players){removePlayerDialog.players=players}
+            function onBusyChanged(){if(removePlayerDialog.visible&&!controller.busy)removePlayerDialog.refresh()}}
+        function ask(id){baseId=id;players=[];playerFilter.text="";refresh();open()}
         ColumnLayout {anchors.fill:parent;spacing:8
             Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;color:win.muted
                 text:qsTr("Ses parties quittent cette base (celles qu’aucune autre base ne garde vont à la corbeille) et ne reviendront pas quand la base sera actualisée.")}
@@ -2031,7 +2033,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
                 delegate:RowLayout {required property var modelData;width:playerList.width
                     Label {text:modelData.name;Layout.fillWidth:true;elide:Text.ElideRight}
                     Label {text:qsTr("%n partie(s)","",modelData.games);color:win.muted}
-                    TButton {text:qsTr("Retirer");onClicked:{controller.excludeBasePlayer(removePlayerDialog.baseId,modelData.name);removePlayerDialog.refresh();win.filterLibrary()}}}
+                    TButton {text:qsTr("Retirer");enabled:!controller.busy;onClicked:controller.excludeBasePlayer(removePlayerDialog.baseId,modelData.name)}}
                 EmptyState {anchors.centerIn:parent;visible:playerList.count===0;icon:"qrc:/assets/icons/search.svg";title:qsTr("Aucun joueur correspondant dans cette base.")}}
             Label {visible:removePlayerDialog.excluded.length>0;text:qsTr("Joueurs écartés");font.weight:Font.DemiBold}
             Flow {Layout.fillWidth:true;spacing:6;visible:removePlayerDialog.excluded.length>0

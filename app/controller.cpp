@@ -314,6 +314,12 @@ Controller::Controller(const QString &path, QObject *parent)
         emit message(tr("%1 chapitre(s) lu(s) dans « %2 » : import en étude.").arg(result.value(2), result.value(1)));
         importLabeled(QUrl::fromLocalFile(result.value(0)).toString(), result.value(1), true);
     });
+    connect(&basePlayers_, &QFutureWatcher<QVariantList>::finished, this, [this] {
+        if (basePlayersWanted_.isEmpty())
+            emit basePlayersReady(basePlayers_.result());
+        else
+            readBasePlayers();
+    });
     connect(&importer_, &QFutureWatcher<ImportResult>::finished, this, [this] {
         // A busyChanged receiver may immediately start another task and replace
         // this watcher's future. Capture the completed result before notifying it.
@@ -391,7 +397,8 @@ Controller::Controller(const QString &path, QObject *parent)
         // Taille du lot que le bouton de bilan proposera. Un import raté ou une
         // reconstruction d'index n'ajoutent rien de neuf à passer en revue.
         const bool maintenance =
-            r.operation == "reindex" || r.operation == "merge" || r.operation == "combine";
+            r.operation == "reindex" || r.operation == "merge" || r.operation == "combine" ||
+            r.operation == "library";
         if (!maintenance)
             importedGames_ = r.error.isEmpty() ? std::max(0, r.count) : 0;
         // Les parties qui viennent d'entrer n'ont pour la plupart aucune balise ECO :
@@ -406,6 +413,8 @@ Controller::Controller(const QString &path, QObject *parent)
         refresh();
         if (!r.error.isEmpty())
             emit message(r.error, true);
+        else if (r.operation == "library")
+            emit message(r.detail);
         else if (r.operation == "reindex")
             emit message(tr("Index reconstruits pour %1 partie(s).").arg(r.count));
         else if (r.operation == "combine") {
@@ -504,6 +513,8 @@ Controller::~Controller() {
     preparationWorker_.waitForFinished();
     // Les deux tâches ajoutées en dernier : sans cette attente, une réponse arrivant
     // pendant la destruction toucherait des membres déjà détruits.
+    disconnect(&basePlayers_, nullptr, this, nullptr);
+    basePlayers_.waitForFinished();
     disconnect(&classifier_, nullptr, this, nullptr);
     classifier_.waitForFinished();
     disconnect(&syncWorker_, nullptr, this, nullptr);
@@ -1429,32 +1440,44 @@ void Controller::removeStudyCollection(qint64 source) {
     }
 }
 void Controller::removeBase(qint64 source) {
-    try {
-        require(!busy_ && !trainingActive(), "Terminez le traitement ou l’entraînement.");
-        const int trashed = db_->removeSource(source);
-        refreshLibrary();
-        emit message(tr("Base supprimée : %n partie(s) mise(s) à la corbeille.", nullptr, trashed));
-    } catch (const std::exception &e) {
-        fail(e);
+    if (trainingActive()) {
+        emit message(tr("Terminez le traitement ou l’entraînement."), true);
+        return;
     }
+    runLibraryTask("library", [source](t64::Database &db, ImportResult &r) {
+        r.detail = tr("Base supprimée : %n partie(s) mise(s) à la corbeille.", nullptr, db.removeSource(source));
+    });
 }
-QVariantList Controller::basePlayers(qint64 source, const QString &filter) const {
-    return db_->sourcePlayers(source, filter);
+void Controller::requestBasePlayers(qint64 source, const QString &filter) {
+    basePlayersWanted_ = {{"source", source}, {"filter", filter}};
+    if (!basePlayers_.isRunning())
+        readBasePlayers();
+}
+// Une grande base compte ses joueurs en une seconde ou deux : pendant ce temps on continue de
+// taper, et seule la dernière demande repart.
+void Controller::readBasePlayers() {
+    const auto wanted = std::exchange(basePlayersWanted_, {});
+    basePlayers_.setFuture(QtConcurrent::run([path = db_->path(), wanted]() -> QVariantList {
+        try {
+            return t64::Database(path).sourcePlayers(wanted["source"].toLongLong(), wanted["filter"].toString());
+        } catch (const std::exception &) {
+            return {};
+        }
+    }));
 }
 QStringList Controller::baseExclusions(qint64 source) const {
     return db_->excludedPlayers(source);
 }
 void Controller::excludeBasePlayer(qint64 source, const QString &name) {
-    try {
-        require(!busy_ && !trainingActive(), "Terminez le traitement ou l’entraînement.");
-        const int removed = db_->excludePlayer(source, name);
-        refreshLibrary();
-        emit message(tr("%1 : %n partie(s) retirée(s) de la base. Ses parties seront ignorées aux prochains "
-                        "imports.", nullptr, removed)
-                         .arg(name.simplified()));
-    } catch (const std::exception &e) {
-        fail(e);
+    if (trainingActive()) {
+        emit message(tr("Terminez le traitement ou l’entraînement."), true);
+        return;
     }
+    runLibraryTask("library", [source, name](t64::Database &db, ImportResult &r) {
+        r.detail = tr("%1 : %n partie(s) retirée(s) de la base. Ses parties seront ignorées aux prochains "
+                      "imports.", nullptr, db.excludePlayer(source, name))
+                       .arg(name.simplified());
+    });
 }
 void Controller::includeBasePlayer(qint64 source, const QString &name) {
     try {
@@ -1655,10 +1678,14 @@ void Controller::exportFile(const QString &url, bool all) {
         const bool page = path.endsWith(".html", Qt::CaseInsensitive);
         if (all && !page && !path.endsWith(".epd", Qt::CaseInsensitive) &&
             !path.endsWith(".t64", Qt::CaseInsensitive)) {
-            QSaveFile file(path);
-            require(file.open(QIODevice::WriteOnly), file.errorString());
-            db_->exportPgn(file);
-            require(file.commit(), file.errorString());
+            runLibraryTask("library", [path](t64::Database &db, ImportResult &r) {
+                QSaveFile file(path);
+                require(file.open(QIODevice::WriteOnly), file.errorString());
+                db.exportPgn(file);
+                require(file.commit(), file.errorString());
+                r.detail = tr("Export terminé : ") + QFileInfo(path).fileName();
+            });
+            return;
         } else {
             // Une page HTML porte l'étude ouverte, jamais la bibliothèque : c'est un
             // document à lire, pas une base.

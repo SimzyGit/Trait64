@@ -16,7 +16,13 @@ Dans **Téléchargements**, choisissez les champions, championnes disponibles, �
 
 Après téléchargement, le PGN est importé dans une base nommée. Une partie identique peut appartenir à plusieurs bases sans être dupliquée dans la bibliothèque. L’historique indique le fichier, la provenance, la date et les nombres de parties ajoutées/déjà présentes. L’empreinte d’un fichier téléchargé est enregistrée ; PGN Mentor ne fournit pas de SHA-256 amont permettant de l’authentifier indépendamment.
 
-Choisissez la base dans la liste au-dessus des parties. **Exporter cette base** produit son PGN. **Effacer le PGN téléchargé** supprime le fichier de téléchargement, pas les parties importées. Les importations et leur historique restent disponibles hors ligne. Un import interrompu est annulé intégralement ; il n’est pas encore reprenable à mi-fichier.
+Choisissez la base dans la liste au-dessus des parties. **Exporter cette base** produit son PGN. **Effacer le PGN téléchargé** supprime le fichier de téléchargement, pas les parties importées. Les importations et leur historique restent disponibles hors ligne. Un petit fichier interrompu est annulé intégralement ; au-delà de 32 Mio, l’import se fait par lots et reprend là où il s’était arrêté.
+
+### Grandes bases, plusieurs bases, fusion
+
+*Téléchargements → Grandes bases* propose les diffusions Lichess (CC BY-SA 4.0), TWIC et la base élite de Lichess ; *Bases par année* les découpe. Une série interrompue reprend, et *Mettre à jour* ne télécharge que les mois ou semaines manquants. Lumbra's Gigabase se télécharge à la main sur son site : le fichier est reconnu dans votre dossier Téléchargements.
+
+Dans la liste des bases, Ctrl-clic en choisit plusieurs : *Ouvrir ensemble* cherche dans leur réunion, *Fusionner…* en crée une nouvelle sans modifier les originales.
 
 ## Retrouver une partie
 

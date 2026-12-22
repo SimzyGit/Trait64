@@ -74,6 +74,9 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="1.10.0" date="2026-12-22">
+      <description><p>Large over-the-board databases in one click, several databases open at once, merging without touching the originals, and faster imports.</p></description>
+    </release>
     <release version="1.9.1" date="2026-12-22">
       <description><p>Browsing games is up to twenty times faster with repertoires, statistics no longer freeze the window, club tournaments and variants fit phone screens, and several bugs are fixed.</p></description>
     </release>

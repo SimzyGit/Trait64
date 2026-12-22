@@ -593,7 +593,8 @@ class Controller : public QObject {
     Q_INVOKABLE void removeBase(qint64 source);
     // Les joueurs d'une base, et ceux qu'on en a écartés (leurs parties retirées, et
     // ignorées aux imports suivants de la même base).
-    Q_INVOKABLE QVariantList basePlayers(qint64 source, const QString &filter) const;
+    // Les joueurs d'une base, les plus présents d'abord ; la réponse vient par basePlayersReady.
+    Q_INVOKABLE void requestBasePlayers(qint64 source, const QString &filter);
     Q_INVOKABLE QStringList baseExclusions(qint64 source) const;
     Q_INVOKABLE void excludeBasePlayer(qint64 source, const QString &name);
     Q_INVOKABLE void includeBasePlayer(qint64 source, const QString &name);
@@ -869,6 +870,7 @@ class Controller : public QObject {
     void syncChanged();
     void sourcesChanged();
     void basesMerged(qint64 id);
+    void basePlayersReady(const QVariantList &players);
     void studyImagesChanged();
     void studyNavChanged();
     void notationChanged();
@@ -1010,6 +1012,12 @@ class Controller : public QObject {
         QVariantMap job;
     };
     void finishDownloadedBase(const ImportResult &result);
+    // Un long travail sur la bibliothèque, sur sa propre connexion et hors du fil de la
+    // fenêtre. `work` remplit le résultat ; celui de « library » s'annonce par son `detail`.
+    void runLibraryTask(const QString &operation, std::function<void(t64::Database &, ImportResult &)> work);
+    QFutureWatcher<QVariantList> basePlayers_;
+    QVariantMap basePlayersWanted_;
+    void readBasePlayers();
     struct ImportView {
         std::mutex mutex;
         t64::ImportProgress progress;
