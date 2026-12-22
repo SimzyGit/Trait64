@@ -296,10 +296,7 @@ QVariantList Controller::openingLines(int profileIndex, const QString &eco) cons
         if (profileIndex < 0)
             names = toNames(opponent_["names"]);
         else {
-            names = profileAccountNames(profileIndex);
-            const auto own = profiles().value(profileIndex).toMap()["name"].toString().trimmed();
-            if (!own.isEmpty() && !names.contains(own, Qt::CaseInsensitive))
-                names << own;
+            names = profileNames(profileIndex);
         }
         auto lines = db_->openingLines(names, eco);
         // La ligne écrite dans la notation choisie, numéros de coups compris.

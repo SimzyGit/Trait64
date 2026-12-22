@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+#include "drills.h"
+#include <random>
 #include "accuracy.h"
 #include "findings.h"
 #include "book.h"
@@ -538,6 +540,43 @@ int main() {
                       "Chess960 is recognised under every usual name");
             rejects([&] { t64::parsePgn("[Variant \"Crazyhouse\"]\n" + start); });
             check(!t64::parsePgn("1. e4 *").at(0).tags.contains("Variant"), "No variant tag is invented");
+        }
+        {
+            // Exercices de vision : pièces sans défense, en prise, défenseurs, coups d'approche.
+            const chess::Board board("4k3/8/2n5/3p4/4P3/8/1B4P1/4K1NR w - - 0 1");
+            const auto named = [](std::initializer_list<const char *> names) {
+                std::vector<int> squares;
+                for (const auto *name : names)
+                    squares.push_back(chess::Square(std::string_view(name)).index());
+                std::sort(squares.begin(), squares.end());
+                return squares;
+            };
+            check(t64::undefendedPieces(board, chess::Color::WHITE) == named({"b2", "g2", "e4", "h1"}),
+                  "Undefended pieces are found, king excluded");
+            check(t64::guards(board, chess::Color::WHITE, chess::Square(std::string_view("g1")).index()) == named({"h1"}),
+                  "Defenders of a square are found");
+            std::mt19937 random(64);
+            int built = 0;
+            for (const std::string target : {"6k1/5ppp/8/8/8/8/5PPP/R5K1 b - - 0 1", "r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4",
+                                             "8/8/8/3k4/8/3K4/4P3/8 w - - 0 1"})
+                for (const int plies : {2, 4, 6}) {
+                    const auto approach = t64::approachTo(target, plies, random);
+                    if (approach.moves.empty())
+                        continue;
+                    t64::Game walk(approach.fen);
+                    int at = 0;
+                    for (const auto &move : approach.moves)
+                        at = walk.play(at, move);
+                    const auto end = walk.nodes[size_t(at)].fen;
+                    check(int(approach.moves.size()) == plies && end.substr(0, end.find(' ', end.find(' ') + 1)) == target.substr(0, target.find(' ', target.find(' ') + 1)),
+                          "The written moves lead to the puzzle");
+                    ++built;
+                }
+            check(built >= 7, "Most positions have an approach");
+            const std::vector<t64::NodeScore> scores{{true, 0}, {true, 500}, {true, 100}, {false, 0, -3}, {true, 0}};
+            check(t64::lastWinning(scores, 0).first == 1 && t64::lastWinning(scores, 1) == std::pair<int, double>{3, 100} &&
+                      t64::lastWinning({{true, 0}}, 0).first == -1,
+                  "The last winning position of each side is found");
         }
         std::istringstream stream(text);
         std::vector<t64::Game> streamed;

@@ -1340,6 +1340,64 @@ int main(int argc, char **argv) {
                           choices[plan["answer"].toInt()].toMap()["uci"].toString() == "a1a8" &&
                           choices[plan["answer"].toInt()].toMap()["text"].toString().contains("a8"),
                       "The plan quiz hides the puzzle move among three described ideas");
+                {
+                    // Exercices tirés de la bibliothèque et du puzzle, puis leurs écrans.
+                    q.importText("[White \"A\"]\n[Black \"B\"]\n[Date \"2020.01.01\"]\n[Result \"1-0\"]\n\n"
+                                 "1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 6. Re1 b5 7. Bb3 d6 8. c3 O-O "
+                                 "9. h3 Nb8 10. d4 Nbd7 11. Nbd2 Bb7 12. Bc2 Re8 13. Nf1 Bf8 14. Ng3 g6 15. a4 c5 "
+                                 "16. d5 c4 17. Bg5 h6 18. Be3 Nc5 19. Qd2 h5 20. Bg5 Be7 1-0");
+                    QTest::qWaitFor([&] { return !q.busy(); }, 10000);
+                    const auto remembered = q.memoryQuiz(3);
+                    check(remembered["pieces"].toInt() >= 19 && remembered["seconds"].toInt() >= 6, "A full position to remember");
+                    for (int i = 0; i < 12; ++i) {
+                        const auto guard = q.defenceQuiz();
+                        check(!guard["answer"].toStringList().isEmpty(), "Every defence question has an answer");
+                    }
+                    const auto follow = q.followQuiz();
+                    const auto steps = follow["steps"].toList();
+                    check(steps.size() == 40 && follow["questions"].toMap().size() == 4 && follow["title"] == "A – B, 2020",
+                          "A game to follow asks a question every ten plies");
+                    const auto far = q.stepsQuiz(1);
+                    check(far["moves"].toStringList().size() == 2 && far["target"] == seen["fen"] &&
+                              q.judgeTyped(far["target"].toString(), "a1a8", far["answer"].toString()) == 1 &&
+                              q.judgeTyped(far["target"].toString(), "a1a2", far["answer"].toString()) == 0 &&
+                              q.judgeTyped(far["target"].toString(), "zz", far["answer"].toString()) == -1,
+                          "A distant puzzle is judged from the typed move");
+                    QQmlApplicationEngine view;
+                    view.rootContext()->setContextProperty("controller", &q);
+                    view.loadData("import QtQuick\nimport QtQuick.Controls\nApplicationWindow{width:900;height:700;visible:true\n"
+                                  "MindTraining{objectName:'mind';backend:controller;Component.onCompleted:open()}}", QUrl("qrc:/ui/MindProbe.qml"));
+                    check(!view.rootObjects().isEmpty(), "The exercises open");
+                    auto *mind = view.rootObjects().first()->findChild<QObject *>("mind");
+                    for (int mode = 0; mode < 6; ++mode) {
+                        QMetaObject::invokeMethod(mind, "choose", Q_ARG(QVariant, mode));
+                        QTest::qWait(qEnvironmentVariableIsSet("T64_SHOTS") ? 700 : 60);
+                        check(mind->property("started").toBool(), "Each exercise starts");
+                        if (const auto folder = qEnvironmentVariable("T64_SHOTS"); !folder.isEmpty())
+                            qobject_cast<QQuickWindow *>(view.rootObjects().first())->grabWindow().save(folder + QString("/mind%1.png").arg(mode));
+                        auto *drill = mind->property("drill").value<QObject *>();
+                        if (!drill)
+                            continue;
+                        if (mode == 2) {
+                            drill->setProperty("remaining", 0);
+                            drill->setProperty("placed", drill->property("truth"));
+                            QMetaObject::invokeMethod(drill, "check");
+                        } else if (mode == 3) {
+                            drill->setProperty("picked", drill->property("quiz").value<QJSValue>().toVariant().toMap()["answer"]);
+                            QMetaObject::invokeMethod(drill, "check");
+                        } else if (mode == 4) {
+                            for (int i = 0; i < 10; ++i)
+                                QMetaObject::invokeMethod(drill, "advance");
+                            const auto asked = drill->property("quiz").value<QJSValue>().toVariant().toMap()["questions"].toMap()["10"].toMap();
+                            QMetaObject::invokeMethod(drill, "answer", Q_ARG(QVariant, asked["answer"]));
+                        } else {
+                            drill->findChild<QObject *>("stepsTyped")->setProperty("text", "a1a8");
+                            QMetaObject::invokeMethod(drill, "check", Q_ARG(QVariant, false));
+                        }
+                        check(mind->property("score").toInt() == 1 && mind->property("asked").toInt() == 1,
+                              "The right answer scores a point");
+                    }
+                }
                 q.startDuel(0, "Ana", "Bob");
                 const auto duel = [&q] { return q.puzzles()["rush"].toMap(); };
                 check(duel()["active"].toBool() && duel()["duel"].toMap()["names"].toStringList().size() == 2,

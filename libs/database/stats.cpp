@@ -12,6 +12,7 @@
 #include <QDate>
 #include <QDateTime>
 #include <QTimeZone>
+#include <QRandomGenerator>
 #include <QRegularExpression>
 #include <QSet>
 #include <QSqlError>
@@ -639,6 +640,27 @@ QStringList Database::samplePgns(int limit) const {
     QStringList out;
     while (q.next())
         out << q.value(0).toString();
+    return out;
+}
+QStringList Database::randomPgns(int count, int plies) const {
+    QSqlQuery bounds(db_);
+    if (!bounds.exec("SELECT MIN(id),MAX(id) FROM games") || !bounds.next() || bounds.value(0).isNull())
+        return {};
+    const qint64 first = bounds.value(0).toLongLong(), span = bounds.value(1).toLongLong() - first + 1;
+    QSqlQuery q(db_);
+    q.prepare("SELECT id,pgn FROM games WHERE id>=? AND deleted=0 AND length(pgn)>? LIMIT 1");
+    QStringList out;
+    QSet<qint64> seen;
+    for (int attempt = 0; attempt < 4 * count && out.size() < count; ++attempt) {
+        q.addBindValue(first + QRandomGenerator::global()->bounded(span));
+        q.addBindValue(plies * 4); // un demi-coup occupe au moins quatre signes : un tri rapide
+        if (!q.exec())
+            throw std::runtime_error(q.lastError().text().toStdString());
+        if (q.next() && !seen.contains(q.value(0).toLongLong())) {
+            seen << q.value(0).toLongLong();
+            out << q.value(1).toString();
+        }
+    }
     return out;
 }
 QList<qint64> Database::gameIdsAfter(qint64 after, const QStringList &names, int limit) const {

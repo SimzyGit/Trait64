@@ -671,6 +671,32 @@ QVariantMap Database::lossFindings(const QStringList &names) const {
             {"resignedEarly", resigned}, {"resignedGames", early}};
 }
 
+QVariantList Database::wastedWins(const QStringList &names, int limit) const {
+    if (names.isEmpty())
+        return {};
+    const auto marks = placeholders(int(names.size()));
+    QSqlQuery q(db_);
+    q.setForwardOnly(true);
+    q.prepare("SELECT g.id,g.white,g.black,g.date,p.ply,p.chances,p.side FROM games g JOIN review_peaks p ON "
+              "p.game=g.id AND p.side=CASE WHEN g.white COLLATE NOCASE IN (" + marks +
+              ") THEN 0 ELSE 1 END WHERE g.deleted=0 AND p.ply>=0 AND (g.white COLLATE NOCASE IN (" + marks +
+              ") OR g.black COLLATE NOCASE IN (" + marks +
+              ")) AND g.result IN('1/2-1/2',CASE p.side WHEN 0 THEN '0-1' ELSE '1-0' END) "
+              "ORDER BY g.date DESC,g.id DESC LIMIT ?");
+    for (int repeat = 0; repeat < 3; ++repeat)
+        for (const auto &name : names)
+            q.addBindValue(name);
+    q.addBindValue(limit);
+    run(q);
+    QVariantList rows;
+    while (q.next()) {
+        const bool white = q.value(6).toInt() == 0;
+        rows << QVariantMap{{"id", q.value(0)},      {"opponent", white ? q.value(2) : q.value(1)},
+                            {"date", q.value(3)},    {"ply", q.value(4)},
+                            {"chances", q.value(5)}, {"white", white}};
+    }
+    return rows;
+}
 QVariantMap Database::squareHeatmaps(const QStringList &names) const {
     if (names.isEmpty())
         return {};

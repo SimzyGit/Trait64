@@ -298,6 +298,8 @@ class Database {
     // échantillon de toute la bibliothèque : de quoi mesurer son style et le comparer.
     QList<QPair<QString, bool>> playerPgns(const QStringList &names, int limit) const;
     QStringList samplePgns(int limit) const;
+    // Des parties d'au moins `plies` demi-coups prises au hasard, sans parcourir la table.
+    QStringList randomPgns(int count, int plies) const;
     // Les parties ajoutées après `after` (par identifiant croissant), de ces joueurs si la
     // liste n'est pas vide.
     QList<qint64> gameIdsAfter(qint64 after, const QStringList &names, int limit) const;
@@ -317,6 +319,12 @@ class Database {
     // (`errors`), ses pièces perdues (`losses`) et son roi maté (`mated`), et `games`, le
     // nombre de parties passées au moteur qui les nourrissent.
     QVariantMap squareHeatmaps(const QStringList &names) const;
+    // Les parties où le joueur a eu une position gagnante sans la gagner, avec la dernière
+    // position où il la tenait encore : [{id, ply, white, opponent, date, chances}].
+    QVariantList wastedWins(const QStringList &names, int limit = 50) const;
+    // Relève ces positions pour les bilans d'avant leur apparition, tant que leurs évaluations
+    // sont encore gardées.
+    void fillWinningPositions();
     // Les premiers coups SAN d'un texte PGN, sans commentaires ni variantes : de quoi
     // grouper des parties par ligne sans les rejouer.
     static QStringList openingMoves(const QString &pgn, int plies);

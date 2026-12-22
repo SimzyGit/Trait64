@@ -1,19 +1,33 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Calcul de tête : « Visualisation » montre une position et une suite de coups écrite, puis
 // demande ce qui se trouve sur une case à l'arrivée ; « Plan » propose trois idées pour une
-// position calme, décrites en mots, et la suite du puzzle dit laquelle était juste.
+// position calme, décrites en mots, et la suite du puzzle dit laquelle était juste. Les autres
+// exercices (mémoire, défenseurs, partie à l'aveugle, puzzle à distance) ont chacun leur
+// fichier et partagent ce cadre : niveau, score, bouton « Suivant ».
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 TDialog {
     id:root
     property var backend
-    property int mode:0 // 0 visualisation, 1 plan
+    property int mode:0 // rang dans `modes`
     property int level:1
     property var quiz:({})
     property string picked:"" // réponse donnée, vide tant qu'on cherche
     property int score:0
     property int asked:0
+    readonly property real boardSize:Math.min(320,width*0.42)
+    readonly property var modes:[
+        {name:qsTr("Visualisation"),help:qsTr("Lisez la suite de coups sans bouger les pièces, puis dites ce qui se trouve sur la case demandée."),levels:[qsTr("2 demi-coups"),qsTr("4 demi-coups"),qsTr("6 demi-coups")]},
+        {name:qsTr("Trouver le plan"),help:qsTr("Choisissez la bonne idée parmi trois."),levels:[]},
+        {name:qsTr("Mémoire"),help:qsTr("Une position reste quelques secondes à l’écran ; reposez ensuite ses pièces."),levels:[qsTr("10 pièces au plus"),qsTr("18 pièces au plus"),qsTr("Échiquier plein")],page:"MindMemory.qml"},
+        {name:qsTr("Qui défend quoi"),help:qsTr("Désignez les pièces sans défense, en prise, ou celles qui protègent une case."),levels:[],page:"MindDefence.qml"},
+        {name:qsTr("Partie à l’aveugle"),help:qsTr("Suivez une partie pendant que les pièces s’effacent ; une question revient tous les dix demi-coups."),levels:[qsTr("Effacement lent"),qsTr("Effacement moyen"),qsTr("Effacement rapide")],page:"MindFollow.qml"},
+        {name:qsTr("Puzzle à distance"),help:qsTr("Vous voyez la position d’avant et les coups écrits qui mènent au puzzle ; tapez la solution."),levels:[qsTr("2 demi-coups"),qsTr("4 demi-coups"),qsTr("6 demi-coups")],page:"MindSteps.qml"}]
+    readonly property var drill:page.item // l'exercice de la page chargée, null pour les deux premiers
+    readonly property bool started:drill?drill.ready:!!quiz.fen
+    function choose(index){mode=index;score=0;asked=0;quiz={};picked="";if(drill)drill.quiz={};next()}
+    function judged(success){asked++;if(success)score++}
     title:qsTr("Calcul de tête")
     anchors.centerIn:parent;modal:true;standardButtons:Dialog.Close
     width:Math.min(760,parent.width-32);height:Math.min(640,parent.height-32)
@@ -26,16 +40,16 @@ TDialog {
     }
     function next(){
         picked=""
+        if(drill){drill.next();return}
         quiz=mode===0?backend.visualisationQuiz(level):backend.planQuiz()
     }
     function answer(value){
         if(picked!==""||!quiz.fen)return
         picked=String(value)
-        asked++
-        if(String(quiz.answer)===picked)score++
+        judged(String(quiz.answer)===picked)
     }
     // La suite de coups numérotée comme dans un livre : « 23… Cf4 24.Dxf4 ».
-    function moveText(){
+    function moveText(quiz){
         if(!quiz.moves)return ""
         var out=[],n=quiz.firstMove,white=quiz.whiteFirst
         for(var i=0;i<quiz.moves.length;++i){
@@ -51,29 +65,33 @@ TDialog {
         anchors.fill:parent;spacing:10
         RowLayout {
             Layout.fillWidth:true;spacing:8
-            TButton {objectName:"mindVisual";text:qsTr("Visualisation");accent:root.mode===0;onClicked:{root.mode=0;root.score=0;root.asked=0;root.next()}}
-            TButton {objectName:"mindPlan";text:qsTr("Trouver le plan");accent:root.mode===1;onClicked:{root.mode=1;root.score=0;root.asked=0;root.next()}}
+            TComboBox {objectName:"mindMode";Layout.fillWidth:true;Layout.preferredWidth:220;Layout.maximumWidth:220;model:root.modes.map(m=>m.name);currentIndex:root.mode;onActivated:root.choose(currentIndex)}
             Item {Layout.fillWidth:true}
-            Label {visible:root.mode===0;text:qsTr("Niveau")}
-            TComboBox {visible:root.mode===0;objectName:"mindLevel";model:[qsTr("2 demi-coups"),qsTr("4 demi-coups"),qsTr("6 demi-coups")]
+            TComboBox {visible:model.length>0;objectName:"mindLevel";Layout.fillWidth:true;Layout.preferredWidth:170;Layout.maximumWidth:170;model:root.modes[root.mode].levels
                 currentIndex:root.level-1;onActivated:{root.level=currentIndex+1;root.next()}}
             Label {text:qsTr("%1 / %2").arg(root.score).arg(root.asked);font.bold:true}
         }
         Label {
-            visible:!root.quiz.fen;Layout.fillWidth:true;wrapMode:Text.WordWrap;color:palette.placeholderText
-            text:qsTr("Visualisation : lisez la suite de coups sans bouger les pièces, puis dites ce qui se trouve sur la case demandée. Trouver le plan : choisissez la bonne idée parmi trois.")
+            visible:!root.started;Layout.fillWidth:true;wrapMode:Text.WordWrap;color:palette.placeholderText
+            text:root.modes[root.mode].help
         }
-        Item {visible:!root.quiz.fen;Layout.fillHeight:true}
+        Item {visible:!root.started&&!root.drill;Layout.fillHeight:true}
+        Loader {
+            id:page;objectName:"mindPage";visible:!!item&&root.started;Layout.fillWidth:true;Layout.fillHeight:true
+            source:root.modes[root.mode].page||""
+            onLoaded:item.host=root
+        }
+        Item {visible:!root.started&&!!root.drill;Layout.fillHeight:true}
         RowLayout {
             visible:!!root.quiz.fen;Layout.fillWidth:true;Layout.fillHeight:true;spacing:16
             MiniBoard {
-                objectName:"mindBoard";Layout.preferredWidth:Math.min(320,root.width*0.42);Layout.preferredHeight:Layout.preferredWidth
+                objectName:"mindBoard";Layout.preferredWidth:root.boardSize;Layout.preferredHeight:Layout.preferredWidth
                 Layout.alignment:Qt.AlignTop;fen:root.quiz.fen||"";flipped:!!root.quiz.flipped
             }
             ColumnLayout {
                 Layout.fillWidth:true;Layout.fillHeight:true;spacing:10
                 // Visualisation
-                Label {visible:root.mode===0;Layout.fillWidth:true;wrapMode:Text.WordWrap;font.pixelSize:17;text:root.moveText()}
+                Label {visible:root.mode===0;Layout.fillWidth:true;wrapMode:Text.WordWrap;font.pixelSize:17;text:root.moveText(root.quiz)}
                 Label {visible:root.mode===0;Layout.fillWidth:true;wrapMode:Text.WordWrap;font.bold:true
                        text:qsTr("Après ces coups, qu’y a-t-il en %1 ?").arg(root.quiz.square||"")}
                 GridLayout {
@@ -115,7 +133,8 @@ TDialog {
         RowLayout {
             Layout.fillWidth:true
             Item {Layout.fillWidth:true}
-            TButton {objectName:"mindNext";text:root.quiz.fen?qsTr("Suivant"):qsTr("Commencer");accent:true;enabled:!root.backend.busy&&(root.picked!==""||!root.quiz.fen);onClicked:root.next()}
+            TButton {objectName:"mindNext";text:root.started?qsTr("Suivant"):qsTr("Commencer");accent:true
+                enabled:!root.backend.busy&&(!root.started||(root.drill?root.drill.answered:root.picked!==""));onClicked:root.next()}
         }
     }
 }

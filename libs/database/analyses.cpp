@@ -249,6 +249,14 @@ void Database::recordGameReview(qint64 job, qint64 game, int depth) {
             found.addBindValue(value);
         run(found);
     }
+    QSqlQuery peak(db_);
+    peak.prepare("INSERT OR REPLACE INTO review_peaks VALUES(?,?,?,?)");
+    for (int side = 0; side < 2; ++side) {
+        const auto [ply, chances] = t64::lastWinning(scores, side);
+        for (const QVariant &value : {QVariant(game), QVariant(side), QVariant(ply), QVariant(chances)})
+            peak.addBindValue(value);
+        run(peak);
+    }
     // Les cases, pour les cartes de chaleur : 0 fautes, 1 pièces perdues, 2 roi maté ;
     // 3, sur a1, marque la partie comme relevée, fautes ou non.
     QSqlQuery clear(db_);
@@ -273,6 +281,17 @@ void Database::recordGameReview(qint64 job, qint64 game, int depth) {
     }
     if (squares.mated >= 0)
         add(squares.matedSide, 2, squares.mated);
+}
+void Database::fillWinningPositions() {
+    QSqlQuery q(db_);
+    require(q.exec("SELECT MAX(j.id),j.game,r.depth FROM analysis_jobs j JOIN game_reviews r ON r.game=j.game "
+                   "WHERE j.status='completed' AND j.game NOT IN(SELECT game FROM review_peaks) GROUP BY j.game"),
+            q.lastError().text());
+    std::vector<std::array<qint64, 3>> jobs;
+    while (q.next())
+        jobs.push_back({q.value(0).toLongLong(), q.value(1).toLongLong(), q.value(2).toLongLong()});
+    for (const auto &[job, game, depth] : jobs)
+        recordGameReview(job, game, int(depth));
 }
 qint64 Database::createAnalysisJob(const QString &pgn, const QVariantMap &config, bool variations,
                                    int total, qint64 gameId) {

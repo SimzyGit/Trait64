@@ -219,6 +219,18 @@ AccuracySummary summarize(const Game &game, const std::vector<int> &nodes,
     return summary;
 }
 
+std::pair<int, double> lastWinning(const std::vector<NodeScore> &scores, int side) {
+    const int sign = side == 0 ? 1 : -1;
+    for (int i = int(scores.size()) - 1; i >= 0; --i) {
+        const auto &score = scores[size_t(i)];
+        const double chances = score.known          ? winPercent(score.centipawns * sign)
+                               : score.mate * sign > 0 ? 100
+                                                       : 0;
+        if (chances >= 75)
+            return {i, chances};
+    }
+    return {-1, 0};
+}
 std::vector<KeyMoment> keyMoments(const Game &game, const std::vector<int> &nodes,
                                   const std::vector<NodeScore> &scores, double threshold, int limit) {
     std::vector<KeyMoment> found;

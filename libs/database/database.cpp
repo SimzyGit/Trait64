@@ -179,6 +179,12 @@ Database::Database(const QString &path) : connection_(QUuid::createUuid().toStri
             "side INTEGER NOT NULL CHECK(side IN (0,1)),kind INTEGER NOT NULL,"
             "square INTEGER NOT NULL CHECK(square BETWEEN 0 AND 63),count INTEGER NOT NULL,"
             "PRIMARY KEY(game,side,kind,square)) WITHOUT ROWID");
+        // La dernière position gagnante de chaque camp (voir t64::lastWinning), pour rejouer
+        // les avantages gâchés ; ajoutée sans changer de version, comme les précédentes.
+        sql("CREATE TABLE IF NOT EXISTS review_peaks("
+            "game INTEGER NOT NULL REFERENCES games(id) ON DELETE CASCADE,"
+            "side INTEGER NOT NULL CHECK(side IN (0,1)),ply INTEGER NOT NULL,chances REAL NOT NULL,"
+            "PRIMARY KEY(game,side)) WITHOUT ROWID");
         // L'usage de la pendule, lu une fois par partie dans ses [%clk] (voir t64::ClockUse).
         sql("CREATE TABLE IF NOT EXISTS clock_stats("
             "game INTEGER NOT NULL REFERENCES games(id) ON DELETE CASCADE,"

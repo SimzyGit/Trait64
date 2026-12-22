@@ -104,10 +104,7 @@ QVariantList Controller::goalReport() const {
         const auto goals = profile["goals"].toMap();
         if (goals.isEmpty())
             continue;
-        auto names = profileAccountNames(index);
-        const auto own = profile["name"].toString().trimmed();
-        if (!own.isEmpty() && !names.contains(own, Qt::CaseInsensitive))
-            names << own;
+        const auto names = profileNames(index);
         QVariantList weeks;
         try {
             weeks = db_->weeklyProgress(names, QDate::currentDate(), 8);
@@ -137,7 +134,7 @@ QVariantList Controller::goalReport() const {
             rows << QVariantMap{{"metric", it.key()}, {"target", target}, {"lower", lower},
                                 {"values", values}, {"met", met}, {"streak", streak}};
         }
-        report << QVariantMap{{"profile", own}, {"profileIndex", index}, {"goals", rows}};
+        report << QVariantMap{{"profile", profile["name"].toString().trimmed()}, {"profileIndex", index}, {"goals", rows}};
     }
     return report;
 }
@@ -446,6 +443,13 @@ QStringList Controller::profileAccountNames(int profileIndex) const {
     names.removeDuplicates();
     return names;
 }
+QStringList Controller::profileNames(int profileIndex) const {
+    auto names = profileAccountNames(profileIndex);
+    const auto own = profiles().value(profileIndex).toMap()["name"].toString().trimmed();
+    if (!own.isEmpty() && !names.contains(own, Qt::CaseInsensitive))
+        names << own;
+    return names;
+}
 void Controller::setProfileAliases(int index, const QStringList &aliases) {
     auto list = settings_.value("profiles").toList();
     if (index < 0 || index >= list.size())
@@ -586,10 +590,7 @@ QVariantList Controller::profileNameSuggestions(int index) const {
 }
 QVariantList Controller::tournamentLog(int profileIndex) const {
     try {
-        auto names = profileAccountNames(profileIndex);
-        const auto own = profiles().value(profileIndex).toMap()["name"].toString().trimmed();
-        if (!own.isEmpty() && !names.contains(own, Qt::CaseInsensitive))
-            names << own;
+        const auto names = profileNames(profileIndex);
         return db_->playerTournaments(names);
     } catch (const std::exception &) {
         return {};
@@ -601,10 +602,7 @@ QVariantMap Controller::personalStats(int profileIndex) const {
         if (profileIndex < 0 || profileIndex >= all.size())
             return {{"ready", false}};
         const auto profile = all[profileIndex].toMap();
-        auto names = profileAccountNames(profileIndex);
-        const auto own = profile["name"].toString().trimmed();
-        if (!own.isEmpty() && !names.contains(own, Qt::CaseInsensitive))
-            names << own;
+        const auto names = profileNames(profileIndex);
         auto stats = db_->personalStats(names, QDate::currentDate());
         // Le nom de chaque ouverture, pas seulement son code ECO.
         QVariantList openings;
@@ -617,7 +615,7 @@ QVariantMap Controller::personalStats(int profileIndex) const {
         // La pendule, lue dans les [%clk] : temps par phase, zeitnot, parties perdues au temps.
         stats["clock"] = db_->clockReport(names);
         stats["ready"] = true;
-        stats["name"] = own;
+        stats["name"] = profile["name"].toString().trimmed();
         QVariantMap fide;
         for (const auto &speed : QStringList{"Standard", "Rapid", "Blitz"})
             if (profile.contains("fide" + speed))
@@ -703,10 +701,7 @@ void Controller::requestStyle(int profileIndex) {
         styleNext_ = profileIndex;
         return;
     }
-    auto names = profileAccountNames(profileIndex);
-    if (const auto own = all[profileIndex].toMap()["name"].toString().trimmed();
-        !own.isEmpty() && !names.contains(own, Qt::CaseInsensitive))
-        names << own;
+    const auto names = profileNames(profileIndex);
     styleNext_ = -1;
     disconnect(&styleWorker_, nullptr, this, nullptr);
     connect(&styleWorker_, &QFutureWatcher<QVariantMap>::finished, this, [this, profileIndex] {
@@ -727,9 +722,7 @@ QVariantMap Controller::skillDashboard(int profileIndex) const {
         const auto profile = all[profileIndex].toMap();
         // Comme les statistiques : les comptes en ligne, plus le nom du profil, sous lequel
         // sont souvent rangées les parties jouées sur l'échiquier.
-        auto names = profileAccountNames(profileIndex);
-        if (const auto own = profile["name"].toString().trimmed(); !own.isEmpty() && !names.contains(own, Qt::CaseInsensitive))
-            names << own;
+        const auto names = profileNames(profileIndex);
         if (names.isEmpty())
             return {{"ready", false}, {"reason", "noAccount"}, {"name", profile["name"]}};
         const auto summary = db_->reviewSummary(names);
@@ -817,12 +810,7 @@ QVariantMap Controller::repertoireGap(qint64 repertoireId, int profileIndex) con
         const auto all = profiles();
         if (profileIndex < 0 || profileIndex >= all.size())
             return {{"ready", false}, {"reason", "noProfile"}};
-        auto names = profileAccountNames(profileIndex);
-        // Le nom du profil compte aussi : les parties jouées sur l'échiquier portent
-        // celui-là, pas un pseudo de site.
-        const auto own = all[profileIndex].toMap()["name"].toString().trimmed();
-        if (!own.isEmpty() && !names.contains(own, Qt::CaseInsensitive))
-            names << own;
+        const auto names = profileNames(profileIndex);
         if (names.isEmpty())
             return {{"ready", false}, {"reason", "noAccount"}};
         auto gap = db_->repertoireGap(repertoireId, names);

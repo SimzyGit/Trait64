@@ -677,6 +677,20 @@ int main(int argc, char **argv) {
                           causes[0].toMap()["games"].toList()[0].toMap()["ply"].toInt() == 5 &&
                           found["missedMates"].toInt() == 2,
                       "Losses are grouped by cause, each game opening just before its mistake");
+                check(w.exec("INSERT INTO review_peaks SELECT id,0,CASE WHEN id<3 THEN 4 ELSE -1 END,88 FROM games"),
+                      "Winning positions stored");
+                QStringList unwon;
+                check(w.exec("SELECT id FROM games WHERE id<3 AND white='Moi' AND result IN('0-1','1/2-1/2')"), "Unwon games");
+                while (w.next())
+                    unwon << w.value(0).toString();
+                QStringList wasted;
+                for (const auto &row : evening.wastedWins({"moi"})) {
+                    wasted << row.toMap()["id"].toString();
+                    check(row.toMap()["ply"].toInt() == 4 && row.toMap()["white"].toBool(), "A wasted win keeps its position");
+                }
+                unwon.sort();
+                wasted.sort();
+                check(wasted == unwon, "Only winning positions that were not won come back");
                 w.finish();
                 raw.close();
             }

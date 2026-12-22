@@ -11,6 +11,7 @@ ColumnLayout {
     required property var backend
     property var findings: ({})
     property real uiZoom: 1
+    property var wasted: []
     property string open: "" // la ligne dont les parties sont dépliées
     spacing: 6
     visible: (findings.reviewed || 0) > 0
@@ -74,6 +75,27 @@ ColumnLayout {
                   onClicked: root.open = root.open === "resigned" ? "" : "resigned" }
     }
     GameLinks { visible: root.open === "resigned"; games: root.findings.resignedGames || [] }
+
+    // Les positions gagnantes laissées filer : chacune se rejoue contre le moteur.
+    Label { visible: root.wasted.length > 0; text: qsTr("Avantages gâchés"); font.bold: true; Layout.topMargin: 6 }
+    Label {
+        visible: root.wasted.length > 0; Layout.fillWidth: true; wrapMode: Text.WordWrap
+        text: qsTr("%1 partie(s) où vous aviez une position gagnante sans la gagner. Rejouez-la contre le moteur, à la dernière position encore gagnante.").arg(root.wasted.length)
+    }
+    Flow {
+        objectName: "wastedWins"
+        Layout.fillWidth: true; spacing: 6; visible: root.wasted.length > 0
+        Repeater {
+            model: root.wasted
+            TButton {
+                required property var modelData
+                text: qsTr("%1 · %2").arg(modelData.opponent || "?").arg((modelData.date || "").substring(0, 10))
+                implicitHeight: 24; enabled: !root.backend.busy && !root.backend.state.training
+                ToolTip.visible: hovered; ToolTip.text: qsTr("%1 % de chances de gain").arg(Math.round(modelData.chances))
+                onClicked: root.backend.replayPosition(modelData.id, modelData.ply, modelData.white)
+            }
+        }
+    }
 
     component GameLinks: Flow {
         property var games: []

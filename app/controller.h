@@ -308,6 +308,23 @@ class Controller : public QObject {
     Q_INVOKABLE QVariantMap visualisationQuiz(int level);
     // Trouver le plan : trois idées pour une position calme, une seule est la bonne.
     Q_INVOKABLE QVariantMap planQuiz();
+    // Une position à revoir quelques secondes puis à reconstituer : {fen, seconds}. Le niveau
+    // (1 à 3) fixe le nombre de pièces.
+    Q_INVOKABLE QVariantMap memoryQuiz(int level);
+    // Qui défend quoi : {fen, kind : « undefended », « hanging » ou « guards », white, square,
+    // answer : cases à désigner}.
+    Q_INVOKABLE QVariantMap defenceQuiz();
+    // Une partie à suivre pendant que les pièces s'effacent : {title, start, steps : [{san,
+    // fen}], questions : {pli : {square, answer}}}.
+    Q_INVOKABLE QVariantMap followQuiz();
+    // Un puzzle dont on ne voit que la position d'avant, suivie de `2 × level` coups écrits :
+    // {fen, moves, firstMove, whiteFirst, target, answer, line, flipped}.
+    Q_INVOKABLE QVariantMap stepsQuiz(int level);
+    // Le coup tapé est-il celui-là ? -1 s'il ne se lit pas, sinon 0 ou 1.
+    Q_INVOKABLE int judgeTyped(const QString &fen, const QString &typed, const QString &uci) const;
+    // Les positions gagnantes que le profil n'a pas gagnées ; répond par wastedWinsReady.
+    Q_INVOKABLE void requestWastedWins(int profileIndex);
+    Q_INVOKABLE void replayPosition(qint64 id, int ply, bool white);
     // Les familles d'ouvertures des puzzles Lichess ; le thème « opening:<famille> » les tire.
     Q_INVOKABLE QVariantList puzzleOpenings();
     Q_INVOKABLE void continueWoodpecker();
@@ -876,6 +893,7 @@ class Controller : public QObject {
     void notationChanged();
     void importsChanged();
     void repertoiresChanged();
+    void wastedWinsReady(int profileIndex, const QVariantList &games);
     void styleReady(int profileIndex, const QVariantMap &style);
     void repertoireTaskChanged();
     void showAnalysisQueue();
@@ -955,6 +973,8 @@ class Controller : public QObject {
     // Les pseudos sous lesquels ce profil joue. Partagé par le tableau de bord et par la
     // mise en revue : deux résolutions distinctes finiraient par désigner deux lots.
     QStringList profileAccountNames(int profileIndex) const;
+    // Les mêmes, plus le nom du profil : les parties jouées sur l'échiquier portent celui-là.
+    QStringList profileNames(int profileIndex) const;
     QTimer nightTimer_; // l'analyse de nuit : vérifiée toutes les cinq minutes
     qint64 selectedRepertoire_ = 0;
     QVariantList repertoires_;

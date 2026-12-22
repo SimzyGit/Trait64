@@ -282,10 +282,7 @@ void Controller::buildRepertoireFromGames(int profileIndex, bool white, int plie
         const auto all = profiles();
         if (profileIndex < 0 || profileIndex >= all.size())
             throw std::runtime_error(tr("Créez d’abord un profil avec vos comptes.").toStdString());
-        auto names = profileAccountNames(profileIndex);
-        if (const auto own = all[profileIndex].toMap()["name"].toString().trimmed();
-            !own.isEmpty() && !names.contains(own, Qt::CaseInsensitive))
-            names << own;
+        const auto names = profileNames(profileIndex);
         const auto name = white ? tr("Mes parties — Blancs") : tr("Mes parties — Noirs");
         // Jusqu'à quatre cents recherches dans la bibliothèque : hors du fil de l'interface.
         startRepertoireTask("Création du répertoire…", [=](auto &db, const auto &progress) {

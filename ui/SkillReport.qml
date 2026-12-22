@@ -18,17 +18,19 @@ Item {
     // au changement de profil, et quand un bilan vient d'alimenter la base.
     // (« data » est un nom pris : c'est une propriété finale de QML.)
     property var report: ({})
+    property var wasted: []
     // « scale » appartient au type de base : un nom à soi évite de l'écraser.
     readonly property real uiZoom: controller.preferences.fontScale * controller.preferences.uiScale
 
     readonly property var skills: report.skills || ({})
     readonly property var rivals: skills.opponents || ({})
-    function refresh() { report = backend.skillDashboard(profileIndex) }
+    function refresh() { report = backend.skillDashboard(profileIndex); backend.requestWastedWins(profileIndex) }
     onVisibleChanged: if (visible) refresh()
     Component.onCompleted: if (visible) refresh()
     onProfileIndexChanged: refresh()
     Connections {
         target: root.backend
+        function onWastedWinsReady(profile, games) { if (profile === root.profileIndex) root.wasted = games }
         // Inutile de recalculer un écran masqué : la lecture parcourt toute la base.
         function onLibraryChanged() { if (root.visible) root.refresh() }
     }
@@ -313,6 +315,7 @@ Item {
                     Layout.fillWidth: true
                     backend: root.backend
                     findings: root.report.findings || ({})
+                    wasted: root.wasted
                     uiZoom: root.uiZoom
                 }
 

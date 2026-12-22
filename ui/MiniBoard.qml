@@ -8,6 +8,10 @@ Item {
     property string lastMove // « e2e4 »
     property bool flipped:false
     property var prefs:controller.preferences
+    property real pieceOpacity:1
+    property var marks:({}) // case → couleur, « e4 » : « #2e7d32 »
+    property bool interactive:false
+    signal squareClicked(string square)
     readonly property real cell:width/8
     // La partie « pièces » de la FEN, case par case de a8 à h1.
     readonly property var cells:{
@@ -31,8 +35,12 @@ Item {
             color:(Math.floor(square/8)+square%8)%2===0?root.prefs.boardLight:root.prefs.boardDark
             Rectangle {anchors.fill:parent;color:root.prefs.boardHighlight;opacity:.5
                 visible:root.lastMove.length>=4&&(root.lastMove.slice(0,2)===root.squareName(parent.square)||root.lastMove.slice(2,4)===root.squareName(parent.square))}
-            Piece {anchors.fill:parent;anchors.margins:root.cell*.04;code:root.cells[parent.square];visible:code.length>0
+            Rectangle {readonly property string tint:root.marks[root.squareName(parent.square)]||"";anchors.fill:parent;visible:tint!=="";color:tint||"transparent";opacity:.6}
+            Piece {anchors.fill:parent;anchors.margins:root.cell*.04;code:root.cells[parent.square];visible:code.length>0;opacity:root.pieceOpacity
                 pieceStyle:root.prefs.pieceStyle==="unicode"?"cburnett":root.prefs.pieceStyle;customPath:root.prefs.customPiecePath}
+            MouseArea {anchors.fill:parent;enabled:root.interactive;cursorShape:enabled?Qt.PointingHandCursor:Qt.ArrowCursor
+                Accessible.role:Accessible.Button;Accessible.name:root.squareName(parent.square);Accessible.ignored:!enabled
+                onClicked:root.squareClicked(root.squareName(parent.square))}
         }
     }
 }
