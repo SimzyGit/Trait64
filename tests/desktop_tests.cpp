@@ -1395,6 +1395,24 @@ int main(int argc, char **argv) {
                 c.exportClubPdf(0, 1, QUrl::fromLocalFile(dir.path() + "/round.pdf").toString());
                 QFile pdf(dir.path() + "/round.pdf");
                 check(pdf.open(QIODevice::ReadOnly) && pdf.read(5) == "%PDF-", "A round prints to PDF");
+                {
+                    c.createClubTournament("Remise 50 %3", "swiss", 1, "Un %1 1800\nDeux %2 1700\nTrois 1600");
+                    const int at = [&] {
+                        const auto all = c.clubTournaments();
+                        for (int i = 0; i < all.size(); ++i)
+                            if (all[i].toMap()["name"] == "Remise 50 %3")
+                                return i;
+                        return -1;
+                    }();
+                    check(at >= 0, "A tournament name may hold a percent sign");
+                    c.setClubResult(at, 0, 0, 1);
+                    const auto pgn = c.clubPgn(at);
+                    check(pgn.contains("[Event \"Remise 50 %3\"]") && pgn.contains("[Round \"1.1\"]") &&
+                              pgn.contains("\"Un %1\"") && pgn.contains("\"Deux %2\"") &&
+                              c.clubTrf(at).contains("Un %1 ") && c.clubTrf(at).contains("Deux %2 "),
+                          "Names holding a percent sign export untouched");
+                    c.removeClubTournament(at);
+                }
                 check(c.clubPlayerHistory("a").size() == 1 && c.clubPlayerHistory("a").first().toMap()["tournament"] == "Open du club",
                       "A member's card lists their club tournaments");
                 c.removeClubTournament(0);

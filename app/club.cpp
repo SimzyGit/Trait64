@@ -201,10 +201,9 @@ QString Controller::clubPgn(int index) const {
             const QString score = result == 1 ? "1-0" : result == 0 ? "0-1" : "1/2-1/2";
             pgn += QString("[Event \"%1\"]\n[Site \"?\"]\n[Date \"%2\"]\n[Round \"%3.%4\"]\n[White \"%5\"]\n"
                            "[Black \"%6\"]\n[Result \"%7\"]\n")
-                       .arg(esc(t["name"].toString()), date)
-                       .arg(r + 1)
-                       .arg(b + 1)
-                       .arg(esc(white["name"].toString()), esc(black["name"].toString()), score);
+                       // En un seul appel : un nom contenant « %3 » serait sinon remplacé à son tour.
+                       .arg(esc(t["name"].toString()), date, QString::number(r + 1), QString::number(b + 1),
+                            esc(white["name"].toString()), esc(black["name"].toString()), score);
             if (white["rating"].toInt() > 0)
                 pgn += QString("[WhiteElo \"%1\"]\n").arg(white["rating"].toInt());
             if (black["rating"].toInt() > 0)
@@ -286,7 +285,7 @@ void Controller::linkClubResult() {
         if (game["result"].toDouble() == scores[tag("Result")])
             return; // déjà inscrit : enregistrer de nouveau ne le redit pas
         setClubResult(i, r, b, scores[tag("Result")]);
-        emit message(tr("Résultat reporté dans « %1 », ronde %2.").arg(t["name"].toString()).arg(r + 1));
+        emit message(tr("Résultat reporté dans « %1 », ronde %2.").arg(t["name"].toString(), QString::number(r + 1)));
         return;
     }
 }

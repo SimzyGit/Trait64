@@ -1,5 +1,5 @@
 name: Linux distributions
-# L'AppImage publiée, lancée telle quelle sur les distributions qu'on annonce : la preuve
+# L'AppImage et les paquets Debian publiés, lancés tels quels sur les distributions qu'on annonce : la preuve
 # de compatibilité, refaite à chaque version. Rien ici ne construit ni ne publie.
 on:
   workflow_run:
@@ -14,7 +14,9 @@ permissions:
   contents: read
 concurrency:
   group: trait64-distributions
-  cancel-in-progress: true
+  # Une construction ratée déclenche aussi ce flux, pour ne rien faire : elle ne doit pas
+  # interrompre un essai en cours.
+  cancel-in-progress: false
 jobs:
   fetch:
     name: Latest published AppImage
@@ -31,6 +33,12 @@ jobs:
           gh api -H "Accept: application/octet-stream" \
              "repos/${{ github.repository }}/releases/assets/${id}" > Trait64.AppImage
           chmod +x Trait64.AppImage
+          gh api "repos/${{ github.repository }}/releases?per_page=1" \
+            --jq '.[0].assets[] | select(.name | endswith(".deb")) | "\(.id) \(.name)"' |
+          while read -r id name; do
+            gh api -H "Accept: application/octet-stream" \
+               "repos/${{ github.repository }}/releases/assets/${id}" > "$name"
+          done
           echo "Version testée : $(cat tag.txt)" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         with:
@@ -39,6 +47,44 @@ jobs:
             Trait64.AppImage
             tag.txt
           retention-days: 3
+      - uses: actions/upload-artifact@v7
+        with:
+          name: debian
+          path: '*.deb'
+          retention-days: 3
+  # Sur un système nu : le conteneur qui construit le paquet a déjà tous les modules Qt, et
+  # cacherait une dépendance oubliée.
+  deb:
+    name: .deb sur ${{ matrix.image }}
+    needs: fetch
+    runs-on: ubuntu-24.04
+    container: ${{ matrix.image }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['debian:12', 'debian:13']
+    env:
+      QT_QPA_PLATFORM: offscreen
+      QT_QUICK_BACKEND: software
+      DEBIAN_FRONTEND: noninteractive
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: debian
+      - name: The package brings all it needs
+        run: |
+          image=${{ matrix.image }}
+          apt-get update
+          apt-get install -y --no-install-recommends ./trait64_*_debian${image#debian:}_amd64.deb
+          trait64 --smoke-test > run.log 2>&1 || { cat run.log; exit 1; }
+          cat run.log
+          grep -q "Desktop smoke test completed" run.log
+          ! grep -iE 'is not installed|plugin.*not found' run.log
+      - name: It leaves cleanly
+        run: |
+          apt-get remove -y trait64
+          test ! -e /usr/bin/trait64
   run:
     name: ${{ matrix.image }}
     needs: fetch

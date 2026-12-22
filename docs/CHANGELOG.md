@@ -1,5 +1,16 @@
 # Changements
 
+## Version 1.9.1 — 22 décembre 2026
+
+- **Avancer d’un coup avec des répertoires : 3,9 ms au lieu de 72** (12 000 parties, six répertoires ; mesure : `desktop_tests --scale-timing`). L’alerte de sortie recomptait tous les répertoires à chaque coup ; elle lit la liste en mémoire et chaque position une seule fois.
+- **Calculs hors de l’interface** : profil de style (174 ms de blocage) et répertoire tiré de vos parties (197 ms).
+- **Répertoire** : l’alerte ne souffle plus la réponse pendant un entraînement ou une partie contre le moteur ; une ligne trop longue est coupée proprement.
+- **Téléphone** : le tournoi de club et les variantes tiennent à l’écran (les boutons « ½-½ », « 0-1 », les réglages et l’export en sortaient) ; fichiers du sélecteur Android acceptés ; le widget n’est réécrit que si son contenu change.
+- **Tournoi de club** : plus d’annonce de résultat reporté dans une ronde figée ; un nom contenant « %1 » s’exporte tel quel.
+- **Plein écran et présentation** rendent la fenêtre comme elle était (agrandie, plateau seul).
+- **Adresse distante** choisie dans un sélecteur : un message, plus de fermeture du logiciel.
+- **Vérifié sur** Ubuntu 26.04, openSUSE Leap 16, Rocky et Alma 10 en plus des précédentes ; les paquets Debian sont essayés sur un système nu.
+
 ## Version 1.9.0 — 22 décembre 2026
 
 - **Android** : quatrième onglet « Entraînement » (puzzle du jour, puzzles par thème et ouverture, course, tournoi de club, variantes, scanner de diagramme, contenu hors ligne) ; widget d’écran d’accueil « Puzzle du jour » qui ouvre directement le puzzle.

@@ -106,7 +106,7 @@ L’AppImage demande la glibc 2.36 : elle est mesurée, et relancée sur chacune
 
 | Fonctionne | Trop ancien pour l’AppImage |
 | --- | --- |
-| Debian 12 et 13 · Ubuntu 24.04 et suivantes · Linux Mint 22 · Fedora · Arch · Manjaro · openSUSE Leap 15.6 et Tumbleweed | Ubuntu 22.04 · Linux Mint 21 · Debian 11 · RHEL, Rocky et Alma 9 |
+| Debian 12 et 13 · Ubuntu 24.04 et suivantes (26.04 comprise) · Linux Mint 22 · Fedora · Rocky et Alma 10 · Arch · Manjaro · openSUSE Leap 15.6, 16 et Tumbleweed | Ubuntu 22.04 · Linux Mint 21 · Debian 11 · RHEL, Rocky et Alma 9 |
 
 Sur un système trop ancien, ou s’il manque une bibliothèque graphique, l’AppImage le dit en clair et indique le paquet à installer au lieu d’échouer en silence. Il reste alors la [compilation depuis les sources](docs/BUILDING.md).
 

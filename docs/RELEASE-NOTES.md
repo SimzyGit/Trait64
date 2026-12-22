@@ -1,3 +1,14 @@
+## 1.9.1 — décembre 2026
+
+**Plus rapide, et des bugs en moins.**
+
+- **Parcourir une partie avec des répertoires** ne ralentit plus : près de vingt fois plus rapide sur une grande bibliothèque.
+- **Statistiques et répertoire automatique** se calculent en arrière-plan, sans figer la fenêtre.
+- **Téléphone** : le tournoi de club et les variantes tiennent enfin à l'écran ; les fichiers choisis dans Android s'ouvrent sans fermer l'application.
+- **Répertoire** : l'alerte ne donne plus la réponse pendant un entraînement ou une partie contre le moteur.
+- **Plein écran et présentation** rendent la fenêtre comme elle était.
+- **Distributions** : vérifié aussi sur Ubuntu 26.04, openSUSE Leap 16, Rocky et Alma 10.
+
 ## 1.9.0 — décembre 2026
 
 **Le téléphone s'entraîne aussi.**
