@@ -146,6 +146,8 @@ class Database {
     QVariantMap repertoireOverview(qint64 id, const std::shared_ptr<std::atomic_bool> &canceled = {}) const;
     void importRepertoire(qint64 id, const std::vector<Game> &games);
     QVariantList repertoireMoves(qint64 id, const QString &fen) const;
+    // Les coups prévus ici par chaque répertoire, en une requête : {répertoire : [(uci, san)…]}.
+    QHash<qint64, QList<QPair<QString, QString>>> plannedMoves(const QString &fen) const;
     void editRepertoireMove(qint64 id, const QString &fen, const QString &uci, const QString &note,
                             bool principal);
     void removeRepertoireMove(qint64 id, const QString &fen, const QString &uci);

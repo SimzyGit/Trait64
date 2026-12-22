@@ -141,7 +141,9 @@ void Controller::finishReference() {
 
 void Controller::importReferenceFile(const QString &url, const QString &kind) {
     const bool elite = kind == "elite";
-    QString file = localPath(url);
+    QString file = checkedPath(url);
+    if (file.isEmpty())
+        return;
     // Les bases mensuelles arrivent souvent en zip : le PGN qu'il contient est extrait à côté.
     if (file.endsWith(".zip", Qt::CaseInsensitive)) {
         QDir().mkpath(dataPath_ + "/downloads");

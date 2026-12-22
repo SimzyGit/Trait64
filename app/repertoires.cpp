@@ -210,6 +210,9 @@ bool Controller::playRepertoireAnswer(const QString &uci) {
 }
 
 QVariantMap Controller::repertoireExit() const {
+    // Souffler la suite pendant un exercice ou une partie contre le moteur donnerait la réponse.
+    if (trainingActive() || playing_)
+        return {};
     try {
         std::vector<int> path;
         for (int n = node_; n > 0; n = game_.nodes[size_t(n)].parent)
@@ -217,49 +220,58 @@ QVariantMap Controller::repertoireExit() const {
         std::reverse(path.begin(), path.end());
         if (path.empty())
             return {};
-        QVariantMap best;
-        int bestDepth = 0;
-        for (const auto &value : db_->repertoires()) {
-            const auto rep = value.toMap();
-            const auto id = rep["id"].toLongLong();
-            const bool repWhite = rep["white"].toBool();
-            int depth = 0;
-            QVariantMap found;
-            for (size_t i = 0; i <= path.size(); ++i) {
-                const int before = i == 0 ? 0 : path[i - 1];
-                const auto fen = qs(game_.nodes[size_t(before)].fen);
-                const auto moves = db_->repertoireMoves(id, fen);
-                if (moves.isEmpty())
-                    break; // le répertoire s'arrête ici : pas une sortie
-                QStringList expected;
-                bool played = false;
-                const bool whiteToMove = fen.contains(" w ");
-                const auto board = game_.boardAt(before);
-                const auto number = QString::number(board.fullMoveNumber()) + (whiteToMove ? ". " : "… ");
-                for (const auto &m : moves) {
-                    expected << number + t64::displaySan(m.toMap()["san"].toString().toStdString(), frenchNotation());
-                    played = played || (i < path.size() && m.toMap()["uci"].toString() == qs(game_.nodes[size_t(path[i])].uci));
-                }
-                if (i == path.size()) { // encore dans le répertoire : la suite prévue
-                    found = {{"inside", true}, {"expected", expected}, {"mine", whiteToMove == repWhite}};
-                    break;
-                }
-                if (!played) {
-                    found = {{"inside", false}, {"expected", expected}, {"mine", whiteToMove == repWhite},
-                             {"move", number + t64::displaySan(game_.nodes[size_t(path[i])].san, frenchNotation())}};
-                    break;
-                }
-                ++depth;
+        // Une position lue une fois l'est pour toute la partie : avancer d'un coup n'en
+        // demande qu'une de plus.
+        const auto planned = [this](int node) -> const auto & {
+            const auto fen = qs(game_.nodes[size_t(node)].fen);
+            auto it = plannedMoves_.constFind(fen);
+            if (it == plannedMoves_.cend()) {
+                if (plannedMoves_.size() > 5000)
+                    plannedMoves_.clear();
+                it = plannedMoves_.insert(fen, db_->plannedMoves(fen));
             }
-            if (!found.isEmpty() && (best.isEmpty() || depth > bestDepth)) {
-                bestDepth = depth;
-                best = found;
-                best["name"] = rep["name"];
-                best["white"] = repWhite;
-                best["ply"] = depth + 1;
+            return *it;
+        };
+        // Le répertoire suivi le plus loin : sa profondeur, et ce qu'il prévoyait à cet endroit.
+        qint64 best = 0;
+        size_t bestDepth = 0;
+        for (const auto &value : repertoires_) { // la liste déjà chargée : la relire compte toutes les positions
+            const auto id = value.toMap()["id"].toLongLong();
+            size_t depth = 0;
+            bool ended = false;
+            for (; depth <= path.size(); ++depth) {
+                const auto &all = planned(depth == 0 ? 0 : path[depth - 1]);
+                const auto moves = all.constFind(id);
+                ended = moves == all.cend();
+                if (ended || depth == path.size())
+                    break; // le répertoire s'arrête ici, ou la partie y est encore
+                const auto uci = qs(game_.nodes[size_t(path[depth])].uci);
+                if (std::none_of(moves->begin(), moves->end(), [&](const auto &m) { return m.first == uci; }))
+                    break;
             }
+            if (!ended && (!best || depth > bestDepth))
+                best = id, bestDepth = depth;
         }
-        return best;
+        if (!best)
+            return {};
+        const int from = bestDepth == 0 ? 0 : path[bestDepth - 1];
+        const auto fields = qs(game_.nodes[size_t(from)].fen).split(' ');
+        const bool whiteToMove = fields.value(1) == "w";
+        const auto number = fields.value(5, "1") + (whiteToMove ? ". " : "… ");
+        const bool french = frenchNotation();
+        QStringList expected;
+        for (const auto &[uci, san] : planned(from).value(best))
+            expected << number + t64::displaySan(san.toStdString(), french);
+        QVariantMap out{{"inside", bestDepth == path.size()}, {"expected", expected}, {"ply", int(bestDepth) + 1}};
+        for (const auto &value : repertoires_)
+            if (const auto rep = value.toMap(); rep["id"].toLongLong() == best) {
+                out["name"] = rep["name"];
+                out["white"] = rep["white"].toBool();
+                out["mine"] = rep["white"].toBool() == whiteToMove;
+            }
+        if (bestDepth < path.size())
+            out["move"] = number + t64::displaySan(game_.nodes[size_t(path[bestDepth])].san, french);
+        return out;
     } catch (const std::exception &) {
         return {};
     }
@@ -274,32 +286,39 @@ void Controller::buildRepertoireFromGames(int profileIndex, bool white, int plie
         if (const auto own = all[profileIndex].toMap()["name"].toString().trimmed();
             !own.isEmpty() && !names.contains(own, Qt::CaseInsensitive))
             names << own;
-        t64::Game game;
-        // En largeur, chemin par chemin : un nœud de la partie par position retenue.
-        std::vector<std::pair<int, QStringList>> queue{{0, {}}};
-        int added = 0;
-        for (size_t at = 0; at < queue.size() && added < 400; ++at) {
-            const auto [node, path] = queue[at];
-            if (path.size() >= plies)
-                continue;
-            const auto tree = db_->opponentTree(names, white, path);
-            const auto moves = tree["moves"].toList();
-            const bool mine = tree["hisTurn"].toBool();
-            for (int i = 0; i < moves.size() && i < (mine ? 1 : 4); ++i) {
-                const auto m = moves[i].toMap();
-                if (m["games"].toInt() < minGames)
-                    break; // triés par fréquence : les suivants sont plus rares encore
-                const int child = game.play(node, m["uci"].toString().toStdString());
-                queue.push_back({child, path + QStringList{m["uci"].toString()}});
-                ++added;
-            }
-        }
-        if (!added)
-            throw std::runtime_error(tr("Pas assez de parties avec cette couleur pour bâtir un répertoire.").toStdString());
         const auto name = white ? tr("Mes parties — Blancs") : tr("Mes parties — Noirs");
-        db_->createRepertoire(name, white, game);
-        reloadRepertoires();
-        emit message(tr("Répertoire « %1 » créé : %n coup(s).", nullptr, added).arg(name));
+        // Jusqu'à quatre cents recherches dans la bibliothèque : hors du fil de l'interface.
+        startRepertoireTask("Création du répertoire…", [=](auto &db, const auto &progress) {
+            t64::Game game;
+            // En largeur, chemin par chemin : un nœud de la partie par position retenue.
+            std::vector<std::pair<int, QStringList>> queue{{0, {}}};
+            int added = 0;
+            for (size_t at = 0; at < queue.size() && added < 400; ++at) {
+                if (!progress(added))
+                    throw std::runtime_error("Traitement du répertoire annulé.");
+                const auto [node, path] = queue[at];
+                if (path.size() >= plies)
+                    continue;
+                const auto tree = db.opponentTree(names, white, path);
+                const auto moves = tree["moves"].toList();
+                const bool mine = tree["hisTurn"].toBool();
+                for (int i = 0; i < moves.size() && i < (mine ? 1 : 4); ++i) {
+                    const auto m = moves[i].toMap();
+                    if (m["games"].toInt() < minGames)
+                        break; // triés par fréquence : les suivants sont plus rares encore
+                    const int child = game.play(node, m["uci"].toString().toStdString());
+                    queue.push_back({child, path + QStringList{m["uci"].toString()}});
+                    ++added;
+                }
+            }
+            if (!added)
+                throw std::runtime_error(
+                    tr("Pas assez de parties avec cette couleur pour bâtir un répertoire.").toStdString());
+            RepertoireResult result;
+            result.selected = db.createRepertoire(name, white, game, progress);
+            result.message = tr("Répertoire « %1 » créé : %n coup(s).", nullptr, added).arg(name);
+            return result;
+        });
     } catch (const std::exception &e) {
         fail(e);
     }

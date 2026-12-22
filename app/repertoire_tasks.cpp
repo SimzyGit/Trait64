@@ -59,6 +59,7 @@ void Controller::initRepertoires() {
         const auto result = repertoireReader_.result();
         if (result.generation == repertoireGeneration_ && !result.canceled) {
             if (result.error.isEmpty()) {
+                plannedMoves_.clear();
                 repertoires_ = result.overview["list"].toList();
                 repertoireState_ = result.overview["detail"].toMap();
                 selectedRepertoire_ = repertoireState_["id"].toLongLong();

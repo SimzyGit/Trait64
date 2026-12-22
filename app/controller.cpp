@@ -502,6 +502,8 @@ Controller::~Controller() {
     if (cancelReport_)
         cancelReport_->store(true);
     reportWorker_.waitForFinished();
+    disconnect(&styleWorker_, nullptr, this, nullptr);
+    styleWorker_.waitForFinished();
     comparison_.stop();
     backupWorker_.waitForFinished();
     reviewer_.shutdown();
@@ -1193,8 +1195,21 @@ void Controller::setFen(const QString &fen) {
         fail(e);
     }
 }
+QString Controller::checkedPath(const QString &input) {
+    try {
+        return localPath(input);
+    } catch (const std::exception &e) {
+        fail(e);
+        return {};
+    }
+}
 QString Controller::localPath(const QString &input) const {
     const QUrl url(input);
+#ifdef Q_OS_ANDROID
+    // Le sélecteur d'Android rend une adresse content://, que QFile sait lire et écrire.
+    if (url.scheme() == "content")
+        return input;
+#endif
     // « C:/Etudes » a une lettre pour schéma d'URL : c'est un chemin Windows, pas une
     // adresse, et le refuser rendait l'explorateur inutilisable là-bas.
     require(url.isLocalFile() || url.scheme().isEmpty() || url.scheme().size() == 1,
@@ -1332,7 +1347,9 @@ void Controller::importBook(const QString &url) {
         emit message(tr("Un traitement est déjà en cours."), true);
         return;
     }
-    const auto path = localPath(url);
+    const auto path = checkedPath(url);
+    if (path.isEmpty())
+        return;
     const auto folder = dataPath_ + "/books";
     // Le PGN reste dans le dossier de données : l'étude se reconstruit depuis lui.
     bookReader_.setFuture(QtConcurrent::run([path, folder]() -> QStringList {
@@ -1365,7 +1382,10 @@ void Controller::importLabeled(const QString &url, const QString &label, bool st
         return;
     }
     // Sans étiquette, une étude prend le nom de son fichier.
-    const auto title = name.isEmpty() ? QFileInfo(localPath(url)).completeBaseName() : name;
+    const auto path = checkedPath(url);
+    if (path.isEmpty())
+        return;
+    const auto title = name.isEmpty() ? QFileInfo(path).completeBaseName() : name;
     importSourceFile(url, {{"id", "import:" + title.toLower()},
                            {"title", title},
                            {"kind", "import"},

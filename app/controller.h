@@ -398,7 +398,7 @@ class Controller : public QObject {
     Q_INVOKABLE QVariantMap personalStats(int profileIndex) const;
     // Le style de jeu du profil, mesuré dans ses 300 dernières parties et comparé à un
     // échantillon de la bibliothèque : métriques et traits marquants (codes traduits par l'interface).
-    Q_INVOKABLE QVariantMap styleProfile(int profileIndex) const;
+    Q_INVOKABLE void requestStyle(int profileIndex); // répond par styleReady
     // Son carnet de tournois à la pendule : voir t64::tournamentLog.
     Q_INVOKABLE QVariantList tournamentLog(int profileIndex) const;
     // Les autres noms sous lesquels le joueur du profil a joué (parties OTB, FIDE) : ses
@@ -869,6 +869,7 @@ class Controller : public QObject {
     void notationChanged();
     void importsChanged();
     void repertoiresChanged();
+    void styleReady(int profileIndex, const QVariantMap &style);
     void repertoireTaskChanged();
     void showAnalysisQueue();
     void preparationChanged();
@@ -950,6 +951,8 @@ class Controller : public QObject {
     QTimer nightTimer_; // l'analyse de nuit : vérifiée toutes les cinq minutes
     qint64 selectedRepertoire_ = 0;
     QVariantList repertoires_;
+    // Coups prévus par position, pour repertoireExit ; vidé dès qu'un répertoire change.
+    mutable QHash<QString, QHash<qint64, QList<QPair<QString, QString>>>> plannedMoves_;
     QVariantMap repertoireState_, repertoireExercise_;
     bool trainingActive() const {
         return cardId_ || puzzleId_ || guessing_ || !repertoireExercise_.isEmpty();
@@ -1232,6 +1235,8 @@ class Controller : public QObject {
     QStringList pendingStudies_;
     QFutureWatcher<int> classifier_;
     bool classifyAnnounces_ = false;
+    QFutureWatcher<QVariantMap> styleWorker_;
+    int styleNext_ = -1;
     QFutureWatcher<QVariantMap> reportWorker_;
     // Les parties passées par la position affichée (panneau « Parties » de l'analyse).
     QFutureWatcher<QVariantMap> positionGamesWorker_;
@@ -1341,6 +1346,7 @@ class Controller : public QObject {
     // machine peut donner (tous les cœurs moins un), bornés à ses cœurs et à sa mémoire.
     int engineThreads() const;
     int engineHashMb() const;
-    QString localPath(const QString &url) const;
+    QString localPath(const QString &url) const; // lève une exception pour une adresse distante
+    QString checkedPath(const QString &url);     // la même, annoncée par un message ; vide si refusée
     void fail(const std::exception &e);
 };

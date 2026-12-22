@@ -158,7 +158,8 @@ void Controller::searchLibrary(const QString &query, const QString &result, bool
 QString Controller::syzygyStatus(const QString &folder) const {
     if (folder.trimmed().isEmpty())
         return tr("Sans tables, les finales sont demandées à Lichess.");
-    const auto tables = t64::syzygy::open(localPath(folder.trimmed()));
+    const QUrl url(folder.trimmed());
+    const auto tables = t64::syzygy::open(url.isLocalFile() ? url.toLocalFile() : folder.trimmed());
     if (tables.files == 0)
         return tr("Aucune table Syzygy (.rtbw) dans ce dossier ni dans ses sous-dossiers.");
     return tr("%1 tables, jusqu’à %2 pièces : ces finales se lisent sans réseau, au-delà Lichess répond.")

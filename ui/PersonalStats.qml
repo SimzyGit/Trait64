@@ -14,7 +14,9 @@ ScrollView {
     readonly property var names: ({bullet: qsTr("Bullet"), blitz: qsTr("Blitz"), rapid: qsTr("Rapide"),
                                    classical: qsTr("Lente"), correspondence: qsTr("Par correspondance")})
     property var style: ({})
-    function refresh() { stats = backend.personalStats(profileIndex); style = backend.styleProfile(profileIndex) }
+    property bool stale: false // la bibliothèque a changé pendant que la page était cachée
+    function refresh() { stale = false; stats = backend.personalStats(profileIndex); backend.requestStyle(profileIndex) }
+    onVisibleChanged: if (visible && stale) refresh()
     readonly property var styleLabels: ({
         checks: qsTr("Échecs donnés, pour 100 coups"), captures: qsTr("Prises, pour 100 coups"),
         pawnPushes: qsTr("Pions poussés loin avant le 25e coup, par partie"),
@@ -33,7 +35,10 @@ ScrollView {
         longCastler: qsTr("Roque souvent du côté dame")})
     onProfileIndexChanged: refresh()
     Component.onCompleted: refresh()
-    Connections { target: root.backend; function onLibraryChanged() { root.refresh() } }
+    Connections { target: root.backend
+        function onLibraryChanged() { if (root.visible) root.refresh(); else root.stale = true }
+        function onStyleReady(index, style) { if (index === root.profileIndex) root.style = style }
+    }
     contentWidth: availableWidth; clip: true
     ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
     ColumnLayout {

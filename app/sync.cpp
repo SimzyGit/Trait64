@@ -55,7 +55,9 @@ QVariantMap Controller::syncState() const {
 }
 
 void Controller::configureSync(const QString &folderUrl, const QString &passphrase, bool atStartup) {
-    const auto folder = localPath(folderUrl);
+    const auto folder = checkedPath(folderUrl);
+    if (folder.isEmpty())
+        return;
     if (!QFileInfo(folder).isDir()) {
         emit message(tr("Choisissez un dossier existant."), true);
         return;

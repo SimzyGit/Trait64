@@ -63,15 +63,6 @@ ApplicationWindow {
     }
     // Le handicap : la position de départ sans une pièce du camp du moteur (pion f,
     // cavalier b, tour a, dame), le roque perdu avec la tour.
-    // La place de la partie dans vos répertoires, ajoutée à la ligne d'état sous l'échiquier.
-    function repertoireNote(node, repertoires) {
-        if (!node || !(repertoires||[]).length) return ""
-        const exit = controller.repertoireExit()
-        if (!exit.name) return ""
-        const expected = (exit.expected||[]).slice(0, 3).join(", ")
-        if (exit.inside) return "  ·  "+qsTr("Répertoire « %1 » : suite prévue %2").arg(exit.name).arg(expected)
-        return "  ·  "+(exit.mine?qsTr("Vous quittez « %1 » avec %2 (prévu : %3)"):qsTr("L’adversaire sort de « %1 » avec %2 (prévu : %3)")).arg(exit.name).arg(exit.move).arg(expected)
-    }
     function applyOdds(kind, engineWhite) {
         if (!(kind > 0)) return
         var rows = ["rnbqkbnr", "pppppppp", "8", "8", "8", "8", "PPPPPPPP", "RNBQKBNR"]
@@ -764,9 +755,33 @@ ApplicationWindow {
     }
     // Le coup fautif sous les yeux, d'après le bilan : relu à chaque coup et à chaque bilan.
     readonly property var reviewSpot:(controller.review,controller.reviewMarks(controller.state.node))
-    function toggleFullScreen(){visibility=visibility===Window.FullScreen?Window.Windowed:Window.FullScreen}
+    // La place de la partie dans vos répertoires, ajoutée à la ligne d'état sous l'échiquier.
+    // Une propriété, pas un appel dans le libellé : recalculée quand la position change, pas
+    // à chaque message.
+    readonly property string repertoireNoteText: repertoireNote(controller.state.fen, controller.repertoires, controller.state.training, controller.state.playing)
+    function repertoireNote(fen, repertoires, training, playing) {
+        if (training || playing || !controller.state.node || !(repertoires||[]).length) return ""
+        const exit = controller.repertoireExit()
+        if (!exit.name) return ""
+        const expected = (exit.expected||[]).slice(0, 3).join(", ")
+        if (exit.inside) return "  ·  "+qsTr("Répertoire « %1 » : suite prévue %2").arg(exit.name).arg(expected)
+        return "  ·  "+(exit.mine?qsTr("Vous quittez « %1 » avec %2 (prévu : %3)"):qsTr("L’adversaire sort de « %1 » avec %2 (prévu : %3)")).arg(exit.name).arg(exit.move).arg(expected)
+    }
+    property int windowedState:Window.Windowed // fenêtre ou agrandie, à retrouver en quittant le plein écran
+    function setFullScreen(on){
+        if(on===(visibility===Window.FullScreen))return
+        if(on)windowedState=visibility===Window.Maximized?Window.Maximized:Window.Windowed
+        visibility=on?Window.FullScreen:windowedState
+    }
+    function toggleFullScreen(){setFullScreen(visibility!==Window.FullScreen)}
     property bool presenting:false
-    function togglePresentation(){presenting=!presenting;boardOnly=presenting;if(presenting)page=2;visibility=presenting?Window.FullScreen:Window.Windowed}
+    property bool boardOnlyBefore:false
+    function togglePresentation(){
+        presenting=!presenting
+        if(presenting){boardOnlyBefore=boardOnly;page=2}
+        boardOnly=presenting||boardOnlyBefore
+        setFullScreen(presenting)
+    }
     function bestGamesHere(){page=1;positionCheck.checked=true;pawnCheck.checked=false;trashCheck.checked=false;var f=Object.assign({},advanced);f.sort="elo";f.reverse=false;advanced=f;applyAdvanced()}
     // Une recherche enregistrée : tout ce que la bibliothèque filtre, sous un nom.
     function currentSearch(){return {text:searchField.text,result:resultBox.currentIndex,favorite:favoriteCheck.checked,position:positionCheck.checked,pawns:pawnCheck.checked,trash:trashCheck.checked,filters:Object.assign({},advanced)}}
@@ -1499,7 +1514,8 @@ objectName:"analysisSplit"
                                     font.pixelSize:Math.round(10*controller.preferences.fontScale*controller.preferences.uiScale)}
                             }
                             Label {visible:boardMessage.note===""&&(controller.state.fork||[]).length<2;anchors.centerIn:parent
-                                text:win.systemText(controller.state.clockResult||controller.state.status)+win.repertoireNote(controller.state.node,controller.repertoires);color:win.accent
+                                text:win.systemText(controller.state.clockResult||controller.state.status)+win.repertoireNoteText;color:win.accent
+                                width:Math.min(implicitWidth,parent.width-16);elide:Text.ElideRight
                                 font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
                         }
                         DockColumn {

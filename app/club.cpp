@@ -218,6 +218,7 @@ QString Controller::clubPgn(int index) const {
 namespace {
 void writeFile(const QString &path, const QByteArray &bytes) {
     QSaveFile file(path);
+    file.setDirectWriteFallback(path.startsWith("content:")); // Android : pas de fichier voisin temporaire
     if (!file.open(QIODevice::WriteOnly) || file.write(bytes) != bytes.size() || !file.commit())
         throw std::runtime_error(file.errorString().toStdString());
 }
@@ -279,6 +280,11 @@ void Controller::linkClubResult() {
         if (game.isEmpty() || players.value(game["white"].toInt()).toMap()["name"] != tag("White") ||
             players.value(game["black"].toInt()).toMap()["name"] != tag("Black"))
             continue;
+        // Une ronde suisse suivie d'une autre est figée : ne pas annoncer un report qui n'a pas lieu.
+        if (t["system"] == "swiss" && r + 1 < t["pairings"].toList().size())
+            return;
+        if (game["result"].toDouble() == scores[tag("Result")])
+            return; // déjà inscrit : enregistrer de nouveau ne le redit pas
         setClubResult(i, r, b, scores[tag("Result")]);
         emit message(tr("Résultat reporté dans « %1 », ronde %2.").arg(t["name"].toString()).arg(r + 1));
         return;
@@ -303,8 +309,10 @@ QString Controller::clubTrf(int index) const {
                   "\n092 " + (t["system"] == "robin" ? "Round robin" : "Swiss") + "\nXXR " + t["rounds"].toString() + "\n";
     for (int p = 0; p < players.size(); ++p) {
         const auto player = players[p].toMap();
-        QString line = QString("001 %1      %2 %3").arg(p + 1, 4).arg(player["name"].toString().left(33), -33)
-                           .arg(player["rating"].toInt() > 0 ? player["rating"].toString() : QString(), 4);
+        // Assemblé bout à bout : un nom contenant « %1 » fausserait des arg() en chaîne.
+        QString line = "001 " + QString::number(p + 1).rightJustified(4) + "      " +
+                       player["name"].toString().left(33).leftJustified(33) + ' ' +
+                       (player["rating"].toInt() > 0 ? player["rating"].toString() : QString()).rightJustified(4);
         line += QString(" %1 %2 %3 %4 %5").arg(QString(), 3).arg(QString(), 11).arg(QString(), 10)
                     .arg(QString::number(rank[p].first, 'f', 1), 4).arg(rank[p].second, 4);
         for (const auto &r : pairings) {
@@ -427,6 +435,7 @@ void Controller::exportClubPdf(int index, int round, const QString &url) {
         html += "</table>";
         db_->validateOutputPath(localPath(url));
         QSaveFile file(localPath(url));
+        file.setDirectWriteFallback(url.startsWith("content:"));
         if (!file.open(QIODevice::WriteOnly))
             throw std::runtime_error(file.errorString().toStdString());
         {

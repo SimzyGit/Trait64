@@ -7,6 +7,7 @@
 #include "accuracy.h"
 #include "book.h"
 #include "controller.h"
+#include <QtConcurrent>
 #include <QDate>
 #include <QDateTime>
 #include <QDir>
@@ -627,23 +628,19 @@ QVariantMap Controller::personalStats(int profileIndex) const {
         return {{"ready", false}, {"error", QString::fromUtf8(e.what())}};
     }
 }
-QVariantMap Controller::styleProfile(int profileIndex) const {
+namespace {
+// Le style mesuré sur sept cents parties relues : calculé hors du fil de l'interface.
+QVariantMap measureStyle(const QString &path, const QStringList &names) {
     try {
-        const auto all = profiles();
-        if (profileIndex < 0 || profileIndex >= all.size())
-            return {{"ready", false}};
-        auto names = profileAccountNames(profileIndex);
-        if (const auto own = all[profileIndex].toMap()["name"].toString().trimmed();
-            !own.isEmpty() && !names.contains(own, Qt::CaseInsensitive))
-            names << own;
+        const t64::Database db(path);
         t64::StyleCounts mine, others;
-        for (const auto &[pgn, white] : db_->playerPgns(names, 300))
+        for (const auto &[pgn, white] : db.playerPgns(names, 300))
             for (const auto &game : t64::parsePgn(pgn.toStdString(), 1))
                 mine.add(game, white);
         if (mine.games < 5)
             return {{"ready", false}, {"games", mine.games}};
         // La référence : les deux couleurs de chaque partie de l'échantillon.
-        for (const auto &pgn : db_->samplePgns(400))
+        for (const auto &pgn : db.samplePgns(400))
             for (const auto &game : t64::parsePgn(pgn.toStdString(), 1)) {
                 others.add(game, true);
                 others.add(game, false);
@@ -694,6 +691,32 @@ QVariantMap Controller::styleProfile(int profileIndex) const {
         return {{"ready", false}, {"error", QString::fromUtf8(e.what())}};
     }
 }
+} // namespace
+
+void Controller::requestStyle(int profileIndex) {
+    const auto all = profiles();
+    if (profileIndex < 0 || profileIndex >= all.size()) {
+        emit styleReady(profileIndex, {{"ready", false}});
+        return;
+    }
+    if (styleWorker_.isRunning()) { // un seul calcul à la fois ; le dernier demandé suit
+        styleNext_ = profileIndex;
+        return;
+    }
+    auto names = profileAccountNames(profileIndex);
+    if (const auto own = all[profileIndex].toMap()["name"].toString().trimmed();
+        !own.isEmpty() && !names.contains(own, Qt::CaseInsensitive))
+        names << own;
+    styleNext_ = -1;
+    disconnect(&styleWorker_, nullptr, this, nullptr);
+    connect(&styleWorker_, &QFutureWatcher<QVariantMap>::finished, this, [this, profileIndex] {
+        emit styleReady(profileIndex, styleWorker_.result());
+        if (const int next = std::exchange(styleNext_, -1); next >= 0)
+            requestStyle(next);
+    });
+    styleWorker_.setFuture(QtConcurrent::run(measureStyle, db_->path(), names));
+}
+
 QVariantMap Controller::skillDashboard(int profileIndex) const {
     try {
         const auto all = profiles();

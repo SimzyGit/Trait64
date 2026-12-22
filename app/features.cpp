@@ -317,8 +317,11 @@ void Controller::initFeatures() {
     connect(&clock_, &QTimer::timeout, this, &Controller::tickClock);
 }
 QString Controller::readDiagramImage(const QString &url) {
+    const auto path = checkedPath(url);
+    if (path.isEmpty())
+        return {};
     QString why;
-    QImageReader reader(localPath(url));
+    QImageReader reader(path);
     reader.setAutoTransform(true);
     const auto fen = t64::readDiagram(reader.read(), &why);
     if (fen.isEmpty())

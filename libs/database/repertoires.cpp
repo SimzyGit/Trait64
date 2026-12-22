@@ -338,6 +338,20 @@ QVariantList Database::repertoireMoves(qint64 id, const QString &fen) const {
     return rows;
 }
 
+QHash<qint64, QList<QPair<QString, QString>>> Database::plannedMoves(const QString &fen) const {
+    QSqlQuery q(db_);
+    q.setForwardOnly(true);
+    // La clé primaire commence par le répertoire : le nommer évite de parcourir la table.
+    q.prepare("SELECT repertoire,uci,san FROM repertoire_moves WHERE repertoire IN (SELECT id FROM repertoires) "
+              "AND key=? ORDER BY repertoire,priority,uci");
+    q.addBindValue(key(fen));
+    run(q);
+    QHash<qint64, QList<QPair<QString, QString>>> out;
+    while (q.next())
+        out[q.value(0).toLongLong()].append({q.value(1).toString(), q.value(2).toString()});
+    return out;
+}
+
 void Database::editRepertoireMove(qint64 id, const QString &fen, const QString &uci, const QString &note,
                                   bool principal) {
     require(note.size() <= 100000, "Note limitée à 100 000 caractères.");

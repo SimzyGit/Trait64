@@ -29,6 +29,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <ctime>
+#include <random>
 #include <QNetworkProxy>
 #include <QProcess>
 #include <QQmlApplicationEngine>
@@ -130,6 +131,83 @@ int main(int argc, char **argv) {
             return moveNotebookProbe(dir.path());
         if (app.arguments().contains("--ui-layout"))
             return uiLayoutProbe(dir.path());
+        // Les calculs demandés par l'interface sur une grande bibliothèque : tout ce qui dépasse
+        // une image (16 ms) dans le fil principal se sent.
+        if (app.arguments().contains("--scale-timing")) {
+            const int count = qEnvironmentVariableIsSet("T64_GAMES") ? qEnvironmentVariableIntValue("T64_GAMES") : 12000;
+            const auto folder = dir.path() + "/scale";
+            QDir().mkpath(folder);
+            { Controller create(folder); }
+            {
+                t64::Database db(folder + "/" + QDir(folder).entryList({"*.sqlite*", "*.db"}, QDir::Files).value(0));
+                std::mt19937 random(64);
+                std::vector<t64::Game> games;
+                for (int g = 0; g < count; ++g) {
+                    t64::Game game;
+                    int node = 0;
+                    for (int ply = 0; ply < 70; ++ply) {
+                        const auto board = game.boardAt(node);
+                        chess::Movelist moves;
+                        chess::movegen::legalmoves(moves, board);
+                        if (moves.empty())
+                            break;
+                        // Peu de choix au début : des ouvertures partagées, comme dans une vraie base.
+                        const auto pick = random() % std::min<size_t>(moves.size(), ply < 12 ? 2 : moves.size());
+                        node = game.play(node, chess::uci::moveToUci(moves[int(pick)]));
+                    }
+                    const bool mine = g % 4 == 0;
+                    game.tags["White"] = mine && g % 8 ? "Moi" : "J" + std::to_string(g % 900);
+                    game.tags["Black"] = mine && g % 8 == 0 ? "Moi" : "K" + std::to_string(g % 700);
+                    game.tags["Result"] = g % 3 == 0 ? "1-0" : g % 3 == 1 ? "0-1" : "1/2-1/2";
+                    game.tags["Date"] = "2025." + QString::number(1 + g % 12).rightJustified(2, '0').toStdString() + ".10";
+                    games.push_back(std::move(game));
+                }
+                QElapsedTimer m;
+                m.start();
+                db.importGames(games);
+                qInfo("import : %d parties en %lld ms", count, m.elapsed());
+                for (int r = 0; r < 6; ++r) {
+                    const auto id = db.createRepertoire("R" + QString::number(r), r % 2 == 0, games[size_t(r)]);
+                    db.importRepertoire(id, std::vector<t64::Game>(games.begin() + r * 100, games.begin() + r * 100 + 100));
+                }
+            }
+            Controller c(folder);
+            c.addProfile("Moi");
+            QQmlApplicationEngine engine;
+            engine.rootContext()->setContextProperty("controller", &c);
+            engine.load(QUrl("qrc:/ui/Main.qml"));
+            auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
+            window->resize(1440, 900);
+            window->setProperty("page", 2);
+            c.reloadRepertoires();
+            QTest::qWaitFor([&] { return c.repertoires().size() == 6 && !c.busy() && !c.librarySearching(); }, 20000);
+            QTest::qWait(500);
+            const auto time = [&](const char *label, const std::function<void()> &work) {
+                QElapsedTimer m;
+                m.start();
+                work();
+                qInfo("%-28s %8.1f ms", label, m.nsecsElapsed() / 1e6);
+            };
+            c.loadGame(1);
+            c.navigate(0);
+            time("60 pas avec répertoires", [&] {
+                CALLGRIND_START_INSTRUMENTATION;
+                for (int i = 0; i < 60; ++i)
+                    c.step(1);
+                CALLGRIND_STOP_INSTRUMENTATION;
+            });
+            if (qEnvironmentVariableIsSet("T64_PLAY_ONLY"))
+                return 0;
+            time("sortie de répertoire", [&] { c.repertoireExit(); });
+            time("style de jeu (demande)", [&] { c.requestStyle(0); });
+            time("statistiques du profil", [&] { c.personalStats(0); });
+            time("tableau de bord", [&] { c.skillDashboard(0); });
+            time("arbre des variantes", [&] { c.variationTree(); });
+            time("répertoire de mes parties", [&] { c.buildRepertoireFromGames(0, true, 12, 3); });
+            QTest::qWaitFor([&] { return !c.busy(); }, 30000);
+            time("recherche (retour)", [&] { c.searchLibrary("Moi", "", false, false, false, {}); });
+            return 0;
+        }
         // Le coût d'un coup parcouru sur une longue partie annotée, variantes comprises.
         if (app.arguments().contains("--navigation-timing")) {
             Controller c(dir.path() + "/timing");
@@ -1205,6 +1283,29 @@ int main(int argc, char **argv) {
                           return false;
                       }, 10000),
                       "A repertoire is built from one's own games");
+                {
+                    QSignalSpy style(&q, &Controller::styleReady);
+                    q.requestStyle(0);
+                    q.requestStyle(7); // profil inconnu : réponse immédiate
+                    check(QTest::qWaitFor([&] { return style.size() == 2; }, 10000) &&
+                              !style[0][1].toMap()["ready"].toBool() && style[1][0].toInt() == 0 &&
+                              style[1][1].toMap()["games"].toInt() == 3,
+                          "The playing style is measured in the background");
+                }
+                // En exercice, la suite prévue ne doit pas s'afficher : ce serait la réponse.
+                q.newGame();
+                q.move("e2e4");
+                const bool shown = !q.repertoireExit().isEmpty();
+                const auto mineId = [&] {
+                    for (const auto &r : q.repertoires())
+                        if (r.toMap()["white"].toBool())
+                            return r.toMap()["id"].toLongLong();
+                    return qint64(0);
+                }();
+                q.startRepertoireTraining(mineId, true);
+                check(shown && q.state()["training"].toBool() && q.repertoireExit().isEmpty(),
+                      "The repertoire hint stays silent during training");
+                q.finishTraining();
                 q.removeProfile(0); // les réglages sont partagés entre contrôleurs : on laisse la place nette
             }
             {
@@ -3841,6 +3942,18 @@ int main(int argc, char **argv) {
                 check(exit["name"] == "Débuts blancs" && !exit["inside"].toBool() && exit["mine"].toBool() &&
                           exit["move"].toString().endsWith("c4") && exit["expected"].toStringList().size() == 2,
                       "Leaving the repertoire is noticed, with the moves it expected");
+                {
+                    // Une adresse distante (dossier réseau du sélecteur) est refusée par un message,
+                    // jamais par une exception qui fermerait le logiciel.
+                    QSignalSpy refused(&c, &Controller::message);
+                    const QString remote = "sftp://serveur/partie.pgn";
+                    c.importBook(remote);
+                    c.importLabeled(remote, "", true);
+                    c.importReferenceFile(remote, "twic");
+                    c.configureSync(remote, "phrase de passe", false);
+                    check(c.readDiagramImage(remote).isEmpty() && refused.size() == 5 && !c.syzygyStatus(remote).isEmpty(),
+                          "A remote address is refused with a message everywhere");
+                }
                 c.undo(); // la variante d'essai disparaît : la suite du test retrouve sa partie
                 c.navigate(before);
             }

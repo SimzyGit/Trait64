@@ -37,9 +37,7 @@ public class PuzzleWidget extends AppWidgetProvider {
             if (lines.size() >= 5 && lines.get(4).equals(today)) {
                 fen = lines.get(0);
                 caption = lines.get(3);
-            } else if (lines.size() >= 4) {
-                caption = lines.get(3);
-            }
+            } // un autre jour : l'échiquier vide invite à ouvrir l'application
         } catch (Exception ignored) {
             // Pas encore de fichier : l'application n'a pas été ouverte.
         }

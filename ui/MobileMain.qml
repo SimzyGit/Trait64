@@ -22,6 +22,7 @@ ApplicationWindow {
     readonly property color line: "#30353b"
     readonly property real textScale: (controller.preferences.fontScale || 1) * (controller.preferences.uiScale || 1)
     property int page: 0
+    property string widgetShown: "" // ce que le widget affiche déjà : ne le réécrire que s'il change
     property bool preloadDialogs: false // lu par LazyDialog : les fenêtres se créent à la demande
     color: bg
     palette.window: bg
@@ -242,7 +243,12 @@ ApplicationWindow {
     // Une partie de puzzle lancée d'une fenêtre se joue sur l'échiquier de l'analyse.
     Connections {
         target: controller
-        function onPuzzlesChanged() { if (controller.puzzles.active && win.page === 2) win.page = 0; controller.updateWidget() }
+        function onPuzzlesChanged() { 
+            const puzzles = controller.puzzles, daily = puzzles.daily || {}
+            if (puzzles.active && win.page === 2) win.page = 0
+            const shown = [new Date().toDateString(), daily.done, daily.streak, puzzles.total].join()
+            if (shown !== win.widgetShown) { win.widgetShown = shown; controller.updateWidget() }
+        }
     }
     // Retour d'un toucher sur le widget « Puzzle du jour ».
     Connections {
