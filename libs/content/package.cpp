@@ -57,9 +57,9 @@ QVariantMap Content::installPackage(const QVariantMap &entry, const QString &fil
     qint64 size = 0;
     for (const auto &part : parts)
         size += QFileInfo(part).size();
-    // Une grande base reste bornée : 2 Gio reçus, 6 Gio dépliés.
-    const qint64 maxDownload = (engine ? 256LL : 2048LL) * 1024 * 1024,
-                 maxUnpacked = (engine ? 512LL : 6144LL) * 1024 * 1024;
+    // Une grande base reste bornée : 4 Gio reçus, 24 Gio dépliés.
+    const qint64 maxDownload = (engine ? 256LL : 4096LL) * 1024 * 1024,
+                 maxUnpacked = (engine ? 512LL : 24576LL) * 1024 * 1024;
     require(size > 0 && size <= maxDownload, "Taille du téléchargement non autorisée.");
     if (engine) {
         require(compatible(entry), "Ce moteur est proposé pour Linux x86_64. Vous pouvez ajouter un autre "
@@ -74,7 +74,7 @@ QVariantMap Content::installPackage(const QVariantMap &entry, const QString &fil
                 "Échec de vérification SHA-256. Aucun contenu installé.");
     require(QDir().mkpath(root), "Impossible de créer le dossier de contenu.");
     QStorageInfo storage(root);
-    const qint64 needed = std::max(600LL * 1024 * 1024, size * 6);
+    const qint64 needed = std::max(600LL * 1024 * 1024, size * 8);
     require(!storage.isValid() || storage.bytesAvailable() > needed,
             QString("Au moins %1 Mio libres sont nécessaires à l’extraction sûre.").arg(needed >> 20));
     QTemporaryDir temporary(root + "/.install-XXXXXX");
@@ -95,14 +95,18 @@ QVariantMap Content::installPackage(const QVariantMap &entry, const QString &fil
                 "Impossible de conserver le téléchargement.");
         extracted.insert(target);
     } else {
-        require(format == "tar.gz" || format == "zip", "Format non pris en charge.");
+        require(format == "tar.gz" || format == "zip" || (!engine && format == "pgn.zst"),
+                "Format non pris en charge.");
         for (const auto &part : parts) {
         std::unique_ptr<struct archive, decltype(&archive_read_free)> archive(archive_read_new(),
                                                                               &archive_read_free);
         require(bool(archive), "Extraction indisponible.");
         if (format == "zip")
             archive_read_support_format_zip(archive.get());
-        else {
+        else if (format == "pgn.zst") {
+            archive_read_support_filter_zstd(archive.get());
+            archive_read_support_format_raw(archive.get());
+        } else {
             archive_read_support_filter_gzip(archive.get());
             archive_read_support_format_tar(archive.get());
         }
@@ -123,12 +127,15 @@ QVariantMap Content::installPackage(const QVariantMap &entry, const QString &fil
                 continue;
             }
             require(archive_entry_filetype(item) == AE_IFREG, "Fichier spécial interdit dans l’archive.");
-            const auto declared = archive_entry_size(item);
+            // Un flux zstd nu n'annonce ni nom ni taille.
+            const bool bare = format == "pgn.zst";
+            const auto declared = bare ? maxUnpacked - total : archive_entry_size(item);
             require(declared >= 0 && declared <= maxUnpacked, "Fichier décompressé trop volumineux.");
-            total += declared;
+            if (!bare)
+                total += declared;
             require(total <= maxUnpacked, "Archive décompressée trop volumineuse.");
             QString target = expected.value(name);
-            if (!engine && name.endsWith(".pgn", Qt::CaseInsensitive))
+            if (bare || (!engine && name.endsWith(".pgn", Qt::CaseInsensitive)))
                 target = "games.pgn";
             if (target.isEmpty()) {
                 require(archive_read_data_skip(archive.get()) == ARCHIVE_OK, "Archive tronquée.");
@@ -155,7 +162,9 @@ QVariantMap Content::installPackage(const QVariantMap &entry, const QString &fil
                 require(out.write(bytes, n) == n, out.errorString());
             }
             out.close();
-            require(n == 0 && written == declared, "Archive tronquée ou taille incorrecte.");
+            if (bare)
+                total += written;
+            require(n == 0 && (bare || written == declared), "Archive tronquée ou taille incorrecte.");
             if (extracted.contains(target) && !append) {
                 require(engine && hashFile(writing, cancel) == hashFile(output, cancel),
                         "Fichier dupliqué ambigu dans l’archive.");
@@ -217,12 +226,18 @@ QVariantMap Content::installPackage(const QVariantMap &entry, const QString &fil
     result["path"] = destination + '/' + target;
     require(QDir().rename(temporary.path(), destination), "Impossible de finaliser l’installation.");
     temporary.setAutoRemove(false);
+    QString previous;
+    if (QFile old(root + '/' + id + ".json"); old.open(QIODevice::ReadOnly))
+        previous = QJsonDocument::fromJson(old.read(128 * 1024)).object()["folder"].toString();
     QSaveFile receipt(root + '/' + id + ".json");
     const auto json = QJsonDocument(QJsonObject::fromVariantMap(result)).toJson();
     if (!receipt.open(QIODevice::WriteOnly) || receipt.write(json) != json.size() || !receipt.commit()) {
         QDir(destination).removeRecursively();
         throw std::runtime_error("Impossible d’enregistrer l’installation.");
     }
+    // L'exemplaire précédent d'une base ne sert plus ; celui d'un moteur peut être chargé.
+    if (!engine && nameSafe(previous) && previous.startsWith(id + '-') && previous != folder)
+        QDir(root + '/' + previous).removeRecursively();
     return result;
 }
 } // namespace t64

@@ -364,18 +364,38 @@ std::vector<Game> parsePgn(const std::string &text, size_t maxGames,
     bool started = false, touched = false;
     int node = 0;
     std::vector<int> stack;
+    // La partie finie, les joueurs posent les rois au centre d'un échiquier électronique pour
+    // en donner le résultat ; la retransmission y voit un coup de roi, illégal. Il ne compte
+    // que s'il est suivi d'autre chose : on garde son erreur en attendant de le savoir.
+    std::string kingsPlaced;
     auto start = [&] {
         if (started)
             return;
-        if (headers.contains("Variant"))
-            require(headers["Variant"] == "Standard" || headers["Variant"] == "From Position" ||
-                        headers["Variant"] == "Chess" || headers["Variant"] == "Chess960" ||
-                        headers["Variant"] == "Fischerandom",
-                    "Variante non prise en charge : " + headers["Variant"]);
-        const bool frc = headers.contains("Variant") &&
-                         (headers["Variant"] == "Chess960" || headers["Variant"] == "Fischerandom");
+        // Les organisateurs écrivent « fischerandom », « Chess960 », « Fischer Random »… : seules
+        // les lettres et les chiffres comptent, sans casse.
+        const auto declared = headers.find("Variant");
+        const auto named = declared == headers.end() ? std::string() : declared->second;
+        std::string variant;
+        for (const unsigned char c : named)
+            if (std::isalnum(c))
+                variant += char(std::tolower(c));
+        const bool frc = variant == "chess960" || variant == "fischerandom" || variant == "fischerrandom" ||
+                         variant == "freestyle";
+        require(frc || variant.empty() || variant == "standard" || variant == "fromposition" ||
+                    variant == "chess" || variant == "normal",
+                "Variante non prise en charge : " + named);
         require(!frc || headers.contains("FEN"), "Une partie Chess960 doit préciser sa FEN initiale.");
-        game = Game(headers.contains("FEN") ? headers["FEN"] : std::string(chess::constants::STARTPOS), frc);
+        const auto fen =
+            headers.contains("FEN") ? headers["FEN"] : std::string(chess::constants::STARTPOS);
+        try {
+            game = Game(fen, frc);
+        } catch (const std::exception &) {
+            // Des tournois de Chess960 paraissent comme de simples positions de départ : leurs
+            // droits de roque n'ont de sens que dans cette variante.
+            if (variant != "fromposition")
+                throw;
+            game = Game(fen, true);
+        }
         for (const auto &[k, v] : headers)
             game.tags[k] = v;
         started = true;
@@ -390,6 +410,7 @@ std::vector<Game> parsePgn(const std::string &text, size_t maxGames,
         game = Game();
         headers.clear();
         started = touched = false;
+        kingsPlaced.clear();
         node = 0;
     };
     size_t i = text.starts_with("\xEF\xBB\xBF") ? 3 : 0;
@@ -449,6 +470,8 @@ std::vector<Game> parsePgn(const std::string &text, size_t maxGames,
                 require(i < text.size(), "Commentaire PGN non fermé.");
             if (i < text.size())
                 ++i;
+            if (!kingsPlaced.empty())
+                continue; // la pendule du faux coup
             if (!game.nodes[node].comment.empty())
                 game.nodes[node].comment += '\n';
             game.nodes[node].comment += comment;
@@ -471,7 +494,7 @@ std::vector<Game> parsePgn(const std::string &text, size_t maxGames,
         require(c != '}' && c != ']', "Délimiteur PGN inattendu.");
         std::string token;
         while (i < text.size() && !std::isspace(static_cast<unsigned char>(text[i])) &&
-               std::string("{}();[]").find(text[i]) == std::string::npos)
+               std::string_view("{}();[]").find(text[i]) == std::string_view::npos)
             token += text[i++];
         require(!token.empty(), "Texte PGN inattendu.");
         if (result(token)) {
@@ -506,8 +529,21 @@ std::vector<Game> parsePgn(const std::string &text, size_t maxGames,
         }
         static const std::map<std::string, int> nags{{"!", 1},  {"?", 2},  {"!!", 3},
                                                      {"??", 4}, {"!?", 5}, {"?!", 6}};
-        if (!token.empty())
-            node = game.playSan(node, token);
+        if (!kingsPlaced.empty()) {
+            // Une vraie suite reprend : l'erreur était bien dans la partie.
+            require(token.starts_with('K'), kingsPlaced);
+            continue;
+        }
+        if (!token.empty()) {
+            try {
+                node = game.playSan(node, token);
+            } catch (const std::exception &e) {
+                if (!stack.empty() || !token.starts_with('K'))
+                    throw;
+                kingsPlaced = e.what();
+                continue;
+            }
+        }
         if (nags.contains(suffix))
             game.nodes[node].nags.push_back(nags.at(suffix));
     }

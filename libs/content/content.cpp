@@ -6,7 +6,9 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QNetworkRequest>
+#include <QLocale>
 #include <QRegularExpression>
+#include <QSaveFile>
 #include <QSysInfo>
 #include <QVersionNumber>
 #include <QtConcurrent>
@@ -20,7 +22,8 @@ Content::Content(const QString &root, QObject *parent)
     QDir().mkpath(root_);
     QFile file(":/assets/content/catalog.json");
     if (file.open(QIODevice::ReadOnly))
-        entries_ = QJsonDocument::fromJson(file.readAll()).array().toVariantList();
+        entries_ = expand(QJsonDocument::fromJson(file.readAll()).array().toVariantList(),
+                          QDate::currentDate());
     connect(&worker_, &QFutureWatcher<QVariantMap>::finished, this, [this] {
         const auto result = worker_.result();
         file_.reset();
@@ -59,7 +62,98 @@ bool Content::allowedUrl(const QUrl &url, bool engine) {
     // TWIC et la base élite de Lichess : les grandes bases OTB et en ligne en un clic.
     return host == "www.pgnmentor.com" || host == "pgnmentor.com" || host == "theweekinchess.com" ||
            host == "database.nikonoel.fr" ||
+           (host == "database.lichess.org" && !url.path().contains("..") &&
+            url.path().startsWith("/broadcast/")) ||
            (host == "lichess.org" && !url.path().contains("..") && url.path().startsWith("/api/broadcast/"));
+}
+namespace {
+// Un morceau d'une série : ce qui le nomme dans l'adresse, et sa date de parution.
+struct Issue {
+    QString name;
+    QDate date;
+    double age = 1; // 0 pour le premier morceau de la série, 1 pour le dernier
+};
+// « month » : 2026-11, paru au début du mois suivant. « week » : les numéros de TWIC, un
+// chaque lundi, comptés depuis le n° 920 du 25 juin 2012.
+QList<Issue> issues(const QVariantMap &series, const QDate &today) {
+    QList<Issue> list;
+    if (series["every"] == "month") {
+        const auto last = series.contains("last")
+                              ? QDate::fromString(series["last"].toString() + "-01", Qt::ISODate)
+                              : today.addDays(-4).addMonths(-1);
+        for (auto month = QDate::fromString(series["first"].toString() + "-01", Qt::ISODate);
+             month.isValid() && month <= last; month = month.addMonths(1))
+            list << Issue{month.toString("yyyy-MM"), month};
+    } else if (series["every"] == "week") {
+        const int first = series["first"].toInt();
+        for (int number = first;; ++number) {
+            const auto monday = QDate(2012, 6, 25).addDays(7 * (number - 920));
+            if (monday.addDays(1) > today || number > first + 5000)
+                break;
+            list << Issue{QString::number(number), monday};
+        }
+    }
+    for (qsizetype i = 0; i < list.size(); ++i)
+        list[i].age = list.size() > 1 ? double(i) / double(list.size() - 1) : 1;
+    return list;
+}
+// Les fichiers grossissent d'année en année : « bytes » et « games » donnent le premier et le
+// dernier de la série, le reste s'estime entre les deux.
+qint64 estimate(const QVariantList &ends, const QList<Issue> &chosen) {
+    double sum = 0;
+    for (const auto &issue : chosen)
+        sum += ends.value(0).toDouble() * (1 - issue.age) + ends.value(1).toDouble() * issue.age;
+    return qint64(sum);
+}
+QVariantMap fill(QVariantMap entry, const QVariantMap &series, const QList<Issue> &chosen,
+                 const QString &year = {}) {
+    QStringList urls;
+    for (const auto &issue : chosen)
+        urls << series["pattern"].toString().arg(issue.name);
+    const auto games = estimate(series["games"].toList(), chosen);
+    for (const auto *key : {"id", "title", "description"})
+        entry[key] = entry[key]
+                         .toString()
+                         .replace("{year}", year)
+                         .replace("{first}", chosen.first().name)
+                         .replace("{last}", chosen.last().name)
+                         .replace("{games}", QLocale(QLocale::French).toString(games - games % 1000));
+    entry["version"] = chosen.last().name;
+    entry["url"] = urls.first();
+    entry["urls"] = urls;
+    entry["approxBytes"] = estimate(series["bytes"].toList(), chosen);
+    entry.remove("series");
+    return entry;
+}
+} // namespace
+QVariantList Content::expand(const QVariantList &entries, const QDate &today) {
+    QVariantList result;
+    for (const auto &value : entries) {
+        const auto entry = value.toMap();
+        const auto series = entry["series"].toMap();
+        if (series.isEmpty()) {
+            result << entry;
+            continue;
+        }
+        const auto all = issues(series, today);
+        if (all.isEmpty())
+            continue;
+        if (series.value("byYear").toBool()) {
+            for (int year = all.last().date.year(); year >= all.first().date.year(); --year) {
+                QList<Issue> chosen;
+                for (const auto &issue : all)
+                    if (issue.date.year() == year)
+                        chosen << issue;
+                if (!chosen.isEmpty())
+                    result << fill(entry, series, chosen, QString::number(year));
+            }
+        } else
+            result << fill(entry, series,
+                           series.contains("latest")
+                               ? all.last(std::min<qsizetype>(all.size(), series["latest"].toInt()))
+                               : all);
+    }
+    return result;
 }
 bool Content::compatible(const QVariantMap &entry) {
     if (entry["kind"] != "engine")
@@ -83,6 +177,17 @@ QVariantMap Content::entry(const QString &id) const {
 QString Content::receiptPath(const QString &id) const {
     return root_ + '/' + id + ".json";
 }
+QString Content::importedVersion(const QString &id) const {
+    QFile file(root_ + '/' + id + ".imported");
+    return file.open(QIODevice::ReadOnly) ? QString::fromUtf8(file.read(100)).trimmed() : QString();
+}
+void Content::markImported(const QString &id, const QString &version) {
+    if (entry(id).isEmpty() || version.isEmpty())
+        return;
+    QSaveFile file(root_ + '/' + id + ".imported");
+    if (file.open(QIODevice::WriteOnly) && file.write(version.toUtf8()) > 0 && file.commit())
+        emit catalogChanged();
+}
 QVariantMap Content::receipt(const QString &id) const {
     if (entry(id).isEmpty())
         return {};
@@ -105,6 +210,9 @@ QVariantList Content::catalog() const {
     for (const auto &value : entries_) {
         auto row = value.toMap();
         const auto installed = receipt(row["id"].toString());
+        // Une base importée dont le PGN a été effacé garde sa version : elle peut se mettre à jour.
+        if (row["kind"] == "database")
+            row["importedVersion"] = importedVersion(row["id"].toString());
         row["installed"] = !installed.empty();
         row["installedVersion"] = installed["version"];
         row["path"] = installed["path"];
@@ -134,7 +242,7 @@ void Content::fail(const QString &reason) {
     status_ = reason;
     emit changed();
 }
-void Content::install(const QString &id) {
+void Content::install(const QString &id, bool onlyMissing) {
     if (busy_)
         return;
     active_ = entry(id);
@@ -157,6 +265,16 @@ void Content::install(const QString &id) {
         active_.clear();
         useInstalled(id);
         return;
+    }
+    if (const auto since = importedVersion(id); onlyMissing && !since.isEmpty()) {
+        // Les adresses d'une série se suivent : la suite commence après la dernière importée.
+        const auto urls = active_["urls"].toStringList();
+        for (qsizetype i = 0; i + 1 < urls.size(); ++i)
+            if (urls[i].contains(since)) {
+                active_["urls"] = urls.mid(i + 1);
+                active_["approxBytes"] = active_["approxBytes"].toLongLong() / urls.size() * (urls.size() - i - 1);
+                break;
+            }
     }
     canceled_->store(false);
     received_ = 0;
@@ -201,8 +319,8 @@ void Content::request(const QUrl &url) {
         const auto bytes = reply_->readAll();
         const auto declared = reply_->header(QNetworkRequest::ContentLengthHeader).toLongLong();
         const auto expected = active_.value("bytes", 0).toLongLong();
-        // Une grande base en plusieurs archives peut atteindre 2 Gio au total ; le reste, 256 Mio.
-        const qint64 cap = (active_["urls"].toStringList().size() > 1 ? 2048LL : 256LL) * 1024 * 1024;
+        // Une grande base en plusieurs archives peut atteindre 4 Gio au total ; le reste, 256 Mio.
+        const qint64 cap = (active_["urls"].toStringList().size() > 1 ? 4096LL : 256LL) * 1024 * 1024;
         if (declared > cap || (expected && declared > 0 && expected != declared) ||
             received_ + bytes.size() > (expected ? expected : cap)) {
             fail("Taille reçue non conforme au catalogue.");

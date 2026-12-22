@@ -412,6 +412,80 @@ QVariantList Database::sourcePlayers(qint64 source, const QString &filter, int l
         rows << QVariantMap{{"name", q.value(0)}, {"games", q.value(1)}};
     return rows;
 }
+QString Database::sourceList(const QVariantMap &filters) {
+    QStringList ids;
+    for (const auto &value : filters.value("sourceIds").toList())
+        if (const auto id = value.toLongLong(); id > 0)
+            ids << QString::number(id);
+    if (ids.isEmpty() && filters.value("sourceId").toLongLong() > 0)
+        ids << QString::number(filters["sourceId"].toLongLong());
+    return ids.join(',');
+}
+QVariantMap Database::mergeSources(const QString &title, const QList<qint64> &sources, bool unique,
+                                   const std::function<bool()> &keepGoing) {
+    const auto name = title.trimmed();
+    if (name.isEmpty())
+        throw std::runtime_error("Donnez un nom à la nouvelle base.");
+    const auto chosen = QSet<qint64>(sources.begin(), sources.end());
+    if (chosen.size() < 2)
+        throw std::runtime_error("Choisissez au moins deux bases à fusionner.");
+    QStringList ids, licenses;
+    bool study = true;
+    int found = 0;
+    for (const auto &value : this->sources()) {
+        const auto base = value.toMap();
+        if (!chosen.contains(base["id"].toLongLong()))
+            continue;
+        ++found;
+        study = study && base["purpose"] == "study";
+        if (const auto license = base["license"].toString(); !license.isEmpty() && !licenses.contains(license))
+            licenses << license;
+    }
+    if (found != chosen.size())
+        throw std::runtime_error("Une des bases choisies n’existe plus.");
+    for (const auto id : chosen)
+        ids << QString::number(id);
+    const auto check = [&] {
+        if (keepGoing && !keepGoing())
+            throw std::runtime_error("Fusion interrompue : aucune base créée.");
+    };
+    sql("SAVEPOINT merge_sources");
+    try {
+        const auto id = registerSource({{"id", "merge:" + QUuid::createUuid().toString(QUuid::WithoutBraces)},
+                                        {"title", name},
+                                        {"license", licenses.isEmpty() ? QString("") : licenses.join(" · ")},
+                                        {"purpose", study ? "study" : "games"}});
+        check();
+        // L'exemplaire gardé est celui dont le PGN est le plus long : commentaires, pendules
+        // et variantes comprises. « Carlsen, Magnus » et « Carlsen, M. » sont le même joueur.
+        const QString members = "SELECT DISTINCT s.game_id FROM source_games s JOIN games g ON g.id=s.game_id "
+                                "WHERE s.source_id IN(" +
+                                ids.join(',') + ") AND g.deleted=0";
+        const QString best =
+            "SELECT id FROM(SELECT g.id id,MAX(length(g.pgn)) FROM games g WHERE g.id IN(" + members +
+            ") GROUP BY g.fingerprint,g.date,lower(substr(g.white,1,instr(g.white||',',',')-1)),"
+            "lower(substr(g.black,1,instr(g.black||',',',')-1)),CASE WHEN g.plies>0 THEN 0 ELSE g.id END)";
+        QSqlQuery q(db_);
+        q.prepare("INSERT OR IGNORE INTO source_games(source_id,game_id) SELECT ?,* FROM(" +
+                  (unique ? best : members) + ")");
+        q.addBindValue(id);
+        run(q);
+        check();
+        QSqlQuery count(db_);
+        count.prepare("SELECT (SELECT games FROM sources WHERE id=?),(SELECT COUNT(*) FROM(" + members + "))");
+        count.addBindValue(id);
+        run(count);
+        count.next();
+        const auto kept = count.value(0).toLongLong(), all = count.value(1).toLongLong();
+        count.finish();
+        sql("RELEASE merge_sources");
+        return {{"id", id}, {"games", kept}, {"duplicates", all - kept}};
+    } catch (...) {
+        sql("ROLLBACK TO merge_sources");
+        sql("RELEASE merge_sources");
+        throw;
+    }
+}
 qint64 Database::registerSource(const QVariantMap &source) {
     if (source.value("id").toString().isEmpty())
         return 0;
@@ -485,10 +559,10 @@ qint64 Database::studyOf(qint64 game, qint64 prefer) const {
 void Database::linkSource(qint64 source, qint64 game) {
     if (!source)
         return;
-    QSqlQuery q(db_);
-    q.prepare("INSERT OR IGNORE INTO source_games(source_id,game_id) VALUES(?,?)");
-    q.addBindValue(source);
-    q.addBindValue(game);
+    static const QString link = "INSERT OR IGNORE INTO source_games(source_id,game_id) VALUES(?,?)";
+    auto &q = statement(link);
+    q.bindValue(0, source);
+    q.bindValue(1, game);
     run(q);
 }
 void Database::recordImport(qint64 source, const QString &file, const QString &digest, int processed,

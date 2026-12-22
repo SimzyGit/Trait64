@@ -141,14 +141,18 @@ int main(int argc, char **argv) {
         }
         auto bad = dir.filePath("invalid.pgn");
         write(bad, pgn + "[Event \"Invalid\"]\n1.e5 *\n");
-        // Quatre lecteurs sur un PGN volontairement invalide : une exception traverse la
-        // pile pendant que les fils tournent. C'est l'étape qui plante sous Windows.
+        // Une partie illisible au milieu de la base est comptée et passée ; les autres entrent.
         milestone("parallel import of a malformed PGN with four readers");
-        auto failed = db.runImportJob(db.createImportJob(bad), {}, {}, 5, 4);
+        auto partial = db.runImportJob(db.createImportJob(bad), {}, {}, 5, 4);
         milestone("parallel import returned");
-        check(failed["status"] == "failed" && failed["processed"].toInt() == 10 &&
-                  !failed["error"].toString().isEmpty(),
-              "Malformed game preserves earlier checkpoints and reports failure");
+        check(partial["status"] == "completed" && partial["skipped"].toInt() == 1 &&
+                  partial["processed"].toInt() == 12,
+              "An unreadable game is counted and skipped, the others are imported");
+        auto hopeless = dir.filePath("hopeless.pgn");
+        write(hopeless, "[Event \"Invalid\"]\n1.e5 *\n");
+        auto failed = db.runImportJob(db.createImportJob(hopeless), {}, {}, 5, 4);
+        check(failed["status"] == "failed" && !failed["error"].toString().isEmpty(),
+              "A file without any readable game reports a failure");
         milestone("empty PGN");
         auto empty = dir.filePath("empty.pgn");
         write(empty, "\n \r\n");

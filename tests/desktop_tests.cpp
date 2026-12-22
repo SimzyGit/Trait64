@@ -131,6 +131,30 @@ int main(int argc, char **argv) {
             return moveNotebookProbe(dir.path());
         if (app.arguments().contains("--ui-layout"))
             return uiLayoutProbe(dir.path());
+        // Une base du catalogue téléchargée pour de vrai, puis importée : hors de ctest, le
+        // réseau étant requis. --download-walk <dossier> <identifiant>… ; un import resté en plan reprend d’abord.
+        if (const int at = int(app.arguments().indexOf("--download-walk")); at > 0) {
+            Controller c(app.arguments().value(at + 1));
+            auto *content = qobject_cast<t64::Content *>(c.content());
+            QObject::connect(&c, &Controller::message, [](const QString &text) { qInfo("message : %s", qPrintable(text)); });
+            for (const auto &job : c.importJobs())
+                if (job.toMap()["status"] != "completed") {
+                    c.resumeImport(job.toMap()["id"].toLongLong());
+                    (void)QTest::qWaitFor([&] { return !c.busy(); }, 3600000);
+                }
+            for (const auto &id : app.arguments().mid(at + 2)) {
+                QElapsedTimer clock;
+                clock.start();
+                content->install(id);
+                (void)QTest::qWaitFor([&] { return !content->busy(); }, 3600000);
+                qInfo("%s : reçue en %.1f s (%s)", qPrintable(id), double(clock.restart()) / 1000, qPrintable(content->status()));
+                (void)QTest::qWaitFor([&] { return !c.busy(); }, 3600000);
+                qInfo("%s : importée en %.1f s (%s)", qPrintable(id), double(clock.elapsed()) / 1000, qPrintable(content->status()));
+            }
+            for (const auto &base : c.sources())
+                qInfo("%s : %d parties", qPrintable(base.toMap()["title"].toString()), base.toMap()["games"].toInt());
+            return 0;
+        }
         // Les fenêtres de l'ordinateur ouvertes à la largeur d'un téléphone : rien ne doit
         // sortir de l'écran. Avec un dossier en argument, une image de chacune.
         if (const int at = int(app.arguments().indexOf("--mobile-walk")); at > 0) {
@@ -2428,8 +2452,11 @@ int main(int argc, char **argv) {
                     check(category && list, "Catalogue category controls exist");
                     category->setProperty("currentIndex", 1);
                     QTest::qWait(30);
-                    check(list->property("count").toInt() == 5, "Large OTB and online bases are listed");
+                    check(list->property("count").toInt() == 7, "Large OTB and online bases are listed");
                     category->setProperty("currentIndex", 2);
+                    QTest::qWait(30);
+                    check(list->property("count").toInt() >= 28, "Each year of the large bases is listed");
+                    category->setProperty("currentIndex", 3);
                     QTest::qWait(30);
                     check(list->property("count").toInt() == 23, "All listed world champions are selectable");
                     category->setProperty("currentIndex", 0);
@@ -2855,6 +2882,84 @@ int main(int argc, char **argv) {
                               "Double-clicking a base opens its game list");
                         if (const auto shot = qEnvironmentVariable("T64_LIBRARY_SCREENSHOT"); !shot.isEmpty())
                             window->grabWindow().save(shot);
+                        window->setProperty("selectedBaseId", 0);
+                        QMetaObject::invokeMethod(window, "filterLibrary");
+                        QTest::qWait(80);
+                        // Deux bases choisies au Ctrl-clic s'ouvrent ensemble, puis fusionnent.
+                        QFile more(dir.path() + "/more-bases.pgn.gz");
+                        {
+                            // Deux parties (M1-M2, et T1-T2 annotée) compressées en gzip.
+                            const auto packed = QByteArray::fromBase64(
+                                "H4sIAAAAAAAC/4sOz8gsSVVQ8jVUiuWKdspJTM4GcoxAnKDU4tKcEgUlQ10DIJfLUC/ZRAHI5uKKhuoJQdYTgqLHQNcQoifFRKE6MS8vv+TwytRaBaAwFxcA/aDMpXMAAAA=");
+                            check(more.open(QIODevice::WriteOnly) && more.write(packed) == packed.size(),
+                                  "Compressed fixture written");
+                            more.close();
+                        }
+                        const int before = int(c.sources().size());
+                        // Traitée comme une grande base : extraite, puis importée par lots.
+                        qputenv("T64_LARGE_IMPORT", "1");
+                        c.importFile(more.fileName());
+                        (void)QTest::qWaitFor([&] { return !c.busy() && c.sources().size() > before; }, 10000);
+                        check(c.sources().size() == before + 1, "A compressed PGN becomes a base of its own");
+                        qunsetenv("T64_LARGE_IMPORT");
+                        check(c.importJobs().first().toMap()["status"] == "completed", "A large base is imported in batches");
+                        check(QDir(dir.path() + "/imports").entryList({"*.pgn"}, QDir::Files).isEmpty(),
+                              "The unpacked PGN is removed once imported");
+                        qint64 twicId = 0, moreId = 0;
+                        for (const auto &value : c.sources()) {
+                            const auto base = value.toMap();
+                            if (base["title"] == "more-bases")
+                                moreId = base["id"].toLongLong();
+                            else if (base["slug"].toString().startsWith("reference:"))
+                                twicId = base["id"].toLongLong();
+                        }
+                        check(twicId && moreId, "Both bases are known");
+                        window->setProperty("page", 0);
+                        QTest::qWait(120);
+                        grid = visualItem(window->contentItem(), "basesGrid");
+                        for (int i = 0, seen = 0; i < c.sources().size(); ++i) {
+                            const auto id = c.sources()[i].toMap()["id"].toLongLong();
+                            if (id != twicId && id != moreId)
+                                continue;
+                            QQuickItem *icon = nullptr;
+                            QMetaObject::invokeMethod(grid, "itemAtIndex", Q_RETURN_ARG(QQuickItem *, icon), Q_ARG(int, i));
+                            check(icon != nullptr, "Both base icons are drawn");
+                            QTest::mouseClick(window, Qt::LeftButton, seen++ ? Qt::ControlModifier : Qt::NoModifier,
+                                              icon->mapToScene(QPointF(icon->width() / 2, icon->height() / 2)).toPoint());
+                            QTest::qWait(50);
+                        }
+                        auto *basesPage = window->findChild<QObject *>("basesPage");
+                        check(basesPage && basesPage->property("several").toBool(), "Ctrl-click picks several bases");
+                        if (const auto shot = qEnvironmentVariable("T64_PICKED_SCREENSHOT"); !shot.isEmpty())
+                            window->grabWindow().save(shot);
+                        QMetaObject::invokeMethod(visualItem(window->contentItem(), "openSelectedBase"), "clicked");
+                        QTest::qWait(300);
+                        (void)QTest::qWaitFor([&] { return c.games().size() == 3; }, 5000);
+                        check(window->property("page").toInt() == 1 && c.games().size() == 3,
+                              "Two bases opened together list the games of both");
+                        c.mergeBases("Réunion", {twicId, moreId}, true);
+                        (void)QTest::qWaitFor([&] { return !c.busy(); }, 10000);
+                        QVariantMap merged;
+                        int intact = 0;
+                        for (const auto &value : c.sources()) {
+                            const auto base = value.toMap();
+                            if (base["title"] == "Réunion")
+                                merged = base;
+                            intact += base["id"] == twicId || base["id"] == moreId ? base["games"].toInt() : 0;
+                        }
+                        check(merged["games"].toInt() == 2 && intact == 3,
+                              "Merging makes a new base without duplicates and keeps the originals");
+                        check(window->property("selectedBaseId").toLongLong() == merged["id"].toLongLong(),
+                              "The merged base opens");
+                        auto *mergeDialog = window->findChild<QObject *>("mergeBasesDialog");
+                        QMetaObject::invokeMethod(mergeDialog, "ask", Q_ARG(QVariant, QVariant(QVariantList{twicId, moreId})));
+                        QTest::qWait(120);
+                        if (const auto shot = qEnvironmentVariable("T64_MERGE_SCREENSHOT"); !shot.isEmpty())
+                            window->grabWindow().save(shot);
+                        check(mergeDialog->property("ready").toBool(), "Two ticked bases and a name are enough to merge");
+                        QMetaObject::invokeMethod(mergeDialog, "close");
+                        c.removeBase(merged["id"].toLongLong());
+                        c.removeBase(moreId);
                         window->setProperty("selectedBaseId", 0);
                         QMetaObject::invokeMethod(window, "filterLibrary");
                         QTest::qWait(80);

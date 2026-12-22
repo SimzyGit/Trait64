@@ -480,6 +480,32 @@ void Controller::rebuildIndexes() {
     }));
 }
 // Les deux traitements longs de la bibliothèque passent par le même fil que l'import.
+void Controller::mergeBases(const QString &title, const QVariantList &sources, bool unique) {
+    try {
+        need(!busy_, "Attendez la fin du traitement.");
+        QList<qint64> ids;
+        for (const auto &value : sources)
+            ids << value.toLongLong();
+        busy_ = true;
+        cancelTask_->store(false);
+        taskProgress_->store(0);
+        emit busyChanged();
+        importer_.setFuture(QtConcurrent::run([path = db_->path(), title, ids, unique, canceled = cancelTask_] {
+            ImportResult r;
+            r.operation = "combine";
+            try {
+                t64::Database db(path);
+                r.job = db.mergeSources(title, ids, unique, [&] { return !canceled->load(); });
+                r.job["title"] = title.trimmed();
+            } catch (const std::exception &e) {
+                r.error = QString::fromUtf8(e.what());
+            }
+            return r;
+        }));
+    } catch (const std::exception &e) {
+        fail(e);
+    }
+}
 void Controller::mergeDuplicates() {
     try {
         need(!busy_, "Attendez la fin du traitement.");

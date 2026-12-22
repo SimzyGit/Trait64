@@ -24,7 +24,7 @@ TDialog {
         Label { text: qsTr("Diffusions Lichess"); font.weight: Font.DemiBold }
         Label {
             Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText
-            text: qsTr("Les rondes terminées des tournois retransmis sur Lichess (données libres, CC0), ajoutées sans doublon à la base « Référence — diffusions Lichess ». Seules les nouvelles rondes sont téléchargées.")
+            text: qsTr("Les rondes terminées des tournois retransmis sur Lichess (licence CC BY-SA 4.0), ajoutées sans doublon à la base « Référence — diffusions Lichess ». Seules les nouvelles rondes sont téléchargées.")
         }
         Label {
             objectName: "referenceLast"; Layout.fillWidth: true; wrapMode: Text.WordWrap

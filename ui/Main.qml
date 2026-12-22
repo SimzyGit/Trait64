@@ -140,6 +140,7 @@ ApplicationWindow {
                 {text: qsTr("Joueurs"), icon: "players", run: function() { win.page = 6 }}]},
             {title: qsTr("Outils"), items: [
                 {text: qsTr("Comparer avec une autre base…"), icon: "compare", run: function() { compareLibraryDialog.open() }},
+                {text: qsTr("Fusionner des bases…"), icon: "merge", on: function() { return controller.sources.length > 1 && !controller.busy }, run: function() { mergeBasesDialog.load().ask(win.openBaseIds.length > 1 ? win.openBaseIds : win.selectedBaseId > 0 ? [win.selectedBaseId] : []) }},
                 {text: qsTr("Tournois de la bibliothèque…"), icon: "trophy", run: function() { tournamentFinder.open() }},
                 {text: qsTr("Organiser un tournoi…"), icon: "trophy", run: function() { clubTournament.open() }},
                 {text: qsTr("Graphiques de la sélection…"), icon: "chart", run: function() { libraryCharts.open() }},
@@ -244,8 +245,10 @@ ApplicationWindow {
     font.pixelSize: Math.round(12*textScale)
     function contrast(c){function linear(v){return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4)}return .2126*linear(c.r)+.7152*linear(c.g)+.0722*linear(c.b)>.179?"#171b21":"#ffffff"}
     property double selectedBaseId:0
+    // Plusieurs bases ouvertes ensemble : la liste, l'arbre et les filtres portent sur toutes.
+    property var openBaseIds:[]
     property var advanced:({})
-    function applyAdvanced(){var f=Object.assign({},advanced);f.sourceId=selectedBaseId;f.pawnStructure=positionCheck.checked&&pawnCheck.checked;controller.searchLibrary(searchField.text,resultBox.currentIndex===0?"":resultBox.currentText,favoriteCheck.checked,positionCheck.checked,trashCheck.checked,f)}
+    function applyAdvanced(){var f=Object.assign({},advanced);f.sourceId=selectedBaseId;f.sourceIds=openBaseIds;f.pawnStructure=positionCheck.checked&&pawnCheck.checked;controller.searchLibrary(searchField.text,resultBox.currentIndex===0?"":resultBox.currentText,favoriteCheck.checked,positionCheck.checked,trashCheck.checked,f)}
     function filterLibrary() {applyAdvanced()}
     // L'échiquier seul : la notation et le moteur s'effacent, l'échiquier prend la place.
     property bool boardOnly:false
@@ -787,12 +790,15 @@ ApplicationWindow {
     function currentSearch(){return {text:searchField.text,result:resultBox.currentIndex,favorite:favoriteCheck.checked,position:positionCheck.checked,pawns:pawnCheck.checked,trash:trashCheck.checked,filters:Object.assign({},advanced)}}
     function applySearch(s){page=1;searchField.text=s.text||"";resultBox.currentIndex=s.result||0;favoriteCheck.checked=!!s.favorite;positionCheck.checked=!!s.position;pawnCheck.checked=!!s.pawns;trashCheck.checked=!!s.trash;advanced=Object.assign({},s.filters||{});searchTimer.stop();applyAdvanced()}
     function sortLibrary(key){var f=Object.assign({},advanced);f.reverse=(f.sort||"updated")===key?!f.reverse:false;f.sort=key;advanced=f;applyAdvanced()}
-    Connections {target:controller;function onLibraryOpened(){win.selectedBaseId=0;win.advanced=({});baseBox.currentIndex=0;win.filterLibrary()}}
+    Connections {target:controller;function onBasesMerged(id){win.openBase(id)}
+        function onLibraryOpened(){win.selectedBaseId=0;win.openBaseIds=[];win.advanced=({});baseBox.currentIndex=0;win.filterLibrary()}}
     function openExport(all) {exportAll=all;exportDialog.open()}
     // Depuis la fenêtre des bases : la liste des parties de cette base.
     // Comme dans ChessBase, une base s'ouvre sur toutes ses parties : les filtres restés
     // d'une recherche précédente sont levés.
-    function openBase(id) {selectedBaseId=id;baseBox.currentIndex=Math.max(0,baseBox.indexOfValue(id))
+    function openBases(ids) {if(ids.length<2){if(ids.length)openBase(ids[0]);return}openBaseIds=ids;showBase(0)}
+    function openBase(id) {openBaseIds=[];showBase(id)}
+    function showBase(id) {selectedBaseId=id;baseBox.settle()
         searchField.text="";resultBox.currentIndex=0;favoriteCheck.checked=false;positionCheck.checked=false;pawnCheck.checked=false;trashCheck.checked=false
         advanced=({});searchTimer.stop();page=1;filterLibrary()}
 
@@ -1062,6 +1068,8 @@ ApplicationWindow {
                 objectName: "basesPage"
                 backend: controller
                 onOpenBase: function(id) { win.openBase(id) }
+                onOpenBases: function(ids) { win.openBases(ids) }
+                onMergeBases: function(ids) { mergeBasesDialog.load().ask(ids) }
                 onImportGames: importDialog.open()
                 onOpenLibrary: openDatabaseDialog.open()
                 onEditTags: function(b) { if (b) baseTagsDialog.load().ask("base", b.id, b.title, b.tags) }
@@ -1076,7 +1084,8 @@ ApplicationWindow {
                 // la base (exports, classements, comptes, téléchargements) attend dans le menu
                 // « Base » : onze boutons sur deux rangées écrasaient la recherche.
                 RowLayout {Layout.fillWidth:true;spacing:8
-                    TComboBox {id:baseBox;onlyFirstOption:true;objectName:"baseSelector";Layout.preferredWidth:200*win.textScale;Layout.minimumWidth:120*win.textScale;textRole:"title";valueRole:"id";model:[{id:0,title:qsTr("Toutes les bases")}].concat(controller.sources.map(b=>({id:b.id,title:b.title+((b.tags||[]).length?"   #"+b.tags.join("  #"):""),tags:b.tags||[],name:b.title})));onActivated:{win.selectedBaseId=currentValue;win.filterLibrary()} onModelChanged:currentIndex=Math.max(0,indexOfValue(win.selectedBaseId))}
+                    TComboBox {id:baseBox;onlyFirstOption:true;objectName:"baseSelector";Layout.preferredWidth:200*win.textScale;Layout.minimumWidth:120*win.textScale;textRole:"title";valueRole:"id";model:[{id:0,title:qsTr("Toutes les bases")}].concat(win.openBaseIds.length>1?[{id:-1,title:qsTr("%1 bases ouvertes").arg(win.openBaseIds.length)}]:[]).concat(controller.sources.map(b=>({id:b.id,title:b.title+((b.tags||[]).length?"   #"+b.tags.join("  #"):""),tags:b.tags||[],name:b.title})));onActivated:{if(currentValue<0)return;win.openBaseIds=[];win.selectedBaseId=currentValue;settle();win.filterLibrary()} onModelChanged:settle()
+                        function settle(){currentIndex=Math.max(0,indexOfValue(win.openBaseIds.length>1?-1:win.selectedBaseId))}}
                     // Supprimer la base choisie : visible seulement quand une base l'est.
                     TButton {objectName:"baseTags";visible:win.selectedBaseId>0;text:qsTr("Étiquettes…");onClicked:{var b=controller.sources.find(x=>Number(x.id)===Number(win.selectedBaseId));if(b)baseTagsDialog.load().ask("base",b.id,b.title,b.tags)}}
                     TButton {objectName:"removeBase";visible:win.selectedBaseId>0;text:qsTr("Supprimer…");onClicked:removeBaseDialog.ask(win.selectedBaseId)
@@ -1109,7 +1118,7 @@ ApplicationWindow {
                             MenuItem {text:qsTr("Imports reprenables…");objectName:"showImports";onTriggered:importsDialog.open()}
                             MenuSeparator {}
                             MenuItem {text:qsTr("Exporter la bibliothèque…");onTriggered:win.openExport(true)}
-                            MenuItem {text:qsTr("Exporter cette base…");enabled:baseBox.currentIndex>0;onTriggered:sourceExportDialog.open()}
+                            MenuItem {text:qsTr("Exporter cette base…");enabled:win.selectedBaseId>0;onTriggered:sourceExportDialog.open()}
                             MenuItem {objectName:"exportPolyglot";text:qsTr("Exporter un livre Polyglot…");onTriggered:polyglotDialog.open()}
                             MenuSeparator {}
                             MenuItem {objectName:"classifyOpenings";text:qsTr("Classer les ouvertures");enabled:!controller.busy;onTriggered:controller.classifyLibraryOpenings()}
@@ -1756,13 +1765,14 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
             MouseArea {anchors.fill:parent;cursorShape:Qt.PointingHandCursor;onClicked:toast.close()}}
     }
     Timer {id:toastTimer;interval:6500;onTriggered:toast.close()}
-    LazyDialog {id:preparationDialog;Preparation {objectName:"preparationDialog";backend:controller}}
+    LazyDialog {id:preparationDialog;Preparation {objectName:"preparationDialog";backend:controller;openBaseIds:win.openBaseIds}}
+    LazyDialog {id:mergeBasesDialog;MergeBases {objectName:"mergeBasesDialog";backend:controller}}
     LazyDialog {id:openingReportDialog;OpeningReport {objectName:"openingReportDialog";parent:Overlay.overlay;anchors.centerIn:parent;backend:controller}}
     LazyDialog {id:repertoiresDialog;Repertoires {objectName:"repertoiresDialog";backend:controller}}
     LazyDialog {id:importsDialog;Imports {objectName:"importsDialog";backend:controller}}
     LazyDialog {id:downloadsDialog;Downloads {objectName:"downloadsDialog";backend:controller;onConfigureEngines:settingsDialog.open()}}
     Native.FileDialog {id:sourceExportDialog;title:qsTr("Exporter cette base en PGN");fileMode:Native.FileDialog.SaveFile;defaultSuffix:"pgn";nameFilters:["PGN (*.pgn)"];onAccepted:controller.exportSource(selectedFile.toString(),baseBox.currentValue)}
-    Native.FileDialog {id:importDialog;title:qsTr("Importer des parties");nameFilters:[qsTr("Parties, positions et bases (*.pgn *.zip *.7z *.t64 *.epd *.fen *.db3 *.si4 *.si5 *.cbh *.2cbh *.cbv)"),qsTr("Tous les fichiers (*)")];onAccepted:labelImport.load().ask(selectedFile.toString())}
+    Native.FileDialog {id:importDialog;title:qsTr("Importer des parties");nameFilters:[qsTr("Parties, positions et bases (*.pgn *.zip *.7z *.zst *.gz *.bz2 *.xz *.t64 *.epd *.fen *.db3 *.si4 *.si5 *.cbh *.2cbh *.cbv)"),qsTr("Tous les fichiers (*)")];onAccepted:labelImport.load().ask(selectedFile.toString())}
     Native.FileDialog {id:exportDialog;title:qsTr("Exporter en PGN ou archive T64 expérimentale");fileMode:Native.FileDialog.SaveFile;defaultSuffix:"pgn";nameFilters:["PGN (*.pgn)",qsTr("Page HTML autonome, étude ouverte (*.html)"),qsTr("Position EPD (*.epd)"),qsTr("Archive T64 expérimentale (*.t64)")];onAccepted:controller.exportFile(selectedFile.toString(),win.exportAll)}
     Native.FileDialog {id:diagnosticDialog;title:qsTr("Enregistrer le journal de diagnostic");fileMode:Native.FileDialog.SaveFile;defaultSuffix:"txt";nameFilters:[qsTr("Texte (*.txt)")];onAccepted:controller.exportDiagnostic(selectedFile.toString())}
     Native.FileDialog {id:backupDialog;title:qsTr("Créer une sauvegarde complète");fileMode:Native.FileDialog.SaveFile;defaultSuffix:"sqlite";nameFilters:[qsTr("Bibliothèque Trait64 (*.sqlite)")];onAccepted:controller.backup(selectedFile.toString())}
@@ -1994,7 +2004,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
         property double baseId:0
         property var base:({})
         function ask(id){baseId=id;base=controller.sources.find(function(s){return s.id===id})||({});open()}
-        onAccepted:{controller.removeBase(baseId);win.selectedBaseId=0;baseBox.currentIndex=0;win.filterLibrary()}
+        onAccepted:{controller.removeBase(baseId);win.openBaseIds=[];win.selectedBaseId=0;baseBox.currentIndex=0;win.filterLibrary()}
         ColumnLayout {width:parent.width;spacing:8
             Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;font.weight:Font.DemiBold;text:removeBaseDialog.base.title||""}
             Label {Layout.fillWidth:true;wrapMode:Text.WordWrap

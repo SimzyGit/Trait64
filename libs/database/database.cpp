@@ -217,85 +217,144 @@ void Database::sql(const QString &query) const {
         throw std::runtime_error((query + ": " + q.lastError().text()).toStdString());
 }
 
+Database::Prepared Database::prepare(const Game &game) {
+    Prepared out;
+    for (const char *key : {"White", "Black", "Event", "Date", "Result", "ECO", "Site", "Round"})
+        out.tags << tag(game, key);
+    out.whiteElo = tag(game, "WhiteElo").toInt();
+    out.blackElo = tag(game, "BlackElo").toInt();
+    out.pgn = s(game.pgn());
+    out.digest =
+        QString::fromLatin1(QCryptographicHash::hash(out.pgn.toUtf8(), QCryptographicHash::Sha256).toHex());
+    const auto line = game.mainline();
+    out.plies = int(line.size()) - 1;
+    QByteArray fingerprint =
+        QByteArray::fromStdString(game.nodes[0].fen) + (game.chess960 ? "960" : "standard");
+    for (int n : line)
+        fingerprint += ' ' + QByteArray::fromStdString(game.nodes[n].uci);
+    out.fingerprint =
+        QString::fromLatin1(QCryptographicHash::hash(fingerprint, QCryptographicHash::Sha256).toHex());
+    out.themes = gameThemes(game);
+    const size_t horizon = std::min<size_t>(line.size(), indexedPlies);
+    out.moves.reserve(horizon);
+    for (size_t i = 0; i < horizon; ++i) {
+        const bool last = i + 1 >= line.size();
+        out.moves.push_back({nodeKey(game.nodes[line[i]]), last ? QString() : s(game.nodes[line[i + 1]].uci),
+                             last ? QString() : s(game.nodes[line[i + 1]].san)});
+    }
+    std::vector<char> principal(game.nodes.size(), 0);
+    for (const int n : line)
+        principal[n] = 1;
+    // Triées, les signatures entrent dans l'ordre de leur index : moins de pages touchées.
+    // À chaque signature, si elle survient passé l'horizon : seules celles-là désignent
+    // des parties à rejouer, les autres sont déjà dans l'index position par position.
+    std::vector<std::pair<int, int>> pending{{0, 0}};
+    while (!pending.empty()) {
+        const auto [n, depth] = pending.back();
+        pending.pop_back();
+        const auto &node = game.nodes[n];
+        const auto material = materialCode(node.fen);
+        out.signatures[{pawnsKey(node.fen), material}] |= depth >= indexedPlies;
+        out.materials.insert(material);
+        if (!principal[n] && depth < indexedPlies)
+            out.variations.push_back({n, nodeKey(node)});
+        for (const int child : node.children)
+            pending.push_back({child, depth + 1});
+    }
+    return out;
+}
+Database::Prepared Database::prepareRecord(const std::string &pgn,
+                                           const std::function<bool(const Game &)> &excluded) {
+    Prepared out;
+    try {
+        const auto games = parsePgn(pgn, 1);
+        out.empty = games.empty();
+        if (out.empty)
+            return out;
+        if (!excluded(games.front()))
+            return prepare(games.front());
+        out.excluded = true;
+    } catch (const std::exception &) {
+        out.unreadable = true;
+    }
+    return out;
+}
 qint64 Database::save(const Game &game, qint64 id, const QString &collection) {
-    const auto pgn = s(game.pgn());
-    const auto digest =
-        QString::fromLatin1(QCryptographicHash::hash(pgn.toUtf8(), QCryptographicHash::Sha256).toHex());
+    sql("SAVEPOINT save_game");
+    try {
+        const auto saved = write(prepare(game), id, collection, &game);
+        sql("RELEASE save_game");
+        return saved;
+    } catch (...) {
+        sql("ROLLBACK TO save_game");
+        sql("RELEASE save_game");
+        throw;
+    }
+}
+// Dans la transaction de l'appelant : un import en ouvre une par lot, et un point de
+// sauvegarde par partie coûtait autant que l'écriture de sa ligne.
+qint64 Database::write(const Prepared &game, qint64 id, const QString &collection, const Game *legacy) {
     if (!id) {
         // With no ANALYZE statistics SQLite can prefer an index starting with
         // deleted, scanning every active game for each new PGN (quadratic import).
         // This mandatory schema-1 index bounds the lookup to the matching digest.
         auto &q =
             statement("SELECT id FROM games INDEXED BY games_digest WHERE digest=? AND deleted=0 LIMIT 1");
-        q.bindValue(0, digest);
+        q.bindValue(0, game.digest);
         run(q);
         const auto known = q.next() ? q.value(0).toLongLong() : 0;
         q.finish();
         if (known)
             return known;
     }
-    sql("SAVEPOINT save_game");
-    try {
-        const bool existing = id != 0;
-        if (light_ && existing) {
-            // L'ancien apport aux statistiques se retire tant que l'ancien résultat et les
-            // anciennes positions sont là ; celles-ci partent avant la mise à jour, pour
-            // que le déclencheur de changement de résultat n'ait plus rien à corriger.
-            retireOpeningStats(id);
-            auto &gone = statement("DELETE FROM positions WHERE game_id=?");
-            gone.bindValue(0, id);
-            run(gone);
-        }
-        // Classements, longueur et empreinte partent dans la même écriture que le reste :
-        // les poser après coup réécrivait la ligne et quatre de ses index.
-        const auto line = game.mainline();
-        QByteArray fingerprint =
-            QByteArray::fromStdString(game.nodes[0].fen) + (game.chess960 ? "960" : "standard");
-        for (int n : line)
-            fingerprint += ' ' + QByteArray::fromStdString(game.nodes[n].uci);
-        auto &q = statement(
-            id ? "UPDATE games SET "
-                 "white=?,black=?,event=?,date=?,result=?,eco=?,site=?,round=?,pgn=?,digest=?,"
-                 "updated=?,white_elo=?,black_elo=?,plies=?,fingerprint=? WHERE id=?"
-               : "INSERT INTO "
-                 "games(white,black,event,date,result,eco,site,round,pgn,digest,updated,white_elo,"
-                 "black_elo,plies,fingerprint,uuid,collection) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
-        int slot = 0;
-        for (const char *key : {"White", "Black", "Event", "Date", "Result", "ECO", "Site", "Round"})
-            q.bindValue(slot++, tag(game, key));
-        q.bindValue(slot++, pgn);
-        q.bindValue(slot++, digest);
-        q.bindValue(slot++, QDateTime::currentDateTimeUtc().toString(Qt::ISODate));
-        q.bindValue(slot++, tag(game, "WhiteElo").toInt());
-        q.bindValue(slot++, tag(game, "BlackElo").toInt());
-        q.bindValue(slot++, int(line.size()) - 1);
-        q.bindValue(slot++, QString::fromLatin1(
-                                QCryptographicHash::hash(fingerprint, QCryptographicHash::Sha256).toHex()));
-        if (id)
-            q.bindValue(slot++, id);
-        else {
-            q.bindValue(slot++, QUuid::createUuid().toString(QUuid::WithoutBraces));
-            q.bindValue(slot++, collection);
-        }
-        run(q);
-        if (!id)
-            id = q.lastInsertId().toLongLong();
-        check(q.numRowsAffected() > 0, "Partie introuvable lors de la sauvegarde.");
-        if (light_) {
-            indexGame(game, id, existing);
-            creditOpeningStats(id);
-        } else {
-            // Ancien index complet : ne sert plus qu'aux migrations d'une bibliothèque
-            // antérieure au schéma 12, qui réindexent avant d'être converties.
-            saveLegacyIndex(game, id);
-        }
-        sql("RELEASE save_game");
-        return id;
-    } catch (...) {
-        sql("ROLLBACK TO save_game");
-        sql("RELEASE save_game");
-        throw;
+    const bool existing = id != 0;
+    if (light_ && existing) {
+        // L'ancien apport aux statistiques se retire tant que l'ancien résultat et les
+        // anciennes positions sont là ; celles-ci partent avant la mise à jour, pour
+        // que le déclencheur de changement de résultat n'ait plus rien à corriger.
+        retireOpeningStats(id);
+        auto &gone = statement("DELETE FROM positions WHERE game_id=?");
+        gone.bindValue(0, id);
+        run(gone);
     }
+    // Classements, longueur et empreinte partent dans la même écriture que le reste :
+    // les poser après coup réécrivait la ligne et quatre de ses index.
+    static const QString change = "UPDATE games SET "
+                                  "white=?,black=?,event=?,date=?,result=?,eco=?,site=?,round=?,pgn=?,digest=?,"
+                                  "updated=?,white_elo=?,black_elo=?,plies=?,fingerprint=? WHERE id=?";
+    static const QString create =
+        "INSERT INTO games(white,black,event,date,result,eco,site,round,pgn,digest,updated,white_elo,"
+        "black_elo,plies,fingerprint,uuid,collection) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+    auto &q = statement(id ? change : create);
+    int slot = 0;
+    for (const auto &value : game.tags)
+        q.bindValue(slot++, value);
+    q.bindValue(slot++, game.pgn);
+    q.bindValue(slot++, game.digest);
+    q.bindValue(slot++, QDateTime::currentDateTimeUtc().toString(Qt::ISODate));
+    q.bindValue(slot++, game.whiteElo);
+    q.bindValue(slot++, game.blackElo);
+    q.bindValue(slot++, game.plies);
+    q.bindValue(slot++, game.fingerprint);
+    if (id)
+        q.bindValue(slot++, id);
+    else {
+        q.bindValue(slot++, QUuid::createUuid().toString(QUuid::WithoutBraces));
+        q.bindValue(slot++, collection);
+    }
+    run(q);
+    if (!id)
+        id = q.lastInsertId().toLongLong();
+    check(q.numRowsAffected() > 0, "Partie introuvable lors de la sauvegarde.");
+    if (light_) {
+        indexGame(game, id, existing);
+        creditOpeningStats(id);
+    } else if (legacy) {
+        // Ancien index complet : ne sert plus qu'aux migrations d'une bibliothèque
+        // antérieure au schéma 12, qui réindexent avant d'être converties.
+        saveLegacyIndex(*legacy, id);
+    }
+    return id;
 }
 void Database::saveLegacyIndex(const Game &game, qint64 id) {
     {
@@ -444,9 +503,18 @@ QVariantList Database::search(const QString &query, const QString &result, bool 
         for (int i = 0; i < 6; ++i)
             args << "%" + query + "%";
     }
-    if (filters.value("sourceId").toLongLong() > 0) {
-        statement += " AND g.id IN(SELECT game_id FROM source_games WHERE source_id=?)";
-        args << filters["sourceId"].toLongLong();
+    if (const auto bases = sourceList(filters); !bases.isEmpty()) {
+        // De grandes bases : on parcourt les parties récentes en vérifiant leur appartenance,
+        // et l'on s'arrête à la page demandée. De petites : on part de leurs parties, plutôt que
+        // de traverser toute la bibliothèque pour en trouver quelques-unes.
+        QSqlQuery share(db_);
+        share.prepare("SELECT (SELECT SUM(games) FROM sources WHERE id IN(" + bases +
+                      "))*4>=(SELECT games FROM library_counts WHERE id=1)");
+        run(share);
+        const bool large = share.next() && share.value(0).toBool();
+        statement += large || fullText || sparsePosition
+                         ? " AND EXISTS(SELECT 1 FROM source_games s WHERE s.game_id=g.id AND s.source_id IN(" + bases + "))"
+                         : " AND g.id IN(SELECT game_id FROM source_games WHERE source_id IN(" + bases + "))";
     }
     // Les parties rangées dans un recueil de l'onglet Études.
     if (filters.value("studies").toBool())
@@ -1198,10 +1266,8 @@ QVariantList Database::positionStatistics(const QString &fen, const QVariantMap 
             args << player;
         }
     }
-    if (filters["sourceId"].toLongLong() > 0) {
-        statement += " AND EXISTS(SELECT 1 FROM source_games s WHERE s.source_id=? AND s.game_id=g.id)";
-        args << filters["sourceId"].toLongLong();
-    }
+    if (const auto bases = sourceList(filters); !bases.isEmpty())
+        statement += " AND EXISTS(SELECT 1 FROM source_games s WHERE s.game_id=g.id AND s.source_id IN(" + bases + "))";
     if (from || to)
         statement += " AND substr(g.date,1,4) GLOB '[0-9][0-9][0-9][0-9]'";
     if (from) {

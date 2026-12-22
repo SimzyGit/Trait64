@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
+#include <QDate>
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFutureWatcher>
@@ -30,12 +31,19 @@ class Content : public QObject {
     QString activeId() const { return active_.value("id").toString(); }
     qint64 received() const { return received_; }
     qint64 total() const { return total_; }
-    Q_INVOKABLE void install(const QString &id);
+    // `onlyMissing` : ne reprend que les fichiers parus depuis le dernier import de cette base.
+    Q_INVOKABLE void install(const QString &id, bool onlyMissing = false);
     Q_INVOKABLE void cancel();
     Q_INVOKABLE void useInstalled(const QString &id);
     Q_INVOKABLE void remove(const QString &id);
     static bool allowedUrl(const QUrl &url, bool engine);
     static bool compatible(const QVariantMap &entry);
+    // Une base qui paraît par morceaux (un fichier par mois ou par semaine) se décrit par sa
+    // « série » : les adresses, le titre et la version se déduisent de la date du jour, et
+    // une entrée « par année » en donne une par année parue.
+    static QVariantList expand(const QVariantList &entries, const QDate &today);
+    // L'import d'une base est allé au bout : sa version servira à n'en reprendre que la suite.
+    void markImported(const QString &id, const QString &version);
     void reportImport(const QString &text) {
         status_ = text;
         emit changed();
@@ -67,6 +75,7 @@ class Content : public QObject {
     QVariantMap entry(const QString &id) const;
     QVariantMap receipt(const QString &id) const;
     QString receiptPath(const QString &id) const;
+    QString importedVersion(const QString &id) const;
     void request(const QUrl &url);
     void fail(const QString &reason);
 };

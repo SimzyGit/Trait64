@@ -507,6 +507,8 @@ class Controller : public QObject {
     Q_INVOKABLE void rebuildIndexes();
     Q_INVOKABLE void findDuplicates();
     Q_INVOKABLE void mergeDuplicates();
+    // Une nouvelle base réunit celles-ci, qui restent intactes ; `basesMerged` dit laquelle.
+    Q_INVOKABLE void mergeBases(const QString &title, const QVariantList &sources, bool unique);
     Q_INVOKABLE void compareLibrary(const QString &url);
     Q_INVOKABLE void repairDatabase();
     // Les parties de la page affichée (au plus 200, celles d'une recherche) fondues en une
@@ -567,6 +569,8 @@ class Controller : public QObject {
     Q_INVOKABLE QVariantList clubTeams(int index) const;              // classement par équipe
     Q_INVOKABLE QVariantList clubPlayerHistory(const QString &name) const; // la fiche d'un membre du club
     Q_INVOKABLE void importFile(const QString &url);
+    // Les archives de Lumbra's GigaBase arrivées dans le dossier Téléchargements.
+    Q_INVOKABLE QVariantList receivedArchives() const;
     // Un livre (EPUB, PDF, HTML ou texte) devient une étude : un chapitre par chapitre
     // du livre, ses suites de coups en arbre, ses phrases en commentaires.
     Q_INVOKABLE void importBook(const QString &url);
@@ -864,6 +868,7 @@ class Controller : public QObject {
     void referenceChanged();
     void syncChanged();
     void sourcesChanged();
+    void basesMerged(qint64 id);
     void studyImagesChanged();
     void studyNavChanged();
     void notationChanged();
@@ -989,6 +994,14 @@ class Controller : public QObject {
     QVariantList sources_, importHistory_;
     void initContent();
     void importSourceFile(const QString &url, const QVariantMap &source);
+    // Au-delà de cette taille, un PGN s'importe par lots validés : l'import se met en pause,
+    // reprend après une coupure, et ne tient jamais toute la base dans une transaction.
+    // T64_LARGE_IMPORT l'abaisse pour les tests.
+    static qint64 largeImport();
+    void startLargeImport(const QString &path, const QVariantMap &source);
+    // Où attendent les PGN tirés d'une archive tant que leur import n'est pas terminé.
+    QString importFolder() const { return dataPath_ + "/imports"; }
+    QString skippedNote(int skipped) const;
     void adoptRepaired(const QString &staged);
     struct ImportResult {
         int count = 0, duplicates = 0, skipped = 0;
@@ -996,6 +1009,7 @@ class Controller : public QObject {
         bool canceled = false;
         QVariantMap job;
     };
+    void finishDownloadedBase(const ImportResult &result);
     struct ImportView {
         std::mutex mutex;
         t64::ImportProgress progress;

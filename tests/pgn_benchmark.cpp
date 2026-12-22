@@ -124,7 +124,7 @@ int main(int argc, char **argv) {
         {{{"i", "input"}, "Uncompressed PGN file", "file"},
          {"database", "New database path for import mode; omit for parse mode", "file"},
          {"threads", "Parser workers (1..8)", "number", "1"},
-         {"limit", "Maximum parsed games or committed import games (multiple of 250)", "number", "0"},
+         {"limit", "Maximum parsed games or committed import games (multiple of 5000)", "number", "0"},
          {"pause-at", "Pause, close and resume once after this committed count", "number", "0"},
          {"source-url", "Source provenance for the report (no download)", "url"},
          {"report", "New JSON report file; defaults to stdout", "file"},
@@ -144,7 +144,7 @@ int main(int argc, char **argv) {
         need(ok && pauseAt >= 0 && (!limit || pauseAt < limit), "Invalid --pause-at");
         const auto path = args.isSet("database") ? newOutput(args.value("database")) : QString{};
         const auto reportPath = args.isSet("report") ? newOutput(args.value("report")) : QString{};
-        need(path.isEmpty() || limit % 250 == 0, "Import --limit must be a multiple of 250");
+        need(path.isEmpty() || limit % 5000 == 0, "Import --limit must be a multiple of 5000");
         need(!path.isEmpty() || (!pauseAt && !args.isSet("backup") && !args.isSet("reindex") &&
                                 !args.isSet("probe-reads")),
              "--pause-at, --backup, --reindex and --probe-reads require --database");
@@ -214,7 +214,7 @@ int main(int argc, char **argv) {
                         return p.verifying ||
                                ((!pauseAt || p.committed < pauseAt) && (!limit || p.committed < limit));
                     },
-                    {}, 250, workers);
+                    {}, 5000, workers);
             }
             report["first_pass_ms"] = clock.elapsed();
             if (pauseAt && job["status"] == "paused") {
@@ -225,7 +225,7 @@ int main(int argc, char **argv) {
                     [&](const t64::ImportProgress &p) {
                         return p.verifying || !limit || p.committed < limit;
                     },
-                    {}, 250, workers);
+                    {}, 5000, workers);
             }
             report["elapsed_ms"] = clock.elapsed();
             if (args.isSet("probe-reads"))

@@ -197,14 +197,28 @@ void scanPgnRecords(std::istream &input, const std::function<void(std::string &&
         token.clear();
         moves = false;
     };
+    // Lu par blocs : demander chaque caractère au flux coûtait plus que de le traiter.
+    std::vector<char> block(1 << 16);
+    size_t at = 0, filled = 0;
+    const auto next = [&](char &c) {
+        if (at == filled) {
+            input.read(block.data(), std::streamsize(block.size()));
+            filled = size_t(input.gcount());
+            at = 0;
+            if (!filled)
+                return false;
+        }
+        c = block[at++];
+        return true;
+    };
     char c;
-    while (input.get(c)) {
+    while (next(c)) {
         ++bytes;
         if (progress && bytes % 65536 == 0)
             progress(bytes);
         if (!quoted && !brace && !lineComment && !header) {
             bool delim = std::isspace(static_cast<unsigned char>(c)) ||
-                         std::string("{}();[]").find(c) != std::string::npos;
+                         std::string_view("{}();[]").find(c) != std::string_view::npos;
             if (delim && !token.empty()) {
                 if (!depth && (token == "1-0" || token == "0-1" || token == "1/2-1/2" || token == "*"))
                     flush(bytes - 1);

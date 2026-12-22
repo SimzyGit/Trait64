@@ -17,6 +17,7 @@
 #include "themes.h"
 #include <QBuffer>
 #include <QClipboard>
+#include <QCryptographicHash>
 #include <QDate>
 #include <QDateTime>
 #include <QDesktopServices>
@@ -332,6 +333,10 @@ Controller::Controller(const QString &path, QObject *parent)
             // La liste des sources se relira au prochain rafraîchissement ; l'import, lui,
             // est terminé et doit le dire.
         }
+        if (r.operation == "extracted" && r.error.isEmpty()) {
+            startLargeImport(r.detail, r.job);
+            return;
+        }
         emit busyChanged();
         if (r.operation == "verify") {
             if (r.canceled)
@@ -376,6 +381,7 @@ Controller::Controller(const QString &path, QObject *parent)
                 QTimer::singleShot(0, this,
                                    [this, added = r.error.isEmpty() ? r.count : 0] { accountSynced(added); });
         }
+        finishDownloadedBase(r);
         if (r.operation == "source" && content_)
             content_->reportImport(r.error.isEmpty()
                                        ? tr("Base importée : %1 nouvelles parties, %2 déjà présentes.")
@@ -384,7 +390,8 @@ Controller::Controller(const QString &path, QObject *parent)
                                        : r.error);
         // Taille du lot que le bouton de bilan proposera. Un import raté ou une
         // reconstruction d'index n'ajoutent rien de neuf à passer en revue.
-        const bool maintenance = r.operation == "reindex" || r.operation == "merge";
+        const bool maintenance =
+            r.operation == "reindex" || r.operation == "merge" || r.operation == "combine";
         if (!maintenance)
             importedGames_ = r.error.isEmpty() ? std::max(0, r.count) : 0;
         // Les parties qui viennent d'entrer n'ont pour la plupart aucune balise ECO :
@@ -401,7 +408,14 @@ Controller::Controller(const QString &path, QObject *parent)
             emit message(r.error, true);
         else if (r.operation == "reindex")
             emit message(tr("Index reconstruits pour %1 partie(s).").arg(r.count));
-        else if (r.operation == "merge")
+        else if (r.operation == "combine") {
+            const int same = r.job["duplicates"].toInt();
+            emit message(tr("Base « %1 » créée : %2 partie(s). Les bases d’origine sont intactes.")
+                             .arg(r.job["title"].toString())
+                             .arg(r.job["games"].toLongLong()) +
+                         (same ? " " + tr("%1 exemplaire(s) en double laissé(s) de côté.").arg(same) : QString()));
+            emit basesMerged(r.job["id"].toLongLong());
+        } else if (r.operation == "merge")
             emit message(r.count ? tr("%1 doublon(s) fusionné(s) dans %2 partie(s), annotations comprises ; "
                                       "ils sont dans la corbeille.")
                                        .arg(r.count)
@@ -411,15 +425,15 @@ Controller::Controller(const QString &path, QObject *parent)
             emit message(tr("Import %1 : %2 parties validées, dont %3 nouvelles.")
                              .arg(r.job["status"] == "completed" ? tr("terminé") : tr("en pause"))
                              .arg(r.job["processed"].toLongLong())
-                             .arg(r.job["added"].toLongLong()));
+                             .arg(r.job["added"].toLongLong()) +
+                         skippedNote(r.skipped) +
+                         (r.job["status"] == "completed"
+                                ? QString()
+                                : " " + tr("Reprenez-le depuis « Imports PGN reprenables ».")));
         else
             emit message(
                 tr("%1 partie(s) importée(s), %2 doublon(s) ignoré(s).").arg(r.count).arg(r.duplicates) +
-                (r.skipped > 0 ? " " + tr("%1 partie(s) de variantes non prises en charge (Crazyhouse, "
-                                          "Atomic…) ou illisibles "
-                                          "mises de côté.")
-                                           .arg(r.skipped)
-                               : QString()));
+                skippedNote(r.skipped));
     });
     QFile session(sessionPath_);
     if (session.open(QIODevice::ReadOnly)) {
@@ -1484,9 +1498,6 @@ void Controller::importSourceFile(const QString &url, const QVariantMap &source)
             require(t64::scid::isScidBase(path),
                     "Base SCID incomplète : il faut ses trois fichiers côte à côte (.si4, .sn4 et .sg4, ou "
                     ".si5, .sn5 et .sg5).");
-            require(t64::scid::games(path) <= 1000000,
-                    "Cette base dépasse un million de parties : l’importer prendrait des heures et des "
-                    "dizaines de gigaoctets.");
         }
         // Une base ChessBase de même : le .cbh ou l'un de ses fichiers, le .2cbh de ChessBase 18,
         // ou une archive .cbv.
@@ -1495,29 +1506,23 @@ void Controller::importSourceFile(const QString &url, const QVariantMap &source)
             require(t64::chessbase::isChessBase(path),
                     "Base ChessBase incomplète : il faut ses fichiers côte à côte (.cbh, .cbg, .cbp et .cbt, "
                     "ou .2cbh et .2cbg pour ChessBase 18), ou une archive .cbv lisible.");
-            require(t64::chessbase::records(path) <= 1000000,
-                    "Cette base dépasse un million de parties : l’importer prendrait des heures et des "
-                    "dizaines de gigaoctets.");
         }
         if (croissant) {
             require(t64::croissant::isCroissantBase(path),
                     "Ce fichier .db3 n’est pas une base En Croissant au format SQLite.");
-            // Mesuré : 200 parties à la seconde et 17 Ko par partie, parce que chaque
-            // position de chaque partie est indexée. Un million de parties, c'est une
-            // heure et demie et 17 Go ; les neuf millions de Lumbra's, treize heures et
-            // 160 Go. Mieux vaut le dire avant qu'après.
-            require(t64::croissant::games(path) <= 1000000,
-                    "Cette base dépasse un million de parties : l’importer prendrait des heures et des "
-                    "dizaines de gigaoctets, chaque position étant indexée. Interrogez-la plutôt en ligne "
-                    "depuis le dossier de la position.");
         }
         // Une archive .zip ou .7z (Lumbra's GigaBase, TWIC, base élite) : ses PGN sont
         // dépliés à la suite, puis importés.
-        const bool packed =
-            path.endsWith(".zip", Qt::CaseInsensitive) || path.endsWith(".7z", Qt::CaseInsensitive);
+        const bool packed = path.endsWith(".zip", Qt::CaseInsensitive) ||
+                            path.endsWith(".7z", Qt::CaseInsensitive) || t64::isCompressedPgn(path);
         const bool foreign = croissant || scidBase || chessBase || packed;
         if (foreign || path.endsWith(".pgn", Qt::CaseInsensitive)) {
             require(QFileInfo(path).isFile(), "PGN introuvable.");
+            const bool online = source.value("online").toBool();
+            if (!foreign && !online && QFileInfo(path).size() >= largeImport()) {
+                startLargeImport(path, source);
+                return;
+            }
             if (trainingActive())
                 finishTraining();
             busy_ = true;
@@ -1525,55 +1530,70 @@ void Controller::importSourceFile(const QString &url, const QVariantMap &source)
             taskProgress_->store(0);
             taskPoll_.start();
             emit busyChanged();
-            const auto databasePath = db_->path();
-            const auto canceled = cancelTask_;
-            const auto progress = taskProgress_;
-            importer_.setFuture(QtConcurrent::run(
-                [databasePath, path, canceled, progress, source, croissant, scidBase, chessBase, packed] {
-                    ImportResult r;
-                    r.operation = source.isEmpty()                  ? "import"
-                                  : source.value("online").toBool() ? "online"
-                                                                    : "source";
-                    // Le PGN tiré d'une base En Croissant, écrit à côté de la bibliothèque
-                    // et retiré quoi qu'il arrive.
-                    const auto converted = QFileInfo(databasePath).absolutePath() + "/croissant-" +
-                                           QUuid::createUuid().toString(QUuid::WithoutBraces) + ".pgn";
-                    const auto cleanup = qScopeGuard([&] { QFile::remove(converted); });
-                    try {
-                        if (packed) {
-                            if (const auto error = t64::extractPgnFromArchive(path, converted, canceled);
-                                !error.isEmpty())
-                                throw std::runtime_error(error.toStdString());
-                        } else if (croissant || scidBase || chessBase) {
-                            QFile out(converted);
-                            if (!out.open(QIODevice::WriteOnly))
-                                throw std::runtime_error(out.errorString().toStdString());
-                            const auto report = [&](int done, int) { progress->store(done); };
-                            if (scidBase)
-                                t64::scid::exportPgn(path, out, report, canceled);
-                            else if (chessBase)
-                                t64::chessbase::exportPgn(path, out, report, canceled);
-                            else
-                                t64::croissant::exportPgn(path, out, report, canceled);
-                            out.close();
-                            if (canceled->load())
-                                throw std::runtime_error("Import annulé.");
-                            progress->store(0);
-                        }
-                        t64::Database db(databasePath);
-                        r.count = db.importPgnFile(
-                            croissant || scidBase || chessBase || packed ? converted : path,
-                            [&](int n) {
-                                progress->store(n);
-                                return !canceled->load();
-                            },
-                            source, &r.skipped);
-                        r.duplicates = progress->load() - r.count;
-                    } catch (const std::exception &e) {
-                        r.error = QString::fromUtf8(e.what());
+            // Le PGN tiré d'une archive ou d'une autre base. Petit, il ne vit que le temps de
+            // l'import ; grand, il reste jusqu'au bout, pour que l'import puisse reprendre.
+            const auto folder = importFolder();
+            QDir().mkpath(folder);
+            const auto converted =
+                folder + "/" + QUuid::createUuid().toString(QUuid::WithoutBraces) + ".pgn";
+            auto origin = source;
+            if (foreign && origin.isEmpty())
+                origin = {{"id", "local:" + QString::fromLatin1(QCryptographicHash::hash(
+                                                                    path.toUtf8(), QCryptographicHash::Sha256)
+                                                                    .toHex())},
+                          {"title", QFileInfo(path).fileName().section('.', 0, -2).remove(
+                                        QRegularExpression("\\.pgn$", QRegularExpression::CaseInsensitiveOption))},
+                          {"source", QUrl::fromLocalFile(path).toString()},
+                          {"license", tr("Licence non renseignée (fichier local)")}};
+            importer_.setFuture(QtConcurrent::run([databasePath = db_->path(), path, converted,
+                                                   canceled = cancelTask_, progress = taskProgress_, origin,
+                                                   online, croissant, scidBase, chessBase, packed, foreign] {
+                ImportResult r;
+                r.operation = origin.isEmpty() ? "import" : online ? "online" : "source";
+                auto cleanup = qScopeGuard([&] { QFile::remove(converted); });
+                try {
+                    if (packed) {
+                        if (const auto error = t64::extractPgnFromArchive(path, converted, canceled);
+                            !error.isEmpty())
+                            throw std::runtime_error(error.toStdString());
+                    } else if (foreign) {
+                        QFile out(converted);
+                        if (!out.open(QIODevice::WriteOnly))
+                            throw std::runtime_error(out.errorString().toStdString());
+                        const auto report = [&](int done, int) { progress->store(done); };
+                        if (scidBase)
+                            t64::scid::exportPgn(path, out, report, canceled);
+                        else if (chessBase)
+                            t64::chessbase::exportPgn(path, out, report, canceled);
+                        else
+                            t64::croissant::exportPgn(path, out, report, canceled);
+                        out.close();
+                        if (canceled->load())
+                            throw std::runtime_error("Import annulé.");
+                        progress->store(0);
                     }
-                    return r;
-                }));
+                    if (foreign && QFileInfo(converted).size() >= largeImport()) {
+                        cleanup.dismiss();
+                        r.operation = "extracted";
+                        r.detail = converted;
+                        r.job = origin;
+                        return r;
+                    }
+                    t64::Database db(databasePath);
+                    r.count = db.importPgnFile(
+                        foreign ? converted : path,
+                        [&](int n) {
+                            progress->store(n);
+                            return !canceled->load();
+                        },
+                        origin, &r.skipped);
+                    r.duplicates = progress->load() - r.count;
+                    r.job = origin;
+                } catch (const std::exception &e) {
+                    r.error = QString::fromUtf8(e.what());
+                }
+                return r;
+            }));
             return;
         }
         if (path.endsWith(".t64", Qt::CaseInsensitive)) {

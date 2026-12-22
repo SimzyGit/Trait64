@@ -523,6 +523,22 @@ int main() {
         for (const auto &bad :
              std::vector<std::string>{"[", "{", "( 1. e4 )", "1. e4 $999 *", "1. e4 [Bad", "1. e4 )"})
             rejects([&] { t64::parsePgn(bad); });
+        {
+            // Les rois posés au centre d'un échiquier électronique, après la partie.
+            const auto finished = t64::parsePgn("1. e4 {[%clk 1:00]} e5 2. Kd4 {[%clk 0:59]} Ke5 1-0").at(0);
+            check(finished.mainline().size() == 3 && finished.tags.at("Result") == "1-0"
+                      && finished.nodes[2].comment.empty(),
+                  "Kings set in the centre after the game are not moves");
+            rejects([] { t64::parsePgn("1. e4 e5 2. Kd4 Nf6 1-0"); });
+            rejects([] { t64::parsePgn("1. e4 e5 (1... Kd4) 2. Nf3 1-0"); });
+            // Chess960, sous les noms que lui donnent les organisateurs.
+            const std::string start = "[FEN \"nnbrkqrb/pppppppp/8/8/8/8/PPPPPPPP/NNBRKQRB w KQkq - 0 1\"]\n\n1. g3 *";
+            for (const char *name : {"fischerandom", "Fischer Random", "chess960", "From Position"})
+                check(t64::parsePgn("[Variant \"" + std::string(name) + "\"]\n" + start).at(0).chess960,
+                      "Chess960 is recognised under every usual name");
+            rejects([&] { t64::parsePgn("[Variant \"Crazyhouse\"]\n" + start); });
+            check(!t64::parsePgn("1. e4 *").at(0).tags.contains("Variant"), "No variant tag is invented");
+        }
         std::istringstream stream(text);
         std::vector<t64::Game> streamed;
         t64::readPgn(stream, [&](t64::Game &&game) { streamed.push_back(std::move(game)); });

@@ -136,7 +136,7 @@ void Controller::finishReference() {
     importSourceFile(file, {{"id", "reference:broadcasts"},
                             {"title", tr("Référence — diffusions Lichess")},
                             {"source", "https://lichess.org/broadcast"},
-                            {"license", "CC0"}});
+                            {"license", "Lichess, retransmissions : CC BY-SA 4.0"}});
 }
 
 void Controller::importReferenceFile(const QString &url, const QString &kind) {
@@ -269,7 +269,7 @@ void Controller::nextFfeStep() {
     importSourceFile(file, {{"id", "reference:ffe"},
                             {"title", tr("FFE — tournois français")},
                             {"source", "https://lichess.org/broadcast"},
-                            {"license", "CC0"}});
+                            {"license", "Lichess, retransmissions : CC BY-SA 4.0"}});
 }
 
 void Controller::finishFfe(const QString &status) {

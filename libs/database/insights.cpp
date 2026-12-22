@@ -942,6 +942,8 @@ int Database::rebuildIndexes(const std::function<bool(int)> &progress) {
 }
 } // namespace t64
 
+#include "hardware.h"
+#include "parallel.h"
 #include <fstream>
 namespace t64 {
 int Database::importPgnFile(const QString &path, const std::function<bool(int)> &progress,
@@ -955,25 +957,24 @@ int Database::importPgnFile(const QString &path, const std::function<bool(int)> 
     try {
         const auto sourceId = registerSource(source);
         const auto excluded = exclusionFilter(sourceId);
+        const auto collection = source.value("collection").toString();
         // Une partie illisible ou d'une variante non prise en charge (Crazyhouse, Atomic…)
         // est mise de côté et comptée. Elle faisait échouer tout le fichier : un compte
         // Lichess avec une seule partie de Crazyhouse n'importait aucune de ses 670 parties.
-        scanPgnRecords(input, [&](std::string &&record, uint64_t) {
-            std::vector<Game> games;
-            try {
-                games = parsePgn(record, 1);
-            } catch (const std::exception &) {
-                ++unreadable;
-                return;
-            }
-            if (games.empty())
-                return;
-            if (progress && !progress(processed))
-                throw std::runtime_error("Import interrompu : aucune partie ajoutée.");
-            if (!excluded(games.front()))
-                linkSource(sourceId, save(games.front(), 0, source.value("collection").toString()));
-            ++processed;
-        });
+        transformPgnParallel<Prepared>(
+            input, recommendedImportWorkers(),
+            [&excluded](const std::string &pgn) { return prepareRecord(pgn, excluded); },
+            [&](Prepared &&game, uint64_t) {
+                if (game.unreadable)
+                    ++unreadable;
+                if (game.unreadable || game.empty)
+                    return;
+                if (progress && !progress(processed))
+                    throw std::runtime_error("Import interrompu : aucune partie ajoutée.");
+                if (!game.excluded)
+                    linkSource(sourceId, write(game, 0, collection));
+                ++processed;
+            });
         if (skipped)
             *skipped = unreadable;
         if (!processed)

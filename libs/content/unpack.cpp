@@ -3,6 +3,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QRegularExpression>
 #include <archive.h>
 #include <archive_entry.h>
 #include <memory>
@@ -88,6 +89,10 @@ QString extractPgnFromZip(const QString &zip, const QString &target) {
     }
     return "Aucun fichier PGN dans l’archive.";
 }
+bool isCompressedPgn(const QString &path) {
+    static const QRegularExpression name("\\.pgn\\.(zst|gz|bz2|xz)$", QRegularExpression::CaseInsensitiveOption);
+    return name.match(path).hasMatch();
+}
 QString extractPgnFromArchive(const QString &archive, const QString &target,
                               const std::shared_ptr<std::atomic_bool> &cancel) {
     std::unique_ptr<struct archive, decltype(&archive_read_free)> reader(archive_read_new(),
@@ -98,6 +103,10 @@ QString extractPgnFromArchive(const QString &archive, const QString &target,
     archive_read_support_format_7zip(reader.get());
     archive_read_support_format_tar(reader.get());
     archive_read_support_filter_all(reader.get());
+    // « .pgn.zst », « .pgn.gz »… : un seul flux compressé, sans nom de fichier à l'intérieur.
+    const bool bare = isCompressedPgn(archive);
+    if (bare)
+        archive_read_support_format_raw(reader.get());
     if (archive_read_open_filename(reader.get(), QFile::encodeName(archive).constData(), 1 << 16) !=
         ARCHIVE_OK)
         return "Archive illisible.";
@@ -110,19 +119,19 @@ QString extractPgnFromArchive(const QString &archive, const QString &target,
     char bytes[1 << 16];
     while ((status = archive_read_next_header(reader.get(), &item)) == ARCHIVE_OK) {
         const auto name = QString::fromUtf8(archive_entry_pathname(item));
-        if (archive_entry_filetype(item) != AE_IFREG || !name.endsWith(".pgn", Qt::CaseInsensitive)) {
+        if (archive_entry_filetype(item) != AE_IFREG || (!bare && !name.endsWith(".pgn", Qt::CaseInsensitive))) {
             archive_read_data_skip(reader.get());
             continue;
         }
         if (found++ && out.write("\n\n") != 2)
             return out.errorString();
         la_ssize_t n;
-        // Lumbra's GigaBase complète dépasse 10 Go une fois dépliée : on borne à 32 Go.
+        // Lumbra's GigaBase complète dépasse 10 Go une fois dépliée : on borne à 64 Go.
         while ((n = archive_read_data(reader.get(), bytes, sizeof(bytes))) > 0) {
             if (cancel && cancel->load())
                 return "Import annulé.";
             written += n;
-            if (written > 32LL * 1024 * 1024 * 1024 || out.write(bytes, n) != n)
+            if (written > 64LL * 1024 * 1024 * 1024 || out.write(bytes, n) != n)
                 return "Fichier décompressé trop volumineux ou disque plein.";
         }
         if (n < 0)

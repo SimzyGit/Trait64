@@ -7,6 +7,7 @@ import QtQuick.Dialogs as Native
 TDialog {
     id: root
     required property var backend
+    property var openBaseIds: []
     property var preparationData: backend.preparation
     title:qsTr("Préparation par position")
     width:Math.min(1030,parent.width-32);height:Math.min(760,parent.height-32)
@@ -17,7 +18,7 @@ TDialog {
     property bool fetching:false
     Connections {target:root.backend;function onBusyChanged(){if(root.fetching&&!root.backend.busy){root.fetching=false;source.currentIndex=0;root.calculate()}}}
     function calculate() {
-        backend.preparePosition({sourceId:source.currentIndex>0?source.currentValue:0,player:player.text,
+        backend.preparePosition({sourceId:source.currentIndex>0?Math.max(0,source.currentValue):0,sourceIds:source.currentValue===-1?openBaseIds:[],player:player.text,
             colour:["both","white","black"][colour.currentIndex],fromYear:fromYear.value,toYear:toYear.value,
             minElo:minElo.value,maxElo:maxElo.value})
     }
@@ -28,7 +29,7 @@ ColumnLayout {width:preparationViewport.availableWidth;height:Math.max(preparati
         GridLayout {
             columns:root.width>1050*controller.preferences.fontScale?4:2;Layout.fillWidth:true;columnSpacing:10
             Label {text:qsTr("Base")}
-            TComboBox {id:source;onlyFirstOption:true;Layout.fillWidth:true;textRole:"title";valueRole:"id";model:[{id:0,title:"Toute la bibliothèque"}].concat(root.backend.sources)}
+            TComboBox {id:source;onlyFirstOption:true;Layout.fillWidth:true;textRole:"title";valueRole:"id";model:[{id:0,title:qsTr("Toutes les bases")}].concat(root.openBaseIds.length>1?[{id:-1,title:qsTr("%1 bases ouvertes").arg(root.openBaseIds.length)}]:[]).concat(root.backend.sources)}
             Label {text:qsTr("Couleur du joueur")}
             TComboBox {id:colour;model:["Les deux","Blancs","Noirs"];Layout.fillWidth:true}
             Label {text:qsTr("Joueur / adversaire")}

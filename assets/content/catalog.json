@@ -245,101 +245,110 @@
     }
   },
   {
+    "id": "broadcast-recent",
+    "kind": "database",
+    "category": "Grandes bases",
+    "title": "Tournois et opens FIDE — les trois derniers mois",
+    "version": "",
+    "license": "Lichess, retransmissions de tournois : CC BY-SA 4.0 (citer Lichess, partager à l’identique).",
+    "source": "https://database.lichess.org/#broadcasts",
+    "bytes": 0,
+    "sha256": "",
+    "format": "pgn.zst",
+    "description": "Les parties sur échiquier retransmises en direct : opens FIDE, championnats, ligues, matchs ({first} à {last}). Environ {games} parties, avec classements et souvent les pendules.",
+    "series": {
+      "every": "month",
+      "pattern": "https://database.lichess.org/broadcast/lichess_db_broadcast_%1.pgn.zst",
+      "first": "2020-01",
+      "latest": 3,
+      "bytes": [
+        300000,
+        23000000
+      ],
+      "games": [
+        500,
+        36000
+      ]
+    }
+  },
+  {
+    "id": "broadcast-all",
+    "kind": "database",
+    "category": "Grandes bases",
+    "title": "Tournois et opens FIDE — tout depuis 2020",
+    "version": "",
+    "license": "Lichess, retransmissions de tournois : CC BY-SA 4.0 (citer Lichess, partager à l’identique).",
+    "source": "https://database.lichess.org/#broadcasts",
+    "bytes": 0,
+    "sha256": "",
+    "format": "pgn.zst",
+    "description": "Toutes les parties retransmises depuis 2020, de l’open de club au championnat du monde : plus de 1,3 million. Import de plusieurs dizaines de minutes à quelques heures, qui se met en pause et reprend ; prévoir une vingtaine de gigaoctets libres.",
+    "series": {
+      "every": "month",
+      "pattern": "https://database.lichess.org/broadcast/lichess_db_broadcast_%1.pgn.zst",
+      "first": "2020-01",
+      "bytes": [
+        300000,
+        23000000
+      ],
+      "games": [
+        500,
+        36000
+      ]
+    }
+  },
+  {
     "id": "twic-recent",
     "kind": "database",
     "category": "Grandes bases",
     "title": "TWIC — les trois derniers mois",
-    "version": "1675",
+    "version": "",
     "license": "TWIC — The Week in Chess, Mark Crowther : téléchargement gratuit, usage personnel.",
     "source": "https://theweekinchess.com/twic",
-    "urls": [
-      "https://theweekinchess.com/zips/twic1663g.zip",
-      "https://theweekinchess.com/zips/twic1664g.zip",
-      "https://theweekinchess.com/zips/twic1665g.zip",
-      "https://theweekinchess.com/zips/twic1666g.zip",
-      "https://theweekinchess.com/zips/twic1667g.zip",
-      "https://theweekinchess.com/zips/twic1668g.zip",
-      "https://theweekinchess.com/zips/twic1669g.zip",
-      "https://theweekinchess.com/zips/twic1670g.zip",
-      "https://theweekinchess.com/zips/twic1671g.zip",
-      "https://theweekinchess.com/zips/twic1672g.zip",
-      "https://theweekinchess.com/zips/twic1673g.zip",
-      "https://theweekinchess.com/zips/twic1674g.zip",
-      "https://theweekinchess.com/zips/twic1675g.zip"
-    ],
-    "approxBytes": 29000000,
     "bytes": 0,
     "sha256": "",
     "format": "zip",
-    "description": "Les parties OTB de la semaine, numéros 1663 à 1675 (septembre à décembre 2026) : environ 105 000 parties de tournois du monde entier. Import d’une dizaine de minutes.",
-    "url": "https://theweekinchess.com/zips/twic1663g.zip"
+    "description": "Les parties OTB de la semaine, numéros {first} à {last} : environ {games} parties de tournois du monde entier.",
+    "series": {
+      "every": "week",
+      "pattern": "https://theweekinchess.com/zips/twic%1g.zip",
+      "first": 920,
+      "bytes": [
+        550000,
+        2400000
+      ],
+      "games": [
+        2200,
+        8300
+      ],
+      "latest": 13
+    }
   },
   {
-    "id": "twic-2026",
+    "id": "twic-all",
     "kind": "database",
     "category": "Grandes bases",
-    "title": "TWIC — année 2026",
-    "version": "1675",
+    "title": "TWIC — tout depuis 2012",
+    "version": "",
     "license": "TWIC — The Week in Chess, Mark Crowther : téléchargement gratuit, usage personnel.",
     "source": "https://theweekinchess.com/twic",
-    "urls": [
-      "https://theweekinchess.com/zips/twic1626g.zip",
-      "https://theweekinchess.com/zips/twic1627g.zip",
-      "https://theweekinchess.com/zips/twic1628g.zip",
-      "https://theweekinchess.com/zips/twic1629g.zip",
-      "https://theweekinchess.com/zips/twic1630g.zip",
-      "https://theweekinchess.com/zips/twic1631g.zip",
-      "https://theweekinchess.com/zips/twic1632g.zip",
-      "https://theweekinchess.com/zips/twic1633g.zip",
-      "https://theweekinchess.com/zips/twic1634g.zip",
-      "https://theweekinchess.com/zips/twic1635g.zip",
-      "https://theweekinchess.com/zips/twic1636g.zip",
-      "https://theweekinchess.com/zips/twic1637g.zip",
-      "https://theweekinchess.com/zips/twic1638g.zip",
-      "https://theweekinchess.com/zips/twic1639g.zip",
-      "https://theweekinchess.com/zips/twic1640g.zip",
-      "https://theweekinchess.com/zips/twic1641g.zip",
-      "https://theweekinchess.com/zips/twic1642g.zip",
-      "https://theweekinchess.com/zips/twic1643g.zip",
-      "https://theweekinchess.com/zips/twic1644g.zip",
-      "https://theweekinchess.com/zips/twic1645g.zip",
-      "https://theweekinchess.com/zips/twic1646g.zip",
-      "https://theweekinchess.com/zips/twic1647g.zip",
-      "https://theweekinchess.com/zips/twic1648g.zip",
-      "https://theweekinchess.com/zips/twic1649g.zip",
-      "https://theweekinchess.com/zips/twic1650g.zip",
-      "https://theweekinchess.com/zips/twic1651g.zip",
-      "https://theweekinchess.com/zips/twic1652g.zip",
-      "https://theweekinchess.com/zips/twic1653g.zip",
-      "https://theweekinchess.com/zips/twic1654g.zip",
-      "https://theweekinchess.com/zips/twic1655g.zip",
-      "https://theweekinchess.com/zips/twic1656g.zip",
-      "https://theweekinchess.com/zips/twic1657g.zip",
-      "https://theweekinchess.com/zips/twic1658g.zip",
-      "https://theweekinchess.com/zips/twic1659g.zip",
-      "https://theweekinchess.com/zips/twic1660g.zip",
-      "https://theweekinchess.com/zips/twic1661g.zip",
-      "https://theweekinchess.com/zips/twic1662g.zip",
-      "https://theweekinchess.com/zips/twic1663g.zip",
-      "https://theweekinchess.com/zips/twic1664g.zip",
-      "https://theweekinchess.com/zips/twic1665g.zip",
-      "https://theweekinchess.com/zips/twic1666g.zip",
-      "https://theweekinchess.com/zips/twic1667g.zip",
-      "https://theweekinchess.com/zips/twic1668g.zip",
-      "https://theweekinchess.com/zips/twic1669g.zip",
-      "https://theweekinchess.com/zips/twic1670g.zip",
-      "https://theweekinchess.com/zips/twic1671g.zip",
-      "https://theweekinchess.com/zips/twic1672g.zip",
-      "https://theweekinchess.com/zips/twic1673g.zip",
-      "https://theweekinchess.com/zips/twic1674g.zip",
-      "https://theweekinchess.com/zips/twic1675g.zip"
-    ],
-    "approxBytes": 110000000,
     "bytes": 0,
     "sha256": "",
     "format": "zip",
-    "description": "Tous les numéros de 2026 (1626 à 1675) : environ 400 000 parties OTB. Chaque position étant indexée, l’import dure une demi-heure environ et occupe quelques gigaoctets.",
-    "url": "https://theweekinchess.com/zips/twic1626g.zip"
+    "description": "Tous les numéros de {first} à {last} : environ {games} parties OTB, la référence des joueurs de compétition. Import de plusieurs heures, qui se met en pause et reprend ; prévoir une quarantaine de gigaoctets libres.",
+    "series": {
+      "every": "week",
+      "pattern": "https://theweekinchess.com/zips/twic%1g.zip",
+      "first": 920,
+      "bytes": [
+        550000,
+        2400000
+      ],
+      "games": [
+        2200,
+        8300
+      ]
+    }
   },
   {
     "id": "lichess-elite-2025-11",
@@ -389,6 +398,88 @@
     "sha256": "",
     "format": "7z",
     "description": "La plus grande base OTB gratuite (plus de 10 millions de parties), découpée par période ou par niveau (« OTB Elite – ELO > 2400 », « OTB 2025 »…). Son site demande d’accepter la licence avant chaque téléchargement : ouvrez la page, téléchargez l’archive .7z, puis importez-la ici telle quelle."
+  },
+  {
+    "id": "broadcast-{year}",
+    "kind": "database",
+    "category": "Bases par année",
+    "title": "Tournois et opens FIDE — {year}",
+    "version": "",
+    "license": "Lichess, retransmissions de tournois : CC BY-SA 4.0 (citer Lichess, partager à l’identique).",
+    "source": "https://database.lichess.org/#broadcasts",
+    "bytes": 0,
+    "sha256": "",
+    "format": "pgn.zst",
+    "description": "Les parties sur échiquier retransmises en {year} : opens FIDE, championnats, ligues et matchs, du mois {first} au mois {last}.",
+    "series": {
+      "every": "month",
+      "pattern": "https://database.lichess.org/broadcast/lichess_db_broadcast_%1.pgn.zst",
+      "first": "2020-01",
+      "byYear": true,
+      "bytes": [
+        300000,
+        23000000
+      ],
+      "games": [
+        500,
+        36000
+      ]
+    }
+  },
+  {
+    "id": "twic-{year}",
+    "kind": "database",
+    "category": "Bases par année",
+    "title": "TWIC — année {year}",
+    "version": "",
+    "license": "TWIC — The Week in Chess, Mark Crowther : téléchargement gratuit, usage personnel.",
+    "source": "https://theweekinchess.com/twic",
+    "bytes": 0,
+    "sha256": "",
+    "format": "zip",
+    "description": "Les numéros de {year} ({first} à {last}) : environ {games} parties OTB.",
+    "series": {
+      "every": "week",
+      "pattern": "https://theweekinchess.com/zips/twic%1g.zip",
+      "first": 920,
+      "bytes": [
+        550000,
+        2400000
+      ],
+      "games": [
+        2200,
+        8300
+      ],
+      "byYear": true
+    }
+  },
+  {
+    "id": "lichess-elite-{year}",
+    "kind": "database",
+    "category": "Bases par année",
+    "title": "Lichess Élite — année {year}",
+    "version": "",
+    "license": "Lichess Elite Database (nikonoel) : parties de Lichess, domaine public (CC0).",
+    "source": "https://database.nikonoel.fr/",
+    "bytes": 0,
+    "sha256": "",
+    "format": "zip",
+    "description": "Les parties en ligne des joueurs de Lichess classés 2400 et plus (adversaire 2200 et plus), hors bullet, de {first} à {last}. Une base très volumineuse.",
+    "series": {
+      "every": "month",
+      "pattern": "https://database.nikonoel.fr/lichess_elite_%1.zip",
+      "first": "2020-06",
+      "last": "2025-11",
+      "byYear": true,
+      "bytes": [
+        140000000,
+        80000000
+      ],
+      "games": [
+        0,
+        0
+      ]
+    }
   },
   {
     "id": "pgnmentor-steinitz",
@@ -914,7 +1005,7 @@
     "category": "Histoire",
     "title": "Championnat du monde 2026",
     "version": "2026-12",
-    "license": "Parties retransmises par Lichess (domaine public, CC0).",
+    "license": "Lichess, retransmissions de tournois : CC BY-SA 4.0 (citer Lichess, partager à l’identique).",
     "source": "https://lichess.org/broadcast/fide-world-chess-championship-2026",
     "url": "https://lichess.org/api/broadcast/round/xLgOJ6cb.pgn",
     "urls": [

@@ -13,11 +13,13 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <set>
 
 namespace t64 {
 using RepertoireProgress = std::function<bool(qint64)>;
 struct ImportProgress {
-    qint64 job = 0, bytes = 0, total = 0, processed = 0, added = 0, committed = 0, committedBytes = 0;
+    qint64 job = 0, bytes = 0, total = 0, processed = 0, added = 0, committed = 0, committedBytes = 0,
+           skipped = 0;
     bool verifying = true;
 };
 struct Puzzle {
@@ -43,6 +45,15 @@ class Database {
     // Retire un recueil de la base : ses parties qui n'appartiennent à aucun autre recueil
     // vont à la corbeille ; le fichier, s'il y en a un, reste sur le disque.
     int removeSource(qint64 source);
+    // Réunit plusieurs bases en une nouvelle ; les bases d'origine et leurs parties restent
+    // telles quelles, une partie pouvant appartenir à plusieurs bases. `unique` ne garde qu'un
+    // exemplaire d'une même partie venue de deux fichiers (mêmes coups, joueurs et date),
+    // le plus annoté. Rend {id, games, duplicates}.
+    QVariantMap mergeSources(const QString &title, const QList<qint64> &sources, bool unique,
+                             const std::function<bool()> &keepGoing = {});
+    // Les bases choisies par un filtre (« sourceIds », ou « sourceId » seul), prêtes pour un
+    // IN(…) ; vide : toutes.
+    static QString sourceList(const QVariantMap &filters);
     // Retire d'une base les parties d'un joueur, et l'écarte des imports suivants de cette
     // base ; rend le nombre de parties retirées. `sourcePlayers` liste les joueurs de la base.
     int excludePlayer(qint64 source, const QString &name);
@@ -378,8 +389,29 @@ class Database {
                                      const std::shared_ptr<std::atomic_bool> &canceled) const;
     // Schéma 12 : index allégé. Voir lightindex.cpp.
     bool light_ = false;
+    // Tout ce qu'une partie écrit dans la base, calculé sans la base : l'import le prépare sur
+    // ses fils de lecture, et le fil d'écriture ne fait plus que des requêtes.
+    struct Prepared {
+        QStringList tags; // White, Black, Event, Date, Result, ECO, Site, Round
+        QString pgn, digest, fingerprint;
+        int whiteElo = 0, blackElo = 0, plies = 0;
+        unsigned themes = 0;
+        struct Move {
+            qint64 key;
+            QString uci, san;
+        };
+        std::vector<Move> moves;
+        std::vector<std::pair<int, qint64>> variations;
+        std::map<std::pair<qint64, qint64>, bool> signatures;
+        std::set<qint64> materials;
+        bool excluded = false, unreadable = false, empty = false;
+    };
+    static Prepared prepare(const Game &game);
+    // La partie d'un PGN, prête à écrire ; illisible ou écartée, elle le dit au lieu de lever.
+    static Prepared prepareRecord(const std::string &pgn, const std::function<bool(const Game &)> &excluded);
+    qint64 write(const Prepared &game, qint64 id, const QString &collection, const Game *legacy = nullptr);
     void saveLegacyIndex(const Game &game, qint64 id);
-    void indexGame(const Game &game, qint64 id, bool existing);
+    void indexGame(const Prepared &game, qint64 id, bool existing);
     void retireOpeningStats(qint64 id);
     void creditOpeningStats(qint64 id);
     bool collectPositionMatches(const QString &fen, const std::shared_ptr<std::atomic_bool> &canceled) const;

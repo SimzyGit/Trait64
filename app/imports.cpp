@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "controller.h"
 #include "hardware.h"
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QStandardPaths>
+#include <QUrl>
 #include <QtConcurrent>
 
 QVariantMap Controller::importProgress() const {
@@ -21,12 +26,68 @@ QVariantMap Controller::importProgress() const {
 
 void Controller::importResumable(const QString &url) {
     try {
-        if (busy_)
-            throw std::runtime_error("Un traitement est déjà en cours.");
-        const auto id = db_->createImportJob(localPath(url));
-        resumeImport(id);
+        startLargeImport(localPath(url), {});
     } catch (const std::exception &e) {
         fail(e);
+    }
+}
+
+qint64 Controller::largeImport() {
+    return qEnvironmentVariable("T64_LARGE_IMPORT", "33554432").toLongLong();
+}
+void Controller::startLargeImport(const QString &path, const QVariantMap &source) {
+    try {
+        if (busy_)
+            throw std::runtime_error("Un traitement est déjà en cours.");
+        resumeImport(db_->createImportJob(path, source));
+    } catch (const std::exception &e) {
+        fail(e);
+    }
+}
+QVariantList Controller::receivedArchives() const {
+    QVariantList found;
+    const QDir folder(QStandardPaths::writableLocation(QStandardPaths::DownloadLocation));
+    for (const auto &file : folder.entryInfoList({"*gigabase*.7z", "*gigabase*.zip", "*gigabase*.pgn"},
+                                                 QDir::Files | QDir::Readable, QDir::Time))
+        found << QVariantMap{{"name", file.fileName()},
+                             {"url", QUrl::fromLocalFile(file.absoluteFilePath()).toString()}};
+    return found.mid(0, 4);
+}
+QString Controller::skippedNote(int skipped) const {
+    return skipped > 0 ? " " + tr("%1 partie(s) de variantes non prises en charge (Crazyhouse, Atomic…) ou "
+                                  "illisibles mises de côté.")
+                                   .arg(skipped)
+                       : QString();
+}
+// Un import est allé au bout : le PGN tiré d'une archive s'efface, et une base du catalogue
+// retient sa version, d'où repartira la prochaine mise à jour. Son PGN, s'il est gros,
+// s'efface aussi : la bibliothèque contient déjà tout.
+void Controller::finishDownloadedBase(const ImportResult &r) {
+    if (!r.error.isEmpty() || (r.operation == "resumable" && r.job["status"] != "completed"))
+        return;
+    QString slug = r.job["id"].toString(), file;
+    if (r.operation == "resumable") {
+        slug.clear();
+        file = r.job["file"].toString();
+        for (const auto &base : std::as_const(sources_))
+            if (base.toMap()["id"] == r.job["sourceId"])
+                slug = base.toMap()["slug"].toString();
+        if (QFileInfo(file).absolutePath() == QFileInfo(importFolder()).absoluteFilePath())
+            QFile::remove(file);
+    } else if (r.operation != "source")
+        return;
+    if (!content_ || slug.isEmpty())
+        return;
+    for (const auto &value : content_->catalog()) {
+        const auto item = value.toMap();
+        if (item["id"] != slug || item["kind"] != "database" || !item["installed"].toBool())
+            continue;
+        content_->markImported(slug, item["installedVersion"].toString());
+        if (QFileInfo(item["path"].toString()).size() >= largeImport())
+            content_->remove(slug);
+        content_->reportImport(tr("Base importée : %1 nouvelles parties, %2 déjà présentes.")
+                                   .arg(r.count)
+                                   .arg(r.duplicates));
     }
 }
 
@@ -84,10 +145,11 @@ void Controller::resumeImport(qint64 id, const QString &replacement) {
                         progress->store(int(p.processed));
                         return !canceled->load();
                     },
-                    file, 250, workers);
+                    file, 5000, workers);
                 r.error = r.job["error"].toString();
                 r.count = r.job["added"].toInt();
                 r.duplicates = r.job["processed"].toInt() - r.count;
+                r.skipped = r.job["skipped"].toInt();
             } catch (const std::exception &e) {
                 r.error = QString::fromUtf8(e.what());
             }
@@ -102,7 +164,10 @@ void Controller::forgetImport(qint64 id) {
     try {
         if (busy_)
             throw std::runtime_error("Attendez la fin du traitement.");
+        const auto file = db_->importJob(id)["file"].toString();
         db_->forgetImportJob(id);
+        if (QFileInfo(file).absolutePath() == QFileInfo(importFolder()).absoluteFilePath())
+            QFile::remove(file);
         refreshLibrary();
     } catch (const std::exception &e) {
         fail(e);

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "database.h"
+#include "parallel.h"
 #include "hardware.h"
 #include <QCryptographicHash>
 #include <QDateTime>
@@ -127,7 +128,7 @@ void Database::forgetImportJob(qint64 id) {
 QVariantMap Database::runImportJob(qint64 id, const std::function<bool(const ImportProgress &)> &progress,
                                    const QString &replacement, int batchSize, int workers) {
     require(workers >= 1 && workers <= 8, "Nombre de lecteurs PGN invalide (1 à 8).");
-    require(batchSize >= 1 && batchSize <= 1000, "Taille de lot invalide.");
+    require(batchSize >= 1 && batchSize <= 20000, "Taille de lot invalide.");
     QLockFile lock(lockPath(path_));
     // Long imports must not steal another living process's lock after a timeout.
     lock.setStaleLockTime(0);
@@ -166,7 +167,7 @@ QVariantMap Database::runImportJob(qint64 id, const std::function<bool(const Imp
     //  - le cache de pages : avec quelques mégaoctets chaque partie relit ses pages sur le
     //    disque dès que la base grossit. On lui prête un huitième de la mémoire (64 Mo à 1 Go) ;
     //  - le point de contrôle du journal : par défaut il recopie toutes les pages touchées
-    //    dans la base à chaque lot, avec deux synchronisations. Tous les 64 Mo de journal,
+    //    dans la base à chaque lot, avec deux synchronisations. Tous les 256 Mo de journal,
     //    une page modifiée par dix lots n'est recopiée qu'une fois ;
     //  - la synchronisation à chaque lot : en mode WAL, « NORMAL » garde la base cohérente
     //    après une coupure et ne peut perdre que les derniers lots — que la reprise rejoue,
@@ -176,7 +177,8 @@ QVariantMap Database::runImportJob(qint64 id, const std::function<bool(const Imp
         explicit ImportCache(const Database &d) : db(d) {
             const auto memory = installedMemoryMb();
             db.sql(QString("PRAGMA cache_size=-%1").arg(std::clamp<long long>(memory / 8, 64, 1024) * 1024));
-            db.sql("PRAGMA wal_autocheckpoint=16384");
+            db.sql("PRAGMA wal_autocheckpoint=65536");
+            db.sql("PRAGMA journal_size_limit=67108864");
             db.sql("PRAGMA synchronous=NORMAL");
         }
         ~ImportCache() {
@@ -272,26 +274,39 @@ QVariantMap Database::runImportJob(qint64 id, const std::function<bool(const Imp
             p.committed = p.processed;
             p.committedBytes = complete ? p.total : nextOffset;
         };
+        int sinceCommit = 0;
         notify();
-        readPgnParallel(
-            input, workers,
-            [&](Game &&game, uint64_t offset) {
+        transformPgnParallel<Prepared>(
+            input, workers, [&excluded](const std::string &pgn) { return prepareRecord(pgn, excluded); },
+            [&](Prepared &&game, uint64_t offset) {
                 notify();
                 begin();
-                if (!excluded(game))
-                    linkSource(sourceId, save(game));
-                ++p.processed;
+                // Une partie illisible ou d'une variante inconnue est comptée, pas fatale : une
+                // seule sur un million arrêtait tout l'import.
+                if (game.unreadable)
+                    ++p.skipped;
+                else if (!game.empty) {
+                    if (!game.excluded)
+                        linkSource(sourceId, write(game, 0, {}));
+                    ++p.processed;
+                    ++sinceCommit;
+                }
                 nextOffset = start + qint64(offset);
                 p.bytes = std::max(p.bytes, nextOffset);
-                if (p.processed - p.committed >= batchSize)
+                if (sinceCommit >= batchSize) {
                     commit(false);
+                    sinceCommit = 0;
+                }
                 notify();
             },
             [&](uint64_t offset) {
                 p.bytes = start + qint64(offset);
                 notify();
             });
-        require(p.processed > 0, "Aucune partie trouvée dans le PGN.");
+        require(p.processed > 0, p.skipped ? QString("Aucune partie lisible : %1 partie(s) de variantes non prises "
+                                                     "en charge ou illisibles.")
+                                                 .arg(p.skipped)
+                                           : QString("Aucune partie trouvée dans le PGN."));
         notify();
         commit(true);
     } catch (const Paused &) {
@@ -301,6 +316,8 @@ QVariantMap Database::runImportJob(qint64 id, const std::function<bool(const Imp
         rollback();
         setStatus("failed", QString::fromUtf8(e.what()));
     }
-    return importJob(id);
+    job = importJob(id);
+    job["skipped"] = p.skipped;
+    return job;
 }
 } // namespace t64

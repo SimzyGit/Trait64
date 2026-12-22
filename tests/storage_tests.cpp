@@ -1682,6 +1682,38 @@ int main(int argc, char **argv) {
                 check(shelf.sources().first().toMap()["purpose"] == "study",
                       "An explicit purpose on import wins");
                 shelf.setSourcePurpose(courseId, "games");
+                {
+                    // Fusion : la même partie, annotée ailleurs, ne compte qu'une fois si on le demande.
+                    t64::Database mixed(dir.path() + "/merge.sqlite");
+                    const auto game = [](const char *white, const char *comment) {
+                        return t64::parsePgn(std::string("[White \"") + white + "\"]\n[Black \"Caruana, Fabiano\"]\n[Date \"2026.01.02\"]\n[Result \"1-0\"]\n\n1.e4 " + comment + " e5 2.Nf3 1-0").front();
+                    };
+                    const auto put = [&](const char *slug, const t64::Game &g) {
+                        return mixed.addGameToSource({{"id", slug}, {"title", slug}}, g);
+                    };
+                    put("a", game("Carlsen, Magnus", ""));
+                    const auto annotated = put("b", game("Carlsen, M.", "{annotée}"));
+                    put("b", game("So, Wesley", ""));
+                    QList<qint64> ids;
+                    for (const auto &base : mixed.sources())
+                        ids << base.toMap()["id"].toLongLong();
+                    const auto all = mixed.mergeSources("Tout", ids, false), one = mixed.mergeSources("Un", ids, true);
+                    check(all["games"].toInt() == 3 && one["games"].toInt() == 2 && one["duplicates"].toInt() == 1,
+                          "A merge keeps one copy of a game found in two bases");
+                    const auto kept = mixed.search("", "", false, "", false, {{"sourceId", one["id"]}});
+                    check(std::ranges::any_of(kept, [&](const QVariant &g) { return g.toMap()["id"].toLongLong() == annotated; }),
+                          "The annotated copy is the one kept");
+                    check(mixed.search("", "", false, "", false, {{"sourceIds", QVariantList{ids[0], ids[1]}}}).size() == 3
+                              && mixed.stats()["games"].toInt() == 3 && mixed.sources().size() == 4,
+                          "Several bases are searched together; the merge copies no game");
+                    bool refused = false;
+                    try {
+                        mixed.mergeSources("Seule", {ids[0]}, true);
+                    } catch (const std::exception &) {
+                        refused = true;
+                    }
+                    check(refused && mixed.sources().size() == 4, "One base alone is not merged");
+                }
                 check(shelf.removeSource(courseId) == 2 && shelf.sources().isEmpty() &&
                           shelf.stats()["games"].toInt() == 1,
                       "Removing a collection trashes its own games and forgets it");

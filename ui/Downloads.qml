@@ -18,6 +18,9 @@ TDialog {
     property string removeId: ""
     property string removeTitle: ""
     function sizeText(bytes, approx) { return bytes > 0 ? (bytes / 1048576).toFixed(1) + " Mio" : approx > 0 ? "≈ " + Math.round(approx / 1048576) + " Mio" : qsTr("Taille indiquée au téléchargement") }
+    property var received: []
+    onOpened: received = backend.receivedArchives()
+    Connections { target: Qt.application; function onStateChanged() { if (root.visible && Qt.application.state === Qt.ApplicationActive) root.received = root.backend.receivedArchives() } }
     readonly property bool historyShown: category.currentText === "Historique des imports"
     function imported(id) {
         var bases = root.backend.sources
@@ -28,7 +31,7 @@ TDialog {
 ColumnLayout {width:downloadsViewport.availableWidth;height:Math.max(downloadsViewport.availableHeight,implicitHeight);
         spacing: 10
         Flow {Layout.fillWidth:true;spacing:8
-            TComboBox { id: category; objectName:"contentCategory"; model: ["Moteurs", "Grandes bases", "Champions du monde", "Championnes du monde", "Histoire", "Ouvertures", "Historique des imports"]; width:Math.min(parent.width,245*controller.preferences.fontScale*controller.preferences.uiScale) }
+            TComboBox { id: category; objectName:"contentCategory"; model: ["Moteurs", "Grandes bases", "Bases par année", "Champions du monde", "Championnes du monde", "Histoire", "Ouvertures", "Historique des imports"]; width:Math.min(parent.width,245*controller.preferences.fontScale*controller.preferences.uiScale) }
             TTextField { id: search; width:Math.min(parent.width,260*controller.preferences.fontScale*controller.preferences.uiScale); placeholderText: qsTr("Chercher dans le catalogue…"); visible: !root.historyShown }
             TButton {text: qsTr("Profils moteurs"); onClicked: {root.close(); root.configureEngines()} }
         }
@@ -69,6 +72,16 @@ ColumnLayout {width:downloadsViewport.availableWidth;height:Math.max(downloadsVi
                             visible: modelData.kind === "external"
                             onClicked: Qt.openUrlExternally(modelData.url)
                         }
+                        // L'archive reçue par le navigateur est reconnue dans le dossier Téléchargements.
+                        Repeater {
+                            model: modelData.kind === "external" ? root.received : []
+                            TButton {
+                                required property var modelData
+                                text: qsTr("Importer « %1 »").arg(modelData.name); accent: true
+                                enabled: !root.manager.busy && !root.backend.busy
+                                onClicked: root.backend.importFile(modelData.url)
+                            }
+                        }
                         TButton {
                             text: qsTr("Importer l’archive téléchargée")
                             visible: modelData.kind === "external"
@@ -77,9 +90,12 @@ ColumnLayout {width:downloadsViewport.availableWidth;height:Math.max(downloadsVi
                         }
                         TButton {
                             visible: modelData.kind !== "external"
-                            text: modelData.installed ? (modelData.update ? qsTr("Mettre à jour") : modelData.kind === "engine" ? qsTr("Installé") : qsTr("Actualiser la base")) : qsTr("Télécharger")
+                            readonly property bool known: modelData.kind === "database" && !!modelData.importedVersion && root.imported(modelData.id) > 0
+                            text: known ? (modelData.importedVersion !== modelData.version ? qsTr("Mettre à jour") : qsTr("Actualiser la base"))
+                                : modelData.installed ? (modelData.update ? qsTr("Mettre à jour") : modelData.kind === "engine" ? qsTr("Installé") : qsTr("Actualiser la base")) : qsTr("Télécharger")
                             enabled: !root.manager.busy && !root.backend.busy && modelData.compatible && (!modelData.installed || modelData.update || modelData.kind !== "engine")
-                            onClicked: root.manager.install(modelData.id)
+                            // La base est déjà là : seuls les fichiers parus depuis se téléchargent.
+                            onClicked: root.manager.install(modelData.id, known && modelData.importedVersion !== modelData.version)
                         }
                         TButton {
                             text: modelData.kind === "engine" ? qsTr("Ouvrir les profils") : qsTr("Importer le PGN local")
@@ -121,13 +137,13 @@ ColumnLayout {width:downloadsViewport.availableWidth;height:Math.max(downloadsVi
         RowLayout {
             Layout.fillWidth: true
             Label {text: root.backend.busy ? qsTr("Import : ") + root.backend.taskProgress + qsTr(" parties traitées…") : root.manager.status; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
-            TButton {text: qsTr("Annuler"); visible: root.manager.busy || root.backend.busy; onClicked: root.manager.busy ? root.manager.cancel() : root.backend.cancelTask()}
+            TButton {text: root.backend.resumableImport ? qsTr("Mettre en pause") : qsTr("Annuler"); visible: root.manager.busy || root.backend.busy; onClicked: root.manager.busy ? root.manager.cancel() : root.backend.cancelTask()}
         }
     }
 }
     Native.FileDialog {
         id: archiveDialog; title: qsTr("Importer une grande base")
-        nameFilters: [qsTr("Bases de parties (*.7z *.zip *.pgn)"), qsTr("Tous les fichiers (*)")]
+        nameFilters: [qsTr("Bases de parties (*.7z *.zip *.pgn *.zst *.gz *.bz2 *.xz)"), qsTr("Tous les fichiers (*)")]
         onAccepted: root.backend.importFile(selectedFile.toString())
     }
     TDialog {

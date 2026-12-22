@@ -119,6 +119,33 @@ int main(int argc, char **argv) {
               "No escape from the broadcast API");
         check(!t64::Content::allowedUrl(QUrl("https://lichess.org/api/broadcast/round/x.pgn"), true),
               "Lichess never serves an engine");
+        check(t64::Content::allowedUrl(QUrl("https://database.lichess.org/broadcast/lichess_db_broadcast_2026-11.pgn.zst"), false)
+                  && !t64::Content::allowedUrl(QUrl("https://database.lichess.org/standard/x.pgn.zst"), false),
+              "Only the broadcast folder of the Lichess database is allowed");
+        {
+            // Les séries se déduisent de la date : mois parus, numéros de TWIC, une entrée par an.
+            const QVariantMap monthly{{"every", "month"}, {"pattern", "https://x/%1.zst"}, {"first", "2025-11"},
+                                      {"bytes", QVariantList{10, 10}}, {"games", QVariantList{1000, 1000}}};
+            const QVariantMap base{{"id", "b-{year}"}, {"title", "T {year}"}, {"description", "{first} {last}"}};
+            auto recent = base, yearly = base;
+            auto series = monthly;
+            series["latest"] = 2;
+            recent["series"] = series;
+            series = monthly;
+            series["byYear"] = true;
+            yearly["series"] = series;
+            const auto early = t64::Content::expand({recent}, QDate(2026, 3, 2)).first().toMap();
+            check(early["version"] == "2026-01" && early["urls"].toStringList().size() == 2 && early["approxBytes"] == 20,
+                  "A month is offered only once it is published");
+            const auto years = t64::Content::expand({yearly}, QDate(2026, 3, 9));
+            check(years.size() == 2 && years[0].toMap()["id"] == "b-2026" && years[0].toMap()["version"] == "2026-02"
+                      && years[1].toMap()["urls"].toStringList().size() == 2,
+                  "A series gives one base per year, the latest first");
+            auto weekly = base;
+            weekly["series"] = QVariantMap{{"every", "week"}, {"pattern", "https://x/%1"}, {"first", 920}, {"latest", 1}};
+            check(t64::Content::expand({weekly}, QDate(2026, 12, 22)).first().toMap()["version"] == "1676",
+                  "TWIC issues are numbered from the calendar");
+        }
         check(!t64::Content::allowedUrl(QUrl("https://www.pgnmentor.com/engine"), true),
               "Data source cannot supply executable");
         check(!t64::Content::compatible({{"kind", "engine"}, {"minGlibc", "999.0"}}),
@@ -158,12 +185,48 @@ int main(int argc, char **argv) {
             check(merged.open(QIODevice::ReadOnly) && merged.readAll() == pgn + "\n\n" + second,
                   "Every archive of a multi-part base is unpacked in order");
         }
+        {
+            // Un mois de retransmissions Lichess : un PGN compressé seul, sans nom ni taille.
+            const auto packed = dir.path() + "/month.pgn.zst";
+            const auto compress = [&](const QString &path) {
+                std::unique_ptr<struct archive, decltype(&archive_write_free)> writer(archive_write_new(), &archive_write_free);
+                check(archive_write_add_filter_zstd(writer.get()) == ARCHIVE_OK, "zstd is available");
+                archive_write_set_format_raw(writer.get());
+                archive_write_open_filename(writer.get(), QFile::encodeName(path).constData());
+                std::unique_ptr<struct archive_entry, decltype(&archive_entry_free)> item(archive_entry_new(), &archive_entry_free);
+                archive_entry_set_filetype(item.get(), AE_IFREG);
+                archive_write_header(writer.get(), item.get());
+                archive_write_data(writer.get(), pgn.constData(), size_t(pgn.size()));
+                archive_write_close(writer.get());
+            };
+            compress(packed);
+            QFile plain(dir.path() + "/month.pgn");
+            check(t64::isCompressedPgn(packed) && !t64::isCompressedPgn("base.zst")
+                      && t64::extractPgnFromArchive(packed, plain.fileName()).isEmpty()
+                      && plain.open(QIODevice::ReadOnly) && plain.readAll() == pgn,
+                  "A compressed PGN is unpacked");
+            QTemporaryDir parts;
+            compress(parts.path() + "/payload");
+            compress(parts.path() + "/payload.1");
+            auto months = entry;
+            months["id"] = "months";
+            months["format"] = "pgn.zst";
+            months["urls"] = QStringList{"https://database.lichess.org/broadcast/a.pgn.zst",
+                                         "https://database.lichess.org/broadcast/b.pgn.zst"};
+            const auto both = t64::Content::installPackage(months, parts.path() + "/payload", dir.path() + "/months", canceled);
+            QFile merged(both["path"].toString());
+            check(merged.open(QIODevice::ReadOnly) && merged.readAll() == pgn + "\n\n" + pgn,
+                  "Compressed months are unpacked one after the other");
+        }
         auto installed = t64::Content::installPackage(entry, archive, dir.path() + "/data", canceled);
         QFile file(installed["path"].toString());
         check(file.open(QIODevice::ReadOnly), "Installed data accessible");
         check(file.readAll() == pgn && !QFileInfo(file).isExecutable(),
               "PGN stays data, no executable permission");
         file.close();
+        const auto again = t64::Content::installPackage(entry, archive, dir.path() + "/data", canceled);
+        check(!QFileInfo::exists(installed["path"].toString()) && QFileInfo::exists(again["path"].toString()),
+              "Downloading a base again replaces its previous copy");
         entry["sha256"] = QString(64, '0');
         rejects([&] { t64::Content::installPackage(entry, archive, dir.path() + "/bad", canceled); });
         check(!QFileInfo::exists(dir.path() + "/bad/fixture.json"), "Failed digest leaves no receipt");

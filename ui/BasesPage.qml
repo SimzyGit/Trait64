@@ -14,7 +14,13 @@ Item {
     property string category: "all"
     property double selectedId: 0
     property bool details: false
+    // Les bases choisies ensemble : Ctrl-clic, Maj-clic, Ctrl+A ou les cases à cocher.
+    // `selectedId` est la dernière touchée.
+    property var picked: []
+    readonly property bool several: picked.length > 1
     signal openBase(double id)
+    signal openBases(var ids)
+    signal mergeBases(var ids)
     signal importGames()
     signal openLibrary()
     signal editTags(var base)
@@ -60,6 +66,30 @@ Item {
              : kind === "study" ? "#3c7f99" : root.prefs.accentColor
     }
     function gamesText(n) { return n === 1 ? qsTr("1 partie") : qsTr("%L1 parties").arg(n || 0) }
+
+    function isPicked(id) { return picked.indexOf(Number(id)) >= 0 }
+    function toggle(id) {
+        id = Number(id)
+        picked = isPicked(id) ? picked.filter(function(other) { return other !== id }) : picked.concat([id])
+        selectedId = isPicked(id) ? id : picked.length ? picked[picked.length - 1] : 0
+    }
+    function pick(id, index, modifiers) {
+        if (modifiers & Qt.ControlModifier) { toggle(id); return }
+        var from = shown.findIndex(function(b) { return Number(b.id) === Number(root.selectedId) })
+        if ((modifiers & Qt.ShiftModifier) && from >= 0)
+            picked = shown.slice(Math.min(from, index), Math.max(from, index) + 1).map(function(b) { return Number(b.id) })
+        else { picked = [Number(id)]; selectedId = id }
+    }
+    function pickAll() { picked = shown.map(function(b) { return Number(b.id) }); if (picked.length) selectedId = picked[0] }
+    // Le menu d'une base choisie avec d'autres vaut pour toutes.
+    function showMenu(id) { if (!isPicked(id)) pick(id, 0, 0); selectedId = id; baseMenu.popup() }
+    // Une base supprimée quitte le choix.
+    Connections { target: root.backend; function onSourcesChanged() {
+        var known = root.backend.sources.map(function(b) { return Number(b.id) })
+        var left = root.picked.filter(function(id) { return known.indexOf(id) >= 0 })
+        if (left.length !== root.picked.length) root.picked = left
+    } }
+    Shortcut { sequences: [StandardKey.SelectAll]; enabled: root.visible && !filter.activeFocus; onActivated: root.pickAll() }
 
     RowLayout {
         anchors.fill: parent
@@ -138,7 +168,7 @@ Item {
                         id: tile
                         required property var modelData
                         required property int index
-                        readonly property bool active: Number(modelData.id) === Number(root.selectedId)
+                        readonly property bool active: root.isPicked(modelData.id)
                         width: grid.cellWidth - 6
                         height: grid.cellHeight - 6
                         hoverEnabled: true
@@ -183,10 +213,28 @@ Item {
                                 font.pixelSize: Math.round(10 * root.textScale)
                             }
                         }
-                        onClicked: { root.selectedId = modelData.id; grid.currentIndex = index }
-                        onDoubleClicked: root.openBase(modelData.id)
-                        Keys.onReturnPressed: root.openBase(modelData.id)
-                        TapHandler { acceptedButtons: Qt.RightButton; onTapped: { root.selectedId = tile.modelData.id; baseMenu.popup() } }
+                        onClicked: { root.pick(modelData.id, index, 0); grid.currentIndex = index }
+                        Keys.onReturnPressed: root.several ? root.openBases(root.picked) : root.openBase(modelData.id)
+                        // Le bouton ne dit pas quelles touches étaient enfoncées ; la zone, si.
+                        MouseArea {
+                            anchors.fill: parent
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton
+                            onClicked: function(mouse) {
+                                tile.forceActiveFocus()
+                                grid.currentIndex = tile.index
+                                if (mouse.button === Qt.RightButton) root.showMenu(tile.modelData.id)
+                                else root.pick(tile.modelData.id, tile.index, mouse.modifiers)
+                            }
+                            onDoubleClicked: function(mouse) { if (mouse.button === Qt.LeftButton) root.openBase(tile.modelData.id) }
+                        }
+                        TCheckBox {
+                            objectName: "pickBase"
+                            anchors.left: parent.left; anchors.top: parent.top
+                            visible: tile.hovered || root.several
+                            checked: tile.active
+                            Accessible.name: qsTr("Choisir %1").arg(tile.modelData.title)
+                            onClicked: { root.toggle(tile.modelData.id); checked = Qt.binding(function() { return tile.active }) }
+                        }
                     }
                     EmptyState {
                         anchors.centerIn: parent
@@ -223,7 +271,7 @@ Item {
                         id: line
                         required property var modelData
                         required property int index
-                        readonly property bool active: Number(modelData.id) === Number(root.selectedId)
+                        readonly property bool active: root.isPicked(modelData.id)
                         readonly property color accent: root.prefs.accentColor
                         width: table.width; height: Math.round(24 * root.textScale)
                         color: active ? Qt.rgba(accent.r, accent.g, accent.b, .18) : index % 2 ? root.prefs.background : root.prefs.panel
@@ -238,8 +286,15 @@ Item {
                             Label { text: (line.modelData.tags || []).map(function(t) { return "#" + t }).join(" ")
                                     Layout.preferredWidth: 160 * root.textScale; elide: Text.ElideRight; color: root.prefs.muted }
                         }
-                        TapHandler { onTapped: root.selectedId = line.modelData.id; onDoubleTapped: root.openBase(line.modelData.id) }
-                        TapHandler { acceptedButtons: Qt.RightButton; onTapped: { root.selectedId = line.modelData.id; baseMenu.popup() } }
+                        MouseArea {
+                            anchors.fill: parent
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton
+                            onClicked: function(mouse) {
+                                if (mouse.button === Qt.RightButton) root.showMenu(line.modelData.id)
+                                else root.pick(line.modelData.id, line.index, mouse.modifiers)
+                            }
+                            onDoubleClicked: function(mouse) { if (mouse.button === Qt.LeftButton) root.openBase(line.modelData.id) }
+                        }
                     }
                 }
             }
@@ -258,24 +313,30 @@ Item {
                         Layout.fillWidth: true
                         elide: Text.ElideRight
                         color: root.selected ? root.prefs.foreground : root.prefs.muted
-                        text: root.selected ? root.selected.title + "  ·  " + root.gamesText(root.selected.games)
+                        text: root.several ? qsTr("%1 bases choisies, %L2 parties").arg(root.picked.length)
+                                              .arg(backend.sources.reduce(function(n, b) { return n + (root.isPicked(b.id) ? Number(b.games || 0) : 0) }, 0))
+                            : root.selected ? root.selected.title + "  ·  " + root.gamesText(root.selected.games)
                                               + ((root.selected.tags || []).length ? "  ·  #" + root.selected.tags.join("  #") : "")
                                               + (root.selected.license ? "  ·  " + root.selected.license : "")
                                             : qsTr("%1 base(s), %L2 parties").arg(backend.sources.length)
                                               .arg(backend.sources.reduce(function(n, b) { return n + Number(b.games || 0) }, 0))
                     }
-                    TButton { objectName: "openSelectedBase"; text: qsTr("Ouvrir"); accent: true; enabled: !!root.selected; onClicked: root.openBase(root.selectedId) }
-                    TButton { text: qsTr("Étiquettes…"); enabled: !!root.selected; onClicked: root.editTags(root.selected) }
+                    TButton { objectName: "openSelectedBase"; text: root.several ? qsTr("Ouvrir ensemble") : qsTr("Ouvrir"); accent: true; enabled: !!root.selected
+                              onClicked: root.several ? root.openBases(root.picked) : root.openBase(root.selectedId) }
+                    TButton { objectName: "mergeBases"; text: qsTr("Fusionner…"); enabled: backend.sources.length > 1 && !backend.busy; onClicked: root.mergeBases(root.picked)
+                              ToolTip.visible: hovered; ToolTip.delay: 400; ToolTip.text: qsTr("Réunir plusieurs bases en une nouvelle, sans toucher aux originales. Ctrl-clic pour en choisir plusieurs.") }
+                    TButton { text: qsTr("Étiquettes…"); enabled: !!root.selected && !root.several; onClicked: root.editTags(root.selected) }
                 }
             }
         }
     }
     Menu {
         id: baseMenu
-        MenuItem { text: qsTr("Ouvrir"); onTriggered: root.openBase(root.selectedId) }
-        MenuItem { text: qsTr("Étiquettes…"); onTriggered: root.editTags(root.selected) }
+        MenuItem { text: root.several ? qsTr("Ouvrir ensemble") : qsTr("Ouvrir"); onTriggered: root.several ? root.openBases(root.picked) : root.openBase(root.selectedId) }
+        MenuItem { text: qsTr("Fusionner…"); enabled: backend.sources.length > 1 && !backend.busy; onTriggered: root.mergeBases(root.picked) }
+        MenuItem { text: qsTr("Étiquettes…"); enabled: !root.several; onTriggered: root.editTags(root.selected) }
         MenuSeparator {}
-        MenuItem { text: qsTr("Retirer les parties d’un joueur…"); onTriggered: root.removePlayer(root.selectedId) }
-        MenuItem { text: qsTr("Supprimer…"); onTriggered: root.removeBase(root.selectedId) }
+        MenuItem { text: qsTr("Retirer les parties d’un joueur…"); enabled: !root.several; onTriggered: root.removePlayer(root.selectedId) }
+        MenuItem { text: qsTr("Supprimer…"); enabled: !root.several; onTriggered: root.removeBase(root.selectedId) }
     }
 }

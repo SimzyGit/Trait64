@@ -100,7 +100,7 @@ void Database::creditOpeningStats(qint64 id) {
     run(q);
 }
 
-void Database::indexGame(const Game &game, qint64 id, bool existing) {
+void Database::indexGame(const Prepared &game, qint64 id, bool existing) {
     if (existing) {
         // Le matériel se retire d'après les signatures, tant qu'elles sont encore là :
         // sa table est rangée par matériel, pas par partie.
@@ -117,58 +117,42 @@ void Database::indexGame(const Game &game, qint64 id, bool existing) {
             run(erase);
         }
     }
-    const auto line = game.mainline();
-    auto &pos = statement("INSERT INTO positions(game_id,ply,key,uci,san) VALUES(?,?,?,?,?)");
-    const size_t horizon = std::min<size_t>(line.size(), indexedPlies);
-    for (size_t i = 0; i < horizon; ++i) {
+    static const QString addPosition = "INSERT INTO positions(game_id,ply,key,uci,san) VALUES(?,?,?,?,?)";
+    auto &pos = statement(addPosition);
+    int ply = 0;
+    for (const auto &move : game.moves) {
         pos.bindValue(0, id);
-        pos.bindValue(1, int(i));
-        pos.bindValue(2, nodeKey(game.nodes[line[i]]));
-        const bool last = i + 1 >= line.size();
-        pos.bindValue(3, last ? QString() : QString::fromStdString(game.nodes[line[i + 1]].uci));
-        pos.bindValue(4, last ? QString() : QString::fromStdString(game.nodes[line[i + 1]].san));
+        pos.bindValue(1, ply++);
+        pos.bindValue(2, move.key);
+        pos.bindValue(3, move.uci);
+        pos.bindValue(4, move.san);
         run(pos);
     }
-    std::vector<char> principal(game.nodes.size(), 0);
-    for (const int n : line)
-        principal[n] = 1;
-    // Triées, les signatures entrent dans l'ordre de leur index : moins de pages touchées.
-    // À chaque signature, si elle survient passé l'horizon : seules celles-là désignent
-    // des parties à rejouer, les autres sont déjà dans l'index position par position.
-    std::map<std::pair<qint64, qint64>, bool> signatures;
-    std::set<qint64> materials;
-    std::vector<std::pair<int, int>> pending{{0, 0}};
-    while (!pending.empty()) {
-        const auto [n, depth] = pending.back();
-        pending.pop_back();
-        const auto &node = game.nodes[n];
-        const auto material = materialCode(node.fen);
-        signatures[{pawnsKey(node.fen), material}] |= depth >= indexedPlies;
-        materials.insert(material);
-        if (!principal[n] && depth < indexedPlies) {
-            auto &side = statement("INSERT INTO variation_positions(game_id,node,key) VALUES(?,?,?)");
-            side.bindValue(0, id);
-            side.bindValue(1, n);
-            side.bindValue(2, nodeKey(node));
-            run(side);
-        }
-        for (const int child : node.children)
-            pending.push_back({child, depth + 1});
+    static const QString addSide = "INSERT INTO variation_positions(game_id,node,key) VALUES(?,?,?)";
+    for (const auto &[node, key] : game.variations) {
+        auto &side = statement(addSide);
+        side.bindValue(0, id);
+        side.bindValue(1, node);
+        side.bindValue(2, key);
+        run(side);
     }
-    auto &sign = statement("INSERT INTO game_signatures(game_id,pawns,material,late) VALUES(?,?,?,?)");
-    for (const auto &[signature, late] : signatures) {
+    static const QString addSignature = "INSERT INTO game_signatures(game_id,pawns,material,late) VALUES(?,?,?,?)";
+    auto &sign = statement(addSignature);
+    for (const auto &[signature, late] : game.signatures) {
         sign.bindValue(0, id);
         sign.bindValue(1, signature.first);
         sign.bindValue(2, signature.second);
         sign.bindValue(3, late ? 1 : 0);
         run(sign);
     }
-    auto &themes = statement("INSERT OR REPLACE INTO game_themes(game_id,themes) VALUES(?,?)");
+    static const QString addThemes = "INSERT OR REPLACE INTO game_themes(game_id,themes) VALUES(?,?)";
+    auto &themes = statement(addThemes);
     themes.bindValue(0, id);
-    themes.bindValue(1, gameThemes(game));
+    themes.bindValue(1, game.themes);
     run(themes);
-    auto &owned = statement("INSERT INTO game_material(material,game_id) VALUES(?,?)");
-    for (const auto material : materials) {
+    static const QString addMaterial = "INSERT INTO game_material(material,game_id) VALUES(?,?)";
+    auto &owned = statement(addMaterial);
+    for (const auto material : game.materials) {
         owned.bindValue(0, material);
         owned.bindValue(1, id);
         run(owned);
