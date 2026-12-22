@@ -71,7 +71,13 @@ jobs:
             -DVCPKG_TARGET_TRIPLET=arm64-android \
             -DT64_ANDROID_STOCKFISH="$PWD/libstockfish.so" \
             -DT64_ANDROID_FAIRY="$PWD/libfairystockfish.so"
-          cmake --build build-android --target apk --parallel 4 -- -k 0
+          # Maven Central répond parfois « trop de requêtes » : ce qui est compilé le reste, seul
+          # l'assemblage repart.
+          for pause in 60 180 0; do
+            cmake --build build-android --target apk --parallel 4 -- -k 0 && break
+            [ "$pause" = 0 ] && exit 1
+            sleep "$pause"
+          done
       # Une clé fixe (secret TRAIT64_ANDROID_KEYSTORE, en base64) permet d'installer les
       # mises à jour par-dessus ; sans elle, une clé jetable : l'APK s'installe, mais une
       # nouvelle version demandera de désinstaller l'ancienne.

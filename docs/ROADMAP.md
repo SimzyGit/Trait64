@@ -106,8 +106,8 @@ Relevé fonction par fonction d'après l'aide de ChessBase 18, l'index de l'aide
 | Retransmissions en direct : échiquiers, barre d'éval par échiquier, classement | ✅ payant | — | ✅ | ✅ 16 nov. : échiquiers, pendules, barre d’éval du moteur local par échiquier, suivi dans l’analyse | **E1** |
 | Calcul de variantes (exercice de Stoyko), mat en N | — | ✅ | — | ✅ puzzles ; mats en 1, 2 et 3 tirés de la bibliothèque, exercice de Stoyko 16 nov. | F2 |
 | Récolter du matériel d'entraînement d'une base entière | ✅ | — | — | ◐ depuis vos erreurs | F3 |
-| Correspondance (Xfcc) | ✅ | ✅ | — | ✗ | D3 |
-| Échiquiers électroniques (DGT) | ✅ | ✅ | — | ✗ | K |
+| Correspondance (Xfcc) | ✅ | ✅ | — | ✅ | D3 |
+| Échiquiers électroniques (DGT) | ✅ | ✅ | — | ✅ | K |
 | Synchronisation entre appareils, application mobile | ✅ | — | ✅ | ✗ | K |
 | Langues | 8+ | 10+ | 7 | 3 (français, anglais, espagnol ✅ 16 nov.) | J3 |
 
@@ -524,13 +524,13 @@ Lorsque les fonctions principales seront suffisamment robustes :
 
 - [ ] Reconnaissance de diagrammes à partir d'images.
 - [ ] Validation manuelle des FEN reconnues.
-- [ ] Prise en charge des échiquiers électroniques.
+- [x] Prise en charge des échiquiers électroniques.
 - [x] Tournois moteur contre moteur. — toutes rondes, 2 à 8 profils
 - [ ] Benchmarks automatisés de moteurs.
 - [ ] Assistant IA pédagogique facultatif.
 - [ ] Modèles IA locaux.
 - [ ] API publique versionnée.
-- [ ] Gestionnaire d'extensions.
+- [x] Gestionnaire d'extensions.
 - [ ] Synchronisation chiffrée facultative entre appareils.
 - [ ] Application compagnon mobile.
 - [ ] Rapports approfondis sur les faiblesses.

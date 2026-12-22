@@ -176,7 +176,7 @@ Toutes les fonctions, raccourcis et limites : [docs/FEATURES.md](docs/FEATURES.m
 <details>
 <summary><b>Mes bases ChessBase s’ouvrent-elles ?</b></summary>
 
-Oui : ouvrez le fichier `.cbh`, `.2cbh` ou `.cbv` (ou glissez-le sur la fenêtre). Les fichiers voisins (`.cbg`, `.cba`, …) doivent rester à côté. Trait64 les lit sans les modifier et copie les parties dans sa propre bibliothèque. Les archives chiffrées `.cbz` ne sont pas lues.
+Oui : ouvrez le fichier `.cbh`, `.2cbh`, `.cbv` ou `.cbz` (son mot de passe est demandé) (ou glissez-le sur la fenêtre). Les fichiers voisins (`.cbg`, `.cba`, …) doivent rester à côté. Trait64 les lit sans les modifier et copie les parties dans sa propre bibliothèque. Les archives chiffrées `.cbz` ne sont pas lues.
 </details>
 
 <details>

@@ -86,9 +86,9 @@ Ce relevé ajoute aux trois logiciels du tableau ChessX, Lucas Chess, Nibbler, L
 | **Moments clés** : les trois tournants de la partie, signalés sur la courbe et dans la notation | Chess.com, Lichess | petit | fait (20 nov.) |
 | **Symboles de qualité dans la notation** (?!, ?, ??) posés par le bilan, en couleur | Chess.com, Lichess | — | déjà présent (vue Tableau) |
 | **Probabilités gain/nulle/perte** du moteur à côté de l'évaluation | Nibbler, Lichess | petit (UCI_ShowWDL) | fait (20 nov.) |
-| Format **2CBH** et archives **.cbv** | ChessBase 18 | — | ✅ lus (décembre 2026), d'après la spécification de cbvault ; `.cbz` chiffré non lu |
-| **Partie par correspondance** (Xfcc) | ChessBase, Arena | moyen, compte requis | en attente d'un compte d'essai |
-| **Échiquiers électroniques** (DGT, Chessnut) | ChessBase, En Croissant | grand, matériel requis | en attente de matériel |
+| Format **2CBH** et archives **.cbv** | ChessBase 18 | — | ✅ lus (décembre 2026), d'après la spécification de cbvault ; `.cbz` lu avec son mot de passe, livres `.ctg` lus |
+| **Partie par correspondance** (Xfcc) | ChessBase, Arena | — | ✅ fait (décembre 2026), à confirmer sur un vrai compte |
+| **Échiquiers électroniques** (DGT, Chessnut) | ChessBase, En Croissant | — | ✅ DGT, Chessnut, Millennium (décembre 2026), à confirmer sur du matériel |
 | **Synchronisation** entre appareils | ChessBase Cloud, sites | grand | à concevoir (dossier synchronisé ?) |
 | **Saisie vocale** des coups | ChessBase 18 | moyen | pas prioritaire |
 | **Texte généré par IA** (biographies, conseils) | ChessBase 18 | — | écarté : invérifiable, contraire à l'esprit local |

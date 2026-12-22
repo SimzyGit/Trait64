@@ -28,6 +28,8 @@
 	<string>${MACOSX_BUNDLE_BUNDLE_VERSION}</string>
 	<key>CSResourcesFileMapped</key>
 	<true/>
+	<key>NSBluetoothAlwaysUsageDescription</key>
+	<string>Trait64 se sert du Bluetooth pour relier votre échiquier électronique.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Trait64 écoute le micro seulement quand vous jouez à la voix ; rien ne quitte votre ordinateur.</string>
 	<key>NSHumanReadableCopyright</key>

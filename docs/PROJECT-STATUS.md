@@ -38,7 +38,7 @@ Un million de parties de maîtres réelles : import en 85 minutes sur deux cœur
 - Les sons ont été vérifiés sous Linux en enregistrant la sortie d'un serveur PulseAudio ; sous Windows et macOS ils sont seulement compilés.
 - Aucun essai sur le matériel réel de l'utilisateur (Voyager, Wayland, écran 120 Hz).
 - ChessBase 18 (2CBH) et archives `.cbv` sont lus d'après la spécification publiée par cbvault et des bases d'essai synthétiques : aucune vraie base ChessBase 18 n'a pu être essayée. Les archives `.cbz` (chiffrées) et les questions d'entraînement natives du 2CBH ne sont pas lues.
-- Partie par correspondance, OCR, échiquiers électroniques : non faits. CQL n'est lu qu'en partie.
+- Échiquiers électroniques et correspondance : écrits d'après les protocoles publics, à confirmer sur du matériel et sur un vrai compte. CQL n'est lu qu'en partie.
 - Le format `.t64` reste expérimental et **hors du gel de la v1** : PGN est le format d'échange garanti, la bibliothèque SQLite le format de travail garanti.
 
 ## Historique des jalons vérifiés

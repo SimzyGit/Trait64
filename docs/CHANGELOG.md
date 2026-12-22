@@ -1,5 +1,19 @@
 # Changements
 
+## Version 1.11.0 — décembre 2026
+
+- **Entraînement** : *Mémoire*, *Qui défend quoi*, *Effacement*, *Puzzle à distance* ; *Avantages gâchés* retrouve les parties où vous étiez gagnant et repart de la dernière position encore gagnante.
+- **Répertoire** : révision par positions au hasard ; *Angles morts et pièges* parcourt le répertoire par probabilité de rencontre, d'après la bibliothèque ou les parties Lichess d'une tranche d'Elo ; le moteur peut suivre un répertoire ; partie depuis une ouverture choisie par son nom.
+- **Joueurs suivis**, par nom ou par pseudo Lichess ou Chess.com.
+- **Bases** : dossiers et sous-dossiers, *Compacter la bibliothèque*, marque-pages sur une position (Ctrl+D) qui ramènent dans la partie.
+- **Livres ChessBase `.ctg`** : lus et joués par le moteur ; vérifié sur deux vrais livres (13 µs par position).
+- **Archives ChessBase `.cbz`** : ouvertes avec leur mot de passe, qui n'est pas conservé. Vérifié sur une archive chiffrée par nos soins, faute d'une vraie.
+- **Difficulté** de la position sous le moteur ; **transpositions** « ⇄ » dans la notation, un clic mène à l'autre chemin ; score selon l'**écart d'Elo**, comparé à l'attendu.
+- **Échiquiers électroniques** DGT (USB), Chessnut (Bluetooth) et Millennium (USB et Bluetooth) : coups joués à l'écran, plateau retourné reconnu, reprise en analyse, diodes. Vérifié d'après les protocoles, sans matériel.
+- **Correspondance** (Xfcc, dont l'ICCF) : parties relevées, réponse envoyée depuis l'échiquier. Vérifié face à un serveur d'essai et à la définition publiée par l'ICCF, sans compte.
+- **Extensions** : un dossier, un `extension.json`, un `main.js` ; voir [EXTENSIONS.md](EXTENSIONS.md).
+- **Partie** : couleur au hasard, cadences enregistrées.
+
 ## Version 1.10.0 — 22 décembre 2026
 
 - **Grandes bases en un clic** : diffusions Lichess (opens, championnats, matchs par équipes) et TWIC, par mois récents, par année ou en entier ; base élite de Lichess par année. « Mettre à jour » ne télécharge que ce qui manque. Lumbra's Gigabase : la page s'ouvre, le fichier reçu est reconnu.

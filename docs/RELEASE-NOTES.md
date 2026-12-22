@@ -1,3 +1,16 @@
+## 1.11.0 — décembre 2026
+
+**S'entraîner sans voir, préparer son répertoire, jouer sur du bois.**
+
+- **Quatre exercices de visualisation** : mémoire, qui défend quoi, pièces qui s'effacent, puzzle à distance. Et *Avantages gâchés*, qui rejoue contre le moteur vos parties gagnantes non gagnées.
+- **Répertoire** : révision par positions au hasard, angles morts et pièges mesurés à votre niveau, et le moteur peut jouer votre répertoire.
+- **Joueurs suivis** : leurs nouvelles parties sont signalées dès qu'elles arrivent.
+- **Bases** : dossiers, compactage, livres ChessBase `.ctg`, archives protégées `.cbz`, et marque-pages (Ctrl+D).
+- **Analyse** : « un seul bon coup » ou plusieurs, transpositions signalées dans la notation, résultats selon l'écart d'Elo.
+- **Échiquiers électroniques** DGT, Chessnut et Millennium — écrits d'après leurs protocoles publics, pas encore essayés sur un vrai plateau : dites-nous !
+- **Correspondance** : vos parties ICCF, relevées et répondues depuis l'échiquier.
+- **Extensions** : vos propres scripts, sans accès à vos fichiers ni à Internet.
+
 ## 1.10.0 — décembre 2026
 
 **Les grandes bases, simplement.**
