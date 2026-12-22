@@ -8,6 +8,7 @@
 - **Fiche de membre** : un clic sur un joueur du classement liste tous ses tournois du club.
 - **Saisie liée** : le cavalier d'un échiquier ouvre la partie avec ses en-têtes ; l'enregistrer reporte le résultat.
 - **Plein écran** pour la salle : la ronde, puis le classement, en alternance.
+- **Plateau incliné (3D)** (Apparence), **mode présentation** (F5 : échiquier seul en plein écran) et **lecture de la position à voix haute** (Ctrl+Maj+D) pour l'accessibilité.
 
 ## 1.7.0 — décembre 2026
 

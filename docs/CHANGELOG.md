@@ -3,6 +3,7 @@
 ## Version 1.8.0 — 21 décembre 2026
 
 - **Tournoi de club** : impression PDF de la ronde et du classement, export FIDE TRF16, équipes facultatives avec classement par équipe, fiche de chaque membre (tous ses tournois), saisie d’une partie d’appariement dont l’enregistrement reporte le résultat, affichage plein écran alterné pour la salle.
+- **Interface** : plateau incliné en perspective (0 à 40°), mode présentation (F5, Échap pour sortir), lecture de la position pièce par pièce à voix haute et pour les lecteurs d’écran (Ctrl+Maj+D) ; les deux raccourcis sont personnalisables.
 
 ## Version 1.7.0 — 21 décembre 2026
 
