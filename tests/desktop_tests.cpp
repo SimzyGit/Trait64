@@ -131,6 +131,60 @@ int main(int argc, char **argv) {
             return moveNotebookProbe(dir.path());
         if (app.arguments().contains("--ui-layout"))
             return uiLayoutProbe(dir.path());
+        // Les fenêtres de l'ordinateur ouvertes à la largeur d'un téléphone : rien ne doit
+        // sortir de l'écran. Avec un dossier en argument, une image de chacune.
+        if (const int at = int(app.arguments().indexOf("--mobile-walk")); at > 0) {
+            Controller c(dir.path() + "/mobile");
+            c.createClubTournament("Open du club", "swiss", 3, "Dupont Marie 1850 ; Nord\nMartin Paul 1720 ; Sud\nLeroy Anne\nPetit Jean 1500");
+            QQmlApplicationEngine engine;
+            engine.rootContext()->setContextProperty("controller", &c);
+            QSignalSpy warnings(&engine, &QQmlEngine::warnings);
+            engine.load(QUrl("qrc:/ui/MobileMain.qml"));
+            check(!engine.rootObjects().empty(), "The phone interface loads");
+            auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
+            window->resize(360, 740);
+            int out = 0;
+            const auto inspect = [&](const QString &name) {
+                QTest::qWait(300);
+                if (at + 1 < app.arguments().size())
+                    window->grabWindow().save(app.arguments()[at + 1] + "/" + name + ".png");
+                const std::function<void(QQuickItem *)> visit = [&](QQuickItem *item) {
+                    if (!item->isVisible() || item->opacity() == 0)
+                        return;
+                    if (item->inherits("QQuickAbstractButton") || item->inherits("QQuickTextField") || item->inherits("QQuickComboBox") || item->inherits("QQuickSpinBox")) {
+                        const auto box = item->mapRectToScene(QRectF(0, 0, item->width(), item->height()));
+                        if (box.left() < -1 || box.right() > window->width() + 1) {
+                            ++out;
+                            qInfo("%s : « %s » (%s) de %.0f à %.0f px", qPrintable(name), qPrintable(item->property("text").toString()),
+                                  item->metaObject()->className(), box.left(), box.right());
+                        }
+                    }
+                    for (auto *child : item->childItems())
+                        visit(child);
+                };
+                visit(window->contentItem());
+            };
+            for (int page = 0; page < 3; ++page) {
+                window->setProperty("page", page);
+                inspect("page" + QString::number(page));
+            }
+            for (const char *name : {"mobilePuzzlesDialog", "mobileClubDialog", "mobileVariantsDialog", "mobileDownloadsDialog"}) {
+                auto *lazy = window->findChild<QObject *>(name);
+                check(lazy && QMetaObject::invokeMethod(lazy, "open"), "A phone dialog opens");
+                inspect(name);
+                if (QString(name).contains("Club")) {
+                    lazy->property("item").value<QObject *>()->setProperty("selected", 0);
+                    inspect("club-ronde");
+                }
+                QMetaObject::invokeMethod(lazy, "close");
+                QTest::qWait(200);
+            }
+            for (const auto &w : warnings)
+                qInfo() << w;
+            check(out == 0 && warnings.isEmpty(), "Every phone window fits a 360 px screen");
+            qInfo("téléphone : tout tient dans l'écran");
+            return 0;
+        }
         // Les calculs demandés par l'interface sur une grande bibliothèque : tout ce qui dépasse
         // une image (16 ms) dans le fil principal se sent.
         if (app.arguments().contains("--scale-timing")) {

@@ -16,6 +16,7 @@ TDialog {
     readonly property var standings: current ? backend.clubStandings(selected) : []
     readonly property var teams: current ? backend.clubTeams(selected) : []
     readonly property real ui: backend.preferences.uiScale
+    readonly property bool narrow: width < 620 // téléphone : tout sur une colonne
     function scoreText(s) { return String(Math.floor(s)) + (s % 1 ? "½" : "") }
     function playerName(i) { return current && i >= 0 ? current.players[i].name + (current.players[i].rating > 0 ? " (" + current.players[i].rating + ")" : "") : "" }
     function select(i) { selected = i; shownRound = i >= 0 && all[i] ? Math.min(all[i].current, all[i].pairings.length - 1) : 0 }
@@ -23,11 +24,12 @@ TDialog {
     title: qsTr("Organiser un tournoi")
     anchors.centerIn: parent; modal: true; standardButtons: Dialog.Close
     width: Math.min(1000, parent.width - 32); height: Math.min(720, parent.height - 32)
-    RowLayout {
-        anchors.fill: parent; spacing: 12
+    GridLayout {
+        anchors.fill: parent; columns: root.narrow ? 1 : 3; columnSpacing: 12; rowSpacing: 8
         // Les tournois enregistrés, et le bouton d'un nouveau.
         ColumnLayout {
-            Layout.preferredWidth: 220 * root.ui; Layout.fillHeight: true; spacing: 6
+            Layout.preferredWidth: 220 * root.ui; Layout.fillWidth: root.narrow; spacing: 6
+            Layout.fillHeight: !root.narrow; Layout.preferredHeight: root.narrow ? Math.min(150, 40 + 48 * root.all.length) * root.ui : -1
             TButton { objectName: "newClubTournament"; text: qsTr("Nouveau tournoi"); accent: root.selected < 0; Layout.fillWidth: true; onClicked: root.select(-1) }
             ListView {
                 Layout.fillWidth: true; Layout.fillHeight: true; clip: true; model: root.all
@@ -39,7 +41,7 @@ TDialog {
                 }
             }
         }
-        Rectangle { Layout.fillHeight: true; implicitWidth: 1; color: palette.mid; opacity: .5 }
+        Rectangle { visible: !root.narrow; Layout.fillHeight: true; implicitWidth: 1; color: palette.mid; opacity: .5 }
         // Création.
         ColumnLayout {
             visible: root.selected < 0
@@ -78,9 +80,9 @@ TDialog {
         ColumnLayout {
             visible: !!root.current
             Layout.fillWidth: true; Layout.fillHeight: true; spacing: 8
-            RowLayout {
-                Layout.fillWidth: true
-                Label { text: root.current ? root.current.name : ""; font.bold: true; Layout.fillWidth: true; elide: Text.ElideRight }
+            Label { text: root.current ? root.current.name : ""; font.bold: true; Layout.fillWidth: true; elide: Text.ElideRight }
+            Flow {
+                Layout.fillWidth: true; spacing: 6
                 TButton {
                     objectName: "pairClubRound"
                     visible: !!root.current && root.current.system === "swiss" && root.current.pairings.length < root.current.rounds
@@ -100,7 +102,7 @@ TDialog {
             TabBar {
                 id: tabs; Layout.fillWidth: true
                 TTabButton { text: qsTr("Rondes") }
-                TTabButton { objectName: "clubStandingsTab"; text: qsTr("Classement") }
+                TTabButton { objectName: "clubStandingsTab"; text: qsTr("Classement du tournoi") }
                 TTabButton { text: qsTr("Équipes"); visible: root.teams.length > 0; width: visible ? implicitWidth : 0 }
             }
             StackLayout {
@@ -120,14 +122,18 @@ TDialog {
                         model: root.current && root.current.pairings[root.shownRound] ? root.current.pairings[root.shownRound] : []
                         // Un suisse apparie d'après les résultats : une ronde suivie d'une autre est figée.
                         readonly property bool locked: !!root.current && root.current.system === "swiss" && root.shownRound + 1 < root.current.pairings.length
-                        delegate: RowLayout {
+                        delegate: GridLayout {
                             id: board
                             required property var modelData; required property int index
-                            width: ListView.view.width; spacing: 8
+                            width: ListView.view.width; columns: root.narrow ? 1 : 2; columnSpacing: 8; rowSpacing: 2
+                            readonly property bool locked: ListView.view.locked
+                            RowLayout { Layout.fillWidth: true; spacing: 8
                             Label { text: String(board.index + 1); Layout.preferredWidth: 28 * root.ui; color: palette.placeholderText }
                             Label { text: root.playerName(board.modelData.white); Layout.fillWidth: true; Layout.preferredWidth: 1; elide: Text.ElideRight }
                             Label { visible: board.modelData.black < 0; text: qsTr("exempt · 1 point"); color: palette.placeholderText; Layout.fillWidth: true; Layout.preferredWidth: 1 }
                             Label { visible: board.modelData.black >= 0; text: root.playerName(board.modelData.black); Layout.fillWidth: true; Layout.preferredWidth: 1; elide: Text.ElideRight }
+                            }
+                            RowLayout { Layout.alignment: Qt.AlignRight; spacing: 8
                             TButton { visible: board.modelData.black >= 0; text: "♞"; flat: true
                                 ToolTip.visible: hovered; ToolTip.text: qsTr("Saisir la partie : son résultat sera reporté à l’enregistrement")
                                 onClicked: { root.backend.playClubGame(root.selected, root.shownRound, board.index); root.close() } }
@@ -135,9 +141,10 @@ TDialog {
                                 model: board.modelData.black >= 0 ? [{v: 1, t: "1-0"}, {v: 0.5, t: "½-½"}, {v: 0, t: "0-1"}] : []
                                 TButton {
                                     required property var modelData
-                                    text: modelData.t; accent: board.modelData.result === modelData.v; enabled: !board.ListView.view.locked
+                                    text: modelData.t; accent: board.modelData.result === modelData.v; enabled: !board.locked
                                     onClicked: root.backend.setClubResult(root.selected, root.shownRound, board.index, board.modelData.result === modelData.v ? -1 : modelData.v)
                                 }
+                            }
                             }
                         }
                     }
@@ -151,8 +158,8 @@ TDialog {
                         Label { text: qsTr("Joueur"); Layout.fillWidth: true; opacity: .7 }
                         Label { text: qsTr("Points"); Layout.preferredWidth: 56 * root.ui; opacity: .7; horizontalAlignment: Text.AlignRight }
                         Label { text: qsTr("Buchholz"); Layout.preferredWidth: 72 * root.ui; opacity: .7; horizontalAlignment: Text.AlignRight }
-                        Label { text: qsTr("S.-B."); Layout.preferredWidth: 56 * root.ui; opacity: .7; horizontalAlignment: Text.AlignRight }
-                        Label { text: qsTr("Perf."); Layout.preferredWidth: 56 * root.ui; opacity: .7; horizontalAlignment: Text.AlignRight }
+                        Label { visible: !root.narrow; text: qsTr("S.-B."); Layout.preferredWidth: 56 * root.ui; opacity: .7; horizontalAlignment: Text.AlignRight }
+                        Label { visible: !root.narrow; text: qsTr("Perf."); Layout.preferredWidth: 56 * root.ui; opacity: .7; horizontalAlignment: Text.AlignRight }
                     }
                     delegate: RowLayout {
                         required property var modelData
@@ -164,8 +171,8 @@ TDialog {
                                 onClicked: { history.member = modelData.name; history.open() } } }
                         Label { text: root.scoreText(modelData.score); Layout.preferredWidth: 56 * root.ui; horizontalAlignment: Text.AlignRight; font.bold: true }
                         Label { text: root.scoreText(modelData.buchholz); Layout.preferredWidth: 72 * root.ui; horizontalAlignment: Text.AlignRight }
-                        Label { text: modelData.sonneborn.toLocaleString(Qt.locale(), "f", 2); Layout.preferredWidth: 56 * root.ui; horizontalAlignment: Text.AlignRight }
-                        Label { text: modelData.performance > 0 ? modelData.performance : ""; Layout.preferredWidth: 56 * root.ui; horizontalAlignment: Text.AlignRight }
+                        Label { visible: !root.narrow; text: modelData.sonneborn.toLocaleString(Qt.locale(), "f", 2); Layout.preferredWidth: 56 * root.ui; horizontalAlignment: Text.AlignRight }
+                        Label { visible: !root.narrow; text: modelData.performance > 0 ? modelData.performance : ""; Layout.preferredWidth: 56 * root.ui; horizontalAlignment: Text.AlignRight }
                     }
                 }
                 ListView {
@@ -222,7 +229,7 @@ TDialog {
             anchors.fill: parent; anchors.margins: 40; spacing: 12
             readonly property real size: Math.max(16, Math.min(display.height / 26, display.width / 50))
             Text { color: "#e8c46a"; font.pixelSize: parent.size * 1.6; font.bold: true
-                text: (root.current ? root.current.name : "") + " — " + (display.showStandings ? qsTr("Classement") : qsTr("Ronde %1").arg(root.shownRound + 1)) }
+                text: (root.current ? root.current.name : "") + " — " + (display.showStandings ? qsTr("Classement du tournoi") : qsTr("Ronde %1").arg(root.shownRound + 1)) }
             Repeater {
                 model: display.showStandings ? root.standings.slice(0, 20) : (root.current && root.current.pairings[root.shownRound] ? root.current.pairings[root.shownRound] : [])
                 Text { required property var modelData; required property int index; color: "white"; font.pixelSize: parent.size

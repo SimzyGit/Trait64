@@ -32,6 +32,7 @@ ApplicationWindow {
     palette.button: raised
     palette.buttonText: fg
     palette.highlight: accent
+    palette.placeholderText: muted
 
     // Le bouton retour d'Android ramène à l'analyse avant de quitter.
     onClosing: function(close) {
@@ -231,10 +232,10 @@ ApplicationWindow {
         TabButton { text: qsTr("Bilans") }
     }
 
-    LazyDialog { id: puzzlesDialog; Puzzles { backend: controller } }
-    LazyDialog { id: clubDialog; ClubTournament { backend: controller } }
-    LazyDialog { id: variantsDialog; Variants { backend: controller } }
-    LazyDialog { id: downloadsDialog; Downloads { backend: controller } }
+    LazyDialog { id: puzzlesDialog; objectName: "mobilePuzzlesDialog"; Puzzles { backend: controller } }
+    LazyDialog { id: clubDialog; objectName: "mobileClubDialog"; ClubTournament { backend: controller } }
+    LazyDialog { id: variantsDialog; objectName: "mobileVariantsDialog"; Variants { backend: controller } }
+    LazyDialog { id: downloadsDialog; objectName: "mobileDownloadsDialog"; Downloads { backend: controller } }
     // Le sélecteur d'Android propose l'appareil photo à côté de la galerie.
     Native.FileDialog {
         id: scanDialog; title: qsTr("Scanner un diagramme"); nameFilters: [qsTr("Images (*.png *.jpg *.jpeg *.webp)")]

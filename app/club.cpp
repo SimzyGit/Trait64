@@ -419,7 +419,7 @@ void Controller::exportClubPdf(int index, int round, const QString &url) {
             }
             html += "</table>";
         }
-        html += "<h2>" + tr("Classement").toHtmlEscaped() +
+        html += "<h2>" + tr("Classement du tournoi").toHtmlEscaped() +
                 "</h2><table width='100%' cellpadding='4' border='1' cellspacing='0'><tr><th>#</th><th>" +
                 tr("Joueur").toHtmlEscaped() + "</th><th>" + tr("Points").toHtmlEscaped() +
                 "</th><th>Buchholz</th><th>S.-B.</th><th>" + tr("Perf.").toHtmlEscaped() + "</th></tr>";

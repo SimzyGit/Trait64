@@ -18,6 +18,7 @@ TDialog {
     title:qsTr("Variantes d’échecs")
     anchors.centerIn:parent;modal:true;standardButtons:Dialog.Close
     width:Math.min(900,parent.width-32);height:Math.min(700,parent.height-32)
+    readonly property bool narrow:width<620 // téléphone : l'échiquier au-dessus des réglages
     readonly property string files:"abcdefgh"
     function squareName(sq){return files[sq%8]+(Math.floor(sq/8)+1)}
     function clear(){selected=-100;targets=[];promotionTo=-1}
@@ -52,11 +53,15 @@ TDialog {
         onAccepted:root.backend.setPreference("fairyPath",decodeURIComponent(selectedFile.toString().replace(/^file:\/\//,"")))}
     Native.FileDialog {id:exportDialog;title:qsTr("Exporter la partie");fileMode:Native.FileDialog.SaveFile;defaultSuffix:"pgn"
         nameFilters:["PGN (*.pgn)"];onAccepted:root.backend.exportVariant(selectedFile.toString())}
-    RowLayout {
-        anchors.fill:parent;spacing:16
+    Flickable {
+        id:scroller;anchors.fill:parent;clip:true;contentWidth:width;contentHeight:root.narrow?layout.implicitHeight:height
+        boundsBehavior:Flickable.StopAtBounds;interactive:root.narrow
+    GridLayout {
+        id:layout;width:scroller.width;height:root.narrow?implicitHeight:scroller.height
+        columns:root.narrow?1:2;columnSpacing:16;rowSpacing:12
         // L'échiquier, les réserves au-dessus et au-dessous.
         ColumnLayout {
-            Layout.fillHeight:true;Layout.preferredWidth:boardBox.size;spacing:6
+            Layout.fillHeight:!root.narrow;Layout.preferredWidth:boardBox.size;spacing:6
             component Pocket: Row {
                 id:pocket
                 property var items:[]
@@ -81,7 +86,7 @@ TDialog {
             Pocket {white:root.flipped;items:root.flipped?root.game.whitePocket||[]:root.game.blackPocket||[]}
             Item {
                 id:boardBox
-                readonly property real size:Math.max(240,Math.min(root.availableHeight-124,root.availableWidth*0.6))
+                readonly property real size:Math.max(240,Math.min(root.availableHeight-124,root.availableWidth*(root.narrow?1:0.6)))
                 Layout.preferredWidth:size;Layout.preferredHeight:size
                 Grid {
                     id:board;objectName:"variantBoard"
@@ -146,8 +151,8 @@ TDialog {
                 visible:opponentBox.currentIndex===1&&!root.game.enginePath;Layout.fillWidth:true;wrapMode:Text.WordWrap;color:"#c0392b"
                 text:qsTr("Fairy-Stockfish est introuvable : installez-le depuis « Moteurs et bases à télécharger », ou choisissez son exécutable.")
             }
-            RowLayout {
-                spacing:8
+            Flow {
+                Layout.fillWidth:true;spacing:8
                 TButton {objectName:"variantStart";text:qsTr("Nouvelle partie");accent:true
                     enabled:opponentBox.currentIndex===0||!!root.game.enginePath
                     onClicked:{root.clear();root.flipped=opponentBox.currentIndex===1&&colorBox.currentIndex===1
@@ -185,13 +190,14 @@ TDialog {
                 }
             }
             Item {visible:!root.game.active;Layout.fillHeight:true}
-            RowLayout {
-                visible:!!root.game.active;spacing:8
+            Flow {
+                visible:!!root.game.active;Layout.fillWidth:true;spacing:8
                 TButton {objectName:"variantBack";text:qsTr("Reprendre le coup");enabled:(root.game.moves||[]).length>0;onClicked:{root.clear();root.backend.variantTakeBack()}}
                 TButton {text:qsTr("Retourner");onClicked:root.flipped=!root.flipped}
                 TButton {text:qsTr("Exporter en PGN…");onClicked:exportDialog.open()}
             }
         }
+    }
     }
     onClosed:backend.stopVariant()
 }
