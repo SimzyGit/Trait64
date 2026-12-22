@@ -11,7 +11,7 @@ std::uint64_t bigEndian(const unsigned char *bytes, int size) {
 }
 } // namespace
 
-bool PolyglotBook::open(const std::string &path) {
+bool PolyglotBook::open(const std::filesystem::path &path) {
     file_ = std::ifstream(path, std::ios::binary);
     entries_ = 0;
     path_.clear();

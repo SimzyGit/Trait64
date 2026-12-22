@@ -2,6 +2,7 @@
 #include "database.h"
 #include "parallel.h"
 #include "hardware.h"
+#include <filesystem>
 #include <QCryptographicHash>
 #include <QDateTime>
 #include <QFile>
@@ -206,7 +207,7 @@ QVariantMap Database::runImportJob(qint64 id, const std::function<bool(const Imp
                         now.lastModified().toMSecsSinceEpoch() == modified,
                     "Le PGN a changé pendant l’import. Le dernier lot n’a pas été conservé.");
         };
-        std::ifstream input(QFile::encodeName(path).constData(), std::ios::binary);
+        std::ifstream input(std::filesystem::path(path.toStdU16String()), std::ios::binary);
         require(bool(input), "Impossible d’ouvrir le PGN.");
         QCryptographicHash hash(QCryptographicHash::Sha256);
         // Ce mégaoctet vit sur le tas, et non sur la pile : celle du fil principal ne

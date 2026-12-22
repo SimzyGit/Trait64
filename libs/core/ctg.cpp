@@ -157,7 +157,7 @@ std::uint32_t ctgHash(const std::vector<std::uint8_t> &signature) {
     return hash;
 }
 
-bool CtgBook::open(const std::string &path) {
+bool CtgBook::open(const std::filesystem::path &path) {
     *this = {};
     // Le voisin peut porter son extension en capitales, sur une clé venue de Windows.
     const auto beside = [&](const char *lower, const char *upper) {

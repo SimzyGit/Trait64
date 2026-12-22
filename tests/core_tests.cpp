@@ -762,10 +762,12 @@ int main() {
                   "Black's moves are flipped back");
             check(chessBase.moves(after("a2a3")).empty(), "An unknown position has no move");
             page[4] = char(31);
+            chessBase = {};
             {
                 std::ofstream("essai.ctg", std::ios::binary) << std::string(4096, '\0') + page.substr(0, 4000);
             }
             check(chessBase.open("essai.ctg") && chessBase.moves(start).empty(), "A truncated book is harmless");
+            chessBase = {}; // Windows garde un fichier ouvert
             std::remove("essai.cto");
             check(!chessBase.open("essai.ctg"), "A book without its index is refused");
             std::remove("essai.ctg");

@@ -953,7 +953,7 @@ void Controller::openBook() {
     const auto path = settings_.value("bookPath").toString();
     if (path.isEmpty())
         book_ = {};
-    else if (!book_.open(path.toStdString())) {
+    else if (!book_.open(path.toStdU16String())) { // sous Windows, un chemin étroit perdrait les accents
         book_ = {};
         emit message(tr("Livre d'ouvertures illisible : ") + path, true);
     }

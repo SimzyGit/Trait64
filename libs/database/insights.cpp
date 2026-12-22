@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "cancellation.h"
 #include "database.h"
+#include <filesystem>
 #include <QFileInfo>
 #include <QHash>
 #include <QRegularExpression>
@@ -974,7 +975,7 @@ int Database::rebuildIndexes(const std::function<bool(int)> &progress) {
 namespace t64 {
 int Database::importPgnFile(const QString &path, const std::function<bool(int)> &progress,
                             const QVariantMap &source, int *skipped) {
-    std::ifstream input(path.toStdString(), std::ios::binary);
+    std::ifstream input(std::filesystem::path(path.toStdU16String()), std::ios::binary);
     if (!input)
         throw std::runtime_error("Impossible de lire le PGN.");
     const int before = stats()["games"].toInt();

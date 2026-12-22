@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 #include "chess.hpp"
+#include <filesystem>
 #include <cstdint>
 #include <fstream>
 #include <string>
@@ -16,7 +17,7 @@ struct BookMove {
 // lookups binary-search the file so large books are never loaded into memory.
 class PolyglotBook {
   public:
-    bool open(const std::string &path);
+    bool open(const std::filesystem::path &path);
     bool isOpen() const { return entries_ > 0; }
     const std::string &path() const { return path_; }
     // Legal book moves for this position, highest weight first.
