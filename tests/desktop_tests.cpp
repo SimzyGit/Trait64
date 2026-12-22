@@ -1840,7 +1840,14 @@ int main(int argc, char **argv) {
                 for (int i = int(c.tabs().size()) - 1; i >= 0; --i)
                     if (i != c.state()["activeTab"].toInt())
                         c.closeTab(i);
-                c.newGame();
+                // « Nouvelle partie » est refusée tant qu'un traitement court encore : on insiste
+                // jusqu'à l'échiquier vide, sinon le moteur continuerait la ligne précédente.
+                check(QTest::qWaitFor([&] {
+                          if (c.state()["node"].toInt() != 0 && !c.busy())
+                              c.newGame();
+                          return c.state()["node"].toInt() == 0;
+                      }, 30000),
+                      "A new game starts from the initial position");
                 c.playComputer(false);
                 const bool opened = QTest::qWaitFor([&] { return c.state()["node"].toInt() == 1; }, 15000) &&
                                     c.state()["fen"].toString().startsWith("rnbqkbnr/pppppppp/8/8/4P3/");
