@@ -1,5 +1,9 @@
 # Changements
 
+## Version 1.9.0 — 22 décembre 2026
+
+- **Android** : quatrième onglet « Entraînement » (puzzle du jour, puzzles par thème et ouverture, course, tournoi de club, variantes, scanner de diagramme, contenu hors ligne) ; widget d’écran d’accueil « Puzzle du jour » qui ouvre directement le puzzle.
+
 ## Version 1.8.0 — 21 décembre 2026
 
 - **Tournoi de club** : impression PDF de la ronde et du classement, export FIDE TRF16, équipes facultatives avec classement par équipe, fiche de chaque membre (tous ses tournois), saisie d’une partie d’appariement dont l’enregistrement reporte le résultat, affichage plein écran alterné pour la salle.

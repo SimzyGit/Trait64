@@ -2942,5 +2942,14 @@
   "Mode présentation": "Modo presentación",
   "Plateau incliné (3D)": "Tablero inclinado (3D)",
   "Trait aux Blancs.": "Juegan las blancas.",
-  "Trait aux Noirs.": "Juegan las negras."
+  "Trait aux Noirs.": "Juegan las negras.",
+  "Contenu hors ligne": "Contenido sin conexión",
+  "Images (*.png *.jpg *.jpeg *.webp)": "Imágenes (*.png *.jpg *.jpeg *.webp)",
+  "Importez des puzzles dans Trait64": "Importe puzzles en Trait64",
+  "Le puzzle du jour vous attend.": "El puzzle del día le espera.",
+  "Puzzle du jour · %1": "Puzzle del día · %1",
+  "Puzzles par thème, par ouverture, course…": "Puzzles por tema, por apertura, carrera…",
+  "Scanner un diagramme": "Escanear un diagrama",
+  "Tournoi de club": "Torneo de club",
+  "Tout se joue sans réseau une fois les puzzles et les moteurs téléchargés : la bibliothèque, l’analyse et l’entraînement restent sur le téléphone.": "Todo funciona sin conexión una vez descargados los puzzles y los motores: la biblioteca, el análisis y el entrenamiento se quedan en el teléfono."
 }

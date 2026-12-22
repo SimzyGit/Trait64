@@ -287,6 +287,12 @@ class Controller : public QObject {
     Q_INVOKABLE void startDuel(int seconds, const QString &first, const QString &second);
     Q_INVOKABLE void continueDuel();
     Q_INVOKABLE void startDailyPuzzle();
+    // Le widget Android : la position du puzzle du jour, son Elo, la série et la date,
+    // une ligne chacune. updateWidget l'écrit là où le widget la lit (sous Android) ;
+    // takeWidgetRequest dit si l'on revient d'un toucher sur le widget.
+    Q_INVOKABLE QString widgetSnapshot() const;
+    Q_INVOKABLE void updateWidget() const;
+    Q_INVOKABLE bool takeWidgetRequest() const;
     // Les variantes contre Fairy-Stockfish ou à deux : « crazyhouse », « kingofthehill »,
     // « 3check », « atomic ». opponent : 0 à deux, 1 contre le moteur ; level : 1 à 8.
     QVariantMap variantGame() const;

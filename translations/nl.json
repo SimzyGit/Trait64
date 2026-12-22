@@ -2921,5 +2921,14 @@
   "Mode présentation": "Presentatiemodus",
   "Plateau incliné (3D)": "Gekanteld bord (3D)",
   "Trait aux Blancs.": "Wit aan zet.",
-  "Trait aux Noirs.": "Zwart aan zet."
+  "Trait aux Noirs.": "Zwart aan zet.",
+  "Contenu hors ligne": "Offline inhoud",
+  "Images (*.png *.jpg *.jpeg *.webp)": "Afbeeldingen (*.png *.jpg *.jpeg *.webp)",
+  "Importez des puzzles dans Trait64": "Importeer puzzels in Trait64",
+  "Le puzzle du jour vous attend.": "De puzzel van de dag wacht op u.",
+  "Puzzle du jour · %1": "Puzzel van de dag · %1",
+  "Puzzles par thème, par ouverture, course…": "Puzzels per thema, per opening, rush…",
+  "Scanner un diagramme": "Diagram scannen",
+  "Tournoi de club": "Clubtoernooi",
+  "Tout se joue sans réseau une fois les puzzles et les moteurs téléchargés : la bibliothèque, l’analyse et l’entraînement restent sur le téléphone.": "Alles werkt offline zodra puzzels en engines zijn gedownload: bibliotheek, analyse en training blijven op de telefoon."
 }

@@ -2942,5 +2942,14 @@
   "Mode présentation": "Presentation mode",
   "Plateau incliné (3D)": "Tilted board (3D)",
   "Trait aux Blancs.": "White to move.",
-  "Trait aux Noirs.": "Black to move."
+  "Trait aux Noirs.": "Black to move.",
+  "Contenu hors ligne": "Offline content",
+  "Images (*.png *.jpg *.jpeg *.webp)": "Images (*.png *.jpg *.jpeg *.webp)",
+  "Importez des puzzles dans Trait64": "Import puzzles into Trait64",
+  "Le puzzle du jour vous attend.": "Today’s puzzle is waiting.",
+  "Puzzle du jour · %1": "Daily puzzle · %1",
+  "Puzzles par thème, par ouverture, course…": "Puzzles by theme, by opening, rush…",
+  "Scanner un diagramme": "Scan a diagram",
+  "Tournoi de club": "Club tournament",
+  "Tout se joue sans réseau une fois les puzzles et les moteurs téléchargés : la bibliothèque, l’analyse et l’entraînement restent sur le téléphone.": "Everything works offline once puzzles and engines are downloaded: the library, analysis and training stay on the phone."
 }

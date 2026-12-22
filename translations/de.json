@@ -2934,5 +2934,14 @@
   "Mode présentation": "Präsentationsmodus",
   "Plateau incliné (3D)": "Geneigtes Brett (3D)",
   "Trait aux Blancs.": "Weiß am Zug.",
-  "Trait aux Noirs.": "Schwarz am Zug."
+  "Trait aux Noirs.": "Schwarz am Zug.",
+  "Contenu hors ligne": "Offline-Inhalte",
+  "Images (*.png *.jpg *.jpeg *.webp)": "Bilder (*.png *.jpg *.jpeg *.webp)",
+  "Importez des puzzles dans Trait64": "Importieren Sie Aufgaben in Trait64",
+  "Le puzzle du jour vous attend.": "Die Tagesaufgabe wartet.",
+  "Puzzle du jour · %1": "Tagesaufgabe · %1",
+  "Puzzles par thème, par ouverture, course…": "Aufgaben nach Motiv, nach Eröffnung, Rush…",
+  "Scanner un diagramme": "Diagramm scannen",
+  "Tournoi de club": "Vereinsturnier",
+  "Tout se joue sans réseau une fois les puzzles et les moteurs téléchargés : la bibliothèque, l’analyse et l’entraînement restent sur le téléphone.": "Nach dem Herunterladen von Aufgaben und Engines läuft alles offline: Bibliothek, Analyse und Training bleiben auf dem Telefon."
 }

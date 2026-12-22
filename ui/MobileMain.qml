@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// L'interface téléphone : trois onglets au pouce (analyse, parties, bilans), les mêmes
+// L'interface téléphone : quatre onglets au pouce (analyse, parties, entraînement, bilans), les mêmes
 // composants que sur l'ordinateur. Chargée sous Android, ou avec T64_MOBILE=1 pour
 // l'essayer sur l'ordinateur.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Dialogs as Native
 
 ApplicationWindow {
     id: win
@@ -21,6 +22,7 @@ ApplicationWindow {
     readonly property color line: "#30353b"
     readonly property real textScale: (controller.preferences.fontScale || 1) * (controller.preferences.uiScale || 1)
     property int page: 0
+    property bool preloadDialogs: false // lu par LazyDialog : les fenêtres se créent à la demande
     color: bg
     palette.window: bg
     palette.windowText: fg
@@ -177,6 +179,30 @@ ApplicationWindow {
             }
         }
 
+        // Entraînement : puzzles et course, tournoi de club, variantes, diagramme photographié,
+        // et le contenu à télécharger pour s'entraîner sans réseau.
+        Flickable {
+            objectName: "mobileTraining"
+            clip: true
+            contentHeight: trainingColumn.implicitHeight + 32
+            ColumnLayout {
+                id: trainingColumn
+                x: 16; y: 16; width: parent.width - 32; spacing: 10
+                Label { text: qsTr("Entraînement"); font.pixelSize: 22 * win.textScale; font.bold: true }
+                Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; color: win.muted
+                    text: (controller.puzzles.daily || {}).done ? qsTr("Puzzle du jour fait · série de %n jour(s)", "", (controller.puzzles.daily || {}).streak || 0)
+                                                               : qsTr("Le puzzle du jour vous attend.") }
+                Pill { objectName: "mobileDaily"; text: qsTr("Puzzle du jour"); onClicked: { controller.startDailyPuzzle(); if (controller.puzzles.active) win.page = 0 } }
+                Pill { objectName: "mobilePuzzles"; text: qsTr("Puzzles par thème, par ouverture, course…"); onClicked: puzzlesDialog.open() }
+                Pill { text: qsTr("Tournoi de club"); onClicked: clubDialog.open() }
+                Pill { text: qsTr("Variantes d’échecs"); onClicked: variantsDialog.open() }
+                Pill { objectName: "mobileScan"; text: qsTr("Scanner un diagramme"); onClicked: scanDialog.open() }
+                Pill { text: qsTr("Contenu hors ligne"); onClicked: downloadsDialog.open() }
+                Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; color: win.muted
+                    text: qsTr("Tout se joue sans réseau une fois les puzzles et les moteurs téléchargés : la bibliothèque, l’analyse et l’entraînement restent sur le téléphone.") }
+            }
+        }
+
         // Bilans : la page du profil de l'ordinateur. Pensée pour un écran large, elle se
         // fait glisser de côté quand le téléphone est trop étroit.
         Flickable {
@@ -188,7 +214,7 @@ ApplicationWindow {
             Loader {
                 width: parent.width
                 height: parent.height
-                active: win.page === 2
+                active: win.page === 3
                 sourceComponent: ProfilePage { backend: controller }
             }
         }
@@ -200,6 +226,31 @@ ApplicationWindow {
         background: Rectangle { color: win.raised }
         TabButton { text: qsTr("Analyse") }
         TabButton { text: qsTr("Parties") }
+        TabButton { text: qsTr("Entraînement") }
         TabButton { text: qsTr("Bilans") }
     }
+
+    LazyDialog { id: puzzlesDialog; Puzzles { backend: controller } }
+    LazyDialog { id: clubDialog; ClubTournament { backend: controller } }
+    LazyDialog { id: variantsDialog; Variants { backend: controller } }
+    LazyDialog { id: downloadsDialog; Downloads { backend: controller } }
+    // Le sélecteur d'Android propose l'appareil photo à côté de la galerie.
+    Native.FileDialog {
+        id: scanDialog; title: qsTr("Scanner un diagramme"); nameFilters: [qsTr("Images (*.png *.jpg *.jpeg *.webp)")]
+        onAccepted: { const fen = controller.readDiagramImage(selectedFile.toString()); if (fen) { controller.setFen(fen); win.page = 0 } }
+    }
+    // Une partie de puzzle lancée d'une fenêtre se joue sur l'échiquier de l'analyse.
+    Connections {
+        target: controller
+        function onPuzzlesChanged() { if (controller.puzzles.active && win.page === 2) win.page = 0; controller.updateWidget() }
+    }
+    // Retour d'un toucher sur le widget « Puzzle du jour ».
+    Connections {
+        target: Qt.application
+        function onStateChanged() { if (Qt.application.state === Qt.ApplicationActive) win.openFromWidget() }
+    }
+    function openFromWidget() {
+        if (controller.takeWidgetRequest()) { controller.startDailyPuzzle(); win.page = 0 }
+    }
+    Component.onCompleted: { controller.updateWidget(); openFromWidget() }
 }

@@ -35,5 +35,19 @@
             <meta-data android:name="android.app.arguments" android:value="-- %%INSERT_APP_ARGUMENTS%% --"/>
             <meta-data android:name="android.app.extract_android_style" android:value="minimal"/>
         </activity>
+        <!-- Le widget « Puzzle du jour » et l'activité éclair qui rouvre l'application dessus. -->
+        <activity android:name="io.github.simzygit.trait64.WidgetLaunch"
+                  android:exported="false"
+                  android:excludeFromRecents="true"
+                  android:noHistory="true"
+                  android:theme="@android:style/Theme.NoDisplay"/>
+        <receiver android:name="io.github.simzygit.trait64.PuzzleWidget"
+                  android:label="Trait64 — puzzle du jour"
+                  android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE"/>
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/puzzle_widget_info"/>
+        </receiver>
     </application>
 </manifest>

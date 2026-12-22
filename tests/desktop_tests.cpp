@@ -988,6 +988,26 @@ int main(int argc, char **argv) {
             while (c.busy() && wait.elapsed() < 10000)
                 QTest::qWait(10);
             check(c.puzzles()["total"].toInt() == 2, "Puzzle bank imported");
+            {
+                // Ratings 1500 and 1520 are in the daily range: the widget shows the position after
+                // the opponent's first move, with Black's rook already on a7.
+                const auto lines = c.widgetSnapshot().split('\n');
+                check(lines.size() == 5 && lines[0].startsWith("6k1/r4ppp/") && lines[0].contains(" w ") &&
+                          lines[4] == QDate::currentDate().toString(Qt::ISODate) && !c.takeWidgetRequest(),
+                      "The Android widget gets today's puzzle, solver to move");
+                // L'interface téléphone se charge, avec son onglet d'entraînement.
+                QQmlApplicationEngine mobile;
+                mobile.rootContext()->setContextProperty("controller", &c);
+                QSignalSpy mobileWarnings(&mobile, &QQmlEngine::warnings);
+                mobile.load(QUrl("qrc:/ui/MobileMain.qml"));
+                check(!mobile.rootObjects().empty(), "The phone interface loads");
+                auto *phone = mobile.rootObjects().first();
+                phone->setProperty("page", 2);
+                QTest::qWait(30);
+                auto *scan = phone->findChild<QQuickItem *>("mobileScan");
+                check(scan && scan->isVisible() && scan->width() > 200 && mobileWarnings.isEmpty(),
+                      "The phone training tab offers the diagram scanner, without QML warnings");
+            }
             const auto study = c.state()["fen"];
             const int before = c.puzzles()["rating"].toInt();
             c.startPuzzle("mateIn1", "lichess");

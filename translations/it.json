@@ -2933,5 +2933,14 @@
   "Mode présentation": "Modalità presentazione",
   "Plateau incliné (3D)": "Scacchiera inclinata (3D)",
   "Trait aux Blancs.": "Muove il Bianco.",
-  "Trait aux Noirs.": "Muove il Nero."
+  "Trait aux Noirs.": "Muove il Nero.",
+  "Contenu hors ligne": "Contenuti offline",
+  "Images (*.png *.jpg *.jpeg *.webp)": "Immagini (*.png *.jpg *.jpeg *.webp)",
+  "Importez des puzzles dans Trait64": "Importate dei puzzle in Trait64",
+  "Le puzzle du jour vous attend.": "Il puzzle del giorno vi aspetta.",
+  "Puzzle du jour · %1": "Puzzle del giorno · %1",
+  "Puzzles par thème, par ouverture, course…": "Puzzle per tema, per apertura, corsa…",
+  "Scanner un diagramme": "Scansiona un diagramma",
+  "Tournoi de club": "Torneo di club",
+  "Tout se joue sans réseau une fois les puzzles et les moteurs téléchargés : la bibliothèque, l’analyse et l’entraînement restent sur le téléphone.": "Tutto funziona offline una volta scaricati puzzle e motori: libreria, analisi e allenamento restano sul telefono."
 }

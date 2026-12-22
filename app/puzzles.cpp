@@ -4,6 +4,13 @@
 #include "controller.h"
 #include "tactics.h"
 #include <QCryptographicHash>
+#include <QFile>
+#include <QSaveFile>
+#include <QStandardPaths>
+#ifdef Q_OS_ANDROID
+#include <QtCore/qcoreapplication_platform.h>
+#include <QJniObject>
+#endif
 #include <QtConcurrent>
 #include <cmath>
 
@@ -656,4 +663,32 @@ void Controller::startBlindPuzzle(const QString &theme, const QString &source) {
     }
     setPreference("blindfold", true);
     startPuzzle(theme, source);
+}
+
+QString Controller::widgetSnapshot() const {
+    const auto today = QDate::currentDate();
+    const auto puzzle = db_->dailyPuzzle(today);
+    const auto daily = puzzles()["daily"].toMap();
+    const auto fen = puzzle["fen"].toString(); // déjà au trait du joueur : l'import a joué le coup adverse
+    const int streak = daily["streak"].toInt();
+    QString caption = fen.isEmpty() ? tr("Importez des puzzles dans Trait64")
+                      : daily["done"].toBool() ? tr("Puzzle du jour fait · série de %n jour(s)", nullptr, streak)
+                                               : tr("Puzzle du jour · %1").arg(puzzle["rating"].toInt());
+    return QStringList{fen, puzzle["rating"].toString(), QString::number(streak), caption, today.toString(Qt::ISODate)}
+        .join('\n');
+}
+
+void Controller::updateWidget() const {
+#ifdef Q_OS_ANDROID
+    QSaveFile file(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/widget.txt");
+    if (!file.open(QIODevice::WriteOnly) || file.write(widgetSnapshot().toUtf8()) < 0 || !file.commit())
+        return;
+    QJniObject::callStaticMethod<void>("io/github/simzygit/trait64/PuzzleWidget", "refresh",
+                                       "(Landroid/content/Context;)V",
+                                       QNativeInterface::QAndroidApplication::context().object<jobject>());
+#endif
+}
+
+bool Controller::takeWidgetRequest() const {
+    return QFile::remove(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/widget-open");
 }

@@ -1,3 +1,12 @@
+## 1.9.0 — décembre 2026
+
+**Le téléphone s'entraîne aussi.**
+
+- **Onglet Entraînement** sur Android : puzzle du jour, puzzles par thème et par ouverture, course aux puzzles, tournoi de club, variantes.
+- **Widget « Puzzle du jour »** pour l'écran d'accueil : la position à résoudre, l'Elo, la série ; un toucher ouvre le puzzle.
+- **Scanner un diagramme** : photo ou capture d'un diagramme de livre, de magazine ou de site, reconnu hors ligne.
+- **Hors ligne** : une fois puzzles et moteurs téléchargés, tout reste sur le téléphone.
+
 ## 1.8.0 — décembre 2026
 
 **Le tournoi de club, de l'inscription à l'homologation.**
