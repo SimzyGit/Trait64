@@ -14,13 +14,11 @@ std::uint64_t bigEndian(const unsigned char *bytes, int size) {
 bool PolyglotBook::open(const std::filesystem::path &path) {
     file_ = std::ifstream(path, std::ios::binary);
     entries_ = 0;
-    path_.clear();
     if (!file_) return false;
     file_.seekg(0, std::ios::end);
     const auto size = static_cast<std::uint64_t>(file_.tellg());
     if (size == 0 || size % 16 != 0) return false;
     entries_ = size / 16;
-    path_ = path;
     return true;
 }
 

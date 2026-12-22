@@ -19,7 +19,6 @@ class PolyglotBook {
   public:
     bool open(const std::filesystem::path &path);
     bool isOpen() const { return entries_ > 0; }
-    const std::string &path() const { return path_; }
     // Legal book moves for this position, highest weight first.
     std::vector<BookMove> moves(const chess::Board &board) const;
 
@@ -31,6 +30,5 @@ class PolyglotBook {
     Entry read(std::uint64_t index) const;
     mutable std::ifstream file_;
     std::uint64_t entries_ = 0;
-    std::string path_;
 };
 } // namespace t64

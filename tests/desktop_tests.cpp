@@ -3393,7 +3393,16 @@ int main(int argc, char **argv) {
                               marks[2].toMap()["from"] == "f3" && marks[2].toMap()["to"] == "h4" &&
                               spot["note"].toString().contains("Nxh4"),
                           "A blunder is shown with the move played, the best move and its refutation");
-                    check(c.reviewMarks(blunder - 1).isEmpty(), "A sound move carries no review marks");
+                    // Un coup jugé bon n'a pas de flèches. À cette profondeur, le moteur peut trouver
+                    // un des premiers coups imprécis : on suit son avis, sans le supposer.
+                    int sound = 0;
+                    for (const auto &row : c.review()) {
+                        const auto label = row.toMap()["label"].toString();
+                        const bool fault = QStringList{"Imprécision", "Erreur", "Gaffe", "Occasion manquée"}.contains(label);
+                        sound += !fault;
+                        check(c.reviewMarks(row.toMap()["node"].toInt()).isEmpty() != fault, "Only faults carry review marks");
+                    }
+                    check(sound > 0, "A sound move carries no review marks");
                     // Les Blancs ne prennent pas la dame et jouent une autre gaffe : occasion manquée.
                     c.newGame();
                     for (const char *uci : {"e2e4", "e7e5", "g1f3", "d8h4", "f1a6"})
