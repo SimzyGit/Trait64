@@ -1572,6 +1572,9 @@ int main(int argc, char **argv) {
                       "The position can be read out, piece by piece, with the side to move");
             }
             for (const auto &style : {QString("cburnett"), QString("merida"), QString("unicode")}) {
+                // Refusée tant qu'un traitement court encore : les flèches de l'étude
+                // précédente seraient alors effacées au lieu d'être tracées.
+                check(QTest::qWaitFor([&] { return !c.busy(); }, 30000), "The library is idle again");
                 c.newGame();
                 c.setPreference("pieceStyle", style);
                 c.toggleAnnotation("e2", "e4", "G");

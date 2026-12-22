@@ -235,6 +235,10 @@ int main(int argc, char **argv) {
             report["job"] = QJsonObject::fromVariantMap(job);
             need(job["status"] == "completed" || (job["status"] == "paused" && limit > 0),
                  qPrintable(job["error"].toString()));
+            // L'import saute une partie illisible ; une mesure, elle, porterait sur moins de
+            // parties qu'annoncé.
+            need(job["skipped"].toLongLong() == 0,
+                 qPrintable(job["skipped"].toString() + " partie(s) illisible(s) : mesure refusée."));
             clock.restart();
             t64::Database db(path);
             report["reopen_ms"] = clock.nsecsElapsed() / 1e6;
