@@ -3180,5 +3180,14 @@
   "Positions au hasard": "Random positions",
   "Des positions tirées de tout le répertoire, sans suivre l’ordre des lignes.": "Positions drawn from the whole repertoire, without following the order of the lines.",
   "Angles morts et pièges…": "Blind spots and traps…",
-  "prêt": "ready"
+  "prêt": "ready",
+  "Répertoire créé depuis l’étude et ses variantes.": "Repertoire created from the study and its variations.",
+  "Création du répertoire…": "Creating the repertoire…",
+  "L’étude et ses variantes ont été fusionnées dans le répertoire.": "The study and its variations were merged into the repertoire.",
+  "Export du répertoire…": "Exporting the repertoire…",
+  "Copie du répertoire transmise à la file d’analyses.": "A copy of the repertoire was sent to the analysis queue.",
+  "Import du répertoire…": "Importing the repertoire…",
+  "Import du dossier d’études…": "Importing the study folder…",
+  "Fusion de l’étude…": "Merging the study…",
+  "Préparation de l’analyse du répertoire…": "Preparing the repertoire analysis…"
 }

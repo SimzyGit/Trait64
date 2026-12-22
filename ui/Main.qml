@@ -449,14 +449,14 @@ ApplicationWindow {
                                         delegate:ItemDelegate {
                                             id:treeRow
                                             required property var modelData
-                                            readonly property real total:Math.max(1,modelData.white+modelData.draw+modelData.black)
+                                            readonly property real total:modelData.white+modelData.draw+modelData.black
                                             width:miniExplorer.width;padding:3;onClicked:controller.move(modelData.uci)
                                             Accessible.name:modelData.san+", "+modelData.count+qsTr(" partie(s)")
                                             contentItem:RowLayout {spacing:8
                                                 Label {text:modelData.san;Layout.preferredWidth:58;font.weight:Font.DemiBold}
                                                 Label {text:modelData.count;Layout.preferredWidth:58;horizontalAlignment:Text.AlignRight}
                                                 ResultBar {Layout.fillWidth:true;Layout.preferredHeight:implicitHeight;Layout.alignment:Qt.AlignVCenter;white:treeRow.modelData.white;draw:treeRow.modelData.draw;black:treeRow.modelData.black;line:win.line;fontSize:Math.round(10*win.textScale)}
-                                                Label {text:Math.round(100*(treeRow.modelData.white+treeRow.modelData.draw/2)/treeRow.total)+" %";Layout.preferredWidth:44;horizontalAlignment:Text.AlignRight;color:win.muted}
+                                                Label {text:treeRow.total?Math.round(100*(treeRow.modelData.white+treeRow.modelData.draw/2)/treeRow.total)+" %":"—";Layout.preferredWidth:44;horizontalAlignment:Text.AlignRight;color:win.muted}
                                             }
                                         }
                                     }

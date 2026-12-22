@@ -3159,5 +3159,14 @@
   "Positions au hasard": "Willekeurige stellingen",
   "Des positions tirées de tout le répertoire, sans suivre l’ordre des lignes.": "Stellingen uit het hele repertoire, zonder de volgorde van de varianten te volgen.",
   "Angles morts et pièges…": "Blinde vlekken en vallen…",
-  "prêt": "gereed"
+  "prêt": "gereed",
+  "Répertoire créé depuis l’étude et ses variantes.": "Repertoire gemaakt uit de studie en haar varianten.",
+  "Création du répertoire…": "Repertoire wordt gemaakt…",
+  "L’étude et ses variantes ont été fusionnées dans le répertoire.": "De studie en haar varianten zijn in het repertoire samengevoegd.",
+  "Export du répertoire…": "Repertoire wordt geëxporteerd…",
+  "Copie du répertoire transmise à la file d’analyses.": "Kopie van het repertoire naar de analysewachtrij gestuurd.",
+  "Import du répertoire…": "Repertoire wordt geïmporteerd…",
+  "Import du dossier d’études…": "Studiemap wordt geïmporteerd…",
+  "Fusion de l’étude…": "Studie wordt samengevoegd…",
+  "Préparation de l’analyse du répertoire…": "Repertoireanalyse wordt voorbereid…"
 }

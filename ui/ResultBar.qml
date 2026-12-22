@@ -17,7 +17,8 @@ Item {
         id: frame
         anchors.fill: parent
         radius: 3
-        color: "#2b2925"
+        // Rien que des parties inachevées : une barre vide, et non une victoire des Noirs.
+        color: root.white + root.draw + root.black > 0 ? "#2b2925" : "transparent"
         border.color: root.line
         clip: true
         Row {

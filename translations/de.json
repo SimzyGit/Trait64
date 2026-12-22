@@ -3172,5 +3172,14 @@
   "Positions au hasard": "Zufällige Stellungen",
   "Des positions tirées de tout le répertoire, sans suivre l’ordre des lignes.": "Stellungen aus dem ganzen Repertoire, ohne der Reihenfolge der Varianten zu folgen.",
   "Angles morts et pièges…": "Blinde Flecken und Fallen…",
-  "prêt": "bereit"
+  "prêt": "bereit",
+  "Répertoire créé depuis l’étude et ses variantes.": "Repertoire aus der Studie und ihren Varianten erstellt.",
+  "Création du répertoire…": "Repertoire wird erstellt…",
+  "L’étude et ses variantes ont été fusionnées dans le répertoire.": "Die Studie und ihre Varianten wurden in das Repertoire übernommen.",
+  "Export du répertoire…": "Repertoire wird exportiert…",
+  "Copie du répertoire transmise à la file d’analyses.": "Kopie des Repertoires an die Analysewarteschlange übergeben.",
+  "Import du répertoire…": "Repertoire wird importiert…",
+  "Import du dossier d’études…": "Studienordner wird importiert…",
+  "Fusion de l’étude…": "Studie wird zusammengeführt…",
+  "Préparation de l’analyse du répertoire…": "Repertoire-Analyse wird vorbereitet…"
 }

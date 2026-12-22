@@ -3171,5 +3171,14 @@
   "Positions au hasard": "Posizioni a caso",
   "Des positions tirées de tout le répertoire, sans suivre l’ordre des lignes.": "Posizioni prese da tutto il repertorio, senza seguire l’ordine delle linee.",
   "Angles morts et pièges…": "Punti ciechi e trappole…",
-  "prêt": "pronto"
+  "prêt": "pronto",
+  "Répertoire créé depuis l’étude et ses variantes.": "Repertorio creato dallo studio e dalle sue varianti.",
+  "Création du répertoire…": "Creazione del repertorio…",
+  "L’étude et ses variantes ont été fusionnées dans le répertoire.": "Lo studio e le sue varianti sono stati uniti al repertorio.",
+  "Export du répertoire…": "Esportazione del repertorio…",
+  "Copie du répertoire transmise à la file d’analyses.": "Copia del repertorio inviata alla coda di analisi.",
+  "Import du répertoire…": "Importazione del repertorio…",
+  "Import du dossier d’études…": "Importazione della cartella di studi…",
+  "Fusion de l’étude…": "Unione dello studio…",
+  "Préparation de l’analyse du répertoire…": "Preparazione dell’analisi del repertorio…"
 }

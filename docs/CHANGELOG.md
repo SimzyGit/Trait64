@@ -13,6 +13,7 @@
 - **Correspondance** (Xfcc, dont l'ICCF) : parties relevées, réponse envoyée depuis l'échiquier. Vérifié face à un serveur d'essai et à la définition publiée par l'ICCF, sans compte.
 - **Extensions** : un dossier, un `extension.json`, un `main.js` ; voir [EXTENSIONS.md](EXTENSIONS.md).
 - **Partie** : couleur au hasard, cadences enregistrées.
+- **Corrigé** : l'aperçu ne se pose plus sur la liste des parties après un agrandissement de la fenêtre ; des parties sans résultat n'apparaissent plus comme gagnées par les Noirs dans l'arbre ; la notation suit la langue du système dès le premier lancement ; messages de répertoire traduits.
 
 ## Version 1.10.0 — 22 décembre 2026
 

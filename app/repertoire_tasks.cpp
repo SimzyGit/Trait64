@@ -177,11 +177,11 @@ void Controller::createRepertoire(const QString &name, bool white) {
     try {
         const auto game = game_;
         const auto model = dirty_ ? 0 : gameId_;
-        startRepertoireTask("Création du répertoire…",
+        startRepertoireTask(tr("Création du répertoire…"),
                             [name, white, game, model](auto &db, const auto &progress) {
                                 RepertoireResult result;
                                 result.selected = db.createRepertoire(name, white, game, progress, model);
-                                result.message = "Répertoire créé depuis l’étude et ses variantes.";
+                                result.message = tr("Répertoire créé depuis l’étude et ses variantes.");
                                 return result;
                             });
     } catch (const std::exception &e) {
@@ -193,11 +193,11 @@ void Controller::addStudyToRepertoire(qint64 id) {
     try {
         const auto game = game_;
         const auto model = dirty_ ? 0 : gameId_;
-        startRepertoireTask("Fusion de l’étude…", [id, game, model](auto &db, const auto &progress) {
+        startRepertoireTask(tr("Fusion de l’étude…"), [id, game, model](auto &db, const auto &progress) {
             db.addToRepertoire(id, game, model, progress);
             RepertoireResult result;
             result.selected = id;
-            result.message = "L’étude et ses variantes ont été fusionnées dans le répertoire.";
+            result.message = tr("L’étude et ses variantes ont été fusionnées dans le répertoire.");
             return result;
         });
     } catch (const std::exception &e) {
@@ -210,7 +210,7 @@ void Controller::importRepertoire(qint64 id, const QString &url, bool white) {
         const auto path = localPath(url);
         // Sans étude choisie, le fichier en crée une, nommée d'après lui : exiger d'en
         // avoir créé une au préalable n'apportait rien qu'une étape de plus.
-        startRepertoireTask("Import du répertoire…", [id, path, white](auto &db, const auto &progress) {
+        startRepertoireTask(tr("Import du répertoire…"), [id, path, white](auto &db, const auto &progress) {
             auto target = id;
             if (target <= 0) {
                 auto name = QFileInfo(path).fileName();
@@ -249,7 +249,7 @@ void Controller::importRepertoire(qint64 id, const QString &url, bool white) {
 void Controller::importRepertoireFolder(const QString &url, bool white) {
     try {
         const auto root = localPath(url);
-        startRepertoireTask("Import du dossier d’études…", [root, white](auto &db, const auto &progress) {
+        startRepertoireTask(tr("Import du dossier d’études…"), [root, white](auto &db, const auto &progress) {
             // En Croissant et Pawn Appétit rangent chaque répertoire dans son propre PGN,
             // souvent répartis en sous-dossiers. On reprend l'arborescence telle quelle :
             // un répertoire par fichier, nommé d'après son chemin relatif.
@@ -332,7 +332,7 @@ void Controller::importRepertoireFolder(const QString &url, bool white) {
 void Controller::exportRepertoire(qint64 id, const QString &url) {
     try {
         const auto path = localPath(url);
-        startRepertoireTask("Export du répertoire…", [id, path](auto &db, const auto &progress) {
+        startRepertoireTask(tr("Export du répertoire…"), [id, path](auto &db, const auto &progress) {
             db.validateOutputPath(path);
             const auto game = db.exportRepertoire(id, progress);
             const auto bytes = QByteArray::fromStdString(game.pgn());
@@ -356,14 +356,14 @@ void Controller::analyseRepertoire(qint64 id, int milliseconds, int profile) {
     try {
         require(analysisQueue_.state()["ready"].toBool(), "La file d’analyses n’est pas encore disponible.");
         const auto config = analysisConfig(milliseconds, profile);
-        startRepertoireTask("Préparation de l’analyse du répertoire…",
+        startRepertoireTask(tr("Préparation de l’analyse du répertoire…"),
                             [id, config](auto &db, const auto &progress) {
                                 const auto game = db.exportRepertoire(id, progress);
                                 RepertoireResult result;
                                 result.pgn = QString::fromStdString(game.pgn());
                                 require(progress(game.nodes.size()), "Analyse annulée.");
                                 result.config = config;
-                                result.message = "Copie du répertoire transmise à la file d’analyses.";
+                                result.message = tr("Copie du répertoire transmise à la file d’analyses.");
                                 return result;
                             });
     } catch (const std::exception &e) {

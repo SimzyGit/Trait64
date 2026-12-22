@@ -254,6 +254,15 @@ void correspondence(Controller &c) {
     check(!t64::xfcc::games("<html>404</html>") && t64::xfcc::outcome("n'importe quoi").isEmpty(), "Other answers are refused");
 }
 
+// Un élément posé par un Loader n'est pas un enfant QObject : on descend l'arbre affiché.
+QQuickItem *seen(QQuickItem *root, const QString &name) {
+    if (root->objectName() == name)
+        return root;
+    for (auto *child : root->childItems())
+        if (auto *found = seen(child, name))
+            return found;
+    return nullptr;
+}
 // Chaque nouvelle fenêtre s'ouvre dans la vraie interface, sans une erreur QML.
 void dialogs(Controller &c) {
     QStringList warnings;
@@ -306,6 +315,30 @@ void dialogs(Controller &c) {
         check(dialog && dialog->property("visible").toBool(), name);
         shot(name);
         QMetaObject::invokeMethod(dialog, "close");
+    }
+    // Les angles morts d'un répertoire, d'après la bibliothèque.
+    auto *manager = window->findChild<QObject *>("repertoiresDialog");
+    check(manager && QMetaObject::invokeMethod(manager, "open"), "The repertoire manager opens");
+    auto *scan = window->findChild<QObject *>("scanDialog");
+    const auto id = c.repertoires()[0].toMap()["id"];
+    scan->setProperty("repertoireId", id);
+    scan->setProperty("repertoireName", "Blancs");
+    QMetaObject::invokeMethod(scan, "open");
+    c.scanRepertoire(id.toLongLong(), false);
+    check(until([&] { return !c.repertoireScan()["running"].toBool(); }), "The scan ends in its window");
+    shot("scan");
+    QMetaObject::invokeMethod(scan, "close");
+    QMetaObject::invokeMethod(manager, "close");
+    // La difficulté de la position, lue dans les lignes du moteur.
+    if (!qEnvironmentVariable("T64_STOCKFISH").isEmpty()) {
+        c.newGame();
+        window->setProperty("page", 2);
+        c.toggleAnalysis();
+        auto *difficulty = seen(window->contentItem(), "positionDifficulty");
+        check(difficulty && until([&] { return difficulty->isVisible() && !difficulty->property("text").toString().isEmpty(); }),
+              "The engine lines tell how many moves are good");
+        shot("difficulte");
+        c.toggleAnalysis();
     }
     if (!warnings.isEmpty())
         std::cerr << warnings.join('\n').toStdString() << '\n';
