@@ -3,6 +3,8 @@
 // puis son arbre, ses choix au fil des ans, ses faiblesses observées et ses sorties de
 // mon répertoire.
 #include "controller.h"
+#include "move_notation.h"
+#include <QFutureWatcher>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -14,6 +16,7 @@
 #include <QSaveFile>
 #include <QTextDocument>
 #include <QUrlQuery>
+#include <QtConcurrent>
 #include "fide.h"
 
 namespace {
@@ -478,4 +481,150 @@ void Controller::exportOpponentPdf(const QString &url) {
     } catch (const std::exception &e) {
         fail(e);
     }
+}
+
+// La fiche d'avant-match : une page à relire dans la voiture. Son nom, ce qu'il joue contre
+// votre couleur, ce que vous avez prévu, où il marque peu, et vos rappels.
+QString Controller::matchSheet(bool white, qint64 repertoire, const QString &reminders) const {
+    if (opponent_["status"] != "ready")
+        return {};
+    const auto esc = [](const QString &t) { return t.toHtmlEscaped(); };
+    const auto names = toNames(opponent_["names"]), mine = profileNames(0);
+    const int elo = db_->recentElo(names);
+    QString html = "<h1>" + esc(opponent_["name"].toString()) + (elo > 0 ? " <small>(" + QString::number(elo) + ")</small>" : "") +
+                   "</h1><p>" + esc(white ? tr("Vous avez les Blancs") : tr("Vous avez les Noirs")) + " · " +
+                   esc(tr("%1 partie(s) de lui, score %2 % avec cette couleur")
+                           .arg(opponent_[white ? "blackGames" : "whiteGames"].toInt())
+                           .arg(opponent_[white ? "blackScore" : "whiteScore"].toInt())) + "</p>";
+    try {
+        QStringList met;
+        for (const auto &game : db_->boardGames(mine))
+            if (names.contains(game.opponent, Qt::CaseInsensitive) && met.size() < 4)
+                met << QString("%1 %2 %3").arg(game.date.left(4), game.white ? tr("Blancs") : tr("Noirs"),
+                                               game.points < 0 ? "–" : game.points == 1 ? "1" : game.points == 0 ? "0" : "½");
+        if (!met.isEmpty())
+            html += "<p><b>" + esc(tr("Déjà joué")) + "</b> : " + esc(met.join(" ; ")) + "</p>";
+        // Ses trois lignes les plus fréquentes, côte à côte, avec votre réponse préparée.
+        t64::Database::RepertoireGraph graph;
+        if (repertoire > 0)
+            graph = db_->repertoireGraph(repertoire);
+        const auto lines = db_->playerRepertoire(names, 10, 3)[white ? "black" : "white"].toList();
+        html += "<h2>" + esc(tr("Ce qu’il va jouer")) + "</h2><table width='100%' cellpadding='4'><tr>";
+        for (const auto &value : lines) {
+            const auto row = value.toMap();
+            t64::Game game;
+            int node = 0;
+            QString answer;
+            try {
+                for (const auto &san : row["line"].toString().split(' ', Qt::SkipEmptyParts)) {
+                    const auto move = san.contains('.') ? san.section('.', 1) : san;
+                    if (!move.isEmpty())
+                        node = game.playSan(node, move.toStdString());
+                    const auto &here = game.nodes[size_t(node)];
+                    const auto found = graph.positions.constFind(QString::fromStdString(t64::positionKey(here.fen)));
+                    if (found == graph.positions.cend() || found->moves.empty() || found->whiteToMove != white)
+                        continue;
+                    const auto turn = t64::fenTurn(here.fen);
+                    const auto board = t64::checkedBoard(here.fen);
+                    answer = QString::number(turn.number) + (turn.white ? ". " : "… ") +
+                             moveText(chess::uci::moveToSan(board, chess::uci::uciToMove(board, found->moves.front().first.toStdString())));
+                }
+            } catch (const std::exception &) {
+                // Une ligne illisible garde son texte, sans diagramme juste.
+            }
+            html += "<td width='33%' valign='top'>" + diagram(QString::fromStdString(game.nodes[size_t(node)].fen), 21) + "<b>" +
+                    esc(row["line"].toString()) + "</b><br>" +
+                    esc(tr("%1 partie(s) · %2 %").arg(row["games"].toInt()).arg(row["score"].toInt())) +
+                    (repertoire > 0 ? "<br>" + esc(answer.isEmpty() ? tr("Rien de prévu dans votre répertoire")
+                                                                    : tr("Prévu : %1").arg(answer))
+                                    : QString()) +
+                    "</td>";
+        }
+        html += lines.isEmpty() ? "<td>" + esc(tr("Aucune partie avec cette couleur.")) + "</td></tr></table>" : "</tr></table>";
+        QStringList weak;
+        for (const auto &value : db_->opponentWeaknesses(names))
+            if (const auto row = value.toMap(); row["white"].toBool() != white && weak.size() < 3)
+                weak << tr("%1 : %2 % en %3 partie(s)").arg(row["eco"].toString()).arg(row["score"].toInt()).arg(row["games"].toInt());
+        if (!weak.isEmpty())
+            html += "<p><b>" + esc(tr("Où il marque peu")) + "</b> : " + esc(weak.join(" ; ")) + "</p>";
+        // Les pièges trouvés par l'examen du répertoire, s'il a été fait pour celui-ci.
+        QStringList traps;
+        if (repertoire > 0 && repertoireScan_["repertoire"].toLongLong() == repertoire)
+            for (const auto &value : repertoireScan_["traps"].toList())
+                if (const auto trap = value.toMap(); traps.size() < 4)
+                    traps << (trap["mine"].toBool() ? tr("à éviter : %1") : tr("à guetter : %1")).arg(moveText(trap["san"].toString().toStdString()));
+        if (!traps.isEmpty())
+            html += "<p><b>" + esc(tr("Pièges de vos lignes")) + "</b> : " + esc(traps.join(" ; ")) + "</p>";
+    } catch (const std::exception &e) {
+        html += "<p>" + esc(QString::fromUtf8(e.what())) + "</p>";
+    }
+    if (const auto notes = reminders.trimmed(); !notes.isEmpty()) {
+        html += "<h2>" + esc(tr("À ne pas oublier")) + "</h2><ul>";
+        for (const auto &line : notes.left(1500).split('\n', Qt::SkipEmptyParts))
+            html += "<li>" + esc(line.trimmed()) + "</li>";
+        html += "</ul>";
+    }
+    return html;
+}
+
+void Controller::exportMatchSheet(const QString &url, bool white, qint64 repertoire, const QString &reminders) {
+    try {
+        const auto html = matchSheet(white, repertoire, reminders);
+        need(!html.isEmpty(), tr("Préparez d’abord un joueur."));
+        db_->validateOutputPath(localPath(url));
+        QSaveFile file(localPath(url));
+        need(file.open(QIODevice::WriteOnly), file.errorString());
+        {
+            QPdfWriter writer(&file);
+            writer.setResolution(96);
+            writer.setPageSize(QPageSize(QPageSize::A4));
+            writer.setTitle(opponent_["name"].toString());
+            const auto page = writer.pageLayout().paintRectPixels(writer.resolution()).size();
+            QTextDocument doc;
+            // Une seule page, quoi qu'il arrive : le corps diminue s'il le faut.
+            for (int size = 11; size >= 7; --size) {
+                doc.setDefaultFont(QFont("IBM Plex Sans", size));
+                doc.setHtml(html);
+                doc.setPageSize(page);
+                if (doc.pageCount() == 1)
+                    break;
+            }
+            doc.print(&writer);
+        }
+        need(file.commit(), file.errorString());
+        emit message(tr("Fiche d’avant-match enregistrée."));
+    } catch (const std::exception &e) {
+        fail(e);
+    }
+}
+
+// Les nouveautés récentes, en arrière-plan : la revue lit quelques milliers de parties.
+void Controller::requestNovelties(int minElo, int scanned) {
+    if (novelties_["running"].toBool())
+        return;
+    novelties_ = {{"running", true}};
+    emit noveltiesChanged();
+    QList<qint64> prepared;
+    for (const auto &row : repertoires())
+        prepared << row.toMap()["id"].toLongLong();
+    auto *watcher = new QFutureWatcher<QVariantMap>(this);
+    connect(watcher, &QFutureWatcher<QVariantMap>::finished, this, [this, watcher] {
+        watcher->deleteLater();
+        novelties_ = watcher->result();
+        emit noveltiesChanged();
+    });
+    watcher->setFuture(QtConcurrent::run([path = db_->path(), prepared, minElo, scanned]() -> QVariantMap {
+        try {
+            t64::Database db(path);
+            QSet<QString> keys;
+            for (const auto id : prepared) {
+                const auto graph = db.repertoireGraph(id);
+                for (auto it = graph.positions.cbegin(); it != graph.positions.cend(); ++it)
+                    keys.insert(it.key());
+            }
+            return {{"rows", db.recentNovelties(minElo, std::clamp(scanned, 100, 20000), 5, keys).mid(0, 200)}};
+        } catch (const std::exception &e) {
+            return {{"error", QString::fromUtf8(e.what())}};
+        }
+    }));
 }

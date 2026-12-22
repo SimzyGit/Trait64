@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "controller.h"
+#include "portable.h"
 #include "local_network.h"
 #include <QDebug>
 #include <QDir>
@@ -59,7 +60,11 @@ int main(int argc, char *argv[]) {
         QSettings::setDefaultFormat(QSettings::IniFormat);
         QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, temporary.path());
     }
-    QString data = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    // Sur une clé USB, tout reste à côté du programme.
+    const QString portable = smoke ? QString() : t64::portableData();
+    if (!portable.isEmpty())
+        t64::usePortableData(portable);
+    QString data = portable.isEmpty() ? QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) : portable;
     // Les captures de la documentation peuvent reprendre une bibliothèque déjà remplie.
     if (smoke)
         data = qEnvironmentVariable("T64_SCREENSHOT_DATA", temporary.path());

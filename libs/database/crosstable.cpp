@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "crosstable.h"
+#include "rating.h"
+#include <QDate>
 #include <QHash>
 #include <QSet>
 #include <QVariantList>
@@ -73,7 +75,7 @@ QVariantMap crosstable(const std::vector<CrossGame> &games) {
                 me.ratedSum += them.elo;
                 ++me.rated;
                 if (me.elo > 0) // score attendu selon la formule Elo
-                    me.expected += 1 / (1 + std::pow(10.0, (them.elo - me.elo) / 400.0));
+                    me.expected += expectedScore(me.elo, them.elo);
             }
         }
     }
@@ -144,8 +146,8 @@ QVariantMap crosstable(const std::vector<CrossGame> &games) {
             lineRounds << (entry.isEmpty() ? QString("–") : entry);
         int performance = 0;
         if (player.rated > 0 && player.rated == player.games)
-            performance = int(std::lround(double(player.ratedSum) / player.rated +
-                                          400.0 * (player.wins - player.losses) / player.games));
+            performance = int(std::lround(double(player.ratedSum) / player.rated)) +
+                          ratingDifference(player.score, player.games);
         // Le gain d'Elo à la manière de la FIDE : K = 10 à partir de 2400, 20 en dessous,
         // sur les seules parties contre des adversaires classés.
         QVariant change;
@@ -178,18 +180,6 @@ QVariantMap crosstable(const std::vector<CrossGame> &games) {
                               {"category", average >= 2251 ? (average - 2251) / 25 + 1 : 0}};
     return {{"players", rows}, {"rounds", rounds}, {"matrix", matrix}, {"summary", summary}};
 }
-
-namespace {
-// La performance FIDE : Elo moyen des adversaires plus l'écart que donne le score, lu
-// dans la courbe logistique dont la table officielle est tirée (±800 aux extrêmes).
-int ratingGap(double ratio) {
-    if (ratio <= 0)
-        return -800;
-    if (ratio >= 1)
-        return 800;
-    return int(std::lround(std::clamp(-400 * std::log10(1 / ratio - 1), -800.0, 800.0)));
-}
-} // namespace
 
 QVariantList tournamentLog(const std::vector<LogGame> &games) {
     struct Event {
@@ -249,9 +239,8 @@ QVariantList tournamentLog(const std::vector<LogGame> &games) {
             rounds << QVariantMap{{"round", g->round}, {"white", g->white}, {"opponent", g->opponent},
                                   {"opponentElo", g->opponentElo}, {"points", g->points}, {"id", g->id},
                                   {"date", g->date}};
-            // L'espérance de gain FIDE, l'écart plafonné à 400 points.
             if (elo > 0 && g->opponentElo > 0 && g->points >= 0)
-                expected += 1 / (1 + std::pow(10.0, std::clamp(g->opponentElo - elo, -400, 400) / 400.0));
+                expected += expectedScore(elo, g->opponentElo);
         }
         const int average = event->rated ? event->opponents / event->rated : 0;
         out << QVariantMap{
@@ -265,12 +254,145 @@ QVariantList tournamentLog(const std::vector<LogGame> &games) {
             {"losses", event->losses},
             {"elo", elo},
             {"average", average},
-            {"performance", event->rated ? average + ratingGap(event->ratedScore / event->rated) : 0},
+            {"performance", event->rated ? average + ratingDifference(event->ratedScore, event->rated) : 0},
             {"change", elo > 0 && event->rated
                            ? std::round((elo >= 2400 ? 10 : 20) * (event->ratedScore - expected) * 10) / 10
                            : 0.0},
             {"rounds", rounds}};
     }
     return out;
+}
+
+namespace {
+// Bilan et performance d'un lot de parties.
+QVariantMap summary(const std::vector<const LogGame *> &games) {
+    int wins = 0, draws = 0, losses = 0, unrated = 0;
+    std::vector<RatedGame> rated;
+    QString from;
+    for (const auto *g : games) {
+        if (g->points < 0)
+            continue;
+        wins += g->points == 1, draws += g->points == .5, losses += g->points == 0;
+        if (g->opponentElo > 0)
+            rated.push_back({g->opponentElo, g->points, {}, {}});
+        else
+            ++unrated;
+        if (!g->date.isEmpty() && (from.isEmpty() || g->date < from))
+            from = g->date;
+    }
+    const auto p = performance(rated);
+    return {{"games", wins + draws + losses}, {"wins", wins},         {"draws", draws},
+            {"losses", losses},               {"unrated", unrated},   {"average", p.average},
+            {"performance", p.rating},        {"low", p.low},         {"high", p.high},
+            {"from", from}};
+}
+} // namespace
+
+QVariantMap performanceReport(const std::vector<LogGame> &games, const QString &today) {
+    // Les parties finies, la plus récente d'abord ; celles sans date ferment la marche.
+    std::vector<const LogGame *> all;
+    for (const auto &g : games)
+        if (g.points >= 0)
+            all.push_back(&g);
+    std::ranges::stable_sort(all, [](const LogGame *a, const LogGame *b) {
+        const double ra = a->round.toDouble(), rb = b->round.toDouble();
+        return a->date != b->date ? a->date > b->date : ra != rb ? ra > rb : a->id > b->id;
+    });
+    if (all.empty())
+        return {};
+    const auto kept = [&](const auto &wanted) {
+        std::vector<const LogGame *> out;
+        std::ranges::copy_if(all, std::back_inserter(out), wanted);
+        return out;
+    };
+    QVariantList periods;
+    const auto add = [&](const char *key, const std::vector<const LogGame *> &chosen) {
+        auto row = summary(chosen);
+        row["key"] = key;
+        periods << row;
+    };
+    const auto day = QDate::fromString(today, "yyyy.MM.dd");
+    for (const auto &[key, months] : {std::pair{"12m", 12}, {"6m", 6}, {"3m", 3}, {"1m", 1}}) {
+        const auto since = day.addMonths(-months).toString("yyyy.MM.dd");
+        add(key, kept([&](const LogGame *g) { return g->date > since && !g->date.contains('?'); }));
+    }
+    const auto tournaments = tournamentLog(games);
+    const auto *latest = all.front();
+    add("event", kept([&](const LogGame *g) {
+            return g->event == latest->event && g->date.left(4) == latest->date.left(4);
+        }));
+    for (const auto &[key, count] : {std::pair{"last10", 10}, {"last25", 25}, {"last50", 50}})
+        if (all.size() >= size_t(count))
+            add(key, {all.begin(), all.begin() + count});
+    add("all", all);
+
+    QVariantList curve;
+    for (auto it = tournaments.crbegin(); it != tournaments.crend(); ++it) {
+        const auto event = it->toMap();
+        if (!event["end"].toString().isEmpty() && (event["elo"].toInt() > 0 || event["performance"].toInt() > 0))
+            curve << QVariantMap{{"date", event["end"]},
+                                 {"event", event["event"]},
+                                 {"elo", event["elo"]},
+                                 {"performance", event["performance"]},
+                                 {"games", event["games"]}};
+    }
+
+    struct Rival {
+        QString name, last;
+        int elo = 0;
+        std::vector<const LogGame *> games;
+    };
+    QHash<QString, Rival> rivals;
+    std::vector<const LogGame *> won;
+    for (const auto *g : all) {
+        auto &rival = rivals[g->opponent.toLower()];
+        if (rival.games.empty())
+            rival.name = g->opponent, rival.last = g->date;
+        if (!rival.elo)
+            rival.elo = g->opponentElo;
+        rival.games.push_back(g);
+        if (g->points == 1 && g->opponentElo > 0)
+            won.push_back(g);
+    }
+    QList<const Rival *> frequent;
+    for (const auto &rival : std::as_const(rivals))
+        frequent << &rival;
+    std::ranges::sort(frequent, [](const Rival *a, const Rival *b) {
+        return a->games.size() != b->games.size() ? a->games.size() > b->games.size()
+               : a->last != b->last               ? a->last > b->last
+                                                  : a->name < b->name;
+    });
+    QVariantList opponents;
+    for (const auto *rival : frequent.mid(0, 12)) {
+        auto row = summary(rival->games);
+        row["name"] = rival->name;
+        row["elo"] = rival->elo;
+        row["last"] = rival->last;
+        row["score"] = row["wins"].toInt() + row["draws"].toInt() / 2.0;
+        opponents << row;
+    }
+    const auto victories = [&](const auto &value, bool positive) {
+        std::ranges::stable_sort(won, [&](const LogGame *a, const LogGame *b) { return value(a) > value(b); });
+        QVariantList rows;
+        for (const auto *g : won) {
+            if (rows.size() == 8 || (positive && value(g) <= 0))
+                break;
+            rows << QVariantMap{{"id", g->id},
+                                {"opponent", g->opponent},
+                                {"opponentElo", g->opponentElo},
+                                {"elo", g->myElo},
+                                {"gap", g->myElo > 0 ? g->opponentElo - g->myElo : 0},
+                                {"event", g->event},
+                                {"date", g->date}};
+        }
+        return rows;
+    };
+    return {{"periods", periods},
+            {"white", summary(kept([](const LogGame *g) { return g->white; }))},
+            {"black", summary(kept([](const LogGame *g) { return !g->white; }))},
+            {"curve", curve},
+            {"opponents", opponents},
+            {"wins", victories([](const LogGame *g) { return g->opponentElo; }, false)},
+            {"upsets", victories([](const LogGame *g) { return g->myElo > 0 ? g->opponentElo - g->myElo : 0; }, true)}};
 }
 } // namespace t64

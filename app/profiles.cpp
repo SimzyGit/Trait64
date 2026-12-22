@@ -7,6 +7,8 @@
 #include "accuracy.h"
 #include "book.h"
 #include "controller.h"
+#include "crosstable.h"
+#include "rating.h"
 #include <QtConcurrent>
 #include <QDate>
 #include <QDateTime>
@@ -590,11 +592,65 @@ QVariantList Controller::profileNameSuggestions(int index) const {
 }
 QVariantList Controller::tournamentLog(int profileIndex) const {
     try {
-        const auto names = profileNames(profileIndex);
-        return db_->playerTournaments(names);
+        return t64::tournamentLog(db_->boardGames(profileNames(profileIndex)));
     } catch (const std::exception &) {
         return {};
     }
+}
+QVariantMap Controller::performanceReport(int profileIndex) const {
+    try {
+        return t64::performanceReport(db_->boardGames(profileNames(profileIndex)),
+                                      QDate::currentDate().toString("yyyy.MM.dd"));
+    } catch (const std::exception &) {
+        return {};
+    }
+}
+QVariantMap Controller::ratingForecast(const QVariantMap &player, const QVariantList &rows) const {
+    const int elo = player["elo"].toInt();
+    std::vector<t64::RatedGame> games;
+    int finished = 0;
+    double change = 0, expected = 0, score = 0;
+    for (const auto &value : rows) {
+        const auto row = value.toMap();
+        t64::RatedGame game{row["elo"].toInt(), row.value("score", -1).toDouble(),
+                            row["title"].toString().toUpper().toStdString(),
+                            row["federation"].toString().toUpper().toStdString()};
+        if (elo > 0 && game.opponent > 0) {
+            const double hope = t64::expectedScore(elo, game.opponent);
+            expected += hope;
+            if (game.score >= 0)
+                ++finished, score += game.score, change += game.score - hope;
+        }
+        games.push_back(std::move(game));
+    }
+    const int k = player["k"].toInt() > 0
+                      ? player["k"].toInt()
+                      : t64::developmentCoefficient(elo, player["newcomer"].toBool(), player["junior"].toBool(),
+                                                    player["reached2400"].toBool(), finished);
+    const auto performance = t64::performance(games);
+    QVariantList norms;
+    for (const auto &norm : t64::normChecks(games, player["federation"].toString().toUpper().toStdString()))
+        norms << QVariantMap{{"title", QString::fromStdString(norm.title)},
+                             {"performance", norm.performance},
+                             {"average", norm.average},
+                             {"needed", norm.needed},
+                             {"achieved", norm.achieved},
+                             {"games", norm.enoughGames},
+                             {"titled", norm.titled},
+                             {"masters", norm.enoughMasters},
+                             {"countries", norm.enoughCountries},
+                             {"strong", norm.strongOpponents}};
+    return {{"k", k},
+            {"finished", finished},
+            {"score", score},
+            {"expected", expected},
+            {"change", std::round(k * change * 10) / 10},
+            {"rating", elo > 0 ? int(std::lround(elo + k * change)) : 0},
+            {"performance", performance.rating},
+            {"low", performance.low},
+            {"high", performance.high},
+            {"average", performance.average},
+            {"norms", norms}};
 }
 QVariantMap Controller::personalStats(int profileIndex) const {
     try {

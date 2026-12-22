@@ -213,6 +213,8 @@ QVariantMap Controller::preferences() const {
                          // Les coups suivants d'une bifurcation, en flèches, comme sur Lichess.
                          {"variationArrows", true},
                          {"showAttacks", false},
+                         {"showXray", false},
+                         {"smartReview", true},
                          {"assistedAnalysis", false},
                          // Le bilan lancé de lui-même à la fin d'une partie jouée.
                          {"reviewAfterGame", true},
@@ -481,7 +483,7 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
                 return;
         } else if (QStringList{"sidebarCompact", "ribbonMinimized", "figurines", "syncAtStartup", "followAtStartup", "highContrast", "reduceMotion",
                                "lightTheme", "coordinates", "legalMoves", "lastMove", "engineArrows",
-                               "showHanging", "showAttacks", "assistedAnalysis", "sounds", "announceMoves", "wheelMoves",
+                               "showHanging", "showAttacks", "showXray", "smartReview", "assistedAnalysis", "sounds", "announceMoves", "wheelMoves",
                                "autoFlip", "blindfold", "autoBackup", "reviewAfterGame", "cloudEval", "variationArrows"}
                        .contains(key))
             clean = value.toBool();

@@ -6,6 +6,7 @@
 // suivre pendant que les pièces s'effacent.
 #include "controller.h"
 #include "drills.h"
+#include "drill_positions.h"
 #include "tactics.h"
 #include "move_notation.h"
 #include <algorithm>
@@ -29,12 +30,12 @@ QStringList squareNames(const std::vector<int> &squares) {
         names << squareName(at);
     return names;
 }
-// Des positions de milieu de partie prises dans la bibliothèque ; à défaut, dans les puzzles.
-// `accept` garde la première qui convient ; vide si aucune.
-std::string drillPosition(const t64::Database &db, const std::function<bool(const chess::Board &)> &accept) {
+} // namespace
+namespace t64 {
+std::string drillPosition(const Database &db, const std::function<bool(const chess::Board &)> &accept) {
     auto *random = QRandomGenerator::global();
     for (const auto &pgn : db.randomPgns(12, 30)) {
-        const auto games = t64::parsePgn(pgn.toStdString());
+        const auto games = parsePgn(pgn.toStdString());
         const auto &game = games.front();
         const auto line = game.mainline();
         if (game.chess960 || line.size() < 20)
@@ -59,7 +60,9 @@ void requirePosition(const std::string &fen) {
         throw std::runtime_error(
             Controller::tr("Aucune position : importez des parties, ou la base de puzzles Lichess.").toStdString());
 }
-} // namespace
+} // namespace t64
+using t64::drillPosition;
+using t64::requirePosition;
 
 QVariantMap Controller::visualisationQuiz(int level) {
     try {

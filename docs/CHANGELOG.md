@@ -1,5 +1,17 @@
 # Changements
 
+## Version 1.12.0 — décembre 2026
+
+- **Entraînement** : *Juger la position* et *Tactique ou coup calme ?* (Calcul de tête) ; *Convertir*, *Tenir la nulle* et sept mini-jeux (Positions à jouer) ; *Séance de 20 minutes* dans le programme du jour.
+- **Structures de pions** : seize structures reconnues dans vos parties et vos répertoires, avec leurs plans et vos résultats des deux côtés ; deviner les coups ou jouer contre le moteur.
+- **Elo** : onglet *Performances FIDE* du profil (performance, marge à 95 %, par tournoi, plus belles victoires) ; *Calculateur Elo et normes* selon le règlement FIDE (table de performance, K, normes MF, MI, GMI et féminines).
+- **Analyse** : *Mon analyse d'abord* ; *Radiographie* (cases faibles, colonnes, centre, pression sur les rois) ; pièces surchargées ou clouées expliquées dans le bilan ; second passage du bilan plus long où l'évaluation bouge ; accord ou désaccord des moteurs dit en mots.
+- **Préparation** : *Fiche d'avant-match* d'une page, à l'écran et en PDF ; *Nouveautés de la semaine* des forts joueurs, vos répertoires signalés.
+- **Club** : *Simultanée* contre le moteur ou au club ; *site web du tournoi* avec classement, rondes et parties ; *incrustation pour le direct*, servie à ce seul ordinateur.
+- **Feuille de partie** : saisie à côté de la photo, en six langues, « ? » pour un signe illisible ; lecture par Tesseract s'il est installé (peu fiable sur l'écriture à la main).
+- **Clé USB** : l'application se copie avec bases et réglages ; jetons et mots de passe n'y vont jamais.
+- **Sons** : *Pièces de club*, *Verre*, PyChess et XBoard (GPL-3.0+).
+
 ## Version 1.11.0 — décembre 2026
 
 - **Entraînement** : *Mémoire*, *Qui défend quoi*, *Effacement*, *Puzzle à distance* ; *Avantages gâchés* retrouve les parties où vous étiez gagnant et repart de la dernière position encore gagnante.

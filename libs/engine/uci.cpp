@@ -115,6 +115,8 @@ Uci::Uci(QObject *parent) : QObject(parent) {
         timeout_.start(5000);
     });
     connect(&process_, &QProcess::errorOccurred, this, [this](QProcess::ProcessError) {
+        if (state_ == Off)
+            return; // c'est nous qui l'arrêtons
         state_ = Off;
         timeout_.stop();
         emit status("Moteur : " + process_.errorString());
@@ -172,6 +174,9 @@ void Uci::shutdown() {
     timeout_.stop();
     pending_ = false;
     if (process_.state() != QProcess::NotRunning) {
+        // À peine lancé, il n'entendrait pas « quit » : on attendrait pour rien avant de le tuer.
+        if (process_.state() == QProcess::Starting)
+            process_.waitForStarted(500);
         command("stop");
         command("quit");
         if (!process_.waitForFinished(500)) {

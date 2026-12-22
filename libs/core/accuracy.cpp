@@ -27,6 +27,17 @@ double winPercent(double centipawns) {
     return 50 + 50 * (2 / (1 + std::exp(-0.00368208 * centipawns)) - 1);
 }
 
+Effort searchEffort(std::optional<double> before, std::optional<double> here, std::optional<double> after) {
+    if (!here)
+        return Effort::Normal;
+    // En chances de gain : cent centipions pèsent lourd à l'égalité, presque rien à +8.
+    const double now = winPercent(*here);
+    const double swing = std::max(before ? std::abs(winPercent(*before) - now) : 0,
+                                  after ? std::abs(winPercent(*after) - now) : 0);
+    if (swing >= 6)
+        return Effort::Critical;
+    return swing < 2 && (before || after) ? Effort::Quiet : Effort::Normal;
+}
 double moveAccuracy(double winPercentBefore, double winPercentAfter) {
     // Améliorer sa position ne se punit pas : le moteur voyait simplement moins loin.
     if (winPercentAfter >= winPercentBefore)

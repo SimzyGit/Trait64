@@ -23,11 +23,15 @@ TDialog {
         {name:qsTr("Mémoire"),help:qsTr("Une position reste quelques secondes à l’écran ; reposez ensuite ses pièces."),levels:[qsTr("10 pièces au plus"),qsTr("18 pièces au plus"),qsTr("Échiquier plein")],page:"MindMemory.qml"},
         {name:qsTr("Qui défend quoi"),help:qsTr("Désignez les pièces sans défense, en prise, ou celles qui protègent une case."),levels:[],page:"MindDefence.qml"},
         {name:qsTr("Partie à l’aveugle"),help:qsTr("Suivez une partie pendant que les pièces s’effacent ; une question revient tous les dix demi-coups."),levels:[qsTr("Effacement lent"),qsTr("Effacement moyen"),qsTr("Effacement rapide")],page:"MindFollow.qml"},
-        {name:qsTr("Puzzle à distance"),help:qsTr("Vous voyez la position d’avant et les coups écrits qui mènent au puzzle ; tapez la solution."),levels:[qsTr("2 demi-coups"),qsTr("4 demi-coups"),qsTr("6 demi-coups")],page:"MindSteps.qml"}]
+        {name:qsTr("Puzzle à distance"),help:qsTr("Vous voyez la position d’avant et les coups écrits qui mènent au puzzle ; tapez la solution."),levels:[qsTr("2 demi-coups"),qsTr("4 demi-coups"),qsTr("6 demi-coups")],page:"MindSteps.qml"},
+        {name:qsTr("Juger la position"),help:qsTr("Dites qui est mieux, et de combien ; le moteur donne ensuite son avis."),levels:[],page:"MindJudge.qml"},
+        {name:qsTr("Tactique ou coup calme ?"),help:qsTr("Parfois il y a un coup gagnant, parfois rien. Jouez-le sur l’échiquier, ou dites qu’il n’y a rien à trouver."),levels:[],page:"MindCalm.qml"}]
     readonly property var drill:page.item // l'exercice de la page chargée, null pour les deux premiers
     readonly property bool started:drill?drill.ready:!!quiz.fen
+    // Un mode par son fichier, pour la séance du jour.
+    function openMode(page){open();choose(modes.findIndex(m=>m.page===page))}
     function choose(index){mode=index;score=0;asked=0;quiz={};picked="";if(drill)drill.quiz={};next()}
-    function judged(success){asked++;if(success)score++}
+    function judged(success){asked++;score+=Number(success)} // un demi-point pour une réponse voisine
     title:qsTr("Calcul de tête")
     anchors.centerIn:parent;modal:true;standardButtons:Dialog.Close
     width:Math.min(760,parent.width-32);height:Math.min(640,parent.height-32)
@@ -69,7 +73,7 @@ TDialog {
             Item {Layout.fillWidth:true}
             TComboBox {visible:model.length>0;objectName:"mindLevel";Layout.fillWidth:true;Layout.preferredWidth:170;Layout.maximumWidth:170;model:root.modes[root.mode].levels
                 currentIndex:root.level-1;onActivated:{root.level=currentIndex+1;root.next()}}
-            Label {text:qsTr("%1 / %2").arg(root.score).arg(root.asked);font.bold:true}
+            Label {text:qsTr("%1 / %2").arg(root.score%1?Math.floor(root.score)+"½":root.score).arg(root.asked);font.bold:true}
         }
         Label {
             visible:!root.started;Layout.fillWidth:true;wrapMode:Text.WordWrap;color:palette.placeholderText

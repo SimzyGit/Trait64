@@ -12,6 +12,7 @@ struct MoveFact {
 };
 struct LineFacts {
     int initialMaterial = 0;
+    std::string initialFen;
     bool chess960 = false;
     std::vector<MoveFact> moves;
 };
@@ -35,6 +36,8 @@ struct Mistake {
     std::string square;
     // Le coup joué laissait lui-même cette pièce en prise.
     bool leftHanging = false;
+    // Pourquoi la case n'était pas vraiment défendue : une pièce surchargée, ou clouée au roi.
+    std::optional<TacticalFact> cause;
     // Motifs relevés dans la suite qui fait la différence, du côté qui en profite.
     std::vector<TacticalKind> motifs;
 };

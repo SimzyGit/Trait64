@@ -46,6 +46,18 @@ ColumnLayout {width:compareenginesViewport.availableWidth;height:Math.max(compar
                   + " " + (s.mate ? qsTr("Un moteur au moins voit un mat.")
                                   : qsTr("Écart d’évaluation : %1 pion(s).").arg(Number(s.spread || 0).toLocaleString(Qt.locale(controller.preferences.language==="auto"?"":controller.preferences.language), "f", 2)))
         }
+        // Quand ils ne jugent pas la position de la même façon, on dit qui pense quoi : c'est là
+        // qu'il faut regarder soi-même, ou les laisser chercher plus longtemps.
+        Label {
+            objectName: "comparisonViews"
+            readonly property var s: root.backend.comparison.summary || ({})
+            readonly property var verdicts: ({"-2":qsTr("les Noirs gagnent"),"-1":qsTr("les Noirs sont mieux"),"0":qsTr("égalité"),"1":qsTr("les Blancs sont mieux"),"2":qsTr("les Blancs gagnent")})
+            visible: (s.engines || 0) >= 2
+            Layout.fillWidth: true; wrapMode: Text.WordWrap
+            text: !s.disagree ? qsTr("Ils jugent la position de la même façon : %1.").arg(verdicts[((s.views||[])[0]||{}).verdict]||"")
+                : qsTr("Ils ne la jugent pas de la même façon :") + " " + (s.views || []).map(v => qsTr("%1 dit « %2 » (%3, profondeur %4)").arg(v.name).arg(verdicts[v.verdict]).arg(v.eval).arg(v.depth)).join(" ; ")
+                  + ". " + qsTr("Laissez-les chercher plus loin avant de trancher.")
+        }
         ScrollView {
             id: comparisonScroll
             Layout.fillWidth:true;Layout.fillHeight:true;contentWidth:availableWidth;clip:true

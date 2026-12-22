@@ -197,6 +197,19 @@ void tacticalChecks() {
     check(greedy.reason == Reason::LosesMaterial && greedy.material == 2,
           "A line cut in mid-exchange is settled: knight for pawn costs two");
 
+    // Pourquoi une case n'était pas vraiment défendue.
+    const char *busy = "1b1r4/6k1/8/3n4/8/8/B7/1R5K b - - 0 1";
+    const auto overload = t64::explainMistake(line(busy, {"g7h7", "a2d5", "d8d5", "b1b8"}),
+                                              line(busy, {"b8a7", "a2d5", "d8d5"}));
+    check(overload.cause && overload.cause->kind == Kind::Overloaded &&
+              overload.cause->attackers.front().square == "d8" && overload.cause->targets.size() == 2,
+          "The rook that guards two pieces at once is named as overloaded");
+    const char *pinned = "4k3/3n3p/8/1B2n3/8/5N2/8/4K3 b - - 0 1";
+    const auto clouage = t64::explainMistake(line(pinned, {"h7h6", "f3e5"}), line(pinned, {"e5f3", "e1f2"}));
+    check(clouage.cause && clouage.cause->kind == Kind::AbsolutePin &&
+              clouage.cause->targets.front().square == "d7" && clouage.cause->attackers.front().square == "b5",
+          "A knight pinned to its king does not really defend");
+
     // Structure : ce qu'un coup change aux pions et à l'abri du roi.
     using Structure = t64::StructureKind;
     const auto changes = [](const char *fen, const char *uci) {

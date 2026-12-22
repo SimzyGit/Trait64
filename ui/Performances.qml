@@ -1,0 +1,209 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// La fiche de performances d'un profil, sur ses parties à la pendule : la performance FIDE
+// par période avec sa marge d'erreur, tournoi par tournoi sur une courbe, par couleur, puis
+// les adversaires les plus rencontrés et les plus belles victoires.
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+
+ScrollView {
+    id: root
+    required property var backend
+    property int profileIndex: 0
+    property var report: ({})
+    readonly property bool ready: (report.periods || []).length > 0
+    readonly property var profile: backend.profiles[profileIndex] || ({})
+    readonly property real ui: backend.preferences.uiScale
+    readonly property real textUnit: ui * backend.preferences.fontScale
+    readonly property color good: "#3fa35a"
+    readonly property color bad: "#cf3d3d"
+    readonly property var periodNames: ({"12m": qsTr("12 derniers mois"), "6m": qsTr("6 derniers mois"), "3m": qsTr("3 derniers mois"),
+        "1m": qsTr("Dernier mois"), event: qsTr("Dernier tournoi"), last10: qsTr("10 dernières parties"), last25: qsTr("25 dernières parties"),
+        last50: qsTr("50 dernières parties"), all: qsTr("Toutes les parties")})
+    signal calculatorRequested()
+    function refresh() { if (visible) report = backend.performanceReport(profileIndex) }
+    function percent(row) { return row.games ? Math.round(100 * (row.wins + row.draws / 2) / row.games) + " %" : "—" }
+    // « 1867 », « ≥ 1650 » quand le score est parfait, « ≤ 2100 » quand il est nul.
+    function level(row) {
+        if (!row.performance) return "—"
+        return row.high === 0 ? "≥ " + row.low : row.low === 0 ? "≤ " + row.high : String(row.performance)
+    }
+    onVisibleChanged: refresh()
+    onProfileIndexChanged: refresh()
+    Component.onCompleted: refresh()
+    Connections { target: root.backend; function onLibraryChanged() { root.refresh() } }
+    contentWidth: availableWidth; clip: true
+    ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+
+    component Heading: Label { font.weight: Font.DemiBold; font.pixelSize: Math.round(13 * root.textUnit); Layout.topMargin: 14 }
+    component Cell: Label {
+        property real span: 70
+        Layout.preferredWidth: span * root.ui; horizontalAlignment: Text.AlignRight; elide: Text.ElideRight
+    }
+    component Rule: Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: palette.mid; opacity: .6 }
+    component Victories: ColumnLayout {
+        id: list
+        property string title
+        property var rows: []
+        Layout.fillWidth: true; Layout.alignment: Qt.AlignTop; Layout.preferredWidth: 1; spacing: 0
+        Heading { text: list.title; Layout.bottomMargin: 4 }
+        Rule {}
+        Label { visible: list.rows.length === 0; text: "—"; color: palette.placeholderText; topPadding: 6 }
+        Repeater {
+            model: list.rows
+            ItemDelegate {
+                id: win
+                required property var modelData
+                Layout.fillWidth: true; implicitHeight: 28 * root.ui; padding: 0
+                onClicked: root.backend.loadGame(modelData.id)
+                ToolTip.visible: hovered; ToolTip.delay: 350
+                ToolTip.text: modelData.event + " · " + modelData.date
+                contentItem: RowLayout {
+                    spacing: 8
+                    Label { text: win.modelData.opponent; Layout.fillWidth: true; elide: Text.ElideRight }
+                    Cell { text: win.modelData.opponentElo; span: 40 }
+                    Cell { text: win.modelData.gap ? (win.modelData.gap > 0 ? "+" : "−") + Math.abs(win.modelData.gap) : ""; span: 40; color: win.modelData.gap > 0 ? root.good : palette.placeholderText }
+                }
+            }
+        }
+    }
+
+    ColumnLayout {
+        width: root.availableWidth; spacing: 0
+        RowLayout {
+            Layout.fillWidth: true; Layout.topMargin: 6; spacing: 22
+            Repeater {
+                model: [{name: qsTr("Standard"), key: "fideStandard"}, {name: qsTr("Rapide"), key: "fideRapid"}, {name: qsTr("Blitz"), key: "fideBlitz"}]
+                ColumnLayout {
+                    required property var modelData
+                    spacing: 0
+                    Label { text: root.profile[parent.modelData.key] || "—"; font.pixelSize: Math.round(24 * root.textUnit); font.weight: Font.DemiBold }
+                    Label { text: parent.modelData.name; color: palette.placeholderText; font.pixelSize: Math.round(11 * root.textUnit) }
+                }
+            }
+            Item { Layout.fillWidth: true }
+            TButton { objectName: "openEloCalculator"; text: qsTr("Calculer mon Elo…"); onClicked: root.calculatorRequested() }
+        }
+        Label {
+            visible: !root.ready
+            Layout.fillWidth: true; Layout.topMargin: 14; wrapMode: Text.WordWrap; color: palette.placeholderText
+            text: qsTr("Aucune partie à la pendule : ajoutez les vôtres depuis le profil (feuille de partie ou fichier PGN), ou reprenez votre nom FIDE pour trouver celles des bases.")
+        }
+
+        Heading { visible: root.ready; text: qsTr("Performance FIDE") }
+        RowLayout {
+            visible: root.ready; Layout.fillWidth: true; Layout.topMargin: 6; spacing: 8
+            Label { text: qsTr("Période"); color: palette.placeholderText; Layout.fillWidth: true }
+            Cell { text: qsTr("Parties"); color: palette.placeholderText; span: 50 }
+            Cell { text: qsTr("G–N–P"); color: palette.placeholderText }
+            Cell { text: qsTr("Score"); color: palette.placeholderText; span: 50 }
+            Cell { text: qsTr("Adversaires"); color: palette.placeholderText; span: 76 }
+            Cell { text: qsTr("Performance"); color: palette.placeholderText; span: 80 }
+            Cell { text: qsTr("Marge à 95 %"); color: palette.placeholderText; span: 96 }
+        }
+        Repeater {
+            objectName: "performancePeriods"
+            model: root.ready ? root.report.periods.concat([Object.assign({key: "white"}, root.report.white), Object.assign({key: "black"}, root.report.black)]) : []
+            ColumnLayout {
+                id: period
+                required property var modelData
+                Layout.fillWidth: true; spacing: 0
+                opacity: modelData.games ? 1 : .5
+                Rule {}
+                RowLayout {
+                    Layout.fillWidth: true; Layout.preferredHeight: 28 * root.ui; spacing: 8
+                    Label {
+                        Layout.fillWidth: true; elide: Text.ElideRight
+                        text: period.modelData.key === "white" ? "○ " + qsTr("Avec les Blancs") : period.modelData.key === "black" ? "● " + qsTr("Avec les Noirs") : root.periodNames[period.modelData.key]
+                    }
+                    Cell { text: period.modelData.games || "—"; span: 50 }
+                    Cell { text: period.modelData.games ? period.modelData.wins + "–" + period.modelData.draws + "–" + period.modelData.losses : "" }
+                    Cell { text: root.percent(period.modelData); span: 50 }
+                    Cell { text: period.modelData.average || "—"; span: 76 }
+                    Cell { text: root.level(period.modelData); span: 80; font.weight: Font.DemiBold }
+                    Cell { text: period.modelData.low && period.modelData.high ? period.modelData.low + " – " + period.modelData.high : ""; span: 96; color: palette.placeholderText }
+                }
+            }
+        }
+        Label {
+            visible: root.ready
+            Layout.fillWidth: true; Layout.topMargin: 6; wrapMode: Text.WordWrap; color: palette.placeholderText; font.pixelSize: Math.round(11 * root.textUnit)
+            text: qsTr("La performance est l’Elo moyen des adversaires plus l’écart que vaut le score dans la table de la FIDE. Peu de parties donnent une marge large ; les adversaires non classés sont laissés de côté (%1).").arg(root.ready ? root.report.periods[root.report.periods.length - 1].unrated : 0)
+        }
+
+        Heading { visible: curve.visible; text: qsTr("Elo et performance par tournoi") }
+        Canvas {
+            id: curve
+            objectName: "performanceCurve"
+            readonly property var points: root.report.curve || []
+            readonly property var hovered: hover.hovered && points.length ? points[Math.max(0, Math.min(points.length - 1, Math.round((hover.point.position.x - margin) / Math.max(1, width - margin - 10) * (points.length - 1))))] : null
+            readonly property real margin: 38 * root.ui
+            visible: points.length > 1
+            Layout.fillWidth: true; Layout.topMargin: 6; implicitHeight: 170 * root.ui
+            onPointsChanged: requestPaint()
+            onWidthChanged: requestPaint()
+            onHoveredChanged: requestPaint()
+            onPaint: {
+                const ctx = getContext("2d")
+                ctx.reset()
+                if (points.length < 2) return
+                const values = points.flatMap(p => [p.elo, p.performance]).filter(v => v > 0)
+                const step = Math.max(50, Math.ceil((Math.max(...values) - Math.min(...values)) / 200) * 50)
+                const low = Math.floor(Math.min(...values) / step) * step, high = Math.max(low + step, Math.ceil(Math.max(...values) / step) * step)
+                const bottom = height - 18 * root.ui
+                const x = i => margin + (width - margin - 10) * i / (points.length - 1)
+                const y = v => bottom - (bottom - 8) * (v - low) / (high - low)
+                ctx.font = Math.round(10 * root.textUnit) + "px '" + root.backend.preferences.fontFamily + "'"
+                for (let v = low; v <= high; v += step) {
+                    ctx.strokeStyle = Qt.rgba(palette.mid.r, palette.mid.g, palette.mid.b, .5); ctx.lineWidth = 1
+                    ctx.beginPath(); ctx.moveTo(margin, Math.round(y(v)) + .5); ctx.lineTo(width - 10, Math.round(y(v)) + .5); ctx.stroke()
+                    ctx.fillStyle = palette.placeholderText; ctx.fillText(v, 0, y(v) + 4)
+                }
+                ctx.strokeStyle = palette.highlight; ctx.lineWidth = 2; ctx.beginPath()
+                let started = false
+                points.forEach((p, i) => { if (p.elo > 0) { started ? ctx.lineTo(x(i), y(p.elo)) : ctx.moveTo(x(i), y(p.elo)); started = true } })
+                ctx.stroke()
+                points.forEach((p, i) => {
+                    if (!p.performance) return
+                    ctx.fillStyle = !p.elo || p.performance >= p.elo ? root.good : root.bad
+                    ctx.beginPath(); ctx.arc(x(i), y(p.performance), p === hovered ? 6 : Math.min(5, 2.5 + p.games / 4), 0, 2 * Math.PI); ctx.fill()
+                })
+                ctx.fillStyle = palette.placeholderText
+                const last = points[points.length - 1].date.substring(0, 7)
+                ctx.fillText(points[0].date.substring(0, 7), margin, height - 3)
+                ctx.fillText(last, width - 10 - ctx.measureText(last).width, height - 3)
+            }
+            HoverHandler { id: hover }
+        }
+        Label {
+            visible: curve.visible; Layout.fillWidth: true; elide: Text.ElideRight; color: palette.placeholderText; font.pixelSize: Math.round(11 * root.textUnit)
+            text: curve.hovered ? [curve.hovered.date, curve.hovered.event, curve.hovered.elo ? qsTr("Elo %1").arg(curve.hovered.elo) : "", curve.hovered.performance ? qsTr("Perf. %1").arg(curve.hovered.performance) : ""].filter(Boolean).join(" · ")
+                                : qsTr("Trait : votre Elo. Points : la performance de chaque tournoi, verte au-dessus de votre Elo, rouge en dessous.")
+        }
+
+        RowLayout {
+            visible: root.ready; Layout.fillWidth: true; spacing: 26
+            Victories { objectName: "bestWins"; title: qsTr("Plus belles victoires"); rows: root.report.wins || [] }
+            Victories { title: qsTr("Plus grandes surprises"); rows: root.report.upsets || [] }
+        }
+        Heading { visible: root.ready; text: qsTr("Adversaires les plus rencontrés"); Layout.bottomMargin: 4 }
+        Repeater {
+            model: root.report.opponents || []
+            ColumnLayout {
+                id: rival
+                required property var modelData
+                Layout.fillWidth: true; spacing: 0
+                Rule {}
+                RowLayout {
+                    Layout.fillWidth: true; Layout.preferredHeight: 28 * root.ui; spacing: 8
+                    Label { text: rival.modelData.name; Layout.fillWidth: true; elide: Text.ElideRight }
+                    Cell { text: rival.modelData.elo || "—"; span: 50 }
+                    Cell { text: rival.modelData.wins + "–" + rival.modelData.draws + "–" + rival.modelData.losses }
+                    Cell { text: root.percent(rival.modelData); span: 50 }
+                    Cell { text: rival.modelData.last; span: 86; color: palette.placeholderText }
+                }
+            }
+        }
+        Item { implicitHeight: 16 }
+    }
+}

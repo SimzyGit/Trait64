@@ -38,4 +38,14 @@ struct LogGame {
 // change (variation Elo estimée, K = 20, 10 dès 2400), rounds : [{round, white,
 // opponent, opponentElo, points, id}]}]. Un événement s'entend par nom et par année.
 QVariantList tournamentLog(const std::vector<LogGame> &games);
+// Le même carnet lu comme une fiche de performances, `today` au format « 2026.12.31 » :
+//   periods : [{key (12m, 6m, 3m, 1m, event, last10, last25, last50, all), games, wins, draws,
+//               losses, average, performance, low, high (fourchette à 95 %, 0 : sans borne),
+//               unrated, from}]
+//   white, black : les mêmes chiffres par couleur
+//   curve : [{date, event, elo, performance, games}], du plus ancien tournoi au plus récent
+//   opponents : les plus rencontrés [{name, elo, games, wins, draws, losses, score, last}]
+//   wins, upsets : ses victoires sur les mieux classés, et avec le plus grand écart
+//                  [{id, opponent, opponentElo, elo, gap, event, date}]
+QVariantMap performanceReport(const std::vector<LogGame> &games, const QString &today);
 } // namespace t64

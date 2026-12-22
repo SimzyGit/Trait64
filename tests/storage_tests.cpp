@@ -657,7 +657,7 @@ int main(int argc, char **argv) {
                   "Strength is read per time control from the ratings in the games");
             const auto opening = stats["openings"].toList().first().toMap();
             check(opening["eco"] == "B20" && opening["score"].toInt() == 75 &&
-                      opening["performance"].toInt() == 2000,
+                      opening["performance"].toInt() == 1993,
                   "Performance per opening follows the FIDE formula");
             const auto weeks = stats["weeks"].toList();
             check(weeks.size() == 12 && weeks.last().toMap()["games"].toInt() == 0 &&
@@ -2090,7 +2090,7 @@ int main(int argc, char **argv) {
             const auto a = rows.value(0).toMap();
             check(order == QStringList{"A", "C", "B", "D"} && a["score"].toDouble() == 2.5 &&
                       a["sonneborn"].toDouble() == 2.5 && a["games"].toInt() == 3 &&
-                      a["performance"].toInt() == 2650,
+                      a["performance"].toInt() == 2656, // table FIDE : 83 % valent 273
                   "Crosstable ranks by points, Sonneborn-Berger and performance");
             check(table["matrix"].toBool() && table["rounds"].toInt() == 3 &&
                       a["cells"].toList() == QVariantList{"×", "½", "1", "1"} &&
@@ -2222,7 +2222,7 @@ int main(int argc, char **argv) {
             add("Rated Blitz game", "2026.07.05", "-", "Moi", "X", 1800, 1800, "1-0", "https://lichess.org/abc");
             add("Coupe du club", "2026.09.12", "1", "Moi", "Leroy", 1810, 0, "1-0");
             check(log.importGames(t64::parsePgn(pgn.toStdString())) == 5, "Tournament log games imported");
-            const auto events = log.playerTournaments({"Moi"});
+            const auto events = t64::tournamentLog(log.boardGames({"Moi"}));
             check(events.size() == 2 && events[0].toMap()["event"] == "Coupe du club",
                   "The tournament log keeps over-the-board events, most recent first");
             const auto paris = events.value(1).toMap();
@@ -2237,6 +2237,18 @@ int main(int argc, char **argv) {
                   "The performance and the rating change follow the FIDE formulas");
             check(events[0].toMap()["performance"].toInt() == 0 && events[0].toMap()["change"].toDouble() == 0,
                   "Without a rated opponent there is no performance");
+            const auto report = t64::performanceReport(log.boardGames({"Moi"}), "2026.12.20");
+            const auto periods = report["periods"].toList();
+            const auto year = periods.value(0).toMap(), month = periods.value(3).toMap();
+            check(year["games"].toInt() == 4 && year["unrated"].toInt() == 1 && year["performance"].toInt() == 1867 &&
+                      year["low"].toInt() < 1867 && year["high"].toInt() > 1867 && month["games"].toInt() == 0 &&
+                      periods.value(4).toMap()["games"].toInt() == 1,
+                  "The report gives the performance per period, with its 95 % range");
+            check(report["curve"].toList().size() == 2 && report["white"].toMap()["games"].toInt() == 2 &&
+                      report["black"].toMap()["games"].toInt() == 2 && report["opponents"].toList().size() == 4 &&
+                      report["wins"].toList().size() == 1 &&
+                      report["upsets"].toList().value(0).toMap()["gap"].toInt() == 200,
+                  "The report gives colours, opponents and the biggest upsets");
         }
         {
             // La même base SCID aux deux formats, écrite à partir de tests/scid/essai.pgn :

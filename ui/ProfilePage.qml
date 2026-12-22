@@ -12,6 +12,7 @@ ColumnLayout {
     property int profileIndex: 0
     readonly property var preferences: backend.preferences
     spacing: 10
+    signal calculatorRequested(int index)
 
     RowLayout {
         Layout.fillWidth: true
@@ -82,6 +83,7 @@ ColumnLayout {
                 TTabButton { objectName: "profileStatsTab"; text: qsTr("Statistiques") }
                 TTabButton { text: qsTr("Bilan du moteur") }
                 TTabButton { objectName: "profileTournamentsTab"; text: qsTr("Tournois") }
+                TTabButton { objectName: "profilePerformancesTab"; text: qsTr("Performances FIDE") }
             }
             StackLayout {
                 Layout.fillWidth: true; Layout.fillHeight: true
@@ -100,6 +102,12 @@ ColumnLayout {
                     objectName: "tournamentLog"
                     backend: root.backend
                     profileIndex: root.profileIndex
+                }
+                Performances {
+                    objectName: "performances"
+                    backend: root.backend
+                    profileIndex: root.profileIndex
+                    onCalculatorRequested: root.calculatorRequested(root.profileIndex)
                 }
             }
         }

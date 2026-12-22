@@ -1,0 +1,279 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Les exercices préparés par le moteur, les mini-jeux, les structures de pions et le
+// calculateur Elo : le contrôleur, puis chaque fenêtre ouverte dans l'application.
+#include "controller.h"
+#include "simul.h"
+#include <QDir>
+#include <QFile>
+#include <QQmlApplicationEngine>
+#include <QQmlContext>
+#include <QQuickItem>
+#include <QQuickWindow>
+#include <QSignalSpy>
+#include <QTcpSocket>
+#include <QTest>
+#include <QUrl>
+#include <algorithm>
+#include <iostream>
+
+extern int checks;
+void check(bool ok, const char *message);
+
+namespace {
+bool until(const std::function<bool()> &ready, int ms = 30000) { return QTest::qWaitFor(ready, ms); }
+
+// Des parties d'une même ouverture, qui donnent un pion isolé, un pion de plus…
+void library(Controller &c, const QString &folder) {
+    const char *moves =
+        "1. e4 c5 2. Nf3 e6 3. d4 cxd4 4. Nxd4 Nc6 5. Nc3 Qc7 6. Be3 a6 7. Bd3 Nf6 8. O-O Nxd4 9. Bxd4 Bc5 "
+        "10. Bxc5 Qxc5 11. Kh1 d6 12. f4 O-O 13. Qf3 e5 14. f5 b5 15. Rad1 Bb7 16. a3 Rac8 17. h3 h6 18. Rfe1 "
+        "Rc6 19. Bf1 Rfc8 20. Rd2 Qb6 21. Kh2 b4 22. axb4 Qxb4 23. Red1 Qxb2 24. Rxd6 Rxd6 25. Rxd6 Qxc3";
+    const char *isolani =
+        "1. e4 c6 2. d4 d5 3. exd5 cxd5 4. c4 Nf6 5. Nc3 e6 6. Nf3 Be7 7. cxd5 Nxd5 8. Bd3 Nc6 9. O-O O-O "
+        "10. Re1 Nf6 11. a3 b6 12. Bc2 Bb7 13. Qd3 g6 14. Bh6 Re8 15. Rad1 Rc8 16. Bb3 Na5 17. Ba2 Nd5 18. Ne5 Bf6 "
+        "19. Qg3 Nxc3 20. bxc3 Nc6 21. Nxc6 Bxc6 22. Qf4 Bg7 23. Bxg7 Kxg7 24. d5 exd5 25. Qd4+ Kg8";
+    QFile file(folder + "/entrainement.pgn");
+    check(file.open(QIODevice::WriteOnly), "The training library is written");
+    // Un commentaire différent dans chacune : deux parties en tout point pareilles se fondraient.
+    for (int i = 0; i < 40; ++i)
+        file.write(QString("[Event \"Essai\"]\n[Site \"?\"]\n[Date \"2024.01.%1\"]\n[Round \"%2\"]\n[White \"Blanc%2\"]\n"
+                           "[Black \"Moi\"]\n[WhiteElo \"2300\"]\n[BlackElo \"2200\"]\n[Result \"%3\"]\n\n%4 {%2} %3\n\n")
+                       .arg(i % 28 + 1, 2, 10, QChar('0'))
+                       .arg(i + 1)
+                       .arg(i % 3 ? "1-0" : "0-1", i % 2 ? isolani : moves)
+                       .toUtf8());
+    file.close();
+    QObject::connect(&c, &Controller::message, [](const QString &text) { qWarning().noquote() << text; });
+    c.importFile(QUrl::fromLocalFile(file.fileName()).toString());
+    const bool done = until([&] { return !c.busy() && c.games().size() >= 40; });
+    if (!done) qWarning() << c.busy() << c.games().size() << c.stats();
+    check(until([&] { return !c.busy() && c.games().size() >= 40; }), "The training library is imported");
+}
+
+void miniGames(Controller &c) {
+    // Un pion à un pas de la dame : promouvoir gagne le mini-jeu, sans attendre le mat.
+    c.startEndgame("mini:essai", "4k3/P7/8/8/8/8/7p/4K3 w - - 0 1", true, "promote", 0, 1400);
+    check(c.state()["playing"].toBool(), "A mini-game starts against the engine");
+    c.move("a7a8q");
+    check(until([&] { return !c.state()["playing"].toBool(); }), "The first promotion ends the mini-game");
+    const auto result = c.endgameResults()["mini:essai"].toMap();
+    check(result["wins"].toInt() == 1 && result["tries"].toInt() == 1, "Promoting first is a success");
+    // Le cavalier prend le dernier pion : l'autre camp n'a plus de quoi promouvoir.
+    c.startEndgame("mini:arret", "4k3/8/8/8/8/2p5/8/N3K1N1 w - - 0 1", true, "stop", 0, 1400);
+    c.move("a1b3");
+    check(until([&] { return c.state()["whiteTurn"].toBool() || !c.state()["playing"].toBool(); }), "The engine answers");
+    c.stopPlaying();
+}
+
+void drills(Controller &c) {
+    QSignalSpy ready(&c, &Controller::drillReady);
+    for (const char *kind : {"judge", "calm"}) {
+        c.requestDrill(kind);
+        check(until([&] { return !ready.isEmpty(); }), "An exercise is prepared");
+        const auto drill = ready.takeFirst()[0].toMap();
+        check(!drill["fen"].toString().isEmpty() && drill["kind"] == kind, "It has a position to look at");
+    }
+    c.requestDrill("convert", "pawn", 1400);
+    check(until([&] { return !ready.isEmpty(); }, 60000), "The search for an advantage answers");
+    if (const auto drill = ready.takeFirst()[0].toMap(); !drill.isEmpty())
+        check(c.state()["playing"].toBool(), "Converting the advantage starts a game");
+    c.stopPlaying();
+}
+
+void formations(Controller &c) {
+    QSignalSpy ready(&c, &Controller::formationReady);
+    c.requestFormation(0, -1);
+    check(until([&] { return !ready.isEmpty(); }), "The games of a structure are read");
+    const auto report = ready.takeFirst()[0].toMap();
+    check(report["games"].toList().size() == 20 && report["library"].toMap()["games"].toInt() == 20,
+          "The isolated pawn is found in the games that have it, and only there");
+    c.trainFormation(true, true);
+    check(c.state()["training"].toBool(), "The moves of a model game are guessed");
+    c.finishTraining();
+    c.trainFormation(false, false);
+    check(c.state()["playing"].toBool(), "The structure is played against the engine");
+    c.stopPlaying();
+}
+
+void forecast(Controller &c) {
+    const QVariantList games{QVariantMap{{"elo", 2200}, {"score", 1.}}, QVariantMap{{"elo", 2000}, {"score", .5}}};
+    const auto result = c.ratingForecast({{"elo", 2000}, {"k", 20}}, games);
+    check(result["change"].toDouble() > 14 && result["change"].toDouble() < 16, "The calculator gives the Elo change");
+}
+
+// On note ses doutes, puis le bilan répond : la gaffe marquée est « vue », l'autre non.
+void ownAnalysis(Controller &c) {
+    c.newGame();
+    for (const char *uci : {"e2e4", "e7e5", "f1c4", "b8c6", "d1h5", "g8f6", "h5f7"})
+        c.move(uci);
+    auto line = c.ownLine();
+    check(line.size() == 8, "The whole game is offered to annotate");
+    c.navigate(line[6].toMap()["node"].toInt());
+    c.setNag(4);
+    c.setComment("Je ne voyais plus f7.");
+    c.analyseGame(300, true, 8);
+    check(until([&] { return !c.reviewState()["running"].toBool(); }, 60000), "The review follows");
+    const auto rows = c.ownAnalysis(false);
+    check(std::ranges::any_of(rows, [](const QVariant &row) {
+              return row.toMap()["verdict"] == "seen" || row.toMap()["verdict"] == "worry";
+          }), "The engine answers the player's own mark");
+}
+
+// L'incrustation répond à cet ordinateur, et à lui seul.
+QByteArray fetch(const QString &base, const QByteArray &path, const QByteArray &host = {}) {
+    const QUrl url(base);
+    QTcpSocket socket;
+    socket.connectToHost("127.0.0.1", quint16(url.port()));
+    QByteArray answer;
+    QObject::connect(&socket, &QTcpSocket::readyRead, &socket, [&] { answer += socket.readAll(); });
+    check(until([&] { return socket.state() == QAbstractSocket::ConnectedState; }), "The overlay page answers");
+    socket.write("GET " + path + " HTTP/1.1\r\nHost: " + (host.isEmpty() ? "127.0.0.1:" + QByteArray::number(url.port()) : host) + "\r\n\r\n");
+    until([&] { return socket.state() == QAbstractSocket::UnconnectedState; });
+    return answer + socket.readAll();
+}
+void overlay(Controller &c) {
+    c.newGame();
+    c.move("e2e4");
+    c.setOverlay(true);
+    const auto url = c.overlayUrl();
+    check(url.startsWith("http://127.0.0.1:"), "The overlay stays on this computer");
+    const auto state = fetch(url, "/state");
+    check(state.contains("200 OK") && state.contains("\"last\":\"e2e4\""), "It gives the position shown");
+    check(fetch(url, "/").contains("<main>") && fetch(url, "/piece/wK.svg").contains("<svg"), "The page and its pieces are served");
+    check(fetch(url, "/piece/../../main.svg").contains("404") && fetch(url, "/state", "exemple.org").contains("403"),
+          "Neither another file nor another host gets through");
+    c.setOverlay(false);
+    check(c.overlayUrl().isEmpty(), "And it stops");
+}
+
+void sheet(Controller &c) {
+    const auto read = c.decodeSheet("1. e4 c5 2. Cf3 d6 3. d4 cxd4");
+    check(read["moves"].toList().size() == 6 && read["moves"].toList()[2].toMap()["san"] == "Nf3", "A French sheet is read");
+    c.openSheet({"e4", "c5", "Nf3"}, {{"White", "Marie"}, {"Result", "1-0"}});
+    check(c.ownLine().size() == 4 && c.state()["whiteName"] == "Marie", "And opened as a game");
+}
+
+void club(Controller &c, const QString &folder) {
+    check(c.createClubTournament("Été & Échecs", "robin", 0, "Anna 1800\nBéla 1700\nCarl 1600").isEmpty(), "A club tournament starts");
+    const auto pairing = c.clubTournaments()[0].toMap()["pairings"].toList()[0].toList();
+    int board = 0;
+    while (pairing[board].toMap()["black"].toInt() < 0)
+        ++board;
+    c.playClubGame(0, 0, board);
+    for (const char *uci : {"f2f3", "e7e5", "g2g4", "d8h4"})
+        c.move(uci);
+    c.setTags({{"Result", "0-1"}});
+    c.saveGame();
+    QDir().mkpath(folder + "/site");
+    c.exportClubSite(0, QUrl::fromLocalFile(folder + "/site").toString());
+    QFile home(folder + "/site/ete-echecs/index.html");
+    check(home.open(QIODevice::ReadOnly), "The site has its own folder");
+    const auto html = QString::fromUtf8(home.readAll());
+    check(html.contains("Été &amp; Échecs") && html.contains("0-1") && html.contains("href=\"partie-1-"),
+          "Standings, results and the recorded game are on the page");
+    check(QFile::exists(folder + QString("/site/ete-echecs/partie-1-%1.html").arg(board + 1)) &&
+              QFile::exists(folder + "/site/ete-echecs/parties.pgn"),
+          "The game page and the PGN follow");
+}
+
+void simul(Controller &c, const QString &engine) {
+    auto *simul = qobject_cast<t64::Simul *>(c.simul());
+    check(c.startSimul({"Un", "Deux", "Trois"}, 2, false, 0).isEmpty() && simul->boards().size() == 3, "A club simul has its boards");
+    check(simul->play(0, "e2e4") && simul->play(0, "e7e5") && !simul->play(0, "e2e5"), "Both sides are written down, legal moves only");
+    simul->setResult(0, "1-0");
+    simul->setResult(1, "1-0"); // le simultanéiste y a les Noirs
+    check(simul->score()["points"].toDouble() == 1 && simul->nextBoard(0) == 2, "The score counts from the master's side");
+    c.saveSimul();
+    simul->stop();
+    if (engine.isEmpty())
+        return;
+    check(c.startSimul({"A", "B"}, 2, true, 1500).isEmpty(), "A simul against the engine starts");
+    check(until([&] { return simul->boards()[1].toMap()["waiting"].toBool(); }), "The engine opens where it has White");
+    check(simul->play(0, "d2d4") && until([&] { return simul->boards()[0].toMap()["waiting"].toBool(); }), "And answers elsewhere");
+    simul->stop();
+}
+
+void novelties(Controller &c) {
+    QSignalSpy done(&c, &Controller::noveltiesChanged);
+    c.requestNovelties(2000, 1000);
+    check(until([&] { return !c.novelties()["running"].toBool(); }) && !c.novelties().contains("error"), "The novelty review ends");
+}
+
+void windows(Controller &c) {
+    QStringList warnings;
+    QQmlApplicationEngine view;
+    QObject::connect(&view, &QQmlEngine::warnings, &view, [&](const QList<QQmlError> &found) {
+        for (const auto &each : found)
+            warnings << each.toString();
+    });
+    view.rootContext()->setContextProperty("controller", &c);
+    view.load(QUrl("qrc:/ui/Main.qml"));
+    check(!view.rootObjects().isEmpty(), "The window opens");
+    auto *window = qobject_cast<QQuickWindow *>(view.rootObjects().first());
+    window->resize(1280, 860);
+    const auto folder = qEnvironmentVariable("T64_SHOTS");
+    const auto shot = [&](const QString &name) {
+        QTest::qWait(folder.isEmpty() ? 40 : 700);
+        if (!folder.isEmpty())
+            window->grabWindow().save(folder + "/entrainement-" + name + ".png");
+    };
+    const auto open = [&](const char *name) {
+        QVariant opened;
+        QMetaObject::invokeMethod(window, "openDialog", Q_RETURN_ARG(QVariant, opened), Q_ARG(QVariant, name));
+        auto *dialog = window->findChild<QObject *>(name);
+        check(dialog && dialog->property("visible").toBool(), name);
+        return dialog;
+    };
+    for (const char *name : {"formationsDialog", "eloCalculator", "ownAnalysis", "simulDialog", "overlayDialog", "noveltiesDialog", "sheetDialog", "portableDialog"}) {
+        auto *dialog = open(name);
+        QTest::qWait(600);
+        shot(name);
+        QMetaObject::invokeMethod(dialog, "close");
+    }
+    auto *endgames = open("endgamesDialog");
+    for (const int tab : {0, 1, 3}) {
+        QMetaObject::invokeMethod(endgames, "openAt", Q_ARG(QVariant, tab));
+        shot("positions" + QString::number(tab));
+    }
+    QMetaObject::invokeMethod(endgames, "close");
+    auto *mind = open("mindDialog");
+    for (const char *page : {"MindJudge.qml", "MindCalm.qml"}) {
+        QMetaObject::invokeMethod(mind, "openMode", Q_ARG(QVariant, page));
+        QTest::qWait(folder.isEmpty() ? 1500 : 4000);
+        shot(page);
+    }
+    QMetaObject::invokeMethod(mind, "close");
+    window->setProperty("page", 3);
+    shot("programme");
+    c.setPosition("r1bq1rk1/pp3ppp/2n1pn2/3p4/1b1P4/2NB1N2/PP3PPP/R1BQ1RK1 w - - 0 10", false);
+    c.setPreference("showXray", true);
+    window->setProperty("page", 2);
+    shot("radiographie");
+    c.setPreference("showXray", false);
+    if (!warnings.isEmpty())
+        std::cerr << warnings.join('\n').toStdString() << '\n';
+    check(warnings.isEmpty(), "No training window has a QML error");
+}
+} // namespace
+
+int trainingChecks(const QString &folder) {
+    Controller c(folder + "/entrainement");
+    c.setPreference("reviewAfterGame", false);
+    library(c, folder);
+    forecast(c);
+    formations(c);
+    if (const auto engine = qEnvironmentVariable("T64_STOCKFISH"); !engine.isEmpty()) {
+        c.setPreference("enginePath", engine);
+        miniGames(c);
+        drills(c);
+        ownAnalysis(c);
+    }
+    overlay(c);
+    sheet(c);
+    club(c, folder);
+    simul(c, qEnvironmentVariable("T64_STOCKFISH"));
+    novelties(c);
+    windows(c);
+    std::cout << checks << " training checks passed\n";
+    return 0;
+}

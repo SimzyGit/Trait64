@@ -116,6 +116,7 @@ class PoolGate {
     QFuture<void> worker_;
 };
 int workshopChecks(const QString &folder); // workshop_checks.cpp
+int trainingChecks(const QString &folder); // training_checks.cpp
 
 int main(int argc, char **argv) {
     QGuiApplication app(argc, argv);
@@ -133,6 +134,8 @@ int main(int argc, char **argv) {
             return moveNotebookProbe(dir.path());
         if (app.arguments().contains("--workshop"))
             return workshopChecks(dir.path());
+        if (app.arguments().contains("--training"))
+            return trainingChecks(dir.path());
         if (app.arguments().contains("--ui-layout"))
             return uiLayoutProbe(dir.path());
         // Le plus long gel de la fenêtre pendant les gestes courants, sur une vraie grande

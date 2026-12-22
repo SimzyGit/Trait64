@@ -836,6 +836,15 @@ void Controller::cancelReview() {
     reviewError_ = "Analyse interrompue ; résultats partiels conservés.";
     emit reviewChanged();
 }
+t64::Effort Controller::reviewEffort(int index) const {
+    const auto score = [&](int at) -> std::optional<double> {
+        const auto row = reviewScores_.value(at).toMap();
+        if (row.isEmpty())
+            return {};
+        return row["scoreType"] == "cp" ? row["cp"].toDouble() : row["score"].toDouble() * 100;
+    };
+    return t64::searchEffort(score(index - 1), score(index), score(index + 1));
+}
 void Controller::requestReviewPosition() {
     if (!reviewing_)
         return;
@@ -881,14 +890,22 @@ void Controller::requestReviewPosition() {
         });
         return;
     }
-    // The first of two passes is a quick sketch (a third of the budget); the second is the full search.
-    const int budget =
-        reviewTwoPasses_ && reviewPass_ == 0 ? std::max(100, reviewMilliseconds_ / 3) : reviewMilliseconds_;
+    // The first of two passes is a quick sketch (a third of the budget); the second is the full search,
+    // qui passe plus de temps là où l'esquisse a vu l'évaluation bouger, et moins là où rien ne change.
+    const auto effort = reviewPass_ == 1 && settings_.value("smartReview", true).toBool() ? reviewEffort(reviewIndex_)
+                                                                                          : t64::Effort::Normal;
+    const int budget = reviewTwoPasses_ && reviewPass_ == 0 ? std::max(100, reviewMilliseconds_ / 3)
+                       : effort == t64::Effort::Critical    ? std::min(60000, reviewMilliseconds_ * 2)
+                       : effort == t64::Effort::Quiet       ? std::max(100, reviewMilliseconds_ / 2)
+                                                            : reviewMilliseconds_;
     if (reviewDepth_ > 0) {
         // Une profondeur visée, comme l'analyse de Lichess : le premier passage esquisse
         // six demi-coups moins loin, le second va au bout, la table de hachage aidant.
         const int target =
-            reviewTwoPasses_ && reviewPass_ == 0 ? std::max(8, reviewDepth_ - 6) : reviewDepth_;
+            reviewTwoPasses_ && reviewPass_ == 0 ? std::max(8, reviewDepth_ - 6)
+                                                 : reviewDepth_ + (effort == t64::Effort::Critical ? 2
+                                                                   : effort == t64::Effort::Quiet  ? -2
+                                                                                                   : 0);
         reviewer_.analyseToDepth(qs(reviewGame_.nodes[node].fen), position(reviewGame_, node), target, budget,
                                  reviewGame_.chess960);
     } else
@@ -1188,6 +1205,22 @@ QVariantMap Controller::explainReview(int index, bool alternative) const {
                 why = tr("Aucune différence de matériel entre les deux suites calculées : l’écart est "
                          "positionnel.");
                 break;
+            }
+            if (verdict.cause) {
+                const auto &cause = *verdict.cause;
+                const auto named = [&](const t64::TacticalPiece &unit) {
+                    return names[int(unit.type)] + " " + qs(unit.square);
+                };
+                if (cause.kind == t64::TacticalKind::Overloaded) {
+                    QStringList guarded;
+                    for (const auto &target : cause.targets)
+                        guarded << named(target);
+                    why += " " + tr("Pièce surchargée : %1 défendait seul(e) %2 et ne pouvait pas tout garder.")
+                                     .arg(named(cause.attackers.front()), guarded.join(tr(" et ")));
+                } else
+                    why += " " + tr("Pièce clouée : %1 semblait défendre %2, mais ne peut pas quitter la ligne de %3 "
+                                    "sans exposer son roi.")
+                                     .arg(named(cause.targets.front()), square, named(cause.attackers.front()));
             }
             if (verdict.material > 0)
                 why +=
@@ -2389,15 +2422,33 @@ QVariantMap Controller::reviewMarks(int node) const {
 }
 
 void Controller::startEndgame(const QString &key, const QString &fen, bool white, const QString &goal,
-                              int maxMoves) {
+                              int maxMoves, int elo) {
     setPosition(fen, false);
+    // Avant de lancer le moteur : c'est la finale, et non le réglage des parties, qui dit sa force.
+    endgame_ = {{"key", key}, {"goal", goal}, {"maxMoves", std::max(0, maxMoves)}, {"elo", elo}};
     playComputer(white);
-    if (playing_)
-        endgame_ = {{"key", key}, {"goal", goal}, {"maxMoves", std::max(0, maxMoves)}};
+    if (!playing_)
+        endgame_.clear();
 }
 
 QVariantMap Controller::endgameResults() const {
     return settings_.value("endgameResults").toMap();
+}
+
+// Les mini-jeux s'arrêtent à la première promotion, ou quand un camp n'a plus de pions : celui
+// qui devait promouvoir a perdu, celui qui devait l'empêcher a gagné.
+void Controller::checkMiniGame(const chess::Board &board) {
+    const auto goal = endgame_["goal"].toString();
+    if (!playing_ || (goal != "promote" && goal != "stop"))
+        return;
+    const auto human = humanWhite_ ? chess::Color::WHITE : chess::Color::BLACK;
+    const bool promotion = node_ > 0 && game_.nodes[node_].uci.size() == 5;
+    const bool stopped = !board.pieces(chess::PieceType::PAWN, goal == "stop" ? ~human : human);
+    if (!promotion && !stopped)
+        return;
+    finishEndgame(promotion ? board.sideToMove() != human : goal == "stop", false);
+    playing_ = false;
+    engine_.stop();
 }
 
 // La finale s'arrête au mat, à la nulle, ou dès que la limite de coups est dépassée : le
@@ -2410,7 +2461,11 @@ void Controller::finishEndgame(bool won, bool drawn) {
     for (int n = node_; n > 0; n = game_.nodes[n].parent)
         ++plies;
     const int moves = (plies + 1) / 2;
-    const bool success = wantWin ? won && (limit == 0 || moves <= limit) : drawn;
+    const bool mini = endgame_["goal"] == "promote" || endgame_["goal"] == "stop";
+    const bool success = wantWin                        ? won && (limit == 0 || moves <= limit)
+                         : mini                         ? won
+                         : endgame_["goal"] == "hold" ? won || drawn
+                                                        : drawn;
     endgame_.clear();
     auto all = settings_.value("endgameResults").toMap();
     auto entry = all[key].toMap();
@@ -2422,8 +2477,9 @@ void Controller::finishEndgame(bool won, bool drawn) {
     }
     all[key] = entry;
     settings_.setValue("endgameResults", all);
-    QTimer::singleShot(0, this, [this, success, wantWin, won, moves, limit] {
-        emit message(success ? (wantWin ? tr("Finale réussie : mat en %1 coup(s).").arg(moves)
+    QTimer::singleShot(0, this, [this, success, wantWin, won, moves, limit, mini] {
+        emit message(mini ? (success ? tr("Mini-jeu gagné en %1 coup(s).").arg(moves) : tr("Mini-jeu perdu : réessayez."))
+                     : success ? (wantWin ? tr("Finale réussie : mat en %1 coup(s).").arg(moves)
                                         : tr("Finale réussie : la nulle est tenue."))
                      : wantWin && won ? tr("Mat en %1 coups : il fallait y arriver en %2 au plus.").arg(moves).arg(limit)
                                       : tr("Finale manquée : réessayez."),

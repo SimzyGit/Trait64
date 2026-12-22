@@ -55,6 +55,11 @@ std::vector<chess::Square> hangingPieces(const chess::Board &board, chess::Color
 // sacrifice.
 int offeredMaterial(const chess::Board &before, const chess::Move &move);
 // La meilleure prise du camp au trait, zéro s'il n'en a aucune qui rapporte.
+// La pièce de `side` qui défend seule `square` et une autre pièce attaquée : quand on prend
+// l'une, elle ne peut plus garder l'autre.
+std::optional<TacticalFact> overloadedDefender(const chess::Board &board, const std::string &square, chess::Color side);
+// La pièce de `side` qui semble défendre `square` mais ne peut y reprendre, clouée à son roi.
+std::optional<TacticalFact> pinnedDefender(const chess::Board &board, const std::string &square, chess::Color side);
 int bestCaptureGain(const chess::Board &board);
 // PGN graphical annotations on the resulting position. No arrows through blockers.
 std::string tacticalAnnotations(const std::vector<TacticalFact> &facts);

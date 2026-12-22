@@ -45,7 +45,8 @@ BoardSound soundFor(std::string_view san) {
 }
 QStringList soundThemes() {
     return {"bois",        "feutre",        "clic",        "marbre",           "retro",
-            "lichess-sfx", "lichess-piano", "lichess-nes", "lichess-futuriste"};
+            "club",        "verre",         "lichess-sfx", "lichess-piano",    "lichess-nes",
+            "lichess-futuriste", "pychess", "xboard"};
 }
 namespace {
 const char *const names[] = {"move", "capture", "check", "castle", "promote", "mate"};

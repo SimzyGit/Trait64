@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
+#include "crosstable.h"
 #include "game.h"
 #include <QDate>
 #include <QDateTime>
@@ -290,6 +291,12 @@ class Database {
     // First main-line move no other game of the library played from that position.
     // `self` is the game's own library id (its moves are not counted), 0 if unsaved.
     QVariantMap novelty(const Game &game, qint64 self = 0) const;
+    // Les nouveautés des forts joueurs parmi les `scanned` dernières parties arrivées : une
+    // position jouée au moins `known` fois, puis un coup que personne n'avait joué. Celles qui
+    // passent par `prepared` (clés de positions d'un répertoire) viennent d'abord.
+    QVariantList recentNovelties(int minElo, int scanned, int known, const QSet<QString> &prepared,
+                                 const std::atomic_bool *cancel = nullptr) const;
+    QList<qint64> eventGames(const QString &event) const; // les parties d'un tournoi, par son nom exact
     // Writes the library's opening statistics as a Polyglot book, weighted by games played,
     // keeping moves played at least `minGames` times. Returns the number of entries.
     int exportPolyglot(const QString &path, int minGames = 2) const;
@@ -329,11 +336,19 @@ class Database {
     QStringList samplePgns(int limit) const;
     // Des parties d'au moins `plies` demi-coups prises au hasard, sans parcourir la table.
     QStringList randomPgns(int count, int plies) const;
+    // Les parties l'une après l'autre, jusqu'à ce que `visit` rende faux : celles de ces joueurs,
+    // la plus récente d'abord, ou, sans nom, toute la base à partir d'une partie au hasard.
+    struct ScannedGame {
+        qint64 id = 0;
+        QString pgn, white, black, result;
+        int elo = 0; // la somme des deux
+    };
+    void scanGames(const QStringList &names, const std::function<bool(const ScannedGame &)> &visit) const;
     // Les parties ajoutées après `after` (par identifiant croissant), de ces joueurs si la
     // liste n'est pas vide.
     QList<qint64> gameIdsAfter(qint64 after, const QStringList &names, int limit) const;
-    // Ses tournois à la pendule, sous l'un de ces noms : voir tournamentLog.
-    QVariantList playerTournaments(const QStringList &names) const;
+    // Ses parties à la pendule, sous l'un de ces noms, pour tournamentLog et performanceReport.
+    std::vector<LogGame> boardGames(const QStringList &names) const;
     // L'usage de la pendule par cadence (voir t64::ClockUse). Les parties pas encore lues
     // le sont une fois, gardées dans clock_stats ; au plus `budget` par appel.
     QVariantMap clockReport(const QStringList &names, int budget = 5000);

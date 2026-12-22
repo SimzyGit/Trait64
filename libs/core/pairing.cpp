@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "pairing.h"
+#include "rating.h"
 #include <algorithm>
 #include <cmath>
 #include <functional>
@@ -182,9 +183,7 @@ std::vector<Standing> standings(const std::vector<Entrant> &entrants, const std:
         }
     for (size_t i = 0; i < out.size(); ++i)
         if (rated[i]) {
-            const double ratio = ratedPoints[i] / rated[i];
-            const double gap = ratio <= 0 ? -800 : ratio >= 1 ? 800 : std::clamp(-400 * std::log10(1 / ratio - 1), -800.0, 800.0);
-            out[i].performance = int(std::lround(opponents[i] / rated[i] + gap));
+            out[i].performance = int(std::lround(double(opponents[i]) / rated[i])) + ratingDifference(ratedPoints[i], rated[i]);
         }
     const auto key = [&](const Standing &s) {
         return std::make_tuple(s.score, s.buchholz, s.sonneborn, s.wins);

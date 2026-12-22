@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<title>Trait64</title>
+<style>
+  /* Fond transparent : seule l'image utile apparaît au-dessus de la vidéo. */
+  html, body { margin: 0; background: transparent; font: 600 20px "IBM Plex Sans", "Segoe UI", "Noto Sans", sans-serif; color: #fff; }
+  main { display: inline-flex; gap: 10px; padding: 8px; }
+  #eval { width: 14px; background: #2a2f36; display: flex; flex-direction: column-reverse; }
+  #eval i { display: block; background: #f2f2ee; transition: height .4s; }
+  .player { display: flex; justify-content: space-between; gap: 24px; width: 480px; padding: 7px 12px; box-sizing: border-box; background: rgba(23, 27, 33, .88); }
+  .player b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .player span { font-variant-numeric: tabular-nums; }
+  .turn { box-shadow: inset 4px 0 0 #d9a441; }
+  #board { position: relative; width: 480px; height: 480px; }
+  #board div { position: absolute; width: 60px; height: 60px; }
+  #board img { position: absolute; width: 60px; height: 60px; transition: none; }
+  .off { display: none !important; }
+</style>
+<main>
+  <div id="eval"><i style="height:50%"></i></div>
+  <section>
+    <div class="player" id="top"><b></b><span></span></div>
+    <div id="board"></div>
+    <div class="player" id="bottom"><b></b><span></span></div>
+  </section>
+</main>
+<script>
+  // Ce que l'on ne veut pas montrer se retire par l'adresse : ?board=0, ?names=0, ?clocks=0, ?eval=0.
+  const wanted = new URLSearchParams(location.search), off = name => wanted.get(name) === "0";
+  const board = document.getElementById("board"), bar = document.getElementById("eval");
+  board.classList.toggle("off", off("board"));
+  for (const row of document.querySelectorAll(".player")) {
+    row.classList.toggle("off", off("names"));
+    row.lastElementChild.classList.toggle("off", off("clocks"));
+  }
+  let drawn = "";
+  function draw(state) {
+    const key = state.fen + state.last + state.flipped + state.light + state.dark + state.pieces;
+    if (key === drawn) return;
+    drawn = key;
+    const at = (file, rank) => state.flipped ? [7 - file, rank] : [file, 7 - rank];
+    const nodes = [];
+    for (let square = 0; square < 64; square++) {
+      const file = square % 8, rank = square >> 3, [x, y] = at(file, rank), cell = document.createElement("div");
+      cell.style.cssText = `left:${x * 60}px;top:${y * 60}px;background:${(file + rank) % 2 ? state.light : state.dark}`;
+      const name = "abcdefgh"[file] + (rank + 1);
+      if (state.last.slice(0, 2) === name || state.last.slice(2, 4) === name) cell.style.boxShadow = "inset 0 0 0 60px rgba(217,164,65,.45)";
+      nodes.push(cell);
+    }
+    state.fen.split(" ")[0].split("/").forEach((row, index) => {
+      let file = 0;
+      for (const c of row) {
+        if (c >= "1" && c <= "8") { file += Number(c); continue; }
+        const [x, y] = at(file++, 7 - index), piece = new Image();
+        piece.src = "/piece/" + (c === c.toUpperCase() ? "w" : "b") + c.toUpperCase() + ".svg";
+        piece.style.cssText = `left:${x * 60}px;top:${y * 60}px`;
+        nodes.push(piece);
+      }
+    });
+    board.replaceChildren(...nodes);
+  }
+  function player(id, name, clock, turn) {
+    const row = document.getElementById(id);
+    row.firstElementChild.textContent = name;
+    row.lastElementChild.textContent = clock;
+    row.classList.toggle("turn", turn);
+  }
+  async function refresh() {
+    try {
+      const state = await (await fetch("/state", {cache: "no-store"})).json();
+      draw(state);
+      const white = [state.white, state.whiteClock, state.whiteTurn], black = [state.black, state.blackClock, !state.whiteTurn];
+      player("top", ...(state.flipped ? white : black));
+      player("bottom", ...(state.flipped ? black : white));
+      bar.classList.toggle("off", off("eval") || state.chances === null);
+      bar.firstElementChild.style.height = state.chances + "%";
+      bar.style.flexDirection = state.flipped ? "column" : "column-reverse";
+    } catch (error) {
+      // Trait64 fermé : l'image reste sur la dernière position.
+    }
+    setTimeout(refresh, 300);
+  }
+  refresh();
+</script>
+</html>

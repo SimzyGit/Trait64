@@ -25,5 +25,22 @@ struct StructureChange {
     std::string where; // une case ("d4") ou une colonne ("g")
     bool operator==(const StructureChange &) const = default;
 };
+// Ce qui se voit d'un coup d'œil quand on sait où regarder : cases faibles, colonnes,
+// contrôle du centre, pression autour des rois. Des comptes, là encore, pas un verdict.
+struct Radiography {
+    struct Square {
+        std::string name;
+        int white = 0, black = 0; // combien de pièces de chaque camp la contrôlent
+    };
+    struct Side {
+        std::vector<std::string> weak;     // les cases de son camp qu'aucun pion ne défendra plus
+        std::vector<Square> kingZone;      // les cases autour du roi que l'adversaire attaque
+        std::vector<std::string> halfOpen; // colonnes sans pion à lui, avec un pion adverse
+        int shield = 0;                    // pions devant le roi
+    } white, black;
+    std::vector<Square> centre; // d4, e4, d5, e5
+    std::vector<std::string> openFiles;
+};
+Radiography radiography(const chess::Board &board);
 std::vector<StructureChange> structureChanges(const chess::Board &before, const chess::Board &after);
 } // namespace t64

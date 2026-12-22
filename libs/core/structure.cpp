@@ -111,6 +111,35 @@ void added(const std::set<std::string> &before, const std::set<std::string> &aft
             out.push_back({kind, item});
 }
 } // namespace
+Radiography radiography(const chess::Board &board) {
+    Radiography result;
+    const auto controlled = [&](Square square) {
+        return Radiography::Square{name(int(square.file()), int(square.rank())),
+                                   chess::attacks::attackers(board, Color::WHITE, square).count(),
+                                   chess::attacks::attackers(board, Color::BLACK, square).count()};
+    };
+    for (const int square : {27, 28, 35, 36})
+        result.centre.push_back(controlled(Square(square)));
+    const auto open = openFiles(board);
+    result.openFiles.assign(open.begin(), open.end());
+    for (const auto side : {Color::WHITE, Color::BLACK}) {
+        auto &out = side == Color::WHITE ? result.white : result.black;
+        const auto seen = facts(board, side);
+        out.weak.assign(seen.holes.begin(), seen.holes.end());
+        out.shield = seen.shield;
+        const auto own = board.pieces(PieceType::PAWN, side), theirs = board.pieces(PieceType::PAWN, ~side);
+        for (int f = 0; f < 8; ++f)
+            if (!(own & file(f)) && (theirs & file(f)))
+                out.halfOpen.push_back(std::string(1, char('a' + f)));
+        auto zone = chess::attacks::king(board.kingSq(side));
+        while (zone) {
+            const auto square = controlled(Square(zone.pop()));
+            if (side == Color::WHITE ? square.black : square.white)
+                out.kingZone.push_back(square);
+        }
+    }
+    return result;
+}
 std::vector<StructureChange> structureChanges(const chess::Board &before, const chess::Board &after) {
     const auto us = before.sideToMove();
     const auto mine = facts(before, us), now = facts(after, us);

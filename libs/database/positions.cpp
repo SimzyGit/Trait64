@@ -90,6 +90,66 @@ QVariantMap Database::novelty(const Game &game, qint64 self) const {
     return {{"found", false}, {"reason", "known"}};
 }
 
+QVariantList Database::recentNovelties(int minElo, int scanned, int known, const QSet<QString> &prepared,
+                                       const std::atomic_bool *cancel) const {
+    QSqlQuery q(db_);
+    q.setForwardOnly(true);
+    q.prepare("SELECT id,pgn,white,black,event,date,white_elo,black_elo FROM (SELECT * FROM games WHERE deleted=0 "
+              "ORDER BY id DESC LIMIT ?) WHERE white_elo>=? AND black_elo>=?");
+    q.addBindValue(scanned);
+    q.addBindValue(minElo);
+    q.addBindValue(minElo);
+    run(q);
+    QVariantList out;
+    while (q.next() && !(cancel && *cancel)) {
+        try {
+            const auto game = parsePgn(q.value(1).toString().toStdString()).front();
+            const auto found = novelty(game, q.value(0).toLongLong());
+            // Avant le huitième demi-coup, c'est une transposition ou une fantaisie.
+            if (!found["found"].toBool() || found["ply"].toInt() < 8 || found["reached"].toLongLong() < known)
+                continue;
+            const auto line = game.mainline();
+            const int ply = found["ply"].toInt();
+            int inside = 0; // jusqu'où la partie suit le répertoire
+            for (int i = 1; i <= ply; ++i)
+                if (prepared.contains(QString::fromStdString(positionKey(game.nodes[size_t(line[size_t(i)])].fen))))
+                    inside = i;
+            out << QVariantMap{{"id", q.value(0)},
+                               {"white", q.value(2)},
+                               {"black", q.value(3)},
+                               {"event", q.value(4)},
+                               {"date", q.value(5)},
+                               {"elo", (q.value(6).toInt() + q.value(7).toInt()) / 2},
+                               {"ply", ply},
+                               {"san", found["san"]},
+                               {"known", found["known"]},
+                               {"reached", found["reached"]},
+                               {"inside", inside},
+                               {"fen", QString::fromStdString(game.nodes[size_t(line[size_t(ply + 1)])].fen)},
+                               {"uci", QString::fromStdString(game.nodes[size_t(line[size_t(ply + 1)])].uci)}};
+        } catch (const std::exception &) {
+            // Une partie illisible n'arrête pas la revue.
+        }
+    }
+    // Votre préparation d'abord, les plus forts ensuite.
+    std::ranges::stable_sort(out, [](const QVariant &a, const QVariant &b) {
+        const auto x = a.toMap(), y = b.toMap();
+        const bool mine = x["inside"].toInt() >= 6, theirs = y["inside"].toInt() >= 6;
+        return mine != theirs ? mine : x["elo"].toInt() > y["elo"].toInt();
+    });
+    return out;
+}
+QList<qint64> Database::eventGames(const QString &event) const {
+    QSqlQuery q(db_);
+    q.prepare("SELECT id FROM games WHERE deleted=0 AND event=? ORDER BY id");
+    q.addBindValue(event);
+    run(q);
+    QList<qint64> ids;
+    while (q.next())
+        ids << q.value(0).toLongLong();
+    return ids;
+}
+
 int Database::exportPolyglot(const QString &path, int minGames) const {
     // Schema-8 keys are Polyglot keys, so the statistics map onto book entries directly.
     struct Entry {

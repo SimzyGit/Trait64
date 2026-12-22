@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Fabrique les sons de l'échiquier : coup, prise, échec, roque, promotion et mat,
-dans cinq jeux (bois, feutre, clic, marbre, rétro).
+dans sept jeux (bois, feutre, clic, marbre, rétro, club, verre).
 
 Synthétisés ici plutôt qu'empruntés : aucun fichier tiers, aucune licence à suivre.
 Le bois est un choc de deux résonances graves vite amorties, avec un souffle très bref
@@ -81,3 +81,8 @@ family("marbre", [(520, 1.0, 18), (1180, 0.6, 26), (2350, 0.25, 40)], [(610, 1.0
        [(1046, 0.4, 8), (1568, 0.2, 10)], 0.35, 9)
 family("retro", [(330, 0.5, 40)], [(220, 0.5, 45), (440, 0.25, 60)], [(660, 0.3, 12), (990, 0.15, 14)], 0.0, 26,
        square=True)
+# Une grosse pièce de club, lestée et feutrée, sur un échiquier de tournoi ; puis du verre.
+family("club", [(120, 1.0, 30), (265, 0.7, 48), (740, 0.12, 130)], [(150, 1.0, 40), (430, 0.7, 66), (1150, 0.2, 150)],
+       [(587, 0.3, 10), (880, 0.16, 13)], 0.3, 26)
+family("verre", [(1310, 0.8, 22), (2790, 0.4, 34), (4620, 0.15, 60)], [(1570, 0.9, 28), (3340, 0.5, 40), (5200, 0.2, 70)],
+       [(1568, 0.4, 7), (2349, 0.2, 9)], 0.12, 14)

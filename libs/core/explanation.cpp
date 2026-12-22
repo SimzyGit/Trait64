@@ -79,12 +79,23 @@ Mistake explainMistake(const LineFacts &played, const LineFacts &best) {
         }
         return found;
     };
+    // Le défenseur en faute, du camp `side` : surchargé quand la suite commence, ou cloué au
+    // moment de la prise.
+    const auto failing = [&](const LineFacts &line, size_t first, const MoveFact &capture, bool side) {
+        const auto colour = side ? chess::Color::WHITE : chess::Color::BLACK;
+        const auto before = [&](size_t i) {
+            return checkedBoard(i ? line.moves[i - 1].fen : line.initialFen, line.chess960);
+        };
+        auto found = overloadedDefender(before(first), capture.captureSquare, colour);
+        return found ? found : pinnedDefender(before(size_t(&capture - line.moves.data())), capture.captureSquare, colour);
+    };
     if (after < start) {
         result.reason = MistakeReason::LosesMaterial;
         if (const auto *capture = heaviest(played, !white)) {
             result.proof = capture->san;
             result.piece = capture->captured;
             result.square = capture->captureSquare;
+            result.cause = failing(played, 1, *capture, white);
             for (const auto &fact : played.moves.front().tactics)
                 if (fact.kind == TacticalKind::Hanging && fact.targets.front().square == result.square)
                     result.leftHanging = true;
@@ -96,6 +107,7 @@ Mistake explainMistake(const LineFacts &played, const LineFacts &best) {
         if (const auto *capture = heaviest(best, white)) {
             result.piece = capture->captured;
             result.square = capture->captureSquare;
+            result.cause = failing(best, 0, *capture, !white);
         }
         collect(best, white, plies);
     }
@@ -106,6 +118,7 @@ LineFacts explainLine(chess::Board board, const std::vector<std::string> &moves)
         throw std::runtime_error("Une explication est limitée à 128 demi-coups.");
     LineFacts result;
     result.initialMaterial = material(board);
+    result.initialFen = board.getFen();
     result.chess960 = board.chess960();
     for (const auto &uci : moves) {
         chess::Movelist legal;

@@ -13,6 +13,9 @@
 #include "ctg.h"
 #include "eboard.h"
 #include "pairing.h"
+#include "formations.h"
+#include "rating.h"
+#include "scoresheet.h"
 #include "qr.h"
 #include "structure.h"
 #include "tactics.h"
@@ -1216,6 +1219,78 @@ int main() {
             check(
                 t64::immediateRefutation(t64::checkedBoard(std::string(chess::constants::STARTPOS))).empty(),
                 "A quiet position has no immediate refutation");
+        }
+        {
+            // Le classement FIDE : les tables 8.1, le plafond de 400 points, K et les normes.
+            check(t64::ratingDifference(3, 4) == 193 && t64::ratingDifference(1, 3) == -125 &&
+                      t64::ratingDifference(5, 5) == 800 && t64::ratingDifference(0, 5) == -800,
+                  "A score reads as a rating difference in the FIDE table");
+            const auto near = [](double a, double b) { return std::abs(a - b) < 1e-9; };
+            check(near(t64::expectedScore(1800, 1800), .5) && near(t64::expectedScore(1800, 1900), .36) &&
+                      near(t64::expectedScore(2000, 1200), .92) && near(t64::expectedScore(2800, 2000), 1),
+                  "The expected score follows the FIDE table and its 400 points rule");
+            check(t64::developmentCoefficient(1500, true, false, false, 9) == 40 &&
+                      t64::developmentCoefficient(2350, false, true, false, 9) == 20 &&
+                      t64::developmentCoefficient(2380, false, false, true, 9) == 10 &&
+                      t64::developmentCoefficient(1500, false, true, false, 20) == 35,
+                  "The K factor follows age, experience, rating and activity");
+            const auto range = t64::performance({{2000, 1, {}, {}}, {1900, .5, {}, {}}, {2100, 0, {}, {}}, {0, 1, {}, {}}});
+            check(range.games == 3 && range.average == 2000 && range.rating == 2000 && range.low < 1900 &&
+                      range.high > 2100,
+                  "A performance leaves unrated opponents out and gives its range");
+            check(t64::performance({{2000, 1, {}, {}}}).high == 0, "A perfect score has no upper bound");
+            std::vector<t64::RatedGame> field;
+            for (int i = 0; i < 9; ++i)
+                field.push_back({2400, i < 7 ? (i < 5 ? 1.0 : 0.5) : -1.0, i < 4 ? "IM" : "FM", i % 3 ? "ITA" : "GER"});
+            const auto norms = t64::normChecks(field, "FRA");
+            check(norms.size() == 4 && norms[1].title == "IM" && !norms[1].achieved && near(norms[1].needed, 0) &&
+                      norms[1].enoughMasters && norms[1].enoughCountries && !norms[0].enoughMasters,
+                  "Norm checks tell what is met and what is left to score");
+            for (auto &game : field)
+                game.score = std::max(game.score, 0.0);
+            check(t64::normChecks(field, "FRA")[1].achieved && !t64::normChecks(field, "GER")[1].enoughCountries,
+                  "A norm needs its performance and two foreign federations");
+        }
+        {
+            const auto scan = t64::radiography(chess::Board("r5k1/5ppp/8/3p4/8/8/5PPP/3R2K1 w - - 0 1"));
+            check(scan.openFiles == std::vector<std::string>{"a", "b", "c", "e"} && scan.white.halfOpen == std::vector<std::string>{"d"} &&
+                      scan.black.halfOpen.empty() && scan.white.shield == 3 && scan.centre[2].name == "d5" && scan.centre[2].white == 1,
+                  "The X-ray of a position lists files, centre and king shelter");
+            using t64::Effort;
+            check(t64::searchEffort(20, 25, -180) == Effort::Critical && t64::searchEffort(20, 22, 18) == Effort::Quiet &&
+                      t64::searchEffort(900, 1100, 950) == Effort::Quiet && t64::searchEffort({}, {}, 10) == Effort::Normal,
+                  "The review insists where the evaluation moves");
+        }
+        {
+            // Une feuille mal écrite : langues mêlées, signes illisibles, un coup manquant.
+            const auto cells = t64::sheetCells("1. e4 e5 2. Cf3 ?c6 3.Fb5 a6 4. Fa4 Nf6 5. ?? Le7 6. Te1 1/2-1/2");
+            const auto sheet = t64::decodeScoresheet(cells);
+            check(cells.size() == 11 && sheet.unread == 0 && sheet.moves.size() == 11, "Every cell of the sheet becomes a move");
+            check(sheet.moves[3].san == "Nc6" && sheet.moves[4].san == "Bb5" && sheet.moves[8].san == "O-O" &&
+                      sheet.moves[9].san == "Be7" && sheet.moves[10].san == "Re1",
+                  "The blank move is found from what follows: only castling lets the rook reach e1");
+            const auto wrong = t64::decodeScoresheet(t64::sheetCells("e4 e5 Cf3 Cc6 Fb5 a6 Txh8"));
+            check(wrong.moves.size() + wrong.unread == 7, "An impossible cell is reported, never invented silently");
+        }
+        {
+            // Les structures de pions : le camp qui les porte, dans les deux sens.
+            using t64::Formation;
+            const auto sides = [](const char *pawns, Formation formation) {
+                return t64::formationSides(chess::Board(std::string(pawns) + " w - - 0 1"), formation);
+            };
+            check(sides("4k3/pp3ppp/4p3/8/3P4/8/PP3PPP/4K3", Formation::Isolani) == 1 &&
+                      sides("4k3/pp3ppp/8/3p4/8/4P3/PP3PPP/4K3", Formation::Isolani) == 2,
+                  "An isolated queen pawn belongs to its side");
+            check(sides("4k3/pp3ppp/2p5/3p4/3P4/4P3/PP3PPP/4K3", Formation::Carlsbad) == 1 &&
+                      sides("4k3/5ppp/pp1pp3/8/2P1P3/8/PP3PPP/4K3", Formation::Hedgehog) == 2 &&
+                      sides("4k3/1p3ppp/p2p4/4p3/4P3/8/PPP2PPP/4K3", Formation::Najdorf) == 2 &&
+                      sides("4k3/pp2pp1p/3p2p1/8/4P3/8/PPP2PPP/4K3", Formation::Dragon) == 2 &&
+                      sides("4k3/ppp2ppp/3p4/3Pp3/2P1P3/8/PP3PPP/4K3", Formation::KingsIndian) == 1 &&
+                      sides("4k3/pp3ppp/4p3/2ppP3/3P4/8/PPP2PPP/4K3", Formation::FrenchChain) == 1 &&
+                      sides("4k3/pp3ppp/2p1p3/8/3P4/8/PPP2PPP/4K3", Formation::CaroSlav) == 2 &&
+                      sides("4k3/ppp2ppp/8/8/8/8/PPP2PPP/4K3", Formation::OpenCentre) == 3 &&
+                      sides("4k3/pppppppp/8/8/8/8/PPPPPPPP/4K3", Formation::Benoni) == 0,
+                  "The textbook pawn structures are recognised");
         }
         std::cout << checks << " core checks passed\n";
         return 0;

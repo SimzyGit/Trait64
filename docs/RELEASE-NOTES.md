@@ -1,3 +1,16 @@
+## 1.12.0 — décembre 2026
+
+**S'entraîner là où ça compte, et préparer sa partie sur une page.**
+
+- **Nouveaux exercices** : juger une position, tactique ou coup calme, convertir l'avantage, tenir la nulle, mini-jeux de pions, et une *séance de 20 minutes* prête chaque jour.
+- **Structures de pions au choix** : Carlsbad, hérisson, pion isolé… seize structures, leurs plans, vos résultats, et vos propres parties pour jouer avec ou contre.
+- **Performances FIDE et calculateur d'Elo et de normes** : votre performance par tournoi, l'Elo à venir, ce qu'il manque pour une norme.
+- **Fiche d'avant-match** : l'adversaire, ses lignes, votre réponse prévue et vos rappels sur une seule page.
+- **Mon analyse d'abord** : notez vos doutes, le moteur ne parle qu'à la fin. Et une *radiographie* de la position.
+- **Club et direct** : simultanée, site web du tournoi, incrustation pour OBS.
+- **Feuille de partie** : recopiez-la à côté de la photo, les coups illisibles sont retrouvés d'après la suite.
+- **Sur une clé USB**, avec vos bases ; et quatre nouveaux jeux de sons.
+
 ## 1.11.0 — décembre 2026
 
 **S'entraîner sans voir, préparer son répertoire, jouer sur du bois.**

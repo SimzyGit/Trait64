@@ -1,0 +1,138 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Le calculateur Elo : on saisit ses adversaires (ou on reprend un tournoi du carnet), les
+// résultats connus et ceux qu'on espère ; la variation, la performance et les normes de
+// titre suivent aussitôt, d'après le règlement de la FIDE.
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+
+TDialog {
+    id: root
+    property var backend
+    property int profileIndex: 0
+    property var games: [] // [{elo, title, federation, score}], score −1 : à jouer
+    property var events: []
+    readonly property var profile: backend && backend.profiles[profileIndex] || ({})
+    readonly property real ui: backend ? backend.preferences.uiScale : 1
+    readonly property var forecast: backend.ratingForecast({elo: elo.value, k: [0, 40, 20, 10][coefficient.currentIndex], federation: federation.text,
+        newcomer: newcomer.checked, junior: junior.checked, reached2400: false}, games)
+    readonly property var titles: ["", "GM", "IM", "FM", "CM", "WGM", "WIM", "WFM", "WCM"]
+    title: qsTr("Calculateur Elo et normes")
+    anchors.centerIn: parent; modal: true; standardButtons: Dialog.Close
+    width: Math.min(820, parent.width - 32); height: Math.min(680, parent.height - 32)
+    function change(index, key, value) { const copy = games.slice(); copy[index] = Object.assign({}, copy[index], {[key]: value}); games = copy }
+    function signed(value) { return (value > 0 ? "+" : value < 0 ? "−" : "") + Math.abs(value).toLocaleString(Qt.locale(), "f", 1) }
+    function scoreText(value) { return Number.isInteger(value) ? String(value) : value === .5 ? "½" : Math.floor(value) + "½" }
+    onAboutToShow: {
+        events = backend.tournamentLog(profileIndex)
+        if (profile.fideStandard) elo.value = profile.fideStandard
+        if (profile.fideCountry) federation.text = profile.fideCountry
+        if (!games.length) games = [{elo: elo.value, title: "", federation: "", score: -1}]
+    }
+    function useEvent(event) {
+        games = event.rounds.map(r => ({elo: r.opponentElo, title: "", federation: "", score: r.points}))
+        if (event.elo > 0) elo.value = event.elo
+    }
+
+    ColumnLayout {
+        anchors.fill: parent; spacing: 10
+        Flow {
+            Layout.fillWidth: true; spacing: 8
+            Label { text: qsTr("Mon Elo"); height: elo.height; verticalAlignment: Text.AlignVCenter }
+            TSpinBox { id: elo; objectName: "calculatorElo"; from: 0; to: 3000; stepSize: 10; value: 1500; editable: true }
+            Label { text: qsTr("Fédération"); height: elo.height; verticalAlignment: Text.AlignVCenter; leftPadding: 8 }
+            TTextField { id: federation; width: 60 * root.ui; maximumLength: 3; placeholderText: "FRA"; font.capitalization: Font.AllUppercase }
+            Label { text: "K"; height: elo.height; verticalAlignment: Text.AlignVCenter; leftPadding: 8 }
+            TComboBox { id: coefficient; width: 130 * root.ui; model: [qsTr("Selon le règlement"), "40", "20", "10"] }
+            TCheckBox { id: junior; text: qsTr("Moins de 18 ans"); enabled: coefficient.currentIndex === 0 }
+            TCheckBox { id: newcomer; text: qsTr("Moins de 30 parties"); enabled: coefficient.currentIndex === 0 }
+        }
+        RowLayout {
+            Layout.fillWidth: true; Layout.fillHeight: true; spacing: 20
+            ColumnLayout {
+                Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredWidth: 3; spacing: 6
+                RowLayout {
+                    Layout.fillWidth: true
+                    Label { text: qsTr("Adversaires"); font.weight: Font.DemiBold; Layout.fillWidth: true }
+                    TComboBox {
+                        objectName: "calculatorEvent"; visible: root.events.length > 0; Layout.preferredWidth: 200 * root.ui
+                        model: [qsTr("Reprendre un tournoi…")].concat(root.events.map(e => e.event))
+                        onActivated: index => { if (index > 0) root.useEvent(root.events[index - 1]) }
+                    }
+                }
+                ListView {
+                    id: list
+                    objectName: "calculatorGames"
+                    Layout.fillWidth: true; Layout.fillHeight: true; clip: true; spacing: 4
+                    model: root.games.length
+                    ScrollBar.vertical: ScrollBar {}
+                    delegate: RowLayout {
+                        id: row
+                        required property int index
+                        readonly property var game: root.games[index] || ({})
+                        width: list.width - 12; spacing: 6
+                        Label { text: row.index + 1; Layout.preferredWidth: 20 * root.ui; color: palette.placeholderText; horizontalAlignment: Text.AlignRight }
+                        TSpinBox { objectName: "gameElo" + row.index; from: 0; to: 3000; stepSize: 10; editable: true; value: row.game.elo || 0; onValueModified: root.change(row.index, "elo", value) }
+                        TComboBox { Layout.preferredWidth: 72 * root.ui; model: root.titles.map(t => t || "—"); currentIndex: Math.max(0, root.titles.indexOf(row.game.title)); onActivated: i => root.change(row.index, "title", root.titles[i]); Accessible.name: qsTr("Titre") }
+                        TTextField { Layout.preferredWidth: 52 * root.ui; maximumLength: 3; text: row.game.federation || ""; placeholderText: qsTr("Féd."); font.capitalization: Font.AllUppercase; onEditingFinished: root.change(row.index, "federation", text.toUpperCase()) }
+                        Row {
+                            spacing: -1
+                            Repeater {
+                                model: [{text: "1", score: 1}, {text: "½", score: .5}, {text: "0", score: 0}]
+                                TButton {
+                                    required property var modelData
+                                    required property int index
+                                    objectName: "score" + row.index + "_" + index
+                                    text: modelData.text; accent: row.game.score === modelData.score
+                                    ToolTip.text: modelData.score === 1 ? qsTr("Gain") : modelData.score === 0 ? qsTr("Perte") : qsTr("Nulle")
+                                    onClicked: root.change(row.index, "score", accent ? -1 : modelData.score)
+                                }
+                            }
+                        }
+                        Item { Layout.fillWidth: true }
+                        TButton { flat: true; text: "×"; Accessible.name: qsTr("Retirer"); onClicked: root.games = root.games.filter((g, i) => i !== row.index) }
+                    }
+                }
+                TButton { objectName: "calculatorAdd"; text: qsTr("Ajouter une partie"); enabled: root.games.length < 30
+                    onClicked: { root.games = root.games.concat([{elo: root.games.length ? root.games[root.games.length - 1].elo : elo.value, title: "", federation: "", score: -1}]); list.positionViewAtEnd() } }
+            }
+            Rectangle { Layout.fillHeight: true; implicitWidth: 1; color: palette.mid; opacity: .6 }
+            ColumnLayout {
+                Layout.preferredWidth: 2; Layout.fillWidth: true; Layout.alignment: Qt.AlignTop; spacing: 4
+                Label {
+                    objectName: "calculatorChange"
+                    text: elo.value > 0 ? root.signed(root.forecast.change) : "—"
+                    font.pixelSize: Math.round(30 * root.ui * root.backend.preferences.fontScale); font.weight: Font.DemiBold
+                    color: root.forecast.change > 0 ? "#3fa35a" : root.forecast.change < 0 ? "#cf3d3d" : palette.text
+                }
+                Label { text: elo.value > 0 ? qsTr("Nouvel Elo : %1 (K = %2)").arg(root.forecast.rating).arg(root.forecast.k) : qsTr("Sans Elo, la FIDE en calcule un après cinq parties classées.") ; Layout.fillWidth: true; wrapMode: Text.WordWrap }
+                Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText
+                    text: qsTr("%1 point(s) sur %2 ; %3 attendus sur l’ensemble.").arg(root.scoreText(root.forecast.score)).arg(root.forecast.finished).arg(root.forecast.expected.toLocaleString(Qt.locale(), "f", 1)) }
+                Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; visible: root.forecast.performance > 0
+                    text: qsTr("Performance %1, adversaires à %2 de moyenne").arg(root.forecast.performance).arg(root.forecast.average) }
+                Label { text: qsTr("Normes"); font.weight: Font.DemiBold; Layout.topMargin: 12 }
+                Repeater {
+                    objectName: "calculatorNorms"
+                    model: root.forecast.norms
+                    ColumnLayout {
+                        id: norm
+                        required property var modelData
+                        readonly property var missing: [
+                            modelData.games ? "" : qsTr("neuf parties"), modelData.strong ? "" : qsTr("adversaires plus forts (%1 de moyenne)").arg(modelData.average),
+                            modelData.titled ? "" : qsTr("la moitié de titrés"), modelData.masters ? "" : qsTr("un tiers de %1 ou mieux").arg(modelData.title),
+                            modelData.countries ? "" : qsTr("deux fédérations étrangères, et pas plus de 3/5 de la vôtre")].filter(Boolean)
+                        Layout.fillWidth: true; spacing: 0; Layout.bottomMargin: 6
+                        Label {
+                            Layout.fillWidth: true; wrapMode: Text.WordWrap
+                            color: norm.modelData.achieved ? "#3fa35a" : palette.text
+                            text: norm.modelData.title + " · " + (norm.modelData.achieved ? qsTr("norme réalisée") : norm.modelData.needed < 0 ? qsTr("hors de portée")
+                                : norm.modelData.needed === 0 ? qsTr("score suffisant") : qsTr("encore %1 point(s) à prendre").arg(root.scoreText(norm.modelData.needed)))
+                        }
+                        Label { visible: norm.missing.length > 0 && norm.modelData.needed >= 0; Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText
+                            text: qsTr("Il manque : %1").arg(norm.missing.join(", ")) }
+                    }
+                }
+            }
+        }
+    }
+}

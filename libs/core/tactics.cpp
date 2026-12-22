@@ -222,6 +222,24 @@ int offeredMaterial(const chess::Board &before, const chess::Move &move) {
     }
     return best;
 }
+std::optional<TacticalFact> overloadedDefender(const Board &board, const std::string &square, Color side) {
+    for (auto &&fact : overloads(board, side))
+        if (std::ranges::any_of(fact.targets, [&](const auto &piece) { return piece.square == square; }))
+            return std::move(fact);
+    return {};
+}
+std::optional<TacticalFact> pinnedDefender(const Board &board, const std::string &square, Color side) {
+    const Square target(square);
+    for (auto &&fact : patterns(board, ~side)) {
+        if (fact.kind != TacticalKind::AbsolutePin)
+            continue;
+        const Square pinned(fact.targets.front().square);
+        if (pinned != target && attacksFrom(board, pinned).check(target.index()) &&
+            !captureKeepsKingSafe(board, pinned, target))
+            return std::move(fact);
+    }
+    return {};
+}
 int bestCaptureGain(const chess::Board &board) {
     int best = 0;
     Movelist moves;

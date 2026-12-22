@@ -96,6 +96,7 @@ TDialog {
                 Menu { id: exportMenu
                     MenuItem { text: qsTr("Parties PGN…"); onTriggered: pgnDialog.open() }
                     MenuItem { text: qsTr("FIDE TRF…"); onTriggered: trfDialog.open() }
+                    MenuItem { objectName: "clubSite"; text: qsTr("Site web du tournoi…"); onTriggered: siteDialog.open() }
                 }
                 TButton { text: qsTr("Supprimer"); onClicked: confirmRemove.open() }
             }
@@ -203,6 +204,10 @@ TDialog {
         id: trfDialog; title: qsTr("Exporter pour la FIDE"); fileMode: Native.FileDialog.SaveFile; defaultSuffix: "trf"
         nameFilters: [qsTr("Fichiers TRF (*.trf *.txt)")]
         onAccepted: root.backend.exportClubTrf(root.selected, selectedFile.toString())
+    }
+    Native.FolderDialog {
+        id: siteDialog; title: qsTr("Où écrire le site")
+        onAccepted: root.backend.exportClubSite(root.selected, selectedFolder.toString())
     }
     // La fiche d'un membre : tous ses tournois du club.
     TDialog {

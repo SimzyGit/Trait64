@@ -175,6 +175,10 @@ Les jeux `sfx`, `piano`, `nes` et `futuristic` de [lichess-org/lila](https://git
 
 Le jeu standard de Lichess n'est pas libre et n'est donc pas livré. Le jeu `lisp` (CC BY-NC-SA) ne l'est pas non plus. Chacun peut placer ses propres fichiers dans un dossier et le choisir avec « Mes sons ».
 
+## Sons de PyChess et de XBoard
+
+Le jeu `pychess` vient de [PyChess](https://pychess.github.io/) 1.0.4 (© 2006 Thomas Dybdahl Ahle, GPL-3.0-or-later) et le jeu `xboard` de [XBoard](https://www.gnu.org/software/xboard/) 4.9.1 (© 1991 Digital Equipment Corporation, © 1992-2014 Free Software Foundation, GPL-3.0-or-later). Ils sont convertis en WAV mono 16 bits à 44,1 kHz, ramenés au même niveau et raccourcis avec un fondu. Les autres jeux (bois, feutre, clic, marbre, rétro, club, verre) sont fabriqués par `tools/make-sounds.py`.
+
 ## Dictionnaire d’ouvertures
 
 [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings), révision `65bb03f76c7f077984db01a2f2d0534e4181ddfe`, mise à disposition CC0-1.0. Sources `a.tsv` à `e.tsv`, notice amont et texte CC0 conservés dans `assets/openings`. `positions.tsv` est dérivé par `tools/build_opening_index.cpp` (3 865 positions). Les appellations d’ouverture restent celles de la source, généralement en anglais.

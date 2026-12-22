@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
+#include "accuracy.h"
 #include "broadcasts.h"
 #include "comparison.h"
 #include "content.h"
@@ -36,6 +37,11 @@
 
 class QNetworkAccessManager;
 class ElectronicBoard;
+namespace t64 {
+class Simul;
+}
+class QTcpServer;
+class QTcpSocket;
 class Controller : public QObject {
     Q_OBJECT
     Q_PROPERTY(t64::Content *content READ content CONSTANT)
@@ -484,6 +490,12 @@ class Controller : public QObject {
     Q_INVOKABLE void requestStyle(int profileIndex); // répond par styleReady
     // Son carnet de tournois à la pendule : voir t64::tournamentLog.
     Q_INVOKABLE QVariantList tournamentLog(int profileIndex) const;
+    // La fiche de performances du même joueur : voir t64::performanceReport.
+    Q_INVOKABLE QVariantMap performanceReport(int profileIndex) const;
+    // Le calculateur Elo : `player` {elo, k (0 : d'après le règlement), newcomer, junior,
+    // reached2400, federation}, `games` [{elo, title, federation, score (-1 : à jouer)}]. Rend
+    // {k, change, rating, performance, low, high, average, expected, norms}.
+    Q_INVOKABLE QVariantMap ratingForecast(const QVariantMap &player, const QVariantList &games) const;
     // Les autres noms sous lesquels le joueur du profil a joué (parties OTB, FIDE) : ses
     // parties s'ajoutent à celles de ses comptes en ligne.
     Q_INVOKABLE void setProfileAliases(int index, const QStringList &aliases);
@@ -648,6 +660,26 @@ class Controller : public QObject {
     Q_INVOKABLE void playClubGame(int index, int round, int board);
     Q_INVOKABLE QString clubTrf(int index) const; // format FIDE TRF16, pour l'homologation
     Q_INVOKABLE void exportClubTrf(int index, const QString &url);
+    // Le tournoi en site : un dossier de pages prêtes à déposer chez un hébergeur.
+    Q_INVOKABLE void exportClubSite(int index, const QString &folderUrl);
+    // Une simultanée, contre le moteur ou au club ; une erreur revient en texte.
+    Q_PROPERTY(QObject *simul READ simul CONSTANT)
+    QObject *simul();
+    Q_INVOKABLE QString startSimul(const QStringList &names, int colour, bool engine, int elo);
+    Q_INVOKABLE void saveSimul();
+    // L'échiquier affiché, en page web locale pour OBS ; adresse vide quand c'est éteint.
+    Q_PROPERTY(QString overlayUrl READ overlayUrl NOTIFY overlayChanged)
+    QString overlayUrl() const;
+    Q_INVOKABLE void setOverlay(bool on);
+    // Une copie de Trait64 pour une clé USB, avec ou sans les bases et réglages.
+    Q_INVOKABLE bool canMakePortable() const;
+    Q_INVOKABLE void makePortable(const QString &folderUrl, bool withData);
+    // Une feuille de partie recopiée ou photographiée : {moves : [{written, san, text, uci, fen,
+    // doubtful, guessed, others}], unread}. readSheet répond par sheetRead, avec Tesseract.
+    Q_INVOKABLE QVariantMap decodeSheet(const QString &text) const;
+    Q_INVOKABLE void openSheet(const QStringList &sans, const QVariantMap &tags);
+    Q_INVOKABLE bool canReadSheets() const;
+    Q_INVOKABLE void readSheet(const QString &url);
     Q_INVOKABLE void exportClubPdf(int index, int round, const QString &url); // appariements et classement à afficher
     Q_INVOKABLE QVariantList clubTeams(int index) const;              // classement par équipe
     Q_INVOKABLE QVariantList clubPlayerHistory(const QString &name) const; // la fiche d'un membre du club
@@ -726,6 +758,14 @@ class Controller : public QObject {
     Q_INVOKABLE void openLine(const QStringList &path);
     Q_INVOKABLE void loadGameAtPly(qint64 id, int ply);
     Q_INVOKABLE void exportOpponentPdf(const QString &url);
+    // La fiche d'avant-match du joueur préparé, en une page : à l'écran (HTML) puis en PDF.
+    Q_INVOKABLE QString matchSheet(bool white, qint64 repertoire, const QString &reminders) const;
+    Q_INVOKABLE void exportMatchSheet(const QString &url, bool white, qint64 repertoire, const QString &reminders);
+    // Les nouveautés des forts joueurs dans les dernières parties arrivées :
+    // {running, error, rows : voir Database::recentNovelties}.
+    Q_PROPERTY(QVariantMap novelties READ novelties NOTIFY noveltiesChanged)
+    QVariantMap novelties() const { return novelties_; }
+    Q_INVOKABLE void requestNovelties(int minElo, int scanned);
     void finishOpponent(const QString &name, const QStringList &names, qint64 source);
     Q_INVOKABLE void cancelOnline();
     // Saved accounts ("lichess" / "chesscom"); adding one syncs it at once.
@@ -851,6 +891,7 @@ class Controller : public QObject {
     Q_INVOKABLE void retranslateUi(QObject *window);
     // Ce que contient le dossier des tables Syzygy, dit en une phrase pour les réglages.
     Q_INVOKABLE QString syzygyStatus(const QString &folder) const;
+    Q_INVOKABLE QString moveLabel(const QString &san) const { return moveText(san.toStdString()); }
     Q_INVOKABLE QString uiText(const QString &text) const { return translator_->display(text); }
     // Le guide de l'utilisateur, en Markdown, dans la langue de l'interface.
     Q_INVOKABLE QString userGuide() const;
@@ -874,9 +915,31 @@ class Controller : public QObject {
     Q_INVOKABLE void stopPlaying();
     // Une finale d'entraînement : la position, le camp du joueur, le but (« win » ou
     // « draw ») et, pour un mat, le nombre de coups permis (0 = sans limite).
+    // `elo` bride le moteur (0 : sans retenue). Deux buts de plus : « hold » (nulle ou mieux), et
+    // pour les mini-jeux « promote » (promouvoir le premier) ou « stop » (l'empêcher).
     Q_INVOKABLE void startEndgame(const QString &key, const QString &fen, bool white, const QString &goal,
-                                  int maxMoves);
+                                  int maxMoves, int elo = 0);
     Q_INVOKABLE QVariantMap endgameResults() const;
+    // Un exercice préparé par le moteur ; la réponse vient par drillReady, vide si rien ne
+    // convient. `kind` : « judge » (qui est mieux ?), « calm » (tactique ou coup calme ?),
+    // « convert » et « hold », où `theme` nomme l'avantage (pawn, exchange, piece, bishops) et
+    // la partie contre le moteur commence aussitôt, à la force `elo` (0 : sans retenue).
+    Q_INVOKABLE void requestDrill(const QString &kind, const QString &theme = {}, int elo = 0);
+    // L'entraînement par structure de pions (formations.h) : les parties qui l'ont eue, par
+    // formationReady, puis une position à deviner ou à jouer, du côté qui la porte ou non.
+    // La position courante passée aux rayons : cases faibles, colonnes, centre, pression sur les
+    // rois. {squares: case → {kind, side, white, black}, files: colonne → "open"/"white"/"black",
+    // white, black: {weak, pressure, shield}}.
+    Q_INVOKABLE QVariantMap radiography() const;
+    // L'analyse avant moteur : la ligne principale, pour y poser ses impressions, puis la
+    // comparaison entre les symboles notés avant le bilan et ce que le bilan a trouvé.
+    Q_INVOKABLE QVariantList ownLine() const;
+    Q_INVOKABLE QVariantList ownAnalysis(bool white) const;
+    Q_INVOKABLE void requestFormation(int index, int profileIndex);
+    Q_INVOKABLE void trainFormation(bool owner, bool guess);
+    // Pour chaque structure, les répertoires qui y mènent (leurs noms) : on lit la pointe de
+    // leurs lignes.
+    Q_INVOKABLE QVariantList repertoireFormations() const;
     Q_INVOKABLE QString describePosition(bool speak = true);
     Q_INVOKABLE void takeBack();
     Q_INVOKABLE void createCard(const QString &title);
@@ -991,6 +1054,11 @@ class Controller : public QObject {
     void tournamentListChanged();
     void librarySummaryChanged();
     void stoykoChanged();
+    void drillReady(const QVariantMap &drill);
+    void overlayChanged();
+    void noveltiesChanged();
+    void sheetRead(const QString &text);
+    void formationReady(const QVariantMap &report);
     void plansChanged();
     void similarChanged();
     void searchChanged();
@@ -1140,7 +1208,7 @@ class Controller : public QObject {
     // Pourquoi le coup joué n'est pas le bon : l'explication de l'entraîneur, ou la variante
     // de l'étude qui commence par ce coup, avec sa réfutation.
     QString questionMistake(const QString &uci) const;
-    std::string studyPage() const;
+    std::string studyPage(const t64::Game &game) const;
     int guessFound_ = 0, guessAsked_ = 0;
     // La leçon d'une étude : ses chapitres l'un après l'autre, en devinant les coups.
     QList<qint64> lesson_;
@@ -1180,7 +1248,25 @@ class Controller : public QObject {
     }
     void servePuzzle(const QString &theme, const QString &source);
     bool woodpecker_ = false, daily_ = false;
-    QVariantMap endgame_; // finale en cours : key, goal, maxMoves
+    QVariantMap endgame_; // finale en cours : key, goal, maxMoves, elo
+    void checkMiniGame(const chess::Board &board);
+    struct {
+        QString kind, theme;
+        int elo = 0, target = 0, attempts = 0;
+    } drill_;
+    t64::Uci *drillEngine_ = nullptr;
+    QString drillFen_;
+    std::function<void(const QVariantList &)> drillDone_;
+    // Demande au moteur ses deux meilleurs coups dans cette position, sans toucher à
+    // l'analyse affichée ; une nouvelle demande remplace celle en cours.
+    void probe(const QString &fen, std::function<void(const QVariantList &)> done);
+    void tryDrill();
+    QVariantList formationGames_;
+    QVariantMap novelties_;
+    t64::Simul *simul_ = nullptr;
+    QTcpServer *overlay_ = nullptr;
+    void answerOverlay(QTcpSocket *socket);
+    void setBusy(bool busy);
     QVariantMap fideCard_;
     void finishEndgame(bool won, bool drawn);
     QVariantList puzzleOpenings_; // cache, vidé à chaque import
@@ -1454,6 +1540,7 @@ class Controller : public QObject {
     QVariantList annotations() const;
     QVariantList annotationsAt(int node) const;
     void requestReviewPosition();
+    t64::Effort reviewEffort(int index) const;
     void finishReviewPosition(const QString &fen, const QVariantList &lines);
     void tickClock();
     void afterClockMove(bool white);

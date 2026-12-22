@@ -4,6 +4,7 @@
 // les céder dans une position égale coûte la partie. On passe donc par les chances de
 // gain, puis on note chaque coup par ce qu'il en a fait perdre.
 #pragma once
+#include <optional>
 #include <array>
 #include "chess.hpp"
 #include "game.h"
@@ -18,6 +19,11 @@ double winPercent(double centipawns);
 
 // Note d'un coup sur 100, d'après les chances de gain avant et après. Un coup qui
 // n'enlève rien vaut 100 ; la note décroît d'autant plus vite que la perte est grande.
+// Ce que mérite une position au second passage du bilan, d'après les évaluations (en
+// centipions, vues des Blancs) du premier : insister où ça bouge, passer vite quand rien ne
+// change ou que la partie est décidée depuis longtemps.
+enum class Effort { Quiet, Normal, Critical };
+Effort searchEffort(std::optional<double> before, std::optional<double> here, std::optional<double> after);
 double moveAccuracy(double winPercentBefore, double winPercentAfter);
 
 // Note d'un ensemble de coups. Moyenne arithmétique et harmonique à parts égales : la

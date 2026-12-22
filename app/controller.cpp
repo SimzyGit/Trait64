@@ -619,6 +619,7 @@ void Controller::refresh(bool content) {
     QString status = board.sideToMove() == chess::Color::WHITE ? "Trait aux Blancs" : "Trait aux Noirs";
     if (board.inCheck())
         status += " · Échec";
+    checkMiniGame(board);
     if (end.second != chess::GameResult::NONE) {
         const bool final = end.first == chess::GameResultReason::CHECKMATE ||
                            end.first == chess::GameResultReason::STALEMATE ||
@@ -1741,7 +1742,7 @@ void Controller::exportFile(const QString &url, bool all) {
         } else {
             // Une page HTML porte l'étude ouverte, jamais la bibliothèque : c'est un
             // document à lire, pas une base.
-            auto data = page ? QByteArray::fromStdString(studyPage())
+            auto data = page ? QByteArray::fromStdString(studyPage(game_))
                         : path.endsWith(".epd", Qt::CaseInsensitive)
                             ? QByteArray::fromStdString(t64::exportEpd(game_, node_))
                             : (all ? db_->exportPgn() : s(game_.pgn())).toUtf8();
@@ -2347,8 +2348,11 @@ void Controller::startEngine() {
     // En sparring, Maia remplace le moteur réglé : ni ses options ni sa force bridée.
     const bool maia = playing_ && sparring_ && !sparEngine_.isEmpty();
     auto options = maia ? QVariantMap() : settings_.value("uciOptions").toMap();
+    // Une finale se joue contre un moteur sans retenue, un mini-jeu à la force choisie.
+    const bool exercise = playing_ && !endgame_.isEmpty();
+    const int exerciseElo = endgame_["elo"].toInt();
     const bool human = humanStyle();
-    if (!playing_ || human)
+    if (!playing_ || human || exercise)
         options["UCI_LimitStrength"] = false;
     // Les probabilités gain / nulle / perte, quand le moteur sait les donner (Stockfish,
     // Lc0) : elles s'affichent à côté de l'évaluation. Un moteur qui ne connaît pas
@@ -2358,10 +2362,10 @@ void Controller::startEngine() {
     lineCache_.clear();
     lineCacheOrder_.clear();
     // L'adversaire « humain » joue à pleine force sur quatre suites, puis choisit lui-même.
-    engine_.setLimitElo(playing_ && !human && !maia ? playElo() : 0);
+    engine_.setLimitElo(exercise ? exerciseElo : playing_ && !human && !maia ? playElo() : 0);
     engine_.start(maia ? sparEngine_ : settings_.value("enginePath").toString(), engineThreads(), engineHashMb(),
                   human ? 4 : maia ? 1 : settings_.value("multiPV", 3).toInt(),
-                  playing_ && !human && !maia ? settings_.value("skill", 12).toInt() : 20,
+                  playing_ && !human && !maia && !exercise ? settings_.value("skill", 12).toInt() : 20,
                   settings_.value("syzygyPath").toString(), options);
     if (analysis_ || playing_)
         requestEngine();
@@ -2477,7 +2481,7 @@ QString Controller::playerLabel(const std::string &name, bool white) const {
 bool Controller::humanStyle() const {
     if (sparring_)
         return playing_ && sparEngine_.isEmpty();
-    return playing_ && settings_.value("playStyle", "engine").toString() == "human";
+    return playing_ && endgame_.isEmpty() && settings_.value("playStyle", "engine").toString() == "human";
 }
 int Controller::playElo() const {
     return sparring_ ? sparElo_ : settings_.value("playElo", 0).toInt();
@@ -2982,7 +2986,7 @@ void Controller::advanceQuestions() {
                          .arg(guessAsked_ ? guessFound_ * 100 / guessAsked_ : 0));
 }
 // La page HTML d'une étude, dans la langue de l'interface : elle part chez des élèves.
-std::string Controller::studyPage() const {
+std::string Controller::studyPage(const t64::Game &game) const {
     const QHash<QString, QString> words{
         {"Étude", tr("Étude")}, {"Début", tr("Début")}, {"Coup précédent", tr("Coup précédent")},
         {"Coup suivant", tr("Coup suivant")}, {"Fin", tr("Fin")}, {"Retourner", tr("Retourner")},
@@ -3002,7 +3006,7 @@ std::string Controller::studyPage() const {
         {"Position finale sur Lichess", tr("Position finale sur Lichess")}, {"ouvrir", tr("ouvrir")}};
     const auto language = t64::UiTranslator::resolve(settings_.value("language", "auto").toString());
     return t64::studyHtml(
-        game_, [&](const std::string &text) { return words.value(s(text), s(text)).toStdString(); },
+        game, [&](const std::string &text) { return words.value(s(text), s(text)).toStdString(); },
         language.toStdString(), [&](const std::string &san) { return moveText(san).toStdString(); });
 }
 

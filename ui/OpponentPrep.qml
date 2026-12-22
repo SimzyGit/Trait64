@@ -262,11 +262,16 @@ TDialog {
             onClicked: otbGames.ask(-1, root.info.name || "")
         }
         TButton {
+            objectName: "opponentSheet"; visible: root.ready; accent: true; text: qsTr("Fiche d’avant-match…")
+            onClicked: sheet.open()
+        }
+        TButton {
             objectName: "opponentPdf"; visible: root.ready; text: qsTr("Dossier PDF…")
             onClicked: pdfFile.open()
         }
     }
     OtbGameDialog { id: otbGames; backend: root.backend }
+    MatchSheet { id: sheet; objectName: "matchSheet"; backend: root.backend }
     Native.FileDialog {
         id: pdfFile; title: qsTr("Enregistrer le dossier de préparation"); fileMode: Native.FileDialog.SaveFile
         defaultSuffix: "pdf"; nameFilters: ["PDF (*.pdf)"]

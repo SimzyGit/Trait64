@@ -155,13 +155,13 @@ TDialog {
             Flow {Layout.fillWidth:true;Layout.preferredWidth:1;spacing:10
                 TCheckBox {objectName:"soundsEnabled";text:qsTr("Sons des coups");checked:root.backend.preferences.sounds;onToggled:root.backend.setPreference("sounds",checked)}
                 TCheckBox {objectName:"announceMoves";text:qsTr("Annoncer les coups à voix haute");checked:!!root.backend.preferences.announceMoves;onToggled:root.backend.setPreference("announceMoves",checked)}
-                // Les quatre jeux libres de Lichess, puis trois entrées qui ouvrent un dossier à
+                // Les jeux de Trait64, ceux qui sont libres chez Lichess, PyChess et XBoard, puis trois entrées qui ouvrent un dossier à
                 // soi : les sons standard de Lichess et ceux de Chess.com ne sont pas libres, on
                 // ne les livre pas, mais leurs fichiers d'origine se lisent tels quels.
                 TComboBox {id:soundTheme;objectName:"soundTheme";width:170;enabled:root.backend.preferences.sounds
-                    readonly property var keys:["bois","feutre","clic","marbre","retro","lichess-sfx","lichess-piano","lichess-nes","lichess-futuriste"]
+                    readonly property var keys:["bois","feutre","clic","marbre","retro","club","verre","lichess-sfx","lichess-piano","lichess-nes","lichess-futuriste","pychess","xboard"]
                     readonly property int shown:{const i=keys.indexOf(root.backend.preferences.soundTheme);return i<0?keys.length+2:i}
-                    model:[qsTr("Bois"),qsTr("Feutre"),qsTr("Clic"),qsTr("Marbre"),qsTr("Rétro"),"Lichess SFX",qsTr("Lichess Piano"),"Lichess NES",qsTr("Lichess Futuriste"),
+                    model:[qsTr("Bois"),qsTr("Feutre"),qsTr("Clic"),qsTr("Marbre"),qsTr("Rétro"),qsTr("Pièces de club"),qsTr("Verre"),"Lichess SFX",qsTr("Lichess Piano"),"Lichess NES",qsTr("Lichess Futuriste"),"PyChess","XBoard",
                            qsTr("Lichess Standard (vos fichiers)…"),qsTr("Chess.com (vos fichiers)…"),qsTr("Mes sons…")];translateOptions:false
                     currentIndex:shown
                     onActivated:function(index){if(index>=keys.length){soundFolder.open();return}
@@ -178,7 +178,7 @@ TDialog {
             Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;color:root.backend.preferences.muted
                 text:qsTr("Les sons standard de Lichess et ceux de Chess.com ne sont pas libres : Trait64 ne peut pas les fournir. Choisissez le dossier où vous les avez, par exemple celui de l’extension Lichess Tools.")}
             TButton {text:qsTr("Rétablir l’apparence par défaut");onClicked:root.backend.resetAppearance()}
-            Label {text:qsTr("Pièces : C. M. L. Burnett et A. Hernandez Marroquin (GPL-2.0+), Maurizio Monge (MIT), therealqtpi (AGPL-3.0+). Sons Lichess : Enigmahack (AGPL-3.0+). Les choix sont enregistrés automatiquement.");wrapMode:Text.WordWrap;Layout.fillWidth:true;font.pixelSize:Math.round(10*controller.preferences.fontScale*controller.preferences.uiScale);opacity:.7}
+            Label {text:qsTr("Pièces : C. M. L. Burnett et A. Hernandez Marroquin (GPL-2.0+), Maurizio Monge (MIT), therealqtpi (AGPL-3.0+). Sons Lichess : Enigmahack (AGPL-3.0+), sons PyChess et XBoard : leurs auteurs (GPL-3.0+). Les choix sont enregistrés automatiquement.");wrapMode:Text.WordWrap;Layout.fillWidth:true;font.pixelSize:Math.round(10*controller.preferences.fontScale*controller.preferences.uiScale);opacity:.7}
         }
     }
 }

@@ -23,6 +23,9 @@ ColumnLayout {width:reviewViewport.availableWidth;height:Math.max(reviewViewport
                 readonly property int depth:[18,22,26,30][currentIndex]}
             TCheckBox {id:twoPasses;objectName:"reviewTwoPasses";text:qsTr("Deux passages");checked:true;enabled:!root.backend.reviewState.running
                 ToolTip.visible:hovered;ToolTip.text:qsTr("Un passage rapide du début à la fin, puis un passage complet de la fin vers le début : le moteur profite de ce qu’il a appris sur la suite de la partie.")}
+            TCheckBox {objectName:"smartReview";text:qsTr("Insister où ça bouge");checked:root.backend.preferences.smartReview;enabled:twoPasses.checked&&!root.backend.reviewState.running
+                onToggled:root.backend.setPreference("smartReview",checked)
+                ToolTip.visible:hovered;ToolTip.text:qsTr("Le second passage cherche plus loin aux moments où l’évaluation change, et moins longtemps quand rien ne se passe ou que la partie est décidée.")}
             TButton {text:root.backend.reviewState.running?qsTr("Interrompre"):qsTr("Analyser la partie");accent:true;onClicked:root.backend.reviewState.running?root.backend.cancelReview():root.backend.analyseGame(Math.min(30000,budget.depth*budget.depth*20),twoPasses.checked,budget.depth)}
             Item {Layout.fillWidth:true}
             Label {text:(root.backend.reviewState.running&&root.backend.reviewState.passes>1?(root.backend.reviewState.pass===1?qsTr("Passage 1/2, début → fin · "):qsTr("Passage 2/2, fin → début · ")):"")+root.backend.reviewState.done+" / "+root.backend.reviewState.total}

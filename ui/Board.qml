@@ -196,6 +196,13 @@ Item {
             }
         }
     }
+    // La radiographie, sous les flèches : rien n'est calculé tant qu'elle est éteinte.
+    Loader {
+        anchors.fill: parent
+        active: !!root.prefs.showXray && root.interactive && !root.blind
+        source: "BoardXray.qml"
+        onLoaded: { item.backend = Qt.binding(() => root.backend); item.flipped = Qt.binding(() => root.flipped) }
+    }
     Canvas {
         id: drawing
         anchors.fill: parent

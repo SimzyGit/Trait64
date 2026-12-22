@@ -8,7 +8,7 @@ import QtQuick.Layouts
 TDialog {
     id:root
     property var backend
-    title:qsTr("Finales à jouer")
+    title:qsTr("Positions à jouer")
     anchors.centerIn:parent;modal:true;standardButtons:Dialog.Close
     width:Math.min(640,parent.width-32);height:Math.min(620,parent.height-32)
     // goal : "win" pour gagner, "draw" pour annuler ; white : le camp que l'on joue ; moves :
@@ -30,21 +30,98 @@ TDialog {
         {key:"qpb",name:qsTr("Dame contre pion b en septième"),fen:"8/8/8/8/8/8/1pk5/4Q2K w - - 0 1",white:true,goal:"win",moves:0},
         {key:"qr",name:qsTr("Dame contre tour"),fen:"8/8/8/3kr3/8/8/8/1Q4K1 w - - 0 1",white:true,goal:"win",moves:0}
     ]
+    // Les mini-jeux : « promote » se gagne en promouvant le premier, « stop » en l'empêchant.
+    readonly property var games:[
+        {key:"war",name:qsTr("La guerre des pions"),detail:qsTr("Huit pions chacun : la première promotion gagne."),fen:"4k3/pppppppp/8/8/8/8/PPPPPPPP/4K3 w - - 0 1",white:true,goal:"promote"},
+        {key:"wings",name:qsTr("Trois contre trois"),detail:qsTr("Des pions passés de chaque côté : comptez les temps."),fen:"4k3/5ppp/8/8/8/8/PPP5/4K3 w - - 0 1",white:true,goal:"promote"},
+        {key:"knight",name:qsTr("Le cavalier contre trois pions"),detail:qsTr("Arrêtez les pions avec le cavalier et le roi."),fen:"4k3/ppp5/8/8/8/8/8/4K1N1 w - - 0 1",white:true,goal:"stop"},
+        {key:"bishop",name:qsTr("Le fou contre trois pions"),detail:qsTr("Le fou voit loin, mais une seule couleur de cases."),fen:"4k3/ppp5/8/8/8/8/8/4KB2 w - - 0 1",white:true,goal:"stop"},
+        {key:"rook",name:qsTr("La tour contre cinq pions"),detail:qsTr("Prenez-les tous avant qu’un seul ne passe."),fen:"4k3/ppppp3/8/8/8/8/8/R3K3 w - - 0 1",white:true,goal:"stop"},
+        {key:"queen",name:qsTr("La dame contre huit pions"),detail:qsTr("La dame est forte, mais les pions sont nombreux."),fen:"4k3/pppppppp/8/8/8/8/8/3QK3 w - - 0 1",white:true,goal:"stop"},
+        {key:"qn",name:qsTr("La dame contre le cavalier"),detail:qsTr("Matez malgré les fourchettes du cavalier."),fen:"8/8/8/3nk3/8/8/8/3QK3 w - - 0 1",white:true,goal:"win"}
+    ]
+    readonly property var advantages:[
+        {key:"pawn",name:qsTr("Un pion de plus"),detail:qsTr("Mêmes pièces, un pion d’écart.")},
+        {key:"exchange",name:qsTr("La qualité de plus"),detail:qsTr("Une tour contre une pièce légère.")},
+        {key:"piece",name:qsTr("Une pièce contre des pions"),detail:qsTr("Une pièce légère de plus, avec ou sans compensation en pions.")},
+        {key:"bishops",name:qsTr("La paire de fous"),detail:qsTr("Deux fous contre fou et cavalier, à pions égaux.")}
+    ]
+    readonly property var strengths:[1000,1400,1800,2200,0]
+    readonly property bool playable:!!(backend&&backend.preferences.enginePath)&&!backend.busy
+    property bool searching:false
     property var results:({})
     onAboutToShow:results=backend.endgameResults()
+    function openAt(index){open();tabs.currentIndex=index}
+    function tally(key){const r=results[key];return r&&r.tries?qsTr("%1 réussite(s) sur %2").arg(r.wins||0).arg(r.tries):""}
+    function search(kind,theme){searching=true;backend.requestDrill(kind,theme,strengths[strength.currentIndex])}
+    Connections {target:root.backend;function onDrillReady(drill){if(!root.searching)return;root.searching=false;if(drill.fen)root.close()}}
     function start(index){
         const p=positions[index]
         backend.startEndgame(p.key,p.fen,p.white,p.goal,p.moves)
         close()
     }
+    // Une ligne de la liste : le nom, ce qu'on y fait, les résultats, le bouton.
+    component Entry: Item {
+        id:entry
+        property string name
+        property string detail
+        property string button:qsTr("Jouer")
+        signal chosen()
+        implicitHeight:row.implicitHeight+14
+        RowLayout {
+            id:row;anchors.fill:parent;spacing:12
+            ColumnLayout {Layout.fillWidth:true;spacing:1
+                Label {text:entry.name;font.weight:Font.DemiBold;Layout.fillWidth:true;elide:Text.ElideRight}
+                Label {text:entry.detail;color:palette.placeholderText;Layout.fillWidth:true;elide:Text.ElideRight}
+            }
+            TButton {objectName:entry.objectName+"Play";text:entry.button;enabled:root.playable&&!root.searching;onClicked:entry.chosen()}
+        }
+        Rectangle {anchors.bottom:parent.bottom;width:parent.width;height:1;color:palette.mid;opacity:.6}
+    }
     ColumnLayout {
         anchors.fill:parent;spacing:10
+        TabBar {
+            id:tabs;objectName:"playTabs";Layout.fillWidth:true
+            TTabButton {text:qsTr("Finales")}
+            TTabButton {objectName:"convertTab";text:qsTr("Convertir l’avantage")}
+            TTabButton {objectName:"holdTab";text:qsTr("Tenir la nulle")}
+            TTabButton {objectName:"miniTab";text:qsTr("Mini-jeux")}
+        }
+        RowLayout {
+            visible:tabs.currentIndex>0;Layout.fillWidth:true;spacing:8
+            Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;color:palette.placeholderText
+                text:root.searching?qsTr("Recherche d’une position dans vos bases…"):tabs.currentIndex===1?qsTr("Une position tirée de vos bases, où vous avez l’avantage : il reste à gagner.")
+                    :tabs.currentIndex===2?qsTr("Vous avez un peu moins : la nulle suffit."):qsTr("De courtes parties pour apprendre à compter les temps et à coordonner ses pièces.")}
+            Label {text:qsTr("Force")}
+            TComboBox {id:strength;objectName:"exerciseStrength";implicitWidth:130*root.backend.preferences.uiScale;currentIndex:tabs.currentIndex===3?1:3
+                model:root.strengths.map(e=>e?qsTr("Elo %1").arg(e):qsTr("Sans retenue"))}
+        }
+        ScrollView {
+            id:extra;visible:tabs.currentIndex>0;Layout.fillWidth:true;Layout.fillHeight:true;clip:true;contentWidth:availableWidth
+            ColumnLayout {
+                width:extra.availableWidth-10;spacing:0
+                Repeater {
+                    model:tabs.currentIndex===3?root.games:tabs.currentIndex>0?root.advantages:[]
+                    Entry {
+                        required property var modelData
+                        required property int index
+                        readonly property string kind:tabs.currentIndex===3?"mini":tabs.currentIndex===1?"convert":"hold"
+                        objectName:kind+index;Layout.fillWidth:true;name:modelData.name
+                        detail:[modelData.detail,root.tally(kind+":"+modelData.key)].filter(Boolean).join(" · ")
+                        onChosen:{
+                            if(kind!=="mini"){root.search(kind,modelData.key);return}
+                            root.backend.startEndgame("mini:"+modelData.key,modelData.fen,modelData.white,modelData.goal,0,root.strengths[strength.currentIndex]);root.close()
+                        }
+                    }
+                }
+            }
+        }
         Label {
-            Layout.fillWidth:true;wrapMode:Text.WordWrap
+            visible:tabs.currentIndex===0;Layout.fillWidth:true;wrapMode:Text.WordWrap
             text:root.backend&&root.backend.preferences.enginePath?qsTr("Choisissez une finale : la position s’installe et le moteur joue l’autre camp, sans retenue."):qsTr("Ces exercices se jouent contre un moteur : installez-en un dans les réglages.")
         }
         ListView {
-            id:list;objectName:"endgameList";Layout.fillWidth:true;Layout.fillHeight:true;clip:true;spacing:6;model:root.positions
+            id:list;visible:tabs.currentIndex===0;objectName:"endgameList";Layout.fillWidth:true;Layout.fillHeight:true;clip:true;spacing:6;model:root.positions
             ScrollBar.vertical:ScrollBar {}
             delegate:Rectangle {
                 required property var modelData;required property int index

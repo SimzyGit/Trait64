@@ -32,6 +32,10 @@ QVariantMap Comparison::synthesis(const QVariantList &rows) {
     QList<double> scores;
     int engines = 0;
     bool mate = false;
+    // Le jugement de chacun, de « les Noirs gagnent » (−2) à « les Blancs gagnent » (2) : deux
+    // moteurs peuvent proposer le même coup sans voir la même position.
+    QVariantList views;
+    int lowest = 2, highest = -2;
     for (const auto &value : rows) {
         const auto row = value.toMap();
         const auto lines = row["lines"].toList();
@@ -43,6 +47,15 @@ QVariantMap Comparison::synthesis(const QVariantList &rows) {
             continue;
         ++engines;
         byMove[move] << row["name"].toString();
+        const double score = best["score"].toDouble();
+        const int verdict = score > 2 ? 2 : score > .5 ? 1 : score < -2 ? -2 : score < -.5 ? -1 : 0;
+        lowest = std::min(lowest, verdict);
+        highest = std::max(highest, verdict);
+        views << QVariantMap{{"name", row["name"]},
+                             {"move", move},
+                             {"eval", best["eval"]},
+                             {"depth", best["depth"]},
+                             {"verdict", verdict}};
         if (best["scoreType"] == "cp")
             scores << best["score"].toDouble();
         else
@@ -65,7 +78,8 @@ QVariantMap Comparison::synthesis(const QVariantList &rows) {
             others << QVariantMap{{"move", it.key()}, {"engines", it.value()}};
     return {{"engines", engines}, {"agree", int(byMove[chosen].size())},
             {"move", chosen},     {"spread", qRound(spread * 100) / 100.0},
-            {"mate", mate},       {"others", others}};
+            {"mate", mate},       {"others", others},
+            {"views", views},     {"disagree", lowest != highest}};
 }
 void Comparison::scheduleChanged() {
     if (!notify_.isActive())

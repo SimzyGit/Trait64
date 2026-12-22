@@ -8,6 +8,7 @@
 #include "database.h"
 #include "crosstable.h"
 #include "accuracy.h"
+#include "rating.h"
 #include "game.h"
 #include <QDate>
 #include <QDateTime>
@@ -267,7 +268,7 @@ QVariantMap timeline(std::vector<Played> &games, QVariantList &cadenceRows) {
 }
 } // namespace
 
-QVariantList Database::playerTournaments(const QStringList &names) const {
+std::vector<LogGame> Database::boardGames(const QStringList &names) const {
     if (names.isEmpty())
         return {};
     QStringList marks;
@@ -302,7 +303,7 @@ QVariantList Database::playerTournaments(const QStringList &names) const {
             g.round = round;
         games.push_back(std::move(g));
     }
-    return tournamentLog(games);
+    return games;
 }
 
 QVariantMap Database::personalStats(const QStringList &names, const QDate &today) const {
@@ -409,11 +410,9 @@ QVariantMap Database::personalStats(const QStringList &names, const QDate &today
     for (auto it = openings.cbegin(); it != openings.cend(); ++it) {
         if (it->games < 3)
             continue;
-        // Performance FIDE : moyenne des adversaires classés + 400 × (gains − pertes) / parties.
         QVariant performance;
         if (it->rated == it->games)
-            performance =
-                qRound(double(it->opponents) / it->rated + 400.0 * (it->wins - it->losses) / it->games);
+            performance = qRound(double(it->opponents) / it->rated) + ratingDifference(it->points, it->games);
         openingRows << QVariantMap{{"eco", it.key()},
                                    {"games", it->games},
                                    {"score", qRound(100 * it->points / it->games)},
@@ -679,6 +678,40 @@ QStringList Database::randomPgns(int count, int plies) const {
         }
     }
     return out;
+}
+void Database::scanGames(const QStringList &names, const std::function<bool(const ScannedGame &)> &visit) const {
+    const QString columns = "SELECT id,pgn,white,black,result,white_elo+black_elo FROM games WHERE deleted=0 AND length(pgn)>120";
+    QSqlQuery q(db_);
+    q.setForwardOnly(true);
+    const auto walk = [&] {
+        if (!q.exec())
+            throw std::runtime_error(q.lastError().text().toStdString());
+        while (q.next())
+            if (!visit({q.value(0).toLongLong(), q.value(1).toString(), q.value(2).toString(), q.value(3).toString(),
+                        q.value(4).toString(), q.value(5).toInt()}))
+                return false;
+        return true;
+    };
+    if (!names.isEmpty()) {
+        const auto marks = QStringList(names.size(), "?").join(',');
+        q.prepare(columns + " AND (white COLLATE NOCASE IN (" + marks + ") OR black COLLATE NOCASE IN (" + marks +
+                  ")) ORDER BY id DESC");
+        for (int i = 0; i < 2; ++i)
+            for (const auto &name : names)
+                q.addBindValue(name);
+        walk();
+        return;
+    }
+    QSqlQuery last(db_);
+    if (!last.exec("SELECT MAX(id) FROM games") || !last.next())
+        return;
+    const auto start = QRandomGenerator::global()->bounded(std::max<qint64>(1, last.value(0).toLongLong()));
+    for (const char *half : {" AND id>=? ORDER BY id", " AND id<? ORDER BY id DESC"}) {
+        q.prepare(columns + half);
+        q.addBindValue(start);
+        if (!walk())
+            return;
+    }
 }
 QList<qint64> Database::gameIdsAfter(qint64 after, const QStringList &names, int limit) const {
     const auto marks = QStringList(names.size(), "?").join(',');
