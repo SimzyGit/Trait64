@@ -187,19 +187,36 @@ void Controller::requestFormation(int index, int profileIndex) {
             const auto points = [](const QString &result, bool white) {
                 return result == "1-0" ? double(white) : result == "0-1" ? double(!white) : result == "1/2-1/2" ? .5 : -1;
             };
+            // La base se lit dans ce fil ; relire les coups, qui prend tout le temps, se partage
+            // entre les cœurs par paquets.
+            struct Candidate {
+                Database::ScannedGame row;
+                FormationSpan span;
+            };
             const auto read = [&](const QStringList &players, const auto &found) {
                 QElapsedTimer time;
                 time.start();
+                std::vector<Candidate> batch;
+                const auto flush = [&] {
+                    QtConcurrent::blockingMap(batch, [formation](Candidate &game) {
+                        try {
+                            game.span = findFormation(parsePgn(game.row.pgn.toStdString()).front(), formation);
+                        } catch (const std::exception &) {
+                            // Une partie illisible n'arrête pas la lecture des autres.
+                        }
+                    });
+                    for (const auto &game : batch)
+                        if (game.span.ply)
+                            found(game.row, game.span);
+                    batch.clear();
+                };
                 db.scanGames(players, [&](const Database::ScannedGame &row) {
-                    try {
-                        const auto parsed = parsePgn(row.pgn.toStdString());
-                        if (const auto span = findFormation(parsed.front(), formation); span.ply)
-                            found(row, span);
-                    } catch (const std::exception &) {
-                        // Une partie illisible n'arrête pas la lecture des autres.
-                    }
+                    batch.push_back({row, {}});
+                    if (batch.size() == 256)
+                        flush();
                     return time.elapsed() < 2500;
                 });
+                flush();
             };
             read({}, [&](const Database::ScannedGame &row, const FormationSpan &span) {
                 if (const double p = points(row.result, span.white); p >= 0)

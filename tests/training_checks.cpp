@@ -212,6 +212,10 @@ void windows(Controller &c, const QString &data) {
     check(!view.rootObjects().isEmpty(), "The window opens");
     auto *window = qobject_cast<QQuickWindow *>(view.rootObjects().first());
     window->resize(1280, 860);
+    if (const auto style = qEnvironmentVariable("T64_STYLE"); !style.isEmpty()) // pour comparer les habillages
+        c.setPreference("interfaceStyle", style);
+    if (qEnvironmentVariableIsSet("T64_DARK"))
+        c.setPreference("lightTheme", false);
     const auto folder = qEnvironmentVariable("T64_SHOTS");
     const auto shot = [&](const QString &name) {
         QTest::qWait(folder.isEmpty() ? 40 : 700);

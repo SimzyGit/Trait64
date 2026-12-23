@@ -510,9 +510,9 @@ Poursuivre le support Linux, puis préparer :
 - [x] Raccourcis personnalisables. — les dix-huit raccourcis de l'analyse et des études
 - [ ] Améliorations d'accessibilité.
 - [x] Gestion des petites résolutions. — vérifiée à 960 × 640
-- [ ] Panneaux détachables si compatibles avec notre conception.
-- [ ] Dispositions de travail enregistrées.
-- [ ] Configuration de plusieurs espaces de travail.
+- [x] Panneaux détachables si compatibles avec notre conception.
+- [x] Dispositions de travail enregistrées.
+- [x] Configuration de plusieurs espaces de travail.
 - [x] Tutoriel de première utilisation. — le guide s'ouvre sur « Premiers pas » au premier lancement
 - [x] Documentation utilisateur intégrée — guide de l'utilisateur en douze sections (Aide), français et anglais
 
@@ -522,8 +522,8 @@ Conserve l'identité visuelle actuelle. L'esthétique n'est pas notre priorité 
 
 Lorsque les fonctions principales seront suffisamment robustes :
 
-- [ ] Reconnaissance de diagrammes à partir d'images.
-- [ ] Validation manuelle des FEN reconnues.
+- [x] Reconnaissance de diagrammes à partir d'images.
+- [x] Validation manuelle des FEN reconnues.
 - [x] Prise en charge des échiquiers électroniques.
 - [x] Tournois moteur contre moteur. — toutes rondes, 2 à 8 profils
 - [ ] Benchmarks automatisés de moteurs.
@@ -531,9 +531,9 @@ Lorsque les fonctions principales seront suffisamment robustes :
 - [ ] Modèles IA locaux.
 - [ ] API publique versionnée.
 - [x] Gestionnaire d'extensions.
-- [ ] Synchronisation chiffrée facultative entre appareils.
-- [ ] Application compagnon mobile.
-- [ ] Rapports approfondis sur les faiblesses.
+- [x] Synchronisation chiffrée facultative entre appareils.
+- [x] Application compagnon mobile.
+- [x] Rapports approfondis sur les faiblesses.
 - [ ] Bibliothèques de cours.
 - [ ] ◐ Compatibilité avec d'autres variantes d'échecs lorsque cela ne fragilise pas les fonctions principales — partiel : Chess960.
 

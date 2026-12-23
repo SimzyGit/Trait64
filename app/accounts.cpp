@@ -232,8 +232,8 @@ void Controller::sendToLichessStudy(const QString &visibility) {
     sendLichessBatch(lichessStudyBatches(pgns), title, visibility, {});
 }
 
-void Controller::sendLichessBatch(QStringList batches, const QString &title, const QString &visibility,
-                                  QStringList urls) {
+void Controller::sendLichessBatch(const QStringList &batches, const QString &title, const QString &visibility,
+                                  const QStringList &urls) {
     if (batches.isEmpty()) {
         QGuiApplication::clipboard()->setText(urls.join('\n'));
         emit message(tr("Étude Lichess créée, lien copié : %1").arg(urls.join(", ")));

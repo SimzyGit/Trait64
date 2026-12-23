@@ -266,7 +266,7 @@ QVariantMap Controller::followQuiz() {
             QList<int> touched;
             for (int ply = 1; ply <= plies; ++ply) {
                 const auto &node = game.nodes[size_t(line[size_t(ply)])];
-                const auto board = game.boardOf(line[size_t(ply - 1)]);
+                const auto &board = game.boardOf(line[size_t(ply - 1)]);
                 const auto move = chess::uci::uciToMove(board, node.uci);
                 touched << move.from().index() << move.to().index();
                 steps << QVariantMap{{"san", t64::displaySan(node.san, frenchNotation())},

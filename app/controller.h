@@ -1475,7 +1475,8 @@ class Controller : public QObject {
     QFutureWatcher<QVariantMap> positionGamesWorker_;
     QVariantMap positionGames_, opponent_;
     QNetworkAccessManager *opponentNetwork_ = nullptr;
-    void sendLichessBatch(QStringList batches, const QString &title, const QString &visibility, QStringList urls);
+    void sendLichessBatch(const QStringList &batches, const QString &title, const QString &visibility,
+                          const QStringList &urls);
     QStringList countryQueue_; // comptes Chess.com dont on attend encore le pays
     QHash<QString, QString> countriesFound_;
     void nextChesscomCountry();

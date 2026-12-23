@@ -185,7 +185,7 @@ void Controller::exportClubSite(int index, const QString &folderUrl) {
             auto game = db_->load(id);
             const auto round = QString::fromStdString(game.tags["Round"]);
             if (game.nodes.size() > 1 && round.count('.') == 1)
-                saved.insert(round, std::move(game));
+                saved[round] = std::move(game);
         }
         const auto language = UiTranslator::resolve(settings_.value("language", "auto").toString());
         QString rounds, pgn;

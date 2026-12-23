@@ -294,6 +294,10 @@ int main(int argc, char **argv) {
                     game.tags["Black"] = mine && g % 8 == 0 ? "Moi" : "K" + std::to_string(g % 700);
                     game.tags["Result"] = g % 3 == 0 ? "1-0" : g % 3 == 1 ? "0-1" : "1/2-1/2";
                     game.tags["Date"] = "2025." + QString::number(1 + g % 12).rightJustified(2, '0').toStdString() + ".10";
+                    game.tags["WhiteElo"] = std::to_string(1700 + g % 600);
+                    game.tags["BlackElo"] = std::to_string(1650 + g % 500);
+                    game.tags["Event"] = "Open " + std::to_string(g / 200);
+                    game.tags["Round"] = std::to_string(1 + g % 9);
                     games.push_back(std::move(game));
                 }
                 QElapsedTimer m;
@@ -336,6 +340,13 @@ int main(int argc, char **argv) {
             time("style de jeu (demande)", [&] { c.requestStyle(0); });
             time("statistiques du profil", [&] { c.personalStats(0); });
             time("tableau de bord", [&] { c.skillDashboard(0); });
+            time("performances FIDE", [&] { c.performanceReport(0); });
+            time("journal des tournois", [&] { c.tournamentLog(0); });
+            time("structure (demande)", [&] { c.requestFormation(0, 0); });
+            {
+                QSignalSpy ready(&c, &Controller::formationReady);
+                time("structure (réponse)", [&] { ready.wait(30000); });
+            }
             time("arbre des variantes", [&] { c.variationTree(); });
             time("répertoire de mes parties", [&] { c.buildRepertoireFromGames(0, true, 12, 3); });
             QTest::qWaitFor([&] { return !c.busy(); }, 30000);

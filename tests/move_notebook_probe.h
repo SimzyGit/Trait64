@@ -206,6 +206,13 @@ int moveNotebookProbe(const QString &directory) {
         }
         ++index;
     }
+    // La langue recrée les listes traduites ; redimensionner aussitôt, toutes les fenêtres
+    // chargées, mettait en page des boutons déjà détruits.
+    for(const auto *language:{"en","es","de","it","pt","nl","fr"})
+        for(const auto &size:{QSize(960,640),QSize(1366,768)}) {
+            c.setPreference("language",language);window->resize(size);QTest::qWait(1);
+            c.setPreference("language","fr");window->resize(size+QSize(40,40));QTest::qWait(1);
+        }
     window->setProperty("page",2);c.setPreference("language","en");QTest::qWait(30);c.setPreference("language","fr");QTest::qWait(30);
     check(window->property("page").toInt()==2,"Changing the language keeps the current workspace");
     c.step(2);QTest::qWait(100);
