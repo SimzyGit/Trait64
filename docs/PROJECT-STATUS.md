@@ -4,11 +4,9 @@
 
 Ce document présente **le code fusionné dans `main` et les versions réellement publiées**. Le détail des changements est dans le [journal](CHANGELOG.md), ce qui reste à faire dans la [feuille de route](ROADMAP.md), les mesures dans [PERFORMANCE.md](PERFORMANCE.md). L'interface, le moteur et les données restent utilisables localement, sans compte ni connexion obligatoire.
 
-## En préparation
-
-**1.13.0** — interface Android réécrite, visite guidée et lexique, adversaires nommés avec coach et indices, mats types, quiz d’ouvertures et d’Elo, défis de l’échiquier, partie du jour, activité, pendule, ambiances. Sur Android, ces nouveautés sont compilées et parcourues dans l’interface simulée à 360 pixels, sans appareil réel.
-
 ## Dernière version publiée
+
+**[v1.13.0](https://github.com/SimzyGit/Trait64/releases/tag/v1.13.0)** — décembre 2026. Interface Android réécrite, visite guidée et lexique, adversaires nommés avec coach et indices, mats types, quiz d’ouvertures et d’Elo, défis de l’échiquier, partie du jour, activité, pendule, ambiances. Sur Android, ces nouveautés sont compilées et parcourues dans l’interface simulée à 360 pixels, sans appareil réel. ([Notes de version](RELEASE-NOTES.md)).
 
 **[v1.12.0](https://github.com/SimzyGit/Trait64/releases/tag/v1.12.0)** — décembre 2026. Séance du jour, structures de pions au choix, jugement et conversion, performances FIDE et normes, fiche d'avant-match, simultanée, page web de tournoi, incrustation OBS, feuille de partie, version portable ([notes de version](RELEASE-NOTES.md)).
 
