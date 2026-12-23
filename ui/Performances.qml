@@ -95,7 +95,7 @@ ScrollView {
             visible: root.ready; Layout.fillWidth: true; Layout.topMargin: 6; spacing: 8
             Label { text: qsTr("Période"); color: palette.placeholderText; Layout.fillWidth: true }
             Cell { text: qsTr("Parties"); color: palette.placeholderText; span: 50 }
-            Cell { text: qsTr("G–N–P"); color: palette.placeholderText }
+            Cell { text: qsTr("G–N–P"); color: palette.placeholderText; span: 110 }
             Cell { text: qsTr("Score"); color: palette.placeholderText; span: 50 }
             Cell { text: qsTr("Adversaires"); color: palette.placeholderText; span: 76 }
             Cell { text: qsTr("Performance"); color: palette.placeholderText; span: 80 }
@@ -117,7 +117,7 @@ ScrollView {
                         text: period.modelData.key === "white" ? "○ " + qsTr("Avec les Blancs") : period.modelData.key === "black" ? "● " + qsTr("Avec les Noirs") : root.periodNames[period.modelData.key]
                     }
                     Cell { text: period.modelData.games || "—"; span: 50 }
-                    Cell { text: period.modelData.games ? period.modelData.wins + "–" + period.modelData.draws + "–" + period.modelData.losses : "" }
+                    Cell { text: period.modelData.games ? period.modelData.wins + "–" + period.modelData.draws + "–" + period.modelData.losses : ""; span: 110 }
                     Cell { text: root.percent(period.modelData); span: 50 }
                     Cell { text: period.modelData.average || "—"; span: 76 }
                     Cell { text: root.level(period.modelData); span: 80; font.weight: Font.DemiBold }
@@ -147,7 +147,7 @@ ScrollView {
                 const ctx = getContext("2d")
                 ctx.reset()
                 if (points.length < 2) return
-                const values = points.flatMap(p => [p.elo, p.performance]).filter(v => v > 0)
+                const values = points.map(p => p.elo).concat(points.map(p => p.performance)).filter(v => v > 0)
                 const step = Math.max(50, Math.ceil((Math.max(...values) - Math.min(...values)) / 200) * 50)
                 const low = Math.floor(Math.min(...values) / step) * step, high = Math.max(low + step, Math.ceil(Math.max(...values) / step) * step)
                 const bottom = height - 18 * root.ui
@@ -198,7 +198,7 @@ ScrollView {
                     Layout.fillWidth: true; Layout.preferredHeight: 28 * root.ui; spacing: 8
                     Label { text: rival.modelData.name; Layout.fillWidth: true; elide: Text.ElideRight }
                     Cell { text: rival.modelData.elo || "—"; span: 50 }
-                    Cell { text: rival.modelData.wins + "–" + rival.modelData.draws + "–" + rival.modelData.losses }
+                    Cell { text: rival.modelData.wins + "–" + rival.modelData.draws + "–" + rival.modelData.losses; span: 90 }
                     Cell { text: root.percent(rival.modelData); span: 50 }
                     Cell { text: rival.modelData.last; span: 86; color: palette.placeholderText }
                 }

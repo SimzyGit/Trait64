@@ -6,14 +6,14 @@
 
 **Votre base de parties, votre analyse, votre progression — sur votre machine.**
 
-Un logiciel d’échecs libre pour Linux, Windows et macOS, dans l’esprit de ChessBase et de SCID :<br>
+Un logiciel d’échecs libre pour Linux, Windows, macOS et Android, dans l’esprit de ChessBase et de SCID :<br>
 bases de parties, analyse Stockfish, préparation d’ouvertures et entraînement.<br>
 Sans compte, sans cloud, sans publicité, sans télémétrie.
 
 [![Version](https://img.shields.io/github/v/release/SimzyGit/Trait64?include_prereleases&label=version)](https://github.com/SimzyGit/Trait64/releases)
 [![Téléchargements](https://img.shields.io/github/downloads/SimzyGit/Trait64/total?label=t%C3%A9l%C3%A9chargements)](https://github.com/SimzyGit/Trait64/releases)
 [![License: AGPL-3.0-or-later](https://img.shields.io/badge/licence-AGPL--3.0--or--later-blue.svg)](LICENSE)
-![Linux · Windows · macOS](https://img.shields.io/badge/plateformes-Linux%20%C2%B7%20Windows%20%C2%B7%20macOS-2f66ad.svg)
+![Linux · Windows · macOS · Android](https://img.shields.io/badge/plateformes-Linux%20%C2%B7%20Windows%20%C2%B7%20macOS%20%C2%B7%20Android-2f66ad.svg)
 [![Intégration continue](https://github.com/SimzyGit/Trait64/actions/workflows/linux.yml/badge.svg)](https://github.com/SimzyGit/Trait64/actions/workflows/linux.yml)
 
 [**Télécharger**](#télécharger) · [Captures](#en-images) · [Comparatif](#trait64-face-aux-autres) · [Fonctions](#ce-que-fait-trait64) · [FAQ](#questions-fréquentes)
@@ -24,16 +24,17 @@ Sans compte, sans cloud, sans publicité, sans télémétrie.
 
 ![Trait64 : échiquier, notation, Stockfish et arbre d’ouvertures de la bibliothèque](docs/screenshots/analysis.png)
 
-<p align="center"><sub>Une partie espagnole analysée par Stockfish ; l’arbre en bas tire ses statistiques des 7 878 parties de la bibliothèque.</sub></p>
+<p align="center"><sub>Leko – Carlsen, Tata Steel 2013, analysée par Stockfish ; l’arbre tire ses statistiques des 7 819 parties de la bibliothèque.</sub></p>
 
 ## En bref
 
 |  |  |
 | --- | --- |
-| 🗂️ **Une vraie base de parties** | Import PGN de centaines de milliers de parties, reprenable s’il est interrompu. Lit aussi directement les bases **ChessBase** (`.cbh`, `.2cbh` de ChessBase 18, archives `.cbv`) et **SCID** (`.si4`, `.si5`). |
+| 🗂️ **Une vraie base de parties** | Import PGN de centaines de milliers de parties, reprenable s’il est interrompu. Lit aussi directement les bases **ChessBase** (`.cbh`, `.2cbh` de ChessBase 18, archives `.cbv` et `.cbz`) et **SCID** (`.si4`, `.si5`). Les tournois retransmis, TWIC et la base élite de Lichess se téléchargent d’un clic. |
 | 🔍 **Une recherche de pro** | Joueur, ouverture, Elo, date, position exacte, structure de pions, manœuvre d’une pièce, finale atteinte, requêtes CQL. |
 | 📈 **L’analyse expliquée** | Stockfish ou tout moteur UCI, plusieurs lignes, probabilités gain/nulle/perte. Le bilan de partie donne votre précision par phase et explique chaque faute. |
-| 🎯 **Votre préparation, vérifiée** | Vos répertoires et vos parties sont au même endroit : Trait64 vous montre où vous quittez votre préparation, et ce que ça vous coûte. |
+| 🎯 **Votre préparation, vérifiée** | Vos répertoires et vos parties sont au même endroit : Trait64 vous montre où vous quittez votre préparation, et ce que ça vous coûte. Avant une partie, une fiche d’une page résume l’adversaire et votre plan. |
+| 🏋️ **Un entraînement qui vous suit** | Une séance de 20 minutes prête chaque jour, seize structures de pions au choix, visualisation, conversion d’un avantage, puzzles tirés de vos propres erreurs. |
 | 🧑‍🏫 **Un mode entraîneur** | Transformez une étude en exercice : une question, des indices, des points, des erreurs expliquées. Exportez-le en page web pour vos élèves. |
 | 🔒 **Vos données restent chez vous** | Une base SQLite dans votre dossier, des sauvegardes automatiques, du PGN en entrée comme en sortie. Rien ne part sur Internet sans que vous le demandiez. |
 
@@ -41,7 +42,7 @@ Sans compte, sans cloud, sans publicité, sans télémétrie.
 
 <table>
 <tr>
-<td width="50%"><img src="docs/screenshots/library.png" alt="Bibliothèque de parties"><br><b>Bibliothèque</b> — 7 878 parties, triées et filtrées à la volée.</td>
+<td width="50%"><img src="docs/screenshots/library.png" alt="Bibliothèque de parties"><br><b>Bibliothèque</b> — 7 819 parties, triées et filtrées à la volée.</td>
 <td width="50%"><img src="docs/screenshots/openings.png" alt="Explorateur d’ouvertures"><br><b>Ouvertures</b> — chaque suite jouée dans votre base, avec ses scores.</td>
 </tr>
 <tr>
@@ -55,6 +56,10 @@ Sans compte, sans cloud, sans publicité, sans télémétrie.
 <tr>
 <td><img src="docs/screenshots/appearance.png" alt="Apparence"><br><b>Apparence</b> — jeux de pièces, une vingtaine de plateaux, vos propres pièces SVG.</td>
 <td><img src="docs/screenshots/palette.png" alt="Palette de commandes"><br><b>Ctrl K</b> — toutes les commandes au clavier.</td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/formations.png" alt="Structures de pions"><br><b>Structures de pions</b> — les plans, les parties modèles, et vous jouez avec ou contre.</td>
+<td><img src="docs/screenshots/performances.png" alt="Performances FIDE"><br><b>Performances FIDE</b> — par période, par tournoi et par couleur, avec la marge d’erreur.</td>
 </tr>
 </table>
 
@@ -95,9 +100,10 @@ Ou bien, depuis la [page des versions](https://github.com/SimzyGit/Trait64/relea
 | Windows 10 ou 11 (64 bits) | `Trait64-…-windows-x86_64.zip` | décompressez, lancez `trait64.exe` |
 | macOS (puce Apple) | `Trait64-…-macos-arm64.dmg` | ouvrez l’image, glissez dans Applications |
 | Debian 12 · 13 | `trait64_…_debianXX_amd64.deb` | `sudo apt install ./fichier.deb` |
+| Android (64 bits) | `Trait64-…-android-arm64.apk` | ouvrez le fichier, autorisez l’installation |
 | Autre Linux 64 bits | `Trait64-…-linux-x86_64.AppImage` | rendez exécutable, puis ouvrez |
 
-Les paquets ne sont pas signés : au premier lancement, Windows (SmartScreen) et macOS (Gatekeeper) demandent une confirmation. Sur macOS, faites clic droit → **Ouvrir**.
+Les mises à jour sont signées et vérifiées par le logiciel. Les paquets n’ont en revanche pas de certificat Microsoft ni Apple : au premier lancement, Windows (SmartScreen) et macOS (Gatekeeper) demandent une confirmation. Sur macOS, faites clic droit → **Ouvrir**.
 
 <details>
 <summary><b>Quelles distributions Linux ?</b></summary>
@@ -128,10 +134,13 @@ Le paquet Debian s’installe depuis un terminal : le double-clic ne mène nulle
 <details open>
 <summary><b>Bases et recherche</b></summary>
 
-- **Bibliothèque** — import PGN reprenable, lecture directe des bases ChessBase (`.cbh`, `.2cbh` de ChessBase 18, archives `.cbv`) et SCID 4 et 5 (`.si4`, `.si5`), fiches joueurs, collections, médailles, corbeille, sauvegardes automatiques.
+- **Bibliothèque** — import PGN reprenable, lecture directe des bases ChessBase (`.cbh`, `.2cbh` de ChessBase 18, archives `.cbv` et `.cbz`) et SCID 4 et 5 (`.si4`, `.si5`), fiches joueurs, collections, dossiers, marque-pages, corbeille, sauvegardes automatiques. Plusieurs bases s’ouvrent ensemble ou se fusionnent sans toucher aux originales.
 - **Recherche** — joueur, ouverture, Elo, date, résultat, position exacte, structure de pions, pièces sur des cases, manœuvre d’une pièce (`Cf3-d2-f1`), finale atteinte, clés stratégiques (pion isolé, pions pendants, Carlsbad…), requêtes CQL ; positions semblables et plans d’une structure.
+- **Grandes bases** — opens et tournois retransmis, TWIC, base élite de Lichess : les mois récents, une année ou tout, puis seulement ce qui manque.
 - **Comptes en ligne** — Lichess et Chess.com, sans mot de passe ; chaque synchronisation ne récupère que les parties nouvelles.
 - **Profils de joueur** — un seul profil rassemble vos comptes et votre fiche FIDE, dont les classements se lisent dans les listes officielles de la fédération. Vos parties à la pendule s’y ajoutent : feuille de partie recopiée (notation française ou anglaise) ou fichier PGN, pour vous comme pour un adversaire que vous préparez. Le carnet de tournois en tire score, performance et variation Elo estimée.
+- **Performances FIDE** — par période, par tournoi et par couleur, avec la marge d’erreur ; calculateur d’Elo et de normes.
+- **Feuille de partie en photo** — recopiez les coups à côté de l’image ; ceux qui sont illisibles se retrouvent d’après la suite.
 </details>
 
 <details open>
@@ -140,6 +149,7 @@ Le paquet Debian s’installe depuis un terminal : le double-clic ne mène nulle
 - **Moteurs** — Stockfish ou tout moteur UCI, plusieurs variantes avec probabilités gain/nulle/perte, comparaison de moteurs côte à côte, file d’analyse en arrière-plan reprenable, évaluation du nuage Lichess sur demande.
 - **Bilan de partie** — le moteur passe dans un sens puis dans l’autre ; graphe d’évaluation, précision par phase, gaffes et imprécisions expliquées, motifs tactiques reconnus, récit de la partie, annotation du PGN, et un point coloré par coup dans la notation.
 - **Rapport d’analyse en PDF**, **profil de style** comparé à votre bibliothèque, **analyse de nuit** des nouvelles parties et **arbre graphique des variantes**.
+- **Mon analyse d’abord** — notez vos doutes, le moteur ne répond qu’à la fin. **Radiographie** de la position : cases faibles, colonnes ouvertes, pression sur les rois.
 - **Bilan de toute une base** — après une synchronisation ou un import, un bouton passe en revue le lot entier, sans refaire ce qui a déjà été vu.
 - **Tableau de bord** — précision, fautes pour cent coups, réussite tactique, progression mois par mois : la comparaison se fait avec vous-même, pas avec une moyenne inventée.
 </details>
@@ -147,10 +157,11 @@ Le paquet Debian s’installe depuis un terminal : le double-clic ne mène nulle
 <details open>
 <summary><b>Ouvertures et préparation</b></summary>
 
-- **Arbre d’ouvertures** de votre base, probabilités et tendances des finales, analyse dans le nuage de Lichess, classement ECO automatique, dossier d’une position (coups joués, score, découpage par force des joueurs, parties modèles), livres Polyglot.
-- **Répertoires** avec transpositions et détection des nouveautés, import d’un dossier venu d’En Croissant ou de Pawn Appétit, et comparaison avec vos parties : à quel coup vous quittez votre préparation, et ce qui était prévu à la place.
+- **Arbre d’ouvertures** de votre base, probabilités et tendances des finales, analyse dans le nuage de Lichess, classement ECO automatique, dossier d’une position (coups joués, score, découpage par force des joueurs, parties modèles), livres Polyglot et ChessBase (`.ctg`).
+- **Répertoires** avec transpositions et détection des nouveautés, import d’un dossier venu d’En Croissant ou de Pawn Appétit, et comparaison avec vos parties : à quel coup vous quittez votre préparation, et ce qui était prévu à la place. Angles morts et pièges sont mesurés à votre niveau.
+- **Nouveautés de la semaine** dans vos lignes, chez les forts joueurs, et **joueurs suivis** dont les nouvelles parties sont signalées.
 - **Alerte de sortie de répertoire** sous l’échiquier, **répertoire tiré de vos parties**, **classement FIDE officiel** de tout joueur de la bibliothèque.
-- **Préparer un adversaire** — son répertoire tiré de votre bibliothèque et de ses parties en ligne.
+- **Préparer un adversaire** — son répertoire tiré de votre bibliothèque et de ses parties en ligne, puis une **fiche d’avant-match** à imprimer : ses lignes, votre réponse prévue, vos rappels.
 </details>
 
 <details open>
@@ -158,14 +169,16 @@ Le paquet Debian s’installe depuis un terminal : le double-clic ne mène nulle
 
 - **Études** — notation avec titres de rubrique, diagrammes (PNG, SVG, ou toute la partie en GIF animé), position lue dans une capture d’écran, étiquettes, livres (EPUB, HTML, PDF) transformés en études.
 - **Mode entraîneur** — *Rédiger la question…* sur un coup : énoncé, deux indices, points en jeu, autres réponses acceptées. L’élève voit la question, chaque essai raté ou indice coûte un point, et un coup faux est expliqué par la variante de l’étude et sa réfutation. Les questions s’écrivent au format de ChessBase et s’exportent en page HTML interactive.
-- **Entraînement** — puzzles notés par thème ou par ouverture (base Lichess libre, vos propres gaffes, mats tirés de votre bibliothèque), puzzle du jour et sa série, cartes à répétition espacée, course aux puzzles contre la montre et duel à deux, calcul de tête (visualisation, trouver le plan), finales théoriques avec records, révision de répertoire, exercice de Stoyko, méthode Woodpecker.
-- **Jeu** — contre le moteur à six niveaux ou à un Elo choisi, avec un adversaire « humain » qui peut imiter un joueur de votre bibliothèque ; à deux avec pendule (Fischer, Bronstein, délai, périodes) ; handicap, partie à l’aveugle, annonce vocale des coups pour jouer sur un vrai échiquier, reprise de n’importe quelle position contre le moteur ; **variantes** Crazyhouse, Roi de la colline, Trois échecs et Atomique, à deux ou contre Fairy-Stockfish ; tournois entre moteurs avec Elo, marge d’erreur et LOS ; organisation d’un tournoi de club (suisse ou toutes-rondes, équipes, départages, impression, export PGN et FIDE TRF, saisie liée aux appariements, affichage plein écran).
+- **Entraînement** — puzzles notés par thème ou par ouverture (base Lichess libre, vos propres gaffes, mats tirés de votre bibliothèque), puzzle du jour et sa série, cartes à répétition espacée, course aux puzzles contre la montre et duel à deux, calcul de tête (visualisation, trouver le plan, juger une position, tactique ou coup calme), **structures de pions au choix**, avantage à convertir ou nulle à tenir contre le moteur, mini-jeux de pions, *séance de 20 minutes* prête chaque jour, finales théoriques avec records, révision de répertoire, exercice de Stoyko, méthode Woodpecker.
+- **Jeu** — contre le moteur à six niveaux ou à un Elo choisi, avec un adversaire « humain » qui peut imiter un joueur de votre bibliothèque ; à deux avec pendule (Fischer, Bronstein, délai, périodes) ; handicap, partie à l’aveugle, annonce vocale des coups pour jouer sur un vrai échiquier, reprise de n’importe quelle position contre le moteur ; **variantes** Crazyhouse, Roi de la colline, Trois échecs et Atomique, à deux ou contre Fairy-Stockfish ; tournois entre moteurs avec Elo, marge d’erreur et LOS ; organisation d’un tournoi de club (suisse ou toutes-rondes, équipes, départages, impression, export PGN et FIDE TRF, saisie liée aux appariements, affichage plein écran, page web du tournoi) ; simultanée ; incrustation de l’échiquier dans OBS pour le direct.
+- **Au-delà de l’écran** — échiquiers électroniques DGT, Chessnut et Millennium (écrits d’après leurs protocoles publics, pas encore essayés sur un vrai plateau), parties par correspondance ICCF, extensions écrites par vous.
 </details>
 
 <details open>
 <summary><b>Confort</b></summary>
 
-- Interface façon ChessBase (ruban et onglets), façon En Croissant (barre latérale) ou personnalisée ; échiquier redimensionnable ; notation en liste ou en ligne ; sons de coups (dont vos MP3) ; thème clair ou sombre ; taille d’interface réglable ; français, anglais, espagnol, allemand, italien, portugais et néerlandais ; **Ctrl K** pour la palette de commandes.
+- Interface façon ChessBase (ruban et onglets), façon En Croissant (barre latérale) ou personnalisée ; échiquier redimensionnable ; notation en liste ou en ligne ; treize jeux de sons (et vos MP3) ; thème clair ou sombre ; taille d’interface réglable ; français, anglais, espagnol, allemand, italien, portugais et néerlandais ; **Ctrl K** pour la palette de commandes.
+- **Version portable** : le logiciel et vos bases sur une clé USB.
 - Démarrage en 0,4 s environ ; l’interface ne consomme que 1,5 % d’un cœur pendant que le moteur calcule.
 </details>
 
@@ -176,7 +189,7 @@ Toutes les fonctions, raccourcis et limites : [docs/FEATURES.md](docs/FEATURES.m
 <details>
 <summary><b>Mes bases ChessBase s’ouvrent-elles ?</b></summary>
 
-Oui : ouvrez le fichier `.cbh`, `.2cbh`, `.cbv` ou `.cbz` (son mot de passe est demandé) (ou glissez-le sur la fenêtre). Les fichiers voisins (`.cbg`, `.cba`, …) doivent rester à côté. Trait64 les lit sans les modifier et copie les parties dans sa propre bibliothèque. Les archives chiffrées `.cbz` ne sont pas lues.
+Oui : ouvrez le fichier `.cbh`, `.2cbh`, `.cbv` ou `.cbz`, dont le mot de passe est demandé (ou glissez-le sur la fenêtre). Les fichiers voisins (`.cbg`, `.cba`, …) doivent rester à côté. Trait64 les lit sans les modifier et copie les parties dans sa propre bibliothèque.
 </details>
 
 <details>
@@ -200,7 +213,7 @@ Oui, et libre : le code est sous licence AGPL v3. Pas de version payante, pas d�
 <details>
 <summary><b>Quel est l’état du projet ?</b></summary>
 
-Trait64 est en **version 1.0** : les formats sont figés et les mises à jour reprennent vos bibliothèques existantes. Voir les [notes de version](docs/RELEASE-NOTES.md), l’[état du projet](docs/PROJECT-STATUS.md) et la [feuille de route](docs/ROADMAP.md).
+Trait64 est **stable depuis la version 1.0** : les formats sont figés et les mises à jour reprennent vos bibliothèques existantes. Voir les [notes de version](docs/RELEASE-NOTES.md), l’[état du projet](docs/PROJECT-STATUS.md) et la [feuille de route](docs/ROADMAP.md).
 </details>
 
 ## Documentation

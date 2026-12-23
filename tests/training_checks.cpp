@@ -37,11 +37,12 @@ void library(Controller &c, const QString &folder) {
     check(file.open(QIODevice::WriteOnly), "The training library is written");
     // Un commentaire différent dans chacune : deux parties en tout point pareilles se fondraient.
     for (int i = 0; i < 40; ++i)
-        file.write(QString("[Event \"Essai\"]\n[Site \"?\"]\n[Date \"2024.01.%1\"]\n[Round \"%2\"]\n[White \"Blanc%2\"]\n"
+        file.write(QString("[Event \"Essai %5\"]\n[Site \"?\"]\n[Date \"2024.01.%1\"]\n[Round \"%2\"]\n[White \"Blanc%2\"]\n"
                            "[Black \"Moi\"]\n[WhiteElo \"2300\"]\n[BlackElo \"2200\"]\n[Result \"%3\"]\n\n%4 {%2} %3\n\n")
                        .arg(i % 28 + 1, 2, 10, QChar('0'))
                        .arg(i + 1)
                        .arg(i % 3 ? "1-0" : "0-1", i % 2 ? isolani : moves)
+                       .arg(i / 20 + 1) // deux tournois : la courbe des performances se dessine
                        .toUtf8());
     file.close();
     QObject::connect(&c, &Controller::message, [](const QString &text) { qWarning().noquote() << text; });

@@ -6,14 +6,14 @@
 
 **Your games, your analysis, your progress — on your own machine.**
 
-Free chess software for Linux, Windows and macOS, in the spirit of ChessBase and SCID:<br>
+Free chess software for Linux, Windows, macOS and Android, in the spirit of ChessBase and SCID:<br>
 game databases, Stockfish analysis, opening preparation and training.<br>
 No account, no cloud, no ads, no telemetry.
 
 [![Version](https://img.shields.io/github/v/release/SimzyGit/Trait64?include_prereleases&label=version)](https://github.com/SimzyGit/Trait64/releases)
 [![Downloads](https://img.shields.io/github/downloads/SimzyGit/Trait64/total?label=downloads)](https://github.com/SimzyGit/Trait64/releases)
 [![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue.svg)](LICENSE)
-![Linux · Windows · macOS](https://img.shields.io/badge/platforms-Linux%20%C2%B7%20Windows%20%C2%B7%20macOS-2f66ad.svg)
+![Linux · Windows · macOS · Android](https://img.shields.io/badge/platforms-Linux%20%C2%B7%20Windows%20%C2%B7%20macOS%20%C2%B7%20Android-2f66ad.svg)
 [![Continuous integration](https://github.com/SimzyGit/Trait64/actions/workflows/linux.yml/badge.svg)](https://github.com/SimzyGit/Trait64/actions/workflows/linux.yml)
 
 [**Download**](#download) · [Screenshots](#screenshots) · [Comparison](#how-trait64-compares) · [Features](#what-trait64-does) · [FAQ](#faq)
@@ -24,16 +24,17 @@ No account, no cloud, no ads, no telemetry.
 
 ![Trait64: board, notation, Stockfish and the library’s opening tree](docs/screenshots/analysis-en.png)
 
-<p align="center"><sub>A Ruy Lopez analysed by Stockfish; the tree below draws its statistics from the 7,878 games in the library.</sub></p>
+<p align="center"><sub>Leko – Carlsen, Tata Steel 2013, analysed by Stockfish; the tree draws its statistics from the 7,819 games in the library.</sub></p>
 
 ## At a glance
 
 |  |  |
 | --- | --- |
-| 🗂️ **A real game database** | PGN import of hundreds of thousands of games, resumable if interrupted. Also reads **ChessBase** databases directly (`.cbh`, ChessBase 18 `.2cbh`, `.cbv` archives) and **SCID** (`.si4`, `.si5`). |
+| 🗂️ **A real game database** | PGN import of hundreds of thousands of games, resumable if interrupted. Also reads **ChessBase** databases directly (`.cbh`, ChessBase 18 `.2cbh`, `.cbv` and `.cbz` archives) and **SCID** (`.si4`, `.si5`). Broadcast tournaments, TWIC and the Lichess elite database download in one click. |
 | 🔍 **Professional search** | Player, opening, rating, date, exact position, pawn structure, piece manoeuvre, endgame reached, CQL queries. |
 | 📈 **Analysis that explains** | Stockfish or any UCI engine, multiple lines, win/draw/loss odds. The game review gives your accuracy per phase and explains every mistake. |
-| 🎯 **Your preparation, checked** | Your repertoires and your games live in the same place: Trait64 shows where you leave your preparation, and what it costs you. |
+| 🎯 **Your preparation, checked** | Your repertoires and your games live in the same place: Trait64 shows where you leave your preparation, and what it costs you. Before a game, a one-page sheet sums up your opponent and your plan. |
+| 🏋️ **Training that follows you** | A 20-minute session ready every day, sixteen pawn structures to choose from, visualisation, converting an advantage, puzzles taken from your own mistakes. |
 | 🧑‍🏫 **A coach mode** | Turn a study into an exercise: a question, hints, points, explained mistakes. Export it as a web page for your students. |
 | 🔒 **Your data stays with you** | A SQLite database in your home folder, automatic backups, PGN in and out. Nothing goes online unless you ask. |
 
@@ -41,7 +42,7 @@ No account, no cloud, no ads, no telemetry.
 
 <table>
 <tr>
-<td width="50%"><img src="docs/screenshots/library-en.png" alt="Game library"><br><b>Library</b> — 7,878 games, sorted and filtered instantly.</td>
+<td width="50%"><img src="docs/screenshots/library-en.png" alt="Game library"><br><b>Library</b> — 7,819 games, sorted and filtered instantly.</td>
 <td width="50%"><img src="docs/screenshots/openings-en.png" alt="Opening explorer"><br><b>Openings</b> — every continuation played in your database, with its score.</td>
 </tr>
 <tr>
@@ -55,6 +56,10 @@ No account, no cloud, no ads, no telemetry.
 <tr>
 <td><img src="docs/screenshots/appearance-en.png" alt="Appearance"><br><b>Appearance</b> — piece sets, some twenty boards, your own SVG pieces.</td>
 <td><img src="docs/screenshots/palette-en.png" alt="Command palette"><br><b>Ctrl K</b> — every command from the keyboard.</td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/formations-en.png" alt="Pawn structures"><br><b>Pawn structures</b> — plans, model games, and you play with it or against it.</td>
+<td><img src="docs/screenshots/performances-en.png" alt="FIDE performance"><br><b>FIDE performance</b> — by period, tournament and colour, with its margin of error.</td>
 </tr>
 </table>
 
@@ -95,9 +100,10 @@ Or from the [releases page](https://github.com/SimzyGit/Trait64/releases):
 | Windows 10 or 11 (64-bit) | `Trait64-…-windows-x86_64.zip` | unzip, run `trait64.exe` |
 | macOS (Apple silicon) | `Trait64-…-macos-arm64.dmg` | open the image, drag to Applications |
 | Debian 12 · 13 | `trait64_…_debianXX_amd64.deb` | `sudo apt install ./file.deb` |
+| Android (64-bit) | `Trait64-…-android-arm64.apk` | open the file, allow the installation |
 | Other 64-bit Linux | `Trait64-…-linux-x86_64.AppImage` | make executable, then open |
 
-The packages are not signed: on first launch, Windows (SmartScreen) and macOS (Gatekeeper) ask for confirmation. On macOS, right-click → **Open**.
+Updates are signed and verified by the app. The packages carry no Microsoft or Apple certificate, though: on first launch, Windows (SmartScreen) and macOS (Gatekeeper) ask for confirmation. On macOS, right-click → **Open**.
 
 <details>
 <summary><b>Which Linux distributions?</b></summary>
@@ -128,10 +134,13 @@ Install the Debian package from a terminal: double-clicking leads nowhere, as De
 <details open>
 <summary><b>Databases and search</b></summary>
 
-- **Library** — resumable PGN import, direct reading of ChessBase databases (`.cbh`, ChessBase 18 `.2cbh`, `.cbv` archives) and SCID 4 and 5 (`.si4`, `.si5`), player cards, collections, medals, trash, automatic backups.
+- **Library** — resumable PGN import, direct reading of ChessBase databases (`.cbh`, ChessBase 18 `.2cbh`, `.cbv` and `.cbz` archives) and SCID 4 and 5 (`.si4`, `.si5`), player cards, collections, folders, bookmarks, trash, automatic backups. Several databases open together, or merge without touching the originals.
 - **Search** — player, opening, rating, date, result, exact position, pawn structure, pieces on squares, piece manoeuvre (`Nf3-d2-f1`), endgame reached, strategic keys (isolated pawn, hanging pawns, Carlsbad…), CQL queries; similar positions and plans for a structure.
+- **Large databases** — broadcast opens and tournaments, TWIC, the Lichess elite database: recent months, one year or everything, then only what is missing.
 - **Online accounts** — Lichess and Chess.com, no password; each sync only fetches new games.
-- **Player profiles** — one profile gathers your accounts and your FIDE card, whose ratings are read from the federation’s official lists. Your over-the-board games join them: a copied scoresheet (English or French notation) or a PGN file, for you or for an opponent you are preparing.
+- **Player profiles** — one profile gathers your accounts and your FIDE card, whose ratings are read from the federation’s official lists. Your over-the-board games join them: a copied scoresheet (English or French notation) or a PGN file, for you or for an opponent you are preparing. The tournament log works out score, performance and estimated rating change.
+- **FIDE performance** — by period, tournament and colour, with its margin of error; rating and norm calculator.
+- **Scoresheet from a photo** — copy the moves next to the picture; illegible ones are worked out from what follows.
 </details>
 
 <details open>
@@ -139,6 +148,7 @@ Install the Debian package from a terminal: double-clicking leads nowhere, as De
 
 - **Engines** — Stockfish or any UCI engine, multiple lines with win/draw/loss odds, side-by-side engine comparison, resumable background analysis queue, Lichess cloud evaluation on request.
 - **Game review** — the engine goes through the game forwards then backwards; evaluation graph, accuracy per phase, blunders and inaccuracies explained, tactical motifs recognised, a story of the game, PGN annotation, and a coloured dot per move in the notation.
+- **My analysis first** — write down your doubts, the engine only answers at the end. **X-ray** of the position: weak squares, open files, pressure on the kings.
 - **Review a whole database** — after a sync or an import, one button reviews the whole batch, without redoing what has already been seen.
 - **Dashboard** — accuracy, mistakes per hundred moves, tactical success, month-by-month progress: you are compared with yourself, not with a made-up average.
 </details>
@@ -146,9 +156,10 @@ Install the Debian package from a terminal: double-clicking leads nowhere, as De
 <details open>
 <summary><b>Openings and preparation</b></summary>
 
-- **Opening tree** of your database, odds and endgame trends, Lichess cloud analysis, automatic ECO classification, position report (moves played, score, breakdown by player strength, model games), Polyglot books.
-- **Repertoires** with transpositions and novelty detection, import of a folder from En Croissant or Pawn Appétit, and comparison with your games: at which move you leave your preparation, and what was planned instead.
-- **Prepare against an opponent** — their repertoire drawn from your library and their online games.
+- **Opening tree** of your database, odds and endgame trends, Lichess cloud analysis, automatic ECO classification, position report (moves played, score, breakdown by player strength, model games), Polyglot and ChessBase (`.ctg`) books.
+- **Repertoires** with transpositions and novelty detection, import of a folder from En Croissant or Pawn Appétit, and comparison with your games: at which move you leave your preparation, and what was planned instead. Blind spots and traps are measured at your level.
+- **Novelties of the week** in your lines, from strong players, and **followed players** whose new games are announced.
+- **Prepare against an opponent** — their repertoire drawn from your library and their online games, then a **pre-game sheet** to print: their lines, your planned answer, your reminders.
 </details>
 
 <details open>
@@ -156,14 +167,16 @@ Install the Debian package from a terminal: double-clicking leads nowhere, as De
 
 - **Studies** — notation with section titles, diagrams, tags, books (EPUB, HTML, PDF) turned into studies.
 - **Coach mode** — *Write the question…* on a move: a prompt, two hints, points at stake, other accepted answers. The student sees the question, each missed try or hint costs a point, and a wrong move is explained by the study’s variation and its refutation. Questions are written in ChessBase format and export to an interactive HTML page.
-- **Training** — rated puzzles (free Lichess database, your own blunders, mates taken from your library), spaced-repetition cards, repertoire review, Stoyko exercise, Woodpecker method.
-- **Play** — against the engine at six levels or a chosen rating, with a “human” opponent that can imitate a player from your library; two players with a clock; engine tournaments with Elo, error margin and LOS.
+- **Training** — rated puzzles by theme or opening (free Lichess database, your own blunders, mates taken from your library), spaced-repetition cards, puzzle rush, mental calculation (visualisation, find the plan, judge a position, tactic or quiet move), **pawn structures of your choice**, an advantage to convert or a draw to hold against the engine, pawn mini-games, a *20-minute session* ready every day, theoretical endgames, repertoire review, Stoyko exercise, Woodpecker method.
+- **Play** — against the engine at six levels or a chosen rating, with a “human” opponent that can imitate a player from your library; two players with a clock; variants (Crazyhouse, King of the Hill, Three-check, Atomic); engine tournaments with Elo, error margin and LOS; club tournaments (Swiss or round robin) with their web page; simultaneous exhibitions; board overlay for OBS.
+- **Beyond the screen** — DGT, Chessnut and Millennium electronic boards (written from their public protocols, not yet tried on a real board), ICCF correspondence games, extensions you write yourself.
 </details>
 
 <details open>
 <summary><b>Comfort</b></summary>
 
-- ChessBase-style (ribbon and tabs), En Croissant-style (sidebar) or custom interface; resizable board; list or inline notation; move sounds (including your MP3s); light or dark theme; adjustable interface size; English, French, Spanish, German, Italian, Portuguese and Dutch; **Ctrl K** for the command palette.
+- ChessBase-style (ribbon and tabs), En Croissant-style (sidebar) or custom interface; resizable board; list or inline notation; thirteen sound sets (and your own MP3s); light or dark theme; adjustable interface size; English, French, Spanish, German, Italian, Portuguese and Dutch; **Ctrl K** for the command palette.
+- **Portable version**: the app and your databases on a USB stick.
 - Starts in about 0.4 s; the interface uses only 1.5 % of a core while the engine is thinking.
 </details>
 
@@ -174,7 +187,7 @@ Every feature, shortcut and limit: [docs/FEATURES.md](docs/FEATURES.md) (French)
 <details>
 <summary><b>Do my ChessBase databases open?</b></summary>
 
-Yes: open the `.cbh`, `.2cbh` or `.cbv` file (or drop it on the window). The sibling files (`.cbg`, `.cba`, …) must stay next to it. Trait64 reads them without changing them and copies the games into its own library. Encrypted `.cbz` archives are not read.
+Yes: open the `.cbh`, `.2cbh`, `.cbv` or `.cbz` file, whose password is asked for (or drop it on the window). The sibling files (`.cbg`, `.cba`, …) must stay next to it. Trait64 reads them without changing them and copies the games into its own library.
 </details>
 
 <details>
@@ -198,7 +211,7 @@ Yes, and open source: the code is under the AGPL v3 licence. No paid edition, no
 <details>
 <summary><b>What state is the project in?</b></summary>
 
-Trait64 is at **version 1.0**: formats are frozen and updates carry your existing libraries forward. See the [release notes](docs/RELEASE-NOTES.md), the [project status](docs/PROJECT-STATUS.md) and the [roadmap](docs/ROADMAP.md) (French).
+Trait64 has been **stable since version 1.0**: formats are frozen and updates carry your existing libraries forward. See the [release notes](docs/RELEASE-NOTES.md), the [project status](docs/PROJECT-STATUS.md) and the [roadmap](docs/ROADMAP.md) (French).
 </details>
 
 ## Documentation

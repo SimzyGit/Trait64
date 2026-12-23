@@ -132,6 +132,18 @@ int main(int argc, char *argv[]) {
                 for (const auto &uci : moves.split(' ', Qt::SkipEmptyParts))
                     controller.move(uci);
             }
+            // Une partie de la bibliothèque, ouverte au demi-coup voulu : « 1234:30 ».
+            if (const auto game = qEnvironmentVariable("T64_SCREENSHOT_GAME").split(':'); game.size() == 2) {
+                controller.loadGame(game[0].toLongLong());
+                for (int i = 0; i < game[1].toInt(); ++i)
+                    controller.step(1);
+            }
+            if (const auto name = qEnvironmentVariable("T64_SCREENSHOT_PROFILE"); !name.isEmpty()) {
+                controller.addProfile(name);
+                controller.removeProfile(0); // celui de l'essai de démarrage
+            }
+            if (const auto player = qEnvironmentVariable("T64_SCREENSHOT_PLAYER"); !player.isEmpty())
+                controller.inspectPlayer(player);
             if (analyse)
                 QTimer::singleShot(100, &app, [&controller] { controller.toggleAnalysis(); });
             // Une base PGN importée avant la capture, pour montrer une bibliothèque remplie.
@@ -177,8 +189,14 @@ int main(int argc, char *argv[]) {
                         if (menu)
                             opened->setProperty("currentIndex", 0);
                     }
+                // Un onglet ou un bouton de la page, par son nom.
+                if (auto *button = window->findChild<QObject *>(qEnvironmentVariable("T64_SCREENSHOT_CLICK", "-"))) {
+                    button->setProperty("checked", true);
+                    QMetaObject::invokeMethod(button, "clicked");
+                }
             });
-            QTimer::singleShot(sweep + 500, &app, [&, window, screenshot] {
+            // Le temps qu’une lecture de la bibliothèque finisse, si la page en lance une.
+            QTimer::singleShot(sweep + 500 + qEnvironmentVariableIntValue("T64_SCREENSHOT_WAIT"), &app, [&, window, screenshot] {
                 if (screenshot.isEmpty()) {
                     qInfo() << "Desktop smoke test completed";
                     app.exit(qmlWarnings ? 5 : 0);
