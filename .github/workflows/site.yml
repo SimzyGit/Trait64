@@ -1,0 +1,45 @@
+# Le site https://simzygit.github.io/Trait64/ : rebâti quand ses pages changent, et après
+# chaque publication pour que les boutons mènent aux fichiers de la dernière version.
+name: Site
+
+on:
+  push:
+    branches: ['main']
+    paths: ['site/**', 'docs/screenshots/**', 'docs/social-preview.png', '.github/workflows/site.yml']
+  workflow_run:
+    workflows: ['Build, test and release Trait64']
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site
+  cancel-in-progress: false
+
+jobs:
+  site:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" > "$RUNNER_TEMP/release.json"
+          python3 site/build.py public "$RUNNER_TEMP/release.json"
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: public
+      - id: deploy
+        uses: actions/deploy-pages@v5

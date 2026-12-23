@@ -1,0 +1,72 @@
+{
+  "lang": "fr",
+  "title": "Trait64, logiciel d’échecs libre et gratuit",
+  "description": "Bases de parties, analyse Stockfish, préparation d’ouvertures et entraînement. Gratuit et libre, pour Windows, macOS, Linux et Android. Sans compte ni publicité.",
+  "skip": "Aller au contenu",
+  "other": "English",
+  "nav": [["#fonctions", "Fonctions"], ["#comparer", "Comparer"], ["#telecharger", "Télécharger"]],
+  "h1": "Vos parties d’échecs, analysées et rangées chez vous.",
+  "lead": "Trait64 réunit une base de parties, l’analyse avec Stockfish, vos ouvertures et votre entraînement. Il est gratuit, libre, et fonctionne sans compte ni connexion.",
+  "download_for": "Télécharger pour",
+  "download": "Télécharger Trait64",
+  "all_systems": "Tous les systèmes",
+  "version": "Version",
+  "puzzle": {
+    "label": "Échiquier : trait aux Blancs, mat en deux",
+    "start": "Trait aux Blancs. Mat en deux.",
+    "good": "Oui, on donne la dame. Les Noirs doivent prendre : à vous.",
+    "wrong": "Ce n’est pas le bon coup. Cherchez un échec.",
+    "done": "Échec et mat. C’est la fin de la partie de l’Opéra, Morphy, Paris 1858.",
+    "hint": "Voir le coup",
+    "again": "Recommencer",
+    "pieces": {"K": "roi", "Q": "dame", "R": "tour", "B": "fou", "N": "cavalier", "P": "pion", "w": "blanc", "b": "noir"}
+  },
+  "features_title": "Ce que vous pouvez faire",
+  "features": [
+    ["analysis", "Analyser", "Stockfish ou tout autre moteur UCI, plusieurs lignes à la fois. Le bilan donne votre précision et explique chaque faute en français."],
+    ["library", "Retrouver une partie", "Importez des centaines de milliers de parties en PGN, ou ouvrez vos bases ChessBase et SCID. Cherchez par joueur, ouverture, position ou structure de pions."],
+    ["openings", "Préparer ses ouvertures", "Vos répertoires et vos parties sont au même endroit : vous voyez à quel coup vous quittez votre préparation, et ce que cela vous coûte."],
+    ["formations", "S’entraîner", "Puzzles tirés de vos erreurs, structures de pions, finales, avantage à convertir. Une séance de 20 minutes est prête chaque jour."],
+    ["performances", "Suivre ses progrès", "Vos parties Lichess, Chess.com et à la pendule dans un seul profil, avec votre performance FIDE par tournoi."]
+  ],
+  "phone_title": "Et sur votre téléphone",
+  "phone_text": "L’application Android a sa propre interface : jouer contre huit adversaires du débutant au maître, analyser, s’entraîner, ouvrir une partie reçue d’un ami.",
+  "phones": [["phone-home", "Accueil"], ["phone-play", "Jouer"], ["phone-board", "Échiquier"], ["phone-train", "S’entraîner"]],
+  "compare_title": "Trait64 face aux autres",
+  "compare_text": "ChessBase reste plus riche pour un professionnel, et Scid vs. PC a des années d’outils spécialisés derrière lui.",
+  "compare_link": "Lire le comparatif complet et ses sources",
+  "values": {"yes": "oui", "no": "non", "part": "en partie"},
+  "compare": [
+    ["", "Trait64", "ChessBase 18", "Scid vs. PC", "En Croissant"],
+    ["Gratuit", "yes", "no", "yes", "yes"],
+    ["Linux et macOS", "yes", "no", "yes", "yes"],
+    ["Lit les bases ChessBase", "yes", "yes", "no", "no"],
+    ["Lit les bases SCID", "yes", "no", "yes", "no"],
+    ["Bilan de partie avec précision par phase", "yes", "yes", "part", "yes"],
+    ["Écart entre votre répertoire et vos parties", "yes", "no", "no", "no"],
+    ["Puzzles et répétition espacée", "yes", "yes", "part", "yes"]
+  ],
+  "get_title": "Télécharger",
+  "get_text": "Les mises à jour se font ensuite depuis le logiciel. Elles sont signées et vérifiées.",
+  "systems": {
+    "windows": ["Windows", "Windows 10 ou 11, 64 bits. Décompressez le fichier, puis lancez trait64.exe. Si SmartScreen s’affiche, choisissez « Informations complémentaires », puis « Exécuter quand même »."],
+    "macos": ["macOS", "Mac à puce Apple. Ouvrez l’image et glissez Trait64 dans Applications. La première fois, faites un clic droit, puis « Ouvrir »."],
+    "android": ["Android", "Téléphone ou tablette 64 bits. Ouvrez le fichier APK et autorisez l’installation."],
+    "linux": ["Linux", "AppImage pour Debian 12, Ubuntu 24.04, Mint 22, Fedora, Arch et plus récents. Rendez le fichier exécutable, puis ouvrez-le."]
+  },
+  "terminal": "Sous Linux, une commande suffit. Elle vérifie le fichier et ajoute Trait64 au menu des applications.",
+  "copy": "Copier la commande",
+  "copied": "Commande copiée",
+  "deb": "Paquets Debian, sources et sommes de contrôle",
+  "faq_title": "Questions fréquentes",
+  "faq": [
+    ["Est-ce vraiment gratuit ?", "Oui, entièrement. Il n’y a ni version payante, ni abonnement, ni publicité. Le code est libre, sous licence AGPL."],
+    ["Pourquoi Windows ou macOS affiche-t-il un avertissement ?", "Parce que Trait64 n’a pas acheté de certificat Microsoft ni Apple. Chaque version est publiée avec ses sommes de contrôle, et le code est public."],
+    ["Mes bases ChessBase s’ouvrent-elles ?", "Oui : .cbh, .2cbh, .cbv et .cbz. Trait64 les lit sans les modifier et copie les parties dans sa bibliothèque."],
+    ["Faut-il Internet ?", "Non, sauf pour synchroniser vos comptes, télécharger une base ou un moteur, et consulter Lichess. Rien ne part sans que vous le demandiez."],
+    ["Où sont mes parties ?", "Dans un fichier de votre dossier personnel, sauvegardé automatiquement. Tout s’exporte en PGN."],
+    ["Et sur iPhone ?", "Il n’y a pas de version iPhone ou iPad."]
+  ],
+  "footer": [["https://github.com/SimzyGit/Trait64", "Code source"], ["https://github.com/SimzyGit/Trait64/blob/main/docs/README.md", "Documentation"], ["https://github.com/SimzyGit/Trait64/blob/main/docs/RELEASE-NOTES.md", "Nouveautés"], ["https://github.com/SimzyGit/Trait64/issues/new/choose", "Signaler un problème"], ["https://github.com/SimzyGit/Trait64/blob/main/THIRD_PARTY_NOTICES.md", "Licences"]],
+  "privacy": "Ce site n’utilise ni cookie ni outil de mesure."
+}

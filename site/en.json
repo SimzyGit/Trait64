@@ -1,0 +1,72 @@
+{
+  "lang": "en",
+  "title": "Trait64, free and open source chess software",
+  "description": "Game databases, Stockfish analysis, opening preparation and training. Free and open source, for Windows, macOS, Linux and Android. No account, no ads.",
+  "skip": "Skip to content",
+  "other": "Français",
+  "nav": [["#fonctions", "Features"], ["#comparer", "Compare"], ["#telecharger", "Download"]],
+  "h1": "Your chess games, analysed and kept at home.",
+  "lead": "Trait64 brings together a game database, Stockfish analysis, your openings and your training. It is free, open source, and works without an account or a connection.",
+  "download_for": "Download for",
+  "download": "Download Trait64",
+  "all_systems": "All systems",
+  "version": "Version",
+  "puzzle": {
+    "label": "Chessboard: White to move, mate in two",
+    "start": "White to move. Mate in two.",
+    "good": "Yes, give up the queen. Black has to take: your move.",
+    "wrong": "That is not the move. Look for a check.",
+    "done": "Checkmate. This is how the Opera Game ended, Morphy, Paris 1858.",
+    "hint": "Show the move",
+    "again": "Start again",
+    "pieces": {"K": "king", "Q": "queen", "R": "rook", "B": "bishop", "N": "knight", "P": "pawn", "w": "white", "b": "black"}
+  },
+  "features_title": "What you can do with it",
+  "features": [
+    ["analysis", "Analyse", "Stockfish or any other UCI engine, several lines at once. The game review gives your accuracy and explains every mistake in plain words."],
+    ["library", "Find a game", "Import hundreds of thousands of games from PGN, or open your ChessBase and SCID databases. Search by player, opening, position or pawn structure."],
+    ["openings", "Prepare openings", "Your repertoires and your games live in the same place: you see on which move you leave your preparation, and what it costs you."],
+    ["formations", "Train", "Puzzles from your own mistakes, pawn structures, endgames, winning positions to convert. A 20-minute session is ready every day."],
+    ["performances", "Follow your progress", "Your Lichess, Chess.com and over-the-board games in one profile, with your FIDE performance for each tournament."]
+  ],
+  "phone_title": "And on your phone",
+  "phone_text": "The Android app has its own interface: play eight opponents from beginner to master, analyse, train, open a game a friend sent you.",
+  "phones": [["phone-home", "Home"], ["phone-play", "Play"], ["phone-board", "Board"], ["phone-train", "Train"]],
+  "compare_title": "Trait64 next to the others",
+  "compare_text": "ChessBase is still richer for professionals, and Scid vs. PC has years of specialised tools behind it.",
+  "compare_link": "Read the full comparison and its sources (in French)",
+  "values": {"yes": "yes", "no": "no", "part": "partly"},
+  "compare": [
+    ["", "Trait64", "ChessBase 18", "Scid vs. PC", "En Croissant"],
+    ["Free of charge", "yes", "no", "yes", "yes"],
+    ["Linux and macOS", "yes", "no", "yes", "yes"],
+    ["Reads ChessBase databases", "yes", "yes", "no", "no"],
+    ["Reads SCID databases", "yes", "no", "yes", "no"],
+    ["Game review with accuracy by phase", "yes", "yes", "part", "yes"],
+    ["Gap between your repertoire and your games", "yes", "no", "no", "no"],
+    ["Puzzles and spaced repetition", "yes", "yes", "part", "yes"]
+  ],
+  "get_title": "Download",
+  "get_text": "Later updates are installed from inside the app. They are signed and verified.",
+  "systems": {
+    "windows": ["Windows", "Windows 10 or 11, 64-bit. Unzip the file, then run trait64.exe. If SmartScreen appears, choose “More info”, then “Run anyway”."],
+    "macos": ["macOS", "Mac with Apple silicon. Open the image and drag Trait64 to Applications. The first time, right-click it and choose “Open”."],
+    "android": ["Android", "64-bit phone or tablet. Open the APK file and allow the installation."],
+    "linux": ["Linux", "AppImage for Debian 12, Ubuntu 24.04, Mint 22, Fedora, Arch and newer. Make the file executable, then open it."]
+  },
+  "terminal": "On Linux, one command is enough. It verifies the file and adds Trait64 to your applications menu.",
+  "copy": "Copy the command",
+  "copied": "Command copied",
+  "deb": "Debian packages, sources and checksums",
+  "faq_title": "Common questions",
+  "faq": [
+    ["Is it really free?", "Yes, entirely. There is no paid version, no subscription and no advertising. The code is open source, under the AGPL licence."],
+    ["Why does Windows or macOS show a warning?", "Because Trait64 has not bought a Microsoft or Apple certificate. Every version is published with its checksums, and the code is public."],
+    ["Will my ChessBase databases open?", "Yes: .cbh, .2cbh, .cbv and .cbz. Trait64 reads them without changing them and copies the games into its own library."],
+    ["Do I need the Internet?", "No, except to sync your accounts, download a database or an engine, and look things up on Lichess. Nothing is sent unless you ask."],
+    ["Where are my games?", "In a file in your personal folder, backed up automatically. Everything exports to PGN."],
+    ["What about iPhone?", "There is no iPhone or iPad version."]
+  ],
+  "footer": [["https://github.com/SimzyGit/Trait64", "Source code"], ["https://github.com/SimzyGit/Trait64/blob/main/README.en.md", "Documentation"], ["https://github.com/SimzyGit/Trait64/releases", "Releases"], ["https://github.com/SimzyGit/Trait64/issues/new/choose", "Report a problem"], ["https://github.com/SimzyGit/Trait64/blob/main/THIRD_PARTY_NOTICES.md", "Licences"]],
+  "privacy": "This site uses no cookies and no analytics."
+}
