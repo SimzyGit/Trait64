@@ -24,7 +24,7 @@ QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure
 2. Gardez chaque demande de fusion centrée sur un seul sujet.
 3. Ajoutez ou adaptez les tests : tout comportement corrigé doit être couvert.
 4. Formatez le C++ avec `clang-format` (configuration à la racine) ; suivez le style des fichiers QML voisins.
-5. Textes de l'interface : écrivez-les en français dans `qsTr()` et ajoutez la traduction dans `translations/en.json`.
+5. Textes de l'interface : écrivez-les en français dans `qsTr()` et ajoutez la traduction dans `translations/en.json` et `translations/es.json` (vérifié par `tests/test_translations.py`).
 6. Mettez à jour `docs/CHANGELOG.md` pour tout changement visible.
 7. Messages de commit : une première ligne courte qui dit ce qui change, puis le pourquoi si utile.
 

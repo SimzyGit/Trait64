@@ -77,9 +77,9 @@ Les captures hors écran ne valident ni le GPU, ni Wayland, ni le matériel cibl
 
 [Avant : dev.64](https://github.com/SimzyGit/Trait64/blob/5b41204047375d91f1e580756addd9879d59d7a4/docs/screenshots/analysis.png)
 
-![Carnet côte à côte](screenshots/notebook.png)
+![Carnet côte à côte](../screenshots/notebook.png)
 
-![Petite fenêtre, tailles maximales et contraste renforcé](screenshots/notebook-max.png)
+![Petite fenêtre, tailles maximales et contraste renforcé](../screenshots/notebook-max.png)
 
 ## Affichage continu
 

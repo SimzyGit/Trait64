@@ -937,7 +937,7 @@ Validation locale : 14 suites sans suite ignorée, Stockfish réel, 207 contrôl
 du carnet incluant six captures ; matrice existante de neuf configurations et
 164 captures. Trois passages des interactions ne reproduisent pas l'ancien
 échec isolé des filtres ; sa cause reste inconnue. Rapports et limites :
-https://github.com/SimzyGit/Trait64/blob/main/docs/MOVE-NOTEBOOK.md
+https://github.com/SimzyGit/Trait64/blob/main/docs/notes/MOVE-NOTEBOOK.md
 
 À 960 × 640 avec texte 150 % / interface 125 %, la page reste défilante.
 Les essais logiciels hors écran ne valident pas Voyager/Wayland/GPU.
@@ -949,9 +949,9 @@ Navigation latérale compacte ou développée, grand échiquier à l’accueil, 
 
 Corrections : commandes coupées à petite taille ou en grandes polices, blocage du profil Joueurs vide, titre d’aide tronqué, choix de promotion et couleurs des dialogues. Les valeurs des listes restent stables après changement de langue. Board.qml, Piece.qml et le schéma SQLite 7 sont conservés.
 
-Les 13 suites passent sous Debian 12/13 et Qt ASan/UBSan ; le cœur passe également sous sanitizers. Paquets Debian installés et AppImage démarrés. Localement : 1 180 contrôles incluant ceux des captures, 9 configurations, 164 images et zéro avertissement QML. Tag, cinq fichiers publiés, tailles, SHA-256 et sélection de la mise à jour depuis dev.57 vérifiés ; aucune archive Actions. [Rapport](VALIDATION.md).
+Les 13 suites passent sous Debian 12/13 et Qt ASan/UBSan ; le cœur passe également sous sanitizers. Paquets Debian installés et AppImage démarrés. Localement : 1 180 contrôles incluant ceux des captures, 9 configurations, 164 images et zéro avertissement QML. Tag, cinq fichiers publiés, tailles, SHA-256 et sélection de la mise à jour depuis dev.57 vérifiés ; aucune archive Actions. [Rapport](notes/VALIDATION.md).
 
-Essais en rendu logiciel hors écran ; aucun essai matériel Voyager/Wayland/120 Hz. Certains diagnostics C++ et descriptifs de catalogue restent français. Un échec local isolé de préparation est documenté dans [local.json](VALIDATION.md), non reproduit lors des relances ni dans les CI finales ; diagnostic ajouté, assertion inchangée. Aucun nouveau benchmark de grandes bases.
+Essais en rendu logiciel hors écran ; aucun essai matériel Voyager/Wayland/120 Hz. Certains diagnostics C++ et descriptifs de catalogue restent français. Un échec local isolé de préparation est documenté dans [local.json](notes/VALIDATION.md), non reproduit lors des relances ni dans les CI finales ; diagnostic ajouté, assertion inchangée. Aucun nouveau benchmark de grandes bases.
 
 
 ## Vérification d'intégrité — dev.57, 25 octobre 2026

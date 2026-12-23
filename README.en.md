@@ -14,7 +14,7 @@ No account, no cloud, no ads, no telemetry.
 [![Downloads](https://img.shields.io/github/downloads/SimzyGit/Trait64/total?label=downloads)](https://github.com/SimzyGit/Trait64/releases)
 [![License: AGPL-3.0-or-later](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue.svg)](LICENSE)
 ![Linux · Windows · macOS · Android](https://img.shields.io/badge/platforms-Linux%20%C2%B7%20Windows%20%C2%B7%20macOS%20%C2%B7%20Android-2f66ad.svg)
-[![Continuous integration](https://github.com/SimzyGit/Trait64/actions/workflows/linux.yml/badge.svg)](https://github.com/SimzyGit/Trait64/actions/workflows/linux.yml)
+[![Continuous integration](https://github.com/SimzyGit/Trait64/actions/workflows/linux.yml/badge.svg?event=workflow_dispatch)](https://github.com/SimzyGit/Trait64/actions/workflows/linux.yml)
 
 [**Download**](#download) · [Screenshots](#screenshots) · [Comparison](#how-trait64-compares) · [Features](#what-trait64-does) · [FAQ](#faq)
 
@@ -144,7 +144,7 @@ Install the Debian package from a terminal: double-clicking leads nowhere, as De
 
 ## What Trait64 does
 
-<details open>
+<details>
 <summary><b>Databases and search</b></summary>
 
 - **Library** — resumable PGN import, direct reading of ChessBase databases (`.cbh`, ChessBase 18 `.2cbh`, `.cbv` and `.cbz` archives) and SCID 4 and 5 (`.si4`, `.si5`), player cards, collections, folders, bookmarks, trash, automatic backups. Several databases open together, or merge without touching the originals.
@@ -156,7 +156,7 @@ Install the Debian package from a terminal: double-clicking leads nowhere, as De
 - **Scoresheet from a photo** — copy the moves next to the picture; illegible ones are worked out from what follows.
 </details>
 
-<details open>
+<details>
 <summary><b>Analysis</b></summary>
 
 - **Engines** — Stockfish or any UCI engine, multiple lines with win/draw/loss odds, side-by-side engine comparison, resumable background analysis queue, Lichess cloud evaluation on request.
@@ -166,7 +166,7 @@ Install the Debian package from a terminal: double-clicking leads nowhere, as De
 - **Dashboard** — accuracy, mistakes per hundred moves, tactical success, month-by-month progress: you are compared with yourself, not with a made-up average.
 </details>
 
-<details open>
+<details>
 <summary><b>Openings and preparation</b></summary>
 
 - **Opening tree** of your database, odds and endgame trends, Lichess cloud analysis, automatic ECO classification, position report (moves played, score, breakdown by player strength, model games), Polyglot and ChessBase (`.ctg`) books.
@@ -175,22 +175,22 @@ Install the Debian package from a terminal: double-clicking leads nowhere, as De
 - **Prepare against an opponent** — their repertoire drawn from your library and their online games, then a **pre-game sheet** to print: their lines, your planned answer, your reminders.
 </details>
 
-<details open>
+<details>
 <summary><b>Studies and training</b></summary>
 
 - **Studies** — notation with section titles, diagrams, tags, books (EPUB, HTML, PDF) turned into studies.
 - **Coach mode** — *Write the question…* on a move: a prompt, two hints, points at stake, other accepted answers. The student sees the question, each missed try or hint costs a point, and a wrong move is explained by the study’s variation and its refutation. Questions are written in ChessBase format and export to an interactive HTML page.
 - **Training** — rated puzzles by theme or opening (free Lichess database, your own blunders, mates taken from your library), spaced-repetition cards, puzzle rush, mental calculation (visualisation, find the plan, judge a position, tactic or quiet move), **pawn structures of your choice**, an advantage to convert or a draw to hold against the engine, pawn mini-games, a *20-minute session* ready every day, theoretical endgames, repertoire review, Stoyko exercise, Woodpecker method.
-- **Play** — against the engine at six levels or a chosen rating, with a “human” opponent that can imitate a player from your library; two players with a clock; variants (Crazyhouse, King of the Hill, Three-check, Atomic); engine tournaments with Elo, error margin and LOS; club tournaments (Swiss or round robin) with their web page; simultaneous exhibitions; board overlay for OBS.
+- **Play** — against eight named opponents from beginner to master or at a chosen rating, with a coach and hints, or against a “human” opponent that can imitate a player from your library; two players with a clock; variants (Crazyhouse, King of the Hill, Three-check, Atomic); engine tournaments with Elo, error margin and LOS; club tournaments (Swiss or round robin) with their web page; simultaneous exhibitions; board overlay for OBS.
 - **Beyond the screen** — DGT, Chessnut and Millennium electronic boards (written from their public protocols, not yet tried on a real board), ICCF correspondence games, extensions you write yourself.
 </details>
 
-<details open>
+<details>
 <summary><b>Comfort</b></summary>
 
 - ChessBase-style (ribbon and tabs), En Croissant-style (sidebar) or custom interface; resizable board; list or inline notation; thirteen sound sets (and your own MP3s); light or dark theme; adjustable interface size; English, French, Spanish, German, Italian, Portuguese and Dutch; **Ctrl K** for the command palette.
 - **Portable version**: the app and your databases on a USB stick.
-- Starts in about 0.4 s; the interface uses only 1.5 % of a core while the engine is thinking.
+- Starts in about half a second; the interface uses only 1.5 % of a core while the engine is thinking.
 </details>
 
 Every feature, shortcut and limit: [docs/FEATURES.md](docs/FEATURES.md) (French).
@@ -235,6 +235,7 @@ Trait64 has been **stable since version 1.0**: formats are frozen and updates ca
 | [Install and build](docs/BUILDING.md) | packages, AppImage, building from source |
 | [Full comparison](docs/COMPARISON.md) | Trait64 against ChessBase, Scid, En Croissant, Fritz, HIARCS, Lichess, Chess.com and some fifteen other tools |
 | [Engines and databases](docs/ENGINES-DATABASES.md) · [Updates](docs/UPDATES.md) | verified catalogue and update channels |
+| [All documentation](docs/README.md) (in French) | guides, project status and working notes |
 | [Architecture](docs/ARCHITECTURE.md) · [Tests](docs/TESTING.md) · [Performance](docs/PERFORMANCE.md) | for code contributors |
 
 ## Contributing

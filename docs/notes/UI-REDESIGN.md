@@ -16,7 +16,7 @@ La sonde locale finale a réalisé 1 180 contrôles (captures comprises), 9 conf
 
 [CI finale de PR](https://github.com/SimzyGit/Trait64/actions/runs/40516973650) et [CI de publication](https://github.com/SimzyGit/Trait64/actions/runs/40644804206) réussies. Les 13 suites passent sous Debian 12/13 et Qt ASan/UBSan ; le cœur passe également sous sanitizers. Paquets Debian installés et AppImage démarrés. Tag, cinq fichiers publiés, tailles, SHA-256 et sélection de la mise à jour depuis dev.57 vérifiés ; aucune archive Actions. [Rapport de livraison](VALIDATION.md).
 
-Dimensions : 960 × 640, 1366 × 768, 1440 × 940, 1920 × 1080 et 2560 × 1600 ; combinaisons français/anglais, clair/sombre et tailles jusqu’à 150 % / 125 %. Reproduction dans [TESTING](TESTING.md).
+Dimensions : 960 × 640, 1366 × 768, 1440 × 940, 1920 × 1080 et 2560 × 1600 ; combinaisons français/anglais, clair/sombre et tailles jusqu’à 150 % / 125 %. Reproduction dans [TESTING](../TESTING.md).
 
 ## Limites
 

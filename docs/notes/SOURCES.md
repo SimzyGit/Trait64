@@ -16,7 +16,7 @@ Cette lecture identifie des pistes, pas une supériorité de Trait64. Aucun code
 | [ChessBase — préparation](https://help.chessbase.com/CBase/18/Eng/preparingplayer.htm) | Documentation fonctionnelle de préparation d’adversaire. | Inspiration fonctionnelle uniquement ; pas de copie de code ou bases propriétaires, ni contournement de protection. |
 | [ChessTempo — manuel](https://chesstempo.com/manual/en/manual.html) | Documentation des répertoires et modes de révision. | Concevoir nos critères de répétition et solutions acceptées ; ne pas recopier leur corpus d’exercices. |
 
-Les choix livrés dans ce lot utilisent surtout les dépendances déjà présentes, les options réellement déclarées via UCI, le catalogue CC0 d’ouvertures et libarchive. Les corpus réels de 1/2/5/10 millions de parties et une comparaison reproductible avec Pragma restent à réaliser ; voir [PERFORMANCE.md](PERFORMANCE.md).
+Les choix livrés dans ce lot utilisent surtout les dépendances déjà présentes, les options réellement déclarées via UCI, le catalogue CC0 d’ouvertures et libarchive. Les corpus réels de 1/2/5/10 millions de parties et une comparaison reproductible avec Pragma restent à réaliser ; voir [PERFORMANCE.md](../PERFORMANCE.md).
 
 ## Relecture des mesures Pragma — 24 octobre 2026
 

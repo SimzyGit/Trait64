@@ -35,7 +35,7 @@ variante et n’est jamais décrit comme la capture de sa propre tour.
 Les nouveaux motifs tactiques sont également décrits : attaques multiples,
 clouages au roi, enfilades du roi, échecs à la découverte et doubles échecs.
 La copie contient des flèches vertes pour les attaques et des marques jaunes
-pour les alignements. Voir [TACTICAL-MOTIFS.md](TACTICAL-MOTIFS.md) pour la portée
+pour les alignements. Voir [TACTICAL-MOTIFS.md](../TACTICAL-MOTIFS.md) pour la portée
 et les limites. Les sacrifices justifiés, plans stratégiques et équivalences
 restent à développer. La file d’analyses persistante conserve son fonctionnement ;
 ce dialogue utilise le bilan immédiat.

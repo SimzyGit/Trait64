@@ -1,6 +1,6 @@
 # Trait64 — état du projet au 23 décembre 2026
 
-> **Version 1.12 · C++23 / Qt6/QML · SQLite · Linux, Windows, macOS et Android · AGPL-3.0-or-later**
+> **Version 1.13 · C++23 / Qt6/QML · SQLite · Linux, Windows, macOS et Android · AGPL-3.0-or-later**
 
 Ce document présente **le code fusionné dans `main` et les versions réellement publiées**. Le détail des changements est dans le [journal](CHANGELOG.md), ce qui reste à faire dans la [feuille de route](ROADMAP.md), les mesures dans [PERFORMANCE.md](PERFORMANCE.md). L'interface, le moteur et les données restent utilisables localement, sans compte ni connexion obligatoire.
 
@@ -8,11 +8,7 @@ Ce document présente **le code fusionné dans `main` et les versions réellemen
 
 **[v1.13.0](https://github.com/SimzyGit/Trait64/releases/tag/v1.13.0)** — décembre 2026. Interface Android réécrite, visite guidée et lexique, adversaires nommés avec coach et indices, mats types, quiz d’ouvertures et d’Elo, défis de l’échiquier, partie du jour, activité, pendule, ambiances. Sur Android, ces nouveautés sont compilées et parcourues dans l’interface simulée à 360 pixels, sans appareil réel. ([Notes de version](RELEASE-NOTES.md)).
 
-**[v1.12.0](https://github.com/SimzyGit/Trait64/releases/tag/v1.12.0)** — décembre 2026. Séance du jour, structures de pions au choix, jugement et conversion, performances FIDE et normes, fiche d'avant-match, simultanée, page web de tournoi, incrustation OBS, feuille de partie, version portable ([notes de version](RELEASE-NOTES.md)).
-
-**[v1.1.1](https://github.com/SimzyGit/Trait64/releases/tag/v1.1.1)** — décembre 2026. Mises à jour signées, visuel retravaillé (échiquier pleine hauteur, bilan façon Chess.com), collage direct, parties OTB et grandes bases dans les statistiques, Lc0 et Maia, quatre langues de plus ([notes de version](RELEASE-NOTES.md)).
-
-**[v1.0.0](https://github.com/SimzyGit/Trait64/releases/tag/v1.0.0)** — décembre 2026. Première version stable : formats figés (schéma 20, migrations vérifiées depuis les schémas 15, 16, 18 et 20), lecture des bases ChessBase 18 (`.2cbh`) et des archives `.cbv`, mode entraîneur complet avec page HTML d'exercices traduite, premier lancement en 0,4 s ([notes de version](RELEASE-NOTES.md)).
+Les versions précédentes sont dans les [notes de version](RELEASE-NOTES.md).
 
 ## Ce qui est intégré
 
@@ -34,43 +30,14 @@ Ce document présente **le code fusionné dans `main` et les versions réellemen
 
 ## Mesures de référence
 
-Un million de parties de maîtres réelles : import en 85 minutes sur deux cœurs, 7,5 Go, intégrité vérifiée ; page de parties en 3 ms, position du 30ᵉ coup en 1 ms. Le dossier de la position de départ y demande encore 6 à 17 s. Deux, cinq et dix millions ne sont pas mesurés.
+Un million de parties de maîtres réelles : import en 85 minutes sur deux cœurs, 7,5 Go, intégrité vérifiée ; page de parties en 3 ms, position du 30ᵉ coup en 1 ms. Le dossier de la position de départ demande 6 à 17 s la première fois, puis reste en base. Deux, cinq et dix millions ne sont pas mesurés.
 
-## Limites à ne pas présenter comme levées
+## Limites connues
 
-- Les explications reposent sur les suites calculées par le moteur : un calcul plus long peut dire autre chose. Les explications ne parlent ni de déviation, ni de surcharge, ni de plan ; l'explorateur de plans et les clés stratégiques décrivent les structures, ils n'expliquent pas un coup.
+- Les explications reposent sur les suites calculées par le moteur : un calcul plus long peut dire autre chose. Elles ne décrivent pas de plan ; l'explorateur de plans et les clés stratégiques décrivent les structures, ils n'expliquent pas un coup.
 - L'import d'étude Lichess et les requêtes Lichess en ligne ne sont testés que par faux réseau.
 - Les sons ont été vérifiés sous Linux en enregistrant la sortie d'un serveur PulseAudio ; sous Windows et macOS ils sont seulement compilés.
-- Aucun essai sur le matériel réel de l'utilisateur (Voyager, Wayland, écran 120 Hz).
+- Android : interface parcourue en simulation, jamais encore qualifiée sur une gamme de vrais téléphones.
 - ChessBase 18 (2CBH) et archives `.cbv` sont lus d'après la spécification publiée par cbvault et des bases d'essai synthétiques : aucune vraie base ChessBase 18 n'a pu être essayée. Les questions d'entraînement natives du 2CBH ne sont pas lues.
 - Échiquiers électroniques et correspondance : écrits d'après les protocoles publics, à confirmer sur du matériel et sur un vrai compte. CQL n'est lu qu'en partie.
 - Le format `.t64` reste expérimental et **hors du gel de la v1** : PGN est le format d'échange garanti, la bibliothèque SQLite le format de travail garanti.
-
-## Historique des jalons vérifiés
-
-| Version | Évolution principale |
-| --- | --- |
-| dev.177 | Pourquoi un coup est mauvais, menace, pièces prises, études Lichess, export HTML, coordonnées |
-| dev.175 | Index allégé (schéma 12), un million de parties qualifié, sons des coups |
-| dev.173 | Échiquier fluide, pièces qui glissent, détection des moteurs, flèches du moteur |
-| dev.171 | Explorateur d'études, moteur sans plafond de puissance |
-| dev.168 | Lichess en ligne (explorateur, maîtres, finales), bases `.db3` d'En Croissant, test sur 12 distributions |
-| dev.64 | Refonte native, navigation latérale, lecture personnalisable et régressions visuelles |
-| dev.57 | Vérification d'intégrité en arrière-plan et annulable, relance réentrante protégée |
-| dev.55 | Import PGN accéléré, protocole de performance et restauration |
-| dev.52 | Audit massif, corrections de fiabilité et tests ASan/UBSan élargis |
-| dev.46 | Motifs tactiques, flèches et annotations PGN |
-| dev.43 | Compréhension des variantes du bilan |
-| dev.42 | Répertoires asynchrones et publication directe sans archives Actions |
-| dev.33 | Imports reprenables, répertoires et préparation |
-| dev.25 | Catalogue moteurs/bases et recherches annulables |
-
-Les changements précis sont détaillés dans les [Releases](https://github.com/SimzyGit/Trait64/releases), le [changelog](CHANGELOG.md), la [roadmap](ROADMAP.md) et les [tests](TESTING.md).
-
-## Principes de communication
-
-- Différencier **codé**, **testé localement**, **validé en CI**, **testé sur le PC cible** et **publié**.
-- Ne présenter ni les mesures synthétiques ni une PR ouverte comme une fonctionnalité stabilisée.
-- Ne pas attribuer un Elo fictif d’après une seule partie.
-- Ne pas promettre le jeu en ligne : Trait64 est un atelier local d’analyse et de préparation.
-- Respecter la licence AGPL-3.0-or-later et les licences de tous les composants et corpus externes.

@@ -2,7 +2,7 @@
 
 ## Par domaine
 
-- **Apparence** : cinq styles de pièces (Classique, Merida, Spatial, Pixel, Unicode), import de vos douze SVG, neuf palettes d’échiquier, couleurs personnelles des cases et du fond, thème clair/sombre, police et tailles, contraste renforcé, libellés français/anglais, notation figurine, coordonnées et repères réglables. Tous les choix sont mémorisés.
+- **Apparence** : cinq styles de pièces (Classique, Merida, Spatial, Pixel, Unicode), import de vos douze SVG, une vingtaine de plateaux, huit ambiances toutes prêtes, couleurs personnelles des cases et du fond, thème clair/sombre, police et tailles, contraste renforcé, sept langues, notation figurine, coordonnées et repères réglables. Tous les choix sont mémorisés.
 - **Échiquier** : clic/glisser, pièces qui glissent vers leur case, sons des coups, flèches du moteur, lecture automatique (Espace), variantes au clavier (haut/bas), coups légaux, promotion au choix, échecs classiques et Chess960 (960 positions numérotées), éditeur graphique de position, inversion, flèches et cercles persistants dans le PGN.
 - **Études** : arbre de variantes, promotion/suppression de branches, commentaires, NAG, titres de rubrique, diagrammes, questions d’entraînement à réponse notée, métadonnées, annuler/rétablir, jusqu’à 16 onglets récupérés au redémarrage, duplication et fusion de deux études de même racine.
 - **Lichess dans l’analyse** : un onglet suit la position affichée et montre ce qui s’y joue dans les parties classées de Lichess ou dans celles des maîtres — coups, score, classement moyen, filtres de cadence et de niveau ; un clic joue le coup, les parties en vue se rapatrient dans la bibliothèque. Le même dossier s’ouvre en grand depuis les ouvertures. Tables de finales à sept pièces en ligne : verdict exact de la position et de chaque coup. Analyse dans le nuage de Lichess : les variantes déjà calculées pour la position, sans moteur local. Un lien de partie Lichess se colle comme un PGN. Rien n’est envoyé tant que ces panneaux ne sont pas ouverts ; données Lichess (CC0).
@@ -65,7 +65,7 @@ PGN est le format d’échange recommandé. Le conteneur `.t64` livré est le **
 
 ## Limites actuelles
 
-Alpha : le [périmètre restant](ROADMAP.md) est explicite. Les tests automatiques couvrent les scénarios documentés dans [docs/TESTING.md](TESTING.md), sans garantir l’absence de tout bug.
+Ce qui reste à faire est dans la [feuille de route](ROADMAP.md). Les tests automatiques couvrent les scénarios documentés dans [docs/TESTING.md](TESTING.md), sans garantir l’absence de tout bug.
 
 Import PGN depuis un fichier : pas de plafond global de 64 Mio, mais **64 Mio par partie**, 100 000 nœuds par étude et 128 niveaux de variantes. Le collage PGN, l’EPD et le profil T64 restent limités à 64 Mio et 10 000 parties/positions. Résultats de bibliothèque paginés par 200 ; affichage de notation limité à 10 000 coups. Session limitée à 16 onglets et 64 Mio, historique annuler/rétablir à 64 étapes et 16 Mio par étude. L’import d’un répertoire est limité à 16 Mio et 200 parties ; l’édition des coups, le retrait de branches, le renommage, la suppression et les révisions restent synchrones. Les corpus de plusieurs millions de parties n’ont pas été qualifiés.
 

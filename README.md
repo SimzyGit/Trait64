@@ -14,7 +14,7 @@ Sans compte, sans cloud, sans publicité, sans télémétrie.
 [![Téléchargements](https://img.shields.io/github/downloads/SimzyGit/Trait64/total?label=t%C3%A9l%C3%A9chargements)](https://github.com/SimzyGit/Trait64/releases)
 [![License: AGPL-3.0-or-later](https://img.shields.io/badge/licence-AGPL--3.0--or--later-blue.svg)](LICENSE)
 ![Linux · Windows · macOS · Android](https://img.shields.io/badge/plateformes-Linux%20%C2%B7%20Windows%20%C2%B7%20macOS%20%C2%B7%20Android-2f66ad.svg)
-[![Intégration continue](https://github.com/SimzyGit/Trait64/actions/workflows/linux.yml/badge.svg)](https://github.com/SimzyGit/Trait64/actions/workflows/linux.yml)
+[![Intégration continue](https://github.com/SimzyGit/Trait64/actions/workflows/linux.yml/badge.svg?event=workflow_dispatch)](https://github.com/SimzyGit/Trait64/actions/workflows/linux.yml)
 
 [**Télécharger**](#télécharger) · [Captures](#en-images) · [Comparatif](#trait64-face-aux-autres) · [Fonctions](#ce-que-fait-trait64) · [FAQ](#questions-fréquentes)
 
@@ -144,7 +144,7 @@ Le paquet Debian s’installe depuis un terminal : le double-clic ne mène nulle
 
 ## Ce que fait Trait64
 
-<details open>
+<details>
 <summary><b>Bases et recherche</b></summary>
 
 - **Bibliothèque** — import PGN reprenable, lecture directe des bases ChessBase (`.cbh`, `.2cbh` de ChessBase 18, archives `.cbv` et `.cbz`) et SCID 4 et 5 (`.si4`, `.si5`), fiches joueurs, collections, dossiers, marque-pages, corbeille, sauvegardes automatiques. Plusieurs bases s’ouvrent ensemble ou se fusionnent sans toucher aux originales.
@@ -156,7 +156,7 @@ Le paquet Debian s’installe depuis un terminal : le double-clic ne mène nulle
 - **Feuille de partie en photo** — recopiez les coups à côté de l’image ; ceux qui sont illisibles se retrouvent d’après la suite.
 </details>
 
-<details open>
+<details>
 <summary><b>Analyse</b></summary>
 
 - **Moteurs** — Stockfish ou tout moteur UCI, plusieurs variantes avec probabilités gain/nulle/perte, comparaison de moteurs côte à côte, file d’analyse en arrière-plan reprenable, évaluation du nuage Lichess sur demande.
@@ -167,7 +167,7 @@ Le paquet Debian s’installe depuis un terminal : le double-clic ne mène nulle
 - **Tableau de bord** — précision, fautes pour cent coups, réussite tactique, progression mois par mois : la comparaison se fait avec vous-même, pas avec une moyenne inventée.
 </details>
 
-<details open>
+<details>
 <summary><b>Ouvertures et préparation</b></summary>
 
 - **Arbre d’ouvertures** de votre base, probabilités et tendances des finales, analyse dans le nuage de Lichess, classement ECO automatique, dossier d’une position (coups joués, score, découpage par force des joueurs, parties modèles), livres Polyglot et ChessBase (`.ctg`).
@@ -177,22 +177,22 @@ Le paquet Debian s’installe depuis un terminal : le double-clic ne mène nulle
 - **Préparer un adversaire** — son répertoire tiré de votre bibliothèque et de ses parties en ligne, puis une **fiche d’avant-match** à imprimer : ses lignes, votre réponse prévue, vos rappels.
 </details>
 
-<details open>
+<details>
 <summary><b>Études et entraînement</b></summary>
 
 - **Études** — notation avec titres de rubrique, diagrammes (PNG, SVG, ou toute la partie en GIF animé), position lue dans une capture d’écran, étiquettes, livres (EPUB, HTML, PDF) transformés en études.
 - **Mode entraîneur** — *Rédiger la question…* sur un coup : énoncé, deux indices, points en jeu, autres réponses acceptées. L’élève voit la question, chaque essai raté ou indice coûte un point, et un coup faux est expliqué par la variante de l’étude et sa réfutation. Les questions s’écrivent au format de ChessBase et s’exportent en page HTML interactive.
 - **Entraînement** — puzzles notés par thème ou par ouverture (base Lichess libre, vos propres gaffes, mats tirés de votre bibliothèque), puzzle du jour et sa série, cartes à répétition espacée, course aux puzzles contre la montre et duel à deux, calcul de tête (visualisation, trouver le plan, juger une position, tactique ou coup calme), **structures de pions au choix**, avantage à convertir ou nulle à tenir contre le moteur, mini-jeux de pions, *séance de 20 minutes* prête chaque jour, finales théoriques avec records, révision de répertoire, exercice de Stoyko, méthode Woodpecker.
-- **Jeu** — contre le moteur à six niveaux ou à un Elo choisi, avec un adversaire « humain » qui peut imiter un joueur de votre bibliothèque ; à deux avec pendule (Fischer, Bronstein, délai, périodes) ; handicap, partie à l’aveugle, annonce vocale des coups pour jouer sur un vrai échiquier, reprise de n’importe quelle position contre le moteur ; **variantes** Crazyhouse, Roi de la colline, Trois échecs et Atomique, à deux ou contre Fairy-Stockfish ; tournois entre moteurs avec Elo, marge d’erreur et LOS ; organisation d’un tournoi de club (suisse ou toutes-rondes, équipes, départages, impression, export PGN et FIDE TRF, saisie liée aux appariements, affichage plein écran, page web du tournoi) ; simultanée ; incrustation de l’échiquier dans OBS pour le direct.
+- **Jeu** — contre le moteur avec huit adversaires nommés du débutant au maître ou à un Elo choisi, un coach et des indices, ou avec un adversaire « humain » qui peut imiter un joueur de votre bibliothèque ; à deux avec pendule (Fischer, Bronstein, délai, périodes) ; handicap, partie à l’aveugle, annonce vocale des coups pour jouer sur un vrai échiquier, reprise de n’importe quelle position contre le moteur ; **variantes** Crazyhouse, Roi de la colline, Trois échecs et Atomique, à deux ou contre Fairy-Stockfish ; tournois entre moteurs avec Elo, marge d’erreur et LOS ; organisation d’un tournoi de club (suisse ou toutes-rondes, équipes, départages, impression, export PGN et FIDE TRF, saisie liée aux appariements, affichage plein écran, page web du tournoi) ; simultanée ; incrustation de l’échiquier dans OBS pour le direct.
 - **Au-delà de l’écran** — échiquiers électroniques DGT, Chessnut et Millennium (écrits d’après leurs protocoles publics, pas encore essayés sur un vrai plateau), parties par correspondance ICCF, extensions écrites par vous.
 </details>
 
-<details open>
+<details>
 <summary><b>Confort</b></summary>
 
 - Interface façon ChessBase (ruban et onglets), façon En Croissant (barre latérale) ou personnalisée ; échiquier redimensionnable ; notation en liste ou en ligne ; treize jeux de sons (et vos MP3) ; thème clair ou sombre ; taille d’interface réglable ; français, anglais, espagnol, allemand, italien, portugais et néerlandais ; **Ctrl K** pour la palette de commandes.
 - **Version portable** : le logiciel et vos bases sur une clé USB.
-- Démarrage en 0,4 s environ ; l’interface ne consomme que 1,5 % d’un cœur pendant que le moteur calcule.
+- Démarrage en une demi-seconde environ ; l’interface ne consomme que 1,5 % d’un cœur pendant que le moteur calcule.
 </details>
 
 Toutes les fonctions, raccourcis et limites : [docs/FEATURES.md](docs/FEATURES.md).
@@ -237,6 +237,7 @@ Trait64 est **stable depuis la version 1.0** : les formats sont figés et les mi
 | [Installer et compiler](docs/BUILDING.md) | paquets, AppImage, compilation depuis les sources |
 | [Comparatif complet](docs/COMPARISON.md) | Trait64 face à ChessBase, Scid, En Croissant, Fritz, HIARCS, Lichess, Chess.com et une quinzaine d’autres outils |
 | [Moteurs et bases](docs/ENGINES-DATABASES.md) · [Mises à jour](docs/UPDATES.md) | catalogue vérifié et canaux de mise à jour |
+| [Toute la documentation](docs/README.md) | guides, suivi du projet et notes de travail |
 | [Architecture](docs/ARCHITECTURE.md) · [Tests](docs/TESTING.md) · [Performances](docs/PERFORMANCE.md) | pour contribuer au code |
 
 ## Contribuer

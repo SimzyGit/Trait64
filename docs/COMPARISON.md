@@ -2,7 +2,7 @@
 
 Trait64 ne cherche pas à reproduire un logiciel existant à l’identique : son objectif est de combiner **travail local, bases de parties, analyse moteur, préparation et entraînement** dans une interface moderne et libre. Ce tableau compare les orientations et fonctions principales ; il ne remplace pas une comparaison exhaustive des milliers de détails de chaque logiciel.
 
-| Fonction / philosophie | **Trait64 1.12** | **ChessBase 18** | **Scid vs. PC** | **En Croissant** |
+| Fonction / philosophie | **Trait64 1.13** | **ChessBase 18** | **Scid vs. PC** | **En Croissant** |
 |---|:---:|:---:|:---:|:---:|
 | Logiciel libre / code source ouvert | ✅ AGPL-3.0+ | ❌ Propriétaire | ✅ GPLv2 | ✅ Open source |
 | Gratuit | ✅ | ❌ | ✅ | ✅ |

@@ -534,7 +534,7 @@ Validation locale : 14 suites sans suite ignorée, Stockfish réel, 207 contrôl
 du carnet incluant six captures ; matrice existante de neuf configurations et
 164 captures. Trois passages des interactions ne reproduisent pas l'ancien
 échec isolé des filtres ; sa cause reste inconnue. Rapports et limites :
-https://github.com/SimzyGit/Trait64/blob/main/docs/MOVE-NOTEBOOK.md
+https://github.com/SimzyGit/Trait64/blob/main/docs/notes/MOVE-NOTEBOOK.md
 
 À 960 × 640 avec texte 150 % / interface 125 %, la page reste défilante.
 Les essais logiciels hors écran ne valident pas Voyager/Wayland/GPU.
@@ -546,18 +546,18 @@ Navigation latérale compacte ou développée, grand échiquier à l’accueil, 
 
 Corrections : commandes coupées à petite taille ou en grandes polices, blocage du profil Joueurs vide, titre d’aide tronqué, choix de promotion et couleurs des dialogues. Les valeurs des listes restent stables après changement de langue. Board.qml, Piece.qml et le schéma SQLite 7 sont conservés.
 
-Les 13 suites passent sous Debian 12/13 et Qt ASan/UBSan ; le cœur passe également sous sanitizers. Paquets Debian installés et AppImage démarrés. Localement : 1 180 contrôles incluant ceux des captures, 9 configurations, 164 images et zéro avertissement QML. Tag, cinq fichiers publiés, tailles, SHA-256 et sélection de la mise à jour depuis dev.57 vérifiés ; aucune archive Actions. [Rapport](VALIDATION.md).
+Les 13 suites passent sous Debian 12/13 et Qt ASan/UBSan ; le cœur passe également sous sanitizers. Paquets Debian installés et AppImage démarrés. Localement : 1 180 contrôles incluant ceux des captures, 9 configurations, 164 images et zéro avertissement QML. Tag, cinq fichiers publiés, tailles, SHA-256 et sélection de la mise à jour depuis dev.57 vérifiés ; aucune archive Actions. [Rapport](notes/VALIDATION.md).
 
-Essais en rendu logiciel hors écran ; aucun essai matériel Voyager/Wayland/120 Hz. Certains diagnostics C++ et descriptifs de catalogue restent français. Un échec local isolé de préparation est documenté dans [local.json](VALIDATION.md), non reproduit lors des relances ni dans les CI finales ; diagnostic ajouté, assertion inchangée. Aucun nouveau benchmark de grandes bases.
+Essais en rendu logiciel hors écran ; aucun essai matériel Voyager/Wayland/120 Hz. Certains diagnostics C++ et descriptifs de catalogue restent français. Un échec local isolé de préparation est documenté dans [local.json](notes/VALIDATION.md), non reproduit lors des relances ni dans les CI finales ; diagnostic ajouté, assertion inchangée. Aucun nouveau benchmark de grandes bases.
 
 ## Vérification de la base en arrière-plan — 25 octobre 2026
 
 - « Vérifier la base » utilise désormais une connexion SQLite dédiée en arrière-plan. L'état est affiché et le bouton « Interrompre » permet d'annuler, en conservant l'étude ouverte.
 - Les tâches qui se chevauchent sont refusées. Une interruption ou une erreur ne peut pas être présentée comme une vérification réussie. La relance immédiate depuis une notification de fin conserve le bon résultat.
 - Douze suites locales et CI Debian 12/13 réussissent, avec contrôles ASan/UBSan et démarrage des paquets. Schéma 7 inchangé.
-- La qualification séparée de dev.55 a importé 100 000 parties avec Qt sans avertissement QML, réindexé 10 000 parties et vérifié tous les PGN de la sauvegarde et de la restauration. Résultats et limites dans `docs/VALIDATION.md` ; aucun essai Voyager ni de plusieurs millions de parties n'est revendiqué.
+- La qualification séparée de dev.55 a importé 100 000 parties avec Qt sans avertissement QML, réindexé 10 000 parties et vérifié tous les PGN de la sauvegarde et de la restauration. Résultats et limites dans `docs/notes/VALIDATION.md` ; aucun essai Voyager ni de plusieurs millions de parties n'est revendiqué.
 
-La sauvegarde manuelle et le contrôle préalable à l'ouverture d'une bibliothèque restent des opérations synchrones distinctes. Détails : `docs/ASYNC-INTEGRITY.md`.
+La sauvegarde manuelle et le contrôle préalable à l'ouverture d'une bibliothèque restent des opérations synchrones distinctes. Détails : `docs/notes/ASYNC-INTEGRITY.md`.
 
 ## Import PGN accéléré — dev.55, 24 octobre 2026
 
@@ -581,7 +581,7 @@ Détails et limites : [PERFORMANCE.md](PERFORMANCE.md), [TESTING.md](TESTING.md)
 - Cadence PGN cohérente avec l’horloge et protégée des dépassements entiers.
 - Stress FEN/PGN reproductible et contrôles ASan/UBSan étendus à tous les modules dans la CI.
 
-Publié dans v0.3.0-dev.52. Douze suites réussies sur Debian 12 et 13, contrôles ASan/UBSan, paquets installés et AppImage validés. Rapport et limites : [DEBUG-AUDIT.md](DEBUG-AUDIT.md). Schéma 7 conservé.
+Publié dans v0.3.0-dev.52. Douze suites réussies sur Debian 12 et 13, contrôles ASan/UBSan, paquets installés et AppImage validés. Rapport et limites : [DEBUG-AUDIT.md](notes/DEBUG-AUDIT.md). Schéma 7 conservé.
 
 ## Motifs tactiques et repères sur l’échiquier
 
@@ -600,7 +600,7 @@ Guide : `docs/TACTICAL-MOTIFS.md`. Les attaques à la découverte sans échec, p
 - Ouverture de la suite annotée dans une étude indépendante ; retour à l’étude d’origine avec ses résultats conservés.
 - Limites explicites : suite moteur, pas preuve d’une défense forcée ; 128 demi-coups maximum, départ depuis une FEN sans historique des répétitions. Les thèmes tactiques et plans stratégiques restent à approfondir.
 
-Guide : `docs/MOVE-EXPLANATIONS.md`.
+Guide : `docs/notes/MOVE-EXPLANATIONS.md`.
 
 ## Nouveautés du lot répertoires
 
