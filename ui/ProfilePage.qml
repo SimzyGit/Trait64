@@ -14,27 +14,27 @@ ColumnLayout {
     spacing: 10
     signal calculatorRequested(int index)
 
-    RowLayout {
+    GridLayout {
         Layout.fillWidth: true
-        spacing: 8
+        columns: root.width < 620 ? 2 : 6; columnSpacing: 8; rowSpacing: 6
 
         Label { text: qsTr("Profil"); color: root.preferences.muted }
         TComboBox {
             objectName: "profilePageSelector"
-            Layout.preferredWidth: 220
+            Layout.fillWidth: true; Layout.preferredWidth: 220; Layout.maximumWidth: 220
             enabled: root.backend.profiles.length > 0
             model: root.backend.profiles.map(function (p) { return p.name })
             currentIndex: root.profileIndex
             onActivated: function (chosen) { root.profileIndex = chosen }
         }
 
-        Item { Layout.fillWidth: true }
+        Item { visible: root.width >= 620; Layout.fillWidth: true }
 
         Label { text: qsTr("Profondeur"); color: root.preferences.muted }
         TComboBox {
             id: depth
             objectName: "profileReviewDepth"
-            Layout.preferredWidth: 170
+            Layout.fillWidth: true; Layout.preferredWidth: 170; Layout.maximumWidth: 170
             model: [qsTr("Court · 12"), qsTr("Moyen · 18"), qsTr("Comme Lichess · 22"), qsTr("Approfondi · 24")]
             currentIndex: 1
         }
@@ -52,9 +52,10 @@ ColumnLayout {
     SplitView {
         Layout.fillWidth: true
         Layout.fillHeight: true
-        orientation: Qt.Horizontal
+        // Au téléphone, la liste au-dessus et le détail dessous.
+        orientation: root.width < 620 ? Qt.Vertical : Qt.Horizontal
         handle: Rectangle {
-            implicitWidth: 5
+            implicitWidth: 5; implicitHeight: 5
             color: SplitHandle.hovered || SplitHandle.pressed ? root.preferences.line : "transparent"
             Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter

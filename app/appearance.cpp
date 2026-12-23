@@ -168,6 +168,12 @@ QVariantMap Controller::preferences() const {
                          {"studyFolder", ""},
                          {"bookPath", ""},
                          {"lightTheme", true},
+                         // « manual » : le thème choisi ; « system » et « evening » le suivent tout seuls.
+                         {"themeMode", "manual"},
+                         {"playCoach", false},
+                         {"matesFound", QStringList()},
+                         {"challengeBest", QVariantMap()},
+                         {"haptics", true},
                          {"fontFamily", QFontDatabase::families().contains("IBM Plex Sans")
                                             ? QString("IBM Plex Sans")
                                             : QGuiApplication::font().family()},
@@ -234,6 +240,11 @@ QVariantMap Controller::preferences() const {
     for (auto it = defaults.begin(); it != defaults.end(); ++it)
         it.value() = settings_.value(it.key(), it.value());
     defaults["dataPath"] = dataPath_;
+#ifdef Q_OS_ANDROID
+    defaults["touch"] = true; // des commandes à la taille du doigt
+#else
+    defaults["touch"] = qEnvironmentVariableIntValue("T64_MOBILE") == 1;
+#endif
     // Posées après la fusion : ce sont des constats sur la machine, pas des réglages.
     // L'interface s'en sert pour dire ce qu'elle a trouvé plutôt qu'un nombre nu.
     defaults["cpuCores"] = int(std::max(1u, std::thread::hardware_concurrency()));
@@ -420,7 +431,7 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
     try {
         const QMap<QString, QPair<int, int>> limits{{"threads", {1, 1024}},     {"hash", {16, 262144}},
                                                     {"multiPV", {1, 100}},      {"skill", {0, 20}},
-                                                    {"playElo", {0, 4000}},     {"moveTime", {100, 10000}},
+                                                    {"playElo", {0, 4000}},     {"coordinatesBest", {0, 1000}},     {"moveTime", {100, 10000}},
                                                     {"analysisDepth", {0, 99}}, {"dailyGoal", {1, 1000}}, {"nightHour", {0, 23}}, {"boardTilt", {0, 40}}, {"nightGames", {1, 500}},
                                                     {"importWorkers", {1, 8}},  {"soundVolume", {0, 100}},
                                                     {"playRepertoire", {0, std::numeric_limits<int>::max()}}};
@@ -475,6 +486,17 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
                 if (!QDir::isAbsolutePath(clean.toString()) || !QFileInfo(clean.toString()).isDir())
                     return;
             }
+        } else if (key == "matesFound") {
+            auto found = value.toStringList();
+            found.removeDuplicates();
+            clean = QStringList(found.mid(0, 100));
+        } else if (key == "challengeBest") {
+            if (value.toMap().size() > 20)
+                return;
+            clean = value.toMap();
+        } else if (key == "themeMode") {
+            if (!QStringList{"manual", "system", "evening"}.contains(value.toString()))
+                return;
         } else if (key == "interfaceStyle") {
             if (!QStringList{"chessbase", "croissant", "custom"}.contains(value.toString()))
                 return;
@@ -484,7 +506,7 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
         } else if (QStringList{"sidebarCompact", "ribbonMinimized", "figurines", "syncAtStartup", "followAtStartup", "highContrast", "reduceMotion",
                                "lightTheme", "coordinates", "legalMoves", "lastMove", "engineArrows",
                                "showHanging", "showAttacks", "showXray", "smartReview", "assistedAnalysis", "sounds", "announceMoves", "wheelMoves",
-                               "autoFlip", "blindfold", "autoBackup", "reviewAfterGame", "cloudEval", "variationArrows"}
+                               "autoFlip", "blindfold", "autoBackup", "playCoach", "haptics", "reviewAfterGame", "cloudEval", "variationArrows"}
                        .contains(key))
             clean = value.toBool();
         else if (QStringList{"boardLight", "boardDark", "boardHighlight", "backgroundColor", "accentColor"}
@@ -510,6 +532,9 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
                 throw std::runtime_error("Chemin invalide.");
         } else
             return;
+        // Choisir un thème ou un fond à la main met fin au suivi automatique.
+        if (key == "lightTheme" || (key == "backgroundColor" && !clean.toString().isEmpty()))
+            settings_.setValue("themeMode", "manual");
         if (key == "enginePath" && settings_.value(key) != clean) {
             settings_.setValue("uciOptions", QVariantMap());
             emit engineChanged();
@@ -533,6 +558,10 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
             refresh();
         }
         emit preferencesChanged();
+        if (key == "themeMode")
+            followTheme();
+        if (key == "playCoach")
+            watchPlay();
         if (key == "fairyPath")
             emit variantGameChanged();
     } catch (const std::exception &e) {

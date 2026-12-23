@@ -19,6 +19,10 @@
 - **Elo et normes** : performance FIDE par période et par tournoi avec sa marge, calcul de l'Elo à venir, normes et ce qu'il manque pour les atteindre.
 - **Club et direct** : simultanée jusqu'à 40 tables, site web d'un tournoi, incrustation OBS locale, fiche d'avant-match d'une page, nouveautés des forts joueurs.
 - **Feuille de partie et clé USB** : recopie assistée d'une feuille avec sa photo ; copie portable de l'application qui garde tout à côté d'elle.
+- **Android** : cinq pages (Accueil, Jouer, Échiquier, Parties, S'entraîner), recherche de fonctions, menu de la position, PGN ouverts ou partagés depuis une autre application, raccourcis de l'icône, widget du puzzle du jour, tablette et paysage.
+- **Jouer accompagné** : huit adversaires nommés de 800 à 2700, coach qui prévient des gaffes, indice, résumé avec le tournant de la partie, revanche, faute à rejouer ; pendule pour un vrai échiquier.
+- **Jeux et activité** : seize mats types, ouverture et Elo à deviner, tour du cavalier, huit dames, course du cavalier, partie du jour, calendrier d'activité et étapes.
+- **Prise en main** : visite guidée, guide avec recherche et lexique, huit ambiances, thème suivi de l'appareil ou du soir.
 - **Mises à jour** : vérification GitHub en arrière-plan, Stable/Bêta/Développement, notes de version, téléchargement vérifié SHA-256, installation après sauvegarde et redémarrage.
 - **Fiabilité** : sauvegardes automatiques toutes les 6 heures (14 instantanés), session atomique, sauvegarde SQLite complète, contrôle d’intégrité, sauvegarde avant migration du schéma, import classique annulé intégralement en cas d’erreur, import reprenable conservant les lots validés, protection de la bibliothèque contre un export sur elle-même.
 - **Grandes bases** : diffusions Lichess, TWIC et base élite téléchargées d'un clic (mois récents, année ou tout) et mises à jour sans tout reprendre ; plusieurs bases ouvertes ensemble ; fusion dans une nouvelle base, sans doublons si on le souhaite, originales intactes ; PGN compressés (`.zst`, `.gz`, `.bz2`, `.xz`).

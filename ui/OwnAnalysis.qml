@@ -12,7 +12,8 @@ TDialog {
     property int step: 0
     property bool white: true
     property bool compared: false
-    readonly property real boardSize: Math.min(440, (parent.width - 32) * .5, parent.height - 32 - 210 * ui)
+    readonly property bool narrow: width < 620 // téléphone : tout sur une colonne
+    readonly property real boardSize: narrow ? Math.min(availableWidth, availableHeight * .38) : Math.min(440, (parent.width - 32) * .5, parent.height - 32 - 210 * ui)
     readonly property real ui: backend.preferences.uiScale
     readonly property var here: line[step] || ({})
     readonly property bool running: !!backend.reviewState.running
@@ -49,10 +50,10 @@ TDialog {
                 : qsTr("Rejouez la partie, notez vos doutes et vos idées. Le moteur ne parlera qu’à la fin.")
         }
         ProgressBar { visible: root.running; Layout.fillWidth: true; to: Math.max(1, root.backend.reviewState.total); value: root.backend.reviewState.done || 0 }
-        RowLayout {
-            Layout.fillWidth: true; Layout.fillHeight: true; spacing: 16
+        GridLayout {
+            Layout.fillWidth: true; Layout.fillHeight: true; columnSpacing: 16; rowSpacing: 8; columns: root.narrow ? 1 : 2
             ColumnLayout {
-                Layout.alignment: Qt.AlignTop; spacing: 8
+                Layout.alignment: root.narrow ? Qt.AlignHCenter : Qt.AlignTop; spacing: 8
                 MiniBoard { objectName: "ownBoard"; Layout.preferredWidth: root.boardSize; Layout.preferredHeight: root.boardSize; fen: root.here.fen || ""; lastMove: root.here.uci || ""; flipped: !root.white }
                 RowLayout {
                     spacing: 4

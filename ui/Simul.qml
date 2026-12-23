@@ -35,13 +35,13 @@ TDialog {
         GridLayout {
             columns: 2; columnSpacing: 12; rowSpacing: 8
             Label { text: qsTr("Adversaires") }
-            TComboBox { id: kind; objectName: "simulKind"; implicitWidth: 260 * root.ui; model: [qsTr("Le moteur, à chaque table"), qsTr("Les joueurs du club")]; currentIndex: root.backend.preferences.enginePath ? 0 : 1 }
+            TComboBox { id: kind; objectName: "simulKind"; Layout.fillWidth: true; Layout.maximumWidth: 260 * root.ui; model: [qsTr("Le moteur, à chaque table"), qsTr("Les joueurs du club")]; currentIndex: root.backend.preferences.enginePath ? 0 : 1 }
             Label { text: qsTr("Tables"); visible: kind.currentIndex === 0 }
             TSpinBox { id: count; objectName: "simulCount"; from: 2; to: 40; value: 8; visible: kind.currentIndex === 0 }
             Label { text: qsTr("Force"); visible: kind.currentIndex === 0 }
             TComboBox { id: strength; visible: kind.currentIndex === 0; readonly property var elos: [1350, 1500, 1700, 1900, 2100, 2300, 0]; model: elos.map(e => e ? qsTr("Elo %1").arg(e) : qsTr("Sans retenue")); currentIndex: 1 }
             Label { text: qsTr("Votre couleur") }
-            TComboBox { id: colour; implicitWidth: 260 * root.ui; model: [qsTr("Les Blancs partout"), qsTr("Les Noirs partout"), qsTr("Une table sur deux")] }
+            TComboBox { id: colour; Layout.fillWidth: true; Layout.maximumWidth: 260 * root.ui; model: [qsTr("Les Blancs partout"), qsTr("Les Noirs partout"), qsTr("Une table sur deux")] }
         }
         Label { visible: kind.currentIndex === 1; text: qsTr("Un joueur par ligne") }
         ScrollView {
@@ -62,8 +62,8 @@ TDialog {
         }
     }
     // Pendant la simultanée : la table en cours en grand, les autres autour.
-    RowLayout {
-        anchors.fill: parent; spacing: 16; visible: root.simul.active
+    GridLayout {
+        anchors.fill: parent; columnSpacing: 16; rowSpacing: 10; visible: root.simul.active; columns: root.width < 620 ? 1 : 2
         ColumnLayout {
             Layout.alignment: Qt.AlignTop; Layout.fillWidth: false; spacing: 8
             RowLayout {
@@ -72,7 +72,7 @@ TDialog {
             }
             MiniBoard {
                 objectName: "simulBoard"
-                Layout.preferredWidth: Math.min(440 * root.ui, root.availableHeight - 120 * root.ui); Layout.preferredHeight: Layout.preferredWidth
+                Layout.preferredWidth: root.width < 620 ? Math.min(root.availableWidth, root.availableHeight * .5) : Math.min(440 * root.ui, root.availableHeight - 120 * root.ui); Layout.preferredHeight: Layout.preferredWidth
                 fen: root.table.fen || ""; lastMove: root.table.last || ""; flipped: root.table.masterWhite === false
                 interactive: !!root.table.waiting
                 marks: { const all = {}; root.targets.forEach(uci => all[uci.substring(2, 4)] = "#5a9c6a"); if (root.from) all[root.from] = "#2e7d32"; return all }

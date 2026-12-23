@@ -14,7 +14,7 @@ TDialog {
     ScrollView {id:reviewViewport;anchors.fill:parent;contentWidth:availableWidth;clip:true;ScrollBar.horizontal.policy:ScrollBar.AlwaysOff
 ColumnLayout {width:reviewViewport.availableWidth;height:Math.max(reviewViewport.availableHeight,implicitHeight);
         spacing:12
-        RowLayout {Layout.fillWidth:true
+        GridLayout {Layout.fillWidth:true;columns:root.width<620?2:20;columnSpacing:12
             // Une profondeur visée plutôt qu'un temps : c'est ce que donnent Lichess (vers
             // 22) et les services d'analyse, et ce qui se compare d'une machine à l'autre.
             // Le temps n'est qu'un plafond par position, pour qu'aucune ne bloque le bilan.
@@ -27,8 +27,8 @@ ColumnLayout {width:reviewViewport.availableWidth;height:Math.max(reviewViewport
                 onToggled:root.backend.setPreference("smartReview",checked)
                 ToolTip.visible:hovered;ToolTip.text:qsTr("Le second passage cherche plus loin aux moments où l’évaluation change, et moins longtemps quand rien ne se passe ou que la partie est décidée.")}
             TButton {text:root.backend.reviewState.running?qsTr("Interrompre"):qsTr("Analyser la partie");accent:true;onClicked:root.backend.reviewState.running?root.backend.cancelReview():root.backend.analyseGame(Math.min(30000,budget.depth*budget.depth*20),twoPasses.checked,budget.depth)}
-            Item {Layout.fillWidth:true}
-            Label {text:(root.backend.reviewState.running&&root.backend.reviewState.passes>1?(root.backend.reviewState.pass===1?qsTr("Passage 1/2, début → fin · "):qsTr("Passage 2/2, fin → début · ")):"")+root.backend.reviewState.done+" / "+root.backend.reviewState.total}
+            Item {visible:root.width>=620;Layout.fillWidth:true}
+            Label {Layout.columnSpan:root.width<620?2:1;text:(root.backend.reviewState.running&&root.backend.reviewState.passes>1?(root.backend.reviewState.pass===1?qsTr("Passage 1/2, début → fin · "):qsTr("Passage 2/2, fin → début · ")):"")+root.backend.reviewState.done+" / "+root.backend.reviewState.total}
         }
         ProgressBar {Layout.fillWidth:true;from:0;to:Math.max(1,root.backend.reviewState.total);value:root.backend.reviewState.done}
         Label {objectName:"reviewReachedDepth";visible:root.backend.reviewState.reachedDepth!==undefined;color:palette.placeholderText

@@ -48,8 +48,8 @@ TDialog {
             TCheckBox { id: junior; text: qsTr("Moins de 18 ans"); enabled: coefficient.currentIndex === 0 }
             TCheckBox { id: newcomer; text: qsTr("Moins de 30 parties"); enabled: coefficient.currentIndex === 0 }
         }
-        RowLayout {
-            Layout.fillWidth: true; Layout.fillHeight: true; spacing: 20
+        GridLayout {
+            Layout.fillWidth: true; Layout.fillHeight: true; columnSpacing: 20; rowSpacing: 10; columns: root.width < 620 ? 1 : 3
             ColumnLayout {
                 Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredWidth: 3; spacing: 6
                 RowLayout {
@@ -67,16 +67,17 @@ TDialog {
                     Layout.fillWidth: true; Layout.fillHeight: true; clip: true; spacing: 4
                     model: root.games.length
                     ScrollBar.vertical: ScrollBar {}
-                    delegate: RowLayout {
+                    delegate: GridLayout {
                         id: row
                         required property int index
                         readonly property var game: root.games[index] || ({})
-                        width: list.width - 12; spacing: 6
+                        width: list.width - 12; columnSpacing: 6; rowSpacing: 4; columns: root.width < 620 ? 4 : 7
                         Label { text: row.index + 1; Layout.preferredWidth: 20 * root.ui; color: palette.placeholderText; horizontalAlignment: Text.AlignRight }
                         TSpinBox { objectName: "gameElo" + row.index; from: 0; to: 3000; stepSize: 10; editable: true; value: row.game.elo || 0; onValueModified: root.change(row.index, "elo", value) }
                         TComboBox { Layout.preferredWidth: 72 * root.ui; model: root.titles.map(t => t || "—"); currentIndex: Math.max(0, root.titles.indexOf(row.game.title)); onActivated: i => root.change(row.index, "title", root.titles[i]); Accessible.name: qsTr("Titre") }
                         TTextField { Layout.preferredWidth: 52 * root.ui; maximumLength: 3; text: row.game.federation || ""; placeholderText: qsTr("Féd."); font.capitalization: Font.AllUppercase; onEditingFinished: root.change(row.index, "federation", text.toUpperCase()) }
                         Row {
+                            Layout.columnSpan: root.width < 620 ? 3 : 1; Layout.leftMargin: root.width < 620 ? 26 * root.ui : 0
                             spacing: -1
                             Repeater {
                                 model: [{text: "1", score: 1}, {text: "½", score: .5}, {text: "0", score: 0}]
@@ -90,14 +91,14 @@ TDialog {
                                 }
                             }
                         }
-                        Item { Layout.fillWidth: true }
+                        Item { visible: root.width >= 620; Layout.fillWidth: true }
                         TButton { flat: true; text: "×"; Accessible.name: qsTr("Retirer"); onClicked: root.games = root.games.filter((g, i) => i !== row.index) }
                     }
                 }
                 TButton { objectName: "calculatorAdd"; text: qsTr("Ajouter une partie"); enabled: root.games.length < 30
                     onClicked: { root.games = root.games.concat([{elo: root.games.length ? root.games[root.games.length - 1].elo : elo.value, title: "", federation: "", score: -1}]); list.positionViewAtEnd() } }
             }
-            Rectangle { Layout.fillHeight: true; implicitWidth: 1; color: palette.mid; opacity: .6 }
+            Rectangle { visible: root.width >= 620; Layout.fillHeight: true; implicitWidth: 1; color: palette.mid; opacity: .6 }
             ColumnLayout {
                 Layout.preferredWidth: 2; Layout.fillWidth: true; Layout.alignment: Qt.AlignTop; spacing: 4
                 Label {

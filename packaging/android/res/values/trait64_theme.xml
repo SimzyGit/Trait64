@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- L'écran de lancement a la couleur de l'application : plus d'éclair blanc avant l'accueil. -->
+<resources>
+    <color name="trait64_launch">#e8ecf1</color>
+    <color name="trait64_icon">#111418</color>
+    <style name="Trait64" parent="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+        <item name="android:windowBackground">@color/trait64_launch</item>
+        <item name="android:statusBarColor">@color/trait64_launch</item>
+        <item name="android:navigationBarColor">@color/trait64_launch</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
+</resources>

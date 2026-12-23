@@ -5,6 +5,8 @@ Item {
     id: root
     property var backend
     property bool coordinates: true
+    // L'indice demandé pendant une partie : {fen, from}, cerné tant que la position dure.
+    property var hint: ({})
     property var prefs: backend.preferences
     property var arrows: backend.state.arrows || []
     // Les coups d'une bifurcation : celui que → jouera plein, les autres estompés. Sur
@@ -356,5 +358,14 @@ Item {
         x: root.place(root.cursor).x; y: root.place(root.cursor).y
         width: root.cell; height: root.cell
         color: "transparent"; border.color: root.prefs.accentColor || "#3d7be0"; border.width: Math.max(3, root.cell * .07)
+    }
+    Rectangle {
+        readonly property string square: root.hint.fen === root.backend.state.fen ? root.hint.from || "" : ""
+        readonly property int file: "abcdefgh".indexOf(square[0])
+        readonly property int row: 8 - Number(square[1])
+        objectName: "hintRing"
+        visible: !!square; width: root.width / 8; height: width; radius: 6
+        color: "transparent"; border.width: 4; border.color: root.prefs.accentColor
+        x: (root.backend.state.flipped ? 7 - file : file) * width; y: (root.backend.state.flipped ? 7 - row : row) * width
     }
 }

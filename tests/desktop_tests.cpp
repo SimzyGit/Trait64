@@ -214,6 +214,7 @@ int main(int argc, char **argv) {
         // Les fenêtres de l'ordinateur ouvertes à la largeur d'un téléphone : rien ne doit
         // sortir de l'écran. Avec un dossier en argument, une image de chacune.
         if (const int at = int(app.arguments().indexOf("--mobile-walk")); at > 0) {
+            qputenv("T64_MOBILE", "1"); // les commandes à la taille du doigt
             Controller c(dir.path() + "/mobile");
             c.createClubTournament("Open du club", "swiss", 3, "Dupont Marie 1850 ; Nord\nMartin Paul 1720 ; Sud\nLeroy Anne\nPetit Jean 1500");
             QQmlApplicationEngine engine;
@@ -231,6 +232,9 @@ int main(int argc, char **argv) {
                 const std::function<void(QQuickItem *)> visit = [&](QQuickItem *item) {
                     if (!item->isVisible() || item->opacity() == 0)
                         return;
+                    if (item->inherits("QQuickFlickable") && item->property("contentWidth").toReal() > item->width() + 1 &&
+                        item->property("flickableDirection").toInt() == 1)
+                        return; // une rangée de filtres qui défile sous le doigt
                     if (item->inherits("QQuickAbstractButton") || item->inherits("QQuickTextField") || item->inherits("QQuickComboBox") || item->inherits("QQuickSpinBox")) {
                         const auto box = item->mapRectToScene(QRectF(0, 0, item->width(), item->height()));
                         if (box.left() < -1 || box.right() > window->width() + 1) {
@@ -244,20 +248,70 @@ int main(int argc, char **argv) {
                 };
                 visit(window->contentItem());
             };
-            for (int page = 0; page < 3; ++page) {
-                window->setProperty("page", page);
-                inspect("page" + QString::number(page));
-            }
-            for (const char *name : {"mobilePuzzlesDialog", "mobileClubDialog", "mobileVariantsDialog", "mobileDownloadsDialog"}) {
-                auto *lazy = window->findChild<QObject *>(name);
-                check(lazy && QMetaObject::invokeMethod(lazy, "open"), "A phone dialog opens");
-                inspect(name);
-                if (QString(name).contains("Club")) {
-                    lazy->property("item").value<QObject *>()->setProperty("selected", 0);
-                    inspect("club-ronde");
+            // Une petite bibliothèque, pour que les pages aient quelque chose à montrer.
+            c.importText("[White \"Morphy\"]\n[Black \"Duc\"]\n[WhiteElo \"2600\"]\n[BlackElo \"1800\"]\n[Result \"1-0\"]\n\n1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 1-0\n");
+            QTest::qWait(400);
+            const auto dialogs = window->findChildren<QObject *>(QRegularExpression("^mobile\\w+Dialog$"));
+            check(dialogs.size() > 40, "The phone reaches every window");
+            // Clair puis sombre, debout puis couché : chaque page, puis chaque fenêtre une fois.
+            const std::pair<QSize, bool> looks[]{{{360, 740}, true}, {{740, 360}, false}, {{820, 1100}, true}};
+            for (const auto &[size, light] : looks) {
+                window->resize(size);
+                c.setPreference("lightTheme", light);
+                const auto suffix = QString("-%1").arg(size.width());
+                for (int page = 0; page < 5; ++page) {
+                    window->setProperty("page", page);
+                    inspect("page" + QString::number(page) + suffix);
                 }
-                QMetaObject::invokeMethod(lazy, "close");
-                QTest::qWait(200);
+                if (size.width() > 700)
+                    continue;
+                for (auto *lazy : dialogs) {
+                    const auto name = lazy->objectName();
+                    if (name.contains("Summary") || name.contains("Tools"))
+                        continue;
+                    check(QMetaObject::invokeMethod(lazy, "open"), "A phone dialog opens");
+                    inspect(name);
+                    if (name.contains("Club")) {
+                        lazy->property("item").value<QObject *>()->setProperty("selected", 0);
+                        inspect("club-ronde");
+                    }
+                    QMetaObject::invokeMethod(lazy, "close");
+                    QTest::qWait(60);
+                }
+            }
+            // Une promotion se choisit : sans la fenêtre, le pion restait bloqué en septième.
+            window->resize(360, 740);
+            c.setFen("8/P6k/8/8/8/8/7K/8 w - - 0 1");
+            window->setProperty("page", 2);
+            c.tryMove("a7", "a8");
+            QTest::qWait(200);
+            auto *promote = visualItem(window->contentItem(), "promote_n");
+            if (at + 1 < app.arguments().size())
+                window->grabWindow().save(app.arguments()[at + 1] + "/promotion.png");
+            check(promote && promote->isVisible(), "The phone asks which piece to promote to");
+            QMetaObject::invokeMethod(promote, "clicked");
+            check(c.state()["fen"].toString().startsWith("N7/"), "The phone promotes to the chosen piece");
+            // Un message se voit.
+            emit c.message("Couleur invalide : utilisez #RRGGBB.", true);
+            QTest::qWait(100);
+            check(window->findChild<QObject *>("toast")->property("visible").toBool(), "The phone shows messages");
+            // Un partage reçu d'une autre application ouvre la partie.
+            QDir().mkpath(dir.path() + "/inbox");
+            qputenv("T64_INBOX", (dir.path() + "/inbox").toUtf8());
+            QFile sent(dir.path() + "/inbox/incoming.txt");
+            check(sent.open(QIODevice::WriteOnly) && sent.write("[White \"Partage\"]\n\n1. d4 d5 *\n") > 0, "A shared game is written");
+            sent.close();
+            QMetaObject::invokeMethod(window, "answer");
+            QTest::qWait(300);
+            check(c.state()["whiteName"].toString() == "Partage" && !sent.exists(), "A shared game opens once");
+            // L'exercice du jour mène à l'échiquier, avec ses boutons.
+            window->setProperty("page", 0);
+            c.startDailyPuzzle();
+            QTest::qWait(200);
+            if (c.puzzles()["active"].toBool()) {
+                check(window->property("page").toInt() == 2, "A puzzle shows the board");
+                inspect("puzzle");
+                c.finishTraining();
             }
             for (const auto &w : warnings)
                 qInfo() << w;

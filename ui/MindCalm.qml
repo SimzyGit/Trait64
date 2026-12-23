@@ -4,8 +4,9 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-RowLayout {
+GridLayout {
     id: root
+    columns: host && host.narrow ? 1 : 2; rowSpacing: 10
     property var host
     property var quiz: ({})
     property string from: ""
@@ -15,7 +16,7 @@ RowLayout {
     readonly property bool answered: ready && !waiting && picked !== ""
     readonly property bool correct: quiz.tactic ? picked === (quiz.answer || "").substring(0, 4) : picked === "calm"
     readonly property bool black: (quiz.fen || "").split(" ")[1] === "b"
-    spacing: 16
+    columnSpacing: 16
     function next() { if (waiting) return; waiting = true; host.backend.requestDrill("calm") }
     function answer(value) { if (picked !== "" || waiting) return; picked = value; from = ""; host.judged(correct) }
     Connections {

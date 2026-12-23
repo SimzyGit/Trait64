@@ -178,9 +178,10 @@ ColumnLayout {
     SplitView {
         Layout.fillWidth: true
         Layout.fillHeight: true
-        orientation: Qt.Horizontal
+        // Au téléphone, la liste au-dessus et le détail dessous.
+        orientation: root.width < 620 ? Qt.Vertical : Qt.Horizontal
         handle: Rectangle {
-            implicitWidth: 5
+            implicitWidth: 5; implicitHeight: 5
             color: SplitHandle.hovered || SplitHandle.pressed ? root.preferences.line : "transparent"
             Rectangle {
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -190,7 +191,7 @@ ColumnLayout {
 
         Rectangle {
             SplitView.preferredWidth: 420
-            SplitView.minimumWidth: 280
+            SplitView.minimumWidth: 280; SplitView.preferredHeight: root.height * .42; SplitView.minimumHeight: 120
             color: root.preferences.panel
             border.color: root.preferences.line
 

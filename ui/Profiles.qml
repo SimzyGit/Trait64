@@ -123,8 +123,8 @@ ColumnLayout {
         }
     }
 
-    RowLayout {
-        Layout.fillWidth: true; spacing: 8
+    GridLayout {
+        Layout.fillWidth: true; columnSpacing: 8; columns: width < 420 ? 1 : 2
         TTextField {
             id: created; objectName: "profileName"; Layout.fillWidth: true; selectByMouse: true
             placeholderText: qsTr("Nom du profil, par exemple votre prénom")

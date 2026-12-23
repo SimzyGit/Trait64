@@ -8,11 +8,12 @@ CheckBox {
     readonly property real unit: controller.preferences.uiScale
     hoverEnabled: true
     spacing: 8 * unit
-    padding: 4 * unit
-    font.pixelSize: Math.round(12 * controller.preferences.fontScale * unit)
+    readonly property bool touch: !!controller.preferences.touch
+    padding: (touch ? 9 : 4) * unit
+    font.pixelSize: Math.round((touch ? 14 : 12) * controller.preferences.fontScale * unit)
     indicator: Rectangle {
-        implicitWidth: 16 * control.unit
-        implicitHeight: 16 * control.unit
+        implicitWidth: (control.touch ? 22 : 16) * control.unit
+        implicitHeight: (control.touch ? 22 : 16) * control.unit
         x: control.leftPadding
         y: control.topPadding + (control.availableHeight - height) / 2
         radius: 3

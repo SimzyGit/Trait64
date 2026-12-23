@@ -74,6 +74,9 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="1.13.0" date="2026-12-23">
+      <description><p>A guided tour, named opponents with a coach that warns about blunders, typical mates, opening and rating quizzes, board challenges, a game of the day, an activity calendar, a chess clock, ready-made looks, and a fully redesigned phone app.</p></description>
+    </release>
     <release version="1.12.0" date="2026-12-23">
       <description><p>Judgement, conversion and pawn-structure training, a daily twenty-minute session, FIDE performance with a rating and norm calculator, pre-game sheets, simultaneous exhibitions, tournament websites, stream overlay, scoresheet transcription and a portable USB version.</p></description>
     </release>

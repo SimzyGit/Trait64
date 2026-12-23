@@ -209,6 +209,11 @@ QVariantList Content::catalog() const {
     QVariantList result;
     for (const auto &value : entries_) {
         auto row = value.toMap();
+#ifdef Q_OS_ANDROID
+        // Stockfish est livré dans l'application ; les autres moteurs du catalogue sont pour Linux.
+        if (row["kind"] == "engine")
+            continue;
+#endif
         const auto installed = receipt(row["id"].toString());
         // Une base importée dont le PGN a été effacé garde sa version : elle peut se mettre à jour.
         if (row["kind"] == "database")

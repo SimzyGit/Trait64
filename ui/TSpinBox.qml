@@ -19,11 +19,12 @@ SpinBox {
         const digits = text.replace(/[^0-9-]/g, "")
         return digits.length ? parseInt(digits) : value
     }
-    implicitHeight: 28 * unit
+    readonly property bool touch: !!controller.preferences.touch
+    implicitHeight: (touch ? 40 : 28) * unit
     implicitWidth: Math.max(108 * unit, contentItem.implicitWidth + 2 * implicitHeight)
     leftPadding: implicitHeight
     rightPadding: implicitHeight
-    font.pixelSize: Math.round(12 * controller.preferences.fontScale * unit)
+    font.pixelSize: Math.round((touch ? 14 : 12) * controller.preferences.fontScale * unit)
     hoverEnabled: true
     // Lié au texte affiché : un textFromValue n'est pas rappelé quand la langue change.
     contentItem: TextInput {
@@ -67,7 +68,7 @@ SpinBox {
         active: control.value < control.to; sign: "+"
     }
     background: Rectangle {
-        radius: 3
+        radius: control.touch ? 8 : 3
         color: control.palette.base
         border.width: control.activeFocus ? 2 : 1
         border.color: control.activeFocus ? control.palette.highlight : control.palette.mid

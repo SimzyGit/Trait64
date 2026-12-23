@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_daily">Daily puzzle</string>
+    <string name="shortcut_play">Play</string>
+    <string name="shortcut_scan">Scan a diagram</string>
+    <string name="shortcut_clock">Chess clock</string>
+    <string name="share_open">Open in Trait64</string>
+</resources>

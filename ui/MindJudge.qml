@@ -4,8 +4,9 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-RowLayout {
+GridLayout {
     id: root
+    columns: host && host.narrow ? 1 : 2; rowSpacing: 10
     property var host
     property var quiz: ({})
     property int picked: 9 // de −2 (les Noirs gagnent) à 2 ; 9 tant qu'on cherche
@@ -14,7 +15,7 @@ RowLayout {
     readonly property bool answered: ready && !waiting && picked !== 9
     readonly property int distance: Math.abs(picked - (quiz.answer || 0))
     readonly property var choices: [qsTr("Les Blancs gagnent"), qsTr("Les Blancs sont mieux"), qsTr("Égalité"), qsTr("Les Noirs sont mieux"), qsTr("Les Noirs gagnent")]
-    spacing: 16
+    columnSpacing: 16
     function next() { if (waiting) return; waiting = true; host.backend.requestDrill("judge") }
     function answer(value) { if (picked !== 9) return; picked = value; host.judged(distance === 0 ? 1 : distance === 1 ? .5 : 0) }
     Connections {

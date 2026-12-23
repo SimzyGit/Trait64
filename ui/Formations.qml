@@ -37,6 +37,7 @@ TDialog {
         {name: qsTr("Pions doublés en c"), fen: "4k3/pp1p1ppp/4p3/2p5/2PP4/2P5/P4PPP/4K3 w - - 0 1", own: qsTr("Le centre et la paire de fous : poussez e3-e4, ouvrez la position."), other: qsTr("Fermez le jeu, puis attaquez le pion c4 avec un cavalier en a5 et un fou en a6.")},
         {name: qsTr("Centre ouvert"), fen: "4k3/ppp2ppp/8/8/8/8/PPP2PPP/4K3 w - - 0 1", own: qsTr("Le développement décide : mettez les tours au centre, cherchez les pièces mal défendues."), other: qsTr("Mêmes plans des deux côtés : ne perdez pas un temps et mettez le roi à l’abri.")}
     ]
+    readonly property bool narrow: width < 620 // téléphone : tout sur une colonne
     property var prepared: []
     onAboutToShow: { prepared = backend.repertoireFormations(); search() }
     function search() { searching = true; backend.requestFormation(current, profileIndex) }
@@ -48,12 +49,12 @@ TDialog {
         // Une réponse peut arriver après un changement de choix : seule la dernière compte.
         function onFormationReady(report) { if (report.index !== root.current) return; root.report = report; root.searching = false }
     }
-    RowLayout {
-        anchors.fill: parent; spacing: 18
+    GridLayout {
+        anchors.fill: parent; columnSpacing: 18; rowSpacing: 8; columns: root.narrow ? 1 : 3
         ListView {
             id: list
             objectName: "formationList"
-            Layout.preferredWidth: 190 * root.ui; Layout.fillHeight: true; clip: true
+            Layout.fillWidth: root.narrow; Layout.preferredWidth: 190 * root.ui; Layout.fillHeight: !root.narrow; Layout.preferredHeight: 150 * root.ui; clip: true
             model: root.formations; currentIndex: root.current
             ScrollBar.vertical: ScrollBar {}
             delegate: ItemDelegate {
@@ -65,14 +66,14 @@ TDialog {
                 background: Rectangle { color: parent.highlighted ? palette.alternateBase : "transparent"; Rectangle { width: 2; height: parent.height; color: palette.highlight; visible: root.current === index } }
             }
         }
-        Rectangle { Layout.fillHeight: true; implicitWidth: 1; color: palette.mid; opacity: .6 }
+        Rectangle { Layout.fillHeight: !root.narrow; Layout.fillWidth: root.narrow; implicitWidth: 1; implicitHeight: 1; color: palette.mid; opacity: .6 }
         ScrollView {
             id: details
             Layout.fillWidth: true; Layout.fillHeight: true; contentWidth: availableWidth; clip: true
             ColumnLayout {
                 width: details.availableWidth - 10; spacing: 10
-                RowLayout {
-                    Layout.fillWidth: true; spacing: 16
+                GridLayout {
+                    Layout.fillWidth: true; columnSpacing: 16; rowSpacing: 8; columns: root.narrow ? 1 : 2
                     MiniBoard { objectName: "formationBoard"; fen: root.formation.fen; Layout.preferredWidth: 210 * root.ui; Layout.preferredHeight: 210 * root.ui; Layout.alignment: Qt.AlignTop
                         flipped: root.formation.fen.split(" ")[1] === "b" }
                     ColumnLayout {
@@ -87,12 +88,12 @@ TDialog {
                     }
                 }
                 GridLayout {
-                    columns: 4; columnSpacing: 8; rowSpacing: 6
-                    Label { text: qsTr("Jouer avec") }
+                    columns: root.narrow ? 2 : 4; columnSpacing: 8; rowSpacing: 6
+                    Label { text: qsTr("Jouer avec"); Layout.columnSpan: root.narrow ? 2 : 1 }
                     TButton { objectName: "formationGuess"; text: qsTr("Deviner les coups"); accent: true; enabled: root.games.length > 0 && !root.searching; onClicked: root.train(true, true) }
                     TButton { objectName: "formationPlay"; text: qsTr("Contre le moteur"); enabled: root.games.length > 0 && !root.searching && !!root.backend.preferences.enginePath; onClicked: root.train(true, false) }
-                    Item { Layout.fillWidth: true }
-                    Label { text: qsTr("Jouer contre") }
+                    Item { visible: !root.narrow; Layout.fillWidth: true }
+                    Label { text: qsTr("Jouer contre"); Layout.columnSpan: root.narrow ? 2 : 1 }
                     TButton { text: qsTr("Deviner les coups"); enabled: root.games.length > 0 && !root.searching; onClicked: root.train(false, true) }
                     TButton { text: qsTr("Contre le moteur"); enabled: root.games.length > 0 && !root.searching && !!root.backend.preferences.enginePath; onClicked: root.train(false, false) }
                 }

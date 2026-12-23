@@ -26,7 +26,7 @@ TDialog {
             ScrollBar.vertical:ScrollBar {}
             delegate:ItemDelegate {
                 required property var modelData
-                width:list.width-12;padding:6
+                width:ListView.view.width-12;padding:6
                 onClicked:{root.backend.openSimilar(modelData.id,modelData.node);root.close()}
                 contentItem:RowLayout {spacing:12
                     MiniBoard {fen:modelData.fen;Layout.preferredWidth:96*root.ui;Layout.preferredHeight:96*root.ui
@@ -37,7 +37,7 @@ TDialog {
                                  +modelData.black+(modelData.blackElo>0?" ("+modelData.blackElo+")":"")}
                         Label {opacity:.75;text:(modelData.result==="1/2-1/2"?"½-½":modelData.result)+" · "+(String(modelData.date).indexOf("?")<0?modelData.date:qsTr("date inconnue"))}
                     }
-                    Label {Layout.preferredWidth:96*root.ui;horizontalAlignment:Text.AlignRight;font.weight:Font.DemiBold
+                    Label {Layout.preferredWidth:(root.width<620?64:96)*root.ui;horizontalAlignment:Text.AlignRight;font.weight:Font.DemiBold
                         text:modelData.distance===0?qsTr("identique"):qsTr("écart %1").arg(modelData.distance)}
                 }
             }

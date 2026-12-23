@@ -4,8 +4,9 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-RowLayout {
+GridLayout {
     id: root
+    columns: host && host.narrow ? 1 : 2; rowSpacing: 10
     property var host
     property var quiz: ({})
     property var picked: []
@@ -18,7 +19,7 @@ RowLayout {
         if (quiz.kind === "hanging") return qsTr("Désignez les pièces des %1 en prise : celles que l’adversaire gagnerait à prendre, échanges compris.").arg(side)
         return qsTr("Désignez toutes les pièces des %1 qui défendent %2.").arg(side).arg(quiz.square || "")
     }
-    spacing: 16
+    columnSpacing: 16
     function next() { answered = false; picked = []; quiz = host.backend.defenceQuiz() }
     function check() { answered = true; host.judged(correct) }
 

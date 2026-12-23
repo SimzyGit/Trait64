@@ -1,5 +1,17 @@
 # Changements
 
+## Version 1.13.0 — décembre 2026
+
+- **Android** : interface réécrite en cinq pages (Accueil, Jouer, Échiquier, Parties, S'entraîner), recherche de fonctions, menu de la position, onglets sur le côté en paysage. Les fenêtres de l'ordinateur passent sur une colonne : aucun bouton ne sort d'un écran de 360 pixels, ce qu'un test vérifie fenêtre par fenêtre.
+- **Android, système** : PGN ouverts ou partagés, raccourcis et icône adaptative, vibration, écran gardé allumé pendant une partie, barres aux couleurs du thème, moteur arrêté et session écrite quand l'application passe en arrière-plan. Les moteurs pour Linux ne sont plus proposés.
+- **Prise en main** : visite guidée au premier lancement ; guide dans les paramètres, avec recherche, chapitre téléphone et lexique.
+- **Jeu** : adversaires nommés, *Le coach me prévient des gaffes*, *Indice*, résumé de fin de partie, revanche, faute à rejouer.
+- **Entraînement** : *Mats types*, *Quelle ouverture ?*, *Devinez l'Elo*, *Défis de l'échiquier*.
+- **Accueil** : *La partie du jour*, *Mon activité* et ses étapes.
+- **Apparence** : huit ambiances ; thème choisi, suivi de l'appareil ou sombre le soir.
+- **Pendule d'échecs**.
+- **Corrigé** : le record des coordonnées n'était jamais enregistré ; sur téléphone, une promotion restait sans choix de pièce et les messages ne s'affichaient pas.
+
 ## Version 1.12.0 — décembre 2026
 
 - **Entraînement** : *Juger la position* et *Tactique ou coup calme ?* (Calcul de tête) ; *Convertir*, *Tenir la nulle* et sept mini-jeux (Positions à jouer) ; *Séance de 20 minutes* dans le programme du jour.

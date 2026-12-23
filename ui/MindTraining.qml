@@ -16,7 +16,8 @@ TDialog {
     property string picked:"" // réponse donnée, vide tant qu'on cherche
     property int score:0
     property int asked:0
-    readonly property real boardSize:Math.min(420,(parent.width-32)*0.5,parent.height-222)
+    readonly property bool narrow:width<620 // téléphone : l'échiquier au-dessus des réponses
+    readonly property real boardSize:narrow?Math.min(availableWidth,availableHeight*.46):Math.min(420,(parent.width-32)*0.5,parent.height-222)
     readonly property var modes:[
         {name:qsTr("Visualisation"),help:qsTr("Lisez la suite de coups sans bouger les pièces, puis dites ce qui se trouve sur la case demandée."),levels:[qsTr("2 demi-coups"),qsTr("4 demi-coups"),qsTr("6 demi-coups")]},
         {name:qsTr("Trouver le plan"),help:qsTr("Choisissez la bonne idée parmi trois."),levels:[]},
@@ -86,8 +87,8 @@ TDialog {
             onLoaded:item.host=root
         }
         Item {visible:!root.started&&!!root.drill;Layout.fillHeight:true}
-        RowLayout {
-            visible:!!root.quiz.fen;Layout.fillWidth:true;Layout.fillHeight:true;spacing:16
+        GridLayout {
+            visible:!!root.quiz.fen;Layout.fillWidth:true;Layout.fillHeight:true;columnSpacing:16;rowSpacing:10;columns:root.narrow?1:2
             MiniBoard {
                 objectName:"mindBoard";Layout.preferredWidth:root.boardSize;Layout.preferredHeight:Layout.preferredWidth
                 Layout.alignment:Qt.AlignTop;fen:root.quiz.fen||"";flipped:!!root.quiz.flipped

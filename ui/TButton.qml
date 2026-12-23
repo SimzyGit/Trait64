@@ -8,18 +8,20 @@ Button {
     readonly property bool lit: accent && enabled
     property color accentColor: palette.highlight
     function contrast(c){function linear(v){return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4)}return .2126*linear(c.r)+.7152*linear(c.g)+.0722*linear(c.b)>.179?"#101810":"#ffffff"}
-    // Densité de bureau : 28 px à 100 %, la hauteur des champs et des listes voisins.
-    implicitHeight: Math.max(28*controller.preferences.uiScale,label.implicitHeight+10*controller.preferences.uiScale)
-    implicitWidth: Math.max(28*controller.preferences.uiScale, label.implicitWidth + 18*controller.preferences.uiScale)
+    // Densité de bureau : 28 px à 100 %, la hauteur des champs et des listes voisins ; 40 au doigt.
+    readonly property bool touch: !!controller.preferences.touch
+    readonly property real least: (touch ? 40 : 28)*controller.preferences.uiScale
+    implicitHeight: Math.max(least,label.implicitHeight+10*controller.preferences.uiScale)
+    implicitWidth: Math.max(least, label.implicitWidth + (touch ? 26 : 18)*controller.preferences.uiScale)
     padding: 4*controller.preferences.uiScale
     hoverEnabled: true
-    font.pixelSize: Math.round(12*controller.preferences.fontScale*controller.preferences.uiScale)
+    font.pixelSize: Math.round((touch ? 14 : 12)*controller.preferences.fontScale*controller.preferences.uiScale)
     font.weight: control.accent ? Font.DemiBold : Font.Normal
     // Une icône du jeu de Trait64 à la place du texte : les flèches en caractères
     // dépendaient de la police et se chevauchaient à certaines tailles.
     property string glyph: ""
     contentItem: Item {
-        implicitWidth: control.glyph ? Math.round(16 * controller.preferences.uiScale) : label.implicitWidth
+        implicitWidth: control.glyph ? Math.round((control.touch ? 20 : 16) * controller.preferences.uiScale) : label.implicitWidth
         implicitHeight: label.implicitHeight
         Text {
             id: label
@@ -36,14 +38,14 @@ Button {
         T64Icon {
             visible: !!control.glyph
             anchors.centerIn: parent
-            width: Math.round(16 * controller.preferences.uiScale); height: width
+            width: Math.round((control.touch ? 20 : 16) * controller.preferences.uiScale); height: width
             source: control.glyph ? "qrc:/assets/icons/" + control.glyph + ".svg" : ""
             color: label.color
             opacity: label.opacity
         }
     }
     background: Rectangle {
-        radius: 3
+        radius: control.touch ? 10 : 3
         Behavior on color {enabled:!controller.preferences.reduceMotion;ColorAnimation {duration:90}}
         color: control.lit ? (control.down ? Qt.darker(control.accentColor,1.15) : control.accentColor) : control.down ? control.palette.mid : control.hovered ? control.palette.alternateBase : control.flat ? "transparent" : control.palette.button
         // Un liseré d'accent au survol : la nuance de fond seule ne se distingue pas du
@@ -59,7 +61,7 @@ Button {
     // Un bouton dit ce qu'il fait dès que son libellé n'y suffit pas : coupé, réduit à une
     // icône, ou doublé d'une infobulle qui en dit plus que lui.
     ToolTip.delay: 350
-    ToolTip.visible: (hovered || visualFocus) && ToolTip.text.length > 0
+    ToolTip.visible: !touch && (hovered || visualFocus) && ToolTip.text.length > 0
                      && (label.truncated || text.length <= 2 || ToolTip.text !== text)
     ToolTip.text: Accessible.name
 }

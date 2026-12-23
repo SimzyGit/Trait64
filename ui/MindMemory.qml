@@ -3,8 +3,9 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-RowLayout {
+GridLayout {
     id: root
+    columns: host && host.narrow ? 1 : 2; rowSpacing: 10
     property var host // MindTraining : backend, level, pieces, pieceName, judged()
     property var quiz: ({})
     property int remaining: 0 // secondes d'observation restantes
@@ -20,7 +21,7 @@ RowLayout {
         return out
     }
     readonly property int good: Object.keys(truth).filter(s => placed[s] === truth[s]).length
-    spacing: 16
+    columnSpacing: 16
 
     function next() {
         checked = false; placed = {}

@@ -7,20 +7,21 @@ import QtQuick.Controls
 TextField {
     id: control
     readonly property real unit: controller.preferences.uiScale
-    implicitHeight: Math.max(28 * unit, contentHeight + topPadding + bottomPadding)
+    readonly property bool touch: !!controller.preferences.touch
+    implicitHeight: Math.max((touch ? 40 : 28) * unit, contentHeight + topPadding + bottomPadding)
     leftPadding: 8 * unit
     rightPadding: 8 * unit
     topPadding: 4 * unit
     bottomPadding: 4 * unit
     verticalAlignment: TextInput.AlignVCenter
-    font.pixelSize: Math.round(12 * controller.preferences.fontScale * unit)
+    font.pixelSize: Math.round((touch ? 14 : 12) * controller.preferences.fontScale * unit)
     color: palette.text
     placeholderTextColor: palette.placeholderText
     selectionColor: Qt.rgba(palette.highlight.r, palette.highlight.g, palette.highlight.b, .35)
     selectedTextColor: palette.text
     background: Rectangle {
         implicitWidth: 200  // fixe : multiplié par l’échelle, il bouclait avec la largeur des dialogues
-        radius: 3
+        radius: control.touch ? 8 : 3
         color: control.palette.base
         border.width: control.activeFocus ? 2 : 1
         border.color: control.activeFocus ? control.palette.highlight

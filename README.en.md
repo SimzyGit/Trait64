@@ -36,6 +36,8 @@ No account, no cloud, no ads, no telemetry.
 | 🎯 **Your preparation, checked** | Your repertoires and your games live in the same place: Trait64 shows where you leave your preparation, and what it costs you. Before a game, a one-page sheet sums up your opponent and your plan. |
 | 🏋️ **Training that follows you** | A 20-minute session ready every day, sixteen pawn structures to choose from, visualisation, converting an advantage, puzzles taken from your own mistakes. |
 | 🧑‍🏫 **A coach mode** | Turn a study into an exercise: a question, hints, points, explained mistakes. Export it as a web page for your students. |
+| 📱 **In your pocket too** | The Android app has its own interface: play, analyse, review, open a PGN a friend sent you. A guided tour at first launch, tablets and landscape included. |
+| 🎲 **Room for fun** | Eight opponents from beginner to master with a coach that warns about blunders, typical mates, “which opening?”, “guess the Elo”, board challenges and a game of the day. |
 | 🔒 **Your data stays with you** | A SQLite database in your home folder, automatic backups, PGN in and out. Nothing goes online unless you ask. |
 
 ## Screenshots
@@ -60,6 +62,17 @@ No account, no cloud, no ads, no telemetry.
 <tr>
 <td><img src="docs/screenshots/formations-en.png" alt="Pawn structures"><br><b>Pawn structures</b> — plans, model games, and you play with it or against it.</td>
 <td><img src="docs/screenshots/performances-en.png" alt="FIDE performance"><br><b>FIDE performance</b> — by period, tournament and colour, with its margin of error.</td>
+</tr>
+</table>
+
+### On the phone
+
+<table>
+<tr>
+<td width="25%"><img src="docs/screenshots/phone-home-en.png" alt="Home"><br><b>Home</b></td>
+<td width="25%"><img src="docs/screenshots/phone-play-en.png" alt="Play"><br><b>Play</b></td>
+<td width="25%"><img src="docs/screenshots/phone-board-en.png" alt="Board"><br><b>Board</b></td>
+<td width="25%"><img src="docs/screenshots/phone-train-en.png" alt="Train"><br><b>Train</b></td>
 </tr>
 </table>
 

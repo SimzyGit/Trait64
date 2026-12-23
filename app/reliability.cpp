@@ -74,6 +74,11 @@ void Controller::startBackgroundServices() {
     backupTimer_.start();
     QTimer::singleShot(1200, this, [this] { automaticBackup(false); });
     updater_->startAutomaticCheck();
+    connect(qGuiApp, &QGuiApplication::applicationStateChanged, this, &Controller::onApplicationState);
+    auto *theme = new QTimer(this);
+    connect(theme, &QTimer::timeout, this, &Controller::followTheme);
+    theme->start(5 * 60 * 1000);
+    followTheme();
 }
 void Controller::automaticBackup(bool force) {
     if (busy_ || backupWorker_.isRunning() || trainingActive() || clockRunning_)

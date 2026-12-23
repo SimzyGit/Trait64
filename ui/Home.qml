@@ -19,6 +19,7 @@ ScrollView {
     signal showPreparation()
     signal showEngines()
     signal showAccounts()
+    signal showActivity()
     contentWidth:availableWidth;clip:true;ScrollBar.horizontal.policy:ScrollBar.AlwaysOff
     // Une carte : un titre et son contenu, sur le fond des panneaux.
     component Card: Rectangle {
@@ -191,6 +192,16 @@ ScrollView {
                         valueFromText:function(t){return Math.round(Number.fromLocaleString(Qt.locale(),t)*10)}}
                     TButton {text:qsTr("Ajouter");objectName:"goalAdd";onClicked:root.backend.setProfileGoal(0,goalMetric.key,goalTarget.value/10)}
                 }
+            }
+            // La partie du jour, tirée de la bibliothèque : la même jusqu'à minuit.
+            Card {
+                objectName:"homeDayGameCard";heading:qsTr("La partie du jour");visible:dayGame.fens.length>1
+                DayGame {id:dayGame;Layout.fillWidth:true;backend:root.backend;side:Math.round(150*root.p.uiScale);onOpened:root.resumeStudy()}
+            }
+            Card {
+                objectName:"homeActivityCard";heading:qsTr("Mon activité")
+                ActivityPanel {Layout.fillWidth:true;backend:root.backend;steps:false}
+                TButton {text:qsTr("Mes étapes");Layout.fillWidth:true;onClicked:root.showActivity()}
             }
             Card {
                 objectName:"homePrepareCard";heading:qsTr("Préparer")

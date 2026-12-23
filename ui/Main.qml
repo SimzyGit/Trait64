@@ -55,12 +55,14 @@ ApplicationWindow {
         qsTr("Sacrifice"), qsTr("Défense"), qsTr("Matériel"), qsTr("Jeu des pièces"), qsTr("Finale"),
         qsTr("Gaffe tactique"), qsTr("Erreur stratégique"), qsTr("Personnelle")]
     // Le bandeau d'une course aux puzzles : score, vies restantes, temps.
-    function rushLine(rush) {
-        var lives = "♥♥♥".slice(0, Math.max(0, 3 - rush.errors)) + "♡♡♡".slice(0, Math.min(3, rush.errors))
-        var time = rush.seconds > 0 ? " · " + Math.floor(rush.remaining / 60) + ":" + String(rush.remaining % 60).padStart(2, "0") : ""
-        var who = rush.duel ? rush.duel.names[rush.duel.turn] + " · " : ""
-        return who + qsTr("Course · %1 résolu(s)").arg(rush.score) + " · " + lives + time
-    }
+    TrainingStatus {id:trainingStatus;backend:controller}
+    // L'aide pendant une partie : la case à regarder, et la gaffe que le coach vient de voir.
+    property var hint:({})
+    property var coachWarning:null
+    readonly property bool playingNow:!!controller.state.playing
+    onPlayingNowChanged:if(!playingNow)coachWarning=null
+    DayPlan {id:dayPlan;backend:controller;themeLabel:tag=>puzzlesDialog.themeLabel(tag)
+        onTool:name=>({stoyko:stoykoDialog,mind:mindDialog,formations:formationsDialog,endgames:endgamesDialog})[name]?({stoyko:stoykoDialog,mind:mindDialog,formations:formationsDialog,endgames:endgamesDialog})[name].open():mindDialog.load().openMode("MindJudge.qml")}
     // Le handicap : la position de départ sans une pièce du camp du moteur (pion f,
     // cavalier b, tour a, dame), le roque perdu avec la tour.
     function applyOdds(kind, engineWhite) {
@@ -188,6 +190,12 @@ ApplicationWindow {
             {title: qsTr("Exercices"), items: [
                 {text: qsTr("Puzzles tactiques…"), icon: "puzzle", large: true, run: function() { puzzlesDialog.open() }},
                 {text: qsTr("Coordonnées…"), icon: "coordinates", run: function() { coordinatesDialog.open() }},
+                {text: qsTr("Mats types…"), icon: "trophy", run: function() { matesDialog.open() }},
+                {text: qsTr("Quelle ouverture ?"), icon: "openings", run: function() { openingQuizDialog.open() }},
+                {text: qsTr("Devinez l’Elo"), icon: "guess", run: function() { guessEloDialog.open() }},
+                {text: qsTr("Défis de l’échiquier"), icon: "grid", run: function() { challengesDialog.open() }},
+                {text: qsTr("Pendule d’échecs"), icon: "resume", run: function() { clockDialog.open() }},
+                {text: qsTr("Mon activité"), icon: "chart", run: function() { activityDialog.open() }},
                 {text: qsTr("Positions à jouer…"), icon: "endgame", run: function() { endgamesDialog.open() }},
                 {text: qsTr("Calcul de tête…"), icon: "bulb", run: function() { mindDialog.open() }},
                 {name: "ribbonFormations", text: qsTr("Structures de pions…"), icon: "board", run: function() { formationsDialog.open() }},
@@ -230,6 +238,7 @@ ApplicationWindow {
         {title: qsTr("Aide"), groups: [
             {title: qsTr("Aide"), items: [
                 {text: qsTr("Guide de l’utilisateur"), icon: "guide", large: true, run: function() { guideDialog.load().openAt(0) }},
+                {text: qsTr("Visite guidée"), icon: "info", run: function() { tourDialog.open() }},
                 {text: qsTr("Aide et raccourcis"), icon: "help", run: function() { helpDialog.open() }},
                 {text: qsTr("Raccourcis clavier…"), icon: "keyboard", run: function() { shortcutsDialog.open() }},
                 {text: qsTr("Rechercher une commande…"), icon: "search", run: function() { commands.open() }}]},
@@ -931,6 +940,12 @@ ApplicationWindow {
         Menu { title: qsTr("&Entraînement")
             MenuItem {text: qsTr("Puzzles tactiques…"); onTriggered: puzzlesDialog.open()}
             MenuItem {text: qsTr("Coordonnées…"); onTriggered: coordinatesDialog.open()}
+            MenuItem {text: qsTr("Mats types…"); onTriggered: matesDialog.open()}
+            MenuItem {text: qsTr("Quelle ouverture ?"); onTriggered: openingQuizDialog.open()}
+            MenuItem {text: qsTr("Devinez l’Elo"); onTriggered: guessEloDialog.open()}
+            MenuItem {text: qsTr("Défis de l’échiquier"); onTriggered: challengesDialog.open()}
+            MenuItem {text: qsTr("Pendule d’échecs"); onTriggered: clockDialog.open()}
+            MenuItem {text: qsTr("Mon activité"); onTriggered: activityDialog.open()}
             MenuItem {text: qsTr("Positions à jouer…"); onTriggered: endgamesDialog.open()}
             MenuItem {text: qsTr("Calcul de tête…"); onTriggered: mindDialog.open()}
             MenuItem {text: qsTr("Structures de pions…"); onTriggered: formationsDialog.open()}
@@ -984,6 +999,7 @@ ApplicationWindow {
         }
         Menu { objectName:"helpMenu"; title: qsTr("&Aide")
             MenuItem {text: qsTr("Guide de l’utilisateur"); onTriggered: guideDialog.load().openAt(0)}
+            MenuItem {text: qsTr("Visite guidée"); onTriggered: tourDialog.open()}
             MenuItem {text: qsTr("Aide et raccourcis"); onTriggered: helpDialog.open()}
             MenuItem {text: qsTr("Mises à jour…"); onTriggered: updatesDialog.open()}
         }
@@ -1361,7 +1377,7 @@ ColumnLayout {width:analysisViewport.availableWidth;height:Math.max(analysisView
                                  Accessible.name:qsTr("Partie suivante");ToolTip.visible:hovered||visualFocus;ToolTip.text:qsTr("Partie suivante de la liste (Alt+→)")}
                     }
                     Label {visible:controller.state.training;Layout.maximumWidth:420;elide:Text.ElideRight;color:win.fg;font.weight:Font.DemiBold
-                        text:(controller.puzzles.rush||{}).active?win.rushLine(controller.puzzles.rush):controller.puzzles.active?(controller.puzzles.current.review?qsTr("Révision d’un puzzle manqué · "):"")+qsTr("Puzzle %1 · votre classement %2").arg(controller.puzzles.current.rating).arg(controller.puzzles.rating):(controller.state.questions?qsTr("Questions · %1 point(s) sur %2").arg(controller.state.guessFound).arg(controller.state.guessAsked):controller.state.lessonCount>0?qsTr("Leçon · chapitre %1 sur %2 · %3 coup(s) trouvé(s) sur %4").arg(controller.state.lessonIndex).arg(controller.state.lessonCount).arg(controller.state.lessonFound).arg(controller.state.lessonAsked):controller.state.guessing?qsTr("Deviner le coup · %1 trouvé(s) sur %2").arg(controller.state.guessFound).arg(controller.state.guessAsked):(controller.state.repertoireTraining>0?qsTr("Retrouver le coup"):qsTr("Retrouver la ligne"))+" · "+controller.state.trainingProgress)}
+                        text:trainingStatus.text}
                     TButton {objectName:"guessReveal";text:qsTr("Montrer le coup");visible:!!controller.state.guessing&&!controller.state.trainingComplete;onClicked:controller.revealCard()}
                     // Après une erreur : effacer ses flèches et réessayer, ou jouer le bon coup et
                     // continuer l'exercice (il reste compté comme manqué).
@@ -1403,6 +1419,15 @@ objectName:"analysisSplit"
                         id:boardPanel;objectName:"boardPanel";SplitView.preferredWidth:analysisSplit.fittedBoardWidth;SplitView.minimumWidth:290;spacing:win.height<820?5:10
                         // La question de l'entraîneur pendant les questions : l'énoncé, les
                         // indices déjà donnés et les points encore à prendre.
+                        Rectangle {objectName:"coachAlert";visible:!!win.coachWarning
+                            Layout.fillWidth:true;Layout.leftMargin:Math.max(0,(parent.width-chessboard.width)/2);Layout.rightMargin:Layout.leftMargin
+                            implicitHeight:alertRow.implicitHeight+12;radius:6;color:Qt.rgba(.75,.3,.2,.16);border.color:"#b3402f"
+                            RowLayout {id:alertRow;anchors.fill:parent;anchors.margins:6;spacing:8
+                                Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;text:win.coachWarning?qsTr("%1 perd gros : attention à %2.").arg(win.coachWarning.move).arg(win.coachWarning.reply):""}
+                                TButton {objectName:"coachTakeBack";accent:true;text:qsTr("Reprendre");onClicked:{win.coachWarning=null;controller.takeBack()}}
+                                TButton {text:qsTr("Continuer");onClicked:win.coachWarning=null}
+                            }
+                        }
                         Rectangle {objectName:"coachPanel";visible:controller.state.coach.points!==undefined
                             Layout.fillWidth:true;Layout.leftMargin:Math.max(0,(parent.width-chessboard.width)/2);Layout.rightMargin:Layout.leftMargin
                             implicitHeight:coachText.implicitHeight+16;radius:8;color:"transparent";border.color:win.accent
@@ -1479,7 +1504,7 @@ objectName:"analysisSplit"
                                         ToolTip.visible:gripArea.containsMouse&&!gripArea.pressed;ToolTip.delay:600
                                         ToolTip.text:qsTr("Tirer pour redimensionner l’échiquier ; double-clic : pleine taille")
                                     }
-                                    Board {id:chessboard;objectName:"chessboard";backend:controller;cornerRadius:5;
+                                    Board {id:chessboard;objectName:"chessboard";backend:controller;cornerRadius:5;hint:win.hint;
                                         // L'inclinaison en perspective donne le relief ; les clics suivent la transformation.
                                         transform:Rotation {origin.x:chessboard.width/2;origin.y:chessboard.height;axis.x:1;axis.y:0;axis.z:0;angle:controller.preferences.boardTilt||0}
                                         hintThreat:!!controller.state.threat;hintMoves:controller.state.analysis&&controller.preferences.engineArrows&&!controller.state.training&&!controller.state.playing?controller.engineLines.filter(l=>l.fen===controller.engineFen).slice(0,3).map(l=>(l.uci||"").split(" ")[0]).filter(m=>m.length>=4).join(" "):"";coordinates:controller.preferences.coordinates;width:boardArea.side;height:width;anchors.centerIn:parent
@@ -1524,6 +1549,8 @@ objectName:"analysisSplit"
                                     MenuItem {text:controller.state.playing?qsTr("Arrêter la partie"):qsTr("Jouer une partie");onTriggered:controller.state.playing?controller.stopPlaying():playDialog.open()}
                                 }
                             }
+                            TButton {objectName:"playHint";text:qsTr("Indice");visible:controller.state.playing;onClicked:controller.askHint()
+                                ToolTip.visible:hovered;ToolTip.text:qsTr("Montre la pièce à jouer.")}
                             TButton {objectName:"takeBackButton";text:qsTr("Reprendre");visible:controller.state.playing&&analysisSplit.width>1000;enabled:controller.state.canBack;onClicked:controller.takeBack()}
                             TButton {text:controller.state.playing?qsTr("Arrêter"):qsTr("Jouer");visible:!controller.state.training&&analysisSplit.width>1000;onClicked:controller.state.playing?controller.stopPlaying():playDialog.open()}
                         }
@@ -1640,6 +1667,11 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
                     TButton {objectName:"openPuzzles";text:qsTr("Puzzles");onClicked:puzzlesDialog.open()}
                     TButton {objectName:"openCoordinates";text:qsTr("Coordonnées");onClicked:coordinatesDialog.open()}
                     TButton {objectName:"openEndgames";text:qsTr("Positions à jouer");onClicked:endgamesDialog.open()}
+                    TButton {objectName:"openMates";text:qsTr("Mats types");onClicked:matesDialog.open()}
+                    TButton {objectName:"openOpeningQuiz";text:qsTr("Quelle ouverture ?");onClicked:openingQuizDialog.open()}
+                    TButton {objectName:"openGuessElo";text:qsTr("Devinez l’Elo");onClicked:guessEloDialog.open()}
+                    TButton {objectName:"openChallenges";text:qsTr("Défis de l’échiquier");onClicked:challengesDialog.open()}
+                    TButton {objectName:"openActivity";text:qsTr("Mon activité");onClicked:activityDialog.open()}
                     TButton {objectName:"openFormations";text:qsTr("Structures de pions");onClicked:formationsDialog.open()}
                     TButton {text:qsTr("Réviser un répertoire");onClicked:repertoiresDialog.open()}
                     TButton {text:qsTr("Réviser la prochaine carte");accent:true;enabled:(controller.stats.due||0)>0;onClicked:controller.nextDueCard()}
@@ -1650,39 +1682,12 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
                 // Le programme du jour, tiré de vos données : vos cartes dues, vos propres
                 // erreurs, votre thème tactique le plus faible, puis calcul et visualisation.
                 ColumnLayout {objectName:"trainingPlan";Layout.fillWidth:true;spacing:6
-                    readonly property var items:{
-                        const list=[], p=controller.puzzles||{}, due=controller.stats.due||0
-                        const daily=p.daily||{}
-                        if((p.total||0)>0)list.push({title:qsTr("Puzzle du jour"),detail:daily.done?qsTr("fait · série de %1 jour(s)").arg(daily.streak||0):qsTr("série en cours : %1 jour(s)").arg(daily.streak||0),run:function(){controller.startDailyPuzzle()}})
-                        if(due>0)list.push({title:qsTr("Réviser vos cartes"),detail:qsTr("%1 carte(s) à revoir aujourd’hui").arg(due),run:function(){controller.nextDueCard()}})
-                        if((p.mine||0)>0)list.push({title:qsTr("Vos erreurs"),detail:qsTr("%1 puzzle(s) tirés de vos parties").arg(p.mine),run:function(){controller.startPuzzle("","mine")}})
-                        const weak=(p.themes||[]).filter(t=>t.attempts>=5&&t.success<70).sort((x,y)=>x.success-y.success)[0]
-                        if(weak)list.push({title:qsTr("Votre point faible"),detail:qsTr("%1 : %2 % de réussite").arg(puzzlesDialog.themeLabel(weak.tag)).arg(weak.success),run:function(){controller.startPuzzle(weak.tag,"")}})
-                        else if((p.total||0)>0)list.push({title:qsTr("Puzzles variés"),detail:qsTr("pour situer vos points faibles"),run:function(){controller.startPuzzle("","")}})
-                        list.push({title:qsTr("Calcul"),detail:qsTr("vérifier une variante sans bouger les pièces (exercice de Stoyko)"),run:function(){stoykoDialog.open()}})
-                        if((p.total||0)>0)list.push({title:qsTr("Visualisation"),detail:qsTr("suivre une suite de coups de tête"),run:function(){mindDialog.open()}})
-                        return list
-                    }
-                    // La séance : vingt minutes partagées entre ce qui presse (cartes dues, erreurs,
-                    // thème faible) et ce qui fait progresser (jugement, structures, finales).
-                    function sessionSteps(){
-                        const p=controller.puzzles||{},steps=[],engine=!!controller.preferences.enginePath
-                        const weak=(p.themes||[]).filter(t=>t.attempts>=5&&t.success<70).sort((x,y)=>x.success-y.success)[0]
-                        if((controller.stats.due||0)>0)steps.push({title:qsTr("Réviser vos cartes"),weight:4,run:()=>controller.nextDueCard()})
-                        if((p.mine||0)>0)steps.push({title:qsTr("Vos erreurs"),weight:4,run:()=>controller.startPuzzle("","mine")})
-                        if((p.total||0)>0)steps.push(weak?{title:qsTr("Votre point faible : %1").arg(puzzlesDialog.themeLabel(weak.tag)),weight:5,run:()=>controller.startPuzzle(weak.tag,"")}
-                                                         :{title:qsTr("Puzzles variés"),weight:5,run:()=>controller.startPuzzle("","")})
-                        if(engine)steps.push({title:qsTr("Juger la position"),weight:3,run:()=>mindDialog.load().openMode("MindJudge.qml")})
-                        steps.push({title:qsTr("Structures de pions"),weight:4,run:()=>formationsDialog.open()})
-                        if(engine)steps.push({title:qsTr("Positions à jouer"),weight:4,run:()=>endgamesDialog.open()})
-                        const total=steps.reduce((sum,s)=>sum+s.weight,0)
-                        return steps.map(s=>({title:s.title,minutes:20*s.weight/total,run:s.run}))
-                    }
+                    readonly property var items:dayPlan.items
                     RowLayout {
                         Layout.fillWidth:true
                         Label {text:qsTr("Programme du jour");font.pixelSize:Math.round(13*controller.preferences.fontScale*controller.preferences.uiScale);font.weight:Font.DemiBold;Layout.fillWidth:true}
                         TButton {objectName:"startSession";text:qsTr("Séance de 20 minutes");accent:true;enabled:!session.running&&!controller.busy&&!controller.state.training
-                            onClicked:session.begin(parent.parent.sessionSteps())}
+                            onClicked:session.begin(dayPlan.session())}
                     }
                     Repeater {model:parent.items.length
                         delegate:Rectangle {required property int index;readonly property var item:parent.items[index]||({})
@@ -1779,7 +1784,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
                     onShowRepertoires: repertoiresDialog.open()
                     onShowPreparation: preparationDialog.open()
                     onShowEngines: settingsDialog.open()
-                    onShowAccounts: accountsDialog.open()
+                    onShowActivity:activityDialog.open();onShowAccounts: accountsDialog.open()
                 }
             }
         }
@@ -1809,6 +1814,9 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
         function onPromotionNeeded(prefix){win.promotionPrefix=prefix;promotionDialog.open()}
         function onVoiceDownloadNeeded(){voiceDownload.open()}
         function onShowAnalysis(){win.page=2}
+        function onGameEnded(game){if(game.engine)summaryDialog.load().show(game.humanWhite,game.result)}
+        function onHintReady(hint){win.hint=hint}
+        function onCoachWarning(found){win.coachWarning=found}
         function onShowAnalysisQueue(){analysisQueueDialog.open()}
     }
     // Pas de fermeture à Échap : un Popup qui l'accepte prend tous les raccourcis de la
@@ -1973,6 +1981,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
                     onActivated:controller.setPreference("playRepertoire",choices[currentIndex].id)
                     ToolTip.visible:hovered;ToolTip.text:qsTr("Tant que la position s’y trouve, le moteur joue les coups de ce répertoire.")}
             }
+            TCheckBox {objectName:"playCoach";visible:opponent.currentIndex===1;text:qsTr("Le coach me prévient des gaffes");checked:controller.preferences.playCoach;onToggled:controller.setPreference("playCoach",checked)}
             TCheckBox {objectName:"reviewAfterGame";text:qsTr("Bilan de la partie à la fin");checked:controller.preferences.reviewAfterGame;onToggled:controller.setPreference("reviewAfterGame",checked)}
             TButton {text:qsTr("Démarrer avec pendule");accent:true;Layout.fillWidth:true
                 onClicked:{if(!playOpening.apply())return
@@ -2184,9 +2193,17 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
         }
     }
     LazyDialog {id:guideDialog;Guide {objectName:"guideDialog";backend:controller}}
-    // Au tout premier lancement, le guide s'ouvre sur « Premiers pas » ; ensuite il reste
-    // dans Aide. Les captures et tests (--smoke-test) ne le voient pas.
-    Timer {interval:900;running:!Qt.application.arguments.includes("--smoke-test");onTriggered:if(controller.firstLaunch())guideDialog.load().openAt(0)}
+    LazyDialog {id:tourDialog;QuickTour {objectName:"tourDialog";backend:controller;onGuideRequested:guideDialog.load().openAt(0)}}
+    LazyDialog {id:clockDialog;ChessClock {objectName:"clockDialog";backend:controller}}
+    LazyDialog {id:openingQuizDialog;OpeningQuiz {objectName:"openingQuizDialog";backend:controller;onExplore:fen=>{controller.setFen(fen);win.page=2}}}
+    LazyDialog {id:guessEloDialog;GuessElo {objectName:"guessEloDialog";backend:controller;onOpenGame:id=>controller.loadGame(id)}}
+    LazyDialog {id:matesDialog;MatePatterns {objectName:"matesDialog";backend:controller}}
+    LazyDialog {id:challengesDialog;BoardChallenges {objectName:"challengesDialog";backend:controller}}
+    LazyDialog {id:activityDialog;Activity {objectName:"activityDialog";backend:controller}}
+    LazyDialog {id:summaryDialog;GameSummary {objectName:"summaryDialog";backend:controller;onRematch:{controller.rematch();win.page=2}onReviewRequested:reviewDialog.open()}}
+    // Au tout premier lancement, une courte visite ; elle reste ensuite dans Aide et dans les
+    // paramètres, avec le guide. Les captures et tests (--smoke-test) ne le voient pas.
+    Timer {interval:900;running:!Qt.application.arguments.includes("--smoke-test");onTriggered:if(controller.firstLaunch())tourDialog.open()}
     LazyDialog {id:accountsDialog;Accounts {objectName:"accountsDialog";backend:controller}}
     SkillDashboard {id:skillDialog;objectName:"skillDashboardDialog";backend:controller}
     Native.FileDialog {id:polyglotDialog;title:qsTr("Exporter un livre Polyglot");fileMode:Native.FileDialog.SaveFile;defaultSuffix:"bin";nameFilters:[qsTr("Livre Polyglot (*.bin)")];onAccepted:controller.exportPolyglot(selectedFile,2)}
@@ -2234,6 +2251,19 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
     TDialog {id:settingsDialog;objectName:"settingsDialog";title:qsTr("Paramètres");anchors.centerIn:parent;width:700;height:Math.min(690,win.height-32);modal:true;standardButtons:Dialog.Close
         ScrollView {id:settingsScroll;anchors.fill:parent;contentWidth:availableWidth;clip:true
         ColumnLayout {width:settingsScroll.availableWidth;spacing:18
+            RowLayout {Layout.fillWidth:true;spacing:8
+                TButton {objectName:"settingsGuide";text:qsTr("Guide d’utilisation");accent:true;onClicked:{settingsDialog.close();guideDialog.load().openAt(0)}}
+                TButton {objectName:"settingsTour";text:qsTr("Revoir la visite");onClicked:{settingsDialog.close();tourDialog.open()}}
+                Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;color:win.muted;text:qsTr("Tout ce que fait Trait64, par chapitre.")}
+            }
+            Label {text:qsTr("Ambiance");font.weight:Font.DemiBold}
+            AmbiancePicker {Layout.fillWidth:true;backend:controller}
+            RowLayout {Layout.fillWidth:true;spacing:8
+                Label {text:qsTr("Thème")}
+                TComboBox {objectName:"themeMode";Layout.preferredWidth:240*win.textScale;translateOptions:false;readonly property var modes:["manual","system","evening"]
+                    model:[qsTr("Thème choisi"),qsTr("Comme l’appareil"),qsTr("Sombre le soir")]
+                    currentIndex:Math.max(0,modes.indexOf(controller.preferences.themeMode));onActivated:controller.setPreference("themeMode",modes[currentIndex])}
+            }
             InterfaceSettings {win:win;Layout.fillWidth:true}
             Label {text:qsTr("Moteur UCI local");font.pixelSize:Math.round(10*controller.preferences.fontScale*controller.preferences.uiScale);color:win.muted}
             RowLayout {Layout.fillWidth:true;TTextField {id:enginePathField;Layout.fillWidth:true;text:controller.preferences.enginePath;placeholderText:"/usr/games/stockfish";onEditingFinished:controller.setPreference("enginePath",text)} TButton {objectName:"detectEngine";text:qsTr("Détecter");onClicked:{var found=controller.useDetectedEngine();if(found!=="")enginePathField.text=found}
@@ -2417,7 +2447,14 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
             {title:qsTr("Exporter l’étude en PDF"),run:function(){pdfOptions.open()}},
             {title:qsTr("Envoyer vers une étude Lichess"),run:function(){lichessStudyDialog.open()}},
             {title:qsTr("Mises à jour"),run:function(){updatesDialog.open()}},
-            {title:qsTr("Aide & raccourcis"),run:function(){helpDialog.open()}}
+            {title:qsTr("Aide & raccourcis"),run:function(){helpDialog.open()}},
+            {title:qsTr("Visite guidée"),run:function(){tourDialog.open()}},
+            {title:qsTr("Pendule d’échecs"),run:function(){clockDialog.open()}},
+            {title:qsTr("Mats types"),run:function(){matesDialog.open()}},
+            {title:qsTr("Quelle ouverture ?"),run:function(){openingQuizDialog.open()}},
+            {title:qsTr("Devinez l’Elo"),run:function(){guessEloDialog.open()}},
+            {title:qsTr("Défis de l’échiquier"),run:function(){challengesDialog.open()}},
+            {title:qsTr("Mon activité"),run:function(){activityDialog.open()}}
         ]
         function choose(index){if(index>=0&&index<commandResults.count){var action=commandResults.model[index].run;close();action()}}
         onOpened:{commandSearch.clear();commandSearch.forceActiveFocus()}

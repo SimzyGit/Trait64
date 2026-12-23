@@ -30,11 +30,12 @@ TDialog {
     }
     onOpened:{loadFen(backend.state.fen);variant.checked=backend.state.chess960}
     Connections {target:root.backend;function onShowAnalysis(){if(root.visible)root.close()}}
-    RowLayout {
-        anchors.fill:parent;spacing:18
+    readonly property bool narrow:width<620 // téléphone : l'échiquier au-dessus des réglages
+    GridLayout {
+        anchors.fill:parent;columnSpacing:18;rowSpacing:10;columns:root.narrow?1:2
         ColumnLayout {
-            Layout.fillWidth:true;Layout.fillHeight:true
-            Item {Layout.fillWidth:true;Layout.fillHeight:true
+            Layout.fillWidth:true;Layout.fillHeight:!root.narrow
+            Item {Layout.fillWidth:true;Layout.fillHeight:!root.narrow;Layout.preferredHeight:root.narrow?Math.min(root.availableWidth,root.availableHeight*.45):-1
                 Grid {anchors.centerIn:parent;width:Math.min(parent.width,parent.height);height:width;columns:8
                     Repeater {model:64
                         delegate:Rectangle {
@@ -54,7 +55,7 @@ TDialog {
                 TButton {text:qsTr("Retourner");onClicked:root.flipped=!root.flipped}
             }
         }
-        ScrollView {id:editorScroll;Layout.preferredWidth:Math.min(root.width*.48,Math.max(244,244*controller.preferences.fontScale*controller.preferences.uiScale));Layout.fillHeight:true;contentWidth:availableWidth;clip:true
+        ScrollView {id:editorScroll;Layout.fillWidth:root.narrow;Layout.preferredWidth:root.narrow?-1:Math.min(root.width*.48,Math.max(244,244*controller.preferences.fontScale*controller.preferences.uiScale));Layout.fillHeight:true;contentWidth:availableWidth;clip:true
             ColumnLayout {width:editorScroll.availableWidth;spacing:12
                 Label {text:qsTr("Pièce à placer");font.bold:true}
                 GridLayout {columns:6;rowSpacing:3;columnSpacing:1

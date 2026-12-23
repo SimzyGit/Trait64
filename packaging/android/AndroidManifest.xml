@@ -26,14 +26,43 @@
                   android:screenOrientation="unspecified"
                   android:windowSoftInputMode="adjustResize"
                   android:exported="true"
+                  android:theme="@style/Trait64"
                   android:label="Trait64">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts"/>
             <meta-data android:name="android.app.lib_name" android:value="-- %%INSERT_APP_LIB_NAME%% --"/>
             <meta-data android:name="android.app.arguments" android:value="-- %%INSERT_APP_ARGUMENTS%% --"/>
             <meta-data android:name="android.app.extract_android_style" android:value="minimal"/>
+        </activity>
+        <!-- Les parties qu'une autre application ouvre ou partage, et les raccourcis de l'icône.
+             Transparente et non « NoDisplay » : elle vit le temps de copier le fichier. -->
+        <activity android:name="io.github.simzygit.trait64.ShareLaunch"
+                  android:exported="true"
+                  android:excludeFromRecents="true"
+                  android:label="@string/share_open"
+                  android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:mimeType="text/plain"/>
+                <data android:mimeType="application/x-chess-pgn"/>
+                <data android:mimeType="application/vnd.chess-pgn"/>
+                <data android:mimeType="application/octet-stream"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:scheme="content" android:mimeType="application/x-chess-pgn"/>
+                <data android:scheme="content" android:mimeType="application/vnd.chess-pgn"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:scheme="content" android:host="*" android:mimeType="*/*" android:pathPattern=".*\\.pgn"/>
+            </intent-filter>
         </activity>
         <!-- Le widget « Puzzle du jour » et l'activité éclair qui rouvre l'application dessus. -->
         <activity android:name="io.github.simzygit.trait64.WidgetLaunch"

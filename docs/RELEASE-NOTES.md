@@ -1,3 +1,16 @@
+## 1.13.0 — décembre 2026
+
+**Le téléphone refait à neuf, et de quoi progresser en s'amusant.**
+
+- **Android repensé** : cinq onglets clairs, une loupe qui trouve chaque fonction, et presque tout ce que fait la version ordinateur. Debout, couché ou sur tablette.
+- **Depuis une autre application** : partagez un PGN ou un lien Lichess, la partie s'ouvre. Appui long sur l'icône : puzzle du jour, partie, scan, pendule.
+- **Visite guidée** au premier lancement, et un guide complet avec recherche et lexique dans les paramètres.
+- **Jouer** : huit adversaires du débutant au maître, un coach qui prévient des gaffes, des indices, un résumé de fin de partie, la revanche et votre faute à rejouer.
+- **Nouveaux jeux** : mats types, quelle ouverture ?, devinez l'Elo, tour du cavalier, huit dames, course du cavalier.
+- **Partie du jour, activité et étapes** : un carré par jour, votre série et ce que vous avez franchi.
+- **Huit ambiances** toutes prêtes, et un thème qui suit l'appareil ou le soir.
+- **Pendule d'échecs** pour vos parties sur un vrai échiquier.
+
 ## 1.12.0 — décembre 2026
 
 **S'entraîner là où ça compte, et préparer sa partie sur une page.**

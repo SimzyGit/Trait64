@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Un appui long sur l'icône : droit au puzzle, à une partie, au scan ou à la pendule. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="daily" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/shortcut_daily">
+        <intent android:action="android.intent.action.VIEW" android:data="trait64:daily"
+                android:targetPackage="io.github.simzygit.trait64" android:targetClass="io.github.simzygit.trait64.ShareLaunch"/>
+    </shortcut>
+    <shortcut android:shortcutId="play" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/shortcut_play">
+        <intent android:action="android.intent.action.VIEW" android:data="trait64:play"
+                android:targetPackage="io.github.simzygit.trait64" android:targetClass="io.github.simzygit.trait64.ShareLaunch"/>
+    </shortcut>
+    <shortcut android:shortcutId="scan" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/shortcut_scan">
+        <intent android:action="android.intent.action.VIEW" android:data="trait64:scan"
+                android:targetPackage="io.github.simzygit.trait64" android:targetClass="io.github.simzygit.trait64.ShareLaunch"/>
+    </shortcut>
+    <shortcut android:shortcutId="clock" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/shortcut_clock">
+        <intent android:action="android.intent.action.VIEW" android:data="trait64:clock"
+                android:targetPackage="io.github.simzygit.trait64" android:targetClass="io.github.simzygit.trait64.ShareLaunch"/>
+    </shortcut>
+</shortcuts>

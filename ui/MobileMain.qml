@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// L'interface téléphone : quatre onglets au pouce (analyse, parties, entraînement, bilans), les mêmes
-// composants que sur l'ordinateur. Chargée sous Android, ou avec T64_MOBILE=1 pour
-// l'essayer sur l'ordinateur.
+// L'interface téléphone et tablette : cinq onglets au pouce (accueil, jouer, échiquier, parties,
+// entraînement), une loupe qui trouve toute fonction par son nom, et les mêmes fenêtres que sur
+// l'ordinateur, en plein écran. Chargée sous Android, ou avec T64_MOBILE=1.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -14,250 +14,315 @@ ApplicationWindow {
     width: 412
     height: 860
     title: "Trait64"
-    readonly property color bg: "#17191c"
-    readonly property color raised: "#22262b"
-    readonly property color fg: "#e8eaed"
-    readonly property color muted: "#9aa3ad"
-    readonly property color accent: "#4f9dde"
-    readonly property color line: "#30353b"
-    readonly property real textScale: (controller.preferences.fontScale || 1) * (controller.preferences.uiScale || 1)
-    property int page: 0
+    readonly property var prefs: controller.preferences
+    readonly property color accent: prefs.accentColor
+    readonly property real textScale: (prefs.fontScale || 1) * (prefs.uiScale || 1)
+    property int page: 0 // 0 accueil, 1 jouer, 2 échiquier, 3 parties, 4 entraînement
     property string widgetShown: "" // ce que le widget affiche déjà : ne le réécrire que s'il change
     property bool preloadDialogs: false // lu par LazyDialog : les fenêtres se créent à la demande
-    color: bg
-    palette.window: bg
-    palette.windowText: fg
-    palette.text: fg
-    palette.base: raised
-    palette.button: raised
-    palette.buttonText: fg
-    palette.highlight: accent
-    palette.placeholderText: muted
+    property string promotionPrefix: ""
+    readonly property alias plan: dayPlan
+    color: prefs.background
+    font.family: prefs.fontFamily
+    font.pixelSize: Math.round(14 * textScale)
+    palette.window: prefs.background; palette.windowText: prefs.foreground
+    palette.base: prefs.panel; palette.text: prefs.foreground
+    palette.button: prefs.panel; palette.buttonText: prefs.foreground
+    palette.mid: prefs.line; palette.midlight: prefs.line; palette.alternateBase: prefs.raised
+    palette.highlight: accent; palette.highlightedText: accent.hslLightness > .62 ? "#141a20" : "#ffffff"
+    palette.placeholderText: prefs.muted
+    palette.dark: prefs.muted; palette.light: prefs.foreground
 
-    // Le bouton retour d'Android ramène à l'analyse avant de quitter.
+    // ---- Toutes les fonctions, en un seul endroit ----
+    // Les pages y prennent leurs tuiles et la loupe y cherche : une ligne ici suffit pour
+    // qu'une fonction existe sur le téléphone.
+    readonly property var tools: [
+        {key: "play", group: "", icon: "play", title: qsTr("Jouer"), detail: qsTr("Un adversaire à votre niveau"), run: () => win.page = 1},
+        {key: "import", group: "", icon: "import", title: qsTr("Importer"), detail: qsTr("PGN, comptes, diagramme"), run: () => win.openImport()},
+        {key: "session", group: "train", icon: "training", title: qsTr("Séance de 20 minutes"), detail: qsTr("Préparée pour vous"), run: () => { if (!controller.state.training) session.begin(dayPlan.session()) }},
+        {key: "clock", group: "play", icon: "coordinates", title: qsTr("Pendule d’échecs"), detail: qsTr("Pour un vrai échiquier"), run: () => clockDialog.open()},
+        {key: "variants", group: "play", icon: "shuffle", title: qsTr("Variantes d’échecs"), detail: qsTr("Crazyhouse, Atomic…"), run: () => variantsDialog.open()},
+        {key: "endgames", group: "play", icon: "endgame", title: qsTr("Positions à jouer"), detail: qsTr("Finales et avantages à convertir"), run: () => endgamesDialog.open()},
+        {key: "chess960", group: "play", icon: "board", title: qsTr("Chess960"), detail: qsTr("Une position de départ au hasard"), run: () => { controller.newChess960(Math.floor(Math.random() * 960)); win.page = 2 }},
+        {key: "simul", group: "play", icon: "grid", title: qsTr("Simultanée"), detail: qsTr("Plusieurs échiquiers à la fois"), run: () => simulDialog.open()},
+        {key: "correspondence", group: "play", icon: "sync", title: qsTr("Par correspondance"), detail: qsTr("Parties ICCF"), run: () => correspondenceDialog.open()},
+
+        {key: "puzzles", group: "train", icon: "puzzle", title: qsTr("Puzzles"), detail: qsTr("Par thème, par ouverture, course"), run: () => puzzlesDialog.open()},
+        {key: "mates", group: "train", icon: "trophy", title: qsTr("Mats types"), detail: qsTr("Seize images à connaître"), run: () => matesDialog.open()},
+        {key: "mind", group: "train", icon: "bulb", title: qsTr("De tête"), detail: qsTr("Visualiser, juger, défendre"), run: () => mindDialog.open()},
+        {key: "openingQuiz", group: "train", icon: "openings", title: qsTr("Quelle ouverture ?"), detail: qsTr("La reconnaître à sa position"), run: () => openingQuizDialog.open()},
+        {key: "guessElo", group: "train", icon: "guess", title: qsTr("Devinez l’Elo"), detail: qsTr("Une partie, un niveau"), run: () => guessEloDialog.open()},
+        {key: "challenges", group: "train", icon: "grid", title: qsTr("Défis de l’échiquier"), detail: qsTr("Cavalier, huit dames, course"), run: () => challengesDialog.open()},
+        {key: "coordinates", group: "train", icon: "coordinates", title: qsTr("Coordonnées"), detail: qsTr("Nommer les cases en 30 s"), run: () => coordinatesDialog.open()},
+        {key: "formations", group: "train", icon: "board", title: qsTr("Structures de pions"), detail: qsTr("Les plans de chacune"), run: () => formationsDialog.open()},
+        {key: "stoyko", group: "train", icon: "pencil", title: qsTr("Calcul"), detail: qsTr("L’exercice de Stoyko"), run: () => stoykoDialog.open()},
+        {key: "cards", group: "train", icon: "cards", title: qsTr("Mes cartes"), detail: controller.stats.due > 0 ? qsTr("%1 à réviser").arg(controller.stats.due) : qsTr("Tout est à jour"), run: () => controller.nextDueCard()},
+        {key: "repertoires", group: "train", icon: "book", title: qsTr("Répertoires"), detail: qsTr("Apprendre vos ouvertures"), run: () => repertoiresDialog.open()},
+        {key: "activity", group: "train", icon: "chart", title: qsTr("Mon activité"), detail: qsTr("Série, étapes, calendrier"), run: () => activityDialog.open()},
+
+        {key: "review", group: "board", icon: "review", title: qsTr("Bilan de la partie"), detail: qsTr("Fautes, précision, courbe"), run: () => reviewDialog.open()},
+        {key: "own", group: "board", icon: "pencil", title: qsTr("Ma propre analyse"), detail: qsTr("La mienne d’abord, le moteur ensuite"), run: () => ownDialog.open()},
+        {key: "plans", group: "board", icon: "preparation", title: qsTr("Plans typiques"), detail: qsTr("Où vont les pièces"), run: () => plansDialog.open()},
+        {key: "similar", group: "board", icon: "duplicates", title: qsTr("Parties semblables"), detail: qsTr("Même structure"), run: () => similarDialog.open()},
+        {key: "tree", group: "board", icon: "merge", title: qsTr("Arbre des variantes"), detail: qsTr("Toute l’étude d’un coup d’œil"), run: () => treeDialog.open()},
+        {key: "online", group: "board", icon: "live", title: qsTr("Livre en ligne"), detail: qsTr("Lichess, maîtres, finales"), run: () => onlineDialog.open()},
+        {key: "editor", group: "board", icon: "position", title: qsTr("Composer une position"), detail: qsTr("Poser les pièces à la main"), run: () => editorDialog.open()},
+        {key: "scan", group: "board", icon: "image", title: qsTr("Scanner un diagramme"), detail: qsTr("Un livre, un écran, en photo"), run: () => scanDialog.open()},
+        {key: "paste", group: "board", icon: "paste", title: qsTr("Coller"), detail: qsTr("PGN, FEN ou lien copié"), run: () => { controller.pasteClipboard(); win.page = 2 }},
+        {key: "share", group: "board", icon: "export", title: qsTr("Partager la partie"), detail: qsTr("Vers n’importe quelle application"), run: () => controller.shareText(controller.studyPgn())},
+        {key: "gif", group: "board", icon: "nav-play", title: qsTr("Animer en GIF"), detail: qsTr("La partie en image animée"), run: () => gifDialog.open()},
+        {key: "qr", group: "board", icon: "qr", title: qsTr("QR code"), detail: qsTr("Passer la position à un autre écran"), run: () => qrDialog.open()},
+        {key: "bookmarks", group: "board", icon: "tag", title: qsTr("Signets"), detail: qsTr("Positions à retrouver"), run: () => bookmarksDialog.open()},
+        {key: "exportPgn", group: "board", icon: "file", title: qsTr("Enregistrer en fichier"), detail: qsTr("PGN ou page web"), run: () => exportDialog.open()},
+        {key: "undo", group: "board", icon: "undo", title: qsTr("Annuler"), detail: qsTr("Défaire la dernière modification"), run: () => controller.undo()},
+
+        {key: "accounts", group: "games", icon: "accounts", title: qsTr("Comptes en ligne"), detail: "Lichess, Chess.com", run: () => accountsDialog.open()},
+        {key: "downloads", group: "games", icon: "download", title: qsTr("Contenu hors ligne"), detail: qsTr("Bases, puzzles, tournois"), run: () => downloadsDialog.open()},
+        {key: "players", group: "games", icon: "players", title: qsTr("Joueurs"), detail: qsTr("Fiches et statistiques"), run: () => playersDialog.open()},
+        {key: "profile", group: "games", icon: "profiles", title: qsTr("Mon profil"), detail: qsTr("Bilans, performances, ouvertures"), run: () => profileDialog.open()},
+        {key: "prepare", group: "games", icon: "preparation", title: qsTr("Préparer un adversaire"), detail: qsTr("Ce qu’il joue, où il souffre"), run: () => opponentDialog.open()},
+        {key: "tournaments", group: "games", icon: "trophy", title: qsTr("Tournois"), detail: qsTr("Tableaux et classements"), run: () => tournamentsDialog.open()},
+        {key: "live", group: "games", icon: "live", title: qsTr("En direct"), detail: qsTr("Les tournois retransmis"), run: () => liveDialog.open()},
+        {key: "followed", group: "games", icon: "check", title: qsTr("Joueurs suivis"), detail: qsTr("Leurs nouvelles parties"), run: () => followedDialog.open()},
+        {key: "studies", group: "games", icon: "studies", title: qsTr("Études"), detail: qsTr("Cours et chapitres"), run: () => studiesDialog.open()},
+        {key: "charts", group: "games", icon: "chart", title: qsTr("La bibliothèque en chiffres"), detail: qsTr("Résultats, ouvertures, années"), run: () => chartsDialog.open()},
+        {key: "sheet", group: "games", icon: "pencil", title: qsTr("Feuille de partie"), detail: qsTr("La recopier ou la photographier"), run: () => sheetDialog.open()},
+        {key: "club", group: "games", icon: "grid", title: qsTr("Tournoi de club"), detail: qsTr("Appariements et classement"), run: () => clubDialog.open()},
+        {key: "elo", group: "games", icon: "tools", title: qsTr("Calcul Elo et normes"), detail: qsTr("Avant, pendant, après un tournoi"), run: () => eloDialog.open()},
+
+        {key: "settings", group: "app", icon: "settings", title: qsTr("Paramètres"), detail: qsTr("Apparence, langue, moteur, guide"), run: () => settingsDialog.open()},
+        {key: "guide", group: "app", icon: "guide", title: qsTr("Guide d’utilisation"), detail: "", run: () => guideDialog.load().openAt(1)},
+        {key: "tour", group: "app", icon: "info", title: qsTr("Revoir la visite"), detail: "", run: () => tourDialog.open()},
+        {key: "appearance", group: "app", icon: "palette", title: qsTr("Pièces, couleurs, police…"), detail: "", run: () => appearanceDialog.open()},
+        {key: "backups", group: "app", icon: "backup", title: qsTr("Sauvegardes"), detail: "", run: () => backupsDialog.open()},
+        {key: "sync", group: "app", icon: "sync", title: qsTr("Synchroniser"), detail: qsTr("Avec votre ordinateur"), run: () => syncDialog.open()}
+    ]
+    function group(name) { return tools.filter(t => t.group === name) }
+    function pick(keys) { return keys.map(k => tools.find(t => t.key === k)) }
+    function open(key) { const tool = tools.find(t => t.key === key); if (tool) tool.run() }
+    function daily() { controller.startDailyPuzzle(); if (controller.puzzles.active) page = 2 }
+    function openTools(heading, name) { toolsDialog.load().show(heading, group(name)) }
+    function openBoardMenu() { openTools(qsTr("Avec cette position"), "board") }
+    function openImport() { toolsDialog.load().show(qsTr("Ajouter des parties"), [{key: "file", icon: "file", title: qsTr("Un fichier"), detail: qsTr("PGN, ChessBase, SCID, archive"), run: () => importDialog.open()}].concat(pick(["paste", "accounts", "downloads", "sheet", "scan"]))) }
+    function openSearch() { searchDialog.open() }
+    function askResign() { resignDialog.open() }
+    function notify(text, error) { toastLabel.text = text; toast.error = !!error; toast.open(); toastTimer.restart() }
+
+    DayPlan {
+        id: dayPlan
+        backend: controller
+        themeLabel: tag => puzzlesDialog.load().themeLabel(tag)
+        onTool: name => name === "judge" ? mindDialog.load().openMode("MindJudge.qml") : win.open(name)
+    }
+
+    // Le bouton retour d'Android : la fenêtre ouverte se ferme, puis on revient à l'accueil.
     onClosing: function(close) {
-        if (page !== 0) {
-            close.accepted = false
-            page = 0
+        const dialog = dialogs.children.find(d => d.shown)
+        if (dialog) { close.accepted = false; dialog.close() }
+        else if (page !== 0) { close.accepted = false; page = 0 }
+    }
+
+    header: Rectangle {
+        implicitHeight: bar.implicitHeight + (session.running ? session.implicitHeight : 0); color: win.color
+        visible: !win.lying
+        height: visible ? implicitHeight : 0
+        RowLayout {
+            id: bar
+            width: parent.width; spacing: 0
+            Label { Layout.fillWidth: true; leftPadding: 16; elide: Text.ElideRight; font.weight: Font.DemiBold; font.pixelSize: Math.round(20 * win.textScale)
+                text: ["Trait64", qsTr("Jouer"), controller.state.training ? qsTr("Exercice") : controller.state.playing ? qsTr("Partie") : qsTr("Analyse"), qsTr("Parties"), qsTr("S’entraîner")][win.page] }
+            TButton { objectName: "phoneNew"; visible: win.page === 2 && !controller.state.training && !controller.state.playing; flat: true; implicitWidth: 46; implicitHeight: 50; glyph: "new"; text: qsTr("Nouvelle étude"); onClicked: controller.newGame() }
+            TButton { objectName: "phoneSave"; visible: win.page === 2 && !controller.state.training && !controller.state.playing; flat: true; implicitWidth: 46; implicitHeight: 50; glyph: "save"; text: qsTr("Enregistrer"); onClicked: controller.saveGame() }
+            TButton { objectName: "phoneSearch"; flat: true; implicitWidth: 46; implicitHeight: 50; glyph: "search"; text: qsTr("Rechercher une fonction"); onClicked: searchDialog.open() }
+            TButton { objectName: "phoneSettings"; flat: true; implicitWidth: 46; implicitHeight: 50; glyph: "settings"; text: qsTr("Paramètres"); onClicked: settingsDialog.open() }
         }
+        TrainingSession { id: session; anchors.top: bar.bottom; width: parent.width; onFinished: minutes => win.notify(qsTr("Séance terminée : %1 minute(s) de travail.").arg(minutes)) }
     }
 
-    component Pill: Button {
-        id: pill
-        flat: true
-        font.pixelSize: 15
-        Layout.fillWidth: true
-        Layout.preferredHeight: 44
-        background: Rectangle { radius: 10; color: pill.down ? win.line : win.raised }
-    }
-
-    Rectangle { anchors.fill: parent; color: win.bg }
     StackLayout {
-        anchors.fill: parent
+        anchors.fill: parent; anchors.leftMargin: win.lying ? rail.width : 0
         currentIndex: win.page
-
-        // Analyse : l'échiquier en haut, l'évaluation, les coups, les flèches au pouce.
-        ColumnLayout {
-            objectName: "mobileAnalysis"
-            spacing: 6
-            Label {
-                Layout.fillWidth: true
-                Layout.margins: 10
-                elide: Text.ElideRight
-                font.weight: Font.DemiBold
-                text: (controller.state.flipped ? controller.state.whiteName : controller.state.blackName) || qsTr("Noirs")
-            }
-            Board {
-                objectName: "mobileBoard"
-                backend: controller
-                coordinates: controller.preferences.coordinates
-                Layout.preferredWidth: Math.min(win.width, win.height * .55)
-                Layout.preferredHeight: Layout.preferredWidth
-                Layout.alignment: Qt.AlignHCenter
-            }
-            Label {
-                Layout.fillWidth: true
-                Layout.leftMargin: 10
-                elide: Text.ElideRight
-                font.weight: Font.DemiBold
-                text: (controller.state.flipped ? controller.state.blackName : controller.state.whiteName) || qsTr("Blancs")
-            }
-            Rectangle {
-                Layout.fillWidth: true
-                Layout.leftMargin: 8
-                Layout.rightMargin: 8
-                Layout.preferredHeight: 40
-                radius: 8
-                color: win.raised
-                readonly property var best: controller.engineLines.length && controller.engineLines[0].fen === controller.engineFen ? controller.engineLines[0] : null
-                Label {
-                    anchors.fill: parent
-                    anchors.margins: 10
-                    verticalAlignment: Text.AlignVCenter
-                    elide: Text.ElideRight
-                    color: parent.best ? win.fg : win.muted
-                    text: !controller.state.analysis ? qsTr("Moteur arrêté")
-                          : parent.best ? parent.best.eval + "  " + parent.best.san : qsTr("Le moteur réfléchit…")
-                }
-            }
-            MoveNotebook {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                Layout.margins: 8
-                backend: controller
-                textScale: win.textScale
-                foreground: win.fg
-                muted: win.muted
-                accent: win.accent
-                raised: win.raised
-                lineColor: win.line
-            }
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.margins: 8
-                spacing: 6
-                Pill { text: "⏮"; onClicked: controller.step(-2) }
-                Pill { text: "◀"; objectName: "mobileBack"; onClicked: controller.step(-1) }
-                Pill { text: "▶"; objectName: "mobileForward"; onClicked: controller.step(1) }
-                Pill { text: "⇅"; onClicked: controller.flip() }
-                Pill {
-                    objectName: "mobileEngine"
-                    text: controller.state.analysis ? qsTr("Stop") : qsTr("Moteur")
-                    onClicked: controller.toggleAnalysis()
-                }
+        PhoneHome { objectName: "mobileHome"; backend: controller; shell: win }
+        Loader { active: win.page === 1 || item; sourceComponent: PhonePlay { objectName: "mobilePlay"; backend: controller; shell: win } }
+        PhoneBoard { objectName: "mobileAnalysis"; backend: controller; shell: win }
+        Loader { active: win.page === 3 || item; sourceComponent: PhoneLibrary { objectName: "mobileLibrary"; backend: controller; shell: win } }
+        Loader {
+            active: win.page === 4 || item
+            sourceComponent: PhonePage {
+                objectName: "mobileTraining"
+                PhoneTile { Layout.fillWidth: true; wide: true; accent: true; glyph: "training"; title: qsTr("Séance de 20 minutes"); detail: qsTr("Vos cartes, vos erreurs, votre point faible"); enabled: !session.running && !controller.state.training; onClicked: win.open("session") }
+                PhoneTile { objectName: "mobilePuzzles"; Layout.fillWidth: true; wide: true; glyph: "puzzle"; title: qsTr("Puzzles"); detail: qsTr("Votre classement : %1").arg(controller.puzzles.rating || 1500); onClicked: controller.puzzles.total > 0 ? controller.startPuzzle("", "") : puzzlesDialog.open() }
+                PhoneTools { Layout.fillWidth: true; tools: win.group("train").filter(t => t.key !== "session" && t.key !== "puzzles") }
             }
         }
+    }
 
-        // Parties : la bibliothèque, une recherche, une partie s'ouvre d'un toucher.
-        ColumnLayout {
-            objectName: "mobileLibrary"
-            spacing: 6
-            TTextField {
-                id: search
-                Layout.fillWidth: true
-                Layout.margins: 10
-                placeholderText: qsTr("Joueur, tournoi, ouverture…")
-                onAccepted: controller.searchLibrary(text, "", false, false, false, ({}))
+    readonly property bool lying: height <= 480 && width > height
+    footer: PhoneTabs { win: win; visible: !win.lying; height: visible ? implicitHeight : 0 }
+    PhoneTabs { id: rail; win: win; rail: true; visible: win.lying; height: parent.height }
+
+    // ---- Les fenêtres : créées à la première ouverture ----
+    Item {
+        id: dialogs
+        anchors.fill: parent
+        LazyDialog { id: toolsDialog; objectName: "mobileToolsDialog"; TDialog {
+            id: sheet
+            property var shownTools: []
+            function show(heading, list) { title = heading; shownTools = list.map(t => Object.assign({}, t, {run: () => { sheet.close(); t.run() }})); open() }
+            modal: true; anchors.centerIn: parent; standardButtons: Dialog.Close; width: Math.min(640, parent.width - 32); height: Math.min(parent.height - 32, 720)
+            PhonePage { anchors.fill: parent; gap: 0; PhoneTools { Layout.fillWidth: true; tools: sheet.shownTools } }
+        } }
+        LazyDialog { id: searchDialog; objectName: "mobileSearchDialog"; TDialog {
+            id: finder
+            title: qsTr("Rechercher une fonction"); modal: true; anchors.centerIn: parent; standardButtons: Dialog.Close
+            width: Math.min(640, parent.width - 32); height: parent.height - 32
+            // Sans accents ni majuscules : « repertoire » trouve « Répertoires ».
+            function plain(text) { return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase() }
+            onOpened: { find.clear(); find.forceActiveFocus() }
+            ColumnLayout {
+                anchors.fill: parent
+                TTextField { id: find; objectName: "phoneFind"; Layout.fillWidth: true; placeholderText: qsTr("Pendule, finales, sauvegarde…"); inputMethodHints: Qt.ImhNoPredictiveText }
+                ListView {
+                    objectName: "phoneFound"
+                    Layout.fillWidth: true; Layout.fillHeight: true; clip: true; spacing: 6
+                    model: { const wanted = finder.plain(find.text.trim()); return win.tools.filter(t => finder.plain(t.title + " " + t.detail).indexOf(wanted) >= 0) }
+                    delegate: PhoneTile { required property var modelData; width: ListView.view.width; wide: true; glyph: modelData.icon; title: modelData.title; detail: modelData.detail; onClicked: { finder.close(); modelData.run() } }
+                    Label { anchors.centerIn: parent; visible: parent.count === 0; text: qsTr("Rien à ce nom."); color: win.prefs.muted }
+                }
             }
-            ListView {
-                objectName: "mobileGames"
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                clip: true
-                model: controller.games
-                delegate: ItemDelegate {
-                    required property var modelData
-                    width: ListView.view.width
-                    height: 62
-                    onClicked: { controller.loadGame(modelData.id); win.page = 0 }
-                    contentItem: ColumnLayout {
-                        spacing: 2
-                        Label {
-                            Layout.fillWidth: true
-                            elide: Text.ElideRight
-                            font.weight: Font.DemiBold
-                            text: (modelData.white || "?") + " – " + (modelData.black || "?") + "   " + (modelData.result || "")
-                        }
-                        Label {
-                            Layout.fillWidth: true
-                            elide: Text.ElideRight
-                            color: win.muted
-                            text: [modelData.event, modelData.date].filter(Boolean).join(" · ")
-                        }
+        } }
+        LazyDialog { id: settingsDialog; objectName: "mobileSettingsDialog"; PhoneSettings { backend: controller; shell: win } }
+        LazyDialog { id: tourDialog; objectName: "mobileTourDialog"; QuickTour { backend: controller; phone: true; onGuideRequested: guideDialog.load().openAt(1) } }
+        LazyDialog { id: guideDialog; objectName: "mobileGuideDialog"; Guide { backend: controller } }
+        LazyDialog { id: summaryDialog; objectName: "mobileSummaryDialog"; GameSummary { backend: controller; onRematch: { controller.rematch(); win.page = 2 } onReviewRequested: reviewDialog.open() } }
+        LazyDialog { id: clockDialog; objectName: "mobileClockDialog"; ChessClock { backend: controller } }
+        LazyDialog { id: openingQuizDialog; objectName: "mobileOpeningQuizDialog"; OpeningQuiz { backend: controller; onExplore: fen => { controller.setFen(fen); win.page = 2 } } }
+        LazyDialog { id: guessEloDialog; objectName: "mobileGuessEloDialog"; GuessElo { backend: controller; onOpenGame: id => { controller.loadGame(id); win.page = 2 } } }
+        LazyDialog { id: matesDialog; objectName: "mobileMatesDialog"; MatePatterns { backend: controller } }
+        LazyDialog { id: challengesDialog; objectName: "mobileChallengesDialog"; BoardChallenges { backend: controller } }
+        LazyDialog { id: activityDialog; objectName: "mobileActivityDialog"; Activity { backend: controller } }
+        LazyDialog { id: puzzlesDialog; objectName: "mobilePuzzlesDialog"; Puzzles { backend: controller } }
+        LazyDialog { id: clubDialog; objectName: "mobileClubDialog"; ClubTournament { backend: controller } }
+        LazyDialog { id: variantsDialog; objectName: "mobileVariantsDialog"; Variants { backend: controller } }
+        LazyDialog { id: downloadsDialog; objectName: "mobileDownloadsDialog"; Downloads { backend: controller; onConfigureEngines: settingsDialog.open() } }
+        LazyDialog { id: reviewDialog; objectName: "mobileReviewDialog"; Review { backend: controller } }
+        LazyDialog { id: editorDialog; objectName: "mobileEditorDialog"; PositionEditor { backend: controller; onClosed: win.page = 2 } }
+        LazyDialog { id: treeDialog; objectName: "mobileTreeDialog"; VariationTree { backend: controller } }
+        LazyDialog { id: plansDialog; objectName: "mobilePlansDialog"; Plans { backend: controller } }
+        LazyDialog { id: similarDialog; objectName: "mobileSimilarDialog"; Similar { backend: controller } }
+        LazyDialog { id: ownDialog; objectName: "mobileOwnDialog"; OwnAnalysis { backend: controller } }
+        LazyDialog { id: mindDialog; objectName: "mobileMindDialog"; MindTraining { backend: controller } }
+        LazyDialog { id: endgamesDialog; objectName: "mobileEndgamesDialog"; Endgames { backend: controller } }
+        LazyDialog { id: formationsDialog; objectName: "mobileFormationsDialog"; Formations { backend: controller } }
+        LazyDialog { id: stoykoDialog; objectName: "mobileStoykoDialog"; Stoyko { backend: controller } }
+        LazyDialog { id: coordinatesDialog; objectName: "mobileCoordinatesDialog"; Coordinates { } }
+        LazyDialog { id: repertoiresDialog; objectName: "mobileRepertoiresDialog"; Repertoires { backend: controller } }
+        LazyDialog { id: accountsDialog; objectName: "mobileAccountsDialog"; Accounts { backend: controller } }
+        LazyDialog { id: opponentDialog; objectName: "mobileOpponentDialog"; OpponentPrep { backend: controller } }
+        LazyDialog { id: tournamentsDialog; objectName: "mobileTournamentsDialog"; TournamentFinder { backend: controller; crosstable: crosstableDialog } }
+        LazyDialog { id: crosstableDialog; objectName: "mobileCrosstableDialog"; Crosstable { backend: controller } }
+        LazyDialog { id: liveDialog; objectName: "mobileLiveDialog"; Live { backend: controller } }
+        LazyDialog { id: followedDialog; objectName: "mobileFollowedDialog"; FollowedPlayers { backend: controller; onGamesRequested: player => { controller.searchLibrary("", "", false, false, false, {players: player.spellings, afterId: player.since}); win.page = 3 } } }
+        LazyDialog { id: chartsDialog; objectName: "mobileChartsDialog"; LibraryCharts { backend: controller } }
+        LazyDialog { id: sheetDialog; objectName: "mobileSheetDialog"; Scoresheet { backend: controller } }
+        LazyDialog { id: eloDialog; objectName: "mobileEloDialog"; EloCalculator { backend: controller } }
+        LazyDialog { id: simulDialog; objectName: "mobileSimulDialog"; Simul { backend: controller } }
+        LazyDialog { id: correspondenceDialog; objectName: "mobileCorrespondenceDialog"; Correspondence { backend: controller; onShown: win.page = 2 } }
+        LazyDialog { id: bookmarksDialog; objectName: "mobileBookmarksDialog"; Bookmarks { backend: controller; onShown: win.page = 2 } }
+        LazyDialog { id: qrDialog; objectName: "mobileQrDialog"; PositionQr { backend: controller } }
+        LazyDialog { id: appearanceDialog; objectName: "mobileAppearanceDialog"; Appearance { backend: controller } }
+        LazyDialog { id: backupsDialog; objectName: "mobileBackupsDialog"; Backups { backend: controller } }
+        LazyDialog { id: syncDialog; objectName: "mobileSyncDialog"; SyncDialog { backend: controller } }
+        // Les pages larges de l'ordinateur se font glisser de côté quand l'écran est trop étroit.
+        component Wide: TDialog {
+            id: wide
+            default property Component body
+            modal: true; anchors.centerIn: parent; standardButtons: Dialog.Close; width: parent.width - 32; height: parent.height - 32
+            Loader { anchors.fill: parent; active: wide.visible || item; sourceComponent: wide.body }
+        }
+        LazyDialog { id: profileDialog; objectName: "mobileProfileDialog"; Wide { title: qsTr("Mon profil"); ProfilePage { backend: controller; onCalculatorRequested: eloDialog.open() } } }
+        LazyDialog { id: playersDialog; objectName: "mobilePlayersDialog"; Wide { title: qsTr("Joueurs"); Players { backend: controller; onPrepareOpponent: opponentDialog.open(); onPreparePlayer: opponentDialog.open(); onImportOnline: accountsDialog.open(); onShowFollowed: followedDialog.open() } } }
+        LazyDialog { id: studiesDialog; objectName: "mobileStudiesDialog"; Wide { id: studiesWide; title: qsTr("Études"); StudiesPage { backend: controller; onOpenDetails: { studiesWide.close(); win.page = 2 } } } }
+        LazyDialog { id: onlineDialog; objectName: "mobileOnlineDialog"; TDialog {
+            id: online
+            title: qsTr("Livre en ligne"); modal: true; anchors.centerIn: parent; standardButtons: Dialog.Close; width: Math.min(640, parent.width - 32); height: parent.height - 32
+            OnlineExplorer { anchors.fill: parent; backend: controller; active: online.visible }
+        } }
+        LazyDialog { id: resignDialog; TDialog {
+            title: qsTr("Abandonner la partie ?"); modal: true; anchors.centerIn: parent; standardButtons: Dialog.Yes | Dialog.No; width: Math.min(360, parent.width - 48)
+            onAccepted: controller.resignGame()
+        } }
+        LazyDialog { id: promotionDialog; objectName: "mobilePromotionDialog"; TDialog {
+            title: qsTr("Choisir la promotion"); modal: true; anchors.centerIn: parent; standardButtons: Dialog.NoButton; width: Math.min(340, parent.width - 48)
+            RowLayout {
+                width: parent.width; spacing: 8
+                Repeater {
+                    model: ["q", "r", "b", "n"]
+                    AbstractButton {
+                        required property string modelData
+                        objectName: "promote_" + modelData
+                        Layout.fillWidth: true; Layout.preferredWidth: 1; implicitHeight: width
+                        Accessible.name: ({q: qsTr("Dame"), r: qsTr("Tour"), b: qsTr("Fou"), n: qsTr("Cavalier")})[modelData]
+                        background: Rectangle { radius: 12; color: parent.down ? win.prefs.line : win.prefs.raised }
+                        contentItem: Piece { code: (win.promotionPrefix[1] === "7" ? "w" : "b") + parent.modelData.toUpperCase(); pieceStyle: win.prefs.pieceStyle; customPath: win.prefs.customPiecePath }
+                        onClicked: { promotionDialog.close(); controller.move(win.promotionPrefix + modelData) }
                     }
                 }
-                Label {
-                    anchors.centerIn: parent
-                    visible: parent.count === 0
-                    color: win.muted
-                    text: qsTr("Aucune partie pour l’instant.")
-                }
             }
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.margins: 8
-                Pill { text: qsTr("Page précédente"); enabled: controller.libraryPage > 0; onClicked: controller.previousLibraryPage() }
-                Pill { text: qsTr("Page suivante"); enabled: controller.libraryHasNext; onClicked: controller.nextLibraryPage() }
-            }
-        }
-
-        // Entraînement : puzzles et course, tournoi de club, variantes, diagramme photographié,
-        // et le contenu à télécharger pour s'entraîner sans réseau.
-        Flickable {
-            objectName: "mobileTraining"
-            clip: true
-            contentHeight: trainingColumn.implicitHeight + 32
-            ColumnLayout {
-                id: trainingColumn
-                x: 16; y: 16; width: parent.width - 32; spacing: 10
-                Label { text: qsTr("Entraînement"); font.pixelSize: 22 * win.textScale; font.bold: true }
-                Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; color: win.muted
-                    text: (controller.puzzles.daily || {}).done ? qsTr("Puzzle du jour fait · série de %n jour(s)", "", (controller.puzzles.daily || {}).streak || 0)
-                                                               : qsTr("Le puzzle du jour vous attend.") }
-                Pill { objectName: "mobileDaily"; text: qsTr("Puzzle du jour"); onClicked: { controller.startDailyPuzzle(); if (controller.puzzles.active) win.page = 0 } }
-                Pill { objectName: "mobilePuzzles"; text: qsTr("Puzzles par thème, par ouverture, course…"); onClicked: puzzlesDialog.open() }
-                Pill { text: qsTr("Tournoi de club"); onClicked: clubDialog.open() }
-                Pill { text: qsTr("Variantes d’échecs"); onClicked: variantsDialog.open() }
-                Pill { objectName: "mobileScan"; text: qsTr("Scanner un diagramme"); onClicked: scanDialog.open() }
-                Pill { text: qsTr("Contenu hors ligne"); onClicked: downloadsDialog.open() }
-                Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; color: win.muted
-                    text: qsTr("Tout se joue sans réseau une fois les puzzles et les moteurs téléchargés : la bibliothèque, l’analyse et l’entraînement restent sur le téléphone.") }
-            }
-        }
-
-        // Bilans : la page du profil de l'ordinateur. Pensée pour un écran large, elle se
-        // fait glisser de côté quand le téléphone est trop étroit.
-        Flickable {
-            objectName: "mobileProfile"
-            clip: true
-            contentWidth: Math.max(width, 560)
-            contentHeight: height
-            flickableDirection: Flickable.HorizontalFlick
-            Loader {
-                width: parent.width
-                height: parent.height
-                active: win.page === 3
-                sourceComponent: ProfilePage { backend: controller }
-            }
-        }
+        } }
     }
-
-    footer: TabBar {
-        currentIndex: win.page
-        onCurrentIndexChanged: win.page = currentIndex
-        background: Rectangle { color: win.raised }
-        TabButton { text: qsTr("Analyse") }
-        TabButton { text: qsTr("Parties") }
-        TabButton { text: qsTr("Entraînement") }
-        TabButton { text: qsTr("Bilans") }
-    }
-
-    LazyDialog { id: puzzlesDialog; objectName: "mobilePuzzlesDialog"; Puzzles { backend: controller } }
-    LazyDialog { id: clubDialog; objectName: "mobileClubDialog"; ClubTournament { backend: controller } }
-    LazyDialog { id: variantsDialog; objectName: "mobileVariantsDialog"; Variants { backend: controller } }
-    LazyDialog { id: downloadsDialog; objectName: "mobileDownloadsDialog"; Downloads { backend: controller } }
+    Native.FileDialog { id: importDialog; title: qsTr("Importer des parties"); onAccepted: controller.importFile(selectedFile.toString()) }
+    Native.FileDialog { id: exportDialog; title: qsTr("Enregistrer en fichier"); fileMode: Native.FileDialog.SaveFile; defaultSuffix: "pgn"; nameFilters: ["PGN (*.pgn)", qsTr("Page HTML autonome, étude ouverte (*.html)")]; onAccepted: controller.exportFile(selectedFile.toString(), false) }
+    Native.FileDialog { id: gifDialog; title: qsTr("Animer la partie en GIF"); fileMode: Native.FileDialog.SaveFile; defaultSuffix: "gif"; nameFilters: [qsTr("Animation GIF (*.gif)")]; onAccepted: controller.exportGif(selectedFile.toString(), 80) }
     // Le sélecteur d'Android propose l'appareil photo à côté de la galerie.
     Native.FileDialog {
         id: scanDialog; title: qsTr("Scanner un diagramme"); nameFilters: [qsTr("Images (*.png *.jpg *.jpeg *.webp)")]
-        onAccepted: { const fen = controller.readDiagramImage(selectedFile.toString()); if (fen) { controller.setFen(fen); win.page = 0 } }
+        onAccepted: { const fen = controller.readDiagramImage(selectedFile.toString()); if (fen) { controller.setFen(fen); win.page = 2 } }
     }
-    // Une partie de puzzle lancée d'une fenêtre se joue sur l'échiquier de l'analyse.
+
+    Popup {
+        id: toast
+        objectName: "toast"
+        property bool error: false
+        parent: Overlay.overlay; x: (parent.width - width) / 2; y: parent.height - height - 78; width: Math.min(520, parent.width - 24); padding: 14; closePolicy: Popup.NoAutoClose
+        background: Rectangle { radius: 14; color: toast.error ? "#7a3a30" : "#2b3138" }
+        contentItem: Label { id: toastLabel; wrapMode: Text.WordWrap; color: "#ffffff"; TapHandler { onTapped: toast.close() } }
+    }
+    Timer { id: toastTimer; interval: 5000; onTriggered: toast.close() }
+
     Connections {
         target: controller
-        function onPuzzlesChanged() { 
+        function onMessage(text, error) { win.notify(controller.uiText(text), error) }
+        function onPromotionNeeded(prefix) { win.promotionPrefix = prefix; promotionDialog.open() }
+        function onShowAnalysis() { win.page = 2 }
+        function onGameEnded(game) { if (game.engine) summaryDialog.load().show(game.humanWhite, game.result) }
+        function onPreferencesChanged() { win.paintBars() }
+        function onPuzzlesChanged() {
             const puzzles = controller.puzzles, daily = puzzles.daily || {}
-            if (puzzles.active && win.page === 2) win.page = 0
             const shown = [new Date().toDateString(), daily.done, daily.streak, puzzles.total].join()
             if (shown !== win.widgetShown) { win.widgetShown = shown; controller.updateWidget() }
         }
     }
-    // Retour d'un toucher sur le widget « Puzzle du jour ».
+    // Un exercice ou une partie qui commence, d'où que ce soit, mène à l'échiquier ; l'écran
+    // reste allumé tant qu'on y joue.
+    readonly property bool active: !!controller.state.training || !!controller.state.playing || !!controller.state.clockRunning
+    readonly property bool training: !!controller.state.training
+    onTrainingChanged: if (training) page = 2
+    onActiveChanged: controller.keepAwake(active)
+    // Retour d'un toucher sur le widget, d'un raccourci de l'icône ou d'un partage.
     Connections {
         target: Qt.application
-        function onStateChanged() { if (Qt.application.state === Qt.ApplicationActive) win.openFromWidget() }
+        function onStateChanged() { if (Qt.application.state === Qt.ApplicationActive) win.answer() }
     }
-    function openFromWidget() {
-        if (controller.takeWidgetRequest()) { controller.startDailyPuzzle(); win.page = 0 }
+    function paintBars() { controller.systemBars(prefs.background, Qt.color(prefs.background).hslLightness > .5) }
+    function answer() {
+        if (controller.takeWidgetRequest()) { daily(); return }
+        const sent = controller.takeIncoming()
+        if (sent.file) controller.importFile(sent.file)
+        else if (sent.text) { controller.openText(sent.text); page = 2 }
+        else if (sent.action === "daily") daily()
+        else if (["play", "scan", "clock"].includes(sent.action)) open(sent.action)
     }
-    Component.onCompleted: { controller.updateWidget(); openFromWidget() }
+    Component.onCompleted: { controller.updateWidget(); paintBars(); answer() }
+    Timer { interval: 500; running: !Qt.application.arguments.includes("--smoke-test"); onTriggered: if (controller.firstLaunch()) tourDialog.open() }
 }

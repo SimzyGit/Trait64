@@ -33,11 +33,12 @@ TDialog {
             TButton {text:qsTr("Actualiser");onClicked:root.backend.liveList()}
         }
         SplitView {
+            orientation:root.width<620?Qt.Vertical:Qt.Horizontal
             Layout.fillWidth:true;Layout.fillHeight:true
             // Un filet d'un pixel, comme les autres panneaux : la poignée par défaut faisait une barre grise.
-            handle:Rectangle {implicitWidth:7;color:"transparent";Rectangle {anchors.horizontalCenter:parent.horizontalCenter;width:1;height:parent.height;color:SplitHandle.hovered||SplitHandle.pressed?palette.highlight:palette.mid}}
+            handle:Rectangle {implicitWidth:7;implicitHeight:7;color:"transparent";Rectangle {anchors.horizontalCenter:parent.horizontalCenter;width:1;height:parent.height;color:SplitHandle.hovered||SplitHandle.pressed?palette.highlight:palette.mid}}
             ListView {
-                id:tours;objectName:"liveTours";SplitView.preferredWidth:300*root.ui;SplitView.minimumWidth:200;clip:true;spacing:2
+                id:tours;objectName:"liveTours";SplitView.preferredWidth:300*root.ui;SplitView.preferredHeight:200*root.ui;SplitView.minimumWidth:200;clip:true;spacing:2
                 model:root.list
                 ScrollBar.vertical:ScrollBar {}
                 delegate:ItemDelegate {
@@ -58,7 +59,7 @@ TDialog {
                     title:qsTr("Aucune retransmission.");hint:qsTr("Les tournois retransmis en direct sur Lichess apparaissent ici.")}
             }
             Item {
-                SplitView.fillWidth:true
+                SplitView.fillWidth:true;SplitView.fillHeight:true
                 Label {anchors.centerIn:parent;visible:!(root.round.games||[]).length;opacity:.6
                     text:root.live.loading?qsTr("Chargement…"):qsTr("Choisissez un tournoi à gauche.")}
                 GridView {

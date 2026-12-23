@@ -29,13 +29,14 @@ TDialog {
         // Les tournois enregistrés, et le bouton d'un nouveau.
         ColumnLayout {
             Layout.preferredWidth: 220 * root.ui; Layout.fillWidth: root.narrow; spacing: 6
-            Layout.fillHeight: !root.narrow; Layout.preferredHeight: root.narrow ? Math.min(150, 40 + 48 * root.all.length) * root.ui : -1
+            Layout.fillHeight: !root.narrow; Layout.preferredHeight: root.narrow ? Math.min(200, 52 + 48 * root.all.length) * root.ui : -1
             TButton { objectName: "newClubTournament"; text: qsTr("Nouveau tournoi"); accent: root.selected < 0; Layout.fillWidth: true; onClicked: root.select(-1) }
             ListView {
                 Layout.fillWidth: true; Layout.fillHeight: true; clip: true; model: root.all
                 delegate: ItemDelegate {
                     required property var modelData; required property int index
                     width: ListView.view.width; highlighted: index === root.selected
+                    height: 48 * root.ui
                     text: modelData.name + "\n" + (modelData.finished ? qsTr("terminé") : qsTr("ronde %1 sur %2").arg(Math.min(modelData.current + 1, modelData.rounds)).arg(modelData.rounds))
                     onClicked: root.select(index)
                 }

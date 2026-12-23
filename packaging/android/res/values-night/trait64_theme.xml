@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="trait64_launch">#1c1c1b</color>
+    <style name="Trait64" parent="@android:style/Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">@color/trait64_launch</item>
+        <item name="android:statusBarColor">@color/trait64_launch</item>
+        <item name="android:navigationBarColor">@color/trait64_launch</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

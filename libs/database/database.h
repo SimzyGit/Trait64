@@ -336,6 +336,13 @@ class Database {
     QStringList samplePgns(int limit) const;
     // Des parties d'au moins `plies` demi-coups prises au hasard, sans parcourir la table.
     QStringList randomPgns(int count, int plies) const;
+    // Une partie au hasard dont les deux Elo sont connus ; 0 s'il n'y en a pas.
+    qint64 randomRatedGame() const;
+    // La partie du jour : la même toute la journée, décisive et de bon niveau.
+    qint64 gameOfDay(const QDate &day) const;
+    // Exercices, révisions et bilans par jour (« 2026-12-23 » → nombre), depuis `first`.
+    QHash<QString, int> activityByDay(const QDate &first) const;
+    int reviewedGames() const;
     // Les parties l'une après l'autre, jusqu'à ce que `visit` rende faux : celles de ces joueurs,
     // la plus récente d'abord, ou, sans nom, toute la base à partir d'une partie au hasard.
     struct ScannedGame {

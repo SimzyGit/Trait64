@@ -12,6 +12,7 @@ TDialog {
     readonly property real ui:backend.preferences.uiScale
     title:qsTr("Tournois de la bibliothèque")
     anchors.centerIn:parent;modal:true;standardButtons:Dialog.Close
+    readonly property bool narrow:width<620 // téléphone : le nom, l'année et les parties suffisent
     width:Math.min(820,parent.width-32);height:Math.min(700,parent.height-32)
     onOpened:{filter.text="";backend.findTournaments("");filter.forceActiveFocus()}
     ColumnLayout {
@@ -27,22 +28,22 @@ TDialog {
             Label {text:qsTr("Tournoi");Layout.fillWidth:true;opacity:.7}
             Label {text:qsTr("Année");Layout.preferredWidth:56*root.ui;opacity:.7}
             Label {text:qsTr("Parties");Layout.preferredWidth:64*root.ui;horizontalAlignment:Text.AlignRight;opacity:.7}
-            Label {text:qsTr("Joueurs");Layout.preferredWidth:64*root.ui;horizontalAlignment:Text.AlignRight;opacity:.7}
-            Label {text:qsTr("Elo moyen");Layout.preferredWidth:76*root.ui;horizontalAlignment:Text.AlignRight;opacity:.7;rightPadding:12}
+            Label {text:qsTr("Joueurs");visible:!root.narrow;Layout.preferredWidth:64*root.ui;horizontalAlignment:Text.AlignRight;opacity:.7}
+            Label {text:qsTr("Elo moyen");visible:!root.narrow;Layout.preferredWidth:76*root.ui;horizontalAlignment:Text.AlignRight;opacity:.7;rightPadding:12}
         }
         ListView {
             id:list;objectName:"tournamentRows";Layout.fillWidth:true;Layout.fillHeight:true;clip:true;model:root.rows
             ScrollBar.vertical:ScrollBar {}
             delegate:ItemDelegate {
                 required property var modelData;required property int index
-                width:list.width;height:28*root.ui
+                width:list.width;height:(root.backend.preferences.touch?44:28)*root.ui
                 background:Rectangle {color:parent.hovered?root.palette.alternateBase:index%2?"transparent":Qt.rgba(root.palette.highlight.r,root.palette.highlight.g,root.palette.highlight.b,.04)}
                 contentItem:RowLayout {spacing:8
                     Label {text:modelData.event;Layout.fillWidth:true;elide:Text.ElideRight}
                     Label {text:modelData.year||"—";Layout.preferredWidth:56*root.ui;opacity:.75}
                     Label {text:modelData.games;Layout.preferredWidth:64*root.ui;horizontalAlignment:Text.AlignRight}
-                    Label {text:modelData.players;Layout.preferredWidth:64*root.ui;horizontalAlignment:Text.AlignRight}
-                    Label {text:modelData.elo>0?modelData.elo:"";Layout.preferredWidth:76*root.ui;horizontalAlignment:Text.AlignRight;opacity:.75;rightPadding:12}
+                    Label {text:modelData.players;visible:!root.narrow;Layout.preferredWidth:64*root.ui;horizontalAlignment:Text.AlignRight}
+                    Label {text:modelData.elo>0?modelData.elo:"";visible:!root.narrow;Layout.preferredWidth:76*root.ui;horizontalAlignment:Text.AlignRight;opacity:.75;rightPadding:12}
                 }
                 onClicked:root.crosstable.load().show(modelData.gameId)
             }

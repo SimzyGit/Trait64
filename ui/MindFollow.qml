@@ -4,8 +4,9 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-RowLayout {
+GridLayout {
     id: root
+    columns: host && host.narrow ? 1 : 2; rowSpacing: 10
     property var host
     property var quiz: ({})
     property int ply: 0
@@ -18,7 +19,7 @@ RowLayout {
     // Le niveau dit à quelle vitesse les pièces disparaissent : aux trois quarts de la partie,
     // à la moitié, ou au quart.
     readonly property real fade: Math.max(0, 1 - ply / (steps.length * [.75, .5, .25][host.level - 1] || 1))
-    spacing: 16
+    columnSpacing: 16
     function next() { quiz = host.backend.followQuiz(); ply = 0; asking = false; picked = "" }
     function advance() {
         if (asking || ply >= steps.length) return

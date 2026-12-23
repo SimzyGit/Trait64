@@ -4,15 +4,16 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-RowLayout {
+GridLayout {
     id: root
+    columns: host && host.narrow ? 1 : 2; rowSpacing: 10
     property var host
     property var quiz: ({})
     property bool answered: false
     property bool correct: false
     property bool unread: false // le coup tapé ne se lit pas
     readonly property bool ready: !!quiz.fen
-    spacing: 16
+    columnSpacing: 16
     function next() { answered = false; correct = false; unread = false; typed.text = ""; quiz = host.backend.stepsQuiz(host.level); typed.forceActiveFocus() }
     function check(give) {
         if (answered || !ready) return

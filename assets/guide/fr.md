@@ -14,6 +14,22 @@ Trois présentations, au choix dans *Paramètres → Interface* :
 
 *Ctrl+K* ouvre la palette de commandes, qui retrouve n'importe quelle action par son nom.
 
+## Sur téléphone et tablette
+
+Cinq onglets en bas de l'écran :
+
+- **Accueil** : le puzzle du jour, ce qu'il y a à réviser, la partie du jour et votre activité.
+- **Jouer** : choisissez un adversaire, une couleur, une cadence, puis *Jouer*. Plus bas : deux joueurs, pendule, variantes, positions à jouer.
+- **Échiquier** : touchez une pièce puis sa case, ou glissez-la. L'ampoule lance ou arrête le moteur ; ☰ réunit tout ce qu'on peut faire de la position : bilan, plans, partage, GIF, éditeur… Les onglets montrent les coups, le moteur, le livre, vos notes et la courbe du bilan. Garder le doigt sur ◀ ou ▶ fait défiler les coups.
+- **Parties** : la recherche part pendant la frappe. Un toucher ouvre une partie, un appui long propose de la mettre en favorite, de la fusionner ou de la jeter.
+- **S'entraîner** : tous les exercices, et la séance de vingt minutes.
+
+La **loupe**, en haut, trouve n'importe quelle fonction par son nom ; la roue dentée ouvre les paramètres. Le bouton retour ferme la fenêtre ouverte, puis revient à l'accueil.
+
+- **Depuis une autre application** : partagez un PGN ou un lien Lichess vers Trait64, ou ouvrez un fichier `.pgn` : la partie s'ouvre.
+- **Appui long sur l'icône** : puzzle du jour, partie, scan d'un diagramme, pendule. Un widget « Puzzle du jour » se pose aussi sur l'écran d'accueil.
+- **Batterie** : le moteur s'arrête quand vous quittez l'application ; *Paramètres → Cœurs utilisés* le rend plus sobre.
+
 ## L'échiquier
 
 - **Jouer un coup** : glissez la pièce, ou cliquez-la puis cliquez sa case d'arrivée. Les coups possibles sont marqués.
@@ -115,6 +131,12 @@ La page *Études* montre l'arborescence de votre dossier de PGN : dossiers à d�
 
 Après un mauvais coup dans un puzzle ou une carte, le coup tenté est fléché en rouge et ce qui le punit en orange ; *Réessayer* efface, *Continuer* joue le bon coup. La page *Entraînement* propose un **programme du jour** : vos cartes dues, vos erreurs, votre thème le plus faible, du calcul et de la visualisation (un puzzle pièces masquées).
 
+- **Mats types** : seize images de mat, à jouer soi-même ; ceux trouvés gardent leur coche.
+- **Quelle ouverture ?** : une position, quatre noms.
+- **Devinez l'Elo** : une partie de votre bibliothèque défile, noms cachés ; à quel niveau est-elle jouée ?
+- **Défis de l'échiquier** : le tour du cavalier, les huit dames, la course du cavalier entre les cases gardées.
+- **Mon activité** : un carré par jour, votre série et les étapes franchies.
+
 ## Vos progrès
 
 La page *Profils* réunit sous un seul nom vos comptes Lichess et Chess.com (*Fichier → Comptes Lichess et Chess.com*) et votre fiche FIDE. Une synchronisation récupère jusqu'à 5 000 parties par compte, puis seulement les nouvelles ; les parties de variantes (Crazyhouse, Atomic…) sont laissées de côté.
@@ -128,6 +150,11 @@ La page *Profils* réunit sous un seul nom vos comptes Lichess et Chess.com (*Fi
 ## Jouer
 
 *Jouer une partie* oppose à un moteur à la force choisie (en Elo pour les moteurs qui le permettent), ou deux personnes sur le même ordinateur, avec pendule et incrément.
+
+- **Le coach me prévient des gaffes** : quand votre coup perd gros, il le dit et propose de le reprendre.
+- **Indice** : cerne la pièce à jouer.
+- **À la fin** : le résultat, le tournant de la partie, la revanche couleurs inversées, et votre faute à rejouer contre le moteur.
+- **Pendule d'échecs** : pour une partie sur un vrai échiquier, l'appareil posé entre les joueurs.
 
 ## Sauvegardes et mises à jour
 
@@ -157,3 +184,41 @@ Vos données sont dans le dossier indiqué par *Paramètres* ; la bibliothèque 
 | Ctrl+K | Palette de commandes |
 
 Tous se changent dans *Affichage → Raccourcis clavier*.
+
+## Petit lexique
+
+- **Avantage matériel** : la différence de valeur entre les pièces des deux camps (pion 1, cavalier et fou 3, tour 5, dame 9).
+- **Avant-poste** : une case avancée, tenue par un pion, d'où aucun pion adverse ne peut chasser une pièce.
+- **Bilan** : la relecture d'une partie entière par le moteur, qui note chaque coup.
+- **Clouage** : une pièce qui ne peut bouger sans découvrir une pièce plus précieuse, ou le roi.
+- **Colonne ouverte** : une colonne sans aucun pion ; les tours s'y plaisent.
+- **Découverte** : un coup qui libère la ligne d'une autre pièce, laquelle attaque alors.
+- **ECO** : le code d'une ouverture, de A00 à E99.
+- **Elo** : le classement d'un joueur ; 200 points d'écart valent environ trois points sur quatre.
+- **Enfilade** : une attaque en ligne où la pièce précieuse, en s'écartant, livre celle de derrière.
+- **EPD et FEN** : une position écrite en une ligne de texte.
+- **Fianchetto** : le fou développé en b2, g2, b7 ou g7.
+- **Finale** : la phase où il reste peu de pièces et où le roi devient actif.
+- **Fourchette** : une pièce qui en attaque deux à la fois.
+- **Gaffe, erreur, imprécision** : un coup qui perd beaucoup, nettement ou un peu de chances de gain (??, ?, ?!).
+- **Gambit** : un pion offert dans l'ouverture pour gagner du temps.
+- **Incrément** : les secondes ajoutées à la pendule à chaque coup.
+- **Opposition** : les rois face à face ; celui qui n'a pas le trait la tient.
+- **Pat** : le joueur au trait n'a aucun coup et n'est pas en échec ; la partie est nulle.
+- **PGN** : le format de texte des parties d'échecs, lu par tous les logiciels.
+- **Pion arriéré, isolé, doublé** : un pion que ses voisins ne peuvent plus soutenir ; sans voisins ; derrière un autre de sa couleur.
+- **Pion passé** : un pion qu'aucun pion adverse ne peut plus arrêter.
+- **Précision** : de 0 à 100, à quel point vos coups gardent les chances de gain que donnait le meilleur.
+- **Prise en passant** : un pion qui vient d'avancer de deux cases se prend comme s'il n'avait avancé que d'une.
+- **Profondeur** : le nombre de demi-coups que le moteur a examinés.
+- **Qualité** : la différence entre une tour et une pièce légère.
+- **Répertoire** : les coups que vous avez choisi de jouer dans l'ouverture.
+- **Roque** : le roi et la tour bougent ensemble ; interdit en échec, à travers un échec, ou s'ils ont déjà bougé.
+- **Sacrifice** : du matériel donné pour une attaque, une position ou une promotion.
+- **Structure de pions** : le squelette de la position, d'où viennent les plans.
+- **Tablebases Syzygy** : toutes les finales de peu de pièces, résolues.
+- **Tempo** : un temps ; en gagner un, c'est jouer un coup utile que l'adversaire doit parer.
+- **Transposition** : la même position atteinte par un autre ordre de coups.
+- **Triple répétition** : la même position trois fois ; un joueur peut réclamer la nulle.
+- **Zeitnot** : le manque de temps à la pendule.
+- **Zugzwang** : devoir jouer, alors que tout coup abîme sa position.

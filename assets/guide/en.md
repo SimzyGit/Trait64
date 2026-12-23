@@ -14,6 +14,22 @@ Three layouts, to choose in *Settings → Interface*:
 
 *Ctrl+K* opens the command palette, which finds any action by name.
 
+## On phones and tablets
+
+Five tabs at the bottom of the screen:
+
+- **Home**: the daily puzzle, what there is to review, the game of the day and your activity.
+- **Play**: choose an opponent, a colour and a time control, then *Play*. Further down: two players, clock, variants, positions to play.
+- **Board**: tap a piece then its square, or drag it. The bulb starts and stops the engine; ☰ gathers everything you can do with the position: review, plans, sharing, GIF, editor… The tabs show the moves, the engine, the book, your notes and the review graph. Hold ◀ or ▶ to run through the moves.
+- **Games**: the search runs as you type. A tap opens a game; a long press lets you favourite it, merge it or bin it.
+- **Train**: every exercise, and the twenty-minute session.
+
+The **magnifier**, at the top, finds any feature by its name; the cogwheel opens the settings. The back button closes the open window, then goes back to the home page.
+
+- **From another app**: share a PGN or a Lichess link to Trait64, or open a `.pgn` file: the game opens.
+- **Long press on the icon**: daily puzzle, game, diagram scan, clock. A “Daily puzzle” widget can also be placed on the home screen.
+- **Battery**: the engine stops when you leave the app; *Settings → Cores used* makes it lighter.
+
 ## The board
 
 - **Play a move**: drag the piece, or click it then its destination square. Possible moves are marked.
@@ -115,6 +131,12 @@ The *Studies* page shows the tree of your PGN folder: folders to expand, search,
 
 After a wrong move in a puzzle or card, the move tried is drawn in red and what punishes it in orange; *Try again* clears them, *Continue* plays the right move. The *Training* page offers a **plan for today**: your due cards, your mistakes, your weakest theme, calculation and visualisation (a puzzle with the pieces hidden).
 
+- **Typical mates**: sixteen mating pictures, to play yourself; the ones you find keep their tick.
+- **Which opening?**: one position, four names.
+- **Guess the Elo**: a game from your library plays out, names hidden; what level is it?
+- **Board challenges**: the knight's tour, the eight queens, the knight's race between guarded squares.
+- **My activity**: one square per day, your streak and your milestones.
+
 ## Your progress
 
 The *Profiles* page gathers your Lichess and Chess.com accounts (*File → Lichess and Chess.com accounts*) and your FIDE record under one name. A sync fetches up to 5,000 games per account, then only the new ones; variant games (Crazyhouse, Atomic…) are left aside.
@@ -128,6 +150,11 @@ The *Profiles* page gathers your Lichess and Chess.com accounts (*File → Liche
 ## Playing
 
 *Play a game* sets you against an engine at the chosen strength (in Elo for engines that support it), or two people on the same computer, with a clock and increment.
+
+- **The coach warns me about blunders**: when your move loses a lot, it says so and offers to take it back.
+- **Hint**: circles the piece to move.
+- **At the end**: the result, the turning point, a rematch with colours swapped, and your mistake to replay against the engine.
+- **Chess clock**: for a game on a real board, with the device between the players.
 
 ## Backups and updates
 
@@ -157,3 +184,41 @@ Your data is in the folder shown in *Settings*; the library is `library.sqlite`.
 | Ctrl+K | Command palette |
 
 All can be changed in *View → Keyboard shortcuts*.
+
+## Short glossary
+
+- **Accuracy**: from 0 to 100, how well your moves keep the winning chances the best move gave.
+- **Backward, isolated, doubled pawn**: a pawn its neighbours can no longer support; one without neighbours; one behind another of its colour.
+- **Blunder, mistake, inaccuracy**: a move that loses a lot, clearly or slightly in winning chances (??, ?, ?!).
+- **Castling**: king and rook move together; not allowed in check, through check, or once they have moved.
+- **Depth**: how many half-moves the engine has looked at.
+- **Discovered attack**: a move that opens the line of another piece, which then attacks.
+- **ECO**: the code of an opening, from A00 to E99.
+- **Elo**: a player's rating; 200 points of difference are worth about three points out of four.
+- **En passant**: a pawn that has just advanced two squares is taken as if it had advanced only one.
+- **Endgame**: the phase with few pieces left, where the king becomes active.
+- **EPD and FEN**: a position written as one line of text.
+- **Exchange**: the difference between a rook and a minor piece.
+- **Fianchetto**: the bishop developed to b2, g2, b7 or g7.
+- **Fork**: one piece attacking two at once.
+- **Gambit**: a pawn offered in the opening to gain time.
+- **Increment**: the seconds added to the clock on every move.
+- **Material advantage**: the difference in value between both sides' pieces (pawn 1, knight and bishop 3, rook 5, queen 9).
+- **Open file**: a file without pawns; rooks love it.
+- **Opposition**: kings face to face; the side not to move holds it.
+- **Outpost**: an advanced square, held by a pawn, from which no enemy pawn can chase a piece.
+- **Passed pawn**: a pawn that no enemy pawn can stop any more.
+- **Pawn structure**: the skeleton of the position, where the plans come from.
+- **PGN**: the text format of chess games, read by every program.
+- **Pin**: a piece that cannot move without exposing a more valuable one, or the king.
+- **Repertoire**: the moves you have chosen to play in the opening.
+- **Review**: the engine going through a whole game and grading each move.
+- **Sacrifice**: material given for an attack, a position or a promotion.
+- **Skewer**: an attack along a line where the valuable piece steps aside and gives up the one behind.
+- **Stalemate**: the player to move has no move and is not in check; the game is drawn.
+- **Syzygy tablebases**: every endgame with few pieces, solved.
+- **Tempo**: a unit of time; gaining one means a useful move the opponent must answer.
+- **Threefold repetition**: the same position three times; a player may claim a draw.
+- **Transposition**: the same position reached by another order of moves.
+- **Zeitnot**: being short of time on the clock.
+- **Zugzwang**: having to move when every move spoils the position.

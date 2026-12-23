@@ -1396,6 +1396,7 @@ void Controller::startTimedGame(int minutes, int increment, int opponent, bool h
     clockMode_ = QStringList{"bronstein", "delay"}.contains(mode) ? mode : QStringLiteral("fischer");
     periodMoves_ = periodMinutes > 0 ? std::clamp(periodMoves, 0, 100) : 0;
     periodMs_ = periodMoves_ ? std::clamp(periodMinutes, 1, 180) * 60000LL : 0;
+    lastClock_ = {minutes, increment, periodMoves_, periodMoves_ ? periodMinutes : 0, clockMode_};
     // Notation PGN : « 40/5400:1800 » pour une période, « d » ou « b » signalent le délai.
     const auto seconds = std::to_string(std::clamp(minutes, 1, 180) * 60);
     const auto bonus = std::to_string(std::clamp(increment, 0, 120));
@@ -1454,6 +1455,7 @@ void Controller::startLocalGame(int minutes, int increment, int opponent, bool h
     clockElapsed_.start();
     clock_.start();
     game_.tags["TimeControl"] = std::to_string(minutes * 60) + "+" + std::to_string(increment);
+    lastClock_ = {minutes, increment, 0, 0, clockMode_};
     if (playing_)
         startEngine();
     refresh(true);
@@ -1470,6 +1472,7 @@ void Controller::tickClock() {
     moveUsedMs_ += elapsed;
     remaining = std::max<qint64>(0, remaining - charged);
     if (!remaining) {
+        endedGame(playing_);
         clockRunning_ = false;
         playing_ = false;
         localGame_ = false;
@@ -1520,11 +1523,13 @@ void Controller::afterClockMove(bool white) {
 void Controller::resignGame() {
     if (!playing_ && !localGame_)
         return;
+    const bool engine = playing_;
     remember();
     bool white = playing_ ? humanWhite_ : game_.boardAt(node_).sideToMove() == chess::Color::WHITE;
     stopPlaying();
     game_.tags["Result"] = white ? "0-1" : "1-0";
     clockResult_ = tr("Abandon");
+    endedGame(engine);
     refresh(true);
 }
 void Controller::claimDraw() {
@@ -1536,10 +1541,12 @@ void Controller::claimDraw() {
         emit message(tr("Aucune nulle réclamable dans cette position."));
         return;
     }
+    const bool engine = playing_;
     remember();
     stopPlaying();
     game_.tags["Result"] = "1/2-1/2";
     clockResult_ = tr("Partie nulle");
+    endedGame(engine);
     refresh(true);
 }
 void Controller::detectOpening() {

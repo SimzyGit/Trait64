@@ -12,11 +12,12 @@ ComboBox {
     // À la hauteur des boutons, avec un seul chevron : le double chevron du thème Basic et
     // son fond blanc sans bord faisaient tache dans les rangées d'outils.
     readonly property real unit:controller.preferences.uiScale
-    implicitHeight:28*unit
+    readonly property bool touch:!!controller.preferences.touch
+    implicitHeight:(touch?40:28)*unit
     leftPadding:8*unit
     rightPadding:24*unit
     hoverEnabled:true
-    font.pixelSize:Math.round(12*controller.preferences.fontScale*unit)
+    font.pixelSize:Math.round((touch?14:12)*controller.preferences.fontScale*unit)
     contentItem:Text {
         text:control.displayText
         font:control.font
@@ -35,7 +36,7 @@ ComboBox {
     }
     background:Rectangle {
         implicitWidth:120*control.unit
-        radius:3
+        radius:control.touch?8:3
         color:control.down?control.palette.mid:control.hovered?control.palette.alternateBase:control.palette.button
         border.width:control.visualFocus?2:1
         border.color:control.visualFocus?control.palette.highlight:control.palette.mid

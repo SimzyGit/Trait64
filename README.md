@@ -36,6 +36,8 @@ Sans compte, sans cloud, sans publicité, sans télémétrie.
 | 🎯 **Votre préparation, vérifiée** | Vos répertoires et vos parties sont au même endroit : Trait64 vous montre où vous quittez votre préparation, et ce que ça vous coûte. Avant une partie, une fiche d’une page résume l’adversaire et votre plan. |
 | 🏋️ **Un entraînement qui vous suit** | Une séance de 20 minutes prête chaque jour, seize structures de pions au choix, visualisation, conversion d’un avantage, puzzles tirés de vos propres erreurs. |
 | 🧑‍🏫 **Un mode entraîneur** | Transformez une étude en exercice : une question, des indices, des points, des erreurs expliquées. Exportez-le en page web pour vos élèves. |
+| 📱 **Dans la poche aussi** | L’application Android a sa propre interface : jouer, analyser, réviser, ouvrir un PGN reçu d’un ami. Visite guidée au premier lancement, tablette et mode paysage compris. |
+| 🎲 **De quoi s’amuser** | Huit adversaires du débutant au maître avec un coach qui prévient des gaffes, mats types, « quelle ouverture ? », « devinez l’Elo », défis de l’échiquier et partie du jour. |
 | 🔒 **Vos données restent chez vous** | Une base SQLite dans votre dossier, des sauvegardes automatiques, du PGN en entrée comme en sortie. Rien ne part sur Internet sans que vous le demandiez. |
 
 ## En images
@@ -60,6 +62,17 @@ Sans compte, sans cloud, sans publicité, sans télémétrie.
 <tr>
 <td><img src="docs/screenshots/formations.png" alt="Structures de pions"><br><b>Structures de pions</b> — les plans, les parties modèles, et vous jouez avec ou contre.</td>
 <td><img src="docs/screenshots/performances.png" alt="Performances FIDE"><br><b>Performances FIDE</b> — par période, par tournoi et par couleur, avec la marge d’erreur.</td>
+</tr>
+</table>
+
+### Sur le téléphone
+
+<table>
+<tr>
+<td width="25%"><img src="docs/screenshots/phone-home.png" alt="Accueil"><br><b>Accueil</b></td>
+<td width="25%"><img src="docs/screenshots/phone-play.png" alt="Jouer"><br><b>Jouer</b></td>
+<td width="25%"><img src="docs/screenshots/phone-board.png" alt="Échiquier"><br><b>Échiquier</b></td>
+<td width="25%"><img src="docs/screenshots/phone-train.png" alt="S’entraîner"><br><b>S’entraîner</b></td>
 </tr>
 </table>
 

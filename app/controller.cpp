@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "controller.h"
+#include "device.h"
 #include "unpack.h"
 #include "accuracy.h"
 #include "bookfile.h"
@@ -626,6 +627,8 @@ void Controller::refresh(bool content) {
                            end.first == chess::GameResultReason::INSUFFICIENT_MATERIAL;
         if (final) {
             const bool played = playing_ || localGame_;
+            if (played)
+                endedGame(playing_);
             if (played && settings_.value("reviewAfterGame", true).toBool())
                 QTimer::singleShot(0, this, [this] { analyseGame(); });
             if (played)
@@ -900,6 +903,7 @@ void Controller::refresh(bool content) {
     }
     if (!trainingActive())
         comparison_.setPosition(s(current.fen), positionCommand(), game_.chess960);
+    watchPlay();
 }
 void Controller::publish() {
     // Les 64 pièces d'un bloc, pour l'animation des pièces qui glissent : la lire case
@@ -929,6 +933,8 @@ void Controller::publish() {
             t64::playSound(t64::soundFor(game_.nodes[node_].san),
                            settings_.value("soundTheme", "bois").toString(),
                            settings_.value("soundVolume", 80).toInt());
+        if (forward && settings_.value("haptics", true).toBool())
+            t64::device::vibrate(game_.nodes[node_].san.find_first_of("x+#") != std::string::npos);
         if (forward && settings_.value("announceMoves").toBool())
             announceMove(game_.nodes[node_].san);
     }
@@ -1345,6 +1351,10 @@ void Controller::pasteClipboard() {
         emit message(tr("Le presse-papiers ne contient ni partie ni position."), true);
         return;
     }
+    openText(text);
+}
+// Le même chemin pour un texte partagé par une autre application, sur le téléphone.
+void Controller::openText(const QString &text) {
     if (!text.contains('\n') && text.count('/') == 7 && !text.contains("://")) {
         setFen(text);
         return;
@@ -2669,6 +2679,7 @@ void Controller::playComputer(bool humanWhite, bool spar) {
     playing_ = true;
     analysis_ = false;
     flipped_ = !humanWhite;
+    lastClock_ = {};
     startEngine();
     refresh();
 }

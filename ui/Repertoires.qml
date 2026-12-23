@@ -31,11 +31,11 @@ TDialog {
     ScrollView {id:repertoiresViewport;anchors.fill:parent;contentWidth:availableWidth;clip:true;ScrollBar.horizontal.policy:ScrollBar.AlwaysOff
 ColumnLayout {width:repertoiresViewport.availableWidth;height:Math.max(repertoiresViewport.availableHeight,implicitHeight);
          spacing:10
-        RowLayout {
-            Layout.fillWidth:true
+        GridLayout {
+            Layout.fillWidth:true;columns:root.width<620?2:9
             TComboBox {
                 translateOptions:false; id: selector; objectName:"repertoireSelector"; enabled:!root.backend.busy
-                Layout.fillWidth:true; textRole:"name"; valueRole:"id"; model:root.backend.repertoires
+                Layout.fillWidth:true; Layout.columnSpan:root.width<620?2:1; textRole:"name"; valueRole:"id"; model:root.backend.repertoires
                 onActivated:root.backend.selectRepertoire(currentValue)
                 onModelChanged:root.syncSelection()
                 Component.onCompleted:root.syncSelection()

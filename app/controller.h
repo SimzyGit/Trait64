@@ -638,6 +638,7 @@ class Controller : public QObject {
     Q_INVOKABLE void saveGame(bool copy = false);
     Q_INVOKABLE void setFen(const QString &fen);
     Q_INVOKABLE void pasteClipboard();
+    Q_INVOKABLE void openText(const QString &text);
     // Un diagramme lu dans une image (fichier ou presse-papiers) : sa FEN, à vérifier dans
     // l'éditeur de position, ou une chaîne vide et un message.
     Q_INVOKABLE QString readDiagramImage(const QString &url);
@@ -1005,7 +1006,33 @@ class Controller : public QObject {
     Q_INVOKABLE QString diagnosticReport() const;
     Q_INVOKABLE void exportDiagnostic(const QString &url);
     Q_INVOKABLE void openDataFolder();
+    // --- discover.cpp : quiz, partie du jour, activité, aide pendant la partie, téléphone ---
+    Q_INVOKABLE QVariantMap openingQuiz() const;
+    Q_INVOKABLE QVariantMap eloQuiz() const;
+    Q_INVOKABLE QVariantMap gameOfTheDay() const;
+    Q_INVOKABLE QVariantList matePatterns() const;
+    Q_INVOKABLE QVariantMap tryMate(const QString &fen, const QString &uci) const;
+    Q_INVOKABLE QVariantMap activity(int weeks) const;
+    Q_INVOKABLE QVariantList milestones() const;
+    Q_INVOKABLE void rematch(); // la même partie, couleurs inversées
+    // Reprendre contre le moteur la position d'avant ce nœud de la partie.
+    Q_INVOKABLE void replayFrom(int node, bool humanWhite);
+    Q_INVOKABLE QString sanOf(const QString &fen, const QString &uci) const;
+    Q_INVOKABLE void askHint(); // la réponse vient par hintReady
+    Q_INVOKABLE QVariantList ambiances() const;
+    Q_INVOKABLE void applyAmbiance(const QString &name);
+    Q_INVOKABLE void followTheme();
+    Q_INVOKABLE void shareText(const QString &text);
+    Q_INVOKABLE QString studyPgn() const;
+    Q_INVOKABLE void keepAwake(bool on);
+    Q_INVOKABLE void systemBars(const QColor &color, bool light);
+    // Ce qu'une autre application, ou un raccourci de l'icône, vient d'envoyer.
+    Q_INVOKABLE QVariantMap takeIncoming();
+    void onApplicationState(Qt::ApplicationState state);
   signals:
+    void hintReady(const QVariantMap &hint);
+    void coachWarning(const QVariantMap &warning);
+    void gameEnded(const QVariantMap &game); // {engine, humanWhite, result}
     void changed();
     void libraryChanged();
     void layoutsChanged();
@@ -1260,6 +1287,22 @@ class Controller : public QObject {
     // l'analyse affichée ; une nouvelle demande remplace celle en cours.
     void probe(const QString &fen, std::function<void(const QVariantList &)> done);
     void tryDrill();
+    // Comme probe, mais une position déjà vue répond tout de suite.
+    void ask(const QString &fen, std::function<void(const QVariantList &)> done);
+    QHash<QString, QVariantList> helpLines_;
+    QString coachBefore_, coachAfter_; // la position avant votre coup, puis celle qu'il laisse
+    int coachNode_ = 0;
+    void watchPlay();
+    void countPlayedGame();
+    // Une partie jouée ici vient de finir : elle compte dans l’activité, et l’interface le sait.
+    void endedGame(bool engine);
+    // La dernière partie contre le moteur, pour la revanche.
+    struct {
+        int minutes = 0, increment = 0, periodMoves = 0, periodMinutes = 0; // 0 minute : sans pendule
+        QString mode;
+    } lastClock_;
+    mutable QVariantMap dayGame_;
+    mutable std::pair<QDate, QString> dayGameKey_;
     QVariantList formationGames_;
     QVariantMap novelties_;
     t64::Simul *simul_ = nullptr;

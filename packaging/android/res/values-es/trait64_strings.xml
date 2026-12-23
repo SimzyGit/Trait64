@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_daily">Problema del día</string>
+    <string name="shortcut_play">Jugar</string>
+    <string name="shortcut_scan">Escanear un diagrama</string>
+    <string name="shortcut_clock">Reloj</string>
+    <string name="share_open">Abrir en Trait64</string>
+</resources>

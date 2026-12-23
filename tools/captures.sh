@@ -40,3 +40,9 @@ shot appearance 1 T64_PREVIEW=appearance
 shot palette 1 T64_PREVIEW=commands
 shot formations 4 T64_PREVIEW=formations T64_SCREENSHOT_WAIT=6000
 shot performances 7 T64_SCREENSHOT_PROFILE="Carlsen,M" T64_SCREENSHOT_CLICK=profilePerformancesTab
+# Le téléphone, au double de sa taille pour rester net.
+phone="T64_MOBILE=1 QT_SCALE_FACTOR=2 T64_SCREENSHOT_WIDTH=390 T64_SCREENSHOT_HEIGHT=780"
+shot phone-home 0 $phone
+shot phone-play 1 $phone
+shot phone-board 2 $phone T64_SCREENSHOT_GAME="$game" T64_SCREENSHOT_ANALYSE=1
+shot phone-train 4 $phone

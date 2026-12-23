@@ -679,6 +679,71 @@ QStringList Database::randomPgns(int count, int plies) const {
     }
     return out;
 }
+static void run(QSqlQuery &query) {
+    if (!query.exec())
+        throw std::runtime_error(query.lastError().text().toStdString());
+}
+qint64 Database::randomRatedGame() const {
+    QSqlQuery bounds(db_);
+    if (!bounds.exec("SELECT MIN(id),MAX(id) FROM games") || !bounds.next() || bounds.value(0).isNull())
+        return 0;
+    const qint64 first = bounds.value(0).toLongLong(), span = bounds.value(1).toLongLong() - first + 1;
+    QSqlQuery q(db_);
+    // D'un point au hasard, puis du début si la fin de la base n'a rien donné.
+    // La fenêtre borne la recherche : une base entière sans Elo ne se parcourt pas à chaque question.
+    q.prepare("SELECT id FROM games WHERE id BETWEEN ? AND ?+50000 AND deleted=0 AND white_elo>0 AND black_elo>0 AND plies>=40 LIMIT 1");
+    for (const qint64 from : {first + QRandomGenerator::global()->bounded(span), first}) {
+        q.addBindValue(from);
+        q.addBindValue(from);
+        run(q);
+        if (q.next())
+            return q.value(0).toLongLong();
+    }
+    return 0;
+}
+qint64 Database::gameOfDay(const QDate &day) const {
+    QSqlQuery bounds(db_);
+    if (!bounds.exec("SELECT MIN(id),MAX(id) FROM games") || !bounds.next() || bounds.value(0).isNull())
+        return 0;
+    const qint64 first = bounds.value(0).toLongLong(), span = bounds.value(1).toLongLong() - first + 1;
+    // Un grand multiplicateur impair disperse les jours voisins dans toute la base.
+    const qint64 start = first + qint64(quint64(day.toJulianDay()) * 2654435761ULL % quint64(span));
+    QSqlQuery q(db_);
+    q.prepare("SELECT id FROM (SELECT id,white_elo+black_elo AS level FROM games WHERE id BETWEEN ? AND ?+20000 AND deleted=0 AND "
+              "plies BETWEEN 36 AND 110 AND result IN('1-0','0-1') LIMIT 200) ORDER BY level DESC,id LIMIT 1");
+    for (const qint64 from : {start, first}) {
+        q.addBindValue(from);
+        q.addBindValue(from);
+        run(q);
+        if (q.next())
+            return q.value(0).toLongLong();
+    }
+    return 0;
+}
+QHash<QString, int> Database::activityByDay(const QDate &first) const {
+    // Les dates sont gardées en temps universel : la borne prend un jour de marge, et chaque
+    // ligne est rangée à sa date locale.
+    QHash<QString, int> days;
+    QSqlQuery q(db_);
+    q.setForwardOnly(true);
+    for (const char *source : {"SELECT date(at,'localtime') AS day,COUNT(*) FROM puzzle_attempts WHERE at>=? GROUP BY day",
+                               "SELECT date(reviewed,'localtime') AS day,COUNT(*) FROM review_log WHERE reviewed>=? GROUP BY day",
+                               "SELECT date(reviewed,'localtime') AS day,COUNT(*) FROM repertoire_reviews WHERE reviewed>=? GROUP BY day",
+                               "SELECT date(reviewed,'localtime') AS day,COUNT(*) FROM game_reviews WHERE reviewed>=? GROUP BY day"}) {
+        q.prepare(source);
+        q.addBindValue(first.addDays(-1).toString(Qt::ISODate));
+        run(q);
+        while (q.next())
+            days[q.value(0).toString()] += q.value(1).toInt();
+    }
+    return days;
+}
+int Database::reviewedGames() const {
+    QSqlQuery q(db_);
+    q.prepare("SELECT COUNT(*) FROM game_reviews");
+    run(q);
+    return q.next() ? q.value(0).toInt() : 0;
+}
 void Database::scanGames(const QStringList &names, const std::function<bool(const ScannedGame &)> &visit) const {
     const QString columns = "SELECT id,pgn,white,black,result,white_elo+black_elo FROM games WHERE deleted=0 AND length(pgn)>120";
     QSqlQuery q(db_);

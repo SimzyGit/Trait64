@@ -4,8 +4,9 @@ import QtQuick.Controls
 
 TabButton {
     id: control
-    implicitHeight: Math.max(26*controller.preferences.uiScale,contentItem.implicitHeight+10)
-    font.pixelSize: Math.round(12*controller.preferences.fontScale*controller.preferences.uiScale)
+    implicitHeight: Math.max((touch?40:26)*controller.preferences.uiScale,contentItem.implicitHeight+10)
+    font.pixelSize: Math.round((touch?14:12)*controller.preferences.fontScale*controller.preferences.uiScale)
+    readonly property bool touch: !!controller.preferences.touch
     hoverEnabled: true
     ToolTip.delay: 350
     ToolTip.visible:(hovered||visualFocus)&&ToolTip.text.length>0&&(contentItem.truncated||ToolTip.text!==text)
@@ -19,7 +20,7 @@ TabButton {
         horizontalAlignment: Text.AlignHCenter
         verticalAlignment: Text.AlignVCenter
         elide: Text.ElideRight
-        leftPadding: 8; rightPadding: 8
+        leftPadding: control.touch ? 2 : 8; rightPadding: leftPadding
     }
     // Onglet à soulignement : le texte de l'onglet choisi passe en pleine encre, avec un
     // trait d'accent dessous. Les onglets en boîte, à liseré et fond, faisaient formulaire.

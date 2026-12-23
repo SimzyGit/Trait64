@@ -310,15 +310,101 @@ void windows(Controller &c, const QString &data) {
 }
 } // namespace
 
+// Les jeux de l'accueil : partie du jour, ouvertures et Elo à deviner, mats types, activité.
+void discover(Controller &c) {
+    const auto patterns = c.matePatterns();
+    bool sound = patterns.size() == 16;
+    for (const auto &row : patterns) {
+        const auto mate = row.toMap();
+        const auto played = c.tryMate(mate["fen"].toString(), mate["move"].toString());
+        if (!played["mate"].toBool())
+            qWarning() << "pas mat :" << mate["key"] << played;
+        sound = sound && played["mate"].toBool();
+    }
+    check(sound, "Every typical mate is a legal checkmate");
+    check(c.tryMate("4k3/8/8/8/8/8/8/R3K3 w - - 0 1", "a1b3").isEmpty(), "An illegal move is refused in the mates");
+    bool distinct = true;
+    for (int i = 0; i < 60; ++i) {
+        const auto quiz = c.openingQuiz();
+        auto names = quiz["choices"].toStringList();
+        distinct = distinct && names.contains(quiz["name"].toString()) && names.size() == 4 && names.removeDuplicates() == 0;
+    }
+    check(distinct, "The opening quiz offers four different names, the right one among them");
+    const auto quiz = c.eloQuiz();
+    check(quiz["elo"].toInt() == 2250 && quiz["fens"].toStringList().size() > 40, "The Elo quiz takes a rated game");
+    const auto day = c.gameOfTheDay();
+    check(day["id"].toLongLong() > 0 && day == c.gameOfTheDay(), "The game of the day stays the same all day");
+    // Un répertoire de départ : la même partie se rejoue à l'identique.
+    check(day["fens"].toStringList().size() == day["moves"].toStringList().size(), "Each position knows its move");
+    const auto before = c.activity(8);
+    check(before["days"].toList().size() > 49 && before["days"].toList().size() <= 56, "Eight weeks end today");
+    check(c.milestones().size() == 8, "Every milestone is measured");
+    c.newGame();
+    c.playComputer(true);
+    c.resignGame();
+    check(c.activity(8)["total"].toInt() == before["total"].toInt() + 1 && c.activity(8)["streak"].toInt() >= 1,
+          "A game played here counts in the day's activity");
+    // Les réglages qui n'étaient jamais gardés, et le thème qui se suit tout seul.
+    c.setPreference("coordinatesBest", 27);
+    check(c.preferences()["coordinatesBest"].toInt() == 27, "The coordinates record is kept");
+    for (const auto &row : c.ambiances()) {
+        const auto look = row.toMap();
+        c.applyAmbiance(look["name"].toString());
+        const auto now = c.preferences();
+        check(now["boardDark"] == look["dark"] && now["lightTheme"] == look["day"], "An ambience applies whole");
+    }
+    c.setPreference("themeMode", "evening");
+    const int hour = QTime::currentTime().hour();
+    check(c.preferences()["lightTheme"].toBool() == (hour >= 7 && hour < 20), "The evening theme follows the hour");
+    c.setPreference("lightTheme", true);
+    check(c.preferences()["themeMode"].toString() == "manual", "Choosing a theme stops the follow-up");
+    c.setPreference("themeMode", "nimporte");
+    check(c.preferences()["themeMode"].toString() == "manual", "An unknown theme mode is refused");
+    c.resetAppearance();
+    check(c.sanOf("4k3/8/8/8/8/8/8/R3K2R w KQ - 0 1", "e1g1") == "O-O" && c.sanOf("4k3/8/8/8/8/8/8/R3K3 w - - 0 1", "a1b3").isEmpty(),
+          "A move is written in notation only when legal");
+}
+
+// Contre le moteur : l'indice, l'alerte à la gaffe, le résumé et la revanche.
+void playHelp(Controller &c) {
+    QSignalSpy hints(&c, &Controller::hintReady), alerts(&c, &Controller::coachWarning), ends(&c, &Controller::gameEnded);
+    c.setFen("4k3/8/8/8/8/8/4P3/3QK3 w - - 0 1");
+    c.askHint();
+    check(until([&] { return hints.size() == 1; }), "A hint is given");
+    const auto hint = hints[0][0].toMap();
+    check(hint["from"].toString().size() == 2 && !hint["san"].toString().isEmpty(), "The hint names a piece");
+    c.setPreference("playCoach", true);
+    c.setPreference("playElo", 1400);
+    c.setFen("3r2k1/5ppp/8/8/8/8/3Q1PPP/6K1 w - - 0 1");
+    c.playComputer(true);
+    QTest::qWait(1800);
+    c.move("d2d5");
+    check(until([&] { return !alerts.isEmpty(); }, 20000), "The coach sees a queen given away");
+    c.resignGame();
+    check(until([&] { return ends.size() == 1; }), "The end of a game is announced");
+    check(ends[0][0].toMap()["result"].toString() == "0-1" && ends[0][0].toMap()["engine"].toBool(), "The summary knows who lost");
+    c.setPreference("playCoach", false);
+    c.newGame();
+    c.startTimedGame(3, 2, 1, true, "bronstein", 0, 0);
+    c.resignGame();
+    c.rematch();
+    check(c.state()["playing"].toBool() && c.state()["clockRunning"].toBool() && c.state()["flipped"].toBool(),
+          "A rematch keeps the clock and swaps the colours");
+    check(QString::fromStdString(c.studyPgn().toStdString()).contains("180b2"), "A rematch keeps the time control");
+    c.stopPlaying();
+}
+
 int trainingChecks(const QString &folder) {
     Controller c(folder + "/entrainement");
     c.setPreference("reviewAfterGame", false);
     library(c, folder);
     forecast(c);
     formations(c);
+    discover(c);
     if (const auto engine = qEnvironmentVariable("T64_STOCKFISH"); !engine.isEmpty()) {
         c.setPreference("enginePath", engine);
         miniGames(c);
+        playHelp(c);
         drills(c);
         ownAnalysis(c);
     }

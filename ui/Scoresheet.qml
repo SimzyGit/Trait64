@@ -29,18 +29,20 @@ TDialog {
     }
     Connections { target: root.backend; function onSheetRead(text) { reading.running = false; if (text) { typed.text = text; root.decode() } } }
     Timer { id: later; interval: 350; onTriggered: root.decode() }
-    RowLayout {
-        anchors.fill: parent; spacing: 16
+    readonly property bool narrow: width < 620 // téléphone : la photo au-dessus de la saisie
+    GridLayout {
+        anchors.fill: parent; columnSpacing: 16; rowSpacing: 10; columns: root.narrow ? 1 : 2
         ColumnLayout {
             Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredWidth: 5; spacing: 6
-            RowLayout {
-                spacing: 6
+            Layout.maximumHeight: root.narrow ? (root.photo == "" ? 120 : root.availableHeight * .36) : Infinity
+            Flow {
+                Layout.fillWidth: true; spacing: 6
                 TButton { objectName: "sheetPhoto"; text: qsTr("Choisir la photo…"); accent: root.photo == ""; onClicked: file.open() }
                 TButton { text: "−"; Accessible.name: qsTr("Réduire"); enabled: root.photo != ""; onClicked: root.zoom = Math.max(.25, root.zoom / 1.25) }
                 TButton { text: "+"; Accessible.name: qsTr("Agrandir"); enabled: root.photo != ""; onClicked: root.zoom = Math.min(6, root.zoom * 1.25) }
                 TButton { text: qsTr("Tourner"); enabled: root.photo != ""; onClicked: root.turned = (root.turned + 90) % 360 }
                 TButton { visible: root.backend.canReadSheets(); text: qsTr("Lire automatiquement"); enabled: root.photo != "" && !reading.running; onClicked: { reading.running = true; root.backend.readSheet(root.photo.toString()) } }
-                BusyIndicator { id: reading; running: false; visible: running; Layout.preferredHeight: 24; Layout.preferredWidth: 24 }
+                BusyIndicator { id: reading; running: false; visible: running; height: 24; width: 24 }
             }
             Rectangle {
                 Layout.fillWidth: true; Layout.fillHeight: true; color: palette.alternateBase; clip: true
@@ -67,7 +69,7 @@ TDialog {
             Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredWidth: 6; spacing: 8
             Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText; text: qsTr("Tapez les coups comme ils sont écrits, dans n’importe quelle langue : « Cf3 », « C?6 », « ?? » pour un coup illisible.") }
             ScrollView {
-                Layout.fillWidth: true; Layout.preferredHeight: 130 * root.ui
+                Layout.fillWidth: true; Layout.preferredHeight: (root.narrow ? 84 : 130) * root.ui
                 TTextArea { id: typed; objectName: "sheetText"; wrapMode: TextEdit.Wrap; placeholderText: "1. e4 c5 2. Cf3 ?c6 3. d4 cxd4"; onTextChanged: later.restart()
                     function rest() { return root.sheet.unread > 0 ? " " + text.trim().split(/\s+/).slice(-root.sheet.unread).join(" ") : "" } }
             }
@@ -102,21 +104,21 @@ TDialog {
                 }
                 ColumnLayout {
                     visible: root.sheet.moves.length > 0; Layout.fillWidth: false; Layout.alignment: Qt.AlignTop; spacing: 6
-                    MiniBoard { objectName: "sheetBoard"; Layout.preferredWidth: 220 * root.ui; Layout.preferredHeight: 220 * root.ui
+                    MiniBoard { objectName: "sheetBoard"; Layout.preferredWidth: (root.narrow ? 150 : 220) * root.ui; Layout.preferredHeight: Layout.preferredWidth
                         fen: root.move.fen || (root.sheet.moves[root.sheet.moves.length - 1] || {}).fen || "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
                         lastMove: root.move.uci || (root.sheet.moves[root.sheet.moves.length - 1] || {}).uci || "" }
                     Label { visible: root.current >= 0; text: qsTr("Plutôt :"); color: palette.placeholderText }
                     Flow {
-                        Layout.preferredWidth: 220 * root.ui; spacing: 4
+                        Layout.preferredWidth: (root.narrow ? 150 : 220) * root.ui; spacing: 4
                         Repeater { model: root.move.others || []
                             TButton { required property var modelData; text: modelData.text; onClicked: root.replace(root.current, modelData.san) } }
                     }
                 }
             }
             GridLayout {
-                columns: 4; columnSpacing: 8; rowSpacing: 6; Layout.fillWidth: true
-                TTextField { id: white; Layout.fillWidth: true; placeholderText: qsTr("Blancs") }
-                TTextField { id: black; Layout.fillWidth: true; placeholderText: qsTr("Noirs") }
+                columns: root.width < 620 ? 2 : 4; columnSpacing: 8; rowSpacing: 6; Layout.fillWidth: true
+                TTextField { id: white; Layout.fillWidth: true; Layout.preferredWidth: 1; placeholderText: qsTr("Blancs") }
+                TTextField { id: black; Layout.fillWidth: true; Layout.preferredWidth: 1; placeholderText: qsTr("Noirs") }
                 TComboBox { id: result; implicitWidth: 90 * root.ui; model: ["*", "1-0", "½-½", "0-1"] }
                 TButton {
                     objectName: "sheetOpen"; text: qsTr("Ouvrir la partie"); accent: true; enabled: root.sheet.moves.length > 0
