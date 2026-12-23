@@ -48,20 +48,20 @@ Un million de parties de maîtres réelles : import en 85 minutes sur deux cœur
 
 | Version | Évolution principale |
 | --- | --- |
-| [dev.177](https://github.com/SimzyGit/Trait64/releases/tag/v0.3.0-dev.177) | Pourquoi un coup est mauvais, menace, pièces prises, études Lichess, export HTML, coordonnées |
-| [dev.175](https://github.com/SimzyGit/Trait64/releases/tag/v0.3.0-dev.175) | Index allégé (schéma 12), un million de parties qualifié, sons des coups |
-| [dev.173](https://github.com/SimzyGit/Trait64/releases/tag/v0.3.0-dev.173) | Échiquier fluide, pièces qui glissent, détection des moteurs, flèches du moteur |
-| [dev.171](https://github.com/SimzyGit/Trait64/releases/tag/v0.3.0-dev.171) | Explorateur d'études, moteur sans plafond de puissance |
-| [dev.168](https://github.com/SimzyGit/Trait64/releases/tag/v0.3.0-dev.168) | Lichess en ligne (explorateur, maîtres, finales), bases `.db3` d'En Croissant, test sur 12 distributions |
-| [dev.64](https://github.com/SimzyGit/Trait64/releases/tag/v0.3.0-dev.64) | Refonte native, navigation latérale, lecture personnalisable et régressions visuelles |
-| [dev.57](https://github.com/SimzyGit/Trait64/releases/tag/v0.3.0-dev.57) | Vérification d'intégrité en arrière-plan et annulable, relance réentrante protégée |
-| [dev.55](https://github.com/SimzyGit/Trait64/releases/tag/v0.3.0-dev.55) | Import PGN accéléré, protocole de performance et restauration |
-| [dev.52](https://github.com/SimzyGit/Trait64/releases/tag/v0.3.0-dev.52) | Audit massif, corrections de fiabilité et tests ASan/UBSan élargis |
-| [dev.46](https://github.com/SimzyGit/Trait64/releases/tag/v0.3.0-dev.46) | Motifs tactiques, flèches et annotations PGN |
-| [dev.43](https://github.com/SimzyGit/Trait64/releases/tag/v0.3.0-dev.43) | Compréhension des variantes du bilan |
-| [dev.42](https://github.com/SimzyGit/Trait64/releases/tag/v0.3.0-dev.42) | Répertoires asynchrones et publication directe sans archives Actions |
-| [dev.33](https://github.com/SimzyGit/Trait64/releases/tag/v0.3.0-dev.33) | Imports reprenables, répertoires et préparation |
-| [dev.25](https://github.com/SimzyGit/Trait64/releases/tag/v0.3.0-dev.25) | Catalogue moteurs/bases et recherches annulables |
+| dev.177 | Pourquoi un coup est mauvais, menace, pièces prises, études Lichess, export HTML, coordonnées |
+| dev.175 | Index allégé (schéma 12), un million de parties qualifié, sons des coups |
+| dev.173 | Échiquier fluide, pièces qui glissent, détection des moteurs, flèches du moteur |
+| dev.171 | Explorateur d'études, moteur sans plafond de puissance |
+| dev.168 | Lichess en ligne (explorateur, maîtres, finales), bases `.db3` d'En Croissant, test sur 12 distributions |
+| dev.64 | Refonte native, navigation latérale, lecture personnalisable et régressions visuelles |
+| dev.57 | Vérification d'intégrité en arrière-plan et annulable, relance réentrante protégée |
+| dev.55 | Import PGN accéléré, protocole de performance et restauration |
+| dev.52 | Audit massif, corrections de fiabilité et tests ASan/UBSan élargis |
+| dev.46 | Motifs tactiques, flèches et annotations PGN |
+| dev.43 | Compréhension des variantes du bilan |
+| dev.42 | Répertoires asynchrones et publication directe sans archives Actions |
+| dev.33 | Imports reprenables, répertoires et préparation |
+| dev.25 | Catalogue moteurs/bases et recherches annulables |
 
 Les changements précis sont détaillés dans les [Releases](https://github.com/SimzyGit/Trait64/releases), le [changelog](CHANGELOG.md), la [roadmap](ROADMAP.md) et les [tests](TESTING.md).
 

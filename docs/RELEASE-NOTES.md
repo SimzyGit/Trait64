@@ -566,7 +566,7 @@ Détails et limites : [PERFORMANCE.md](PERFORMANCE.md), [TESTING.md](TESTING.md)
 - Cadence PGN cohérente avec l’horloge et protégée des dépassements entiers.
 - Stress FEN/PGN reproductible et contrôles ASan/UBSan étendus à tous les modules dans la CI.
 
-Publié dans [v0.3.0-dev.52](https://github.com/SimzyGit/Trait64/releases/tag/v0.3.0-dev.52). Douze suites réussies sur Debian 12 et 13, contrôles ASan/UBSan, paquets installés et AppImage validés. Rapport et limites : [DEBUG-AUDIT.md](DEBUG-AUDIT.md). Schéma 7 conservé.
+Publié dans v0.3.0-dev.52. Douze suites réussies sur Debian 12 et 13, contrôles ASan/UBSan, paquets installés et AppImage validés. Rapport et limites : [DEBUG-AUDIT.md](DEBUG-AUDIT.md). Schéma 7 conservé.
 
 ## Motifs tactiques et repères sur l’échiquier
 

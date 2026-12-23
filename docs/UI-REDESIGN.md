@@ -1,6 +1,6 @@
 # Refonte native de Trait64 — 28 octobre 2026
 
-La [PR #13](https://github.com/SimzyGit/Trait64/pull/13), demandée le 26 octobre, est intégrée et publiée dans **[v0.3.0-dev.64](https://github.com/SimzyGit/Trait64/releases/tag/v0.3.0-dev.64)** le 28 octobre 2026. Base : dev.57 ; tête testée `dd0e53c674a4043f697577187d190db0fe2c65ef`, fusion `15708fb857c709af61bbfc56f9f5efa1392ccb87`, arbres identiques.
+La [PR #13](https://github.com/SimzyGit/Trait64/pull/13), demandée le 26 octobre, est intégrée et publiée dans **v0.3.0-dev.64** le 28 octobre 2026. Base : dev.57 ; tête testée `dd0e53c674a4043f697577187d190db0fe2c65ef`, fusion `15708fb857c709af61bbfc56f9f5efa1392ccb87`, arbres identiques.
 
 ## Interface réalisée
 
