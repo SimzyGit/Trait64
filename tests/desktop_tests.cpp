@@ -581,7 +581,7 @@ int main(int argc, char **argv) {
             for (const auto &theme : t64::soundThemes())
                 for (int sound = 0; sound <= int(BoardSound::Mate); ++sound)
                     every &= t64::soundClip(BoardSound(sound), theme, 100).size() > 1000;
-            check(every && t64::soundThemes().size() == 9,
+            check(every && t64::soundThemes().size() == 13,
                   "Every sound of every theme is built into the program");
             // Le volume met les échantillons à l'échelle : à 50 %, le pic est divisé par deux.
             const auto peak = [](const QByteArray &wav) {

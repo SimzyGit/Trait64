@@ -32,7 +32,7 @@ ScrollView {
     onProfileIndexChanged: refresh()
     Component.onCompleted: refresh()
     Connections { target: root.backend; function onLibraryChanged() { root.refresh() } }
-    contentWidth: availableWidth; clip: true
+    contentWidth: availableWidth; leftPadding: 12 * ui; clip: true
     ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
 
     component Heading: Label { font.weight: Font.DemiBold; font.pixelSize: Math.round(13 * root.textUnit); Layout.topMargin: 14 }

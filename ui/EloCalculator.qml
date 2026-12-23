@@ -16,6 +16,7 @@ TDialog {
     readonly property real ui: backend ? backend.preferences.uiScale : 1
     readonly property var forecast: backend.ratingForecast({elo: elo.value, k: [0, 40, 20, 10][coefficient.currentIndex], federation: federation.text,
         newcomer: newcomer.checked, junior: junior.checked, reached2400: false}, games)
+    readonly property bool enoughForNorm: games.length >= 5
     readonly property var titles: ["", "GM", "IM", "FM", "CM", "WGM", "WIM", "WFM", "WCM"]
     title: qsTr("Calculateur Elo et normes")
     anchors.centerIn: parent; modal: true; standardButtons: Dialog.Close
@@ -111,9 +112,10 @@ TDialog {
                 Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; visible: root.forecast.performance > 0
                     text: qsTr("Performance %1, adversaires à %2 de moyenne").arg(root.forecast.performance).arg(root.forecast.average) }
                 Label { text: qsTr("Normes"); font.weight: Font.DemiBold; Layout.topMargin: 12 }
+                Label { visible: !root.enoughForNorm; Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText; text: qsTr("Une norme se joue en neuf parties : le détail apparaît dès la cinquième.") }
                 Repeater {
                     objectName: "calculatorNorms"
-                    model: root.forecast.norms
+                    model: root.enoughForNorm ? root.forecast.norms : []
                     ColumnLayout {
                         id: norm
                         required property var modelData

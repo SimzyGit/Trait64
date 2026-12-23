@@ -230,7 +230,7 @@ ColumnLayout {width:repertoiresViewport.availableWidth;height:Math.max(repertoir
     TDialog {id:editDialog;title:qsTr("Coup préparé");anchors.centerIn:parent;modal:true;standardButtons:Dialog.Ok|Dialog.Cancel;width:500;height:310
         ColumnLayout {anchors.fill:parent
             TCheckBox {id:mainCheck;text:qsTr("Choisir comme coup principal")}
-            ScrollView {Layout.fillWidth:true;Layout.fillHeight:true;TextArea {id:noteField;wrapMode:TextEdit.Wrap;placeholderText:qsTr("Idée, plan ou rappel…")}}
+            ScrollView {Layout.fillWidth:true;Layout.fillHeight:true;TTextArea {id:noteField;wrapMode:TextEdit.Wrap;placeholderText:qsTr("Idée, plan ou rappel…")}}
         }
         onAccepted:root.backend.editRepertoireMove(root.selectedId,root.editFen,root.editedMove.uci,noteField.text,mainCheck.checked)
     }

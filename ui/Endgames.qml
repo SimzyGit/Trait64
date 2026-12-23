@@ -83,7 +83,7 @@ TDialog {
         TabBar {
             id:tabs;objectName:"playTabs";Layout.fillWidth:true
             TTabButton {text:qsTr("Finales")}
-            TTabButton {objectName:"convertTab";text:qsTr("Convertir l’avantage")}
+            TTabButton {objectName:"convertTab";text:qsTr("Convertir")}
             TTabButton {objectName:"holdTab";text:qsTr("Tenir la nulle")}
             TTabButton {objectName:"miniTab";text:qsTr("Mini-jeux")}
         }
@@ -121,22 +121,17 @@ TDialog {
             text:root.backend&&root.backend.preferences.enginePath?qsTr("Choisissez une finale : la position s’installe et le moteur joue l’autre camp, sans retenue."):qsTr("Ces exercices se jouent contre un moteur : installez-en un dans les réglages.")
         }
         ListView {
-            id:list;visible:tabs.currentIndex===0;objectName:"endgameList";Layout.fillWidth:true;Layout.fillHeight:true;clip:true;spacing:6;model:root.positions
+            id:list;visible:tabs.currentIndex===0;objectName:"endgameList";Layout.fillWidth:true;Layout.fillHeight:true;clip:true;model:root.positions
             ScrollBar.vertical:ScrollBar {}
-            delegate:Rectangle {
+            delegate:Entry {
+                id:lesson
                 required property var modelData;required property int index
-                width:list.width;height:58;color:root.palette.alternateBase
-                RowLayout {anchors.fill:parent;anchors.margins:10
-                    ColumnLayout {Layout.fillWidth:true;spacing:2
-                        Label {text:modelData.name;font.bold:true;Layout.fillWidth:true;elide:Text.ElideRight}
-                        Label {Layout.fillWidth:true;elide:Text.ElideRight;opacity:.7
-                            readonly property var r:root.results[modelData.key]||({})
-                            text:(modelData.white?qsTr("Vous avez les Blancs"):qsTr("Vous avez les Noirs"))+" · "
-                                 +(modelData.goal==="win"?(modelData.moves>0?qsTr("mat en %1 coups au plus").arg(modelData.moves):qsTr("à gagner")):qsTr("à tenir nulle"))
-                                 +(r.tries?" · "+qsTr("%1 réussite(s) sur %2").arg(r.wins||0).arg(r.tries)+(r.best?" · "+qsTr("record : %1 coups").arg(r.best):""):"")}
-                    }
-                    TButton {objectName:"endgame"+index;text:qsTr("Jouer");accent:true;enabled:!!(root.backend&&root.backend.preferences.enginePath)&&!root.backend.busy;onClicked:root.start(index)}
-                }
+                readonly property var r:root.results[modelData.key]||({})
+                objectName:"endgame"+index;width:list.width-10;name:modelData.name
+                detail:(modelData.white?qsTr("Vous avez les Blancs"):qsTr("Vous avez les Noirs"))+" · "
+                       +(modelData.goal==="win"?(modelData.moves>0?qsTr("mat en %1 coups au plus").arg(modelData.moves):qsTr("à gagner")):qsTr("à tenir nulle"))
+                       +(r.tries?" · "+qsTr("%1 réussite(s) sur %2").arg(r.wins||0).arg(r.tries)+(r.best?" · "+qsTr("record : %1 coups").arg(r.best):""):"")
+                onChosen:root.start(index)
             }
         }
     }

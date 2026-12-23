@@ -16,7 +16,7 @@ TDialog {
     property string picked:"" // réponse donnée, vide tant qu'on cherche
     property int score:0
     property int asked:0
-    readonly property real boardSize:Math.min(320,width*0.42)
+    readonly property real boardSize:Math.min(420,(parent.width-32)*0.5,parent.height-222)
     readonly property var modes:[
         {name:qsTr("Visualisation"),help:qsTr("Lisez la suite de coups sans bouger les pièces, puis dites ce qui se trouve sur la case demandée."),levels:[qsTr("2 demi-coups"),qsTr("4 demi-coups"),qsTr("6 demi-coups")]},
         {name:qsTr("Trouver le plan"),help:qsTr("Choisissez la bonne idée parmi trois."),levels:[]},
@@ -34,7 +34,7 @@ TDialog {
     function judged(success){asked++;score+=Number(success)} // un demi-point pour une réponse voisine
     title:qsTr("Calcul de tête")
     anchors.centerIn:parent;modal:true;standardButtons:Dialog.Close
-    width:Math.min(760,parent.width-32);height:Math.min(640,parent.height-32)
+    width:Math.min(840,parent.width-32);height:Math.min(640,parent.height-32)
     readonly property var pieces:[["wK","wQ","wR","wB","wN","wP"],["bK","bQ","bR","bB","bN","bP"]]
     readonly property string glyphs:"KQRBNP"
     function pieceName(code){

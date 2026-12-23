@@ -68,7 +68,7 @@ TDialog {
             Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText; text: qsTr("Tapez les coups comme ils sont écrits, dans n’importe quelle langue : « Cf3 », « C?6 », « ?? » pour un coup illisible.") }
             ScrollView {
                 Layout.fillWidth: true; Layout.preferredHeight: 130 * root.ui
-                TextArea { id: typed; objectName: "sheetText"; wrapMode: TextEdit.Wrap; placeholderText: "1. e4 c5 2. Cf3 ?c6 3. d4 cxd4"; onTextChanged: later.restart()
+                TTextArea { id: typed; objectName: "sheetText"; wrapMode: TextEdit.Wrap; placeholderText: "1. e4 c5 2. Cf3 ?c6 3. d4 cxd4"; onTextChanged: later.restart()
                     function rest() { return root.sheet.unread > 0 ? " " + text.trim().split(/\s+/).slice(-root.sheet.unread).join(" ") : "" } }
             }
             Label {
@@ -101,7 +101,7 @@ TDialog {
                     }
                 }
                 ColumnLayout {
-                    Layout.fillWidth: false; Layout.alignment: Qt.AlignTop; spacing: 6
+                    visible: root.sheet.moves.length > 0; Layout.fillWidth: false; Layout.alignment: Qt.AlignTop; spacing: 6
                     MiniBoard { objectName: "sheetBoard"; Layout.preferredWidth: 220 * root.ui; Layout.preferredHeight: 220 * root.ui
                         fen: root.move.fen || (root.sheet.moves[root.sheet.moves.length - 1] || {}).fen || "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
                         lastMove: root.move.uci || (root.sheet.moves[root.sheet.moves.length - 1] || {}).uci || "" }

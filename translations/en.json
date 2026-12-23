@@ -982,7 +982,6 @@
   "Carte ajoutée à l’entraînement.": "Card added to the training.",
   "Réponses préparées : ": "Prepared answers: ",
   "Solution : ": "Solution: ",
-  "Perft %1 : %2 positions légales.": "Perft %1: %2 legal positions.",
   "Session trop volumineuse.": "Session too large.",
   "Session JSON illisible.": "Unreadable JSON session.",
   "Session sans étude restaurable.": "No restorable study in the session.",
@@ -3293,7 +3292,6 @@
   "Une pièce légère de plus, avec ou sans compensation en pions.": "A minor piece up, with or without pawns in return.",
   "La paire de fous": "The bishop pair",
   "Deux fous contre fou et cavalier, à pions égaux.": "Two bishops against bishop and knight, equal pawns.",
-  "Convertir l’avantage": "Convert the advantage",
   "Tenir la nulle": "Hold the draw",
   "Mini-jeux": "Mini-games",
   "Recherche d’une position dans vos bases…": "Looking for a position in your databases…",
@@ -3512,5 +3510,7 @@
   "Terminer la séance": "Finish the session",
   "Arrêter la séance": "Stop the session",
   "Pièces : C. M. L. Burnett et A. Hernandez Marroquin (GPL-2.0+), Maurizio Monge (MIT), therealqtpi (AGPL-3.0+). Sons Lichess : Enigmahack (AGPL-3.0+), sons PyChess et XBoard : leurs auteurs (GPL-3.0+). Les choix sont enregistrés automatiquement.": "Pieces: C. M. L. Burnett and A. Hernandez Marroquin (GPL-2.0+), Maurizio Monge (MIT), therealqtpi (AGPL-3.0+). Lichess sounds: Enigmahack (AGPL-3.0+), PyChess and XBoard sounds: their authors (GPL-3.0+). Choices are saved automatically.",
-  "Standard": "Standard"
+  "Standard": "Standard",
+  "Convertir": "Convert",
+  "Une norme se joue en neuf parties : le détail apparaît dès la cinquième.": "A norm takes nine games: the details appear from the fifth."
 }

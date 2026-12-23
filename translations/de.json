@@ -979,7 +979,6 @@
   "Carte ajoutée à l’entraînement.": "Karte zum Training hinzugefügt.",
   "Réponses préparées : ": "Vorbereitete Antworten: ",
   "Solution : ": "Lösung: ",
-  "Perft %1 : %2 positions légales.": "Perft %1: %2 Rechtspositionen.",
   "Session trop volumineuse.": "Sitzung zu groß.",
   "Session JSON illisible.": "Unlesbare JSON-Sitzung.",
   "Session sans étude restaurable.": "Keine wiederherstellbare Studie in der Sitzung.",
@@ -3285,7 +3284,6 @@
   "Une pièce légère de plus, avec ou sans compensation en pions.": "Eine Leichtfigur mehr, mit oder ohne Bauern als Ersatz.",
   "La paire de fous": "Das Läuferpaar",
   "Deux fous contre fou et cavalier, à pions égaux.": "Zwei Läufer gegen Läufer und Springer, gleiche Bauernzahl.",
-  "Convertir l’avantage": "Vorteil verwerten",
   "Tenir la nulle": "Remis halten",
   "Mini-jeux": "Minispiele",
   "Recherche d’une position dans vos bases…": "Suche nach einer Stellung in Ihren Datenbanken…",
@@ -3504,5 +3502,7 @@
   "Terminer la séance": "Einheit beenden",
   "Arrêter la séance": "Einheit abbrechen",
   "Standard": "Standard",
-  "Pièces : C. M. L. Burnett et A. Hernandez Marroquin (GPL-2.0+), Maurizio Monge (MIT), therealqtpi (AGPL-3.0+). Sons Lichess : Enigmahack (AGPL-3.0+), sons PyChess et XBoard : leurs auteurs (GPL-3.0+). Les choix sont enregistrés automatiquement.": "Figuren: C. M. L. Burnett und A. Hernandez Marroquin (GPL-2.0+), Maurizio Monge (MIT), therealqtpi (AGPL-3.0+). Lichess-Klänge: Enigmahack (AGPL-3.0+), PyChess- und XBoard-Klänge: ihre Autoren (GPL-3.0+). Die Auswahl wird automatisch gespeichert."
+  "Pièces : C. M. L. Burnett et A. Hernandez Marroquin (GPL-2.0+), Maurizio Monge (MIT), therealqtpi (AGPL-3.0+). Sons Lichess : Enigmahack (AGPL-3.0+), sons PyChess et XBoard : leurs auteurs (GPL-3.0+). Les choix sont enregistrés automatiquement.": "Figuren: C. M. L. Burnett und A. Hernandez Marroquin (GPL-2.0+), Maurizio Monge (MIT), therealqtpi (AGPL-3.0+). Lichess-Klänge: Enigmahack (AGPL-3.0+), PyChess- und XBoard-Klänge: ihre Autoren (GPL-3.0+). Die Auswahl wird automatisch gespeichert.",
+  "Convertir": "Verwerten",
+  "Une norme se joue en neuf parties : le détail apparaît dès la cinquième.": "Eine Norm verlangt neun Partien: Die Einzelheiten erscheinen ab der fünften."
 }

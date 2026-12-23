@@ -896,16 +896,15 @@ void Controller::requestReviewPosition() {
                                                                                           : t64::Effort::Normal;
     const int budget = reviewTwoPasses_ && reviewPass_ == 0 ? std::max(100, reviewMilliseconds_ / 3)
                        : effort == t64::Effort::Critical    ? std::min(60000, reviewMilliseconds_ * 2)
-                       : effort == t64::Effort::Quiet       ? std::max(100, reviewMilliseconds_ / 2)
+                       : effort == t64::Effort::Quiet && !reviewDepth_ ? std::max(100, reviewMilliseconds_ / 2)
                                                             : reviewMilliseconds_;
     if (reviewDepth_ > 0) {
         // Une profondeur visée, comme l'analyse de Lichess : le premier passage esquisse
-        // six demi-coups moins loin, le second va au bout, la table de hachage aidant.
+        // six demi-coups moins loin, le second va au bout, la table de hachage aidant, et
+        // deux demi-coups plus loin dans les moments critiques. Jamais moins que demandé.
         const int target =
             reviewTwoPasses_ && reviewPass_ == 0 ? std::max(8, reviewDepth_ - 6)
-                                                 : reviewDepth_ + (effort == t64::Effort::Critical ? 2
-                                                                   : effort == t64::Effort::Quiet  ? -2
-                                                                                                   : 0);
+                                                 : reviewDepth_ + (effort == t64::Effort::Critical ? 2 : 0);
         reviewer_.analyseToDepth(qs(reviewGame_.nodes[node].fen), position(reviewGame_, node), target, budget,
                                  reviewGame_.chess960);
     } else
@@ -963,6 +962,7 @@ void Controller::rebuildReview() {
             if (offered >= 2)
                 label = "Sacrifice";
         }
+        reviewQuality_[QString::number(node)] = QString::fromLatin1(quality);
         QVariant mark;
         if (lossKnown) {
             // Les évaluations sont comptées du point de vue des Blancs : on les retourne
@@ -996,11 +996,6 @@ void Controller::rebuildReview() {
                                {"pass", score["pass"]},
                                {"fen", qs(reviewGame_.nodes[parent].fen)},
                                {"depth", score["depth"]}};
-    }
-    reviewQuality_.clear();
-    for (const auto &row : review_) {
-        const auto entry = row.toMap();
-        reviewQuality_[QString::number(entry["node"].toInt())] = entry["quality"];
     }
     const auto summary = t64::summarize(reviewGame_, reviewNodes_, scores);
     const char *keys[] = {"opening", "middlegame", "endgame", "all"};

@@ -472,7 +472,7 @@ ColumnLayout {
             ScrollView {
                 Layout.preferredWidth: root.s(420)
                 Layout.preferredHeight: root.s(160)
-                TextArea {
+                TTextArea {
                     id: filePgn
                     objectName: "explorerFilePgn"
                     placeholderText: qsTr("PGN (facultatif)")

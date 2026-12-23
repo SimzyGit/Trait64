@@ -1004,7 +1004,6 @@ class Controller : public QObject {
     // réglages et derniers messages. Sans jeton ni mot de passe.
     Q_INVOKABLE QString diagnosticReport() const;
     Q_INVOKABLE void exportDiagnostic(const QString &url);
-    Q_INVOKABLE void runPerft(int depth);
     Q_INVOKABLE void openDataFolder();
   signals:
     void changed();

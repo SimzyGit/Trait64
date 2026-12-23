@@ -3262,16 +3262,6 @@ void Controller::verifyDatabase() {
         fail(e);
     }
 }
-void Controller::runPerft(int depth) {
-    try {
-        require(depth >= 1 && depth <= 4, "Choisissez une profondeur de 1 à 4.");
-        auto board = game_.boardAt(node_);
-        auto count = t64::perft(board, depth);
-        emit message(tr("Perft %1 : %2 positions légales.").arg(depth).arg(count));
-    } catch (const std::exception &e) {
-        fail(e);
-    }
-}
 void Controller::openDataFolder() {
     QDesktopServices::openUrl(QUrl::fromLocalFile(QFileInfo(db_->path()).absolutePath()));
 }

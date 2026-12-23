@@ -28,7 +28,7 @@ TDialog {
         }
         ScrollView {
             Layout.fillWidth: true; Layout.preferredHeight: 74 * root.backend.preferences.uiScale
-            TextArea { id: reminders; objectName: "sheetReminders"; wrapMode: TextEdit.Wrap; placeholderText: qsTr("Vos rappels, un par ligne : arriver tôt, ne pas jouer trop vite, noter la pendule…"); onEditingFinished: root.refresh() }
+            TTextArea { id: reminders; objectName: "sheetReminders"; wrapMode: TextEdit.Wrap; placeholderText: qsTr("Vos rappels, un par ligne : arriver tôt, ne pas jouer trop vite, noter la pendule…"); onEditingFinished: root.refresh() }
         }
         Rectangle {
             Layout.fillWidth: true; Layout.fillHeight: true; color: "#ffffff"; border.color: palette.mid

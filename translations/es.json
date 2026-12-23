@@ -982,7 +982,6 @@
   "Carte ajoutée à l’entraînement.": "Tarjeta añadida al entrenamiento.",
   "Réponses préparées : ": "Respuestas preparadas: ",
   "Solution : ": "Solución: ",
-  "Perft %1 : %2 positions légales.": "Perft %1: %2 posiciones legales.",
   "Session trop volumineuse.": "Sesión demasiado grande.",
   "Session JSON illisible.": "Sesión JSON ilegible.",
   "Session sans étude restaurable.": "Ningún estudio recuperable en la sesión.",
@@ -3293,7 +3292,6 @@
   "Une pièce légère de plus, avec ou sans compensation en pions.": "Una pieza menor de más, con o sin peones a cambio.",
   "La paire de fous": "La pareja de alfiles",
   "Deux fous contre fou et cavalier, à pions égaux.": "Dos alfiles contra alfil y caballo, con peones iguales.",
-  "Convertir l’avantage": "Convertir la ventaja",
   "Tenir la nulle": "Mantener las tablas",
   "Mini-jeux": "Minijuegos",
   "Recherche d’une position dans vos bases…": "Buscando una posición en sus bases…",
@@ -3512,5 +3510,7 @@
   "Terminer la séance": "Terminar la sesión",
   "Arrêter la séance": "Detener la sesión",
   "Pièces : C. M. L. Burnett et A. Hernandez Marroquin (GPL-2.0+), Maurizio Monge (MIT), therealqtpi (AGPL-3.0+). Sons Lichess : Enigmahack (AGPL-3.0+), sons PyChess et XBoard : leurs auteurs (GPL-3.0+). Les choix sont enregistrés automatiquement.": "Piezas: C. M. L. Burnett y A. Hernandez Marroquin (GPL-2.0+), Maurizio Monge (MIT), therealqtpi (AGPL-3.0+). Sonidos de Lichess: Enigmahack (AGPL-3.0+), sonidos PyChess y XBoard: sus autores (GPL-3.0+). Las elecciones se guardan automáticamente.",
-  "Standard": "Estándar"
+  "Standard": "Estándar",
+  "Convertir": "Convertir",
+  "Une norme se joue en neuf parties : le détail apparaît dès la cinquième.": "Una norma se juega en nueve partidas: el detalle aparece desde la quinta."
 }

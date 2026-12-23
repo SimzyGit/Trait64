@@ -1142,7 +1142,7 @@ ColumnLayout {
                 visible: chapterDialog.from === "pgn"
                 Layout.fillWidth: true
                 Layout.preferredHeight: 140
-                TextArea {
+                TTextArea {
                     id: chapterData
                     wrapMode: TextArea.Wrap
                     placeholderText: qsTr("Collez un PGN : chaque partie devient un chapitre.")

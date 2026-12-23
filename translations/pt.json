@@ -979,7 +979,6 @@
   "Carte ajoutée à l’entraînement.": "Cartão adicionado ao treino.",
   "Réponses préparées : ": "Respostas preparadas: ",
   "Solution : ": "Solução: ",
-  "Perft %1 : %2 positions légales.": "Perft %1: %2 posições jurídicas.",
   "Session trop volumineuse.": "Sessão grande demais.",
   "Session JSON illisible.": "Sessão JSON ilegível.",
   "Session sans étude restaurable.": "Nenhum estudo restabelecível na sessão.",
@@ -3284,7 +3283,6 @@
   "Une pièce légère de plus, avec ou sans compensation en pions.": "Uma peça menor a mais, com ou sem peões em troca.",
   "La paire de fous": "O par de bispos",
   "Deux fous contre fou et cavalier, à pions égaux.": "Dois bispos contra bispo e cavalo, com peões iguais.",
-  "Convertir l’avantage": "Converter a vantagem",
   "Tenir la nulle": "Segurar o empate",
   "Mini-jeux": "Minijogos",
   "Recherche d’une position dans vos bases…": "À procura de uma posição nas suas bases…",
@@ -3503,5 +3501,7 @@
   "Terminer la séance": "Terminar a sessão",
   "Arrêter la séance": "Parar a sessão",
   "Standard": "Padrão",
-  "Pièces : C. M. L. Burnett et A. Hernandez Marroquin (GPL-2.0+), Maurizio Monge (MIT), therealqtpi (AGPL-3.0+). Sons Lichess : Enigmahack (AGPL-3.0+), sons PyChess et XBoard : leurs auteurs (GPL-3.0+). Les choix sont enregistrés automatiquement.": "Peças: C. M. L. Burnett e A. Hernandez Marroquin (GPL-2.0+), Maurizio Monge (MIT), therealqtpi (AGPL-3.0+). Sons Lichess: Enigmahack (AGPL-3.0+), sons PyChess e XBoard: os seus autores (GPL-3.0+). As escolhas são guardadas automaticamente."
+  "Pièces : C. M. L. Burnett et A. Hernandez Marroquin (GPL-2.0+), Maurizio Monge (MIT), therealqtpi (AGPL-3.0+). Sons Lichess : Enigmahack (AGPL-3.0+), sons PyChess et XBoard : leurs auteurs (GPL-3.0+). Les choix sont enregistrés automatiquement.": "Peças: C. M. L. Burnett e A. Hernandez Marroquin (GPL-2.0+), Maurizio Monge (MIT), therealqtpi (AGPL-3.0+). Sons Lichess: Enigmahack (AGPL-3.0+), sons PyChess e XBoard: os seus autores (GPL-3.0+). As escolhas são guardadas automaticamente.",
+  "Convertir": "Converter",
+  "Une norme se joue en neuf parties : le détail apparaît dès la cinquième.": "Uma norma joga-se em nove partidas: o detalhe aparece a partir da quinta."
 }

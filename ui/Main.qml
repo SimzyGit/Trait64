@@ -1665,7 +1665,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
                     }
                     // La séance : vingt minutes partagées entre ce qui presse (cartes dues, erreurs,
                     // thème faible) et ce qui fait progresser (jugement, structures, finales).
-                    function session(){
+                    function sessionSteps(){
                         const p=controller.puzzles||{},steps=[],engine=!!controller.preferences.enginePath
                         const weak=(p.themes||[]).filter(t=>t.attempts>=5&&t.success<70).sort((x,y)=>x.success-y.success)[0]
                         if((controller.stats.due||0)>0)steps.push({title:qsTr("Réviser vos cartes"),weight:4,run:()=>controller.nextDueCard()})
@@ -1682,7 +1682,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
                         Layout.fillWidth:true
                         Label {text:qsTr("Programme du jour");font.pixelSize:Math.round(13*controller.preferences.fontScale*controller.preferences.uiScale);font.weight:Font.DemiBold;Layout.fillWidth:true}
                         TButton {objectName:"startSession";text:qsTr("Séance de 20 minutes");accent:true;enabled:!session.running&&!controller.busy&&!controller.state.training
-                            onClicked:session.begin(parent.parent.session())}
+                            onClicked:session.begin(parent.parent.sessionSteps())}
                     }
                     Repeater {model:parent.items.length
                         delegate:Rectangle {required property int index;readonly property var item:parent.items[index]||({})
@@ -1872,13 +1872,13 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
         ScrollView {id:fenDialogViewport;anchors.fill:parent;contentWidth:availableWidth;clip:true;ScrollBar.horizontal.policy:ScrollBar.AlwaysOff
         ColumnLayout {width:fenDialogViewport.availableWidth;spacing:15
             Label {text:qsTr("Collez une FEN complète. L’étude en cours sera conservée dans votre bibliothèque.");wrapMode:Text.WordWrap;Layout.fillWidth:true;color:win.muted}
-            TextArea {id:fenField;Layout.fillWidth:true;Layout.preferredHeight:95;wrapMode:TextEdit.Wrap;selectByMouse:true;placeholderText:"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"}
+            TTextArea {id:fenField;Layout.fillWidth:true;Layout.preferredHeight:95;wrapMode:TextEdit.Wrap;selectByMouse:true;placeholderText:"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"}
         }
         }
         onAccepted:controller.setFen(fenField.text)
     }
     TDialog {id:pgnDialog;objectName:"pgnDialog";title:qsTr("Importer un PGN ou un lien Lichess");anchors.centerIn:parent;width:Math.min(700,win.width-32);height:Math.min(550,win.height-32);modal:true;standardButtons:Dialog.Ok|Dialog.Cancel
-        ScrollView {anchors.fill:parent;TextArea {id:pgnField;placeholderText:"[Event \"Mon étude\"]\n\n1. e4 e5 2. Nf3 *\n\nhttps://lichess.org/AbCd1234\nhttps://lichess.org/study/AbCd1234";wrapMode:TextEdit.Wrap;selectByMouse:true}}
+        ScrollView {anchors.fill:parent;TTextArea {id:pgnField;placeholderText:"[Event \"Mon étude\"]\n\n1. e4 e5 2. Nf3 *\n\nhttps://lichess.org/AbCd1234\nhttps://lichess.org/study/AbCd1234";wrapMode:TextEdit.Wrap;selectByMouse:true}}
         onAccepted:controller.importText(pgnField.text)
     }
     TDialog {id:promotionDialog;objectName:"promotionDialog";width:Math.min(650,win.width-32);title:qsTr("Choisir la promotion");anchors.centerIn:parent;modal:true
@@ -2452,7 +2452,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
         return lines.filter(l=>moverChances(l,white)>=best-Math.max(5,best*.1)).length}
     // Une fenêtre par son nom, pour les essais.
     function openDialog(name){
-        var all={electronicDialog:electronicDialog,correspondenceDialog:correspondenceDialog,extensionsDialog:extensionsDialog,bookmarksDialog:bookmarksDialog,
+        var all={electronicDialog:electronicDialog,opponentPrep:opponentPrep,correspondenceDialog:correspondenceDialog,extensionsDialog:extensionsDialog,bookmarksDialog:bookmarksDialog,
                  followedDialog:followedDialog,eloCalculator:eloDialog,ownAnalysis:ownDialog,simulDialog:simulDialog,overlayDialog:overlayDialog,noveltiesDialog:noveltiesDialog,sheetDialog:sheetDialog,portableDialog:portableDialog,formationsDialog:formationsDialog,endgamesDialog:endgamesDialog,mindDialog:mindDialog,folderDialog:folderDialog,passwordDialog:passwordDialog,compactDialog:compactDialog,playDialog:playDialog}
         all[name].open()}
     function takenLine(white){var lead=(controller.state.materialLead||0)*(white?1:-1);return ((white?controller.state.takenByWhite:controller.state.takenByBlack)||"")+(lead>0?" +"+lead:"")}

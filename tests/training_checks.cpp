@@ -5,6 +5,7 @@
 #include "simul.h"
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickItem>
@@ -199,7 +200,7 @@ void novelties(Controller &c) {
     check(until([&] { return !c.novelties()["running"].toBool(); }) && !c.novelties().contains("error"), "The novelty review ends");
 }
 
-void windows(Controller &c) {
+void windows(Controller &c, const QString &data) {
     QStringList warnings;
     QQmlApplicationEngine view;
     QObject::connect(&view, &QQmlEngine::warnings, &view, [&](const QList<QQmlError> &found) {
@@ -243,8 +244,56 @@ void windows(Controller &c) {
         shot(page);
     }
     QMetaObject::invokeMethod(mind, "close");
-    window->setProperty("page", 3);
+    // Les mêmes fenêtres avec quelque chose dedans.
+    if (const auto engine = qEnvironmentVariable("T64_STOCKFISH"); !engine.isEmpty()) {
+        c.startSimul({"Anna", "Béla", "Carl", "Dora", "Emil", "Fanny"}, 0, false, 0);
+        auto *simul = qobject_cast<t64::Simul *>(c.simul());
+        for (int i = 0; i < 6; ++i)
+            simul->play(i, i % 2 ? "d2d4" : "e2e4");
+        auto *dialog = open("simulDialog");
+        shot("simul-en-cours");
+        QMetaObject::invokeMethod(dialog, "close");
+        simul->stop();
+    }
+    auto *sheets = open("sheetDialog");
+    sheets->findChild<QObject *>("sheetText")->setProperty("text", "1. e4 c5 2. Cf3 ?c6 3. Fb5 g6 4. ?? Fg7 5. Tel Cf6 6. e5 Cd5");
+    QTest::qWait(500);
+    shot("feuille");
+    check(sheets->property("sheet").toMap()["moves"].toList().size() == 12, "The sheet window reads the text typed");
+    QMetaObject::invokeMethod(sheets, "close");
+    window->setProperty("page", 4);
     shot("programme");
+    auto *start = window->findChild<QObject *>("startSession");
+    check(start && QMetaObject::invokeMethod(start, "clicked"), "The twenty-minute session starts");
+    QTest::qWait(400);
+    auto *step = window->findChild<QQuickItem *>("sessionStep");
+    check(step && step->isVisible(), "Its bar shows the current step");
+    shot("seance");
+    QMetaObject::invokeMethod(mind, "close");
+    // Le profil d'un joueur dont la bibliothèque a les parties, puis sa fiche d'avant-match.
+    c.addProfile("Moi");
+    c.setProfileAliases(int(c.profiles().size()) - 1, {"Moi"});
+    window->setProperty("page", 7);
+    QTest::qWait(300);
+    if (auto *tab = window->findChild<QObject *>("profilePerformancesTab"))
+        QMetaObject::invokeMethod(tab, "clicked"), tab->setProperty("checked", true);
+    shot("performances");
+    c.prepareOpponent("library", "Moi");
+    check(until([&] { return c.opponent()["status"] == "ready"; }), "The opponent is prepared");
+    QVariant opened;
+    QMetaObject::invokeMethod(window, "openDialog", Q_RETURN_ARG(QVariant, opened), Q_ARG(QVariant, "opponentPrep"));
+    auto *sheet = window->findChild<QObject *>("matchSheet");
+    check(sheet, "The match sheet is there");
+    QMetaObject::invokeMethod(sheet, "open");
+    shot("fiche");
+    const auto html = c.matchSheet(true, 0, "Arriver tôt\n<b>pendule</b>");
+    check(html.contains("(2200)") && html.contains("&lt;b&gt;pendule") && html.contains("♜"),
+          "The sheet has the rating, the reminders as plain text and diagrams");
+    c.exportMatchSheet(QUrl::fromLocalFile(data + "/fiche.pdf").toString(), true, 0, "Arriver tôt");
+    check(QFileInfo(data + "/fiche.pdf").size() > 5000, "It is saved as a PDF");
+    if (!folder.isEmpty())
+        QFile::copy(data + "/fiche.pdf", folder + "/fiche.pdf");
+    QMetaObject::invokeMethod(sheet, "close");
     c.setPosition("r1bq1rk1/pp3ppp/2n1pn2/3p4/1b1P4/2NB1N2/PP3PPP/R1BQ1RK1 w - - 0 10", false);
     c.setPreference("showXray", true);
     window->setProperty("page", 2);
@@ -273,7 +322,7 @@ int trainingChecks(const QString &folder) {
     club(c, folder);
     simul(c, qEnvironmentVariable("T64_STOCKFISH"));
     novelties(c);
-    windows(c);
+    windows(c, folder);
     std::cout << checks << " training checks passed\n";
     return 0;
 }

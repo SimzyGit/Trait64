@@ -12,6 +12,7 @@ TDialog {
     property int step: 0
     property bool white: true
     property bool compared: false
+    readonly property real boardSize: Math.min(440, (parent.width - 32) * .5, parent.height - 32 - 210 * ui)
     readonly property real ui: backend.preferences.uiScale
     readonly property var here: line[step] || ({})
     readonly property bool running: !!backend.reviewState.running
@@ -52,12 +53,12 @@ TDialog {
             Layout.fillWidth: true; Layout.fillHeight: true; spacing: 16
             ColumnLayout {
                 Layout.alignment: Qt.AlignTop; spacing: 8
-                MiniBoard { objectName: "ownBoard"; Layout.preferredWidth: 340 * root.ui; Layout.preferredHeight: 340 * root.ui; fen: root.here.fen || ""; lastMove: root.here.uci || ""; flipped: !root.white }
+                MiniBoard { objectName: "ownBoard"; Layout.preferredWidth: root.boardSize; Layout.preferredHeight: root.boardSize; fen: root.here.fen || ""; lastMove: root.here.uci || ""; flipped: !root.white }
                 RowLayout {
                     spacing: 4
-                    TButton { flat: true; text: "⏮"; Accessible.name: qsTr("Début"); onClicked: root.go(0) }
-                    TButton { flat: true; text: "◀"; Accessible.name: qsTr("Coup précédent"); onClicked: root.go(root.step - 1) }
-                    TButton { objectName: "ownNext"; flat: true; text: "▶"; Accessible.name: qsTr("Coup suivant"); onClicked: root.go(root.step + 1) }
+                    TButton { flat: true; glyph: "nav-first"; Accessible.name: qsTr("Début"); onClicked: root.go(0) }
+                    TButton { flat: true; glyph: "nav-back"; Accessible.name: qsTr("Coup précédent"); onClicked: root.go(root.step - 1) }
+                    TButton { objectName: "ownNext"; flat: true; glyph: "nav-forward"; Accessible.name: qsTr("Coup suivant"); onClicked: root.go(root.step + 1) }
                     Item { Layout.fillWidth: true }
                     TComboBox { objectName: "ownSide"; implicitWidth: 150 * root.ui; model: [qsTr("Je jouais les Blancs"), qsTr("Je jouais les Noirs")]; currentIndex: root.white ? 0 : 1; onActivated: index => root.white = index === 0 }
                 }
@@ -67,9 +68,12 @@ TDialog {
                 RowLayout {
                     visible: !root.compared; spacing: 4
                     Repeater {
-                        model: root.symbols
+                        // Un nombre et non la liste traduite : recréer les boutons au changement
+                        // de langue laissait Qt mettre en page un bouton déjà détruit.
+                        model: 6
                         TButton {
-                            required property var modelData
+                            required property int index
+                            readonly property var modelData: root.symbols[index]
                             objectName: "own" + modelData.nag; text: modelData.text; implicitWidth: 44 * root.ui
                             enabled: root.step > 0; accent: root.here.nag === modelData.nag
                             ToolTip.visible: hovered; ToolTip.text: modelData.help; Accessible.name: modelData.help
@@ -79,7 +83,7 @@ TDialog {
                 }
                 ScrollView {
                     visible: !root.compared; Layout.fillWidth: true; Layout.preferredHeight: 84 * root.ui
-                    TextArea { id: note; objectName: "ownNote"; enabled: root.step > 0; wrapMode: TextEdit.Wrap; placeholderText: qsTr("Ce que je calculais, ce que je craignais, le plan que je suivais…") }
+                    TTextArea { id: note; objectName: "ownNote"; enabled: root.step > 0; wrapMode: TextEdit.Wrap; placeholderText: qsTr("Ce que je calculais, ce que je craignais, le plan que je suivais…") }
                 }
                 ListView {
                     id: moves

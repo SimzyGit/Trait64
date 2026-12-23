@@ -59,10 +59,9 @@ TDialog {
             Label { text: qsTr("Joueurs : un par ligne, l’Elo à la fin si connu, l’équipe après un point-virgule (« Dupont Marie 1850 ; Échiquier Nord »)"); color: palette.placeholderText; wrapMode: Text.WordWrap; Layout.fillWidth: true }
             ScrollView {
                 Layout.fillWidth: true; Layout.fillHeight: true
-                TextArea {
+                TTextArea {
                     id: players; objectName: "clubPlayers"; wrapMode: TextEdit.NoWrap
                     placeholderText: "Dupont Marie 1850\nMartin Paul 1720\nLeroy Anne"
-                    background: Rectangle { color: palette.base; border.color: players.activeFocus ? palette.highlight : palette.mid; radius: 4 }
                 }
             }
             RowLayout {

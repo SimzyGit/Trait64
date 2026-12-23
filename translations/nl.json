@@ -975,7 +975,6 @@
   "Carte ajoutée à l’entraînement.": "Kaart toegevoegd aan de training.",
   "Réponses préparées : ": "Voorbereide antwoorden: ",
   "Solution : ": "Oplossing: ",
-  "Perft %1 : %2 positions légales.": "Perft %1: %2 juridische posities.",
   "Session trop volumineuse.": "Sessie te groot.",
   "Session JSON illisible.": "Onleesbare JSON-sessie.",
   "Session sans étude restaurable.": "Geen herstelbare studie in de sessie.",
@@ -3272,7 +3271,6 @@
   "Une pièce légère de plus, avec ou sans compensation en pions.": "Een licht stuk meer, met of zonder pionnen als compensatie.",
   "La paire de fous": "Het loperpaar",
   "Deux fous contre fou et cavalier, à pions égaux.": "Twee lopers tegen loper en paard, gelijk aantal pionnen.",
-  "Convertir l’avantage": "Voordeel omzetten",
   "Tenir la nulle": "Remise houden",
   "Mini-jeux": "Minispellen",
   "Recherche d’une position dans vos bases…": "Stelling zoeken in uw databases…",
@@ -3491,5 +3489,7 @@
   "Terminer la séance": "Sessie afronden",
   "Arrêter la séance": "Sessie stoppen",
   "Standard": "Standaard",
-  "Pièces : C. M. L. Burnett et A. Hernandez Marroquin (GPL-2.0+), Maurizio Monge (MIT), therealqtpi (AGPL-3.0+). Sons Lichess : Enigmahack (AGPL-3.0+), sons PyChess et XBoard : leurs auteurs (GPL-3.0+). Les choix sont enregistrés automatiquement.": "Stukken: C. M. L. Burnett en A. Hernandez Marroquin (GPL-2.0+), Maurizio Monge (MIT), therealqtpi (AGPL-3.0+). Lichess-geluiden: Enigmahack (AGPL-3.0+), PyChess- en XBoard-geluiden: hun auteurs (GPL-3.0+). Keuzes worden automatisch opgeslagen."
+  "Pièces : C. M. L. Burnett et A. Hernandez Marroquin (GPL-2.0+), Maurizio Monge (MIT), therealqtpi (AGPL-3.0+). Sons Lichess : Enigmahack (AGPL-3.0+), sons PyChess et XBoard : leurs auteurs (GPL-3.0+). Les choix sont enregistrés automatiquement.": "Stukken: C. M. L. Burnett en A. Hernandez Marroquin (GPL-2.0+), Maurizio Monge (MIT), therealqtpi (AGPL-3.0+). Lichess-geluiden: Enigmahack (AGPL-3.0+), PyChess- en XBoard-geluiden: hun auteurs (GPL-3.0+). Keuzes worden automatisch opgeslagen.",
+  "Convertir": "Omzetten",
+  "Une norme se joue en neuf parties : le détail apparaît dès la cinquième.": "Een norm vraagt negen partijen: de details verschijnen vanaf de vijfde."
 }

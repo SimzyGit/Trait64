@@ -59,7 +59,7 @@ TDialog {
             delegate: ItemDelegate {
                 required property var modelData
                 required property int index
-                width: list.width - 8; height: 30 * root.ui; text: modelData.name + ((root.prepared[index] || []).length ? "  •" : ""); highlighted: root.current === index
+                width: list.width - 8; height: 30 * root.ui; text: modelData.name + ((root.prepared[index] || []).length ? "  •" : ""); highlighted: root.current === index; palette.highlightedText: root.palette.text
                 font.weight: highlighted ? Font.DemiBold : Font.Normal
                 onClicked: root.pick(index)
                 background: Rectangle { color: parent.highlighted ? palette.alternateBase : "transparent"; Rectangle { width: 2; height: parent.height; color: palette.highlight; visible: root.current === index } }

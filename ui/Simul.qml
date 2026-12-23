@@ -16,7 +16,7 @@ TDialog {
     readonly property var targets: from ? simul.targets(current, from) : []
     title: qsTr("Simultanée")
     anchors.centerIn: parent; modal: true; standardButtons: Dialog.Close
-    width: Math.min(1080, parent.width - 32); height: Math.min(720, parent.height - 32)
+    width: Math.min(simul.active ? 1080 : 560, parent.width - 32); height: Math.min(simul.active ? 720 : 440, parent.height - 32)
     function go(index) { if (index < 0) return; current = index; from = "" }
     function points(value) { return (Math.floor(value) || value % 1 === 0 ? String(Math.floor(value)) : "") + (value % 1 ? "½" : "") }
     function click(square) {
@@ -46,7 +46,7 @@ TDialog {
         Label { visible: kind.currentIndex === 1; text: qsTr("Un joueur par ligne") }
         ScrollView {
             visible: kind.currentIndex === 1; Layout.fillWidth: true; Layout.fillHeight: true
-            TextArea { id: names; objectName: "simulNames"; placeholderText: "Dupont Marie\nMartin Paul" }
+            TTextArea { id: names; objectName: "simulNames"; placeholderText: "Dupont Marie\nMartin Paul" }
         }
         Item { visible: kind.currentIndex === 0; Layout.fillHeight: true }
         RowLayout {

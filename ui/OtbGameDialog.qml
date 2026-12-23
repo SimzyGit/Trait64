@@ -81,7 +81,7 @@ TDialog {
                 ToolTip.text: qsTr("Rejouez la partie sur l’échiquier principal, puis enregistrez-la ici.")
             }
             Label { text: qsTr("Coups"); visible: !fromBoard.checked }
-            TextArea {
+            TTextArea {
                 id: moves; objectName: "otbMoves"; visible: !fromBoard.checked
                 Layout.fillWidth: true; Layout.preferredHeight: 160; wrapMode: TextEdit.Wrap
                 placeholderText: qsTr("1.e4 c5 2.Cf3 d6 3.d4 cxd4 4.Cxd4 Cf6… (notation française ou anglaise)")
