@@ -1,6 +1,6 @@
 ## Premiers pas
 
-Trait64 travaille sur votre ordinateur : vos parties, vos études et vos analyses restent chez vous, sans compte ni connexion obligatoire.
+Trait64 travaille sur votre appareil : vos parties, vos études et vos analyses restent chez vous, sans compte ni connexion obligatoire.
 
 1. **Ouvrez une partie.** Depuis l'accueil, *Exemples* charge quelques parties ; *Fichier → Importer des parties* (Ctrl+O) lit un fichier PGN ou un texte collé. Un lien de partie ou d'étude Lichess se colle au même endroit.
 2. **Installez un moteur.** Stockfish déjà installé est trouvé tout seul. Sinon, *Moteur → Moteurs et bases à télécharger* en installe un vérifié, et le bouton *Détecter* des paramètres relance la recherche.

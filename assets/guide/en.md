@@ -1,6 +1,6 @@
 ## Getting started
 
-Trait64 works on your computer: your games, studies and analyses stay with you, with no account or connection required.
+Trait64 works on your device: your games, studies and analyses stay with you, with no account or connection required.
 
 1. **Open a game.** From the home page, *Examples* loads a few games; *File → Import games* (Ctrl+O) reads a PGN file or pasted text. A Lichess game or study link can be pasted in the same place.
 2. **Install an engine.** An installed Stockfish is found automatically. Otherwise, *Engine → Engines and databases to download* installs a verified one, and the *Detect* button in the settings searches again.

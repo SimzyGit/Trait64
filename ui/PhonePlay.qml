@@ -31,11 +31,11 @@ PhonePage {
     GridLayout {
         Layout.fillWidth: true; columns: Math.max(2, Math.floor(root.width / 190)); columnSpacing: 10; rowSpacing: 10
         Repeater {
-            model: root.rivals
+            model: root.rivals.length
             AbstractButton {
                 id: rival
-                required property var modelData
                 required property int index
+                readonly property var modelData: root.rivals[index]
                 readonly property bool chosen: root.prefs.playElo === modelData.elo
                 objectName: "rival" + modelData.elo
                 Layout.fillWidth: true; Layout.preferredWidth: 1; implicitHeight: 62 * root.unit
@@ -61,8 +61,8 @@ PhonePage {
     Label { text: qsTr("Couleur"); font.weight: Font.DemiBold }
     Flow {
         Layout.fillWidth: true; spacing: 8
-        Repeater { model: [qsTr("Blancs"), qsTr("Noirs"), qsTr("Au hasard")]
-            TButton { required property string modelData; required property int index; text: modelData; accent: root.colour === index; onClicked: root.colour = index } }
+        Repeater { model: 3
+            TButton { required property int index; text: index === 0 ? qsTr("Blancs") : index === 1 ? qsTr("Noirs") : qsTr("Au hasard"); accent: root.colour === index; onClicked: root.colour = index } }
     }
     Label { text: qsTr("Cadence"); font.weight: Font.DemiBold }
     Flow {

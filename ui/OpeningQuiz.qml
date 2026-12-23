@@ -33,9 +33,10 @@ TDialog {
                 MiniBoard { anchors.horizontalCenter: parent.horizontalCenter; width: parent.height; height: width; fen: root.question.fen || ""; flipped: (root.question.fen || "").split(" ")[1] === "b" }
             }
             Repeater {
-                model: root.question.choices || []
+                model: (root.question.choices || []).length
                 TButton {
-                    required property string modelData
+                    required property int index
+                    readonly property string modelData: root.question.choices[index] || ""
                     objectName: "openingChoice"
                     Layout.fillWidth: true; text: modelData
                     readonly property bool good: !!root.answer && modelData === root.question.name

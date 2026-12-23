@@ -29,7 +29,8 @@ ColumnLayout {
                   .arg(root.decided).arg(root.losses).arg(root.percent(root.decided, root.losses))
     }
     Repeater {
-        model: [
+        id: causes
+        property var rows: [
             {key: "undefended", label: qsTr("Pièce laissée sans défense"),
              help: qsTr("L’adversaire a pris une pièce qu’aucune des vôtres ne protégeait.")},
             {key: "tactic", label: qsTr("Tactique permise"),
@@ -38,9 +39,10 @@ ColumnLayout {
              help: qsTr("Le coup laissait un mat à l’adversaire.")},
             {key: "positional", label: qsTr("Position dégradée"),
              help: qsTr("Aucun gain de matériel immédiat : la position s’est dégradée, souvent par une menace plus lente.")}]
+        model: rows.length
         delegate: ColumnLayout {
             id: cause
-            required property var modelData
+            required property int index; readonly property var modelData: causes.rows[index]
             readonly property var row: (root.findings.causes || []).find(c => c.key === modelData.key) || ({count: 0, games: []})
             Layout.fillWidth: true; spacing: 2
             visible: root.decided > 0

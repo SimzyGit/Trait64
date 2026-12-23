@@ -73,9 +73,11 @@ ScrollView {
         RowLayout {
             Layout.fillWidth: true; Layout.topMargin: 6; spacing: 22
             Repeater {
-                model: [{name: qsTr("Standard"), key: "fideStandard"}, {name: qsTr("Rapide"), key: "fideRapid"}, {name: qsTr("Blitz"), key: "fideBlitz"}]
+                id: ratings
+                property var rows: [{name: qsTr("Standard"), key: "fideStandard"}, {name: qsTr("Rapide"), key: "fideRapid"}, {name: qsTr("Blitz"), key: "fideBlitz"}]
+                model: rows.length
                 ColumnLayout {
-                    required property var modelData
+                    required property int index; readonly property var modelData: ratings.rows[index]
                     spacing: 0
                     Label { text: root.profile[parent.modelData.key] || "—"; font.pixelSize: Math.round(24 * root.textUnit); font.weight: Font.DemiBold }
                     Label { text: parent.modelData.name; color: palette.placeholderText; font.pixelSize: Math.round(11 * root.textUnit) }

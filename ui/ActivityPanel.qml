@@ -65,10 +65,11 @@ ColumnLayout {
         visible: root.steps; Layout.fillWidth: true
         columns: Math.max(1, Math.floor(root.width / 230)); columnSpacing: 14; rowSpacing: 10
         Repeater {
-            model: root.steps ? root.milestones : []
+            model: root.steps ? root.milestones.length : 0
             ColumnLayout {
                 id: row
-                required property var modelData
+                required property int index
+                readonly property var modelData: root.milestones[index]
                 Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: 4
                 RowLayout {
                     Layout.fillWidth: true

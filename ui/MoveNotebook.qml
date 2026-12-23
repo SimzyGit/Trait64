@@ -175,23 +175,25 @@ Item {
             }
             Item { Layout.fillWidth: true; visible: root.flowMode }
             Repeater {
-                model: [{key: "table", label: qsTr("Tableau")}, {key: "flow", label: qsTr("Continu")}]
+                model: 2 // un nombre : une liste traduite recréerait les boutons à chaque langue
                 Button {
                     id: layoutButton
-                    required property var modelData
-                    objectName: modelData.key === "flow" ? "notebookLayoutFlow" : "notebookLayoutTable"
-                    readonly property bool current: root.flowMode === (modelData.key === "flow")
+                    required property int index
+                    readonly property bool flow: index === 1
+                    readonly property string label: flow ? qsTr("Continu") : qsTr("Tableau")
+                    objectName: flow ? "notebookLayoutFlow" : "notebookLayoutTable"
+                    readonly property bool current: root.flowMode === flow
                     padding: 3; leftPadding: 7; rightPadding: 7
-                    Accessible.name: qsTr("Affichage des coups : ") + modelData.label
+                    Accessible.name: qsTr("Affichage des coups : ") + label
                     contentItem: Label {
-                        text: layoutButton.modelData.label; font.pixelSize: 10 * root.textScale
+                        text: layoutButton.label; font.pixelSize: 10 * root.textScale
                         font.bold: layoutButton.current; color: layoutButton.current ? root.foreground : root.muted
                     }
                     background: Rectangle {
                         radius: 3; color: layoutButton.current || layoutButton.hovered ? root.raised : "transparent"
                         border.width: layoutButton.current || layoutButton.visualFocus ? 1 : 0; border.color: root.accent
                     }
-                    onClicked: root.backend.setPreference("notebookLayout", modelData.key)
+                    onClicked: root.backend.setPreference("notebookLayout", layoutButton.flow ? "flow" : "table")
                 }
             }
         }

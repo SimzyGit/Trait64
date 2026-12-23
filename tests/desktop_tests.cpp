@@ -253,6 +253,25 @@ int main(int argc, char **argv) {
             QTest::qWait(400);
             const auto dialogs = window->findChildren<QObject *>(QRegularExpression("^mobile\\w+Dialog$"));
             check(dialogs.size() > 40, "The phone reaches every window");
+            // Changer de langue, page par page : les listes traduites se relisent sans se reconstruire.
+            for (const char *language : {"fr", "es", "en"})
+                for (int page = 0; page < 5; ++page) {
+                    window->setProperty("page", page);
+                    QTest::qWait(30);
+                    c.setPreference("language", language);
+                    // L'appareil tourne juste après : aucune mise en page ne doit garder un élément détruit.
+                    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+                    window->resize(page % 2 ? QSize(360, 740) : QSize(740, 360));
+                    QTest::qWait(30);
+                }
+            c.setPreference("language", "fr");
+            QTest::qWait(60);
+            check(visualItem(window->contentItem(), "phoneTool_play")->property("title").toString() == "Jouer",
+                  "Open pages follow the language");
+            c.setPreference("language", "en");
+            QTest::qWait(60);
+            check(visualItem(window->contentItem(), "phoneTool_play")->property("title").toString() == "Play",
+                  "Open pages follow the language back");
             // Clair puis sombre, debout puis couché : chaque page, puis chaque fenêtre une fois.
             const std::pair<QSize, bool> looks[]{{{360, 740}, true}, {{740, 360}, false}, {{820, 1100}, true}};
             for (const auto &[size, light] : looks) {
@@ -305,10 +324,19 @@ int main(int argc, char **argv) {
             QTest::qWait(300);
             check(c.state()["whiteName"].toString() == "Partage" && !sent.exists(), "A shared game opens once");
             // L'exercice du jour mène à l'échiquier, avec ses boutons.
+            QFile bank(dir.path() + "/puzzles.csv");
+            check(bank.open(QIODevice::WriteOnly) &&
+                      bank.write("PuzzleId,FEN,Moves,Rating,RatingDeviation,Popularity,NbPlays,Themes,GameUrl,OpeningTags\n"
+                                 "p1,6k1/5ppp/8/8/8/8/r4PPP/1R4K1 b - - 0 1,a2a7 b1b8,1500,75,95,1000,backRankMate mateIn1,u,\n") > 0,
+                  "A puzzle bank is written");
+            bank.close();
+            c.importPuzzles(bank.fileName(), 100, 0, 0);
+            QTest::qWait(600);
             window->setProperty("page", 0);
             c.startDailyPuzzle();
             QTest::qWait(200);
-            if (c.puzzles()["active"].toBool()) {
+            check(c.puzzles()["active"].toBool(), "The daily puzzle starts");
+            {
                 check(window->property("page").toInt() == 2, "A puzzle shows the board");
                 inspect("puzzle");
                 c.finishTraining();
@@ -1276,11 +1304,11 @@ int main(int argc, char **argv) {
                 mobile.load(QUrl("qrc:/ui/MobileMain.qml"));
                 check(!mobile.rootObjects().empty(), "The phone interface loads");
                 auto *phone = mobile.rootObjects().first();
-                phone->setProperty("page", 2);
+                phone->setProperty("page", 4);
                 QTest::qWait(30);
-                auto *scan = phone->findChild<QQuickItem *>("mobileScan");
-                check(scan && scan->isVisible() && scan->width() > 200 && mobileWarnings.isEmpty(),
-                      "The phone training tab offers the diagram scanner, without QML warnings");
+                auto *training = phone->findChild<QQuickItem *>("mobilePuzzles");
+                check(training && training->isVisible() && training->width() > 200 && mobileWarnings.isEmpty(),
+                      "The phone training tab offers the puzzles, without QML warnings");
             }
             const auto study = c.state()["fen"];
             const int before = c.puzzles()["rating"].toInt();
@@ -2714,6 +2742,7 @@ int main(int argc, char **argv) {
             Controller coach(dir.path() + "/coach");
             const auto coachLanguage = QSettings().value("language");
             coach.setPreference("language", "fr"); // les coups s’affichent en lettres françaises
+            check(coach.moveLabel("Nf3 exd8=Q+ Bb5 O-O") == "Cf3 exd8=D+ Fb5 O-O", "A whole engine line follows the notation");
             for (const auto *uci : {"e2e4", "e7e5", "g1f3", "b8c6"})
                 coach.move(uci);
             coach.navigate(2);

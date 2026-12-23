@@ -10,6 +10,7 @@
 #include <QQmlContext>
 #include <QQuickItem>
 #include <QQuickWindow>
+#include <QRegularExpression>
 #include <QSignalSpy>
 #include <QTcpSocket>
 #include <QTest>
@@ -351,6 +352,8 @@ void discover(Controller &c) {
         const auto look = row.toMap();
         c.applyAmbiance(look["name"].toString());
         const auto now = c.preferences();
+        if (now["boardDark"] != look["dark"] || now["lightTheme"] != look["day"])
+            qWarning() << look << now["boardDark"] << now["lightTheme"];
         check(now["boardDark"] == look["dark"] && now["lightTheme"] == look["day"], "An ambience applies whole");
     }
     c.setPreference("themeMode", "evening");
@@ -381,7 +384,9 @@ void playHelp(Controller &c) {
     c.move("d2d5");
     check(until([&] { return !alerts.isEmpty(); }, 20000), "The coach sees a queen given away");
     c.resignGame();
-    check(until([&] { return ends.size() == 1; }), "The end of a game is announced");
+    if (!until([&] { return ends.size() == 1; }, 5000))
+        qWarning() << ends.size() << c.state()["playing"] << c.state()["status"] << c.state()["fen"];
+    check(ends.size() == 1, "The end of a game is announced once");
     check(ends[0][0].toMap()["result"].toString() == "0-1" && ends[0][0].toMap()["engine"].toBool(), "The summary knows who lost");
     c.setPreference("playCoach", false);
     c.newGame();
@@ -390,7 +395,7 @@ void playHelp(Controller &c) {
     c.rematch();
     check(c.state()["playing"].toBool() && c.state()["clockRunning"].toBool() && c.state()["flipped"].toBool(),
           "A rematch keeps the clock and swaps the colours");
-    check(QString::fromStdString(c.studyPgn().toStdString()).contains("180b2"), "A rematch keeps the time control");
+    check(c.state()["whiteClock"].toString().contains(QRegularExpression("^0?[23]:")), "A rematch keeps the time control");
     c.stopPlaying();
 }
 

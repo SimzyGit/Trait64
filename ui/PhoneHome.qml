@@ -37,20 +37,22 @@ PhonePage {
     Card {
         heading: qsTr("Aujourd’hui"); visible: plan.items.length > 0
         Repeater {
-            model: plan.items.filter(item => item.title !== qsTr("Puzzle du jour")).slice(0, 3)
+            model: root.today.length
             RowLayout {
-                required property var modelData
+                required property int index
+                readonly property var modelData: root.today[index] || ({})
                 Layout.fillWidth: true; spacing: 10
                 ColumnLayout {
                     Layout.fillWidth: true; spacing: 1
-                    Label { Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.title }
-                    Label { Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.detail; color: root.prefs.muted; font.pixelSize: Math.round(12 * root.unit) }
+                    Label { Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.title || "" }
+                    Label { Layout.fillWidth: true; elide: Text.ElideRight; text: modelData.detail || ""; color: root.prefs.muted; font.pixelSize: Math.round(12 * root.unit) }
                 }
                 TButton { text: qsTr("Commencer"); enabled: !root.backend.busy && !root.backend.state.training; onClicked: modelData.run() }
             }
         }
     }
     readonly property var plan: shell.plan
+    readonly property var today: plan.items.filter(item => item.title !== qsTr("Puzzle du jour")).slice(0, 3)
     Card {
         heading: qsTr("La partie du jour"); visible: day.fens.length > 1
         DayGame { id: day; Layout.fillWidth: true; backend: root.backend; side: Math.min(170, root.width * .4); onOpened: root.shell.page = 2 }

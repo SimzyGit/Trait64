@@ -745,7 +745,7 @@ ApplicationWindow {
                                             HoverHandler {id:wdlHover}
                                             ToolTip.visible:wdlHover.hovered;ToolTip.delay:300
                                             ToolTip.text:qsTr("Blancs %1 % · nulle %2 % · Noirs %3 % (estimation du moteur)").arg(Math.round(w[0]/10)).arg(Math.round(w[1]/10)).arg(Math.round(w[2]/10))}
-                                        Label {text:modelData.san;elide:Text.ElideRight;Layout.fillWidth:true}
+                                        Label {text:controller.moveLabel(modelData.san);elide:Text.ElideRight;Layout.fillWidth:true}
                                         Label {text:"d"+modelData.depth+" · "+Math.round(Number(modelData.nps)/1000)+" kN/s";color:win.muted;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
                                         TButton {text:"+";flat:true;implicitWidth:24;implicitHeight:22;onClicked:controller.addEngineLine(index);ToolTip.visible:hovered||visualFocus;ToolTip.text:qsTr("Ajouter cette ligne à l’étude")}
                                     }
@@ -1210,12 +1210,14 @@ ApplicationWindow {
                                 // les plaçait. Qt 6.4 gardait alors un pointeur mort (plantage vu sous
                                 // ASan, une fois sur trois). Les largeurs se calculent dans chaque titre.
                                 Repeater {
-                                    model:[{t:qsTr("N°"),c:"number",k:"updated"},{t:qsTr("Blancs"),c:"",k:"white"},{t:"Elo",c:"elo",k:"whiteElo"},
+                                    id: headings
+                                    property var rows: [{t:qsTr("N°"),c:"number",k:"updated"},{t:qsTr("Blancs"),c:"",k:"white"},{t:"Elo",c:"elo",k:"whiteElo"},
                                            {t:qsTr("Noirs"),c:"",k:"black"},{t:"Elo",c:"elo",k:"blackElo"},{t:qsTr("Résultat"),c:"result",k:"result"},
                                            {t:qsTr("Coups"),c:"moves",k:"length"},{t:"ECO",c:"eco",k:"eco"},
                                            {t:qsTr("Événement"),c:"event",k:"event"},{t:qsTr("Lieu"),c:"site",k:"site"},{t:qsTr("Ronde"),c:"round",k:"round"},{t:qsTr("Date"),c:"date",k:"date"},
                                            {t:"",c:"actions",k:""}]
-                                    Label {required property var modelData
+                                    model: rows.length
+                                    Label {required property int index; readonly property var modelData: headings.rows[index]
                                         readonly property real w:modelData.c===""?-1:modelData.c==="event"&&!libraryList.detailed||(modelData.c==="site"||modelData.c==="round")&&!libraryList.wide?0:libraryList.columns[modelData.c]
                                         readonly property bool active:modelData.k!==""&&((win.advanced.sort||"updated")===modelData.k||(win.advanced.sort==="elo"&&modelData.k.indexOf("Elo")>0))
                                         // Flèche vers le haut : de A à Z, du plus petit au plus grand.
@@ -2252,8 +2254,8 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
         ScrollView {id:settingsScroll;anchors.fill:parent;contentWidth:availableWidth;clip:true
         ColumnLayout {width:settingsScroll.availableWidth;spacing:18
             RowLayout {Layout.fillWidth:true;spacing:8
-                TButton {objectName:"settingsGuide";text:qsTr("Guide d’utilisation");accent:true;onClicked:{settingsDialog.close();guideDialog.load().openAt(0)}}
-                TButton {objectName:"settingsTour";text:qsTr("Revoir la visite");onClicked:{settingsDialog.close();tourDialog.open()}}
+                TButton {objectName:"settingsGuide";Layout.minimumWidth:implicitWidth;text:qsTr("Guide d’utilisation");accent:true;onClicked:{settingsDialog.close();guideDialog.load().openAt(0)}}
+                TButton {objectName:"settingsTour";Layout.minimumWidth:implicitWidth;text:qsTr("Revoir la visite");onClicked:{settingsDialog.close();tourDialog.open()}}
                 Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;color:win.muted;text:qsTr("Tout ce que fait Trait64, par chapitre.")}
             }
             Label {text:qsTr("Ambiance");font.weight:Font.DemiBold}
@@ -2347,8 +2349,8 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
         onOpened:{draft=Object.assign({},win.advanced);minElo.value=draft.minElo||0;maxElo.value=draft.maxElo||0;maxPlies.value=draft.maxPlies||0;sortBy.currentIndex=["updated","date","players","elo","length"].indexOf(draft.sort||"updated");colourFilter.currentIndex=Math.max(0,["","white","black"].indexOf(draft.colour||""));nagFilter.currentIndex=Math.max(0,[0,3,1,5,6,2,4].indexOf(draft.nag||0));medalFilter.currentIndex=draft.medal?Math.round(Math.log2(draft.medal))+1:0;endgameFilter.currentIndex=Math.max(0,endgameFilter.keys.indexOf(draft.endgame||""));themeFilter.currentIndex=win.themeKeys.indexOf(draft.theme||"")+1;themesPending=controller.gamesWithoutThemes()}
         ScrollView {id:advancedScroll;anchors.fill:parent;contentWidth:availableWidth;clip:true
         GridLayout {width:advancedScroll.availableWidth;columns:2;columnSpacing:12;rowSpacing:10
-            Repeater {id:fieldRepeater;model:[{key:"player",label:qsTr("Joueur (selon la couleur ci-dessous)")},{key:"openingName",label:qsTr("Ouverture : Française, Najdorf… → ECO")},{key:"white",label:qsTr("Blancs")},{key:"black",label:qsTr("Noirs")},{key:"event",label:qsTr("Tournoi / événement")},{key:"eco",label:qsTr("Code ECO ou fragment")},{key:"ecoFrom",label:qsTr("ECO de (ex. B20)")},{key:"ecoTo",label:qsTr("ECO à (ex. B99)")},{key:"collection",label:qsTr("Collection personnelle")},{key:"material",label:qsTr("Matériel exact (ex. KRkrp)")},{key:"placement",label:qsTr("Pièces sur des cases (ex. Ke1 Pd4 pd5 ; majuscule = Blancs ; lent : rejoue toutes les parties)")},{key:"dateFrom",label:qsTr("À partir de (AAAA.MM.JJ)")},{key:"dateTo",label:qsTr("Jusqu’au (AAAA.MM.JJ)")},{key:"comment",label:qsTr("Texte dans les commentaires")},{key:"maneuver",label:qsTr("Manœuvre d’une pièce (ex. Cf3-d2-f1)")},{key:"cql",label:qsTr("Requête CQL (ex. « Ra8 kg8 mate » ; lent : rejoue chaque partie, variantes comprises)")}]
-                delegate:ColumnLayout {required property var modelData;Layout.fillWidth:true
+            Repeater {id:fieldRepeater;property var rows:[{key:"player",label:qsTr("Joueur (selon la couleur ci-dessous)")},{key:"openingName",label:qsTr("Ouverture : Française, Najdorf… → ECO")},{key:"white",label:qsTr("Blancs")},{key:"black",label:qsTr("Noirs")},{key:"event",label:qsTr("Tournoi / événement")},{key:"eco",label:qsTr("Code ECO ou fragment")},{key:"ecoFrom",label:qsTr("ECO de (ex. B20)")},{key:"ecoTo",label:qsTr("ECO à (ex. B99)")},{key:"collection",label:qsTr("Collection personnelle")},{key:"material",label:qsTr("Matériel exact (ex. KRkrp)")},{key:"placement",label:qsTr("Pièces sur des cases (ex. Ke1 Pd4 pd5 ; majuscule = Blancs ; lent : rejoue toutes les parties)")},{key:"dateFrom",label:qsTr("À partir de (AAAA.MM.JJ)")},{key:"dateTo",label:qsTr("Jusqu’au (AAAA.MM.JJ)")},{key:"comment",label:qsTr("Texte dans les commentaires")},{key:"maneuver",label:qsTr("Manœuvre d’une pièce (ex. Cf3-d2-f1)")},{key:"cql",label:qsTr("Requête CQL (ex. « Ra8 kg8 mate » ; lent : rejoue chaque partie, variantes comprises)")}];model:rows.length
+                delegate:ColumnLayout {required property int index; readonly property var modelData: fieldRepeater.rows[index];Layout.fillWidth:true
                     Label {text:modelData.label;wrapMode:Text.WordWrap;Layout.fillWidth:true;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
                     TTextField {Layout.fillWidth:true;text:advancedDialog.draft[modelData.key]||"";onTextEdited:advancedDialog.draft[modelData.key]=text}
                 }

@@ -364,7 +364,7 @@ void Controller::watchPlay() {
     const bool still = coachNode_ < int(game_.nodes.size()) &&
                        QString::fromStdString(game_.nodes[size_t(coachNode_)].fen) == after;
     if (still && !lines.isEmpty() && before - now > 1.8 && before > -3 && now < 3) {
-        const auto reply = lines[0].toMap()["san"].toString().section(' ', 0, 0);
+        const auto reply = moveLabel(lines[0].toMap()["san"].toString().section(' ', 0, 0));
         emit coachWarning({{"move", displaySan(game_.nodes[size_t(coachNode_)].san, frenchNotation())},
                            {"reply", reply},
                            {"loss", before - now}});
@@ -405,7 +405,7 @@ QVariantList Controller::ambiances() const {
 
 void Controller::applyAmbiance(const QString &name) {
     for (const auto &a : ambianceTable) {
-        if (name != QLatin1String(a.name))
+        if (name != QString::fromUtf8(a.name))
             continue;
         settings_.setValue("boardLight", a.board[0]);
         settings_.setValue("boardDark", a.board[1]);

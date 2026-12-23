@@ -70,9 +70,11 @@ ColumnLayout {
         spacing: 8
         Label { text: qsTr("Notation des coups") }
         Repeater {
-            model: [{key: "table", text: qsTr("En liste")}, {key: "flow", text: qsTr("En ligne")}]
+            id: notations
+            property var rows: [{key: "table", text: qsTr("En liste")}, {key: "flow", text: qsTr("En ligne")}]
+            model: rows.length
             TButton {
-                required property var modelData
+                required property int index; readonly property var modelData: notations.rows[index]
                 objectName: "notation_" + modelData.key
                 text: modelData.text
                 accent: (root.prefs.notebookLayout || "table") === modelData.key

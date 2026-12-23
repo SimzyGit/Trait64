@@ -286,6 +286,10 @@ if(T64_BUILD_GUI)
     set_tests_properties(engine PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60)
     add_test(NAME desktop_smoke COMMAND trait64 --smoke-test)
     set_tests_properties(desktop_smoke PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software" TIMEOUT 20)
+    # Le téléphone, langue changée puis fenêtre redimensionnée au démarrage : ce trajet précis
+    # plantait dans les mises en page de Qt (selon le rythme de la machine, pas à chaque fois).
+    add_test(NAME phone_smoke COMMAND trait64 --smoke-test)
+    set_tests_properties(phone_smoke PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software;T64_MOBILE=1;T64_SCREENSHOT=${CMAKE_CURRENT_BINARY_DIR}/phone-smoke.png;T64_SCREENSHOT_WIDTH=390;T64_SCREENSHOT_HEIGHT=780;QT_SCALE_FACTOR=2;T64_SCREENSHOT_DATA=${CMAKE_CURRENT_BINARY_DIR}/phone-smoke;T64_SCREENSHOT_LANGUAGE=es;T64_SCREENSHOT_PAGE=2;T64_SCREENSHOT_MOVES=e2e4" TIMEOUT 60)
     qt_add_executable(desktop_tests tests/desktop_tests.cpp tests/workshop_checks.cpp tests/training_checks.cpp app/controller.cpp app/features.cpp app/appearance.cpp app/sounds.cpp app/reliability.cpp app/content.cpp app/search.cpp app/imports.cpp app/repertoires.cpp app/repertoire_tasks.cpp app/repertoire_scan.cpp app/following.cpp app/shelves.cpp app/xfcc.cpp app/correspondence.cpp app/extensions.cpp app/electronic_board.cpp app/eboards.cpp app/clocks.cpp app/preparation.cpp app/analyses.cpp app/puzzles.cpp app/quizzes.cpp app/coaching.cpp app/discover.cpp app/device.cpp app/anatomy.cpp app/stage.cpp app/simul.cpp app/portable.cpp app/scoresheet_reader.cpp app/variants.cpp app/accounts.cpp app/profiles.cpp app/live.cpp app/stoyko.cpp app/diagram_reader.cpp app/opponent.cpp app/reference.cpp app/sync.cpp app/rows_model.cpp app/voice_input.cpp app/voice.cpp app/club.cpp)
     target_include_directories(desktop_tests PRIVATE app)
     target_include_directories(desktop_tests SYSTEM PRIVATE third_party/minimp3)

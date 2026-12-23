@@ -36,8 +36,12 @@ TDialog {
                 delegate: ItemDelegate {
                     required property var modelData; required property int index
                     width: ListView.view.width; highlighted: index === root.selected
-                    height: 48 * root.ui
-                    text: modelData.name + "\n" + (modelData.finished ? qsTr("terminé") : qsTr("ronde %1 sur %2").arg(Math.min(modelData.current + 1, modelData.rounds)).arg(modelData.rounds))
+                    height: 48 * root.ui; text: modelData.name
+                    contentItem: Column {
+                        Label { width: parent.width; elide: Text.ElideRight; text: modelData.name; color: highlighted ? palette.highlightedText : palette.text }
+                        Label { width: parent.width; elide: Text.ElideRight; color: highlighted ? palette.highlightedText : palette.placeholderText
+                            text: modelData.finished ? qsTr("terminé") : qsTr("ronde %1 sur %2").arg(Math.min(modelData.current + 1, modelData.rounds)).arg(modelData.rounds) }
+                    }
                     onClicked: root.select(index)
                 }
             }

@@ -45,7 +45,7 @@ TDialog {
             Toggle { key: "announceMoves"; text: qsTr("Annoncer les coups à voix haute") }
             Toggle { key: "reduceMotion"; text: qsTr("Réduire les animations") }
             Heading { text: qsTr("Moteur") }
-            Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; color: root.prefs.muted; text: root.backend.uiText(root.backend.engineStatus) }
+            Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; color: root.prefs.muted; text: root.prefs.language ? root.backend.uiText(root.backend.engineStatus) : "" }
             GridLayout {
                 Layout.fillWidth: true; columns: 2; columnSpacing: 10; rowSpacing: 8
                 Label { Layout.fillWidth: true; text: qsTr("Lignes affichées") }

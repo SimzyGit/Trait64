@@ -115,7 +115,7 @@ Item {
             font.pixelSize: Math.round(14 * root.unit)
             onClicked: tabs.currentIndex = 1
             contentItem: Label { elide: Text.ElideRight; verticalAlignment: Text.AlignVCenter; color: parent.best ? root.prefs.foreground : root.prefs.muted; textFormat: Text.PlainText
-                text: parent.best ? parent.best.eval + "   " + parent.best.san : qsTr("Le moteur réfléchit…") }
+                text: parent.best ? parent.best.eval + "   " + root.backend.moveLabel(parent.best.san) : qsTr("Le moteur réfléchit…") }
         }
         TabBar {
             id: tabs
@@ -153,7 +153,7 @@ Item {
                                 Layout.preferredWidth: 60 * root.unit; Layout.preferredHeight: 26 * root.unit; radius: 7; color: black ? "#2a2926" : "#f4f1ea"; border.color: root.prefs.line
                                 Label { anchors.centerIn: parent; text: modelData.eval; color: parent.black ? "#f4f1ea" : "#2a2926"; font.weight: Font.DemiBold; font.pixelSize: Math.round(13 * root.unit) }
                             }
-                            Label { Layout.fillWidth: true; text: modelData.san; elide: Text.ElideRight; font.pixelSize: Math.round(14 * root.unit) }
+                            Label { Layout.fillWidth: true; text: root.backend.moveLabel(modelData.san); elide: Text.ElideRight; font.pixelSize: Math.round(14 * root.unit) }
                         }
                     }
                 }

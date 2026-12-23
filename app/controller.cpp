@@ -2360,7 +2360,7 @@ void Controller::startEngine() {
     auto options = maia ? QVariantMap() : settings_.value("uciOptions").toMap();
     // Une finale se joue contre un moteur sans retenue, un mini-jeu à la force choisie.
     const bool exercise = playing_ && !endgame_.isEmpty();
-    const int exerciseElo = endgame_["elo"].toInt();
+    const int exerciseElo = endgame_.value("elo").toInt();
     const bool human = humanStyle();
     if (!playing_ || human || exercise)
         options["UCI_LimitStrength"] = false;

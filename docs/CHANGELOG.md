@@ -11,6 +11,7 @@
 - **Apparence** : huit ambiances ; thème choisi, suivi de l'appareil ou sombre le soir.
 - **Pendule d'échecs**.
 - **Corrigé** : le record des coordonnées n'était jamais enregistré ; sur téléphone, une promotion restait sans choix de pièce et les messages ne s'affichaient pas.
+- **Corrigé** : plantage du téléphone en changeant de langue puis d'orientation ; pages ouvertes restées dans l'ancienne langue ; lignes du moteur, comparaison et coach dans la notation choisie.
 
 ## Version 1.12.0 — décembre 2026
 

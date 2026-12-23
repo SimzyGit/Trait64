@@ -28,7 +28,7 @@ Flow {
                 }
                 Rectangle { anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 5; width: 12; height: 12; radius: 6; color: card.modelData.accent }
             }
-            Label { id: name; anchors.top: sample.bottom; anchors.topMargin: 4; width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: root.backend.uiText(card.modelData.name); color: root.prefs.foreground; font.pixelSize: Math.round((root.prefs.touch ? 13 : 11) * root.prefs.fontScale * root.prefs.uiScale) }
+            Label { id: name; anchors.top: sample.bottom; anchors.topMargin: 4; width: parent.width; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight; text: root.prefs.language ? root.backend.uiText(card.modelData.name) : card.modelData.name; color: root.prefs.foreground; font.pixelSize: Math.round((root.prefs.touch ? 13 : 11) * root.prefs.fontScale * root.prefs.uiScale) }
         }
     }
 }

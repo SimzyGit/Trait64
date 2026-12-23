@@ -49,7 +49,7 @@ Item {
         // Le score, écrit au bout du camp qui mène, comme sur Lichess : « 0.4 », « M3 ».
         Text {
             readonly property bool whiteAhead: root.pawns >= 0
-            visible: root.known
+            visible: root.known && root.width > 18 // trop étroite au téléphone : la ligne du moteur le dit
             text: String(root.best ? root.best.eval : "").replace("+", "").replace("#", "M").replace("-", "")
             width: parent.width
             horizontalAlignment: Text.AlignHCenter

@@ -19,7 +19,7 @@ inline QString displaySan(const std::string &san, int notation) {
     static const QString pieces = "NBRQK", french = "CFTDR";
     static const QStringList figurines{"♘", "♗", "♖", "♕", "♔"};
     for (int i = int(text.size()) - 1; i >= 0; --i) {
-        if (i != 0 && text[i - 1] != '=')
+        if (i != 0 && text[i - 1] != '=' && text[i - 1] != ' ') // début d'un coup, ou promotion
             continue;
         const auto piece = pieces.indexOf(text[i]);
         if (piece < 0)

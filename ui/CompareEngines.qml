@@ -84,7 +84,7 @@ ColumnLayout {width:compareenginesViewport.availableWidth;height:Math.max(compar
                                     width:variations.width
                                     Label {text:modelData.eval;Layout.preferredWidth:65;font.bold:true}
                                     Label {text:"d="+modelData.depth+" · TB "+modelData.tbhits;Layout.preferredWidth:95;font.pixelSize:Math.round(10*controller.preferences.fontScale*controller.preferences.uiScale)}
-                                    Label {text:modelData.san;Layout.fillWidth:true;wrapMode:Text.WordWrap;font.pixelSize:Math.round(12*controller.preferences.fontScale*controller.preferences.uiScale)}
+                                    Label {text:root.backend.moveLabel(modelData.san);Layout.fillWidth:true;wrapMode:Text.WordWrap;font.pixelSize:Math.round(12*controller.preferences.fontScale*controller.preferences.uiScale)}
                                     TButton {text:qsTr("Insérer");enabled:modelData.uci.length>0;onClicked:root.backend.addComparisonLine(card.index,index)}
                                 }
                             }

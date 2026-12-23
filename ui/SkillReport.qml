@@ -175,11 +175,13 @@ Item {
                 RowLayout {
                     Layout.fillWidth: true; spacing: 8
                     Repeater {
-                        model: [{key: "opening", label: qsTr("Ouverture")},
+                        id: phases
+                        property var rows: [{key: "opening", label: qsTr("Ouverture")},
                                 {key: "middlegame", label: qsTr("Milieu de jeu")},
                                 {key: "endgame", label: qsTr("Finale")}]
+                        model: rows.length
                         delegate: Rectangle {
-                            required property var modelData
+                            required property int index; readonly property var modelData: phases.rows[index]
                             Layout.fillWidth: true; implicitHeight: 64
                             color: root.backend.preferences.panel; radius:6
                             ColumnLayout {
@@ -225,7 +227,8 @@ Item {
                     columns: Math.max(1, Math.min(3, Math.floor(width / (200 * root.uiZoom))))
                     columnSpacing: 8; rowSpacing: 8
                     Repeater {
-                        model: [
+                        id: skills
+                        property var rows: [
                             {key: "tactics", label: qsTr("Tactique"), unit: " %",
                              help: qsTr("Fautes adverses (au moins 10 % de chances cédées) que vous avez punies en gardant le gain.")},
                             {key: "strategy", label: qsTr("Stratégie"), unit: " %",
@@ -238,8 +241,9 @@ Item {
                              help: qsTr("Score des parties arrivées en finale (un point par gain, un demi par nulle).")},
                             {key: "openingExit", label: qsTr("Sortie d’ouverture"), unit: " %",
                              help: qsTr("Vos chances de gain moyennes à la sortie de l’ouverture ; 50 % est l’égalité.")}]
+                        model: rows.length
                         delegate: Rectangle {
-                            required property var modelData
+                            required property int index; readonly property var modelData: skills.rows[index]
                             readonly property var mine: root.skills[modelData.key]
                             readonly property var theirs: root.rivals[modelData.key]
                             readonly property bool known: mine !== undefined && mine !== null
@@ -331,11 +335,13 @@ Item {
                 RowLayout {
                     Layout.fillWidth: true; spacing: 8
                     Repeater {
-                        model: [{key: "blunderRate", label: qsTr("Gaffes"), total: "blunders"},
+                        id: faults
+                        property var rows: [{key: "blunderRate", label: qsTr("Gaffes"), total: "blunders"},
                                 {key: "mistakeRate", label: qsTr("Erreurs"), total: "mistakes"},
                                 {key: "inaccuracyRate", label: qsTr("Imprécisions"), total: "inaccuracies"}]
+                        model: rows.length
                         delegate: Rectangle {
-                            required property var modelData
+                            required property int index; readonly property var modelData: faults.rows[index]
                             Layout.fillWidth: true; implicitHeight: 58
                             color: root.backend.preferences.panel; radius:6
                             ColumnLayout {

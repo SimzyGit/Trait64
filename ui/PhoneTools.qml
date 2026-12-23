@@ -15,12 +15,15 @@ ColumnLayout {
         Layout.fillWidth: true
         columns: Math.max(2, Math.min(root.tools.length === 4 ? 4 : 6, Math.floor(root.width / (root.tools.length === 4 ? 150 : 210)))); columnSpacing: 10; rowSpacing: 10
         Repeater {
-            model: root.tools
+            // Un nombre et non la liste : reconstruire les tuiles au changement de langue
+            // laissait Qt mettre en page des tuiles déjà détruites, et l'application tombait.
+            model: root.tools.length
             PhoneTile {
-                required property var modelData
+                required property int index
+                readonly property var modelData: root.tools[index] || ({})
                 objectName: "phoneTool_" + modelData.key
                 Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredWidth: 1
-                glyph: modelData.icon; title: modelData.title; detail: modelData.detail || ""
+                glyph: modelData.icon || ""; title: modelData.title || ""; detail: modelData.detail || ""
                 onClicked: modelData.run()
             }
         }

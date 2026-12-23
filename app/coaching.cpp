@@ -123,7 +123,7 @@ void Controller::tryDrill() {
                             {"fen", QString::fromStdString(fen)},
                             {"score", score},
                             {"eval", best["eval"]},
-                            {"line", best["san"]}};
+                            {"line", moveLabel(best["san"].toString())}};
             bool fits = false;
             if (drill_.kind == "judge") {
                 out["answer"] = verdict(score);

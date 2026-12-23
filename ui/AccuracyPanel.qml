@@ -123,10 +123,12 @@ ColumnLayout {
                 }
             }
             Repeater {
-                model: [{key: "white", label: qsTr("Blancs")}, {key: "black", label: qsTr("Noirs")}]
+                id: sides
+                property var rows: [{key: "white", label: qsTr("Blancs")}, {key: "black", label: qsTr("Noirs")}]
+                model: rows.length
                 delegate: RowLayout {
                     id: line
-                    required property var modelData
+                    required property int index; readonly property var modelData: sides.rows[index]
                     readonly property string side: modelData.key
                     Layout.fillWidth: true; spacing: 8
                     Label {

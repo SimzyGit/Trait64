@@ -11,6 +11,8 @@
 - **Huit ambiances** toutes prêtes, et un thème qui suit l'appareil ou le soir.
 - **Pendule d'échecs** pour vos parties sur un vrai échiquier.
 
+**Corrigé.** Changer de langue puis tourner le téléphone pouvait fermer l'application ; les pages déjà ouvertes gardaient l'ancienne langue. Les lignes du moteur suivent enfin la notation choisie (C, F, T, D, R en français, ou figurines). Le record de coordonnées se garde bien.
+
 ## 1.12.0 — décembre 2026
 
 **S'entraîner là où ça compte, et préparer sa partie sur une page.**

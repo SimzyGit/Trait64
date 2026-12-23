@@ -34,7 +34,7 @@ TDialog {
         anchors.fill: parent; columnSpacing: 16; rowSpacing: 10; columns: root.narrow ? 1 : 2
         ColumnLayout {
             Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredWidth: 5; spacing: 6
-            Layout.maximumHeight: root.narrow ? (root.photo == "" ? 120 : root.availableHeight * .36) : Infinity
+            Layout.maximumHeight: root.narrow ? (root.photo == "" ? 48 * root.ui : root.availableHeight * .36) : Infinity
             Flow {
                 Layout.fillWidth: true; spacing: 6
                 TButton { objectName: "sheetPhoto"; text: qsTr("Choisir la photo…"); accent: root.photo == ""; onClicked: file.open() }
@@ -45,6 +45,7 @@ TDialog {
                 BusyIndicator { id: reading; running: false; visible: running; height: 24; width: 24 }
             }
             Rectangle {
+                visible: !root.narrow || root.photo != ""
                 Layout.fillWidth: true; Layout.fillHeight: true; color: palette.alternateBase; clip: true
                 Flickable {
                     id: view

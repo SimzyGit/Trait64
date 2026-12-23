@@ -81,7 +81,7 @@ void Controller::startStoyko() {
                         if (!found.isEmpty()) {
                             const auto best = found.first().toMap();
                             result = {
-                                {"score", best["score"]}, {"eval", best["eval"]}, {"best", best["san"]}};
+                                {"score", best["score"]}, {"eval", best["eval"]}, {"best", moveLabel(best["san"].toString())}};
                         } else {
                             // Plus aucun coup : le moteur ne dit rien, l'échiquier suffit.
                             const auto board = t64::checkedBoard(fen.toStdString());

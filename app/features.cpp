@@ -2440,7 +2440,7 @@ QVariantMap Controller::endgameResults() const {
 // Les mini-jeux s'arrêtent à la première promotion, ou quand un camp n'a plus de pions : celui
 // qui devait promouvoir a perdu, celui qui devait l'empêcher a gagné.
 void Controller::checkMiniGame(const chess::Board &board) {
-    const auto goal = endgame_["goal"].toString();
+    const auto goal = endgame_.value("goal").toString();
     if (!playing_ || (goal != "promote" && goal != "stop"))
         return;
     const auto human = humanWhite_ ? chess::Color::WHITE : chess::Color::BLACK;
@@ -2456,17 +2456,17 @@ void Controller::checkMiniGame(const chess::Board &board) {
 // La finale s'arrête au mat, à la nulle, ou dès que la limite de coups est dépassée : le
 // score retient les essais, les réussites et le mat le plus rapide.
 void Controller::finishEndgame(bool won, bool drawn) {
-    const auto key = endgame_["key"].toString();
-    const bool wantWin = endgame_["goal"] == "win";
-    const int limit = endgame_["maxMoves"].toInt();
+    const auto key = endgame_.value("key").toString();
+    const bool wantWin = endgame_.value("goal") == "win";
+    const int limit = endgame_.value("maxMoves").toInt();
     int plies = 0;
     for (int n = node_; n > 0; n = game_.nodes[n].parent)
         ++plies;
     const int moves = (plies + 1) / 2;
-    const bool mini = endgame_["goal"] == "promote" || endgame_["goal"] == "stop";
+    const bool mini = endgame_.value("goal") == "promote" || endgame_.value("goal") == "stop";
     const bool success = wantWin                        ? won && (limit == 0 || moves <= limit)
                          : mini                         ? won
-                         : endgame_["goal"] == "hold" ? won || drawn
+                         : endgame_.value("goal") == "hold" ? won || drawn
                                                         : drawn;
     endgame_.clear();
     auto all = settings_.value("endgameResults").toMap();

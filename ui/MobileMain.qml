@@ -122,6 +122,11 @@ ApplicationWindow {
         else if (page !== 0) { close.accepted = false; page = 0 }
     }
 
+    // Changer de langue relit tous les textes, comme sur l'ordinateur : les pages déjà
+    // ouvertes restaient dans l'ancienne.
+    readonly property string uiLanguage: controller.preferences.language
+    onUiLanguageChanged: controller.retranslateUi(win)
+    background: Rectangle { color: win.color }
     header: Rectangle {
         implicitHeight: bar.implicitHeight + (session.running ? session.implicitHeight : 0); color: win.color
         visible: !win.lying
@@ -130,7 +135,7 @@ ApplicationWindow {
             id: bar
             width: parent.width; spacing: 0
             Label { Layout.fillWidth: true; leftPadding: 16; elide: Text.ElideRight; font.weight: Font.DemiBold; font.pixelSize: Math.round(20 * win.textScale)
-                text: ["Trait64", qsTr("Jouer"), controller.state.training ? qsTr("Exercice") : controller.state.playing ? qsTr("Partie") : qsTr("Analyse"), qsTr("Parties"), qsTr("S’entraîner")][win.page] }
+                text: ["Trait64", qsTr("Jouer"), controller.state.training ? qsTr("Exercice") : controller.state.playing ? qsTr("Partie") : qsTr("Analyse"), qsTr("Parties"), qsTr("S’entraîner")][win.page] || "" }
             TButton { objectName: "phoneNew"; visible: win.page === 2 && !controller.state.training && !controller.state.playing; flat: true; implicitWidth: 46; implicitHeight: 50; glyph: "new"; text: qsTr("Nouvelle étude"); onClicked: controller.newGame() }
             TButton { objectName: "phoneSave"; visible: win.page === 2 && !controller.state.training && !controller.state.playing; flat: true; implicitWidth: 46; implicitHeight: 50; glyph: "save"; text: qsTr("Enregistrer"); onClicked: controller.saveGame() }
             TButton { objectName: "phoneSearch"; flat: true; implicitWidth: 46; implicitHeight: 50; glyph: "search"; text: qsTr("Rechercher une fonction"); onClicked: searchDialog.open() }
