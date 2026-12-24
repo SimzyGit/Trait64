@@ -3,9 +3,9 @@ name: Windows and macOS
 on:
   push:
     branches: ['main']
-    paths-ignore: ['docs/**', 'site/**', '.github/workflows/site.yml', '*.md']
+    paths-ignore: ['docs/**', '*.md']
   pull_request:
-    paths-ignore: ['docs/**', 'site/**', '.github/workflows/site.yml', '*.md']
+    paths-ignore: ['docs/**', '*.md']
   workflow_dispatch:
 permissions:
   contents: read
