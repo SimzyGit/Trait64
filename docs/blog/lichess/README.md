@@ -8,6 +8,8 @@
 - Pour des échiquiers jouables, importez [carlsen.pgn](carlsen.pgn) dans une étude Lichess (un chapitre par position, mode « Leçon interactive »), puis collez l'adresse de chaque chapitre, seule sur sa ligne, à la place du diagramme.
 - Couvertures et diagrammes : `images/carlsen/`.
 
+**Ensuite, une semaine plus tard** : « Où meurt votre roi ? », les nouveautés depuis la 1.0 racontées en sept questions : [nouveautes.fr.md](nouveautes.fr.md) · [nouveautes.en.md](nouveautes.en.md). Images dans `images/nouveautes/` ; même remarque sur la phrase entre crochets et la réécriture.
+
 **Billet unique** : tout en un seul billet, à publier une fois en français et une fois en anglais : [trait64-1.0.fr.md](trait64-1.0.fr.md) · [trait64-1.0.en.md](trait64-1.0.en.md).
 
 **Ou en série** : quatre billets, un par semaine.
