@@ -1,0 +1,59 @@
+[Event "1. Carlsen - Navara"]
+[Site "Wijk aan Zee"]
+[Date "2007.01.14"]
+[Round "?"]
+[White "Carlsen, M"]
+[Black "Navara, D"]
+[Result "0-1"]
+[FEN "8/pp1r2kp/3P4/1QP2qp1/P7/6BP/6P1/6K1 w - - 0 32"]
+[SetUp "1"]
+
+32. c6 Qxb5 ( 32... bxc6 33. Qxf5 ) 33. axb5 bxc6 34. bxc6 Rxd6 35. Bxd6 0-1
+
+[Event "2. Howell - Carlsen"]
+[Site "London"]
+[Date "2009.12.10"]
+[Round "?"]
+[White "Howell, D"]
+[Black "Carlsen, M"]
+[Result "1/2-1/2"]
+[FEN "4k3/p6R/5p2/1P3N2/4p1P1/r3P3/6K1/3r4 b - - 0 52"]
+[SetUp "1"]
+
+52... Ra2+ 53. Kg3 ( 53. Kh3 Rh1+ 54. Kg3 Rxh7 ) 53... Rg1+ 54. Kf4 ( 54. Kh4 Rh2# ) 54... Rf2+ 55. Kxe4 Rxg4+ 56. Kd5 Rxf5+ 1/2-1/2
+
+[Event "3. Carlsen - Karjakin"]
+[Site "Wijk aan Zee"]
+[Date "2009.01.23"]
+[Round "?"]
+[White "Carlsen, M"]
+[Black "Karjakin, S"]
+[Result "1/2-1/2"]
+[FEN "r4q1k/1p3n2/p1p3pp/7r/3P2QP/4B1R1/PP3P2/6RK w - - 0 35"]
+[SetUp "1"]
+
+35. Qxg6 Rxh4+ 36. Kg2 Ng5 ( 36... Qe7 37. Qg7# ) 37. Bxg5 hxg5 38. Rh1 1/2-1/2
+
+[Event "4. Carlsen - Radjabov"]
+[Site "Linares"]
+[Date "2009.03.06"]
+[Round "?"]
+[White "Carlsen, M"]
+[Black "Radjabov, T"]
+[Result "1/2-1/2"]
+[FEN "8/7k/3n2pP/6P1/R4P2/1p1p4/6K1/8 w - - 0 47"]
+[SetUp "1"]
+
+47. Kf1 ( 47. Kf3 Nb5 48. Rb4 Nc3 49. Rxb3 d2 ) 47... Nb5 48. Rb4 d2 49. Ke2 Nd6 50. Rxb3 1/2-1/2
+
+[Event "5. Aronian - Carlsen"]
+[Site "Moscow"]
+[Date "2011.09.02"]
+[Round "?"]
+[White "Aronian, L"]
+[Black "Carlsen, M"]
+[Result "1/2-1/2"]
+[FEN "6rk/5p1p/2p1pP2/1b3r2/4B2K/4Q3/5P2/8 b - - 0 35"]
+[SetUp "1"]
+
+35... Rfg5 36. Qxg5 ( 36. Kh3 Rh5# ) ( 36. Bf3 c5 ) 36... Rxg5 37. Kxg5 c5 1/2-1/2

@@ -2,6 +2,12 @@
 
 À publier sur [lichess.org/blog](https://lichess.org/blog) (bouton **Nouveau billet**).
 
+**À publier maintenant** : « Carlsen a raté ces 5 gains », un défi en cinq positions : [carlsen.fr.md](carlsen.fr.md) · [carlsen.en.md](carlsen.en.md).
+
+- Remplacez la phrase entre crochets et réécrivez le texte avec vos mots : Lichess veut des billets personnels.
+- Pour des échiquiers jouables, importez [carlsen.pgn](carlsen.pgn) dans une étude Lichess (un chapitre par position, mode « Leçon interactive »), puis collez l'adresse de chaque chapitre, seule sur sa ligne, à la place du diagramme.
+- Couvertures et diagrammes : `images/carlsen/`.
+
 **Billet unique** : tout en un seul billet, à publier une fois en français et une fois en anglais : [trait64-1.0.fr.md](trait64-1.0.fr.md) · [trait64-1.0.en.md](trait64-1.0.en.md).
 
 **Ou en série** : quatre billets, un par semaine.
