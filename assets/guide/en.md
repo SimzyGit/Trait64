@@ -72,6 +72,8 @@ Each open study has its own tab, up to sixteen; they come back after a restart.
 - Several engines can analyse side by side, and engine tournaments are run from *Engine → Engine tournament*. The standings give the Elo gap with its 95% error margin and the LOS, the likelihood that the engine is really stronger: below 95%, the result may still be down to chance.
 - **Lc0 and Maia**: *Downloads → Engines* installs Lc0 (neural network, CPU only) and Maia 1100 to 1900, which play like a human of that level: ideal for practising against a believable opponent. An engine profile is created on installation.
 
+- **Practical moves**: the best moves, from the hardest to the easiest to meet. **Simulated games**: the engine plays dozens of fast games from the position, and the score shows what it is worth in practice.
+
 ## Understanding your mistakes
 
 *Review* analyses the game and grades each move. First choose the **depth**: 18 for a quick look, 22 for a review comparable to Lichess's, 26 or 30 to go further. The engine uses every core but one; with *Two passes*, it goes through the game from start to end, then from the end back to the start, using what it learnt. The depth actually reached is shown under the progress bar, and the game's three key moments are numbered on the graph.
@@ -100,6 +102,8 @@ Every game you save (*Ctrl+S*) lives in the library.
 - **Merge databases**: select them, then *Merge…*. A new database brings them together; the originals stay untouched and the games take no extra space.
 - **Removing a player**: a database's menu (*Remove a player's games…*) takes their games out, and they don't come back when the database is refreshed.
 
+- **Compare two players** (*Database* menu): their results, their games against each other and the openings where their repertoires meet.
+
 ## Studies and files
 
 The *Studies* page shows the tree of your PGN folder: folders to expand, search, creating, renaming and moving files. Deleting moves files to the system trash, never permanently.
@@ -116,7 +120,8 @@ The *Studies* page shows the tree of your PGN folder: folders to expand, search,
 
 - The *Openings* page shows the move tree of your games, Polyglot books and each position's ECO name.
 - A **repertoire** gathers the lines you play. Its gaps tab gives the **estimated coverage** — the share of your library's games that stay within the repertoire — and the unprepared opponent replies, from most to least frequent.
-- *Compare…* puts two repertoires side by side.
+- *Compare…* puts two repertoires side by side; the *openings wheel* shows a whole repertoire at a glance, and one click opens a line.
+- **Tournament entrants**: open the Excel export of Chess-Results in the opponent preparation, and each player can be prepared in one click.
 - The *Lichess* tab of the analysis shows what is played on Lichess or by masters in the position shown, and seven-piece endgame tables (connection needed). Lichess requires an account for this: in *File → Lichess and Chess.com accounts*, *Sign in with Lichess* opens your browser, you authorise Trait64, and the account is added or linked. You can also paste a token created on Lichess and choose the account to link it to. If you have Syzygy tables on your computer, set their folder in the settings: the endgames they cover are then read offline. The settings can also download them: 3 to 5 pieces (939 MiB) cover most endgames.
 
 ## Training
@@ -125,8 +130,10 @@ The *Studies* page shows the tree of your PGN folder: folders to expand, search,
 - **Cards**: a line or a mistake to find again, repeated at intervals.
 - **Repertoire**: find your prepared moves.
 - **Guess the move**: replay a master game, looking for each move of one side.
+- **Lessons**: 50 games annotated by Capablanca and Tarrasch, where you look for the moves that matter, and 36 endgames to play against the engine, then read.
+- **Intuition** (*Mental calculation*): two moves, ten seconds; which one wins?
 - **Endgames to play**: basic endgames and the Lucena and Philidor positions, against the engine.
-- **Coordinates**: thirty seconds to click the named squares.
+- **Coordinates**: thirty seconds to click the named squares; the map of the 64 squares shows the weakest, and *My weak squares* works on them.
 - **Blindfold**: the pieces disappear, moves are still played.
 
 After a wrong move in a puzzle or card, the move tried is drawn in red and what punishes it in orange; *Try again* clears them, *Continue* plays the right move. The *Training* page offers a **plan for today**: your due cards, your mistakes, your weakest theme, calculation and visualisation (a puzzle with the pieces hidden).
@@ -139,11 +146,13 @@ After a wrong move in a puzzle or card, the move tried is drawn in red and what 
 
 ## Your progress
 
-The *Profiles* page gathers your Lichess and Chess.com accounts (*File → Lichess and Chess.com accounts*) and your FIDE record under one name. A sync fetches up to 5,000 games per account, then only the new ones; variant games (Crazyhouse, Atomic…) are left aside.
+The *Profiles* page gathers your Lichess and Chess.com accounts (*File → Lichess and Chess.com accounts*) and your FIDE record under one name. A sync fetches the games of the period chosen for each account, then only the new ones; variant games (Crazyhouse, Atomic…) are left aside.
 
 *Review this profile* sends every game of the profile to the analysis queue at the chosen depth (12, 18, 22 like Lichess, or 24). The report fills in as it goes: it says how many games have been reviewed out of the total, and how many are still waiting. A game already reviewed as deep is not redone. Accuracy by phase, errors per hundred moves, estimated strength and month-by-month progress are then read in the same place.
 
 **Over-the-board games**: in a profile, the *OTB and FIDE games* section brings your tournament games together with those played online. Add the names written on scoresheets ("Smith, John"); spellings found in the library are offered in one click. *Add games…* opens the entry form: players, result, tournament, round, time control, then the moves typed as written, in English or French notation, or replayed on the board. A refused move is named with its number so you can correct the sheet. *Import a PGN file…* does the same for a whole file. The same form exists in an opponent's preparation, for the games of theirs you have at hand.
+
+**Year in review**: your twelve months on one card, to save as an image.
 
 **Statistics**: clicking an opening unfolds the lines actually played, with their share and your score. Titled opponents (GM, IM…) and opponents by country get their own record; *Look up their country* fills in missing countries from Lichess and Chess.com.
 
@@ -154,6 +163,8 @@ The *Profiles* page gathers your Lichess and Chess.com accounts (*File → Liche
 - **The coach warns me about blunders**: when your move loses a lot, it says so and offers to take it back.
 - **Hint**: circles the piece to move.
 - **At the end**: the result, the turning point, a rematch with colours swapped, and your mistake to replay against the engine.
+- **Premove**: play while the computer thinks, and the move goes out as soon as it has replied. *Offer a draw* works against it too: it accepts when it is not better.
+- **Shared board**: a QR code to scan, and the other person plays against you in their phone's browser, suggests a move that only you see, or follows the board. Both devices must be on the same Wi-Fi network; nothing goes through the Internet.
 - **Chess clock**: for a game on a real board, with the device between the players.
 
 ## Backups and updates

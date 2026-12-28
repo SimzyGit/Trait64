@@ -18,6 +18,9 @@
 #include <iostream>
 
 extern int checks;
+void comfortChecks(Controller &c);
+void lessonChecks(Controller &c);
+void newWindows(Controller &c);
 void check(bool ok, const char *message);
 
 namespace {
@@ -234,6 +237,9 @@ int readingChecks(const QString &folder) {
     texts(c, folder);
     capture(c);
     window(c, folder);
+    comfortChecks(c);
+    lessonChecks(c);
+    newWindows(c);
     std::cout << checks << " reading checks passed\n";
     return 0;
 }

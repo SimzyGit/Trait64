@@ -132,6 +132,9 @@ TDialog {
                     ToolTip.visible:hovered;ToolTip.text:qsTr("Entoure de rouge les pièces, des deux camps, qu’une prise gagnerait une fois les échanges joués.")}
                 TCheckBox {text:qsTr("Relations d’attaque");checked:root.backend.preferences.showAttacks;onToggled:root.backend.setPreference("showAttacks",checked)
                     ToolTip.visible:hovered;ToolTip.text:qsTr("Quand une pièce est choisie, une flèche rouge part de chaque pièce qui l’attaque, une verte de chaque pièce qui la défend.")}
+                TCheckBox {objectName:"distinctColors";text:qsTr("Flèches pour daltoniens");checked:root.backend.preferences.distinctColors;onToggled:root.backend.setPreference("distinctColors",checked)}
+                TCheckBox {objectName:"premove";text:qsTr("Coup anticipé contre l’ordinateur");checked:root.backend.preferences.premove;onToggled:root.backend.setPreference("premove",checked)
+                    ToolTip.visible:hovered;ToolTip.text:qsTr("Jouez pendant que l’ordinateur réfléchit : votre coup part dès sa réponse, s’il est encore légal. Un clic ailleurs l’annule.")}
                 TCheckBox {objectName:"autoFlip";text:qsTr("Mes parties de mon côté");checked:root.backend.preferences.autoFlip;onToggled:root.backend.setPreference("autoFlip",checked)
                     ToolTip.visible:hovered;ToolTip.text:qsTr("Une partie où vous jouez les Noirs s’ouvre l’échiquier retourné. Vos noms sont ceux de vos profils et de vos comptes en ligne.")}
                 TCheckBox {text:qsTr("Molette : parcourir les coups");checked:root.backend.preferences.wheelMoves;onToggled:root.backend.setPreference("wheelMoves",checked)}

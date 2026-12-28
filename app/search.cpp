@@ -160,16 +160,40 @@ void Controller::findNameVariants(const QString &field) {
 }
 
 void Controller::unifyNames(const QString &field, const QStringList &spellings, const QString &kept) {
-    try {
-        qint64 changed = 0;
-        for (const auto &name : spellings)
-            changed += db_->renameName(field, name, kept);
-        emit message(tr("%1 partie(s) corrigée(s) : « %2 ».").arg(changed).arg(kept.trimmed()));
-        refreshLibrary();
-        findNameVariants(field);
-    } catch (const std::exception &e) {
-        fail(e);
+    if (nameVariants_.value("running").toBool())
+        return;
+    if (busy_) {
+        emit message(tr("Attendez la fin du traitement."), true);
+        return;
     }
+    nameVariants_ = {{"field", field}, {"running", true}, {"groups", QVariantList()}};
+    emit nameVariantsChanged();
+    using Outcome = std::pair<qint64, QString>;
+    auto *watcher = new QFutureWatcher<Outcome>(this);
+    connect(watcher, &QFutureWatcher<Outcome>::finished, this, [this, watcher, field, kept] {
+        watcher->deleteLater();
+        const auto [changed, error] = watcher->result();
+        if (error.isEmpty())
+            emit message(tr("%1 partie(s) corrigée(s) : « %2 ».").arg(changed).arg(kept.trimmed()));
+        else
+            emit message(error, true);
+        namesRead_ = 0;
+        refreshLibrary();
+        nameVariants_["running"] = false;
+        findNameVariants(field);
+    });
+    // Réécrire des milliers d'en-têtes prend du temps : jamais dans l'interface.
+    watcher->setFuture(QtConcurrent::run([path = db_->path(), field, spellings, kept]() -> Outcome {
+        qint64 changed = 0;
+        try {
+            t64::Database db(path);
+            for (const auto &name : spellings)
+                changed += db.renameName(field, name, kept);
+        } catch (const std::exception &e) {
+            return {changed, QString::fromUtf8(e.what())};
+        }
+        return {changed, {}};
+    }));
 }
 
 void Controller::saveSearch(const QString &name, const QVariantMap &search) {

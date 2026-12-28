@@ -72,6 +72,8 @@ Chaque étude ouverte a son onglet, jusqu'à seize ; ils sont retrouvés au red�
 - Plusieurs moteurs peuvent analyser côte à côte, et des tournois entre moteurs se jouent depuis *Moteur → Tournoi de moteurs*. Le classement donne l'écart d'Elo avec sa marge d'erreur à 95 % et la LOS, la probabilité que le moteur soit réellement plus fort : en dessous de 95 %, le résultat peut encore tenir du hasard.
 - **Lc0 et Maia** : *Téléchargements → Moteurs* installe Lc0 (réseau de neurones, processeur seul) et Maia 1100 à 1900, qui jouent comme un humain de ce niveau : idéal pour s'entraîner contre un adversaire crédible. Un profil moteur est créé à l'installation.
 
+- **Coups pratiques** : les meilleurs coups, du plus dur au plus facile à parer. **Parties simulées** : le moteur joue des dizaines de parties rapides depuis la position, et le score dit ce qu'elle vaut en pratique.
+
 ## Comprendre ses erreurs
 
 *Bilan* analyse la partie et classe chaque coup. Choisissez d'abord la **profondeur** : 18 pour un aperçu rapide, 22 pour un bilan comparable à celui de Lichess, 26 ou 30 pour aller plus loin. Le moteur prend tous les cœurs de la machine sauf un ; avec *Deux passages*, il parcourt la partie du début à la fin, puis de la fin vers le début en profitant de ce qu'il a appris. La profondeur réellement atteinte s'affiche sous la barre de progression, et les trois moments clés de la partie sont numérotés sur la courbe.
@@ -100,6 +102,8 @@ Toutes vos parties enregistrées (*Ctrl+S*) vivent dans la bibliothèque.
 - **Fusionner des bases** : choisissez-les, puis *Fusionner…*. Une nouvelle base les réunit ; les originales restent intactes et les parties ne prennent pas de place une seconde fois.
 - **Retirer un joueur** : le menu d'une base (*Retirer les parties d'un joueur…*) enlève ses parties, et elles ne reviennent pas quand la base est actualisée.
 
+- **Comparer deux joueurs** (menu *Base*) : leurs bilans, leurs parties l'un contre l'autre et les ouvertures où leurs répertoires se croisent.
+
 ## Études et fichiers
 
 La page *Études* montre l'arborescence de votre dossier de PGN : dossiers à déplier, recherche, création, renommage et déplacement de fichiers. Supprimer met à la corbeille du système, jamais définitivement.
@@ -116,7 +120,8 @@ La page *Études* montre l'arborescence de votre dossier de PGN : dossiers à d�
 
 - La page *Ouvertures* montre l'arbre des coups de vos parties, les livres Polyglot et le nom ECO de chaque position.
 - Un **répertoire** rassemble les lignes que vous jouez. Son onglet des lacunes donne la **couverture estimée** — la part des parties de votre bibliothèque qui restent dans le répertoire — et les réponses adverses non préparées, de la plus fréquente à la plus rare.
-- *Comparer…* met deux répertoires côte à côte.
+- *Comparer…* met deux répertoires côte à côte ; la *roue des ouvertures* montre tout un répertoire d'un coup d'œil, et un clic ouvre la ligne.
+- **Inscrits d'un tournoi** : ouvrez l'export Excel de Chess-Results dans la préparation, chaque joueur se prépare d'un clic.
 - L'onglet *Lichess* de l'analyse montre ce qui se joue sur Lichess ou chez les maîtres dans la position affichée, et les tables de finales à sept pièces (connexion nécessaire). Lichess demande pour cela un compte : dans *Fichier → Comptes Lichess et Chess.com*, *Se connecter avec Lichess* ouvre le navigateur, vous autorisez Trait64, et le compte est ajouté ou relié. On peut aussi coller un jeton créé sur Lichess et choisir le compte auquel le lier. Si vous avez des tables Syzygy sur l'ordinateur, indiquez leur dossier dans les paramètres : les finales qu'elles couvrent se lisent alors sans réseau. Les paramètres savent aussi les télécharger : 3 à 5 pièces (939 Mio) suffisent à la plupart des finales.
 
 ## S'entraîner
@@ -125,8 +130,10 @@ La page *Études* montre l'arborescence de votre dossier de PGN : dossiers à d�
 - **Cartes** : une ligne ou une erreur à retrouver, répétées à intervalles.
 - **Répertoire** : retrouver vos coups préparés.
 - **Deviner le coup** : rejouer une partie de maître en cherchant chaque coup d'un camp.
+- **Leçons** : 50 parties commentées par Capablanca et Tarrasch, où l'on cherche les coups qui comptent, et 36 finales à jouer contre le moteur puis à lire.
+- **Intuition** (*Calcul de tête*) : deux coups, dix secondes ; lequel gagne ?
 - **Finales à jouer** : les finales de base et les positions de Lucena et de Philidor, contre le moteur.
-- **Coordonnées** : trente secondes pour cliquer les cases nommées.
+- **Coordonnées** : trente secondes pour cliquer les cases nommées ; la carte des 64 cases montre les plus faibles, et *Mes cases faibles* les travaille.
 - **À l'aveugle** : les pièces disparaissent, les coups se jouent toujours.
 
 Après un mauvais coup dans un puzzle ou une carte, le coup tenté est fléché en rouge et ce qui le punit en orange ; *Réessayer* efface, *Continuer* joue le bon coup. La page *Entraînement* propose un **programme du jour** : vos cartes dues, vos erreurs, votre thème le plus faible, du calcul et de la visualisation (un puzzle pièces masquées).
@@ -139,11 +146,13 @@ Après un mauvais coup dans un puzzle ou une carte, le coup tenté est fléché 
 
 ## Vos progrès
 
-La page *Profils* réunit sous un seul nom vos comptes Lichess et Chess.com (*Fichier → Comptes Lichess et Chess.com*) et votre fiche FIDE. Une synchronisation récupère jusqu'à 5 000 parties par compte, puis seulement les nouvelles ; les parties de variantes (Crazyhouse, Atomic…) sont laissées de côté.
+La page *Profils* réunit sous un seul nom vos comptes Lichess et Chess.com (*Fichier → Comptes Lichess et Chess.com*) et votre fiche FIDE. Une synchronisation récupère les parties de la période choisie pour chaque compte, puis seulement les nouvelles ; les parties de variantes (Crazyhouse, Atomic…) sont laissées de côté.
 
 *Analyser le profil* envoie toutes les parties du profil dans la file d'analyse, à la profondeur choisie (12, 18, 22 comme Lichess, ou 24). Le rapport se complète à mesure : il dit combien de parties sont déjà passées en revue sur le total, et combien attendent encore. Une partie déjà vue aussi loin n'est pas refaite. Précision par phase, fautes pour cent coups, force estimée et progression mois par mois se lisent ensuite au même endroit.
 
 **Parties à la pendule (OTB)** : dans le profil, la section *Parties OTB et FIDE* réunit vos parties de tournoi à celles jouées en ligne. Ajoutez les noms écrits sur les feuilles (« Dupont, Jean ») ; les graphies trouvées dans la bibliothèque sont proposées d'un clic. *Ajouter des parties…* ouvre la saisie : joueurs, résultat, tournoi, ronde, cadence, puis les coups tapés tels qu'écrits, en notation française (*Cf3, Fb5, Td1, Dh5, Rg1*) ou anglaise, ou rejoués sur l'échiquier. Un coup refusé est nommé avec son numéro pour corriger la feuille. *Importer un fichier PGN…* fait de même pour un fichier entier. La même saisie existe dans la préparation d'un adversaire, pour les parties de lui que vous avez sous la main.
+
+**Bilan de l'année** : vos douze mois sur une carte, à enregistrer en image.
 
 **Statistiques** : un clic sur une ouverture déplie les lignes réellement jouées, avec leur part et votre score. Les adversaires titrés (GM, MI…) et les adversaires par pays ont leur bilan ; *Chercher leur pays* complète les pays manquants depuis Lichess et Chess.com.
 
@@ -154,6 +163,8 @@ La page *Profils* réunit sous un seul nom vos comptes Lichess et Chess.com (*Fi
 - **Le coach me prévient des gaffes** : quand votre coup perd gros, il le dit et propose de le reprendre.
 - **Indice** : cerne la pièce à jouer.
 - **À la fin** : le résultat, le tournant de la partie, la revanche couleurs inversées, et votre faute à rejouer contre le moteur.
+- **Coup anticipé** : jouez pendant que l'ordinateur réfléchit, le coup part dès sa réponse. *Proposer nulle* marche aussi contre lui : il accepte s'il n'est pas mieux.
+- **Échiquier partagé** : un code QR à scanner, et l'autre joue contre vous dans le navigateur de son téléphone, propose un coup que vous seul voyez, ou suit l'échiquier. Les deux appareils doivent être sur le même réseau Wi-Fi ; rien ne passe par Internet.
 - **Pendule d'échecs** : pour une partie sur un vrai échiquier, l'appareil posé entre les joueurs.
 
 ## Sauvegardes et mises à jour

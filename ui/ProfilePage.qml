@@ -79,6 +79,12 @@ ColumnLayout {
             SplitView.fillWidth: true
             SplitView.minimumWidth: 320
             spacing: 6
+            TButton { objectName: "openYearReview"; Layout.alignment: Qt.AlignRight; text: qsTr("Bilan de l’année…"); onClicked: yearReview.open() }
+            YearReview {
+                id: yearReview; objectName: "yearReview"; parent: Overlay.overlay
+                backend: root.backend; profileIndex: root.profileIndex
+                playerName: (root.backend.profiles[root.profileIndex] || {}).name || ""
+            }
             TabBar {
                 id: profileTabs; Layout.fillWidth: true
                 TTabButton { objectName: "profileStatsTab"; text: qsTr("Statistiques") }

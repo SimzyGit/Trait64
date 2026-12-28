@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
+#include "names.h"
 #include "crosstable.h"
 #include "game.h"
 #include <QDate>
@@ -231,6 +232,15 @@ class Database {
     // Les écritures d'un même joueur (field « player ») ou d'un même tournoi (« event »)
     // regroupées : [{names : [{name, games}], games}], les plus jouées d'abord.
     QVariantList nameVariants(const QString &field, int limit = 300) const;
+    // Les noms déjà employés, du plus au moins fréquent (« player », « event », « site »,
+    // « annotator ») : de quoi compléter la saisie.
+    NameList nameList(const QString &field, int limit = 100000) const;
+    // Le nombre de parties de chaque joueur demandé, toutes graphies voisines réunies. Une
+    // seule lecture de la base, quel que soit le nombre de noms.
+    QHash<QString, qint64> gamesOf(const QStringList &players) const;
+    // La roue d'un répertoire : un secteur par coup, large comme le nombre de lignes qui en
+    // partent. [{depth, from, span, san, line (coups UCI), due (part à revoir, 0 à 1)}]
+    QVariantList repertoireWheel(qint64 id, int depth = 8) const;
     // Réécrit `from` en `to` dans les colonnes et l'en-tête PGN ; rend le nombre de parties.
     qint64 renameName(const QString &field, const QString &from, const QString &to);
     QVariantList explorer(const QString &position) const;
@@ -316,6 +326,9 @@ class Database {
     // coups à la position atteinte par `path` (coups UCI depuis le départ) quand il a la
     // couleur `white` : {fen, games, score, hisTurn, moves : [{uci, san, games, score, last}]} ;
     // les ouvertures (ECO) où il marque moins de 40 % sur au moins `minimum` parties.
+    // Deux joueurs face à face : {first, second, wins, draws, losses, meetings, openings}.
+    QVariantMap duel(const QString &first, const QString &second) const;
+    QVariantMap yearReview(const QStringList &names, int year) const;
     QStringList playerSpellings(const QString &name) const;
     qint64 collectPlayerGames(const QVariantMap &source, const QStringList &names);
     QVariantMap opponentTree(const QStringList &names, bool white, const QStringList &path) const;
@@ -420,6 +433,7 @@ class Database {
     static bool placementMatches(const std::array<char, 64> &wanted, std::string_view fen);
 
   private:
+    QHash<QString, qint64> headerCounts(const QString &header, int newest = 0) const;
     bool enhanced_ = false, fts_ = false;
     bool keyed_ = false; // schema 8: positions indexed by Zobrist key, not FEN text
     void upgradeV8(int originalVersion);

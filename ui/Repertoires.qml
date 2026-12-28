@@ -74,6 +74,7 @@ ColumnLayout {width:repertoiresViewport.availableWidth;height:Math.max(repertoir
             TButton {text:qsTr("Révision libre");enabled:root.editable && (root.detail.positions||0)>0;onClicked:{root.backend.startRepertoireTraining(root.selectedId,true);root.close()}}
             TButton {objectName:"shuffledReview";text:qsTr("Positions au hasard");enabled:root.editable && (root.detail.positions||0)>0;onClicked:{root.backend.startRepertoireTraining(root.selectedId,true,true);root.close()}
                      ToolTip.visible:hovered;ToolTip.text:qsTr("Des positions tirées de tout le répertoire, sans suivre l’ordre des lignes.")}
+            TButton {objectName:"openWheel";text:qsTr("Roue des ouvertures…");enabled:root.selectedId>0&&(root.detail.positions||0)>0;onClicked:{wheelDialog.repertoireId=root.selectedId;wheelDialog.repertoireName=root.detail.name||"";wheelDialog.open()}}
             TButton {objectName:"openScan";text:qsTr("Angles morts et pièges…");enabled:root.editable && (root.detail.positions||0)>0;onClicked:{scanDialog.repertoireId=root.selectedId;scanDialog.repertoireName=root.detail.name||"";scanDialog.open()}}
             Label {text:(root.detail.successes||0)+qsTr(" rappels réussis / ")+(root.detail.reviews||0);Layout.fillWidth:true;horizontalAlignment:Text.AlignRight}
         }
@@ -159,6 +160,7 @@ ColumnLayout {width:repertoiresViewport.availableWidth;height:Math.max(repertoir
         }
     }
 }
+    OpeningWheel {id:wheelDialog;objectName:"wheelDialog";parent:root.parent;backend:root.backend;onLineOpened:root.close()}
     RepertoireScan {id:scanDialog;objectName:"scanDialog";parent:root.parent;backend:root.backend;onPositionOpened:root.close()}
     TDialog {
         id:compareDialog;objectName:"compareDialog";title:qsTr("Comparer deux répertoires");anchors.centerIn:parent;modal:true;standardButtons:Dialog.Close

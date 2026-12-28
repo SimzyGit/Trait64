@@ -614,6 +614,7 @@ void Controller::refresh(bool content) {
         if (!trainingActive())
             autosave_.start();
     }
+    forgetNearbyAnswers();
     const auto board = game_.boardAt(node_);
     const auto &current = game_.nodes[node_];
     auto end = t64::gameResult(board);
@@ -678,6 +679,7 @@ void Controller::refresh(bool content) {
         {"fen", s(current.fen)},
         {"node", node_},
         {"selected", selected_},
+        {"premove", premoveFrom_ < 0 ? QVariantList() : QVariantList{premoveFrom_, premoveTo_}},
         {"flipped", flipped_},
         {"status", status},
         {"comment", t64::withoutMarkers(s(current.comment))},
@@ -697,6 +699,7 @@ void Controller::refresh(bool content) {
         {"takenByBlack", taken(current.fen, true)},
         {"materialLead", materialLead(current.fen)},
         {"playing", playing_ || localGame_},
+        {"engineGame", playing_},
         {"clockRunning", clockRunning_},
         {"whiteClock", QString("%1:%2").arg(whiteMs_ / 60000).arg((whiteMs_ / 1000) % 60, 2, 10, QChar('0'))},
         {"blackClock", QString("%1:%2").arg(blackMs_ / 60000).arg((blackMs_ / 1000) % 60, 2, 10, QChar('0'))},
@@ -1379,7 +1382,8 @@ void Controller::openText(const QString &text) {
 void Controller::importOnline(const QString &site, const QString &user, int max) {
     importOnlineInto(site, user, max, false);
 }
-void Controller::importOnlineInto(const QString &site, const QString &user, int max, bool preparation) {
+void Controller::importOnlineInto(const QString &site, const QString &user, int max, bool preparation,
+                                  int months) {
     try {
         require(!busy_ && !online_->busy(), "Un traitement est déjà en cours.");
         require(t64::OnlineGames::validUser(user.trimmed()),
@@ -1403,6 +1407,8 @@ void Controller::importOnlineInto(const QString &site, const QString &user, int 
             if (!present)
                 since = 0;
         }
+        if (since == 0 && months > 0)
+            since = QDateTime::currentDateTimeUtc().addMonths(-months).toMSecsSinceEpoch();
         online_->setToken(site == "lichess" ? accountToken(user.trimmed()) : QString());
         online_->fetch(site, user.trimmed(), max, onlineFile_, since);
         emit busyChanged();
@@ -1829,6 +1835,19 @@ void Controller::clickSquare(const QString &sq) {
         refresh();
         return;
     }
+    if (premoving()) {
+        const auto piece = game_.boardAt(node_).at(chess::Square(index));
+        const bool own = piece != chess::Piece::NONE && (piece.color() == chess::Color::WHITE) == humanWhite_;
+        if (!own && selected_ >= 0)
+            setPremove(selected_, index);
+        else {
+            // Toucher une autre pièce la choisit ; toucher ailleurs annule le coup prévu.
+            premoveFrom_ = premoveTo_ = -1;
+            selected_ = own ? index : -1;
+            refresh();
+        }
+        return;
+    }
     if (selected_ >= 0) {
         const auto from = squareName(selected_);
         auto b = game_.boardAt(node_);
@@ -1851,6 +1870,10 @@ void Controller::clickSquare(const QString &sq) {
 void Controller::tryMove(const QString &from, const QString &to) {
     if (squareIndex(from) < 0 || squareIndex(to) < 0)
         return;
+    if (premoving()) {
+        setPremove(squareIndex(from), squareIndex(to));
+        return;
+    }
     auto b = game_.boardAt(node_);
     chess::Movelist list;
     chess::movegen::legalmoves(list, b);
@@ -1880,6 +1903,7 @@ void Controller::move(const QString &uci) {
             auto b = game_.boardAt(node_);
             require((b.sideToMove() == chess::Color::WHITE) == humanWhite_, "Le moteur réfléchit.");
         }
+        require(nearbyAnswering_ || !nearbyWaits(), "Votre adversaire réfléchit.");
         if (questions_) {
             if (trainingComplete_ || solutionIndex_ >= solution_.size() || !question_)
                 return;
@@ -1905,8 +1929,19 @@ void Controller::move(const QString &uci) {
             guessFound_ += points;
             guessAsked_ += best;
             const auto mainSan = moveText(beforeTraining_.nodes[beforeTraining_.mainline()[solutionIndex_ + 1]].san);
-            if (answer == answers.end())
-                emit message(tr("Le coup à trouver était %1.").arg(mainSan));
+            if (answer == answers.end()) {
+                // Le commentateur peut préférer un autre coup que celui de la partie.
+                const auto top = std::max_element(answers.begin(), answers.end(),
+                                                  [](const auto &x, const auto &y) { return x.points < y.points; });
+                const auto main = std::find_if(answers.begin(), answers.end(), [&](const t64::TrainingAnswer &a) {
+                    return QString::fromStdString(a.uci) == solution_[solutionIndex_];
+                });
+                const auto board = game_.boardAt(node_);
+                emit message(tr("Le coup à trouver était %1.")
+                                 .arg(main->points < top->points
+                                          ? moveText(chess::uci::moveToSan(board, chess::uci::uciToMove(board, top->uci)))
+                                          : mainSan));
+            }
             else if (QString::fromStdString(answer->uci) != solution_[solutionIndex_])
                 emit message(tr("Bonne réponse.") +
                              (answer->feedback.empty() ? "" : " " + QString::fromStdString(answer->feedback)) + " " +
@@ -2154,7 +2189,7 @@ void Controller::setTags(const QVariantMap &tags) {
     }
     remember();
     for (const auto &key : QStringList{"White", "Black", "Event", "Site", "Date", "Round", "Result", "ECO",
-                                       "WhiteElo", "BlackElo"})
+                                       "WhiteElo", "BlackElo", "Annotator"})
         if (tags.contains(key))
             game_.tags[key.toStdString()] = tags[key].toString().left(1000).toStdString();
     refresh(true);
@@ -2477,6 +2512,7 @@ void Controller::playEngineMove(const QString &move, const QString &fen) {
         clearReview();
         afterClockMove(white);
         refresh(true);
+        playPremove();
     } catch (const std::exception &e) {
         stopPlaying();
         fail(e);
@@ -2680,10 +2716,15 @@ void Controller::playComputer(bool humanWhite, bool spar) {
     analysis_ = false;
     flipped_ = !humanWhite;
     lastClock_ = {};
+    premoveFrom_ = premoveTo_ = -1;
+    drawOfferedAt_ = -100;
+    nearbyPlaying_ = false;
     startEngine();
     refresh();
 }
 void Controller::stopPlaying() {
+    premoveFrom_ = premoveTo_ = -1;
+    drawOfferedAt_ = -100;
     comparison_.stop();
     clockRunning_ = false;
     localGame_ = false;
@@ -2715,6 +2756,7 @@ void Controller::takeBack() {
             return;
     }
     engine_.stop();
+    premoveFrom_ = premoveTo_ = -1;
     remember();
     int first = node_;
     while (game_.nodes[first].parent != target)
@@ -2901,13 +2943,12 @@ void Controller::startGuessing(bool white) {
         fail(e);
     }
 }
-QVariantMap Controller::positionQr() const {
-    const auto url = t64::lichessAnalysisUrl(game_.nodes[node_].fen, game_.chess960);
-    // Une image PNG plutôt qu'un SVG : le SVG demande le greffon d'images de Qt Svg, absent
-    // de certaines installations, et le code restait alors blanc.
-    const auto grid = t64::qrModules(url);
+// Un code QR en image PNG plutôt qu'en SVG : le SVG demande le greffon d'images de Qt Svg,
+// absent de certaines installations, et le code restait alors blanc.
+QString Controller::qrImage(const QString &text) {
+    const auto grid = t64::qrModules(text.toStdString());
     if (grid.empty())
-        return {{"url", s(url)}, {"image", QString()}};
+        return {};
     constexpr int scale = 8;
     const int side = int(grid.size());
     QImage image(side * scale, side * scale, QImage::Format_Grayscale8);
@@ -2920,7 +2961,11 @@ QVariantMap Controller::positionQr() const {
     QBuffer buffer(&png);
     buffer.open(QIODevice::WriteOnly);
     image.save(&buffer, "PNG");
-    return {{"url", s(url)}, {"image", "data:image/png;base64," + png.toBase64()}};
+    return "data:image/png;base64," + png.toBase64();
+}
+QVariantMap Controller::positionQr() const {
+    const auto url = s(t64::lichessAnalysisUrl(game_.nodes[node_].fen, game_.chess960));
+    return {{"url", url}, {"image", qrImage(url)}};
 }
 void Controller::setMoveTitle(const QString &title) {
     if (trainingActive() || node_ == 0)
@@ -2990,6 +3035,8 @@ void Controller::advanceQuestions() {
         flipped_ = game_.boardAt(node_).sideToMove() == chess::Color::BLACK;
     selected_ = -1;
     refresh();
+    if (trainingComplete_)
+        keepLessonScore();
     if (trainingComplete_)
         emit message(tr("Questions terminées : %1 point(s) sur %2 (%3 %).")
                          .arg(guessFound_)
@@ -3205,6 +3252,7 @@ void Controller::continueTraining() {
 }
 void Controller::finishTraining() {
     trainingMistake_.clear();
+    studiedLesson_.clear();
     if (rushActive())
         endRush(tr("Course arrêtée."));
     // Arrêter l'entraînement arrête la leçon ; passer au chapitre suivant, non.

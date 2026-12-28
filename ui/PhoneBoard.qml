@@ -102,7 +102,7 @@ Item {
                     TButton { objectName: "phoneQuit"; visible: !!root.state.training && !training.rush.active; text: qsTr("Quitter"); onClicked: root.backend.finishTraining() }
                     TButton { objectName: "phoneTakeBack"; visible: root.gaming && !note.warning; text: qsTr("Reprendre"); onClicked: root.backend.takeBack() }
                     TButton { objectName: "phoneHint"; visible: !!root.state.playing && !note.warning; text: qsTr("Indice"); onClicked: root.backend.askHint() }
-                    TButton { visible: root.gaming && !note.warning; text: qsTr("Nulle"); onClicked: root.backend.claimDraw() }
+                    TButton { visible: root.gaming && !note.warning; text: qsTr("Nulle"); onClicked: root.backend.state.engineGame ? root.backend.offerDraw() : root.backend.claimDraw() }
                     TButton { objectName: "phoneResign"; visible: root.gaming && !note.warning; text: qsTr("Abandonner"); onClicked: root.shell.askResign() }
                 }
             }

@@ -89,6 +89,17 @@ void Controller::setOverlay(bool on) {
     emit overlayChanged();
 }
 
+// Le nom vient du réseau : il doit être l'une des douze pièces, sinon rien.
+QByteArray Controller::pieceImage(const QString &name) const {
+    static const QRegularExpression piece("^[wb][KQRBNP]\\.svg$");
+    if (!piece.match(name).hasMatch())
+        return {};
+    QFile file(":/assets/pieces/" + settings_.value("pieceStyle", "cburnett").toString() + "/" + name);
+    if (!file.exists())
+        file.setFileName(":/assets/pieces/cburnett/" + name);
+    return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+}
+
 void Controller::answerOverlay(QTcpSocket *socket) {
     const auto request = socket->peek(8192);
     if (!request.contains("\r\n\r\n") && request.size() < 8192)
@@ -119,17 +130,9 @@ void Controller::answerOverlay(QTcpSocket *socket) {
         out["chances"] = line.isEmpty() ? QJsonValue() : QJsonValue(winPercent(line["score"].toDouble() * 100));
         body = QJsonDocument(out).toJson(QJsonDocument::Compact);
     } else if (path.startsWith("/piece/")) {
-        // Le nom vient du réseau, même local : il doit être l'une des douze pièces.
-        const auto name = path.mid(7);
-        static const QStringList pieces{"wK.svg", "wQ.svg", "wR.svg", "wB.svg", "wN.svg", "wP.svg",
-                                        "bK.svg", "bQ.svg", "bR.svg", "bB.svg", "bN.svg", "bP.svg"};
-        QFile file(":/assets/pieces/" + settings_.value("pieceStyle", "cburnett").toString() + "/" + name);
-        if (!file.exists())
-            file.setFileName(":/assets/pieces/cburnett/" + name);
         type = "image/svg+xml";
-        if (pieces.contains(name) && file.open(QIODevice::ReadOnly))
-            body = file.readAll();
-        else
+        body = pieceImage(path.mid(7));
+        if (body.isEmpty())
             status = "404 Not Found";
     } else if (path == "/") {
         QFile page(":/assets/content/overlay.html");

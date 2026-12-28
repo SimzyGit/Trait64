@@ -1525,7 +1525,7 @@ void Controller::resignGame() {
         return;
     const bool engine = playing_;
     remember();
-    bool white = playing_ ? humanWhite_ : game_.boardAt(node_).sideToMove() == chess::Color::WHITE;
+    bool white = playing_ || nearbyPlaying_ ? humanWhite_ : game_.boardAt(node_).sideToMove() == chess::Color::WHITE;
     stopPlaying();
     game_.tags["Result"] = white ? "0-1" : "1-0";
     clockResult_ = tr("Abandon");
@@ -2479,6 +2479,8 @@ void Controller::finishEndgame(bool won, bool drawn) {
     }
     all[key] = entry;
     settings_.setValue("endgameResults", all);
+    if (key.startsWith("course:"))
+        emit lessonsChanged();
     QTimer::singleShot(0, this, [this, success, wantWin, won, moves, limit, mini] {
         emit message(mini ? (success ? tr("Mini-jeu gagné en %1 coup(s).").arg(moves) : tr("Mini-jeu perdu : réessayez."))
                      : success ? (wantWin ? tr("Finale réussie : mat en %1 coup(s).").arg(moves)

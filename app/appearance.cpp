@@ -143,6 +143,9 @@ void Controller::syncPreferences() {
 QVariantMap Controller::preferences() const {
     QVariantMap defaults{{"enginePath", ""},
                          {"coordinatesBest", 0},
+                         {"premove", true},
+                         {"distinctColors", false},
+                         {"hiddenTabs", QVariantList()},
                          {"fairyPath", QString()},
                          {"nightAnalysis", false},
                          {"nightHour", 2},
@@ -497,6 +500,13 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
         } else if (key == "themeMode") {
             if (!QStringList{"manual", "system", "evening"}.contains(value.toString()))
                 return;
+        } else if (key == "hiddenTabs") {
+            // L'accueil et l'analyse restent : sans eux, plus rien ne mène au reste.
+            QVariantList pages;
+            for (const auto &page : value.toList())
+                if (const int n = page.toInt(); n >= 0 && n <= 8 && n != 2 && !pages.contains(n))
+                    pages << n;
+            clean = pages;
         } else if (key == "interfaceStyle") {
             if (!QStringList{"chessbase", "croissant", "custom"}.contains(value.toString()))
                 return;
@@ -506,7 +516,7 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
         } else if (QStringList{"sidebarCompact", "ribbonMinimized", "figurines", "syncAtStartup", "followAtStartup", "highContrast", "reduceMotion",
                                "lightTheme", "coordinates", "legalMoves", "lastMove", "engineArrows",
                                "showHanging", "showAttacks", "showXray", "smartReview", "assistedAnalysis", "sounds", "announceMoves", "wheelMoves",
-                               "autoFlip", "blindfold", "autoBackup", "playCoach", "haptics", "reviewAfterGame", "cloudEval", "variationArrows"}
+                               "autoFlip", "blindfold", "autoBackup", "playCoach", "haptics", "reviewAfterGame", "cloudEval", "variationArrows", "premove", "distinctColors"}
                        .contains(key))
             clean = value.toBool();
         else if (QStringList{"boardLight", "boardDark", "boardHighlight", "backgroundColor", "accentColor"}

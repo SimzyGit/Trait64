@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Corriger les noms, comme le fichier d'orthographe de SCID ou la correction automatique
-// de ChessBase : les écritures d'un même joueur ou d'un même tournoi sont regroupées, on
-// choisit celle à garder (ou on la tape), et les autres sont réécrites partout.
+// de ChessBase : les écritures d'un même joueur, tournoi, lieu ou annotateur sont regroupées,
+// on choisit celle à garder (ou on la tape), et les autres sont réécrites partout.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -9,7 +9,7 @@ TDialog {
     id:root
     property var backend
     readonly property var state:backend.nameVariants
-    readonly property string field:fieldBox.currentIndex===1?"event":"player"
+    readonly property string field:["player","event","site","annotator"][fieldBox.currentIndex]
     title:qsTr("Corriger les noms")
     anchors.centerIn:parent;modal:true;standardButtons:Dialog.Close
     width:Math.min(720,parent.width-32);height:Math.min(680,parent.height-32)
@@ -17,7 +17,7 @@ TDialog {
     ColumnLayout {
         anchors.fill:parent;spacing:8
         RowLayout {Layout.fillWidth:true
-            TComboBox {id:fieldBox;objectName:"namesField";model:[qsTr("Joueurs"),qsTr("Tournois")];onActivated:root.backend.findNameVariants(root.field)}
+            TComboBox {id:fieldBox;objectName:"namesField";model:[qsTr("Joueurs"),qsTr("Tournois"),qsTr("Lieux"),qsTr("Annotateurs")];onActivated:root.backend.findNameVariants(root.field)}
             Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;opacity:.75
                 text:root.state.running?qsTr("Recherche des écritures voisines…")
                     :root.state.error?root.state.error
@@ -38,7 +38,7 @@ TDialog {
                     ButtonGroup {id:choice}
                     Repeater {
                         model:group.modelData.names
-                        RadioButton {
+                        TRadio {
                             required property var modelData;required property int index
                             ButtonGroup.group:choice
                             checked:index===0

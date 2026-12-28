@@ -12,6 +12,9 @@ TDialog {
     anchors.centerIn: parent
     modal: true
     standardButtons: Dialog.Close
+    // La période de la première synchronisation, en mois ; 0 : tout l'historique.
+    readonly property var periods: [0, 1, 3, 6, 12]
+    readonly property var periodNames: [qsTr("Tout"), qsTr("1 mois"), qsTr("3 mois"), qsTr("6 mois"), qsTr("1 an")]
     function since(ms) {
         if (!ms) return qsTr("jamais synchronisé")
         const minutes = Math.round((Date.now() - ms) / 60000)
@@ -96,43 +99,56 @@ TDialog {
                     required property int index
                     Layout.fillWidth: true; implicitHeight: row.implicitHeight + 16
                     color: palette.base; border.color: palette.mid; radius: 3
-                    RowLayout {
-                        id: row; anchors.fill: parent; anchors.margins: 8; spacing: 10
-                        Label { text: modelData.site === "lichess" ? "Lichess" : "Chess.com"; font.bold: true; Layout.preferredWidth: 80 }
-                        ColumnLayout {
-                            Layout.fillWidth: true; spacing: 2
-                            Label { text: modelData.user; font.pixelSize: 15; elide: Text.ElideRight; Layout.fillWidth: true }
+                    ColumnLayout {
+                        id: row; anchors.fill: parent; anchors.margins: 8; spacing: 8
+                        RowLayout {
+                            Layout.fillWidth: true; spacing: 10
+                            Label { text: modelData.site === "lichess" ? "Lichess" : "Chess.com"; font.bold: true; Layout.preferredWidth: 80 }
+                            ColumnLayout {
+                                Layout.fillWidth: true; spacing: 2
+                                Label { text: modelData.user; font.pixelSize: 15; elide: Text.ElideRight; Layout.fillWidth: true }
+                                Label {
+                                    text: modelData.syncing ? qsTr("synchronisation…") : root.since(modelData.lastSync) + " · " + qsTr("%1 partie(s) importée(s)").arg(modelData.games || 0)
+                                    color: palette.placeholderText; Layout.fillWidth: true; elide: Text.ElideRight
+                                }
+                            }
+                            BusyIndicator { visible: !!modelData.syncing; running: visible; implicitWidth: 24; implicitHeight: 24 }
+                            TButton { text: "×"; Accessible.name: qsTr("Retirer ce compte"); enabled: !modelData.syncing; onClicked: root.backend.removeOnlineAccount(index)
+                                ToolTip.visible: hovered; ToolTip.text: qsTr("Retire le compte ; les parties déjà importées restent.") }
+                        }
+                        Flow {
+                            Layout.fillWidth: true; spacing: 8
+                            TComboBox {
+                                objectName: "accountProfile" + index
+                                visible: root.backend.profiles.length > 0
+                                width: 150
+                                // La première entrée détache le compte ; les suivantes sont les profils.
+                                model: [qsTr("Sans profil")].concat(root.backend.profiles.map(p => p.name))
+                                currentIndex: {
+                                    const names = root.backend.profiles.map(p => p.name)
+                                    const found = names.indexOf(modelData.profile || "")
+                                    return found < 0 ? 0 : found + 1
+                                }
+                                onActivated: function(chosen) {
+                                    const names = root.backend.profiles.map(p => p.name)
+                                    root.backend.setAccountProfile(index, chosen === 0 ? "" : names[chosen - 1])
+                                }
+                            }
                             Label {
-                                text: modelData.syncing ? qsTr("synchronisation…") : root.since(modelData.lastSync) + " · " + qsTr("%1 partie(s) importée(s)").arg(modelData.games || 0)
-                                color: palette.placeholderText; Layout.fillWidth: true; elide: Text.ElideRight
+                                visible: modelData.site === "lichess"; height: 32; verticalAlignment: Text.AlignVCenter; color: modelData.connected ? root.backend.preferences.accentColor : palette.placeholderText
+                                text: modelData.connected ? qsTr("● connecté") : qsTr("non connecté")
                             }
-                        }
-                        BusyIndicator { visible: !!modelData.syncing; running: visible; implicitWidth: 24; implicitHeight: 24 }
-                        TComboBox {
-                            objectName: "accountProfile" + index
-                            visible: root.backend.profiles.length > 0
-                            Layout.preferredWidth: 150
-                            // La première entrée détache le compte ; les suivantes sont les profils.
-                            model: [qsTr("Sans profil")].concat(root.backend.profiles.map(p => p.name))
-                            currentIndex: {
-                                const names = root.backend.profiles.map(p => p.name)
-                                const found = names.indexOf(modelData.profile || "")
-                                return found < 0 ? 0 : found + 1
+                            TButton { visible: modelData.site === "lichess" && !!modelData.connected; text: qsTr("Déconnecter")
+                                      onClicked: root.backend.setAccountToken(index, "") }
+                            TComboBox {
+                                objectName: "accountPeriod" + index
+                                width: 110
+                                model: root.periodNames
+                                currentIndex: Math.max(0, root.periods.indexOf(Number(modelData.months || 0)))
+                                onActivated: chosen => root.backend.setAccountPeriod(index, root.periods[chosen])
                             }
-                            onActivated: function(chosen) {
-                                const names = root.backend.profiles.map(p => p.name)
-                                root.backend.setAccountProfile(index, chosen === 0 ? "" : names[chosen - 1])
-                            }
+                            TButton { objectName: "syncAccount" + index; text: qsTr("Synchroniser"); enabled: !root.backend.busy; onClicked: root.backend.syncOnlineAccount(index) }
                         }
-                        Label {
-                            visible: modelData.site === "lichess"; color: modelData.connected ? root.backend.preferences.accentColor : palette.placeholderText
-                            text: modelData.connected ? qsTr("● connecté") : qsTr("non connecté")
-                        }
-                        TButton { visible: modelData.site === "lichess" && !!modelData.connected; text: qsTr("Déconnecter")
-                                  onClicked: root.backend.setAccountToken(index, "") }
-                        TButton { objectName: "syncAccount" + index; text: qsTr("Synchroniser"); enabled: !root.backend.busy; onClicked: root.backend.syncOnlineAccount(index) }
-                        TButton { text: "×"; Accessible.name: qsTr("Retirer ce compte"); enabled: !modelData.syncing; onClicked: root.backend.removeOnlineAccount(index)
-                            ToolTip.visible: hovered; ToolTip.text: qsTr("Retire le compte ; les parties déjà importées restent.") }
                     }
                 }
             }
@@ -140,27 +156,27 @@ TDialog {
                 visible: root.backend.onlineAccounts.length === 0; color: palette.placeholderText
                 text: qsTr("Aucun compte pour l’instant : ajoutez le vôtre ci-dessous.")
             }
-            RowLayout {
-                Layout.fillWidth: true; spacing: 8
+            GridLayout {
+                Layout.fillWidth: true; columnSpacing: 8; rowSpacing: 8; columns: width < 480 ? 2 : 4
                 TComboBox { id: site; objectName: "accountSite"; model: ["Lichess", "Chess.com"] }
                 TTextField {
                     id: user; objectName: "accountUser"; Layout.fillWidth: true; placeholderText: qsTr("Pseudo"); selectByMouse: true
                     onAccepted: if (add.enabled) add.clicked()
                 }
+                TComboBox { id: period; objectName: "newAccountPeriod"; Layout.preferredWidth: 110; model: root.periodNames; currentIndex: 4 }
                 TButton {
                     id: add; objectName: "addAccount"; text: qsTr("Ajouter et synchroniser"); accent: true
                     enabled: user.text.trim().length > 1 && !root.backend.busy
-                    onClicked: { root.backend.addOnlineAccount(site.currentIndex === 0 ? "lichess" : "chesscom", user.text); user.text = "" }
+                    onClicked: { root.backend.addOnlineAccount(site.currentIndex === 0 ? "lichess" : "chesscom", user.text, root.periods[period.currentIndex]); user.text = "" }
                 }
             }
-            RowLayout {
-                Layout.fillWidth: true
+            Flow {
+                Layout.fillWidth: true; spacing: 12
                 TCheckBox {
                     objectName: "syncAtStartup"; text: qsTr("Synchroniser au démarrage")
                     checked: !!root.backend.preferences.syncAtStartup
                     onToggled: root.backend.setPreference("syncAtStartup", checked)
                 }
-                Item { Layout.fillWidth: true }
                 TButton { text: qsTr("Tout synchroniser"); enabled: root.backend.onlineAccounts.length > 0 && !root.backend.busy; onClicked: root.backend.syncAllAccounts() }
             }
         }

@@ -123,6 +123,7 @@ ApplicationWindow {
                 {text: qsTr("Échiquier électronique…"), icon: "board", run: function() { electronicDialog.open() }},
                 {text: qsTr("Correspondance…"), icon: "queue", run: function() { correspondenceDialog.open() }},
                 {name: "ribbonSheet", text: qsTr("Feuille de partie en photo…"), icon: "image", run: function() { sheetDialog.open() }},
+                {name: "ribbonNearby", text: qsTr("Échiquier partagé…"), icon: "qr", run: function() { nearbyDialog.open() }},
                 {name: "ribbonOverlay", text: qsTr("Incrustation pour le direct…"), icon: "live", run: function() { overlayDialog.open() }},
                 {text: qsTr("Extensions…"), icon: "tools", run: function() { extensionsDialog.open() }},
                 {text: qsTr("Ouvrir sur un téléphone (QR)…"), icon: "qr", run: function() { positionQr.open() }},
@@ -139,6 +140,7 @@ ApplicationWindow {
                 {text: qsTr("Fusionner les doublons"), icon: "merge", on: function() { return !controller.busy }, run: function() { win.page = 1; controller.mergeDuplicates() }},
                 {text: qsTr("Corriger les noms…"), icon: "pencil", run: function() { namesDialog.open() }}]},
             {title: qsTr("Préparation"), items: [
+                {name: "ribbonDuel", text: qsTr("Comparer deux joueurs…"), icon: "players", run: function() { duelDialog.open() }},
                 {name: "ribbonPrepare", text: qsTr("Préparer un joueur…"), icon: "preparation", large: true, run: function() { opponentPrep.open() }},
                 {text: qsTr("Dossier de la position…"), icon: "report", run: function() { openingReportDialog.open() }},
                 {text: qsTr("Préparation par position…"), icon: "position", run: function() { preparationDialog.open() }},
@@ -168,6 +170,8 @@ ApplicationWindow {
                 {text: qsTr("Tableau du tournoi"), icon: "grid", on: function() { return controller.state.savedId > 0 }, run: function() { crosstableDialog.load().show(controller.state.savedId) }}]},
             {title: qsTr("Structure"), items: [
                 {text: qsTr("Lire un livre à côté de l’échiquier"), icon: "book", run: function() { win.showReader() }},
+                {name: "ribbonPractical", text: qsTr("Coups pratiques"), icon: "bulb", run: function() { practicalDialog.open() }},
+                {name: "ribbonPlayouts", text: qsTr("Parties simulées…"), icon: "shuffle", run: function() { playoutsDialog.open() }},
                 {text: qsTr("Plans de cette structure"), icon: "bulb", run: function() { plansDialog.open() }},
                 {text: qsTr("Positions semblables"), icon: "duplicates", run: function() { similarDialog.open() }},
                 {text: qsTr("Créer une carte d’entraînement"), icon: "cards", run: function() { cardDialog.open() }}]},
@@ -198,6 +202,7 @@ ApplicationWindow {
                 {text: qsTr("Défis de l’échiquier"), icon: "grid", run: function() { challengesDialog.open() }},
                 {text: qsTr("Pendule d’échecs"), icon: "resume", run: function() { clockDialog.open() }},
                 {text: qsTr("Mon activité"), icon: "chart", run: function() { activityDialog.open() }},
+                {name: "ribbonLessons", text: qsTr("Leçons…"), icon: "book", run: function() { lessonsDialog.open() }},
                 {text: qsTr("Positions à jouer…"), icon: "endgame", run: function() { endgamesDialog.open() }},
                 {text: qsTr("Calcul de tête…"), icon: "bulb", run: function() { mindDialog.open() }},
                 {name: "ribbonFormations", text: qsTr("Structures de pions…"), icon: "board", run: function() { formationsDialog.open() }},
@@ -912,6 +917,7 @@ ApplicationWindow {
             MenuItem {text: qsTr("Variantes…"); onTriggered: variantsDialog.open()}
             MenuItem {text: qsTr("Simultanée…"); onTriggered: simulDialog.open()}
             MenuItem {text: qsTr("Feuille de partie en photo…"); onTriggered: sheetDialog.open()}
+            MenuItem {objectName: "nearbyMenu"; text: qsTr("Échiquier partagé…"); onTriggered: nearbyDialog.open()}
             MenuItem {text: qsTr("Incrustation pour le direct…"); onTriggered: overlayDialog.open()}
             MenuSeparator {}
             MenuItem {text: qsTr("Mon analyse d’abord…"); enabled: !controller.state.training; onTriggered: ownDialog.open()}
@@ -939,6 +945,7 @@ ApplicationWindow {
             MenuItem {text: qsTr("Recherche avancée…"); onTriggered: {win.page = 1; advancedDialog.open()}}
             MenuItem {text: qsTr("Doublons de coups"); onTriggered: {win.page = 1; controller.findDuplicates()}}
             MenuItem {text: qsTr("Fusionner les doublons"); enabled: !controller.busy; onTriggered: {win.page = 1; controller.mergeDuplicates()}}
+            MenuItem {objectName: "duelMenu"; text: qsTr("Comparer deux joueurs…"); onTriggered: duelDialog.open()}
             MenuItem {objectName: "prepareOpponentMenu"; text: qsTr("Préparer un joueur…"); onTriggered: opponentPrep.open()}
             MenuItem {objectName: "referenceMenu"; text: qsTr("Base de référence…"); onTriggered: referenceBase.open()}
             MenuItem {text: qsTr("Nouveautés de la semaine…"); onTriggered: noveltiesDialog.open()}
@@ -964,6 +971,7 @@ ApplicationWindow {
             MenuItem {text: qsTr("Défis de l’échiquier"); onTriggered: challengesDialog.open()}
             MenuItem {text: qsTr("Pendule d’échecs"); onTriggered: clockDialog.open()}
             MenuItem {text: qsTr("Mon activité"); onTriggered: activityDialog.open()}
+            MenuItem {objectName: "lessonsMenu"; text: qsTr("Leçons de stratégie et de finales…"); onTriggered: lessonsDialog.open()}
             MenuItem {text: qsTr("Positions à jouer…"); onTriggered: endgamesDialog.open()}
             MenuItem {text: qsTr("Calcul de tête…"); onTriggered: mindDialog.open()}
             MenuItem {text: qsTr("Structures de pions…"); onTriggered: formationsDialog.open()}
@@ -983,6 +991,7 @@ ApplicationWindow {
             MenuItem {text: qsTr("Pièces, échiquier et couleurs…"); onTriggered: appearanceDialog.open()}
             MenuItem {text: qsTr("Arbre des variantes"); onTriggered: variationTreeDialog.open()}
             MenuItem {text: qsTr("Échiquier seul"); checkable: true; checked: win.boardOnly; onTriggered: {win.boardOnly = checked; win.page = 2}}
+            TabsMenu {backend: controller; names: win.nav}
             Menu { title: qsTr("Détacher dans une fenêtre")
                 MenuItem {objectName: "detachBoard"; text: qsTr("Échiquier"); onTriggered: win.detach("board")}
                 MenuItem {text: qsTr("Notation"); onTriggered: win.detach("notation")}
@@ -1076,7 +1085,9 @@ ApplicationWindow {
                         Layout.fillWidth: true; Layout.fillHeight: true; Layout.minimumWidth: 0
                         orientation: ListView.Horizontal; clip: true; spacing: 0
                         interactive: contentWidth > width; boundsBehavior: Flickable.StopAtBounds
-                        model: [9, 0, 1, 2, 3, 8, 4, 6, 7, 5]
+                        readonly property var hiddenTabs: (controller.preferences.hiddenTabs || []).map(Number)
+                        // L’onglet ouvert reste visible même décoché : on sait toujours où l’on est.
+                        model: [9, 0, 1, 2, 3, 8, 4, 6, 7, 5].filter(p => hiddenTabs.indexOf(p) < 0 || p === win.page)
                         cacheBuffer: 4000 // tous les onglets existent, même hors de vue
                         Accessible.role: Accessible.PageTabList
                         delegate: AbstractButton {
@@ -1121,6 +1132,7 @@ ApplicationWindow {
                             ToolTip.visible: hovered && pageTabs.compact && !active
                             ToolTip.text: win.nav[modelData]
                             onClicked: win.page = modelData
+                            TapHandler { acceptedButtons: Qt.RightButton; onTapped: tabsMenu.popup() }
                         }
                     }
                     TButton {objectName: "commandPaletteButton"; text: "Ctrl K"; flat: true; Layout.alignment: Qt.AlignVCenter; Accessible.name: qsTr("Rechercher une commande"); onClicked: commands.open()}
@@ -1687,6 +1699,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
                 Flow {Layout.fillWidth:true;spacing:8
                     TButton {objectName:"openPuzzles";text:qsTr("Puzzles");onClicked:puzzlesDialog.open()}
                     TButton {objectName:"openCoordinates";text:qsTr("Coordonnées");onClicked:coordinatesDialog.open()}
+                    TButton {objectName:"openLessons";text:qsTr("Leçons");onClicked:lessonsDialog.open()}
                     TButton {objectName:"openEndgames";text:qsTr("Positions à jouer");onClicked:endgamesDialog.open()}
                     TButton {objectName:"openMates";text:qsTr("Mats types");onClicked:matesDialog.open()}
                     TButton {objectName:"openOpeningQuiz";text:qsTr("Quelle ouverture ?");onClicked:openingQuizDialog.open()}
@@ -2020,15 +2033,25 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
     LazyDialog {id:tagsDialog;TDialog {id:tagsDialog;objectName:"tagsDialog";title:qsTr("Informations sur la partie");anchors.centerIn:parent;width:Math.min(700,win.width-32);height:Math.min(740,win.height-32);modal:true;standardButtons:Dialog.Close
         ScrollView {id:tagsDialogViewport;anchors.fill:parent;contentWidth:availableWidth;clip:true;ScrollBar.horizontal.policy:ScrollBar.AlwaysOff
         GridLayout {width:tagsDialogViewport.availableWidth;columns:2;columnSpacing:16;rowSpacing:10
-            Repeater {model:["White","Black","Event","Site","Date","Round","Result","ECO","WhiteElo","BlackElo"]
+            Repeater {model:["White","Black","Event","Site","Date","Round","Result","ECO","WhiteElo","BlackElo","Annotator"]
                 delegate:ColumnLayout {required property string modelData;Layout.fillWidth:true;spacing:4
-                    Label {text:({White:qsTr("Blancs"),Black:qsTr("Noirs"),Event:qsTr("Événement"),Site:qsTr("Lieu"),Date:qsTr("Date (AAAA.MM.JJ)"),Round:qsTr("Ronde"),Result:qsTr("Résultat : 1-0 / 0-1 / 1/2-1/2 / *"),ECO:qsTr("Code ECO"),WhiteElo:qsTr("Elo Blancs"),BlackElo:qsTr("Elo Noirs")})[modelData];font.pixelSize:Math.round(10*controller.preferences.fontScale*controller.preferences.uiScale);color:win.muted;wrapMode:Text.WordWrap;Layout.fillWidth:true}
-                    TTextField {text:controller.state.tags[modelData]||"";Layout.fillWidth:true;onEditingFinished:{var t={};t[modelData]=text;controller.setTags(t)}}
+                    Label {text:({White:qsTr("Blancs"),Black:qsTr("Noirs"),Event:qsTr("Événement"),Site:qsTr("Lieu"),Date:qsTr("Date (AAAA.MM.JJ)"),Round:qsTr("Ronde"),Result:qsTr("Résultat : 1-0 / 0-1 / 1/2-1/2 / *"),ECO:qsTr("Code ECO"),WhiteElo:qsTr("Elo Blancs"),BlackElo:qsTr("Elo Noirs"),Annotator:qsTr("Annotateur")})[modelData];font.pixelSize:Math.round(10*controller.preferences.fontScale*controller.preferences.uiScale);color:win.muted;wrapMode:Text.WordWrap;Layout.fillWidth:true}
+                    RowLayout {
+                        id:tagRow
+                        Layout.fillWidth:true;spacing:6
+                        readonly property string tag:parent.modelData
+                        readonly property string field:({White:"player",Black:"player",Event:"event",Site:"site",Annotator:"annotator"})[tag]||""
+                        function save(text) {if(text===(controller.state.tags[tag]||""))return;var t={};t[tag]=text;controller.setTags(t)}
+                        NameField {objectName:"tag"+tagRow.tag;visible:tagRow.field!=="";backend:controller;field:tagRow.field;text:controller.state.tags[tagRow.tag]||"";Layout.fillWidth:true;onEditingFinished:tagRow.save(text);onChosen:tagRow.save(text)}
+                        TTextField {visible:tagRow.field==="";text:controller.state.tags[tagRow.tag]||"";Layout.fillWidth:true;onEditingFinished:tagRow.save(text)}
+                        TButton {objectName:"tagToday";visible:tagRow.tag==="Date";text:qsTr("Aujourd’hui");onClicked:tagRow.save(Qt.formatDate(new Date(),"yyyy.MM.dd"))}
+                    }
                 }
             }
         }
         }
     }}
+    TabsMenu {id:tabsMenu;objectName:"tabsMenu";backend:controller;names:win.nav}
     Menu {id:analysisMenu;x:win.width-width-32;y:172
         MenuItem {text:qsTr("Analyses en arrière-plan");onTriggered:analysisQueueDialog.open()}
         MenuItem {text:qsTr("Comparer plusieurs moteurs");onTriggered:compareDialog.open()}
@@ -2045,8 +2068,10 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
         MenuItem {text:qsTr("Chercher la nouveauté");onTriggered:controller.findNovelty()}
         MenuItem {text:qsTr("Exporter le diagramme (PNG ou SVG)");onTriggered:diagramDialog.open()}
         MenuItem {text:qsTr("Exporter l’étude en PDF");onTriggered:pdfOptions.open()}
+        MenuItem {objectName:"clearAnalysisItem";text:qsTr("Effacer l’analyse de la partie");onTriggered:controller.clearAnalysis()}
         MenuItem {text:qsTr("Effacer les flèches et cercles");onTriggered:controller.clearAnnotations()}
         MenuItem {text:qsTr("Abandonner la partie");visible:controller.state.playing;onTriggered:controller.resignGame()}
+        MenuItem {objectName:"offerDrawItem";text:qsTr("Proposer la nulle");visible:controller.state.playing;onTriggered:controller.offerDraw()}
         MenuItem {text:qsTr("Réclamer la nulle");visible:controller.state.playing;onTriggered:controller.claimDraw()}
         MenuItem {text:qsTr("Informations de la partie");onTriggered:tagsDialog.open()}
         MenuItem {text:qsTr("Exporter cette étude");onTriggered:win.openExport(false)}
@@ -2122,6 +2147,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
     LazyDialog {id:tournamentDialog;Tournament {objectName:"tournamentDialog";backend:controller}}
     Puzzles {id:puzzlesDialog;objectName:"puzzlesDialog";backend:controller}
     LazyDialog {id:coordinatesDialog;Coordinates {objectName:"coordinatesDialog"}}
+    LazyDialog {id:lessonsDialog;Lessons {objectName:"lessonsDialog";backend:controller}}
     LazyDialog {id:endgamesDialog;Endgames {objectName:"endgamesDialog";backend:controller}}
     LazyDialog {id:shortcutsDialog;Shortcuts {objectName:"shortcutsDialog";backend:controller}}
     LazyDialog {id:backupsDialog;Backups {objectName:"backupsDialog";backend:controller}}
@@ -2152,6 +2178,10 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
     Native.FileDialog {id:compareLibraryDialog;title:qsTr("Base Trait64 à comparer");nameFilters:[qsTr("Bibliothèques Trait64 (*.sqlite)"),qsTr("Tous les fichiers (*)")];onAccepted:controller.compareLibrary(selectedFile.toString())}
     LazyDialog {id:namesDialog;Names {objectName:"namesDialog";backend:controller}}
     LazyDialog {id:liveDialog;Live {objectName:"liveDialog";backend:controller}}
+    LazyDialog {id:nearbyDialog;Nearby {objectName:"nearbyDialog";backend:controller}}
+    LazyDialog {id:playoutsDialog;Playouts {objectName:"playoutsDialog";backend:controller}}
+    LazyDialog {id:practicalDialog;Practical {objectName:"practicalDialog";backend:controller}}
+    LazyDialog {id:duelDialog;ComparePlayers {objectName:"duelDialog";backend:controller}}
     LazyDialog {id:plansDialog;Plans {objectName:"plansDialog";backend:controller}}
     LazyDialog {id:similarDialog;Similar {objectName:"similarDialog";backend:controller}}
     // La suppression d'une base, confirmée : son nom, son nombre de parties, ce qui part à
@@ -2436,6 +2466,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
             {title:qsTr("Tournoi de moteurs"),run:function(){tournamentDialog.open()}},
             {title:qsTr("Puzzles tactiques"),run:function(){puzzlesDialog.open()}},
             {title:qsTr("Exercice de coordonnées"),run:function(){coordinatesDialog.open()}},
+            {title:qsTr("Leçons de stratégie et de finales"),run:function(){lessonsDialog.open()}},
             {title:qsTr("Finales à jouer"),run:function(){endgamesDialog.open()}},
             {title:qsTr("Deviner les coups des Blancs"),run:function(){controller.startGuessing(true)}},
             {title:qsTr("Deviner les coups des Noirs"),run:function(){controller.startGuessing(false)}},
@@ -2457,6 +2488,10 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
             {title:qsTr("Organiser un tournoi"),run:function(){clubTournament.open()}},
             {title:qsTr("Graphiques de la sélection"),run:function(){libraryCharts.open()}},
             {title:qsTr("Lire un livre à côté de l’échiquier"),run:function(){win.showReader()}},
+            {title:qsTr("Échiquier partagé"),run:function(){nearbyDialog.open()}},
+            {title:qsTr("Parties simulées"),run:function(){playoutsDialog.open()}},
+            {title:qsTr("Coups pratiques"),run:function(){practicalDialog.open()}},
+            {title:qsTr("Comparer deux joueurs"),run:function(){duelDialog.open()}},
             {title:qsTr("Plans de cette structure"),run:function(){plansDialog.open()}},
             {title:qsTr("Positions semblables"),run:function(){similarDialog.open()}},
             {title:qsTr("Apparence et langue"),run:function(){appearanceDialog.open()}},

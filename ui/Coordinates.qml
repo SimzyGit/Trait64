@@ -15,20 +15,47 @@ TDialog {
     property int best:controller.preferences.coordinatesBest||0
     property int remaining:30
     property string missed:""
+    property var stats:({})        // toutes les séries, case par case
+    property var series:({})       // celle en cours
+    property real askedAt:0
+    property bool weakest:false
+    // De 0 (trouvée vite et sans faute) à 1 (à travailler) ; -1 tant qu'on n'en sait rien.
+    function weakness(name){
+        var s=stats[name];if(!s||!s.n)return -1
+        return Math.min(1,.6*Math.min(1,s.errors/s.n)+.4*Math.max(0,Math.min(1,(s.ms/s.n-700)/2500)))
+    }
+    function heat(name){
+        var w=weakness(name);if(w<0)return "transparent"
+        return Qt.hsla((1-w)*.33,.62,.45,.72)
+    }
+    function note(name,wrong){
+        var s=series[name]||{n:0,errors:0,ms:0},now=Date.now()
+        if(wrong)s.errors++;else{s.n++;s.ms+=Math.min(8000,now-askedAt);askedAt=now}
+        series[name]=s
+    }
     title:qsTr("Coordonnées")
     anchors.centerIn:parent;modal:true;standardButtons:Dialog.Close
     width:Math.min(560,parent.width-32);height:Math.min(680,parent.height-32)
     function squareName(index){var d=blackSide?63-index:index;return "abcdefgh"[d%8]+(8-Math.floor(d/8))}
-    function next(){var name;do{name="abcdefgh"[Math.floor(Math.random()*8)]+(1+Math.floor(Math.random()*8))}while(name===target);target=name}
-    function start(){score=0;errors=0;remaining=30;missed="";running=true;next()}
-    function stop(){running=false;if(score>best){best=score;controller.setPreference("coordinatesBest",score)}}
+    function next(){var name
+        // Les cases faibles : tirées parmi les seize plus lentes ou plus fautives.
+        if(weakest&&weak.length>1){do{name=weak[Math.floor(Math.random()*weak.length)]}while(name===target);target=name;return}
+        do{name="abcdefgh"[Math.floor(Math.random()*8)]+(1+Math.floor(Math.random()*8))}while(name===target);target=name}
+    function start(){score=0;errors=0;remaining=30;missed="";series=({});askedAt=Date.now();running=true;next()}
+    function stop(){running=false;controller.saveCoordinates(series);stats=controller.coordinateStats();if(score>best){best=score;controller.setPreference("coordinatesBest",score)}}
     // Vrai si la case cliquée était la bonne.
     function answer(name){
         if(!running)return false
-        if(name===target){score++;missed="";next();return true}
-        errors++;missed=name;return false
+        if(name===target){note(name,false);score++;missed="";next();return true}
+        note(target,true);errors++;missed=name;return false
     }
+    onOpened:stats=controller.coordinateStats()
     onClosed:if(running)stop()
+    readonly property var weak:{
+        var names=Object.keys(stats).filter(function(n){return weakness(n)>=0})
+        names.sort(function(a,b){return weakness(b)-weakness(a)})
+        return names.slice(0,16)
+    }
     Timer {interval:1000;repeat:true;running:root.running;onTriggered:{if(--root.remaining<=0)root.stop()}}
     ColumnLayout {
         anchors.fill:parent;spacing:10
@@ -55,6 +82,7 @@ TDialog {
                         color:root.missed===name?"#c9483a":((Math.floor(index/8)+index%8)%2===0?root.appearance.boardLight:root.appearance.boardDark)
                         Accessible.role:Accessible.Button;Accessible.name:root.running?qsTr("Case de l’échiquier"):name
                         // Hors série, les noms sont là pour se repérer avant de commencer.
+                        Rectangle {anchors.fill:parent;visible:!root.running;color:root.running?"transparent":root.heat(parent.name)}
                         Label {anchors.centerIn:parent;visible:!root.running;text:parent.name;opacity:.55;color:"#1d2125";font.pixelSize:Math.max(9,grid.cell*.22)}
                         MouseArea {anchors.fill:parent;onClicked:root.answer(parent.name)}
                     }
@@ -65,6 +93,8 @@ TDialog {
             Layout.fillWidth:true;spacing:8
             TButton {objectName:"coordinateStart";text:root.running?qsTr("Arrêter"):qsTr("Commencer (30 s)");accent:!root.running;onClicked:root.running?root.stop():root.start()}
             TButton {text:root.blackSide?qsTr("Vu des Noirs"):qsTr("Vu des Blancs");enabled:!root.running;onClicked:root.blackSide=!root.blackSide}
+            TCheckBox {objectName:"coordinateWeakest";visible:root.weak.length>=8;enabled:!root.running;text:qsTr("Mes cases faibles");checked:root.weakest;onToggled:root.weakest=checked
+                ToolTip.visible:hovered;ToolTip.text:qsTr("Vert : trouvée vite et sans faute. Rouge : à travailler.")}
             Item {Layout.fillWidth:true}
             Label {visible:root.best>0;text:qsTr("Meilleure série : %1").arg(root.best);color:root.appearance.muted}
         }

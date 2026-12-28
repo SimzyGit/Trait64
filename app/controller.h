@@ -40,7 +40,9 @@ class QNetworkAccessManager;
 class ElectronicBoard;
 namespace t64 {
 class Simul;
+class Playouts;
 }
+class QJsonObject;
 class QTcpServer;
 class QWindow;
 class QTcpSocket;
@@ -644,6 +646,17 @@ class Controller : public QObject {
     // Ce que serait ce sparring : son classement et le moteur qui prendra le relais.
     Q_INVOKABLE QVariantMap sparPlan() const;
     Q_INVOKABLE void resignGame();
+    // Propose la nulle à l'ordinateur, qui l'accepte selon la position et le moment.
+    Q_INVOKABLE void offerDraw();
+    // Retire évaluations, notes de coups et bilan de la partie ; Ctrl+Z les rend.
+    Q_INVOKABLE void clearAnalysis();
+    // Les noms proposés pendant la saisie d'un en-tête (« player », « event », « site »,
+    // « annotator ») : loadNames les lit hors de l'interface, suggestNames répond aussitôt.
+    Q_INVOKABLE void loadNames();
+    Q_INVOKABLE QStringList suggestNames(const QString &field, const QString &typed) const;
+    // L'exercice de coordonnées, case par case : {e4: {n, errors, ms}}.
+    Q_INVOKABLE QVariantMap coordinateStats() const;
+    Q_INVOKABLE void saveCoordinates(const QVariantMap &series);
     Q_INVOKABLE void claimDraw();
     Q_INVOKABLE void newGame();
     Q_INVOKABLE void loadGame(qint64 id);
@@ -686,6 +699,25 @@ class Controller : public QObject {
     Q_PROPERTY(QString overlayUrl READ overlayUrl NOTIFY overlayChanged)
     QString overlayUrl() const;
     Q_INVOKABLE void setOverlay(bool on);
+    // L'échiquier partagé sur le réseau local : regarder (« watch »), proposer un coup (« ask »)
+    // ou jouer contre l'hôte (« play »), depuis le navigateur d'un autre appareil.
+    QVariantMap nearby() const;
+    Q_INVOKABLE void openNearby(const QString &mode);
+    Q_INVOKABLE void closeNearby();
+    Q_INVOKABLE void startNearbyGame(int minutes, int increment, bool hostWhite);
+    // Des parties rapides du moteur contre lui-même depuis la position affichée.
+    QVariantMap playouts() const { return playouts_; }
+    Q_INVOKABLE void startPlayouts(int games = 60);
+    Q_INVOKABLE void stopPlayouts();
+    // Les coups presque aussi bons qui laissent à l'adversaire le moins de bonnes réponses.
+    QVariantMap practical() const { return practical_; }
+    Q_INVOKABLE void findPractical();
+    // Deux joueurs face à face : leurs parties, leurs scores, leurs ouvertures communes.
+    QVariantMap duel() const { return duel_; }
+    Q_INVOKABLE void comparePlayers(const QString &first, const QString &second);
+    // L'année d'un profil : parties, score, plus belle victoire, ouvertures, mois le plus joué.
+    Q_INVOKABLE QVariantMap yearReview(int profileIndex, int year) const;
+    Q_INVOKABLE QVariantMap intuitionQuiz() const;
     // Une copie de Trait64 pour une clé USB, avec ou sans les bases et réglages.
     Q_INVOKABLE bool canMakePortable() const;
     Q_INVOKABLE void makePortable(const QString &folderUrl, bool withData);
@@ -730,13 +762,31 @@ class Controller : public QObject {
     Q_INVOKABLE void includeBasePlayer(qint64 source, const QString &name);
     // site: "lichess" or "chesscom". Lichess re-imports only games newer than the last import.
     Q_INVOKABLE void importOnline(const QString &site, const QString &user, int max);
-    void importOnlineInto(const QString &site, const QString &user, int max, bool preparation);
+    void importOnlineInto(const QString &site, const QString &user, int max, bool preparation, int months = 0);
     // Préparer un joueur (opponent.cpp). `site` : « lichess », « chesscom » (pseudo, parties
     // téléchargées à la suite des précédentes dans « Préparation : <pseudo> »), « fide »
     // (identifiant ou nom : nom officiel lu chez Lichess, puis ses parties de la
     // bibliothèque, diffusions comprises) ou « library » (un nom de la bibliothèque).
     Q_PROPERTY(QVariantMap opponent READ opponent NOTIFY opponentChanged)
+    Q_PROPERTY(QVariantMap entrantList READ entrantList NOTIFY entrantsChanged)
+    Q_PROPERTY(QVariantMap nearby READ nearby NOTIFY nearbyChanged)
+    Q_PROPERTY(QVariantMap playouts READ playouts NOTIFY playoutsChanged)
+    Q_PROPERTY(QVariantMap practical READ practical NOTIFY practicalChanged)
+    Q_PROPERTY(QVariantMap duel READ duel NOTIFY duelChanged)
     QVariantMap opponent() const { return opponent_; }
+    // Les inscrits d'un tournoi (export Chess-Results) : [{name, elo, fideId, federation, games}].
+    QVariantMap entrantList() const { return entrants_; }
+    Q_INVOKABLE void readEntrants(const QString &url);
+    Q_INVOKABLE void reloadEntrants();
+    // La roue des ouvertures d'un répertoire, et la suite de coups d'un de ses secteurs.
+    Q_INVOKABLE QVariantList repertoireWheel(qint64 id) const;
+    Q_INVOKABLE void openRepertoireLine(qint64 id, const QString &line);
+    // Leçons livrées : {games, endgames}, le texte de l'une, puis la lire, chercher ses coups ou
+    // jouer sa finale contre le moteur.
+    Q_INVOKABLE QVariantMap lessonCatalogue() const;
+    Q_INVOKABLE QVariantMap lessonText(const QString &id) const;
+    Q_INVOKABLE void openLesson(const QString &id, bool questions);
+    Q_INVOKABLE void playLesson(const QString &id);
     Q_INVOKABLE void prepareOpponent(const QString &site, const QString &query);
     // La fiche FIDE officielle d'un joueur de la bibliothèque, demandée à Lichess :
     // {status: searching | ready | error, query, players: [...], error}.
@@ -785,7 +835,9 @@ class Controller : public QObject {
     Q_INVOKABLE void cancelOnline();
     // Saved accounts ("lichess" / "chesscom"); adding one syncs it at once.
     QVariantList onlineAccounts() const;
-    Q_INVOKABLE void addOnlineAccount(const QString &site, const QString &user);
+    // `months` borne la première synchronisation : 1, 3, 6 ou 12 mois, 0 pour toutes les parties.
+    Q_INVOKABLE void addOnlineAccount(const QString &site, const QString &user, int months = 0);
+    Q_INVOKABLE void setAccountPeriod(int index, int months);
     Q_INVOKABLE void removeOnlineAccount(int index);
     Q_INVOKABLE void syncOnlineAccount(int index);
     // Jeton personnel Lichess pour l'explorateur d'ouvertures (vide : le retirer). Il ne
@@ -1054,6 +1106,12 @@ class Controller : public QObject {
     void layoutsChanged();
     void positionGamesChanged();
     void opponentChanged();
+    void entrantsChanged();
+    void nearbyChanged();
+    void playoutsChanged();
+    void practicalChanged();
+    void duelChanged();
+    void lessonsChanged();
     void referenceChanged();
     void syncChanged();
     void sourcesChanged();
@@ -1264,6 +1322,11 @@ class Controller : public QObject {
     QList<qint64> lesson_;
     int lessonIndex_ = -1, lessonFound_ = 0, lessonAsked_ = 0;
     bool lessonAdvancing_ = false;
+    QString studiedLesson_; // la leçon livrée dont on cherche les coups
+    QVariantMap entrants_;
+    void findEntrants(std::function<QVariantMap()> source);
+    QString lessonLanguage() const;
+    void keepLessonScore();
     // Les commentaires de la partie devinée suivent les coups joués : ce sont les
     // explications de l'auteur, la seule réponse d'un livre d'exercices.
     void copyGuessComment(int node, int ply);
@@ -1331,6 +1394,26 @@ class Controller : public QObject {
     QVariantMap novelties_;
     t64::Simul *simul_ = nullptr;
     QTcpServer *overlay_ = nullptr;
+    struct NearbyGuest {
+        QString name, move;
+        qint64 seen = 0;
+    };
+    QTcpServer *nearbyServer_ = nullptr;
+    QHash<QString, NearbyGuest> nearbyGuests_;
+    QString nearbyToken_, nearbyUrl_, nearbyImage_, nearbyMode_, nearbySeat_;
+    std::string nearbyNode_;
+    bool nearbyPlaying_ = false, nearbyAnswering_ = false, nearbyHostWhite_ = false;
+    bool nearbyWaits() const;
+    QJsonObject nearbyState(const QString &guest) const;
+    void answerNearby(QTcpSocket *socket);
+    void nearbyMove(const QString &id, const QString &uci);
+    void nearbyResign();
+    void forgetNearbyAnswers();
+    QByteArray pieceImage(const QString &name) const;
+    static QString qrImage(const QString &text);
+    QVariantMap playouts_, practical_, duel_;
+    t64::Playouts *playoutRunner_ = nullptr;
+    void nextPractical();
     void answerOverlay(QTcpSocket *socket);
     void setBusy(bool busy);
     QVariantMap fideCard_;
@@ -1413,6 +1496,14 @@ class Controller : public QObject {
     QStringList fideSpeeds_;
     QString onlineSyncKey_, onlineFile_;
     qint64 onlineSyncTime_ = 0;
+    // Le coup anticipé, joué dès que le moteur a répondu s'il est alors légal.
+    bool premoving() const;
+    void setPremove(int from, int to);
+    void playPremove();
+    int premoveFrom_ = -1, premoveTo_ = -1;
+    int drawOfferedAt_ = -100; // demi-coup de la dernière offre refusée
+    QHash<QString, t64::NameList> nameLists_;
+    qint64 namesRead_ = 0;
     QList<int> syncQueue_;
     int syncingAccount_ = -1;
     void nextAccountSync();

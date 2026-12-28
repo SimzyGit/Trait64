@@ -11,7 +11,7 @@ base: io.qt.qtwebengine.BaseApp
 base-version: '6.10'
 cleanup-commands:
   - /app/cleanup-BaseApp.sh
-  - find /app -iname '*webengine*' -delete
+  - find /app -iname '*webengine*' -prune -exec rm -rf {} +
 command: trait64
 rename-desktop-file: trait64.desktop
 rename-icon: trait64

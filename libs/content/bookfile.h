@@ -5,7 +5,9 @@
 // celle de t64::gamesFromBook.
 #pragma once
 #include "book.h"
+#include <QHash>
 #include <QString>
+#include <functional>
 #include <vector>
 
 namespace t64 {
@@ -21,4 +23,6 @@ BookSection sectionFromHtml(const QByteArray &html);
 // images posées dans `folder`, chacune sous un lien vers son fichier. Un PDF y passe par
 // pdftotext, faute du module Qt PDF.
 std::vector<QString> bookPages(const QString &path, const QString &folder);
+// Les fichiers d'une archive ZIP dont le nom convient à `wanted`, 256 Mo au plus.
+QHash<QString, QByteArray> zipFiles(const QString &path, const std::function<bool(const QString &)> &wanted);
 } // namespace t64

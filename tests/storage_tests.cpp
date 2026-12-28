@@ -30,6 +30,7 @@
 #include <QTemporaryDir>
 #include <QtEndian>
 #include <cstring>
+#include <cmath>
 #include <iostream>
 #include <random>
 #include <source_location>
@@ -2184,6 +2185,75 @@ int main(int argc, char **argv) {
             check(club.renameName("player", "Doe, \"Jo\"", "Doe, Jo") == 3 &&
                       club.load(renamed.first().toMap()["id"].toLongLong()).tags.at("Black") == "Doe, Jo",
                   "A name with quotes is matched in its escaped PGN form");
+            {
+                // Le lieu et l'annotateur vivent dans l'en-tête seul.
+                for (const auto *site : {"Wijk aan Zee", "Wijk-aan-Zee", "https://lichess.org/abcd"}) {
+                    t64::Game g;
+                    g.tags["White"] = "Vidmar, Milan";
+                    g.tags["Site"] = site;
+                    g.tags["Annotator"] = "Kmoch, Hans";
+                    g.play(0, "b2b3");
+                    club.save(g);
+                }
+                const auto sites = club.nameVariants("site");
+                check(sites.size() == 1 && sites[0].toMap()["games"] == 2 &&
+                          club.nameVariants("annotator").isEmpty(),
+                      "Two spellings of a place are grouped, web addresses are not places");
+                check(club.renameName("site", "Wijk-aan-Zee", "Wijk aan Zee") == 1 &&
+                          club.nameVariants("site").isEmpty() &&
+                          club.nameList("site").names == QStringList{"Wijk aan Zee"},
+                      "Renaming a place rewrites the header");
+                const auto players = club.nameList("player");
+                check(players.matching("carl m") == QStringList{"Carlsen, Magnus"} &&
+                          players.matching("MIL vid") == QStringList{"Vidmar, Milan"} &&
+                          players.matching("zz").isEmpty() && players.matching(" ").isEmpty() &&
+                          club.nameList("annotator").matching("km") == QStringList{"Kmoch, Hans"},
+                      "Typed names are completed whatever the order, the case and the punctuation");
+                {
+                    // Nimzowitsch gagne une partie et annule l'autre ; une troisième contre un tiers.
+                    const auto played = [&](const char *white, const char *black, const char *result, const char *date, int whiteElo, int blackElo) {
+                        t64::Game g;
+                        g.tags["White"] = white;
+                        g.tags["Black"] = black;
+                        g.tags["Result"] = result;
+                        g.tags["Date"] = date;
+                        g.tags["WhiteElo"] = std::to_string(whiteElo);
+                        g.tags["BlackElo"] = std::to_string(blackElo);
+                        g.play(g.play(0, "e2e4"), "e7e6");
+                        club.save(g);
+                    };
+                    played("Nimzowitsch, Aaron", "Spielmann, Rudolf", "1-0", "1926.03.02", 2600, 2580);
+                    played("Spielmann, R", "Nimzowitsch, A", "1/2-1/2", "1926.05.09", 2580, 2600);
+                    played("Reti, Richard", "Nimzowitsch, Aaron", "0-1", "1926.05.10", 2650, 2610);
+                    const auto duel = club.duel("Nimzowitsch, Aaron", "Spielmann, Rudolf");
+                    check(duel["wins"] == 1 && duel["draws"] == 1 && duel["losses"] == 0 &&
+                              duel["meetings"].toList().size() == 2 &&
+                              duel["meetings"].toList()[0].toMap()["date"] == "1926.05.09" &&
+                              duel["first"].toMap()["games"] == 3 && duel["first"].toMap()["peak"] == 2610,
+                          "Two players face to face, whatever the spelling of their names");
+                    const auto year = club.yearReview(club.playerSpellings("Nimzowitsch, Aaron"), 1926);
+                    check(year["games"] == 3 && year["score"] == 83 && year["bestWin"].toMap()["elo"] == 2650 &&
+                              year["months"].toList()[4] == 2 && year["streak"] == 1 &&
+                              club.yearReview({"Nimzowitsch, Aaron"}, 1927)["games"] == 0,
+                          "A year is summed up");
+                    const auto counts = club.gamesOf({"Nimzowitsch, Aaron", "Reti, Richard", "Personne, Paul"});
+                    check(counts.value("Nimzowitsch, Aaron") == 3 && counts.value("Reti, Richard") == 1 &&
+                              !counts.contains("Personne, Paul"),
+                          "Games are counted for a whole list of players");
+                    const auto games = t64::parsePgn("1. e4 e5 (1... c5 2. Nf3 (2. c3)) 2. Nf3 Nc6 *");
+                    const auto book = club.createRepertoire("Roue", true, games.front());
+                    const auto wheel = club.repertoireWheel(book);
+                    double width = 0;
+                    for (const auto &each : wheel)
+                        if (each.toMap()["depth"] == 2)
+                            width += each.toMap()["span"].toDouble();
+                    check(wheel.size() >= 6 && std::abs(width - 1) < 1e-9 && wheel[0].toMap()["line"] == "e2e4",
+                          "The rings of the openings wheel close");
+                }
+                check(t64::headerValue("[White \"A \\\"b\\\" c\"]\n", "White") == "A \"b\" c" &&
+                          t64::headerValue("[Event \"x\"]\n", "Site").isEmpty(),
+                      "Escaped quotes in a header are read back");
+            }
             // Un open : trop peu de rencontres pour un tableau carré.
             std::vector<t64::CrossGame> swiss;
             for (int i = 0; i < 12; i += 2)

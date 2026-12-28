@@ -29,7 +29,13 @@ TDialog {
         site.currentIndex = 3; query.text = name; open()
         backend.prepareOpponent("library", name)
     }
+    function prepareFide(id) { site.currentIndex = 2; query.text = id; open(); backend.prepareOpponent("fide", id) }
     function scoreText(score) { return score < 0 ? "—" : score + " %" }
+
+    Entrants {
+        id: entrantsDialog; objectName: "entrantsDialog"; parent: root.parent; backend: root.backend
+        onChosen: player => player.fideId ? root.prepareFide(player.fideId) : root.prepareName(player.name)
+    }
 
     ColumnLayout {
         anchors.fill: parent; spacing: 10
@@ -44,6 +50,10 @@ TDialog {
                 id: query; objectName: "opponentQuery"; width: 260
                 placeholderText: site.currentIndex === 2 ? qsTr("Ex. 1503014 ou Carlsen, Magnus") : qsTr("Pseudo ou nom")
                 onAccepted: start.clicked()
+            }
+            TButton {
+                objectName: "openEntrants"; text: qsTr("Inscrits d’un tournoi…")
+                onClicked: entrantsDialog.open()
             }
             TButton {
                 id: start; objectName: "opponentStart"; accent: true

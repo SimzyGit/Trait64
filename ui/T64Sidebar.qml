@@ -18,7 +18,9 @@ Item {
 
     // Les index de pages sont ceux de Main.qml en octobre 2026.
     // Les sections sans page autonome ouvrent un dialogue existant.
-    readonly property var sections: [
+    readonly property var hiddenTabs: (preferences.hiddenTabs || []).map(Number)
+    readonly property var sections: allSections.filter(s => s.page === undefined || s.page === currentPage || hiddenTabs.indexOf(s.page) < 0)
+    readonly property var allSections: [
         // « hint » dit ce qu'on trouve derrière chaque entrée : le seul nom ne suffit pas
         // à qui ouvre le logiciel pour la première fois.
         { text: qsTr("Accueil"), icon: "home", page: 9,

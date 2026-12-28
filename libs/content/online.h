@@ -53,6 +53,7 @@ class OnlineGames : public QObject {
     int max_ = 0;
     qint64 since_ = 0;
     QStringList archives_;
-    QByteArray collected_;
+    QByteArrayList collected_; // le mois le plus récent d'abord
+    int count_ = 0;
 };
 } // namespace t64

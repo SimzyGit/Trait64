@@ -28,7 +28,7 @@ QVariantList Controller::onlineAccounts() const {
     return accounts;
 }
 
-void Controller::addOnlineAccount(const QString &site, const QString &user) {
+void Controller::addOnlineAccount(const QString &site, const QString &user, int months) {
     const auto name = user.trimmed();
     if (!QStringList{"lichess", "chesscom"}.contains(site) || !t64::OnlineGames::validUser(name)) {
         emit message(tr("Pseudo invalide : lettres, chiffres, - et _ uniquement."), true);
@@ -40,10 +40,29 @@ void Controller::addOnlineAccount(const QString &site, const QString &user) {
             emit message(tr("Ce compte est déjà enregistré."));
             return;
         }
-    list << QVariantMap{{"site", site}, {"user", name}, {"games", 0}};
+    list << QVariantMap{{"site", site}, {"user", name}, {"games", 0}, {"months", std::clamp(months, 0, 120)}};
     settings_.setValue("onlineAccounts", list);
     emit accountsChanged();
     syncOnlineAccount(int(list.size()) - 1);
+}
+
+void Controller::setAccountPeriod(int index, int months) {
+    auto list = settings_.value("onlineAccounts").toList();
+    if (index < 0 || index >= list.size())
+        return;
+    auto account = list[index].toMap();
+    const int before = account["months"].toInt();
+    months = std::clamp(months, 0, 120);
+    if (before == months)
+        return;
+    account["months"] = months;
+    list[index] = account;
+    settings_.setValue("onlineAccounts", list);
+    // Une période plus longue : les parties plus anciennes restent à chercher, la date de la
+    // dernière synchronisation ne vaut plus. Celles déjà importées ne sont pas doublées.
+    if (before != 0 && (months == 0 || months > before))
+        settings_.remove("onlineSync/" + account["site"].toString() + "/" + account["user"].toString().toLower());
+    emit accountsChanged();
 }
 
 void Controller::removeOnlineAccount(int index) {
@@ -78,8 +97,9 @@ void Controller::nextAccountSync() {
         if (index < 0 || index >= list.size()) continue;
         const auto account = list[index].toMap();
         syncingAccount_ = index;
-        // A first sync fetches the latest games (the API's limit); later ones only the new ones.
-        importOnline(account["site"].toString(), account["user"].toString(), 5000);
+        // La première fois, la période choisie ; ensuite, seulement les nouvelles parties.
+        importOnlineInto(account["site"].toString(), account["user"].toString(), 200000, false,
+                         account["months"].toInt());
         emit accountsChanged();
         return;
     }

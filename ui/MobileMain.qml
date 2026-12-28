@@ -40,6 +40,7 @@ ApplicationWindow {
         {key: "play", group: "", icon: "play", title: qsTr("Jouer"), detail: qsTr("Un adversaire à votre niveau"), run: () => win.page = 1},
         {key: "import", group: "", icon: "import", title: qsTr("Importer"), detail: qsTr("PGN, comptes, diagramme"), run: () => win.openImport()},
         {key: "session", group: "train", icon: "training", title: qsTr("Séance de 20 minutes"), detail: qsTr("Préparée pour vous"), run: () => { if (!controller.state.training) session.begin(dayPlan.session()) }},
+        {key: "lessons", group: "train", icon: "book", title: qsTr("Leçons"), detail: qsTr("50 parties et 36 finales commentées"), run: () => lessonsDialog.open()},
         {key: "clock", group: "play", icon: "coordinates", title: qsTr("Pendule d’échecs"), detail: qsTr("Pour un vrai échiquier"), run: () => clockDialog.open()},
         {key: "variants", group: "play", icon: "shuffle", title: qsTr("Variantes d’échecs"), detail: qsTr("Crazyhouse, Atomic…"), run: () => variantsDialog.open()},
         {key: "endgames", group: "play", icon: "endgame", title: qsTr("Positions à jouer"), detail: qsTr("Finales et avantages à convertir"), run: () => endgamesDialog.open()},
@@ -62,6 +63,10 @@ ApplicationWindow {
 
         {key: "review", group: "board", icon: "review", title: qsTr("Bilan de la partie"), detail: qsTr("Fautes, précision, courbe"), run: () => reviewDialog.open()},
         {key: "own", group: "board", icon: "pencil", title: qsTr("Ma propre analyse"), detail: qsTr("La mienne d’abord, le moteur ensuite"), run: () => ownDialog.open()},
+        {key: "nearby", group: "play", icon: "qr", title: qsTr("Échiquier partagé"), detail: qsTr("Jouer ou suivre par code QR"), run: () => nearbyDialog.open()},
+        {key: "practical", group: "board", icon: "bulb", title: qsTr("Coups pratiques"), detail: qsTr("Les plus durs à parer"), run: () => practicalDialog.open()},
+        {key: "playouts", group: "board", icon: "shuffle", title: qsTr("Parties simulées"), detail: qsTr("Le moteur joue la suite"), run: () => playoutsDialog.open()},
+        {key: "duel", group: "games", icon: "players", title: qsTr("Comparer deux joueurs"), detail: qsTr("Face à face dans vos bases"), run: () => duelDialog.open()},
         {key: "plans", group: "board", icon: "preparation", title: qsTr("Plans typiques"), detail: qsTr("Où vont les pièces"), run: () => plansDialog.open()},
         {key: "similar", group: "board", icon: "duplicates", title: qsTr("Parties semblables"), detail: qsTr("Même structure"), run: () => similarDialog.open()},
         {key: "tree", group: "board", icon: "merge", title: qsTr("Arbre des variantes"), detail: qsTr("Toute l’étude d’un coup d’œil"), run: () => treeDialog.open()},
@@ -214,10 +219,15 @@ ApplicationWindow {
         LazyDialog { id: reviewDialog; objectName: "mobileReviewDialog"; Review { backend: controller } }
         LazyDialog { id: editorDialog; objectName: "mobileEditorDialog"; PositionEditor { backend: controller; onClosed: win.page = 2 } }
         LazyDialog { id: treeDialog; objectName: "mobileTreeDialog"; VariationTree { backend: controller } }
+        LazyDialog { id: nearbyDialog; objectName: "mobileNearbyDialog"; Nearby { backend: controller } }
+        LazyDialog { id: practicalDialog; objectName: "mobilePracticalDialog"; Practical { backend: controller } }
+        LazyDialog { id: playoutsDialog; objectName: "mobilePlayoutsDialog"; Playouts { backend: controller } }
+        LazyDialog { id: duelDialog; objectName: "mobileDuelDialog"; ComparePlayers { backend: controller } }
         LazyDialog { id: plansDialog; objectName: "mobilePlansDialog"; Plans { backend: controller } }
         LazyDialog { id: similarDialog; objectName: "mobileSimilarDialog"; Similar { backend: controller } }
         LazyDialog { id: ownDialog; objectName: "mobileOwnDialog"; OwnAnalysis { backend: controller } }
         LazyDialog { id: mindDialog; objectName: "mobileMindDialog"; MindTraining { backend: controller } }
+        LazyDialog { id: lessonsDialog; objectName: "mobileLessonsDialog"; Lessons { backend: controller } }
         LazyDialog { id: endgamesDialog; objectName: "mobileEndgamesDialog"; Endgames { backend: controller } }
         LazyDialog { id: formationsDialog; objectName: "mobileFormationsDialog"; Formations { backend: controller } }
         LazyDialog { id: stoykoDialog; objectName: "mobileStoykoDialog"; Stoyko { backend: controller } }

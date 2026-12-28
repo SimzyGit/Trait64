@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trait64</title>
+<style>
+  :root { color-scheme: light dark; --ink: #1d2126; --soft: #69707a; --paper: #f6f5f1; --line: #d8d5cc; --accent: #a2661b; }
+  @media (prefers-color-scheme: dark) { :root { --ink: #e9e7e1; --soft: #9aa0a8; --paper: #191c20; --line: #343940; --accent: #d9a441; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.4 "IBM Plex Sans", system-ui, sans-serif; }
+  main { max-width: min(560px, 78vh); margin: 0 auto; padding: 12px; }
+  .player { display: flex; justify-content: space-between; padding: 8px 2px; }
+  .player b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .player span { font-variant-numeric: tabular-nums; }
+  .turn span { color: var(--accent); font-weight: 600; }
+  #board { position: relative; width: 100%; aspect-ratio: 1; touch-action: manipulation; user-select: none; }
+  #board i { position: absolute; width: 12.5%; height: 12.5%; }
+  #board i.last { box-shadow: inset 0 0 0 99px rgba(217, 164, 65, .42); }
+  #board i.from { box-shadow: inset 0 0 0 99px rgba(66, 137, 204, .5); }
+  #board i.to::after { content: ""; position: absolute; inset: 36%; border-radius: 50%; background: rgba(20, 20, 20, .32); }
+  #board img { position: absolute; width: 12.5%; height: 12.5%; pointer-events: none; }
+  p { margin: 12px 2px; min-height: 1.4em; }
+  form, #promotion { display: flex; gap: 8px; margin: 12px 0; }
+  input { flex: 1; min-width: 0; }
+  input, button { font: inherit; padding: 10px 14px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; }
+  button { cursor: pointer; }
+  button.main { background: var(--accent); border-color: var(--accent); color: #fff; }
+  #promotion img { width: 44px; height: 44px; display: block; }
+  [hidden] { display: none !important; }
+</style>
+<main>
+  <div class="player" id="top"><b></b><span></span></div>
+  <div id="board"></div>
+  <div class="player" id="bottom"><b></b><span></span></div>
+  <div id="promotion" hidden></div>
+  <p id="say" role="status"></p>
+  <form id="who"><input id="name" maxlength="30" autocomplete="nickname"><button class="main"></button></form>
+  <button id="sit" class="main" hidden></button>
+  <button id="resign" hidden></button>
+</main>
+<script>
+  const words = {
+    fr: ["Votre nom", "Entrer", "Jouer contre l’hôte", "Vous suivez l’échiquier.", "Cherchez le coup, puis jouez-le sur l’échiquier.", "Votre coup : ", "À vous de jouer.", "L’hôte réfléchit.", "En attente du début de la partie.", "Partie terminée : ", "La place est prise : vous suivez la partie.", "Connexion perdue. Nouvel essai…", "Abandonner"],
+    en: ["Your name", "Enter", "Play the host", "You are following the board.", "Find the move, then play it on the board.", "Your move: ", "Your turn.", "The host is thinking.", "Waiting for the game to start.", "Game over: ", "The seat is taken: you are watching.", "Connection lost. Trying again…", "Resign"],
+    es: ["Su nombre", "Entrar", "Jugar contra el anfitrión", "Está siguiendo el tablero.", "Busque la jugada y hágala en el tablero.", "Su jugada: ", "Le toca.", "El anfitrión piensa.", "Esperando el comienzo de la partida.", "Partida terminada: ", "El sitio está ocupado: está mirando.", "Conexión perdida. Reintentando…", "Rendirse"],
+    de: ["Ihr Name", "Eintreten", "Gegen den Gastgeber spielen", "Sie folgen dem Brett.", "Finden Sie den Zug und spielen Sie ihn auf dem Brett.", "Ihr Zug: ", "Sie sind am Zug.", "Der Gastgeber denkt nach.", "Warten auf den Beginn der Partie.", "Partie beendet: ", "Der Platz ist besetzt: Sie schauen zu.", "Verbindung verloren. Neuer Versuch…", "Aufgeben"],
+    it: ["Il vostro nome", "Entra", "Gioca contro l’ospite", "State seguendo la scacchiera.", "Trovate la mossa e giocatela sulla scacchiera.", "La vostra mossa: ", "Tocca a voi.", "L’ospite pensa.", "In attesa dell’inizio della partita.", "Partita finita: ", "Il posto è occupato: state guardando.", "Connessione persa. Nuovo tentativo…", "Abbandona"],
+    pt: ["O seu nome", "Entrar", "Jogar contra o anfitrião", "Está a seguir o tabuleiro.", "Procure o lance e jogue-o no tabuleiro.", "O seu lance: ", "É a sua vez.", "O anfitrião pensa.", "À espera do início da partida.", "Partida terminada: ", "O lugar está ocupado: está a assistir.", "Ligação perdida. Nova tentativa…", "Desistir"],
+    nl: ["Uw naam", "Binnengaan", "Tegen de gastheer spelen", "U volgt het bord.", "Zoek de zet en speel hem op het bord.", "Uw zet: ", "U bent aan zet.", "De gastheer denkt na.", "Wachten op het begin van de partij.", "Partij afgelopen: ", "De plaats is bezet: u kijkt mee.", "Verbinding verbroken. Nieuwe poging…", "Opgeven"]
+  };
+  const lang = words[navigator.language.slice(0, 2)] ? navigator.language.slice(0, 2) : "en", w = words[lang];
+  document.documentElement.lang = lang;
+  const $ = id => document.getElementById(id), board = $("board");
+  const store = {get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} }};
+  const me = store.get("id") || Array.from(crypto.getRandomValues(new Uint8Array(16)), b => (b % 36).toString(36)).join("");
+  store.set("id", me);
+  let name = "", state = null, from = "", drawn = "";
+  $("name").placeholder = w[0]; $("name").value = store.get("name") || "";
+  $("who").lastElementChild.textContent = w[1]; $("sit").textContent = w[2]; $("resign").textContent = w[12];
+
+  function draw() {
+    const key = JSON.stringify([state.fen, state.last, state.flipped, state.light, state.dark, from, state.legal]);
+    if (key === drawn) return;
+    drawn = key;
+    const nodes = [], targets = (state.legal || []).filter(m => m.slice(0, 2) === from).map(m => m.slice(2, 4));
+    const place = (el, file, rank) => { el.style.left = (state.flipped ? 7 - file : file) * 12.5 + "%"; el.style.top = (state.flipped ? rank : 7 - rank) * 12.5 + "%"; };
+    for (let i = 0; i < 64; i++) {
+      const file = i % 8, rank = i >> 3, cell = document.createElement("i"), square = "abcdefgh"[file] + (rank + 1);
+      cell.dataset.square = square; cell.style.background = (file + rank) % 2 ? state.light : state.dark;
+      if (state.last && (state.last.startsWith(square) || state.last.slice(2, 4) === square)) cell.className = "last";
+      if (square === from) cell.className = "from";
+      if (targets.includes(square)) cell.classList.add("to");
+      place(cell, file, rank); nodes.push(cell);
+    }
+    state.fen.split(" ")[0].split("/").forEach((row, r) => {
+      let file = 0;
+      for (const c of row) {
+        if (c >= "1" && c <= "8") { file += Number(c); continue; }
+        const piece = new Image(); piece.alt = c;
+        piece.src = "piece/" + (c === c.toUpperCase() ? "w" : "b") + c.toUpperCase() + ".svg";
+        place(piece, file++, 7 - r); nodes.push(piece);
+      }
+    });
+    board.replaceChildren(...nodes);
+  }
+  function show() {
+    draw();
+    const white = [state.white, state.whiteClock, state.whiteTurn], black = [state.black, state.blackClock, !state.whiteTurn];
+    [["top", state.flipped ? white : black], ["bottom", state.flipped ? black : white]].forEach(([id, [n, clock, turn]]) => {
+      $(id).firstElementChild.textContent = n; $(id).lastElementChild.textContent = clock; $(id).classList.toggle("turn", turn);
+    });
+    $("who").hidden = !!name;
+    $("sit").hidden = !(name && state.mode === "play" && state.seat === "free");
+    $("resign").hidden = !(state.seat === "mine" && state.game);
+    $("say").textContent = !name || state.mode === "watch" ? w[3]
+      : state.mode === "ask" ? (state.move ? w[5] + state.move : w[4])
+      : state.seat === "taken" ? w[10] : state.seat === "free" ? ""
+      : state.game ? (state.legal ? w[6] : w[7]) : state.result !== "*" ? w[9] + state.result : w[8];
+  }
+  async function call(page, extra = {}, post = false) {
+    const query = new URLSearchParams({id: me, ...(name && {name}), ...extra});
+    try {
+      state = await (await fetch(page + "?" + query, {cache: "no-store", method: post ? "POST" : "GET"})).json();
+      show();
+    } catch { $("say").textContent = w[11]; }
+  }
+  function play(uci) { from = ""; $("promotion").hidden = true; call("move", {uci}, true); }
+  board.addEventListener("click", event => {
+    const square = event.target.dataset.square, legal = (state && state.legal) || [];
+    if (!square) return;
+    const moves = legal.filter(m => m.startsWith(from + square) && from);
+    if (moves.length === 1) return play(moves[0]);
+    if (moves.length > 1) {
+      $("promotion").replaceChildren(...moves.map(m => {
+        const b = document.createElement("button"), i = new Image();
+        i.src = "piece/" + (state.whiteTurn ? "w" : "b") + m[4].toUpperCase() + ".svg"; i.alt = m[4];
+        b.append(i); b.onclick = () => play(m); return b;
+      }));
+      $("promotion").hidden = false; return;
+    }
+    from = legal.some(m => m.startsWith(square)) ? square : "";
+    $("promotion").hidden = true; show();
+  });
+  $("who").addEventListener("submit", event => {
+    event.preventDefault();
+    name = $("name").value.trim(); if (!name) return;
+    store.set("name", name); call("state");
+  });
+  let sure = 0;
+  $("resign").onclick = () => {
+    if (Date.now() - sure < 4000) call("resign", {}, true);
+    sure = Date.now(); $("resign").textContent = w[12] + " ?";
+    setTimeout(() => $("resign").textContent = w[12], 4000);
+  };
+  $("sit").onclick = () => call("join", {}, true);
+  const loop = async () => { if (!document.hidden) await call("state"); setTimeout(loop, 700); };
+  loop();
+</script>

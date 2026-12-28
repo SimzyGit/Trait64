@@ -1,5 +1,18 @@
 # Changements
 
+## À venir
+
+- **Livres** : *Livre à côté de l'échiquier* lit PDF, EPUB et pages web sans rien installer ; un clic sur un diagramme le pose sur l'échiquier, un clic sur les coups les joue ; mode exercices ; *capture d'écran* de n'importe quel diagramme.
+- **Leçons** : 50 parties commentées par Capablanca et Tarrasch, où l'on cherche les coups qui comptent, et un parcours de 36 finales à lire puis à jouer contre le moteur.
+- **Échiquier partagé** : un code QR, et l'autre joue contre vous, propose son coup ou suit l'échiquier dans le navigateur de son téléphone, sur le même réseau, sans compte ni serveur.
+- **Coups pratiques** et **parties simulées** (Monte-Carlo) : ce qui est dur à parer devant l'échiquier, et ce que vaut la position quand le moteur la joue des dizaines de fois.
+- **Inscrits d'un tournoi** : l'export Excel de Chess-Results s'ouvre dans la préparation, chaque joueur se prépare d'un clic.
+- **Roue des ouvertures** d'un répertoire ; **Comparer deux joueurs** ; **Bilan de l'année** en carte à enregistrer.
+- **Entraînement** : *Intuition* (deux coups, dix secondes) ; carte des 64 cases aux coordonnées et travail des plus faibles.
+- **Jeu** : coup anticipé, offre de nulle à l'ordinateur.
+- **Confort** : synchronisation limitée aux derniers mois ; noms, tournois et lieux proposés pendant la saisie, bouton *Aujourd'hui* ; correction étendue aux lieux et aux annotateurs ; analyse d'une partie effacée d'un geste, annulable ; onglets au choix ; flèches en couleurs distinctes pour les daltoniens.
+- **Plus rapide** : corriger un nom dans des milliers de parties ne fige plus la fenêtre ; un long téléchargement de parties n'est plus relu depuis le début à chaque morceau.
+
 ## Version 1.13.0 — décembre 2026
 
 - **Android** : interface réécrite en cinq pages (Accueil, Jouer, Échiquier, Parties, S'entraîner), recherche de fonctions, menu de la position, onglets sur le côté en paysage. Les fenêtres de l'ordinateur passent sur une colonne : aucun bouton ne sort d'un écran de 360 pixels, ce qu'un test vérifie fenêtre par fenêtre.

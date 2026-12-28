@@ -29,35 +29,11 @@ void require(bool ok, const QString &error) {
 
 // Toutes les entrées d'une archive ZIP, en mémoire : un EPUB pèse quelques mégaoctets.
 QHash<QString, QByteArray> zipEntries(const QString &path, bool images = false) {
-    std::unique_ptr<struct archive, decltype(&archive_read_free)> reader(archive_read_new(), &archive_read_free);
-    require(reader != nullptr, "Lecture d’archive indisponible.");
-    archive_read_support_format_zip(reader.get());
-    require(archive_read_open_filename(reader.get(), QFile::encodeName(path).constData(), 1 << 16) == ARCHIVE_OK,
-            "Livre EPUB illisible.");
-    QHash<QString, QByteArray> entries;
-    qint64 total = 0;
-    struct archive_entry *item = nullptr;
-    while (archive_read_next_header(reader.get(), &item) == ARCHIVE_OK) {
-        const auto name = QString::fromUtf8(archive_entry_pathname(item));
-        const bool text = name.endsWith("html", Qt::CaseInsensitive) || name.endsWith(".htm", Qt::CaseInsensitive) ||
-                          name.endsWith(".xml", Qt::CaseInsensitive) || name.endsWith(".opf", Qt::CaseInsensitive);
+    return zipFiles(path, [images](const QString &name) {
+        static const QRegularExpression text(R"((html|\.htm|\.xml|\.opf)$)", QRegularExpression::CaseInsensitiveOption);
         static const QRegularExpression picture(R"(\.(png|jpe?g|gif|svg|webp|bmp)$)", QRegularExpression::CaseInsensitiveOption);
-        if (archive_entry_filetype(item) != AE_IFREG || (!text && !(images && picture.match(name).hasMatch()))) {
-            archive_read_data_skip(reader.get());
-            continue;
-        }
-        QByteArray bytes;
-        char buffer[65536];
-        la_ssize_t read = 0;
-        while ((read = archive_read_data(reader.get(), buffer, sizeof(buffer))) > 0) {
-            bytes.append(buffer, read);
-            total += read;
-            require(total <= 256LL * 1024 * 1024, "Livre trop volumineux.");
-        }
-        require(read == 0, "Livre EPUB endommagé.");
-        entries.insert(name, bytes);
-    }
-    return entries;
+        return text.match(name).hasMatch() || (images && picture.match(name).hasMatch());
+    });
 }
 
 // Le sommaire d'un EPUB : container.xml désigne le fichier OPF, dont la « spine » donne
@@ -308,5 +284,33 @@ std::vector<QString> bookPages(const QString &path, const QString &folder) {
             pages.push_back(page);
     }
     return pages;
+}
+QHash<QString, QByteArray> zipFiles(const QString &path, const std::function<bool(const QString &)> &wanted) {
+    std::unique_ptr<struct archive, decltype(&archive_read_free)> reader(archive_read_new(), &archive_read_free);
+    require(reader != nullptr, "Lecture d’archive indisponible.");
+    archive_read_support_format_zip(reader.get());
+    require(archive_read_open_filename(reader.get(), QFile::encodeName(path).constData(), 1 << 16) == ARCHIVE_OK,
+            "Archive illisible.");
+    QHash<QString, QByteArray> entries;
+    qint64 total = 0;
+    struct archive_entry *item = nullptr;
+    while (archive_read_next_header(reader.get(), &item) == ARCHIVE_OK) {
+        const auto name = QString::fromUtf8(archive_entry_pathname(item));
+        if (archive_entry_filetype(item) != AE_IFREG || !wanted(name)) {
+            archive_read_data_skip(reader.get());
+            continue;
+        }
+        QByteArray bytes;
+        char buffer[65536];
+        la_ssize_t read = 0;
+        while ((read = archive_read_data(reader.get(), buffer, sizeof(buffer))) > 0) {
+            bytes.append(buffer, read);
+            total += read;
+            require(total <= 256LL * 1024 * 1024, "Archive trop volumineuse.");
+        }
+        require(read == 0, "Archive endommagée.");
+        entries.insert(name, bytes);
+    }
+    return entries;
 }
 } // namespace t64

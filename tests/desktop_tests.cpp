@@ -218,7 +218,9 @@ int main(int argc, char **argv) {
         // sortir de l'écran. Avec un dossier en argument, une image de chacune.
         if (const int at = int(app.arguments().indexOf("--mobile-walk")); at > 0) {
             qputenv("T64_MOBILE", "1"); // les commandes à la taille du doigt
+            QSettings().setValue("onlineAccounts", QVariantList{QVariantMap{{"site", "lichess"}, {"user", "Un-pseudo-assez-long"}, {"games", 1234}}});
             Controller c(dir.path() + "/mobile");
+            c.addProfile("Un joueur");
             c.createClubTournament("Open du club", "swiss", 3, "Dupont Marie 1850 ; Nord\nMartin Paul 1720 ; Sud\nLeroy Anne\nPetit Jean 1500");
             QQmlApplicationEngine engine;
             engine.rootContext()->setContextProperty("controller", &c);
@@ -3634,6 +3636,9 @@ int main(int argc, char **argv) {
                     check(coordinates->property("best") == 1 && name == "h1" &&
                               !coordinates->property("running").toBool(),
                           "Stopping keeps the best run, and Black's view starts from h1");
+                    const auto known = c.coordinateStats();
+                    check(known[target].toMap()["n"] == 1 && known[target].toMap()["errors"] == 1,
+                          "The exercise remembers how each square went");
                     coordinates->setProperty("blackSide", false);
                     QMetaObject::invokeMethod(coordinates, "close");
                     QTest::qWait(50);

@@ -152,6 +152,15 @@ Domaine public. Utilisé pour vérifier la signature Ed25519 des mises à jour (
 
 https://www.qt.io/ — modules Core, Gui, Qml, Quick, QuickControls2, Sql, Concurrent ; Test pour les tests. Bibliothèques système liées dynamiquement. Les licences des modules Qt distribués par Debian/Ubuntu s’appliquent (notamment LGPL-3.0/GPL-3.0 selon le module et sa distribution). Les sources et avis légaux Qt sont disponibles via le gestionnaire de paquets et https://code.qt.io/. Aucun fichier de Qt n’est incorporé dans les sources de Trait64.
 
+Le module Qt PDF, qui affiche les livres, s'appuie sur PDFium (https://pdfium.googlesource.com/pdfium/), sous licence BSD à trois clauses et Apache-2.0. Il est livré avec les paquets de Trait64 sous forme de bibliothèque dynamique, non modifiée.
+
+## Ruru Chess
+
+https://github.com/RuruChess/ruru-chess (révision `5de3684`), GPL-3.0-or-later. Deux jeux de données en viennent :
+
+- `assets/lessons/lessons.json` : 50 parties commentées par Capablanca (*Chess Fundamentals*, 1921 ; *My Chess Career*, 1920) et Tarrasch (*Der Schachwettkampf Lasker–Tarrasch*, 1908), œuvres du domaine public, mises en notation moderne, traduites en anglais et en portugais et pourvues de questions par Ruru Chess ; 36 finales, dont la plupart adaptées d'articles de Wikipédia en anglais sous CC BY-SA 4.0 (l'article et sa révision sont liés dans chaque leçon), les autres de *Chess Fundamentals* ou écrites par Ruru Chess. La version française des présentations, des questions, des bilans et des solutions a été écrite pour Trait64 ; celle des finales tirées de Wikipédia reste sous CC BY-SA 4.0.
+- `assets/names/players.txt` : noms de joueurs d'échecs tirés de Wikidata (https://www.wikidata.org/), CC0 1.0.
+
 ## Stockfish
 
 https://stockfishchess.org/ et https://github.com/official-stockfish/Stockfish — GPL-3.0. Moteur externe, non incorporé et non modifié. L’installateur demande le paquet `stockfish` de la distribution. La communication utilise UCI. Le niveau « Skill Level » est spécifique aux moteurs qui exposent cette option. Les sources correspondantes au paquet installé sont disponibles dans les dépôts source de la distribution.

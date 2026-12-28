@@ -16,6 +16,9 @@ Item {
                                                        color: i === backend.state.forkChoice ? "V" : "v"}))
         : []
     onForkArrowsChanged: drawing.requestPaint()
+    // Les couleurs des flèches, dessinées à la main, changent avec le réglage.
+    readonly property bool distinctColors: !!backend.preferences.distinctColors
+    onDistinctColorsChanged: drawing.requestPaint()
     property var relations: backend.state.relations || []
     // L'échiquier sert aussi d'aperçu : il peut alors montrer une position qui n'est pas
     // celle de l'étude ouverte, et ne doit pas réagir aux clics.
@@ -151,6 +154,8 @@ Item {
                 Rectangle {visible:tile.corner;width:parent.width/2;height:parent.height;x:tile.index%8===0?parent.width/2:0;color:tile.squareColor}
                 Rectangle {visible:tile.corner;width:parent.width;height:parent.height/2;y:tile.index<8?parent.height/2:0;color:tile.squareColor}
                 Rectangle {anchors.fill:parent;color:tile.cellData.check ? "#d34545" : root.prefs.boardHighlight;opacity:tile.cellData.check?.78:root.backend.state.selected===tile.sqIndex?.85:.48;visible:!!tile.cellData.check || root.backend.state.selected===tile.sqIndex || (!!tile.cellData.last && root.prefs.lastMove)}
+                // Le coup anticipé, en attente de la réponse du moteur.
+                Rectangle {anchors.fill:parent;color:"#5b7fb8";opacity:.6;visible:root.interactive&&(root.backend.state.premove||[]).indexOf(tile.sqIndex)>=0}
                 // Pièce en prise : un anneau rouge, sous la pièce, pour ne rien cacher d'elle.
                 Rectangle {
                     anchors.centerIn:parent;width:root.cell*.9;height:width;radius:width/2
@@ -247,7 +252,7 @@ Item {
             for(var i=0;i<shown.length;i++) {
                 var a=root.displayIndex(shown[i].from),b=root.displayIndex(shown[i].to)
                 var x1=(a%8+0.5)*root.cell,y1=(Math.floor(a/8)+0.5)*root.cell,x2=(b%8+0.5)*root.cell,y2=(Math.floor(b/8)+0.5)*root.cell
-                var col=({G:"#599c46",R:"#d75050",B:"#4289cc",Y:"#dcac35",V:"#8a6bbf",v:"#8a6bbf"})[shown[i].color]||"#599c46";ctx.strokeStyle=col;ctx.fillStyle=col;ctx.globalAlpha=shown[i].color==="v"?.35:.82;ctx.lineWidth=root.cell*(shown[i].color==="v"?0.09:0.13);ctx.lineCap="round"
+                var col=(root.distinctColors?{G:"#009e73",R:"#d55e00",B:"#3a7fd0",Y:"#f0e442",V:"#cc79a7",v:"#cc79a7"}:{G:"#599c46",R:"#d75050",B:"#4289cc",Y:"#dcac35",V:"#8a6bbf",v:"#8a6bbf"})[shown[i].color]||"#599c46";ctx.strokeStyle=col;ctx.fillStyle=col;ctx.globalAlpha=shown[i].color==="v"?.35:.82;ctx.lineWidth=root.cell*(shown[i].color==="v"?0.09:0.13);ctx.lineCap="round"
                 if(a===b){ctx.beginPath();ctx.arc(x1,y1,root.cell*0.4,0,Math.PI*2);ctx.stroke();continue}
                 var angle=Math.atan2(y2-y1,x2-x1),head=root.cell*0.3
                 ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2-head*0.45*Math.cos(angle),y2-head*0.45*Math.sin(angle));ctx.stroke()

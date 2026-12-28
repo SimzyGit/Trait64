@@ -5,6 +5,8 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QSqlError>
+#include <QHash>
+#include <QSet>
 #include <QSqlQuery>
 #include <QUuid>
 #include <deque>
@@ -692,5 +694,87 @@ QVariantList Database::repertoireGaps(qint64 id) const {
                             {"count", gaps[i].count}, {"white", gaps[i].white},   {"draw", gaps[i].draw},
                             {"black", gaps[i].black}, {"chance", chance(gaps[i])}};
     return rows;
+}
+
+QVariantList Database::repertoireWheel(qint64 id, int depth) const {
+    struct Edge {
+        QString uci, san, target;
+    };
+    struct Sector {
+        int depth, lines = 0, positions = 0, late = 0;
+        const Edge *edge;
+        int parent;
+    };
+    QHash<QString, std::vector<Edge>> moves;
+    QSet<QString> due;
+    QSqlQuery q(db_);
+    q.setForwardOnly(true);
+    q.prepare("SELECT key,uci,san,target FROM repertoire_moves WHERE repertoire=? ORDER BY priority DESC,san");
+    q.addBindValue(id);
+    q.exec();
+    while (q.next())
+        moves[q.value(0).toString()].push_back({q.value(1).toString(), q.value(2).toString(), q.value(3).toString()});
+    q.prepare("SELECT p.key FROM repertoire_positions p JOIN repertoires r ON r.id=p.repertoire WHERE "
+              "p.repertoire=? AND p.white=r.white AND p.due<=date('now','localtime')");
+    q.addBindValue(id);
+    q.exec();
+    while (q.next())
+        due.insert(q.value(0).toString());
+    q.prepare("SELECT root FROM repertoires WHERE id=?");
+    q.addBindValue(id);
+    if (!q.exec() || !q.next())
+        return {};
+    // Les transpositions font d'un répertoire un graphe : on le déplie, sans repasser par une
+    // position déjà sur le chemin, et sans dépasser ce qu'un œil peut lire.
+    std::vector<Sector> sectors;
+    QStringList path{key(q.value(0).toString())};
+    const auto open = [&](auto &&self, const QString &key, int level, int parent) -> void {
+        const auto found = moves.constFind(key);
+        if (found == moves.constEnd() || level > depth || sectors.size() > 4000)
+            return;
+        for (const auto &edge : *found) {
+            if (path.contains(edge.target))
+                continue;
+            const int at = int(sectors.size());
+            sectors.push_back({level, 0, 0, 0, &edge, parent});
+            path << edge.target;
+            self(self, edge.target, level + 1, at);
+            path.removeLast();
+        }
+    };
+    open(open, path.first(), 1, -1);
+    int lines = 0;
+    for (int i = int(sectors.size()) - 1; i >= 0; --i) {
+        auto &sector = sectors[i];
+        sector.lines = std::max(1, sector.lines);
+        ++sector.positions;
+        sector.late += due.contains(sector.edge->target);
+        if (sector.parent >= 0) {
+            auto &above = sectors[sector.parent];
+            above.lines += sector.lines;
+            above.positions += sector.positions;
+            above.late += sector.late;
+        } else
+            lines += sector.lines;
+    }
+    QVariantList result;
+    std::vector<int> next(sectors.size() + 1, 0); // place du prochain enfant ; la racine en dernier
+    std::vector<QString> ways(sectors.size());
+    for (size_t i = 0; i < sectors.size(); ++i) {
+        const auto &sector = sectors[i];
+        int &place = next[sector.parent < 0 ? sectors.size() : size_t(sector.parent)];
+        const int from = place;
+        place += sector.lines;
+        next[i] = from;
+        ways[i] = sector.parent < 0 ? sector.edge->uci : ways[sector.parent] + ' ' + sector.edge->uci;
+        result << QVariantMap{{"depth", sector.depth},
+                              {"from", double(from) / lines},
+                              {"span", double(sector.lines) / lines},
+                              {"san", sector.edge->san},
+                              {"line", ways[i]},
+                              {"lines", sector.lines},
+                              {"due", double(sector.late) / sector.positions}};
+    }
+    return result;
 }
 } // namespace t64

@@ -90,7 +90,8 @@ void OnlineGames::fetch(const QString &site, const QString &user, int max, const
         return fail(tr("Pseudo invalide : lettres, chiffres, - et _ uniquement."));
     empty_.clear();
     user_ = user;
-    max_ = std::clamp(max, 1, 5000);
+    max_ = std::clamp(max, 1, 200000);
+    count_ = 0;
     destination_ = destination;
     since_ = sinceMs;
     collected_.clear();
@@ -132,15 +133,19 @@ void OnlineGames::fetch(const QString &site, const QString &user, int max, const
 }
 
 void OnlineGames::nextArchive() {
-    int count = 0;
-    lastGames(collected_, max_, &count);
-    if (archives_.isEmpty() || count >= max_)
-        return finish(collected_);
+    if (archives_.isEmpty() || count_ >= max_) {
+        std::reverse(collected_.begin(), collected_.end());
+        return finish(collected_.join());
+    }
     const QUrl url(archives_.takeLast() + "/pgn");
     if (url.scheme() != "https" || url.host() != "api.chess.com")
         return fail(tr("Réponse de Chess.com inattendue."));
     get(url, "application/x-chess-pgn", [this](const QByteArray &body) {
-        collected_.prepend(body.trimmed() + "\n\n");
+        // Compter mois par mois : tout relire à chaque archive coûtait le carré des années.
+        int games = 0;
+        lastGames(body, max_, &games);
+        count_ += games;
+        collected_ << body.trimmed() + "\n\n";
         nextArchive();
     });
 }
