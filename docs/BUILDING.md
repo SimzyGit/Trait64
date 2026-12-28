@@ -2,7 +2,7 @@
 
 ## Installation : détails
 
-L’installation rapide est décrite dans [Télécharger](../README.md#télécharger). Les fichiers publiés : une **AppImage x86_64** (glibc ≥ 2.36) et deux paquets **.deb**, pour Debian 12 et Debian 13, accompagnés de leurs empreintes `SHA256SUMS`. Sans FUSE, l’AppImage se lance avec `APPIMAGE_EXTRACT_AND_RUN=1 ./Trait64-…AppImage` ; l’installateur le règle tout seul. Sur Debian, `install.sh --deb` installe le paquet correspondant à votre version.
+L’installation rapide est décrite dans [Télécharger](../README.md#télécharger). Les fichiers publiés : une **AppImage** (glibc ≥ 2.36) et des paquets **.deb** pour Debian 12 et Debian 13, en x86_64 et en ARM 64 bits, accompagnés de leurs empreintes `SHA256SUMS`. Sans FUSE, l’AppImage se lance avec `APPIMAGE_EXTRACT_AND_RUN=1 ./Trait64-…AppImage` ; l’installateur le règle tout seul. Sur Debian, `install.sh --deb` installe le paquet correspondant à votre version.
 
 **Vérifier la signature.** Chaque fichier publié est signé par une attestation de provenance Sigstore, émise par le travail GitHub Actions qui l’a construit et testé — sans clé privée à garder ni à perdre. Avec l’outil `gh` :
 

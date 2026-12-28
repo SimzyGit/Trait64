@@ -91,9 +91,24 @@ void Controller::openNearby(const QString &mode) {
                 QTimer::singleShot(10000, socket, [socket] { socket->abort(); });
             }
         });
+        // Un visiteur parti depuis une minute libère sa place, sauf au milieu d'une partie.
+        auto *rounds = new QTimer(server);
+        connect(rounds, &QTimer::timeout, this, [this] {
+            const auto now = QDateTime::currentMSecsSinceEpoch();
+            const auto gone = nearbyGuests_.removeIf([&](const auto &each) {
+                return now - each.value().seen > 60000 && !(nearbyPlaying_ && each.key() == nearbySeat_);
+            });
+            if (!gone)
+                return;
+            if (!nearbyGuests_.contains(nearbySeat_))
+                nearbySeat_.clear();
+            emit nearbyChanged();
+        });
+        rounds->start(15000);
     }
     nearbyMode_ = mode;
     nearbySeat_.clear();
+    nearbyPlaying_ = false;
     for (auto &guest : nearbyGuests_)
         guest.move.clear();
     emit nearbyChanged();
@@ -107,6 +122,7 @@ void Controller::closeNearby() {
     nearbyServer_ = nullptr;
     nearbyGuests_.clear();
     nearbySeat_.clear();
+    nearbyPlaying_ = false;
     emit nearbyChanged();
 }
 
@@ -188,13 +204,12 @@ void Controller::answerNearby(QTcpSocket *socket) {
         const auto id = query.queryItemValue("id");
         static const QRegularExpression valid("^[a-z0-9]{8,32}$");
         const auto name = query.queryItemValue("name", QUrl::FullyDecoded).simplified().left(30);
-        const auto now = QDateTime::currentMSecsSinceEpoch();
         if (valid.match(id).hasMatch() && (nearbyGuests_.contains(id) || (!name.isEmpty() && nearbyGuests_.size() < maxGuests))) {
             auto &guest = nearbyGuests_[id];
             const bool fresh = guest.name.isEmpty() || (!name.isEmpty() && guest.name != name);
             if (fresh)
                 guest.name = name;
-            guest.seen = now;
+            guest.seen = QDateTime::currentMSecsSinceEpoch();
             if (page == "join" && nearbyMode_ == "play" && nearbySeat_.isEmpty()) {
                 nearbySeat_ = id;
                 emit message(tr("%1 est prêt à jouer.").arg(guest.name));
@@ -206,13 +221,6 @@ void Controller::answerNearby(QTcpSocket *socket) {
             } else if (fresh)
                 emit nearbyChanged();
         }
-        // Un visiteur parti depuis une minute libère sa place.
-        for (auto it = nearbyGuests_.begin(); it != nearbyGuests_.end();)
-            if (now - it->seen > 60000 && it.key() != nearbySeat_) {
-                it = nearbyGuests_.erase(it);
-                emit nearbyChanged();
-            } else
-                ++it;
         type = "application/json";
         body = QJsonDocument(nearbyState(id)).toJson(QJsonDocument::Compact);
     } else

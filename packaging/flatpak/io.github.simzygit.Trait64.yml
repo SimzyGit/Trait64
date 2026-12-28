@@ -40,3 +40,5 @@ modules:
         skip: [build, build-asan, build-flatpak, .flatpak-builder, .git]
     post-install:
       - install -Dm644 packaging/flatpak/io.github.simzygit.Trait64.metainfo.xml /app/share/metainfo/io.github.simzygit.Trait64.metainfo.xml
+      # Sans Qt PDF, le lecteur de livres perdrait ses pages sans que rien ne le dise.
+      - readelf -d /app/bin/trait64 | grep -q libQt6Pdf

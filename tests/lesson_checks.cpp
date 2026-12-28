@@ -101,7 +101,7 @@ void lessonChecks(Controller &c) {
                 socket.write((post ? "POST " : "GET ") + (path.isEmpty() ? base.path() : path).toUtf8() + page.toUtf8() + " HTTP/1.1\r\nHost: x\r\n\r\n");
             });
             QObject::connect(&socket, &QTcpSocket::readyRead, &socket, [&] { answer += socket.readAll(); });
-            QTest::qWaitFor([&] { return socket.state() == QAbstractSocket::UnconnectedState && !answer.isEmpty(); }, 5000);
+            (void)QTest::qWaitFor([&] { return socket.state() == QAbstractSocket::UnconnectedState && !answer.isEmpty(); }, 5000);
             return answer;
         };
         const auto body = [](const QByteArray &answer) {

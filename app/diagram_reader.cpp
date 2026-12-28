@@ -131,7 +131,7 @@ std::vector<char> silhouette(const QImage &cell, QRgb background) {
         seen[size_t(start)] = 1;
         for (size_t k = 0; k < spot.size(); ++k) {
             const int x = spot[k] % w, y = spot[k] / w;
-            for (const auto [nx, ny] : {std::pair{x - 1, y}, {x + 1, y}, {x, y - 1}, {x, y + 1}})
+            for (const auto &[nx, ny] : {std::pair{x - 1, y}, {x + 1, y}, {x, y - 1}, {x, y + 1}})
                 if (nx >= 0 && ny >= 0 && nx < w && ny < h && reached[size_t(ny * w + nx)] && !seen[size_t(ny * w + nx)])
                     seen[size_t(ny * w + nx)] = 1, spot.push_back(ny * w + nx);
         }

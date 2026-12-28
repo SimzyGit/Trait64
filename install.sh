@@ -50,8 +50,8 @@ if [[ "${mode}" == "uninstall" ]]; then
     echo "Pour l'effacer aussi : rm -rf ~/.local/share/Trait64"
     exit 0
 fi
-if [[ "$(uname -s)" != "Linux" || "$(uname -m)" != "x86_64" ]]; then
-    echo "Trait64 est publié pour Linux x86_64. Windows et macOS : voir le README." >&2
+if [[ "$(uname -s)" != "Linux" || ! "$(uname -m)" =~ ^(x86_64|aarch64)$ ]]; then
+    echo "Trait64 est publié pour Linux 64 bits (x86_64 et ARM). Windows et macOS : voir le README." >&2
     exit 1
 fi
 for tool in curl python3 sha256sum; do
@@ -72,9 +72,10 @@ if [[ "${mode}" == "deb" ]]; then
 fi
 # Newest non-draft release (development builds included), then the file wanted and its checksums.
 read -r version asset_url sums_url asset_name < <(python3 - "${work}/releases.json" "${mode}" "${debian}" <<'PY'
-import json, sys
+import json, platform, sys
 releases, mode, debian = json.load(open(sys.argv[1])), sys.argv[2], sys.argv[3]
-suffix = f"_debian{debian}_amd64.deb" if mode == "deb" else "-linux-x86_64.AppImage"
+arm = platform.machine() == "aarch64"
+suffix = f"_debian{debian}_{'arm64' if arm else 'amd64'}.deb" if mode == "deb" else f"-linux-{platform.machine()}.AppImage"
 candidates = []
 for release in releases:
     if release.get("draft"):

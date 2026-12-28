@@ -17,8 +17,8 @@ void Playouts::start(const QString &enginePath, const QString &fen, bool chess96
     tables_.resize(size_t(std::clamp(workers, 1, std::min(8, target_))));
     for (size_t i = 0; i < tables_.size(); ++i) {
         auto *engine = tables_[i].engine = new Uci(this);
-        connect(engine, &Uci::completed, this, [this, i, engine](const QString &fen, const QVariantList &lines) {
-            if (i < tables_.size() && tables_[i].engine == engine && tables_[i].fen == fen)
+        connect(engine, &Uci::completed, this, [this, i, engine](const QString &reached, const QVariantList &lines) {
+            if (i < tables_.size() && tables_[i].engine == engine && tables_[i].fen == reached)
                 step(i, lines);
         });
         connect(engine, &Uci::failed, this, [this](const QString &reason) {
@@ -28,6 +28,8 @@ void Playouts::start(const QString &enginePath, const QString &fen, bool chess96
             }
         });
         engine->start(enginePath, 1, 16, 3);
+        if (tables_.empty()) // le moteur n'a pas démarré, tout est déjà rangé
+            return;
         deal(i);
     }
     emit changed();

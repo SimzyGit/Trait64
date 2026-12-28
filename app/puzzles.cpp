@@ -443,7 +443,7 @@ void Controller::harvestLibraryMates() {
                                                                   QCryptographicHash::Sha1)
                                              .toHex();
                         rows.push_back({ref, fen, solution.join(' '), QString("mate mateIn%1").arg(moves),
-                                        "library", 900 + 400 * (moves - 1), 0});
+                                        "library", 900 + 400 * (moves - 1), 0, {}});
                     }
                 }
                 r.count = database.addPuzzles(rows);
@@ -479,7 +479,7 @@ void Controller::createMistakePuzzles() {
                                            .toHex();
             // Rated by the size of the mistake: larger misses are usually easier to see.
             const int rating = row["loss"].toInt() >= 250 ? 1300 : 1600;
-            rows.push_back({ref, fen, line.join(' '), row["label"].toString().toLower(), "mine", rating, 0});
+            rows.push_back({ref, fen, line.join(' '), row["label"].toString().toLower(), "mine", rating, 0, {}});
         }
         const int added = db_->addPuzzles(rows);
         refreshPuzzleStats();

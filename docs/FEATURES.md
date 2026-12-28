@@ -23,6 +23,9 @@
 - **Jouer accompagné** : huit adversaires nommés de 800 à 2700, coach qui prévient des gaffes, indice, résumé avec le tournant de la partie, revanche, faute à rejouer ; pendule pour un vrai échiquier.
 - **Jeux et activité** : seize mats types, ouverture et Elo à deviner, tour du cavalier, huit dames, course du cavalier, partie du jour, calendrier d'activité et étapes.
 - **Prise en main** : visite guidée, guide avec recherche et lexique, huit ambiances, thème suivi de l'appareil ou du soir.
+- **Livres et leçons** : lecteur PDF (Qt PDF), EPUB et pages web à côté de l'échiquier, diagrammes et coups cliquables, exercices, capture d'écran d'un diagramme ; 50 parties commentées à questions et 36 finales à jouer.
+- **Échiquier partagé** : code QR sur le réseau local ; l'autre joue, propose un coup ou suit l'échiquier dans son navigateur.
+- **Pratique** : coups les plus durs à parer, parties simulées par le moteur, intuition en dix secondes, inscrits d'un tournoi Chess-Results, comparaison de deux joueurs, roue des ouvertures, bilan de l'année.
 - **Mises à jour** : vérification GitHub en arrière-plan, Stable/Bêta/Développement, notes de version, téléchargement vérifié SHA-256, installation après sauvegarde et redémarrage.
 - **Fiabilité** : sauvegardes automatiques toutes les 6 heures (14 instantanés), session atomique, sauvegarde SQLite complète, contrôle d’intégrité, sauvegarde avant migration du schéma, import classique annulé intégralement en cas d’erreur, import reprenable conservant les lots validés, protection de la bibliothèque contre un export sur elle-même.
 - **Grandes bases** : diffusions Lichess, TWIC et base élite téléchargées d'un clic (mois récents, année ou tout) et mises à jour sans tout reprendre ; plusieurs bases ouvertes ensemble ; fusion dans une nouvelle base, sans doublons si on le souhaite, originales intactes ; PGN compressés (`.zst`, `.gz`, `.bz2`, `.xz`).

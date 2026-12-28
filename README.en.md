@@ -35,6 +35,7 @@ No account, no cloud, no ads, no telemetry.
 | 📈 **Analysis that explains** | Stockfish or any UCI engine, multiple lines, win/draw/loss odds. The game review gives your accuracy per phase and explains every mistake. |
 | 🎯 **Your preparation, checked** | Your repertoires and your games live in the same place: Trait64 shows where you leave your preparation, and what it costs you. Before a game, a one-page sheet sums up your opponent and your plan. |
 | 🏋️ **Training that follows you** | A 20-minute session ready every day, sixteen pawn structures to choose from, visualisation, converting an advantage, puzzles taken from your own mistakes. |
+| 📚 **Your books beside the board** | PDF, EPUB or web page: click a diagram to set it up, click the moves to play them. Plus 50 games annotated by Capablanca and Tarrasch and 36 endgames to play. |
 | 🧑‍🏫 **A coach mode** | Turn a study into an exercise: a question, hints, points, explained mistakes. Export it as a web page for your students. |
 | 📱 **In your pocket too** | The Android app has its own interface: play, analyse, review, open a PGN a friend sent you. A guided tour at first launch, tablets and landscape included. |
 | 🎲 **Room for fun** | Eight opponents from beginner to master with a coach that warns about blunders, typical mates, “which opening?”, “guess the Elo”, board challenges and a game of the day. |
@@ -112,9 +113,11 @@ Or from the [releases page](https://github.com/SimzyGit/Trait64/releases):
 | --- | --- | --- |
 | Windows 10 or 11 (64-bit) | `Trait64-…-windows-x86_64.zip` | unzip, run `trait64.exe` |
 | macOS (Apple silicon) | `Trait64-…-macos-arm64.dmg` | open the image, drag to Applications |
+| macOS (Intel), from 1.14 | `Trait64-…-macos-x86_64.dmg` | open the image, drag to Applications |
 | Debian 12 · 13 | `trait64_…_debianXX_amd64.deb` | `sudo apt install ./file.deb` |
 | Android (64-bit) | `Trait64-…-android-arm64.apk` | open the file, allow the installation |
 | Other 64-bit Linux | `Trait64-…-linux-x86_64.AppImage` | make executable, then open |
+| Linux ARM (64-bit Raspberry Pi…), from 1.14 | `Trait64-…-linux-aarch64.AppImage` or `trait64_…_arm64.deb` | as above |
 
 Updates are signed and verified by the app. The packages carry no Microsoft or Apple certificate, though: on first launch, Windows (SmartScreen) and macOS (Gatekeeper) ask for confirmation. On macOS, right-click → **Open**.
 
