@@ -104,7 +104,101 @@ std::vector<char> silhouette(const QImage &cell, QRgb background) {
     }
     for (auto &r : reached)
         r = !r;
+    // Un liseré de la case voisine, quand le cadre est à un ou deux pixels près : une ligne
+    // presque pleine au bord n'est pas une pièce.
+    const auto trim = [&](int across, int along, auto index) {
+        for (const int from : {0, across - 1})
+            for (int k = 0; k <= across / 12; ++k) {
+                const int line = from ? from - k : k;
+                int full = 0;
+                for (int i = 0; i < along; ++i)
+                    full += reached[index(line, i)];
+                if (full * 10 < along * 7)
+                    break;
+                for (int i = 0; i < along; ++i)
+                    reached[index(line, i)] = 0;
+            }
+    };
+    trim(h, w, [&](int y, int x) { return size_t(y * w + x); });
+    trim(w, h, [&](int x, int y) { return size_t(y * w + x); });
+    // Ni les poussières : quelques pixels du cadre suffiraient à élargir la boîte de la pièce.
+    std::vector<char> seen(reached.size(), 0);
+    std::vector<int> spot;
+    for (int start = 0; start < w * h; ++start) {
+        if (!reached[size_t(start)] || seen[size_t(start)])
+            continue;
+        spot.assign(1, start);
+        seen[size_t(start)] = 1;
+        for (size_t k = 0; k < spot.size(); ++k) {
+            const int x = spot[k] % w, y = spot[k] / w;
+            for (const auto [nx, ny] : {std::pair{x - 1, y}, {x + 1, y}, {x, y - 1}, {x, y + 1}})
+                if (nx >= 0 && ny >= 0 && nx < w && ny < h && reached[size_t(ny * w + nx)] && !seen[size_t(ny * w + nx)])
+                    seen[size_t(ny * w + nx)] = 1, spot.push_back(ny * w + nx);
+        }
+        if (int(spot.size()) * 200 < w * h)
+            for (const int i : spot)
+                reached[size_t(i)] = 0;
+    }
     return reached;
+}
+// Une case noire imprimée en hachures : ses traits fins arrêteraient le remplissage du fond.
+// On la remplace par sa teinte moyenne, écartée du blanc pour qu'une pièce blanche s'y voie.
+//
+// Combien de ses quatre coins sont hachurés, et leur teinte moyenne.
+std::pair<int, int> hatching(const QImage &cell) {
+    const int w = cell.width(), h = cell.height(), patch = std::max(4, w / 5);
+    int hatched = 0, tone = 0;
+    for (const QPoint corner : {QPoint(0, 0), QPoint(w - patch, 0), QPoint(0, h - patch), QPoint(w - patch, h - patch)}) {
+        int sum = 0, squares = 0;
+        for (int y = 0; y < patch; ++y)
+            for (int x = 0; x < patch; ++x) {
+                const int gray = qGray(cell.pixel(corner.x() + x, corner.y() + y));
+                sum += gray, squares += gray * gray;
+            }
+        const int count = patch * patch, mean = sum / count;
+        if (mean > 70 && mean < 245 && squares / count - mean * mean > 25 * 25)
+            ++hatched, tone += mean;
+    }
+    return {hatched, hatched ? tone / hatched : 0};
+}
+QImage withoutHatching(const QImage &cell, int tone) {
+    const int w = cell.width(), h = cell.height();
+    // Moyenne glissante par sommes cumulées : le même temps quelle que soit sa largeur.
+    std::vector<int> total(size_t((w + 1) * (h + 1)), 0);
+    const auto at = [&](int x, int y) -> int & { return total[size_t(y * (w + 1) + x)]; };
+    for (int y = 0; y < h; ++y)
+        for (int x = 0; x < w; ++x)
+            at(x + 1, y + 1) = qGray(cell.pixel(x, y)) + at(x, y + 1) + at(x + 1, y) - at(x, y);
+    QImage out(w, h, QImage::Format_RGB32);
+    const int reach = std::max(2, w / 14);
+    for (int y = 0; y < h; ++y)
+        for (int x = 0; x < w; ++x) {
+            const int x0 = std::max(0, x - reach), x1 = std::min(w, x + reach + 1);
+            const int y0 = std::max(0, y - reach), y1 = std::min(h, y + reach + 1);
+            const int mean = (at(x1, y1) - at(x0, y1) - at(x1, y0) + at(x0, y0)) / ((x1 - x0) * (y1 - y0));
+            const int gray = std::clamp(160 + (mean - tone) * 2, 0, 255);
+            out.setPixel(x, y, qRgb(gray, gray, gray));
+        }
+    return out;
+}
+// La silhouette tirée d'une case hachurée : entre le contour noir et l'intérieur blanc, la
+// moyenne repasse par la teinte du fond. On referme cet anneau, puis les trous.
+void closeGaps(std::vector<char> &inside, int w, int h) {
+    const int reach = std::max(1, w / 26);
+    for (const char value : {char(1), char(0)}) {
+        const auto before = inside;
+        for (int y = 0; y < h; ++y)
+            for (int x = 0; x < w; ++x) {
+                bool touched = false;
+                for (int dy = -reach; dy <= reach && !touched; ++dy)
+                    for (int dx = -reach; dx <= reach && !touched; ++dx) {
+                        const int nx = x + dx, ny = y + dy;
+                        touched = nx >= 0 && ny >= 0 && nx < w && ny < h && before[size_t(ny * w + nx)] == value;
+                    }
+                if (touched)
+                    inside[size_t(y * w + x)] = value;
+            }
+    }
 }
 // L'échiquier dans une capture d'écran entière : ses sept lignes intérieures, où le
 // dégradé change de signe d'une case à l'autre (clair → foncé puis foncé → clair), forment
@@ -217,6 +311,54 @@ QString readDiagram(const QImage &source, QString *why) {
     return {};
 }
 
+QString readDiagramAt(const QImage &source, QPoint at, QRect *box) {
+    const QImage page = source.convertToFormat(QImage::Format_RGB32);
+    if (!page.rect().contains(at))
+        return {};
+    // Des fenêtres de plus en plus larges autour du point. Réduites, elles se cherchent vite et
+    // les hachures d'une case noire deviennent un gris uni ; le cadrage dont les cases
+    // alternent le mieux est le bon.
+    std::vector<std::pair<int, QRect>> candidates;
+    for (const double share : {.3, .42, .58, .8, 1.}) {
+        const int side = int(std::min(page.width(), page.height()) * share);
+        QRect window(at.x() - side / 2, at.y() - side / 2, side, side);
+        window.moveLeft(std::clamp(window.left(), 0, page.width() - side));
+        window.moveTop(std::clamp(window.top(), 0, page.height() - side));
+        const QImage small = page.copy(window).scaled(320, 320, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+        const QRect found = locateBoard(small);
+        if (found.isEmpty())
+            continue;
+        const int cell = found.width() / 8;
+        const double scale = side / 320.0;
+        int best = 0;
+        for (const int dy : {0, -1, 1})
+            for (const int dx : {0, -1, 1}) {
+                const QRect moved = found.translated(dx * cell, dy * cell);
+                if (!small.rect().contains(moved))
+                    continue;
+                const QRect full(window.left() + qRound(moved.x() * scale), window.top() + qRound(moved.y() * scale),
+                                 qRound(moved.width() * scale), qRound(moved.height() * scale));
+                if (const int score = checkered(small, moved); score >= 84 && full.contains(at)) {
+                    candidates.emplace_back(-score, full);
+                    best = std::max(best, score);
+                }
+            }
+        // Presque parfait : une fenêtre plus large n'apporterait que les diagrammes voisins.
+        if (best >= 110)
+            break;
+    }
+    std::stable_sort(candidates.begin(), candidates.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
+    if (candidates.size() > 6)
+        candidates.resize(6);
+    for (const auto &[score, frame] : candidates)
+        if (const auto fen = readCropped(page.copy(frame), nullptr); !fen.isEmpty()) {
+            if (box)
+                *box = frame;
+            return fen;
+        }
+    return {};
+}
+
 namespace {
 QString readCropped(const QImage &source, QString *why) {
     const auto refuse = [&](const char *text) {
@@ -264,22 +406,35 @@ QString readCropped(const QImage &source, QString *why) {
     const double cell = side / 8.0;
     std::array<char, 64> squares{};
     std::array<float, 64> lightness{};
+    std::array<float, 64> royalty{}; // ce que la case ressemble à un roi plutôt qu'à autre chose
+    const auto cellAt = [&](int row, int col) {
+        const int inset = int(cell * .06);
+        return board.copy(int(col * cell) + inset, int(row * cell) + inset, int(cell) - 2 * inset, int(cell) - 2 * inset);
+    };
+    // Hachuré, un diagramme l'est sur toutes ses cases noires, et seulement là.
+    std::array<int, 2> plain{}, tones{};
+    for (int i = 0; i < 64; ++i)
+        if (const auto [corners, tone] = hatching(cellAt(i / 8, i % 8)); corners == 4)
+            ++plain[size_t((i / 8 + i % 8) % 2)], tones[size_t((i / 8 + i % 8) % 2)] += tone;
+    const size_t dark = plain[1] > plain[0] ? 1 : 0;
+    const bool hatched = plain[dark] >= 8 && plain[1 - dark] <= plain[dark] / 4;
     for (int row = 0; row < 8; ++row)
         for (int col = 0; col < 8; ++col) {
-            const int inset = int(cell * .06);
-            const QRect box(int(col * cell) + inset, int(row * cell) + inset, int(cell) - 2 * inset,
-                            int(cell) - 2 * inset);
-            const QImage square = board.copy(box);
-            // Le fond : la moyenne des quatre coins, que les pièces touchent rarement.
-            int r = 0, g = 0, b = 0;
-            for (const QPoint corner :
-                 {QPoint(1, 1), QPoint(square.width() - 2, 1), QPoint(1, square.height() - 2),
-                  QPoint(square.width() - 2, square.height() - 2)}) {
-                const auto c = square.pixel(corner);
-                r += qRed(c), g += qGreen(c), b += qBlue(c);
-            }
-            const QRgb background = qRgb(r / 4, g / 4, b / 4);
-            const auto inside = silhouette(square, background);
+            QImage square = cellAt(row, col);
+            const bool softened = hatched && size_t((row + col) % 2) == dark;
+            if (softened)
+                square = withoutHatching(square, tones[dark] / plain[dark]);
+            // Le fond : la teinte médiane des coins et des bords, que peu de pièces touchent. Une
+            // moyenne se laissait fausser par le socle d'un cavalier posé dans un coin.
+            const int right1 = square.width() - 2, bottom1 = square.height() - 2;
+            std::array<QRgb, 7> edge{square.pixel(1, 1),       square.pixel(right1, 1),       square.pixel(1, bottom1),
+                                     square.pixel(right1, bottom1), square.pixel(square.width() / 2, 1),
+                                     square.pixel(1, square.height() / 2), square.pixel(right1, square.height() / 2)};
+            std::nth_element(edge.begin(), edge.begin() + 3, edge.end(), [](QRgb x, QRgb y) { return qGray(x) < qGray(y); });
+            const QRgb background = edge[3];
+            auto inside = silhouette(square, background);
+            if (softened)
+                closeGaps(inside, square.width(), square.height());
             // Le camp : la majorité des pixels de la pièce, clairs ou foncés. Le contour
             // noir d'une pièce blanche n'en est qu'une petite part.
             int count = 0, light = 0;
@@ -294,14 +449,17 @@ QString readCropped(const QImage &source, QString *why) {
             }
             float aspect = 1;
             const auto mask = normalize(inside, square.width(), square.height(), &aspect);
-            float best = -1;
+            float best = -1, king = -1;
             char type = 0;
             for (const auto &t : templates()) {
                 const float score = overlap(mask, t.mask) - 0.3f * std::abs(std::log(aspect / t.aspect));
-                if (score > best)
+                if (t.type == 'k')
+                    king = std::max(king, score);
+                else if (score > best)
                     best = score, type = t.type;
             }
-            if (best < 0.45f)
+            royalty[size_t(index)] = king - best;
+            if (std::max(best, king) < 0.45f)
                 return refuse(
                     "Une case n’a pas pu être lue : essayez une image plus nette ou mieux recadrée.");
             squares[size_t(index)] = type;
@@ -329,6 +487,26 @@ QString readCropped(const QImage &source, QString *why) {
     for (int i = 0; i < 64; ++i)
         if (squares[size_t(i)] && lightness[size_t(i)] > threshold)
             squares[size_t(i)] = char(std::toupper(squares[size_t(i)]));
+    for (const bool white : {true, false}) {
+        const auto count = [&](char piece) {
+            return std::count_if(squares.begin(), squares.end(), [&](char c) {
+                return c && (std::isupper(static_cast<unsigned char>(c)) != 0) == white && (!piece || std::tolower(c) == piece);
+            });
+        };
+        if (count(0) > 16 || count('p') > 8)
+            return refuse("Trop de pièces d’un même camp : l’image est mal reconnue.");
+    }
+    // Un roi par camp, jamais deux : la pièce qui lui ressemble le plus.
+    for (const bool white : {true, false}) {
+        int king = -1;
+        for (int i = 0; i < 64; ++i)
+            if (const char piece = squares[size_t(i)];
+                piece && (std::isupper(static_cast<unsigned char>(piece)) != 0) == white && royalty[size_t(i)] > -0.15f &&
+                (king < 0 || royalty[size_t(i)] > royalty[size_t(king)]))
+                king = i;
+        if (king >= 0)
+            squares[size_t(king)] = white ? 'K' : 'k';
+    }
     // Les Noirs en bas : l'image est retournée.
     int whiteKing = -1, blackKing = -1;
     for (int i = 0; i < 64; ++i)

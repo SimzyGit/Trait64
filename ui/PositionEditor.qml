@@ -28,7 +28,8 @@ TDialog {
         for(var r=7;r>=0;r--){var row="",empty=0;for(var c=0;c<8;c++){var p=pieces[r*8+c];if(!p){empty++;continue}if(empty){row+=empty;empty=0}row+=p[0]==="w"?p[1]:p[1].toLowerCase()}if(empty)row+=empty;rows.push(row)}
         return rows.join("/")+" "+(side.currentIndex===0?"w":"b")+" "+(castles.text||"-")+" "+(ep.text||"-")+" "+half.value+" "+full.value
     }
-    onOpened:{loadFen(backend.state.fen);variant.checked=backend.state.chess960}
+    property string toOpen:"" // une position à reprendre plutôt que celle de l'échiquier
+    onOpened:{loadFen(toOpen||backend.state.fen);toOpen="";variant.checked=backend.state.chess960}
     Connections {target:root.backend;function onShowAnalysis(){if(root.visible)root.close()}}
     readonly property bool narrow:width<620 // téléphone : l'échiquier au-dessus des réglages
     GridLayout {

@@ -64,6 +64,39 @@ int main(int argc, char **argv) {
     QTemporaryDir dir;
     try {
         {
+            // Un EPUB à l'écran : ses pages dans l'ordre du sommaire, une image rapportée à son
+            // fichier, sans script ni couleur imposée.
+            const auto book = dir.path() + "/livre.epub";
+            auto *writer = archive_write_new();
+            archive_write_set_format_zip(writer);
+            check(archive_write_open_filename(writer, QFile::encodeName(book).constData()) == ARCHIVE_OK, "Create the EPUB");
+            const auto add = [&](const char *name, const QByteArray &bytes) {
+                auto *entry = archive_entry_new();
+                archive_entry_set_pathname(entry, name);
+                archive_entry_set_filetype(entry, AE_IFREG);
+                archive_entry_set_size(entry, bytes.size());
+                check(archive_write_header(writer, entry) == ARCHIVE_OK && archive_write_data(writer, bytes.constData(), size_t(bytes.size())) == bytes.size(),
+                      "Fill the EPUB");
+                archive_entry_free(entry);
+            };
+            add("META-INF/container.xml", R"(<container><rootfiles><rootfile full-path="OPS/livre.opf"/></rootfiles></container>)");
+            add("OPS/livre.opf", R"(<package><manifest><item id="b" href="texte/deux.xhtml"/><item id="a" href="texte/un.xhtml"/><item id="c" href="texte/vide.xhtml"/></manifest>
+                                    <spine><itemref idref="a"/><itemref idref="b"/><itemref idref="c"/></spine></package>)");
+            add("OPS/texte/un.xhtml", R"(<html><head><title>Un</title><style>p{color:red}</style></head><body style="color:white"><h1>Un</h1><p>1.e4 e5</p><img alt="x" src="../images/d%201.png"/><script>alert(1)</script></body></html>)");
+            add("OPS/texte/deux.xhtml", R"(<html><body><p>Deux <img src="../../../../../etc/passwd"/><img src="https://exemple.org/x.png"/></p></body></html>)");
+            add("OPS/texte/vide.xhtml", "<html><body><p> </p></body></html>");
+            add("OPS/images/d 1.png", "image");
+            archive_write_close(writer);
+            archive_write_free(writer);
+            const auto images = dir.path() + "/images";
+            QDir().mkpath(images);
+            const auto pages = t64::bookPages(book, images);
+            check(pages.size() == 2 && pages[0].contains("1.e4 e5") && pages[1].contains("Deux"), "An EPUB has its pages in reading order, the empty ones left out");
+            check(!pages[0].contains("alert") && !pages[0].contains("color") && !pages[0].contains("<title"), "Without script nor imposed colours");
+            check(pages[0].contains("<a href=\"file://") && QDir(images).entryList(QDir::Files).size() == 1, "Its image is extracted under a link");
+            check(!pages[1].contains("passwd") && !pages[1].contains("https"), "Nothing outside the book is shown");
+        }
+        {
             // Le paquet de synchronisation : chiffré, il s'ouvre avec sa phrase seulement ;
             // un paquet en clair déposé dans le dossier partagé est refusé.
             const auto bundle = dir.path() + "/sync.t64z";

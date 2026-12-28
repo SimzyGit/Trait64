@@ -15,6 +15,7 @@
 #include "queue.h"
 #include "syzygy_download.h"
 #include "training.h"
+#include "book_reader.h"
 #include "tournament.h"
 #include "uci.h"
 #include "variant.h"
@@ -41,11 +42,13 @@ namespace t64 {
 class Simul;
 }
 class QTcpServer;
+class QWindow;
 class QTcpSocket;
 class Controller : public QObject {
     Q_OBJECT
     Q_PROPERTY(t64::Content *content READ content CONSTANT)
     Q_PROPERTY(t64::VoiceInput *voice READ voice CONSTANT)
+    Q_PROPERTY(t64::BookReader *reader READ reader CONSTANT)
     Q_PROPERTY(QVariantList sources READ sources NOTIFY sourcesChanged)
     Q_PROPERTY(QVariantList importHistory READ importHistory NOTIFY sourcesChanged)
     Q_PROPERTY(QVariantList importJobs READ importJobs NOTIFY importsChanged)
@@ -154,6 +157,17 @@ class Controller : public QObject {
     ~Controller() override;
     t64::Content *content() const { return content_.get(); }
     t64::VoiceInput *voice() const { return voice_.get(); }
+    t64::BookReader *reader() const { return reader_.get(); }
+    // --- reading.cpp : le livre lu à côté de l'échiquier ---
+    Q_INVOKABLE void readBook(const QString &url);
+    // Le dernier diagramme cliqué dont le livre donne la solution, à trouver soi-même.
+    Q_INVOKABLE void solvePrinted();
+    // --- screen_capture.cpp : l'échiquier affiché ailleurs sur l'écran ---
+    // Répond par screenCaptured (l'image est prête à montrer) puis screenRead, FEN vide si
+    // rien n'a été reconnu.
+    Q_INVOKABLE void captureScreen(QWindow *window);
+    Q_INVOKABLE void readCapture(double x, double y, double width = 0, double height = 0);
+    Q_INVOKABLE void dropCapture();
     // Jouer à la voix : écoute ou se tait ; demande le téléchargement la première fois.
     Q_INVOKABLE void toggleVoiceInput();
     Q_INVOKABLE void installVoice();
@@ -1030,6 +1044,8 @@ class Controller : public QObject {
     Q_INVOKABLE QVariantMap takeIncoming();
     void onApplicationState(Qt::ApplicationState state);
   signals:
+    void screenCaptured();
+    void screenRead(const QString &fen);
     void hintReady(const QVariantMap &hint);
     void coachWarning(const QVariantMap &warning);
     void gameEnded(const QVariantMap &game); // {engine, humanWhite, result}
@@ -1177,6 +1193,14 @@ class Controller : public QObject {
     void startLibrarySearch();
     std::unique_ptr<t64::Content> content_;
     std::unique_ptr<t64::VoiceInput> voice_;
+    std::unique_ptr<t64::BookReader> reader_;
+    void setupReader();
+    void setupCapture();
+    Q_SLOT void portalAnswered(uint response, const QVariantMap &results);
+    bool capturing_ = false;
+    QFutureWatcher<QString> readingCapture_;
+    void showPrinted(const t64::Game &game, int node);
+    t64::Game printed_; // la dernière partie venue du livre
     std::unique_ptr<QObject> speech_; // QTextToSpeech, créé à la première annonce
     void say(const QString &text);
     void initVoice();

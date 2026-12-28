@@ -1109,6 +1109,41 @@ int main() {
                 check(french.size() == 7 && games.back().nodes[size_t(french.back())].san == "Bb4",
                       "French piece letters are read when English ones do not fit");
             }
+            {
+                // Un coup cliqué dans un livre retrouve sa partie.
+                const std::string page = "Une ancienne partie. 1.e4 e5 2.Cf3 Cc6 3.Fb5 a6 4.Fa4 est connu.\n\n"
+                                         "Plus tard : 1.d4 d5 2.c4 e6 3.Cc3 Cf6 (3...c5 4.cxd5) 4.Fg5 Fe7.";
+                const auto clicked = [&](const char *word, size_t shift = 0) {
+                    return t64::moveInBook(page, page.find(word) + shift);
+                };
+                const auto bishop = clicked("4.Fa4", 2), side = clicked("4.cxd5"), last = clicked("Fe7");
+                check(bishop.node > 0 && bishop.game.nodes[size_t(bishop.node)].san == "Ba4" &&
+                          bishop.game.mainline().size() == 8,
+                      "A clicked move brings its own game, not the next one");
+                check(side.node > 0 && side.game.nodes[size_t(side.node)].san == "cxd5" && last.node > 0 &&
+                          last.game.mainline().back() == last.node,
+                      "Variations and later moves are found too");
+                check(clicked("ancienne").node < 0 && t64::moveInBook(page, page.size()).node < 0, "A word is not a move");
+                const auto german = t64::gamesFromBook({{"", "1.e4 e5 2.Sf3 Sc6 3.Lb5 a6 4.Lxc6 dxc6 5.0-0 Dd6"}}, "Buch");
+                const auto russian = t64::gamesFromBook({{"", "1.e4 e5 2.Кf3 Кc6 3.Сb5 a6 4.Сa4 Кf6 5.O-O Сe7 6.Лe1 Крf8"}}, "");
+                const auto font = t64::gamesFromBook({{"", "1.e4 e5 2.¤f3 ¤c6 3.¥b5 a6 4.¥a4 ¤f6 5.0-0 ¥e7 6.¦e1 d6 7.c3 0-0 8.¥c2 ¤d7"}}, "");
+                check(german.size() == 1 && german[0].mainline().size() == 11 && russian.size() == 1 &&
+                          russian[0].mainline().size() == 13,
+                      "German and Russian letters are recognised");
+                check(font.size() == 1 && font[0].mainline().size() == 17, "An unknown figurine font is learnt from the legal moves");
+                const auto longform = t64::gamesFromBook({{"", "1.e2-e4 e7-e5 2.Ng1-f3 Nb8-c6 3.d2-d4 ed4"}}, "");
+                check(longform.size() == 1 && longform[0].mainline().size() == 7, "Long notation and short captures are read");
+                const std::string mate = "6k1/5ppp/8/8/8/8/5PPP/3R2K1";
+                const auto solution = t64::solutionOf(mate, "Diagramme 12. En 1998, les Blancs gagnent : 34.Rd8#");
+                check(solution.node > 0 && solution.game.nodes[size_t(solution.node)].san == "Rd8#" &&
+                          solution.game.nodes[0].fen.ends_with(" w - - 0 34"),
+                      "The text after a diagram says who moves and the solution");
+                const std::string after = "Les Blancs jouent 34.Td8# et gagnent.";
+                const auto inside = t64::moveInBook(after, after.find("Td8"), mate);
+                check(inside.node > 0 && inside.game.nodes[size_t(inside.node)].san == "Rd8#", "A move is played from the diagram");
+                check(t64::solutionOf("8/8", "1.e4").node < 0 && t64::solutionOf(mate, "").node < 0 && t64::solutionOf(mate, "7.").node < 0,
+                      "A bad diagram gives nothing");
+            }
             check(t64::clockSeconds("[%clk 0:03:12.4]") > 192.39 && t64::clockSeconds("[%clk 0:03:12.4]") < 192.41 &&
                       t64::clockSeconds("pensé [%clk 1:00:00] longtemps") == 3600 &&
                       t64::clockSeconds("[%eval 0.3]") < 0 && t64::clockSeconds("[%clk x]") < 0,

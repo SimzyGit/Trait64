@@ -8,6 +8,7 @@
 #endif
 
 void Controller::initVoice() {
+    setupReader();
     voice_ = std::make_unique<t64::VoiceInput>(dataPath_ + "/voice");
     connect(voice_.get(), &t64::VoiceInput::heard, this, &Controller::playSpoken);
     connect(voice_.get(), &t64::VoiceInput::failed, this, [this](const QString &reason) { emit message(reason, true); });

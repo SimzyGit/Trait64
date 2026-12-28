@@ -3,9 +3,11 @@
 #include <algorithm>
 #include <cctype>
 #include <cstring>
+#include <map>
 #include <regex>
 #include <array>
 #include <sstream>
+#include <string_view>
 
 namespace t64 {
 namespace {
@@ -14,7 +16,9 @@ namespace {
 std::string normalized(std::string text) {
     static const std::pair<const char *, const char *> swaps[] = {
         {"♔", "K"}, {"♚", "K"}, {"♕", "Q"}, {"♛", "Q"}, {"♖", "R"}, {"♜", "R"}, {"♗", "B"},
-        {"♝", "B"}, {"♘", "N"}, {"♞", "N"}, {"…", "..."}, {"–", "-"}, {"\xC2\xA0", " "}};
+        {"♝", "B"}, {"♘", "N"}, {"♞", "N"}, {"…", "..."}, {"–", "-"}, {"×", "x"}, {"\xC2\xA0", " "}};
+    if (std::none_of(text.begin(), text.end(), [](char c) { return c & 0x80; }))
+        return text;
     for (const auto &[from, to] : swaps)
         for (size_t at = text.find(from); at != std::string::npos; at = text.find(from, at + std::strlen(to)))
             text.replace(at, std::strlen(from), to);
@@ -55,12 +59,131 @@ std::string fromFrench(std::string san) {
     return san;
 }
 
+// Roi, dame, tour, fou, cavalier selon la langue du livre ; l'anglais et le français d'abord,
+// qui l'emportent quand le texte ne permet pas de trancher.
+constexpr std::string_view kPieces = "KQRBN";
+using Letters = std::array<std::string_view, 5>;
+constexpr Letters kLetters[] = {
+    {"K", "Q", "R", "B", "N"},   {"R", "D", "T", "F", "C"}, {"K", "D", "T", "L", "S"}, // en, fr, de
+    {"R", "D", "T", "A", "C"},   {"K", "D", "T", "L", "P"}, {"R", "D", "T", "B", "C"}, // es et it, nl, pt
+    {"K", "H", "W", "G", "S"},   {"Кр", "Ф", "Л", "С", "К"}, {"K", "D", "V", "S", "J"}, // pl, ru, cs
+    {"Ρ", "Β", "Π", "Α", "Ι"},   {"R", "D", "T", "N", "C"},                            // el, ro
+};
+
+bool isFile(char c) { return c >= 'a' && c <= 'h'; }
+bool isRank(char c) { return c >= '1' && c <= '8'; }
+
+// Un mot qui a la forme d'un coup, quelle que soit l'écriture de la pièce.
+struct Written {
+    std::string piece;           // tel qu'écrit, vide pour un pion ou un roque
+    std::string origin, square;  // « g1 », « g », « 1 » ou rien ; la case d'arrivée
+    std::string promotion, mark; // tel qu'écrit ; ! ? et leurs suites
+    bool capture = false;
+    int castle = 0; // 2 : petit roque, 3 : grand
+};
+bool readMove(std::string word, Written &out) {
+    while (!word.empty() && (word.back() == '!' || word.back() == '?'))
+        out.mark.insert(out.mark.begin(), word.back()), word.pop_back();
+    while (!word.empty() && (word.back() == '+' || word.back() == '#'))
+        word.pop_back();
+    if (word.empty() || out.mark.size() > 2)
+        return false;
+    if (word[0] == 'O' || word[0] == '0' || word[0] == 'o') {
+        for (auto &c : word)
+            c = c == '-' ? '-' : c == '0' || c == 'o' || c == 'O' ? 'O' : '?';
+        out.castle = word == "O-O" ? 2 : word == "O-O-O" ? 3 : 0;
+        return out.castle != 0;
+    }
+    // Le corps ASCII : tout ce qui suit la pièce, elle-même au plus deux lettres.
+    size_t from = 0;
+    if (!isFile(word[0])) {
+        const auto next = [&](size_t i) {
+            ++i;
+            while (i < word.size() && (word[i] & 0xC0) == 0x80)
+                ++i;
+            return i;
+        };
+        from = next(0);
+        if (word.compare(0, 4, "Кр") == 0)
+            from = 4;
+        out.piece = word.substr(0, from);
+        if (std::isdigit(static_cast<unsigned char>(word[0])))
+            return false;
+    }
+    std::string squares;
+    size_t i = from;
+    for (; i < word.size(); ++i) {
+        const char c = word[i];
+        if (isFile(c) || isRank(c))
+            squares += c;
+        else if (c == 'x' || c == ':')
+            out.capture = true;
+        else if (c != '-')
+            break;
+        if (squares.size() >= 2 && isRank(squares.back()) && isFile(squares[squares.size() - 2]) &&
+            (i + 1 >= word.size() || !(isFile(word[i + 1]) || word[i + 1] == 'x' || word[i + 1] == ':' || word[i + 1] == '-'))) {
+            ++i;
+            break;
+        }
+    }
+    if (squares.size() < 2 || squares.size() > 4 || !isRank(squares.back()) || !isFile(squares[squares.size() - 2]))
+        return false;
+    out.square = squares.substr(squares.size() - 2);
+    out.origin = squares.substr(0, squares.size() - 2);
+    if (i < word.size() && word[i] == '=')
+        ++i;
+    out.promotion = word.substr(i);
+    // Rien d'autre qu'une pièce derrière la case, et seulement pour un pion qui arrive au bout.
+    return out.promotion.empty() ||
+           (out.piece.empty() && out.promotion.size() <= 4 && (out.square[1] == '8' || out.square[1] == '1'));
+}
+
+// La langue des coups, d'après les lettres écrites devant une case dans tout le texte.
+const Letters *lettersOf(const std::string &text) {
+    std::map<std::string, int, std::less<>> seen;
+    for (size_t i = 1; i + 1 < text.size(); ++i) {
+        if (!isFile(text[i]) || !isRank(text[i + 1]))
+            continue;
+        size_t at = i;
+        if (text[at - 1] == 'x' || text[at - 1] == ':' || text[at - 1] == '-')
+            --at;
+        if (at >= 2 && isFile(text[at - 1]) && !std::islower(static_cast<unsigned char>(text[at - 2])))
+            --at;
+        if (at == 0)
+            continue;
+        size_t start = at - 1;
+        while (start > 0 && (text[start] & 0xC0) == 0x80)
+            --start;
+        auto letter = text.substr(start, at - start);
+        if (letter == "р" && start >= 2)
+            letter = "Кр";
+        if (std::isupper(static_cast<unsigned char>(letter[0])) || (letter[0] & 0x80))
+            ++seen[letter];
+    }
+    const Letters *best = &kLetters[0];
+    int most = 0;
+    for (const auto &letters : kLetters) {
+        int count = 0;
+        for (const auto letter : letters)
+            if (const auto it = seen.find(letter); it != seen.end())
+                count += it->second;
+        if (count > most)
+            most = count, best = &letters;
+    }
+    return best;
+}
+
 struct Reader {
     Game game;
+    const Letters *letters = &kLetters[0];
     int cursor = 0;
     std::vector<int> stack; // curseurs mis de côté à chaque parenthèse ouverte
     std::string pending;    // texte lu depuis le dernier coup
     bool inSequence = false;
+    size_t target = std::string::npos; // l'octet dont on cherche le coup
+    int targetNode = -1, played = 0;
+    // Les signes d'une police de figurines, et la pièce que les coups possibles leur donnent.
+    std::map<std::string, std::array<int, 5>, std::less<>> glyphs;
 
     void flush() {
         auto text = pending;
@@ -75,19 +198,108 @@ struct Reader {
             return;
         if (!comment.empty())
             comment += ' ';
-        comment += text.substr(0, 1500 - std::min<size_t>(1500, comment.size()));
+        size_t keep = std::min<size_t>(text.size(), 1500 - std::min<size_t>(1500, comment.size()));
+        while (keep > 0 && keep < text.size() && (text[keep] & 0xC0) == 0x80)
+            --keep;
+        comment += text.substr(0, keep);
     }
 
-    // Joue `san` depuis `parent`, en anglais puis en français. -1 si l'échiquier refuse.
-    int tryPlay(int parent, const std::string &san) {
-        for (const auto &candidate : {san, fromFrench(san)}) {
-            try {
-                return game.playSan(parent, candidate);
-            } catch (const std::exception &) {
-                // Pas ce coup-là ici : l'autre notation, ou ce n'était pas un coup.
+    int attempt(int parent, char piece, const Written &move) {
+        std::string promotion;
+        if (!move.promotion.empty()) {
+            const char promoted = pieceFor(move.promotion, *letters);
+            if (!promoted || promoted == 'K')
+                return -1;
+            promotion = promoted;
+        }
+        try {
+            if (move.castle)
+                return game.playSan(parent, move.castle == 2 ? "O-O" : "O-O-O");
+            // « e2-e4 » : la case de départ d'un pion n'a pas d'écriture abrégée.
+            if (!piece && move.origin.size() == 2) {
+                std::string uci = move.origin + move.square + promotion;
+                std::transform(uci.begin(), uci.end(), uci.begin(), [](unsigned char c) { return char(std::tolower(c)); });
+                return game.play(parent, uci);
             }
+            const std::string head = (piece ? std::string(1, piece) : std::string()) + move.origin;
+            const std::string tail = move.square + (promotion.empty() ? "" : "=" + promotion);
+            // Beaucoup de livres écrivent « ed5 » ou « Cd5 » pour une prise.
+            for (const bool capture : {move.capture, !move.capture}) {
+                try {
+                    return game.playSan(parent, head + (capture ? "x" : "") + tail);
+                } catch (const std::exception &) {
+                    if (!piece && move.origin.empty())
+                        break;
+                }
+            }
+        } catch (const std::exception &) {
         }
         return -1;
+    }
+    static char pieceFor(const std::string &written, const Letters &letters) {
+        for (size_t i = 0; i < 5; ++i)
+            if (written == letters[i])
+                return kPieces[i];
+        return 0;
+    }
+    // Les pièces qui peuvent aller là : un signe inconnu en désigne une.
+    std::string candidates(int parent, const Written &move) const {
+        const auto &board = game.boardOf(parent);
+        chess::Movelist moves;
+        chess::movegen::legalmoves(moves, board);
+        std::string out;
+        for (const auto &m : moves) {
+            if (m.typeOf() == chess::Move::CASTLING || std::string(m.to()) != move.square)
+                continue;
+            if (!move.origin.empty() && std::string(m.from()).find(move.origin) == std::string::npos)
+                continue;
+            if (move.capture && !board.isCapture(m))
+                continue;
+            static constexpr char types[] = "PNBRQK";
+            const char type = types[int(board.at(m.from()).type())];
+            if (type != 'P' && out.find(type) == std::string::npos)
+                out += type;
+        }
+        return out;
+    }
+
+    // Joue le coup depuis `parent` dans la langue du livre, puis en anglais et en français.
+    // -1 si l'échiquier refuse.
+    int tryPlay(int parent, const Written &move) {
+        if (move.piece.empty())
+            return attempt(parent, 0, move);
+        std::string tried;
+        for (const auto *set : {letters, &kLetters[0], &kLetters[1]}) {
+            const char piece = pieceFor(move.piece, *set);
+            if (!piece || tried.find(piece) != std::string::npos)
+                continue;
+            tried += piece;
+            if (const int child = attempt(parent, piece, move); child >= 0)
+                return child;
+        }
+        if (!tried.empty() || std::isalpha(static_cast<unsigned char>(move.piece[0])))
+            return -1;
+        // Le même signe a déjà désigné une pièce ; sinon, ce n'est pas celle d'un autre signe,
+        // et une tour est plus probable qu'une dame ou qu'un roi.
+        auto &votes = glyphs[move.piece];
+        const auto taken = [&](size_t piece) {
+            return std::any_of(glyphs.begin(), glyphs.end(),
+                               [&](const auto &other) { return &other.second != &votes && other.second[piece] >= 2; });
+        };
+        const auto possible = candidates(parent, move);
+        size_t choice = kPieces.size();
+        for (const char piece : std::string_view("BNRQK"))
+            if (const auto i = kPieces.find(piece); possible.find(piece) != std::string::npos && !taken(i) &&
+                                                    (choice == kPieces.size() || votes[i] > votes[choice]))
+                choice = i;
+        // Une pièce déjà bien établie ne change pas de nature pour un coup mal lu.
+        const int known = *std::max_element(votes.begin(), votes.end());
+        if (choice == kPieces.size() || (known >= 3 && votes[choice] * 3 < known))
+            return -1;
+        const int child = attempt(parent, kPieces[choice], move);
+        if (child >= 0 && possible.size() == 1)
+            ++votes[choice];
+        return child;
     }
 
     // Le parent d'un coup numéroté : l'ancêtre du curseur à la bonne profondeur, sinon le
@@ -108,10 +320,9 @@ struct Reader {
         return found;
     }
 
-    void word(std::string raw) {
-        static const std::regex numbered(R"(^(\d{1,3})(\.{1,3})(.*)$)");
-        static const std::regex san(
-            R"(^([KQRBNCFTD]?[a-h]?[1-8]?[x:]?[a-h][1-8](?:=?[QRBNCFTD])?|[O0]-[O0](?:-[O0])?)([+#])?([!?]{1,2})?$)");
+    void word(std::string raw, size_t at) {
+        const bool targeted = target >= at && target < at + raw.size();
+        raw = normalized(std::move(raw));
         // Parenthèses : une variante s'ouvre au curseur et le rend en se fermant.
         size_t opened = 0;
         while (!raw.empty() && (raw.front() == '(' || raw.front() == '[')) {
@@ -119,7 +330,7 @@ struct Reader {
             ++opened;
         }
         size_t closed = 0;
-        while (!raw.empty() && std::string(")],;:").find(raw.back()) != std::string::npos) {
+        while (!raw.empty() && std::string_view(")],;:").find(raw.back()) != std::string_view::npos) {
             closed += raw.back() == ')' || raw.back() == ']';
             raw.pop_back();
         }
@@ -130,34 +341,32 @@ struct Reader {
             raw.pop_back();
         for (size_t i = 0; i < opened; ++i)
             stack.push_back(cursor);
-        std::smatch parts;
         int ply = -1;
         std::string move = raw;
-        if (std::regex_match(raw, parts, numbered)) {
-            const int number = std::stoi(parts[1]);
-            ply = (number - 1) * 2 + (parts[2].length() >= 2 ? 1 : 0);
-            move = parts[3];
+        if (const auto [number, dots] = numberOf(raw); number > 0) {
+            ply = (number - 1) * 2 + (dots >= 2 ? 1 : 0);
+            move = raw.substr(raw.find('.') + dots);
         }
-        bool played = false;
-        if (!move.empty() && std::regex_match(move, parts, san) && (ply >= 0 || inSequence)) {
-            std::string body = parts[1];
-            if (!body.empty() && body.front() == '0')
-                std::replace(body.begin(), body.end(), '0', 'O');
-            std::replace(body.begin(), body.end(), ':', 'x');
+        bool found = false;
+        Written written;
+        if (!move.empty() && (ply >= 0 || inSequence) && readMove(move, written)) {
             const auto parents = ply >= 0 ? parentsFor(ply) : std::vector<int>{cursor};
             for (const int parent : parents) {
-                const int child = tryPlay(parent, body + std::string(parts[2]));
+                const int child = tryPlay(parent, written);
                 if (child < 0)
                     continue;
                 // Le texte lu jusqu'ici commente le coup d'avant, pas celui-ci.
                 flush();
                 cursor = child;
-                if (const int nag = nagOf(parts[3]); nag > 0) {
+                if (const int nag = nagOf(written.mark); nag > 0) {
                     auto &nags = game.nodes[size_t(child)].nags;
                     if (std::find(nags.begin(), nags.end(), nag) == nags.end())
                         nags.push_back(nag);
                 }
-                played = true;
+                found = true;
+                ++played;
+                if (targeted)
+                    targetNode = child;
                 break;
             }
         } else if (ply >= 0 && move.empty()) {
@@ -165,8 +374,8 @@ struct Reader {
             inSequence = true;
             return;
         }
-        inSequence = played;
-        if (!played && !raw.empty())
+        inSequence = found;
+        if (!found && !raw.empty())
             pending += raw + ' ';
         for (size_t i = 0; i < closed && !stack.empty(); ++i) {
             flush();
@@ -174,41 +383,211 @@ struct Reader {
             stack.pop_back();
         }
     }
+    // « 12. », « 12... » : le numéro et le nombre de points, ou zéro.
+    static std::pair<int, size_t> numberOf(std::string_view raw) {
+        size_t digits = 0, dots = 0;
+        int number = 0;
+        while (digits < raw.size() && digits < 4 && raw[digits] >= '0' && raw[digits] <= '9')
+            number = number * 10 + (raw[digits++] - '0');
+        while (digits + dots < raw.size() && dots < 4 && raw[digits + dots] == '.')
+            ++dots;
+        return digits >= 1 && digits <= 3 && dots >= 1 && dots <= 3 ? std::pair{number, dots} : std::pair{0, size_t(0)};
+    }
 
-    void paragraph(const std::string &text) {
-        size_t at = 0;
-        while (at < text.size()) {
-            const auto start = text.find_first_not_of(" \t\r\n", at);
-            if (start == std::string::npos)
-                break;
-            auto end = text.find_first_of(" \t\r\n", start);
-            if (end == std::string::npos)
-                end = text.size();
-            word(text.substr(start, end - start));
+    void paragraph(const std::string &text, size_t from, size_t to) {
+        size_t at = from;
+        while (at < to) {
+            while (at < to && blankAt(text, at))
+                at += blankAt(text, at);
+            size_t end = at;
+            while (end < to && !blankAt(text, end))
+                ++end;
+            if (end > at)
+                word(text.substr(at, end - at), at);
             at = end;
         }
         flush();
         inSequence = false;
         stack.clear();
     }
+    // Paragraphes : séparés par une ligne vide.
+    void read(const std::string &text, size_t from, size_t to) {
+        while (from < to) {
+            const auto end = std::min(text.find("\n\n", from), to);
+            paragraph(text, from, end);
+            from = end + 2;
+        }
+    }
+    // Le nombre d'octets de l'espace à cet endroit, l'insécable compris ; 0 sinon.
+    static size_t blankAt(const std::string &text, size_t at) {
+        const char c = text[at];
+        if (c == ' ' || c == '\t' || c == '\r' || c == '\n' || c == '\f')
+            return 1;
+        return c == '\xC2' && at + 1 < text.size() && text[at + 1] == '\xA0' ? 2 : 0;
+    }
 };
+
+// Le numéro de coup écrit à cet endroit, s'il y en a un en début de mot.
+std::pair<int, size_t> numberAt(const std::string &text, size_t at) {
+    if (text[at] < '0' || text[at] > '9' ||
+        (at > 0 && text[at - 1] != '(' && text[at - 1] != '[' && !Reader::blankAt(text, at - 1) &&
+         !(at > 1 && Reader::blankAt(text, at - 2) == 2)))
+        return {0, 0};
+    const auto word = normalized(text.substr(at, 24));
+    const auto found = Reader::numberOf(word);
+    // « 1.5 » ou « 12.05.1998 » n'annoncent pas un coup.
+    const auto next = word.find_first_not_of("0123456789.");
+    if (found.first > 0 && next != std::string::npos && next > std::to_string(found.first).size() + found.second)
+        return {0, 0};
+    return found;
+}
+
+// Un diagramme ne donne que les pièces : le trait et le numéro viennent du texte, les
+// roques sont supposés possibles quand le roi et la tour sont chez eux.
+std::string fenOf(const std::string &placement, int number, bool black) {
+    std::array<std::string, 8> ranks;
+    std::istringstream in(placement);
+    for (auto &rank : ranks)
+        if (!std::getline(in, rank, '/'))
+            return {};
+    const auto expand = [](const std::string &rank) {
+        std::string out;
+        for (const char c : rank)
+            isRank(c) ? out.append(size_t(c - '0'), '.') : out.append(1, c);
+        return out;
+    };
+    const auto top = expand(ranks[0]), bottom = expand(ranks[7]);
+    if (top.size() != 8 || bottom.size() != 8)
+        return {};
+    std::string castling;
+    if (bottom[4] == 'K')
+        castling += std::string(bottom[7] == 'R' ? "K" : "") + (bottom[0] == 'R' ? "Q" : "");
+    if (top[4] == 'k')
+        castling += std::string(top[7] == 'r' ? "k" : "") + (top[0] == 'r' ? "q" : "");
+    return placement + (black ? " b " : " w ") + (castling.empty() ? "-" : castling) + " - 0 " + std::to_string(number);
+}
+bool startFrom(Reader &reader, const std::string &placement, std::pair<int, size_t> number) {
+    try {
+        reader.game = Game(fenOf(placement, number.first, number.second >= 2));
+        const auto &board = reader.game.boardOf(0);
+        return !board.isAttacked(board.kingSq(~board.sideToMove()), board.sideToMove());
+    } catch (const std::exception &) {
+        return false;
+    }
+}
 
 } // namespace
 
+PrintedMove moveInBook(const std::string &text, size_t at, const std::string &placement) {
+    if (at >= text.size() || Reader::blankAt(text, at))
+        return {};
+    const auto *letters = lettersOf(normalized(text));
+    // Les départs possibles, du plus proche au plus lointain.
+    std::vector<size_t> firsts, numbered;
+    size_t next = text.size();
+    const size_t near = at > 6000 ? at - 6000 : 0;
+    for (size_t i = 0; i < text.size(); ++i) {
+        const auto [number, dots] = numberAt(text, i);
+        if (!number)
+            continue;
+        if (i <= at && i >= near)
+            numbered.push_back(i);
+        if (number == 1 && dots == 1 && (i == 0 || (text[i - 1] != '(' && text[i - 1] != '['))) {
+            if (i > at) {
+                next = i;
+                break;
+            }
+            firsts.push_back(i);
+        }
+    }
+    PrintedMove best;
+    if (!placement.empty()) {
+        int most = 0;
+        size_t start = 0;
+        if (numbered.size() > 80)
+            numbered.erase(numbered.begin(), numbered.end() - 80);
+        for (const auto from : numbered) {
+            Reader reader;
+            reader.letters = letters;
+            reader.target = at;
+            if (!startFrom(reader, placement, numberAt(text, from)))
+                continue;
+            // Jusqu'à la fin du mot cherché : la suite ne sert qu'une fois le départ connu.
+            size_t end = at;
+            while (end < text.size() && !Reader::blankAt(text, end))
+                ++end;
+            reader.read(text, from, end);
+            if (reader.targetNode < 0 || reader.played <= most)
+                continue;
+            most = reader.played;
+            start = from;
+        }
+        if (most) {
+            Reader reader;
+            reader.letters = letters;
+            reader.target = at;
+            startFrom(reader, placement, numberAt(text, start));
+            reader.read(text, start, std::min(text.size(), at + 6000));
+            best.game = std::move(reader.game), best.node = reader.targetNode;
+            return best;
+        }
+    }
+    for (size_t i = 0; i < std::min<size_t>(firsts.size(), 4); ++i) {
+        Reader reader;
+        reader.letters = letters;
+        reader.target = at;
+        reader.read(text, firsts[firsts.size() - 1 - i], next);
+        if (reader.targetNode >= 0) {
+            best.game = std::move(reader.game), best.node = reader.targetNode;
+            break;
+        }
+    }
+    return best;
+}
+
+PrintedMove solutionOf(const std::string &placement, const std::string &textAfter) {
+    const auto *letters = lettersOf(normalized(textAfter));
+    const size_t end = std::min<size_t>(textAfter.size(), 6000);
+    PrintedMove best;
+    int most = 0, tries = 0;
+    for (size_t i = 0; i < std::min<size_t>(end, 3000) && tries < 24; ++i) {
+        const auto number = numberAt(textAfter, i);
+        if (!number.first)
+            continue;
+        ++tries;
+        Reader reader;
+        reader.letters = letters;
+        if (!startFrom(reader, placement, number))
+            continue;
+        reader.read(textAfter, i, end);
+        const auto &children = reader.game.nodes[0].children;
+        if (children.empty() || reader.played <= most)
+            continue;
+        most = reader.played;
+        best.game = std::move(reader.game);
+        best.node = best.game.nodes[0].children.front();
+        // Trois coups d'affilée ne tombent pas juste par hasard : c'est cette suite-là.
+        if (most >= 3)
+            break;
+    }
+    return best;
+}
+
 std::vector<Game> gamesFromBook(const std::vector<BookSection> &sections, const std::string &bookTitle) {
     std::vector<Game> games;
+    // La langue et la police sont celles du livre, pas du chapitre.
+    std::string sample;
+    for (const auto &section : sections)
+        if (sample.size() < 400000)
+            sample += section.text + ' ';
+    const auto *letters = lettersOf(normalized(sample));
+    decltype(Reader::glyphs) glyphs;
     for (const auto &section : sections) {
         Reader reader;
-        const auto text = normalized(section.text);
-        // Paragraphes : séparés par une ligne vide.
-        size_t at = 0;
-        while (at < text.size()) {
-            auto end = text.find("\n\n", at);
-            if (end == std::string::npos)
-                end = text.size();
-            reader.paragraph(text.substr(at, end - at));
-            at = end + 2;
-        }
+        reader.letters = letters;
+        reader.glyphs = std::move(glyphs);
+        reader.read(section.text, 0, section.text.size());
+        glyphs = std::move(reader.glyphs);
         if (reader.game.nodes.size() < 2)
             continue;
         auto &game = reader.game;

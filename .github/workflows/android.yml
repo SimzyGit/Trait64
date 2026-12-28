@@ -42,6 +42,7 @@ jobs:
           version: '6.8.3'
           target: android
           arch: android_arm64_v8a
+          modules: 'qtpdf'
           autodesktop: 'true'
           cache: true
       # Qt 6.8 est construit avec le NDK r26 ; on le prend s'il est là.

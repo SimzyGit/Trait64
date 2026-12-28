@@ -13,14 +13,15 @@ ApplicationWindow {
     // Drop a PGN, FEN, EPD or T64 file anywhere in the window to import it.
     DropArea {
         id: fileDrop; objectName: "fileDrop"; anchors.fill: parent; z: 1000
-        readonly property var accepted: /\.(pgn|fen|epd|t64)$/i
+        readonly property var accepted: /\.(pgn|fen|epd|t64|pdf|epub)$/i
         function firstFile(urls) { for (var i = 0; i < urls.length; ++i) if (accepted.test(urls[i].toString())) return urls[i].toString(); return "" }
         onEntered: function(drag) { drag.accepted = drag.hasUrls && firstFile(drag.urls) !== "" && !controller.busy }
         onDropped: function(drop) {
             var file = firstFile(drop.urls)
             if (file === "") return
             drop.acceptProposedAction()
-            labelImport.load().ask(file)
+            if (/\.(pdf|epub)$/i.test(file)) win.showReader(file)
+            else labelImport.load().ask(file)
         }
         Rectangle {
             anchors.fill: parent; visible: fileDrop.containsDrag; color: Qt.rgba(0, 0, 0, .35)
@@ -166,6 +167,7 @@ ApplicationWindow {
                 {text: qsTr("Identifier l’ouverture"), icon: "openings", run: function() { controller.identifyOpening() }},
                 {text: qsTr("Tableau du tournoi"), icon: "grid", on: function() { return controller.state.savedId > 0 }, run: function() { crosstableDialog.load().show(controller.state.savedId) }}]},
             {title: qsTr("Structure"), items: [
+                {text: qsTr("Lire un livre à côté de l’échiquier"), icon: "book", run: function() { win.showReader() }},
                 {text: qsTr("Plans de cette structure"), icon: "bulb", run: function() { plansDialog.open() }},
                 {text: qsTr("Positions semblables"), icon: "duplicates", run: function() { similarDialog.open() }},
                 {text: qsTr("Créer une carte d’entraînement"), icon: "cards", run: function() { cardDialog.open() }}]},
@@ -306,11 +308,13 @@ ApplicationWindow {
     function copyDock() { return JSON.parse(JSON.stringify(dockLayout)) }
     function panelTitle(id) {
         return ({notation: qsTr("Notation"), tree: qsTr("Arbre"), games: qsTr("Parties"), book: qsTr("Livre"), online: qsTr("Lichess"),
-                 notes: qsTr("Notes"), graph: qsTr("Courbe"), engine: qsTr("Moteur"), board2: qsTr("Second échiquier")})[id] || id
+                 notes: qsTr("Notes"), graph: qsTr("Courbe"), engine: qsTr("Moteur"), board2: qsTr("Second échiquier"),
+                 reader: qsTr("Lecteur")})[id] || id
     }
     function panelComponent(id) {
         return ({notation: panelNotation, tree: panelTree, games: panelGames, book: panelBook, online: panelOnline,
-                 notes: panelNotes, graph: panelGraph, engine: panelEngine, board2: panelSecondBoard})[id] || null
+                 notes: panelNotes, graph: panelGraph, engine: panelEngine, board2: panelSecondBoard,
+                 reader: panelReader})[id] || null
     }
     function panelHeight(id) { return Math.round((({notes: 104, graph: 140, engine: 165, tree: 185, games: 185, book: 185, online: 185})[id] || 280) * win.textScale) }
     function detachable(id) { return id === "notation" || id === "graph" }
@@ -368,6 +372,16 @@ ApplicationWindow {
         removePanel(d, "board2")
         d.left.unshift({panels: ["board2"], current: 0})
         saveDock(d)
+    }
+    // Le livre à gauche de l'échiquier, assez large pour s'y lire.
+    function showReader(file) {
+        if (!locate(dockLayout, "reader")) {
+            var d = copyDock()
+            d.left.unshift({panels: ["reader"], current: 0})
+            saveDock(d)
+        }
+        win.page = 2; selectPanel("reader")
+        if (file) controller.readBook(file)
     }
     function togglePanel(id) { if (locate(dockLayout, id)) closePanel(id); else showPanel(id) }
     function resetDock() { saveDock(JSON.parse(JSON.stringify(dockDefault))) }
@@ -586,6 +600,9 @@ ApplicationWindow {
             OnlineExplorer {objectName:"onlineExplorer";backend:controller;anchors.fill:parent;anchors.margins:6
                             active:!!parent.parent&&!!parent.parent.panelActive&&win.page===2}
         }
+    }
+    Component {id:panelReader
+        BookReader {objectName:"bookReader";backend:controller}
     }
     Component {id:panelNotes
         Item {
@@ -886,6 +903,7 @@ ApplicationWindow {
             MenuItem {text: qsTr("Copier le PGN"); onTriggered: controller.copyText("pgn")}
             MenuItem {text: qsTr("Charger une FEN…"); onTriggered: fenDialog.open()}
             MenuItem {text: qsTr("Éditer la position…"); onTriggered: positionEditor.open()}
+            MenuItem {objectName: "captureScreen"; text: qsTr("Lire un échiquier à l’écran…"); onTriggered: controller.captureScreen(win)}
         }
         Menu { title: qsTr("&Partie")
             MenuItem {text: qsTr("Informations de la partie…"); onTriggered: tagsDialog.open()}
@@ -972,7 +990,7 @@ ApplicationWindow {
             }
             Menu { title: qsTr("Panneaux")
                 Repeater {
-                    model: ["notation", "tree", "games", "book", "online", "notes", "engine", "graph", "board2"]
+                    model: ["notation", "tree", "games", "book", "online", "notes", "engine", "graph", "board2", "reader"]
                     MenuItem {required property string modelData
                         text: win.panelTitle(modelData); checkable: true
                         checked: !!win.locate(win.dockLayout, modelData); onTriggered: win.togglePanel(modelData)}
@@ -980,6 +998,7 @@ ApplicationWindow {
                 MenuSeparator {}
                 MenuItem {objectName: "resetDock"; text: qsTr("Disposition d’origine"); onTriggered: win.resetDock()}
             }
+            MenuItem {objectName: "readBeside"; text: qsTr("Lire un livre à côté de l’échiquier"); onTriggered: win.showReader()}
             MenuItem {objectName: "sideBySide"; text: qsTr("Deux échiquiers côte à côte"); onTriggered: win.showSideBySide()}
             MenuItem {text: qsTr("Dispositions de travail…"); onTriggered: layoutsDialog.open()}
             MenuItem {text: qsTr("Plein écran"); checkable: true; checked: win.visibility === Window.FullScreen; onTriggered: win.toggleFullScreen()}
@@ -1415,7 +1434,7 @@ objectName:"analysisSplit"
                     DockColumn {
                         objectName:"leftDock";dock:win;zone:"left"
                         visible:!win.boardOnly&&stacks.length>0
-                        SplitView.preferredWidth:Math.round(300*win.uiScale);SplitView.minimumWidth:220
+                        SplitView.preferredWidth:Math.round((win.locate(win.dockLayout,"reader")?460:300)*win.uiScale);SplitView.minimumWidth:220
                     }
                     ColumnLayout {
                         id:boardPanel;objectName:"boardPanel";SplitView.preferredWidth:analysisSplit.fittedBoardWidth;SplitView.minimumWidth:290;spacing:win.height<820?5:10
@@ -2087,6 +2106,15 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
         onAccepted:controller.setCollection(win.selectedGame,collectionField.text)
     }
     LazyDialog {id:questionEditor;QuestionEditor {objectName:"questionEditor";backend:controller}}
+    // La position lue passe par l'éditeur, à vérifier avant de créer l'étude.
+    Loader {id:screenCapture;active:false
+        sourceComponent:ScreenCapture {backend:controller}
+        function show() {active=true;item.start()}
+    }
+    Connections {target:controller
+        function onScreenCaptured() {screenCapture.show()}
+        function onScreenRead(fen) {if(fen){positionEditor.load().toOpen=fen;positionEditor.open()}}
+    }
     LazyDialog {id:positionEditor;PositionEditor {objectName:"positionEditor";backend:controller}}
     LazyDialog {id:analysisQueueDialog;AnalysisQueue {objectName:"analysisQueueDialog";backend:controller}}
     LazyDialog {id:reviewDialog;objectName:"reviewLazy";Review {objectName:"reviewDialog";backend:controller}}
@@ -2428,11 +2456,13 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
             {title:qsTr("Trait64 sur une clé USB"),run:function(){portableDialog.open()}},
             {title:qsTr("Organiser un tournoi"),run:function(){clubTournament.open()}},
             {title:qsTr("Graphiques de la sélection"),run:function(){libraryCharts.open()}},
+            {title:qsTr("Lire un livre à côté de l’échiquier"),run:function(){win.showReader()}},
             {title:qsTr("Plans de cette structure"),run:function(){plansDialog.open()}},
             {title:qsTr("Positions semblables"),run:function(){similarDialog.open()}},
             {title:qsTr("Apparence et langue"),run:function(){appearanceDialog.open()}},
             {title:qsTr("Raccourcis clavier"),run:function(){shortcutsDialog.open()}},
             {title:qsTr("Recherche avancée"),run:function(){advancedDialog.open()}},
+            {title:qsTr("Lire un échiquier à l’écran…"),run:function(){controller.captureScreen(win)}},
             {title:qsTr("Éditer la position"),run:function(){positionEditor.open()}},
             {title:qsTr("Charger une FEN"),run:function(){fenDialog.open()}},
             {title:qsTr("Coller un PGN"),run:function(){pgnDialog.open()}},

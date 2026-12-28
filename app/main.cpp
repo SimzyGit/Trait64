@@ -84,6 +84,7 @@ int main(int argc, char *argv[]) {
         t64::LocalOnlyNetworkFactory localOnly; // doit survivre au moteur
         QQmlApplicationEngine engine;
         engine.setNetworkAccessManagerFactory(&localOnly);
+        t64::BookReader::attach(&engine, *controller.reader());
         engine.rootContext()->setContextProperty("controller", &controller);
         bool qmlWarnings = false;
         QObject::connect(&engine, &QQmlEngine::warnings, &app,

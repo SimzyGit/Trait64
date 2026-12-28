@@ -66,6 +66,7 @@ ApplicationWindow {
         {key: "similar", group: "board", icon: "duplicates", title: qsTr("Parties semblables"), detail: qsTr("Même structure"), run: () => similarDialog.open()},
         {key: "tree", group: "board", icon: "merge", title: qsTr("Arbre des variantes"), detail: qsTr("Toute l’étude d’un coup d’œil"), run: () => treeDialog.open()},
         {key: "online", group: "board", icon: "live", title: qsTr("Livre en ligne"), detail: qsTr("Lichess, maîtres, finales"), run: () => onlineDialog.open()},
+        {key: "reader", group: "board", icon: "book", title: qsTr("Lire un livre"), detail: qsTr("PDF ou EPUB, coups et diagrammes à toucher"), run: () => readerDialog.open()},
         {key: "editor", group: "board", icon: "position", title: qsTr("Composer une position"), detail: qsTr("Poser les pièces à la main"), run: () => editorDialog.open()},
         {key: "scan", group: "board", icon: "image", title: qsTr("Scanner un diagramme"), detail: qsTr("Un livre, un écran, en photo"), run: () => scanDialog.open()},
         {key: "paste", group: "board", icon: "paste", title: qsTr("Coller"), detail: qsTr("PGN, FEN ou lien copié"), run: () => { controller.pasteClipboard(); win.page = 2 }},
@@ -252,6 +253,17 @@ ApplicationWindow {
             id: online
             title: qsTr("Livre en ligne"); modal: true; anchors.centerIn: parent; standardButtons: Dialog.Close; width: Math.min(640, parent.width - 32); height: parent.height - 32
             OnlineExplorer { anchors.fill: parent; backend: controller; active: online.visible }
+        } }
+        // Le livre sous l'échiquier, ou à côté quand l'écran est couché.
+        LazyDialog { id: readerDialog; objectName: "mobileReaderDialog"; TDialog {
+            title: qsTr("Lire un livre"); modal: true; anchors.centerIn: parent; standardButtons: Dialog.Close; width: parent.width - 16; height: parent.height - 16
+            GridLayout {
+                id: readerSpace
+                readonly property bool wide: width > height
+                anchors.fill: parent; columns: wide ? 2 : 1; columnSpacing: 8; rowSpacing: 4
+                Board { backend: controller; coordinates: false; Layout.preferredWidth: readerSpace.wide ? Math.min(parent.height, parent.width * .45) : Math.min(parent.width, parent.height * .4); Layout.preferredHeight: Layout.preferredWidth; Layout.alignment: Qt.AlignHCenter | Qt.AlignTop }
+                BookReader { backend: controller; Layout.fillWidth: true; Layout.fillHeight: true }
+            }
         } }
         LazyDialog { id: resignDialog; TDialog {
             title: qsTr("Abandonner la partie ?"); modal: true; anchors.centerIn: parent; standardButtons: Dialog.Yes | Dialog.No; width: Math.min(360, parent.width - 48)

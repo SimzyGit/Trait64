@@ -5,6 +5,13 @@ app-id: io.github.simzygit.Trait64
 runtime: org.kde.Platform
 runtime-version: '6.10'
 sdk: org.kde.Sdk
+# Qt PDF, pour lire les livres : il n'est pas dans le socle KDE. Le moteur web livré avec lui
+# ne sert pas et s'en va.
+base: io.qt.qtwebengine.BaseApp
+base-version: '6.10'
+cleanup-commands:
+  - /app/cleanup-BaseApp.sh
+  - find /app -iname '*webengine*' -delete
 command: trait64
 rename-desktop-file: trait64.desktop
 rename-icon: trait64

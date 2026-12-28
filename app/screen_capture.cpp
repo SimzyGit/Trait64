@@ -1,0 +1,101 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Lire l'échiquier affiché ailleurs sur l'écran : une vidéo, un site, un livre dans un autre
+// lecteur. L'image de l'écran reste en mémoire et disparaît avec la fenêtre de capture.
+#include "controller.h"
+#include "diagram_reader.h"
+#include <QGuiApplication>
+#include <QImageReader>
+#include <QScreen>
+#include <QTimer>
+#include <QWindow>
+#include <QtConcurrentRun>
+#ifdef T64_HAVE_DBUS
+#include <QDBusConnection>
+#include <QDBusMessage>
+#include <QDBusObjectPath>
+#include <QDBusPendingCallWatcher>
+#include <QDBusPendingReply>
+#include <QRandomGenerator>
+#endif
+
+void Controller::captureScreen(QWindow *window) {
+    if (capturing_)
+        return;
+#ifdef T64_HAVE_DBUS
+    // Sous Wayland, une application ne voit pas l'écran : le bureau fait la capture, avec son
+    // propre outil, et ne nous en donne que ce que l'utilisateur a choisi.
+    if (QGuiApplication::platformName().startsWith("wayland")) {
+        auto bus = QDBusConnection::sessionBus();
+        const auto token = "trait64_" + QString::number(QRandomGenerator::global()->generate());
+        const auto sender = bus.baseService().mid(1).replace('.', '_');
+        const auto handle = "/org/freedesktop/portal/desktop/request/" + sender + '/' + token;
+        bus.connect("org.freedesktop.portal.Desktop", handle, "org.freedesktop.portal.Request", "Response", this,
+                    SLOT(portalAnswered(uint, QVariantMap)));
+        auto call = QDBusMessage::createMethodCall("org.freedesktop.portal.Desktop", "/org/freedesktop/portal/desktop",
+                                                   "org.freedesktop.portal.Screenshot", "Screenshot");
+        call << QString() << QVariantMap{{"handle_token", token}, {"interactive", true}};
+        capturing_ = true;
+        auto *watcher = new QDBusPendingCallWatcher(bus.asyncCall(call), this);
+        connect(watcher, &QDBusPendingCallWatcher::finished, this, [this, watcher] {
+            watcher->deleteLater();
+            if (!watcher->isError())
+                return;
+            capturing_ = false;
+            emit message(tr("Ce bureau ne permet pas la capture d’écran : faites-la vous-même, puis collez l’image dans l’éditeur de position."), true);
+        });
+        return;
+    }
+#endif
+    // La fenêtre s'efface d'abord : ce qu'on veut lire est derrière elle.
+    capturing_ = true;
+    const auto state = window ? window->windowStates() : Qt::WindowStates();
+    auto *screen = window && window->screen() ? window->screen() : QGuiApplication::primaryScreen();
+    if (window)
+        window->hide();
+    QTimer::singleShot(350, this, [this, window = QPointer<QWindow>(window), screen = QPointer<QScreen>(screen), state] {
+        const auto image = screen ? screen->grabWindow(0).toImage() : QImage();
+        if (window) {
+            window->setWindowStates(state);
+            window->show();
+            window->requestActivate();
+        }
+        capturing_ = false;
+        if (image.isNull()) {
+            emit message(tr("L’écran n’a pas pu être lu : faites la capture vous-même, puis collez l’image dans l’éditeur de position."), true);
+            return;
+        }
+        reader_->holdScreen(image);
+        emit screenCaptured();
+    });
+}
+void Controller::portalAnswered(uint response, const QVariantMap &results) {
+    capturing_ = false;
+#ifdef T64_HAVE_DBUS
+    if (response != 0)
+        return; // annulé
+    const auto path = QUrl(results.value("uri").toString()).toLocalFile();
+    const auto image = QImageReader(path).read();
+    QString why;
+    const auto fen = t64::readDiagram(image, &why);
+    if (fen.isEmpty())
+        emit message(why, true);
+    else
+        emit screenRead(fen);
+#else
+    Q_UNUSED(response) Q_UNUSED(results)
+#endif
+}
+// Un point de l'image, ou une zone tracée autour de l'échiquier ; en fractions de l'image.
+void Controller::readCapture(double x, double y, double width, double height) {
+    const auto image = reader_->heldScreen();
+    if (image.isNull() || readingCapture_.isRunning())
+        return;
+    const QRect zone(qRound(x * image.width()), qRound(y * image.height()), qRound(width * image.width()), qRound(height * image.height()));
+    readingCapture_.setFuture(QtConcurrent::run([image, zone] {
+        return zone.width() < 40 || zone.height() < 40 ? t64::readDiagramAt(image, zone.topLeft()) : t64::readDiagram(image.copy(zone));
+    }));
+}
+void Controller::dropCapture() { reader_->holdScreen({}); }
+void Controller::setupCapture() {
+    connect(&readingCapture_, &QFutureWatcher<QString>::finished, this, [this] { emit screenRead(readingCapture_.result()); });
+}

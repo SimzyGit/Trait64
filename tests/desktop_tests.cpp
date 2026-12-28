@@ -117,6 +117,7 @@ class PoolGate {
 };
 int workshopChecks(const QString &folder); // workshop_checks.cpp
 int trainingChecks(const QString &folder); // training_checks.cpp
+int readingChecks(const QString &folder);  // reading_checks.cpp
 
 int main(int argc, char **argv) {
     QGuiApplication app(argc, argv);
@@ -134,6 +135,8 @@ int main(int argc, char **argv) {
             return moveNotebookProbe(dir.path());
         if (app.arguments().contains("--workshop"))
             return workshopChecks(dir.path());
+        if (app.arguments().contains("--reading"))
+            return readingChecks(dir.path());
         if (app.arguments().contains("--training"))
             return trainingChecks(dir.path());
         if (app.arguments().contains("--ui-layout"))

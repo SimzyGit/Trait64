@@ -11,8 +11,14 @@
 #include <QXmlStreamReader>
 #include <archive.h>
 #include <archive_entry.h>
+#include <functional>
 #include <memory>
 #include <stdexcept>
+#include <utility>
+#ifdef T64_HAVE_PDF
+#include <QPdfDocument>
+#include <QPdfSelection>
+#endif
 
 namespace t64 {
 namespace {
@@ -22,7 +28,7 @@ void require(bool ok, const QString &error) {
 }
 
 // Toutes les entrées d'une archive ZIP, en mémoire : un EPUB pèse quelques mégaoctets.
-QHash<QString, QByteArray> zipEntries(const QString &path) {
+QHash<QString, QByteArray> zipEntries(const QString &path, bool images = false) {
     std::unique_ptr<struct archive, decltype(&archive_read_free)> reader(archive_read_new(), &archive_read_free);
     require(reader != nullptr, "Lecture d’archive indisponible.");
     archive_read_support_format_zip(reader.get());
@@ -35,7 +41,8 @@ QHash<QString, QByteArray> zipEntries(const QString &path) {
         const auto name = QString::fromUtf8(archive_entry_pathname(item));
         const bool text = name.endsWith("html", Qt::CaseInsensitive) || name.endsWith(".htm", Qt::CaseInsensitive) ||
                           name.endsWith(".xml", Qt::CaseInsensitive) || name.endsWith(".opf", Qt::CaseInsensitive);
-        if (archive_entry_filetype(item) != AE_IFREG || !text) {
+        static const QRegularExpression picture(R"(\.(png|jpe?g|gif|svg|webp|bmp)$)", QRegularExpression::CaseInsensitiveOption);
+        if (archive_entry_filetype(item) != AE_IFREG || (!text && !(images && picture.match(name).hasMatch()))) {
             archive_read_data_skip(reader.get());
             continue;
         }
@@ -80,6 +87,50 @@ QStringList spineOf(const QHash<QString, QByteArray> &entries, QString &opfDir) 
         if (const auto href = manifest.value(id); !href.isEmpty())
             pages << QDir::cleanPath(opfDir + QUrl::fromPercentEncoding(href.section('#', 0, 0).toUtf8()));
     return pages;
+}
+// Le texte d'un PDF, une page par saut de page ; un livre scanné, sans couche de texte, ne
+// donne rien et on le dit.
+QString pdfText(const QString &path) {
+    QString text;
+#ifdef T64_HAVE_PDF
+    QPdfDocument document;
+    const auto error = document.load(path);
+    require(error != QPdfDocument::Error::IncorrectPassword, "Ce PDF est protégé par un mot de passe.");
+    require(error == QPdfDocument::Error::None, "Ce PDF est endommagé ou n’est pas pris en charge.");
+    for (int page = 0; page < document.pageCount(); ++page)
+        text += document.getAllText(page).text().remove(QChar(0x2)).remove(QChar(0xFFFE)) + '\f';
+#else
+    const auto tool = QStandardPaths::findExecutable("pdftotext");
+    require(!tool.isEmpty(), "Pour lire un PDF, installez Poppler (paquet poppler-utils), qui fournit "
+                             "pdftotext ; sinon, enregistrez le livre en texte.");
+    QProcess process;
+    process.start(tool, {"-enc", "UTF-8", path, "-"});
+    require(process.waitForFinished(120000) && process.exitCode() == 0, "Poppler n’a pas pu lire ce PDF.");
+    text = QString::fromUtf8(process.readAllStandardOutput());
+#endif
+    require(!text.trimmed().isEmpty(), "Ce PDF ne contient pas de texte (livre scanné ?).");
+    return text;
+}
+
+// Une page d'EPUB pour le texte enrichi de Qt : son corps, sans script ni mise en forme
+// étrangère au thème, et ses images rapportées à leur fichier.
+QString displayable(QString html, const std::function<QString(const QString &)> &imageFor) {
+    using Option = QRegularExpression;
+    constexpr auto loose = Option::CaseInsensitiveOption | Option::DotMatchesEverythingOption;
+    static const QRegularExpression head(R"(^.*?<body[^>]*>|</body>.*$|<(script|style|head)\b.*?</\1>|<!--.*?-->|</?svg[^>]*>)", loose);
+    static const QRegularExpression dressed(R"(\s(style|class|bgcolor|color|background|face|id)\s*=\s*("[^"]*"|'[^']*'))", loose);
+    static const QRegularExpression link(R"(</?a\b[^>]*>)", loose);
+    static const QRegularExpression image(R"(<(?:img|image)\b[^>]*?(?:src|href)\s*=\s*["']([^"']+)["'][^>]*>)", loose);
+    html.remove(head).remove(dressed).remove(link);
+    QString out;
+    qsizetype at = 0;
+    for (auto found = image.globalMatch(html); found.hasNext();) {
+        const auto one = found.next();
+        out += QStringView(html).mid(at, one.capturedStart() - at);
+        out += imageFor(QUrl::fromPercentEncoding(one.captured(1).toUtf8()));
+        at = one.capturedEnd();
+    }
+    return out += QStringView(html).mid(at);
 }
 } // namespace
 
@@ -192,21 +243,70 @@ std::vector<BookSection> readBookFile(const QString &path) {
             section.title = title.toStdString();
         return {section};
     }
-    if (suffix == "pdf") {
-        // Poppler lit le texte d'un PDF bien mieux que nous ne le ferions ; un livre
-        // scanné, sans couche de texte, ne donne rien et on le dit.
-        const auto tool = QStandardPaths::findExecutable("pdftotext");
-        require(!tool.isEmpty(), "Pour lire un PDF, installez Poppler (paquet poppler-utils), qui fournit "
-                                 "pdftotext ; sinon, enregistrez le livre en texte.");
-        QProcess process;
-        process.start(tool, {"-enc", "UTF-8", path, "-"});
-        require(process.waitForFinished(120000) && process.exitCode() == 0, "Poppler n’a pas pu lire ce PDF.");
-        const auto text = QString::fromUtf8(process.readAllStandardOutput());
-        require(!text.trimmed().isEmpty(), "Ce PDF ne contient pas de texte (livre scanné ?).");
-        return sectionsFromPlainText(text, title);
-    }
+    if (suffix == "pdf")
+        return sectionsFromPlainText(pdfText(path), title);
     QFile file(path);
     require(file.size() <= 64LL * 1024 * 1024 && file.open(QIODevice::ReadOnly), "Livre illisible.");
     return sectionsFromPlainText(QString::fromUtf8(file.readAll()), title);
+}
+
+std::vector<QString> bookPages(const QString &path, const QString &folder) {
+    QFile file(path);
+    require(file.open(QIODevice::ReadOnly), "Livre introuvable ou illisible.");
+    require(file.size() <= 512LL * 1024 * 1024, "Livre trop volumineux.");
+    const auto magic = file.peek(5);
+    std::vector<QString> pages;
+    if (magic.startsWith("PK")) {
+        file.close();
+        const auto entries = zipEntries(path, true);
+        QString opfDir;
+        QHash<QString, QString> placed;
+        for (const auto &name : spineOf(entries, opfDir)) {
+            const auto dir = name.contains('/') ? name.left(name.lastIndexOf('/') + 1) : QString();
+            auto html = displayable(QString::fromUtf8(entries.value(name)), [&](const QString &source) -> QString {
+                const auto entry = QDir::cleanPath(dir + source);
+                auto &target = placed[entry];
+                if (target.isEmpty()) {
+                    const auto bytes = entries.value(entry);
+                    // Le nom du fichier est le nôtre : celui de l'archive ne sort pas du dossier.
+                    const auto written = folder + '/' + QString::number(placed.size()) + '.' + QFileInfo(entry).suffix().toLower();
+                    QFile out(written);
+                    if (bytes.isEmpty() || !out.open(QIODevice::WriteOnly) || out.write(bytes) != bytes.size())
+                        return {};
+                    target = written;
+                }
+                const auto url = QUrl::fromLocalFile(target).toString(QUrl::FullyEncoded);
+                return QStringLiteral("<a href=\"%1\"><img src=\"%1\"></a>").arg(url);
+            });
+            static const QRegularExpression tags("<(?!img)[^>]*>");
+            if (!QString(html).remove(tags).trimmed().isEmpty())
+                pages.push_back(std::move(html));
+        }
+        return pages;
+    }
+    if (magic.startsWith("%PDF")) {
+        for (const auto &page : pdfText(path).split('\f'))
+            if (!page.trimmed().isEmpty())
+                pages.push_back("<p>" + page.toHtmlEscaped().replace("\n\n", "</p><p>") + "</p>");
+        return pages;
+    }
+    const auto text = QString::fromUtf8(file.readAll());
+    static const QRegularExpression markup("<(html|body|p|div|!doctype)\\b", QRegularExpression::CaseInsensitiveOption);
+    if (text.left(4000).contains(markup))
+        return {displayable(text, [](const QString &) { return QString(); })};
+    // Un livre en texte : une page par chapitre, coupée quand il est très long.
+    for (const auto &section : sectionsFromPlainText(text, QFileInfo(path).completeBaseName())) {
+        if (QString::fromStdString(section.text).trimmed().isEmpty())
+            continue;
+        QString page = section.title.empty() ? QString() : "<h2>" + QString::fromStdString(section.title).toHtmlEscaped() + "</h2>";
+        for (const auto &paragraph : QString::fromStdString(section.text).split("\n\n", Qt::SkipEmptyParts)) {
+            page += "<p>" + paragraph.toHtmlEscaped() + "</p>";
+            if (page.size() > 60000)
+                pages.push_back(std::exchange(page, {}));
+        }
+        if (!page.isEmpty())
+            pages.push_back(page);
+    }
+    return pages;
 }
 } // namespace t64

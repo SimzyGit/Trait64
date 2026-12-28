@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Le texte d'un livre d'échecs, découpé en chapitres, depuis le fichier qu'on possède :
-// EPUB (chaque page du sommaire devient un chapitre), HTML, texte brut, ou PDF par
-// l'outil pdftotext de Poppler quand il est installé. La conversion en parties est
+// EPUB (chaque page du sommaire devient un chapitre), HTML, texte brut, ou PDF, lu par Qt
+// PDF ou à défaut par l'outil pdftotext de Poppler. La conversion en parties est
 // celle de t64::gamesFromBook.
 #pragma once
 #include "book.h"
@@ -17,4 +17,8 @@ std::vector<BookSection> sectionsFromPlainText(const QString &text, const QStrin
 // Une page HTML ou XHTML en texte : blocs séparés par une ligne vide, titre lu dans le
 // premier h1-h3, sinon dans <title>.
 BookSection sectionFromHtml(const QByteArray &html);
+// Les pages d'un livre à lire à l'écran, en texte enrichi : un chapitre d'EPUB par page, ses
+// images posées dans `folder`, chacune sous un lien vers son fichier. Un PDF y passe par
+// pdftotext, faute du module Qt PDF.
+std::vector<QString> bookPages(const QString &path, const QString &folder);
 } // namespace t64
