@@ -66,18 +66,19 @@ Packaging packagingFor(const QString &os, const QString &arch, bool appImage, bo
     if (os == "windows")
         return {"manual", arch == "x86_64" ? "-windows-x86_64.zip" : QString()};
     if (os == "macos")
-        return {"manual", arch == "arm64" ? "-macos-arm64.dmg" : QString()};
+        return {"manual", arch == "arm64" ? "-macos-arm64.dmg" : arch == "x86_64" ? "-macos-x86_64.dmg" : QString()};
     // Un APK se remplace par l'installateur d'Android : on le pose, on ne l'installe pas.
     if (os == "android")
         return {"manual", arch == "arm64" ? "-android-arm64.apk" : QString()};
-    if (arch != "x86_64")
+    const bool arm = arch == "arm64";
+    if (arch != "x86_64" && !arm)
         return {appImage || !systemPath ? "AppImage" : "deb", {}};
     if (appImage || !systemPath)
-        return {"AppImage", "-linux-x86_64.AppImage"};
+        return {"AppImage", arm ? "-linux-aarch64.AppImage" : "-linux-x86_64.AppImage"};
     // Les .deb publiés visent Debian 12 et 13 nommément : ailleurs, mieux vaut ne rien
     // proposer que d'installer un paquet bâti pour une autre bibliothèque C.
     const auto major = debianRelease.trimmed().section('.', 0, 0);
-    return {"deb", major == "12" || major == "13" ? "_debian" + major + "_amd64.deb" : QString()};
+    return {"deb", major == "12" || major == "13" ? "_debian" + major + (arm ? "_arm64.deb" : "_amd64.deb") : QString()};
 }
 Release selectRelease(const QJsonArray &rows, const QString &current, const QString &channel,
                       const QString &suffix, const QStringList &ignored) {

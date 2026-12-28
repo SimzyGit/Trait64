@@ -125,7 +125,7 @@ QVariantMap Updater::state() const {
             {"lastChecked", settings_.value("updates/lastChecked")},
             {"kind", kind_},
             // Vide là où aucun paquet n'est publié pour la machine. Trait64 n'installe
-            // lui-même que sous Linux x86_64 ; ailleurs il télécharge et vérifie.
+            // lui-même que sous Linux ; ailleurs il télécharge et vérifie.
             {"packageSuffix", suffix_},
             {"target", target_},
             {"backup", backup_}};
@@ -425,7 +425,7 @@ void Updater::install() {
         if (!inspect.waitForFinished(5000) || inspect.exitCode() != 0)
             throw std::runtime_error("Paquet Debian illisible.");
         const auto fields = inspect.readAllStandardOutput();
-        if (!fields.contains("Package: trait64\n") || !fields.contains("Architecture: amd64\n") ||
+        if (!fields.contains("Package: trait64\n") || !fields.contains(suffix_.endsWith("_arm64.deb") ? "Architecture: arm64\n" : "Architecture: amd64\n") ||
             !fields.contains("Version: " + debianVersion(candidate_.version).toUtf8() + "\n"))
             throw std::runtime_error("Identité du paquet Debian incorrecte.");
         status_ = "installing";

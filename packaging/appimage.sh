@@ -18,13 +18,16 @@ download_tool() {
     curl --fail --location --retry 3 \
         "https://github.com/${repository}/releases/download/continuous/${name}" -o "${name}"
 }
-download_tool linuxdeploy/linuxdeploy linuxdeploy-x86_64.AppImage
-download_tool linuxdeploy/linuxdeploy-plugin-qt linuxdeploy-plugin-qt-x86_64.AppImage
+trait64_arch="$(uname -m)"
+download_tool linuxdeploy/linuxdeploy "linuxdeploy-${trait64_arch}.AppImage"
+download_tool linuxdeploy/linuxdeploy-plugin-qt "linuxdeploy-plugin-qt-${trait64_arch}.AppImage"
 cat > SHA256SUMS <<'HASHES'
 36afdc02a991409fc418c110ecc23b1d0e89b792b437551d64a165c585efb0a1  linuxdeploy-x86_64.AppImage
 cfc1055b2b9dbc08412b579f20990b7b41a17b61beaa5847dc9477c96c9e9617  linuxdeploy-plugin-qt-x86_64.AppImage
+25703f02796c400e02126d3caa844048f6bc9701e38a723e3f2644346ecec287  linuxdeploy-aarch64.AppImage
+d5b5a9020065cefda8c7af7c9500f686b23640eac50c88201a81752c6ee2e49c  linuxdeploy-plugin-qt-aarch64.AppImage
 HASHES
-if ! sha256sum --check SHA256SUMS; then
+if ! grep -- "-${trait64_arch}\." SHA256SUMS | sha256sum --check; then
     echo "Les outils publiés ne correspondent plus aux empreintes relues." >&2
     echo "Empreintes observées, à reporter ci-dessus après relecture d'amont :" >&2
     sha256sum ./*.AppImage >&2
@@ -43,13 +46,13 @@ export EXTRA_QT_MODULES='svg;sql'
 export EXTRA_PLATFORM_PLUGINS='libqoffscreen.so;libqwayland-egl.so;libqwayland-generic.so'
 export APPIMAGE_EXTRACT_AND_RUN=1
 export VERSION="${trait64_version}"
-export OUTPUT="${trait64_build}/Trait64-${trait64_version}-linux-x86_64.AppImage"
+export OUTPUT="${trait64_build}/Trait64-${trait64_version}-linux-${trait64_arch}.AppImage"
 # Preserve distribution copyright notices and precise package/source versions for the bundled shared libraries.
 mkdir -p "${trait64_stage}/AppDir/usr/share/doc/trait64/runtime-licenses"
 cp "${trait64_root}/packaging/APPIMAGE-NOTICE.md" "${trait64_stage}/AppDir/usr/share/doc/trait64/"
 # Le lanceur vérifie la glibc et les bibliothèques du système avant de démarrer, et dit
 # en clair ce qui manque : voir packaging/AppRun.
-./linuxdeploy-x86_64.AppImage --appdir "${trait64_stage}/AppDir" --library "${trait64_sound}" --desktop-file "${trait64_root}/assets/trait64.desktop" --icon-file "${trait64_root}/assets/trait64.svg" --custom-apprun "${trait64_root}/packaging/AppRun" --plugin qt
+"./linuxdeploy-${trait64_arch}.AppImage" --appdir "${trait64_stage}/AppDir" --library "${trait64_sound}" --desktop-file "${trait64_root}/assets/trait64.desktop" --icon-file "${trait64_root}/assets/trait64.svg" --custom-apprun "${trait64_root}/packaging/AppRun" --plugin qt
 python3 "${trait64_root}/packaging/runtime-sources.py" "${trait64_stage}/AppDir"
-./linuxdeploy-x86_64.AppImage --appdir "${trait64_stage}/AppDir" --output appimage
+"./linuxdeploy-${trait64_arch}.AppImage" --appdir "${trait64_stage}/AppDir" --output appimage
 QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software "${OUTPUT}" --smoke-test

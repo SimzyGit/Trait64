@@ -80,7 +80,11 @@ def package_manifest(directory, version):
              f"Trait64-{version}-linux-x86_64.AppImage", "Trait64-runtime-sources.tar",
              f"Trait64-{version}-windows-x86_64.zip", f"Trait64-{version}-macos-arm64.dmg",
              f"Trait64-{version}-android-arm64.apk"}
+    # Machines moins courantes : leur absence ne retient pas une version.
+    extra = {f"trait64_{version}_debian12_arm64.deb", f"trait64_{version}_debian13_arm64.deb",
+             f"Trait64-{version}-linux-aarch64.AppImage", f"Trait64-{version}-macos-x86_64.dmg"}
     actual = {p.name for p in directory.iterdir()} - {"SHA256SUMS"}
+    names |= actual & extra
     if actual != names:
         raise ValueError(f"Incomplete package set: missing={names - actual}, unexpected={actual - names}")
     manifest = {name: file_info(directory / name) for name in sorted(names)}

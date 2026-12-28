@@ -240,8 +240,7 @@ int main(int argc, char **argv) {
             check(p("android", "arm64", false, false).suffix == "-android-arm64.apk" &&
                       p("android", "arm64", false, false).kind == "manual",
                   "An Android phone is offered its APK, to install by hand");
-            check(p("macos", "x86_64", false, false).suffix.isEmpty(),
-                  "No package is published for an Intel Mac, and none is claimed");
+            check(p("macos", "x86_64", false, false).suffix == "-macos-x86_64.dmg", "An Intel Mac is offered its own disk image");
             check(p("linux", "x86_64", true, false).suffix == "-linux-x86_64.AppImage" &&
                       p("linux", "x86_64", true, false).kind == "AppImage",
                   "A running AppImage updates itself");
@@ -251,8 +250,10 @@ int main(int argc, char **argv) {
                   "The release file is read past its minor number and its newline");
             check(p("linux", "x86_64", false, true, "trixie/sid").suffix.isEmpty(),
                   "A system install on another distribution is offered nothing rather than a foreign deb");
-            check(p("linux", "aarch64", true, false).suffix.isEmpty(),
-                  "No Linux package is published for arm64");
+            check(p("linux", "arm64", true, false).suffix == "-linux-aarch64.AppImage" &&
+                      p("linux", "arm64", false, true, "12").suffix == "_debian12_arm64.deb" &&
+                      p("linux", "riscv64", true, false).suffix.isEmpty(),
+                  "An ARM computer is offered ARM packages, and an unknown one nothing");
             check(p("store", "x86_64", false, false).kind == "store" &&
                       p("store", "x86_64", false, false).suffix.isEmpty(),
                   "Flatpak and Snap leave updates to their store");

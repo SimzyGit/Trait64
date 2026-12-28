@@ -162,8 +162,15 @@ jobs:
       require_key: ${{ needs.version.outputs.publish == 'true' }}
     secrets: inherit
 
+  architectures:
+    needs: version
+    uses: ./.github/workflows/architectures.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+      optional: true
+
   linux:
-    needs: [version, core-sanitizers, desktop-sanitizers, windows, macos, android]
+    needs: [version, core-sanitizers, desktop-sanitizers, windows, macos, android, architectures]
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     permissions:

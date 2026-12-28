@@ -24,14 +24,18 @@ fi
 ctest --test-dir /build --output-on-failure
 cd /build
 cpack -G DEB
-trait64_deb=(trait64_*_amd64.deb)
+trait64_arch="$(dpkg --print-architecture)"
+trait64_deb=(trait64_*_"${trait64_arch}".deb)
 [[ "${#trait64_deb[@]}" == 1 && -f "${trait64_deb[0]}" ]]
 apt-get install -y "./${trait64_deb[0]}"
 QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software trait64 --smoke-test
-install -m 0644 "${trait64_deb[0]}" "/packages/trait64_${trait64_version}_debian${trait64_debian}_amd64.deb"
+install -m 0644 "${trait64_deb[0]}" "/packages/trait64_${trait64_version}_debian${trait64_debian}_${trait64_arch}.deb"
 if [[ "$trait64_debian" == 12 ]]; then
     bash /source/packaging/appimage.sh /build "$trait64_version"
-    bash /source/packaging/source-bundle.sh /build
-    install -m 0644 "/build/Trait64-${trait64_version}-linux-x86_64.AppImage" /packages/
-    install -m 0644 /build/Trait64-runtime-sources.tar /packages/
+    install -m 0644 "/build/Trait64-${trait64_version}-linux-$(uname -m).AppImage" /packages/
+    # Les sources des bibliothèques embarquées sont les mêmes pour toutes les architectures.
+    if [[ "$trait64_arch" == amd64 ]]; then
+        bash /source/packaging/source-bundle.sh /build
+        install -m 0644 /build/Trait64-runtime-sources.tar /packages/
+    fi
 fi
