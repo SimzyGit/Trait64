@@ -308,7 +308,7 @@ void dialogs(Controller &c) {
         }
     }
     for (const char *name : {"electronicDialog", "correspondenceDialog", "extensionsDialog", "bookmarksDialog", "followedDialog",
-                             "folderDialog", "passwordDialog", "compactDialog", "playDialog"}) {
+                             "folderDialog", "passwordDialog", "compactDialog", "playDialog", "leagueDialog", "syncDialog"}) {
         QVariant opened;
         QMetaObject::invokeMethod(window, "openDialog", Q_RETURN_ARG(QVariant, opened), Q_ARG(QVariant, name));
         auto *dialog = window->findChild<QObject *>(name);
@@ -338,6 +338,9 @@ void dialogs(Controller &c) {
         check(difficulty && until([&] { return difficulty->isVisible() && !difficulty->property("text").toString().isEmpty(); }),
               "The engine lines tell how many moves are good");
         shot("difficulte");
+        c.setPreference("enginePaths", true);
+        shot("trajets");
+        c.setPreference("enginePaths", false);
         c.toggleAnalysis();
     }
     if (!warnings.isEmpty())
@@ -347,9 +350,8 @@ void dialogs(Controller &c) {
 
 // Ce qui sort du logiciel : une base pour SCID, une pour ChessBase, une vidéo.
 void exports(Controller &c, const QString &folder) {
-    const auto source = c.sources()[0].toMap()["id"].toLongLong();
     for (const auto *name : {"envoi.si4", "envoi.cbh"}) {
-        c.exportSource(folder + "/" + name, source);
+        c.exportFile(folder + "/" + name, true);
         check(until([&] { return !c.busy(); }), "The export ends");
         const auto stem = folder + "/envoi";
         check(QFileInfo(folder + "/" + name).size() > 0 && QFileInfo(stem + (QString(name).endsWith("si4") ? ".sg4" : ".cbg")).size() > 0,
@@ -361,6 +363,8 @@ void exports(Controller &c, const QString &folder) {
     c.exportVideo(folder + "/partie.mp4", 20);
     check(until([&] { return !c.busy() && QFileInfo(folder + "/partie.mp4").size() > 10000; }), "The game becomes a video");
     QFile video(folder + "/partie.mp4");
+    if (const auto shots = qEnvironmentVariable("T64_SHOTS"); !shots.isEmpty())
+        video.copy(shots + "/partie.mp4");
     check(video.open(QIODevice::ReadOnly) && video.read(12).mid(4) == "ftypisom", "And the video is an MP4");
 }
 

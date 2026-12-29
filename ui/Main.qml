@@ -1964,6 +1964,20 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
         function clockText(c){return c.minutes+(c.mode==="fischer"?"+":c.mode==="delay"?" d":" b")+c.increment+(c.periodMoves?" · "+c.periodMoves+" → +"+c.periodMinutes:"")}
         // Le tirage se fait au départ, et vaut pour le handicap comme pour la couleur.
         function whiteSide(){return playSide.currentIndex===2?Math.random()<.5:playSide.currentIndex===0}
+        // Les réglages défilent ; les boutons qui lancent la partie restent en vue.
+        footer:Pane {padding:12;topPadding:8;background:Rectangle {color:"transparent";Rectangle {width:parent.width;height:1;color:win.line;opacity:.7}}
+            contentItem:Flow {layoutDirection:Qt.RightToLeft;spacing:8
+                TButton {objectName:"startTimed";text:qsTr("Démarrer avec pendule");accent:true
+                onClicked:{if(!playOpening.apply())return
+                           var white=playDialog.whiteSide()
+                           if(!playOpening.chosen)win.applyOdds(opponent.currentIndex===1?odds.currentIndex:0,!white)
+                           controller.startTimedGame(clockMinutes.value,clockIncrement.value,opponent.currentIndex,white,playDialog.clockModes[clockMode.currentIndex],periodMoves.value,periodMinutes.value);playDialog.close()}}
+                TButton {text:qsTr("Moteur sans pendule");visible:opponent.currentIndex===1
+                onClicked:{if(!playOpening.apply())return
+                           var white=playDialog.whiteSide()
+                           if(!playOpening.chosen)win.applyOdds(odds.currentIndex,!white);controller.playComputer(white);playDialog.close()}}
+            }
+        }
         ScrollView {id:playDialogViewport;anchors.fill:parent;contentWidth:availableWidth;clip:true;ScrollBar.horizontal.policy:ScrollBar.AlwaysOff
         ColumnLayout {width:playDialogViewport.availableWidth;spacing:16
             TComboBox {id:opponent;model:["Deux joueurs sur cet ordinateur","Contre le moteur UCI"];currentIndex:1;Layout.fillWidth:true}
@@ -2039,15 +2053,6 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
             }
             TCheckBox {objectName:"playCoach";visible:opponent.currentIndex===1;text:qsTr("Le coach me prévient des gaffes");checked:controller.preferences.playCoach;onToggled:controller.setPreference("playCoach",checked)}
             TCheckBox {objectName:"reviewAfterGame";text:qsTr("Bilan de la partie à la fin");checked:controller.preferences.reviewAfterGame;onToggled:controller.setPreference("reviewAfterGame",checked)}
-            TButton {text:qsTr("Démarrer avec pendule");accent:true;Layout.fillWidth:true
-                onClicked:{if(!playOpening.apply())return
-                           var white=playDialog.whiteSide()
-                           if(!playOpening.chosen)win.applyOdds(opponent.currentIndex===1?odds.currentIndex:0,!white)
-                           controller.startTimedGame(clockMinutes.value,clockIncrement.value,opponent.currentIndex,white,playDialog.clockModes[clockMode.currentIndex],periodMoves.value,periodMinutes.value);playDialog.close()}}
-            TButton {text:qsTr("Moteur sans pendule");visible:opponent.currentIndex===1;Layout.fillWidth:true
-                onClicked:{if(!playOpening.apply())return
-                           var white=playDialog.whiteSide()
-                           if(!playOpening.chosen)win.applyOdds(odds.currentIndex,!white);controller.playComputer(white);playDialog.close()}}
             Label {text:qsTr("La partie démarre depuis la position de l’échiquier. Parcourir les coups arrête la pendule.");wrapMode:Text.WordWrap;Layout.fillWidth:true;color:win.muted;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
         }
         }
@@ -2589,7 +2594,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
     // Une fenêtre par son nom, pour les essais.
     function openDialog(name){
         var all={electronicDialog:electronicDialog,opponentPrep:opponentPrep,correspondenceDialog:correspondenceDialog,extensionsDialog:extensionsDialog,bookmarksDialog:bookmarksDialog,
-                 followedDialog:followedDialog,eloCalculator:eloDialog,ownAnalysis:ownDialog,simulDialog:simulDialog,leagueDialog:leagueDialog,overlayDialog:overlayDialog,noveltiesDialog:noveltiesDialog,sheetDialog:sheetDialog,portableDialog:portableDialog,formationsDialog:formationsDialog,endgamesDialog:endgamesDialog,mindDialog:mindDialog,folderDialog:folderDialog,passwordDialog:passwordDialog,compactDialog:compactDialog,playDialog:playDialog}
+                 followedDialog:followedDialog,eloCalculator:eloDialog,ownAnalysis:ownDialog,simulDialog:simulDialog,leagueDialog:leagueDialog,syncDialog:syncDialog,overlayDialog:overlayDialog,noveltiesDialog:noveltiesDialog,sheetDialog:sheetDialog,portableDialog:portableDialog,formationsDialog:formationsDialog,endgamesDialog:endgamesDialog,mindDialog:mindDialog,folderDialog:folderDialog,passwordDialog:passwordDialog,compactDialog:compactDialog,playDialog:playDialog}
         all[name].open()}
     function takenLine(white){var lead=(controller.state.materialLead||0)*(white?1:-1);return ((white?controller.state.takenByWhite:controller.state.takenByBlack)||"")+(lead>0?" +"+lead:"")}
     // Les raccourcis viennent des réglages ; Raccourcis clavier… permet de les changer.

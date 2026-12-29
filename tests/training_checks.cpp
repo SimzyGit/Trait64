@@ -249,6 +249,29 @@ void windows(Controller &c, const QString &data) {
         QTest::qWait(folder.isEmpty() ? 1500 : 4000);
         shot(page);
     }
+    {
+        // La menace, sur un problème du lot fourni : la montrer, c'est gagner un point.
+        c.installPuzzlePack();
+        check(until([&] { return !c.threatQuiz().isEmpty(); }), "The bundled puzzles give threats to find");
+        const auto quiz = c.threatQuiz();
+        const auto to = quiz["fen"].toString().section(' ', 1, 1);
+        QMetaObject::invokeMethod(mind, "openMode", Q_ARG(QVariant, "MindThreat.qml"));
+        auto *drill = mind->findChild<QObject *>("mindPage")->property("item").value<QObject *>();
+        check(drill && drill->property("ready").toBool() && (to == "w" || to == "b"), "The threat exercise starts by itself");
+        shot("menace");
+        QMetaObject::invokeMethod(drill, "show", Q_ARG(QVariant, drill->property("answer")));
+        check(mind->property("score").toInt() == 1 && mind->property("asked").toInt() == 1, "Showing the threat scores");
+        shot("menace-reponse");
+        QMetaObject::invokeMethod(mind, "openMode", Q_ARG(QVariant, "MindBlunder.qml"));
+        drill = mind->findChild<QObject *>("mindPage")->property("item").value<QObject *>();
+        drill->setProperty("quiz", QVariantMap{{"fen", "r1bqk2r/1pppbppp/p1n2n2/4p3/B3P3/5N2/PPPP1PPP/RNBQR1K1 b kq - 5 6"}, {"uci", "b7b5"},
+                                               {"san", "b5"}, {"best", "d6"}, {"before", 47}, {"after", 12}, {"blunder", true},
+                                               {"white", "A"}, {"black", "Moi"}, {"date", "2026.05.01"}});
+        shot("gaffe");
+        QMetaObject::invokeMethod(drill, "answer", Q_ARG(QVariant, 1));
+        check(mind->property("score").toInt() == 1, "Calling the blunder scores");
+        shot("gaffe-reponse");
+    }
     QMetaObject::invokeMethod(mind, "close");
     // Les mêmes fenêtres avec quelque chose dedans.
     if (const auto engine = qEnvironmentVariable("T64_STOCKFISH"); !engine.isEmpty()) {

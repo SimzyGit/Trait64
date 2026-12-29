@@ -2558,7 +2558,7 @@ int main(int argc, char **argv) {
             for (auto &game : t64::parsePgn(bytes(QString(T64_TEST_DATA) + "/chessbase/essai.pgn").toStdString()))
                 wild.push_back(std::move(game));
             for (auto &game : t64::parsePgn(
-                     "[White \"Nepomniachtchi, Élie\"]\n[Black \"Đorđe\"]\n[Round \"5.2\"]\n[Event \"Open\"]\n"
+                     "[White \"Nepomniachtchi, Élie\"]\n[Black \"Ørsted, Åse\"]\n[Round \"5.2\"]\n[Event \"Open\"]\n"
                      "[Date \"1999.??.??\"]\n[Result \"*\"]\n[SetUp \"1\"]\n[FEN \"8/PPPP3k/8/8/8/8/K3pppp/8 b - - 0 40\"]\n\n"
                      "{[%csl Ga1,Rh8][%cal Ga1h8] début} 40... h1=Q (40... f1=N $1 $14 $142) 41. a8=Q g1=Q 42. b8=Q f1=Q "
                      "43. c8=Q e1=Q 44. d8=Q Qhe4 45. Qdd6 (45. Qac6 {Été} Qed4) 45... Qed4 46. Qdc7+ Qdg7 47. Qac6 *\n\n"

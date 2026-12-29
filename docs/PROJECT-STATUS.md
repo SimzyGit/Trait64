@@ -41,5 +41,7 @@ Depuis la 1.14.1, sur 1,3 million de parties : tri par Elo ou tournoi en 0,2 s, 
 - Les sons ont été vérifiés sous Linux en enregistrant la sortie d'un serveur PulseAudio ; sous Windows et macOS ils sont seulement compilés.
 - Android : interface parcourue en simulation, jamais encore qualifiée sur une gamme de vrais téléphones.
 - ChessBase 18 (2CBH) et archives `.cbv` sont lus d'après la spécification publiée par cbvault et des bases d'essai synthétiques : aucune vraie base ChessBase 18 n'a pu être essayée. Les questions d'entraînement natives du 2CBH ne sont pas lues.
+- Les bases `.cbh` écrites par Trait64 se relisent avec Trait64 ; aucune n'a été ouverte dans ChessBase, faute de licence. Les `.si4` sont comparés octet par octet à des bases écrites par SCID.
+- La synchronisation WebDAV et FTP est éprouvée contre de petits serveurs d'essai, en clair ; un vrai Nextcloud et un serveur FTPS restent à essayer.
 - Échiquiers électroniques et correspondance : écrits d'après les protocoles publics, à confirmer sur du matériel et sur un vrai compte. CQL n'est lu qu'en partie.
 - Le format `.t64` reste expérimental et **hors du gel de la v1** : PGN est le format d'échange garanti, la bibliothèque SQLite le format de travail garanti.

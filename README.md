@@ -22,7 +22,7 @@ No account, no cloud, no ads, no telemetry.
 
 </div>
 
-![Trait64: board, notation, Stockfish and the library’s opening tree](docs/screenshots/analysis-en.png)
+![Trait64 at work: a game from the library, replayed with Stockfish and the opening tree](docs/screenshots/tour-en.gif)
 
 <p align="center"><sub>Leko – Carlsen, Tata Steel 2013, analysed by Stockfish; the tree draws its statistics from the 7,819 games in the library.</sub></p>
 
@@ -43,6 +43,8 @@ No account, no cloud, no ads, no telemetry.
 | 🔒 **Your data stays with you** | A SQLite database in your home folder, automatic backups, PGN in and out. Nothing goes online unless you ask. |
 
 ## Screenshots
+
+![Trait64: board, notation, Stockfish and the library’s opening tree](docs/screenshots/analysis-en.png)
 
 <table>
 <tr>

@@ -22,7 +22,7 @@ Sans compte, sans cloud, sans publicité, sans télémétrie.
 
 </div>
 
-![Trait64 : échiquier, notation, Stockfish et arbre d’ouvertures de la bibliothèque](docs/screenshots/analysis.png)
+![Trait64 au travail : une partie de la bibliothèque, rejouée avec Stockfish et l’arbre d’ouvertures](docs/screenshots/tour-fr.gif)
 
 <p align="center"><sub>Leko – Carlsen, Tata Steel 2013, analysée par Stockfish ; l’arbre tire ses statistiques des 7 819 parties de la bibliothèque.</sub></p>
 
@@ -43,6 +43,8 @@ Sans compte, sans cloud, sans publicité, sans télémétrie.
 | 🔒 **Vos données restent chez vous** | Une base SQLite dans votre dossier, des sauvegardes automatiques, du PGN en entrée comme en sortie. Rien ne part sur Internet sans que vous le demandiez. |
 
 ## En images
+
+![Trait64 : échiquier, notation, Stockfish et arbre d’ouvertures de la bibliothèque](docs/screenshots/analysis.png)
 
 <table>
 <tr>

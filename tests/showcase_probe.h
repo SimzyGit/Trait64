@@ -2,11 +2,16 @@
 #pragma once
 // `desktop_tests --showcase <folder>`: README screenshots from a realistic session
 // (a commented game, several library games, the engine running when T64_STOCKFISH is set).
-// T64_LANG picks the language; T64_FRAMES, a folder, also records the README animation there.
+// T64_LANG picks the language; T64_FRAMES, a folder, records the README animation there instead,
+// from the library T64_LIBRARY and its game T64_GAME when they are given.
 
 int showcaseProbe(const QString &directory, const QString &output) {
     QSettings().setValue("language", qEnvironmentVariable("T64_LANG", "fr"));
     QSettings().setValue("lightTheme", true);
+    if (const auto library = qEnvironmentVariable("T64_LIBRARY"); !library.isEmpty()) {
+        QDir().mkpath(directory + "/showcase");
+        QFile::copy(library, directory + "/showcase/library.sqlite");
+    }
     Controller c(directory + "/showcase");
     if (!qEnvironmentVariable("T64_STOCKFISH").isEmpty()) {
         c.setPreference("enginePath", qEnvironmentVariable("T64_STOCKFISH"));
@@ -59,6 +64,9 @@ int showcaseProbe(const QString &directory, const QString &output) {
                 window->grabWindow().save(QString("%1/%2.png").arg(frames).arg(++shot, 4, 10, QChar('0')));
             }
         };
+        const auto wanted = qEnvironmentVariableIntValue("T64_GAME");
+        c.loadGame(wanted ? wanted : id);
+        const int moves = wanted ? 24 : 14;
         window->resize(1280, 800);
         window->setProperty("page", 1);
         QTest::qWait(800);
@@ -68,9 +76,9 @@ int showcaseProbe(const QString &directory, const QString &output) {
         if (!qEnvironmentVariable("T64_STOCKFISH").isEmpty())
             c.toggleAnalysis();
         QTest::qWait(1500);
-        for (int ply = 0; ply < 14; ++ply) {
+        for (int ply = 0; ply < moves; ++ply) {
             c.step(1);
-            film(6);
+            film(wanted ? 4 : 6);
         }
         film(18);
         if (c.state()["analysis"].toBool())
