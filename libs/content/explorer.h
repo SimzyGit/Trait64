@@ -41,6 +41,9 @@ class OpeningExplorer : public QObject {
     // L'analyse dans le nuage de Lichess : les lignes que ses joueurs ont déjà fait
     // calculer pour cette position (trois au plus), évaluées du point de vue des Blancs.
     static QVariantMap parseCloud(const QByteArray &body, const QString &fen);
+    // chessdb.cn : une base publique de positions analysées par des moteurs, ouvertures et
+    // finales. Une note par coup et, depuis peu, la part de gains, nulles et pertes.
+    static QVariantMap parseChessdb(const QByteArray &body, const QString &fen);
     static int pieces(const QString &fen);
 
   signals:

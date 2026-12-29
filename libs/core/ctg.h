@@ -3,9 +3,10 @@
 // D'après la spécification publiée en 2007 (domaine public) et les tables de coups relevées
 // par Stephan Vermeire, telles qu'on les trouve dans Daydreamer et ChessX (GPL-2.0-or-later).
 #pragma once
-#include "polyglot.h"
-#include <filesystem>
+#include "treebooks.h"
 #include <array>
+#include <filesystem>
+#include <variant>
 
 namespace t64 {
 // Une position telle que le livre la range : vue du camp au trait, une à six bits par case.
@@ -36,15 +37,27 @@ class CtgBook {
 class OpeningBook {
   public:
     bool open(const std::filesystem::path &path) {
-        return path.extension() == ".ctg" || path.extension() == ".CTG" ? chessBase_.open(path) : polyglot_.open(path);
+        auto suffix = path.extension().string();
+        for (char &c : suffix)
+            c = c >= 'A' && c <= 'Z' ? char(c + 32) : c;
+        if (suffix == ".ctg")
+            book_.emplace<CtgBook>();
+        else if (suffix == ".abk")
+            book_.emplace<ArenaBook>();
+        else if (suffix == ".bkt")
+            book_.emplace<ShredderBook>();
+        else
+            book_.emplace<PolyglotBook>();
+        return std::visit([&](auto &book) { return book.open(path); }, book_);
     }
-    bool isOpen() const { return chessBase_.isOpen() || polyglot_.isOpen(); }
+    bool isOpen() const {
+        return std::visit([](const auto &book) { return book.isOpen(); }, book_);
+    }
     std::vector<BookMove> moves(const chess::Board &board) const {
-        return chessBase_.isOpen() ? chessBase_.moves(board) : polyglot_.moves(board);
+        return std::visit([&](const auto &book) { return book.moves(board); }, book_);
     }
 
   private:
-    PolyglotBook polyglot_;
-    CtgBook chessBase_;
+    std::variant<PolyglotBook, CtgBook, ArenaBook, ShredderBook> book_;
 };
 } // namespace t64

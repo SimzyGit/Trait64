@@ -11,6 +11,7 @@ Item {
     property real pieceOpacity:1
     property var marks:({}) // case → couleur, « e4 » : « #2e7d32 »
     property bool interactive:false
+    property string arrow // un coup à montrer sans le jouer, « e2e4 »
     signal squareClicked(string square)
     readonly property real cell:width/8
     // La partie « pièces » de la FEN, case par case de a8 à h1.
@@ -41,6 +42,24 @@ Item {
             MouseArea {anchors.fill:parent;enabled:root.interactive;cursorShape:enabled?Qt.PointingHandCursor:Qt.ArrowCursor
                 Accessible.role:Accessible.Button;Accessible.name:root.squareName(parent.square);Accessible.ignored:!enabled
                 onClicked:root.squareClicked(root.squareName(parent.square))}
+        }
+    }
+    // Un Loader : la plupart des vignettes n'ont pas de flèche, et une page en montre des dizaines.
+    Loader {
+        anchors.fill:parent;active:root.arrow.length>=4
+        sourceComponent:Canvas {
+            readonly property string shown:root.arrow+root.flipped+root.cell
+            onShownChanged:requestPaint()
+            onPaint:{
+                var ctx=getContext("2d");ctx.reset()
+                var c=root.cell,f=root.flipped,a=root.arrow
+                function x(s){var i="abcdefgh".indexOf(s);return ((f?7-i:i)+.5)*c}
+                function y(s){return ((f?Number(s)-1:8-Number(s))+.5)*c}
+                var x1=x(a[0]),y1=y(a[1]),x2=x(a[2]),y2=y(a[3]),angle=Math.atan2(y2-y1,x2-x1),head=c*.36
+                ctx.strokeStyle=ctx.fillStyle=root.prefs.accent||"#599c46";ctx.globalAlpha=.82;ctx.lineWidth=c*.14;ctx.lineCap="round"
+                ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2-head*.45*Math.cos(angle),y2-head*.45*Math.sin(angle));ctx.stroke()
+                ctx.beginPath();ctx.moveTo(x2,y2);ctx.lineTo(x2-head*Math.cos(angle-.5),y2-head*Math.sin(angle-.5));ctx.lineTo(x2-head*Math.cos(angle+.5),y2-head*Math.sin(angle+.5));ctx.closePath();ctx.fill()
+            }
         }
     }
 }

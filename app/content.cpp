@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "controller.h"
+#include "basewriter.h"
 #include "hardware.h"
 #include "move_notation.h"
 #include "syzygy.h"
@@ -79,6 +80,8 @@ void Controller::exportSource(const QString &url, qint64 source) {
     try {
         const auto path = localPath(url);
         db_->validateOutputPath(path);
+        if (exportOtherBase(path, source))
+            return;
         runLibraryTask("library", [path, source](t64::Database &db, ImportResult &r) {
             QSaveFile out(path);
             if (!out.open(QIODevice::WriteOnly))
@@ -91,6 +94,25 @@ void Controller::exportSource(const QString &url, qint64 source) {
     } catch (const std::exception &e) {
         fail(e);
     }
+}
+// Vers SCID ou ChessBase ; faux si le chemin n'en est pas un.
+bool Controller::exportOtherBase(const QString &path, qint64 source) {
+    std::shared_ptr<t64::BaseWriter> writer = t64::BaseWriter::create(path);
+    if (!writer)
+        return false;
+    runLibraryTask("library", [path, source, writer, canceled = cancelTask_, progress = taskProgress_](
+                                  t64::Database &db, ImportResult &r) {
+        const int skipped = db.exportTo(*writer, source, [&](int n) {
+            progress->store(n);
+            return !canceled->load();
+        });
+        writer->finish();
+        r.detail = tr("%1 parties écrites dans %2.").arg(writer->written()).arg(QFileInfo(path).fileName());
+        if (skipped)
+            r.detail += " " + tr("%1 laissées de côté : ce format ne sait pas les dire (Chess960, partie démesurée).")
+                                  .arg(skipped);
+    });
+    return true;
 }
 QVariantMap Controller::openingFilters(const QVariantMap &filters) const {
     auto result = filters;

@@ -1,0 +1,17 @@
+PackageIdentifier: SimzyGit.Trait64
+PackageVersion: 1.14.0
+InstallerType: zip
+NestedInstallerType: portable
+NestedInstallerFiles:
+  - RelativeFilePath: Trait64\trait64.exe
+    PortableCommandAlias: trait64
+# Les bibliothèques sont à côté du programme : il se lance depuis son dossier.
+ArchiveBinariesDependOnPath: true
+MinimumOSVersion: 10.0.17763.0
+ReleaseDate: 2026-12-29
+Installers:
+  - Architecture: x64
+    InstallerUrl: https://github.com/SimzyGit/Trait64/releases/download/v1.14.0/Trait64-1.14.0-windows-x86_64.zip
+    InstallerSha256: 75FF6F4C9E8514D13032B71FFD8C9CC72C5302034096CAB39B7E68C5EA486E26
+ManifestType: installer
+ManifestVersion: 1.9.0

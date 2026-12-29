@@ -157,6 +157,7 @@ ApplicationWindow {
                 {text: qsTr("Fusionner des bases…"), icon: "merge", on: function() { return controller.sources.length > 1 && !controller.busy }, run: function() { mergeBasesDialog.load().ask(win.openBaseIds.length > 1 ? win.openBaseIds : win.selectedBaseId > 0 ? [win.selectedBaseId] : []) }},
                 {text: qsTr("Tournois de la bibliothèque…"), icon: "trophy", run: function() { tournamentFinder.open() }},
                 {text: qsTr("Organiser un tournoi…"), icon: "trophy", run: function() { clubTournament.open() }},
+                {name: "ribbonLeague", text: qsTr("Ligue…"), icon: "trophy", run: function() { leagueDialog.open() }},
                 {name: "ribbonSimul", text: qsTr("Simultanée…"), icon: "grid", run: function() { simulDialog.open() }},
                 {text: qsTr("Graphiques de la sélection…"), icon: "chart", run: function() { libraryCharts.open() }},
                 {text: qsTr("Fusionner les parties affichées en une étude"), icon: "merge", on: function() { return controller.games.length > 1 }, run: function() { controller.mergeShownGames() }},
@@ -179,6 +180,7 @@ ApplicationWindow {
             {title: qsTr("Exporter"), items: [
                 {text: qsTr("Exporter le diagramme…"), icon: "image", run: function() { diagramDialog.open() }},
                 {text: qsTr("Animer la partie en GIF…"), icon: "play", run: function() { gifDialog.open() }},
+                {text: qsTr("Partie en vidéo verticale…"), icon: "play", run: function() { videoDialog.open() }},
                 {text: qsTr("Exporter l’étude en PDF…"), icon: "pdf", run: function() { pdfOptions.open() }},
                 {text: qsTr("Envoyer vers une étude Lichess…"), icon: "export", run: function() { lichessStudyDialog.open() }},
                 {text: qsTr("Exporter cette étude"), icon: "export", run: function() { win.openExport(false) }}]}]},
@@ -597,7 +599,7 @@ ApplicationWindow {
                                             }
                                         }
                                         Label {anchors.centerIn:parent;width:parent.width-24;horizontalAlignment:Text.AlignHCenter;wrapMode:Text.Wrap;visible:controller.bookMoves.length===0
-                                            text:controller.preferences.bookPath?qsTr("Position absente du livre."):qsTr("Aucun livre d’ouvertures (.bin ou .ctg) : indiquez-le dans Paramètres.")
+                                            text:controller.preferences.bookPath?qsTr("Position absente du livre."):qsTr("Aucun livre d’ouvertures (.bin, .ctg, .abk ou .bkt) : indiquez-le dans Paramètres.")
                                             color:win.muted;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
                                     }
         }
@@ -847,6 +849,7 @@ ApplicationWindow {
     function sortLibrary(key){var f=Object.assign({},advanced);f.reverse=(f.sort||"updated")===key?!f.reverse:false;f.sort=key;advanced=f;applyAdvanced()}
     Connections {target:controller;function onBasesMerged(id){win.openBase(id)}
         function onLibraryOpened(){win.selectedBaseId=0;win.openBaseIds=[];win.advanced=({});baseBox.currentIndex=0;win.filterLibrary()}}
+    readonly property var baseFilters:["PGN (*.pgn)",qsTr("Base SCID (*.si4)"),qsTr("Base ChessBase (*.cbh)")]
     function openExport(all) {exportAll=all;exportDialog.open()}
     // Depuis la fenêtre des bases : la liste des parties de cette base.
     // Comme dans ChessBase, une base s'ouvre sur toutes ses parties : les filtres restés
@@ -917,6 +920,7 @@ ApplicationWindow {
             MenuItem {text: controller.state.playing ? qsTr("Arrêter la partie") : qsTr("Jouer une partie…"); onTriggered: controller.state.playing ? controller.stopPlaying() : playDialog.open()}
             MenuItem {text: qsTr("Nouvelle partie Chess960…"); onTriggered: chess960Dialog.open()}
             MenuItem {text: qsTr("Variantes…"); onTriggered: variantsDialog.open()}
+            MenuItem {text: qsTr("Ligue…"); onTriggered: leagueDialog.open()}
             MenuItem {text: qsTr("Simultanée…"); onTriggered: simulDialog.open()}
             MenuItem {text: qsTr("Feuille de partie en photo…"); onTriggered: sheetDialog.open()}
             MenuItem {objectName: "togetherMenu"; text: qsTr("Analyser à plusieurs…"); onTriggered: togetherDialog.open()}
@@ -932,6 +936,7 @@ ApplicationWindow {
             MenuSeparator {}
             MenuItem {text: qsTr("Exporter le diagramme…"); onTriggered: diagramDialog.open()}
             MenuItem {text: qsTr("Animer la partie en GIF…"); onTriggered: gifDialog.open()}
+            MenuItem {text: qsTr("Partie en vidéo verticale…"); onTriggered: videoDialog.open()}
             MenuItem {text: qsTr("Exporter l’étude en PDF…"); onTriggered: pdfOptions.open()}
             MenuItem {text: qsTr("Envoyer vers une étude Lichess…"); onTriggered: lichessStudyDialog.open()}
         }
@@ -1549,7 +1554,8 @@ objectName:"analysisSplit"
                                     Board {id:chessboard;objectName:"chessboard";backend:controller;cornerRadius:5;hint:win.hint;
                                         // L'inclinaison en perspective donne le relief ; les clics suivent la transformation.
                                         transform:Rotation {origin.x:chessboard.width/2;origin.y:chessboard.height;axis.x:1;axis.y:0;axis.z:0;angle:controller.preferences.boardTilt||0}
-                                        hintThreat:!!controller.state.threat;hintMoves:controller.state.analysis&&controller.preferences.engineArrows&&!controller.state.training&&!controller.state.playing?controller.engineLines.filter(l=>l.fen===controller.engineFen).slice(0,3).map(l=>(l.uci||"").split(" ")[0]).filter(m=>m.length>=4).join(" "):"";coordinates:controller.preferences.coordinates;width:boardArea.side;height:width;anchors.centerIn:parent
+                                        hintThreat:!!controller.state.threat;pathLine:{const l=controller.engineLines[0];return controller.state.analysis&&controller.preferences.enginePaths&&!controller.state.threat&&!controller.state.training&&!controller.state.playing&&l&&l.fen===controller.engineFen?(l.uci||""):""}
+                                        hintMoves:controller.state.analysis&&controller.preferences.engineArrows&&!controller.preferences.enginePaths&&!controller.state.training&&!controller.state.playing?controller.engineLines.filter(l=>l.fen===controller.engineFen).slice(0,3).map(l=>(l.uci||"").split(" ")[0]).filter(m=>m.length>=4).join(" "):"";coordinates:controller.preferences.coordinates;width:boardArea.side;height:width;anchors.centerIn:parent
                                         reviewMarks:(controller.state.mistake||{}).marks||win.reviewSpot.marks||[]}
                                 }
                             }
@@ -1591,6 +1597,7 @@ objectName:"analysisSplit"
                                     MenuItem {text:controller.state.playing?qsTr("Arrêter la partie"):qsTr("Jouer une partie");onTriggered:controller.state.playing?controller.stopPlaying():playDialog.open()}
                                 }
                             }
+                            Label {objectName:"ruleElo";visible:controller.state.ruleElo>0;text:qsTr("Adversaire : %1 Elo").arg(controller.state.ruleElo||0);color:win.muted}
                             TButton {objectName:"playHint";text:qsTr("Indice");visible:controller.state.playing;onClicked:controller.askHint()
                                 ToolTip.visible:hovered;ToolTip.text:qsTr("Montre la pièce à jouer.")}
                             TButton {objectName:"takeBackButton";text:qsTr("Reprendre");visible:controller.state.playing&&analysisSplit.width>1000;enabled:controller.state.canBack;onClicked:controller.takeBack()}
@@ -1911,9 +1918,9 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
     LazyDialog {id:repertoiresDialog;Repertoires {objectName:"repertoiresDialog";backend:controller}}
     LazyDialog {id:importsDialog;Imports {objectName:"importsDialog";backend:controller}}
     LazyDialog {id:downloadsDialog;Downloads {objectName:"downloadsDialog";backend:controller;onConfigureEngines:settingsDialog.open()}}
-    Native.FileDialog {id:sourceExportDialog;title:qsTr("Exporter cette base en PGN");fileMode:Native.FileDialog.SaveFile;defaultSuffix:"pgn";nameFilters:["PGN (*.pgn)"];onAccepted:controller.exportSource(selectedFile.toString(),baseBox.currentValue)}
-    Native.FileDialog {id:importDialog;title:qsTr("Importer des parties");nameFilters:[qsTr("Parties, positions et bases (*.pgn *.zip *.7z *.zst *.gz *.bz2 *.xz *.t64 *.epd *.fen *.db3 *.si4 *.si5 *.cbh *.2cbh *.cbv *.cbz)"),qsTr("Tous les fichiers (*)")];onAccepted:labelImport.load().ask(selectedFile.toString())}
-    Native.FileDialog {id:exportDialog;title:qsTr("Exporter en PGN ou archive T64 expérimentale");fileMode:Native.FileDialog.SaveFile;defaultSuffix:"pgn";nameFilters:["PGN (*.pgn)",qsTr("Page HTML autonome, étude ouverte (*.html)"),qsTr("Position EPD (*.epd)"),qsTr("Archive T64 expérimentale (*.t64)")];onAccepted:controller.exportFile(selectedFile.toString(),win.exportAll)}
+    Native.FileDialog {id:sourceExportDialog;title:qsTr("Exporter cette base");fileMode:Native.FileDialog.SaveFile;defaultSuffix:selectedNameFilter.extensions[0]||"pgn";nameFilters:win.baseFilters;onAccepted:controller.exportSource(selectedFile.toString(),baseBox.currentValue)}
+    Native.FileDialog {id:importDialog;title:qsTr("Importer des parties");nameFilters:[qsTr("Parties, positions et bases (*.pgn *.zip *.7z *.zst *.gz *.bz2 *.xz *.t64 *.epd *.fen *.db3 *.si3 *.si4 *.si5 *.cbh *.2cbh *.cbv *.cbz)"),qsTr("Tous les fichiers (*)")];onAccepted:labelImport.load().ask(selectedFile.toString())}
+    Native.FileDialog {id:exportDialog;title:qsTr("Exporter en PGN, SCID, ChessBase…");fileMode:Native.FileDialog.SaveFile;defaultSuffix:selectedNameFilter.extensions[0]||"pgn";nameFilters:win.baseFilters.concat([qsTr("Page HTML autonome, étude ouverte (*.html)"),qsTr("Position EPD (*.epd)"),qsTr("Archive T64 expérimentale (*.t64)")]);onAccepted:controller.exportFile(selectedFile.toString(),win.exportAll)}
     Native.FileDialog {id:diagnosticDialog;title:qsTr("Enregistrer le journal de diagnostic");fileMode:Native.FileDialog.SaveFile;defaultSuffix:"txt";nameFilters:[qsTr("Texte (*.txt)")];onAccepted:controller.exportDiagnostic(selectedFile.toString())}
     Native.FileDialog {id:backupDialog;title:qsTr("Créer une sauvegarde complète");fileMode:Native.FileDialog.SaveFile;defaultSuffix:"sqlite";nameFilters:[qsTr("Bibliothèque Trait64 (*.sqlite)")];onAccepted:controller.backup(selectedFile.toString())}
     Native.FileDialog {id:openDatabaseDialog;title:qsTr("Ouvrir une bibliothèque Trait64");nameFilters:[qsTr("Bibliothèque Trait64 (*.sqlite)")];onAccepted:controller.openBackup(selectedFile.toString())}
@@ -2010,6 +2017,12 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
                 model:[qsTr("Moteur bridé : la force Elo du moteur"),qsTr("Humain : il hésite et se trompe à la mesure du niveau")]
                 currentIndex:controller.preferences.playStyle==="human"?1:0
                 onActivated:controller.setPreference("playStyle",currentIndex?"human":"engine")}
+            // Une règle de plus : elle passe par l'adversaire « humain », qui choisit ses coups lui-même.
+            TComboBox {objectName:"playRule";visible:opponent.currentIndex===1;Layout.fillWidth:true
+                readonly property var rules:["","tiring","generous"]
+                model:[qsTr("Sans règle spéciale"),qsTr("Il se fatigue : 50 Elo de moins à chaque coup"),qsTr("Beau joueur : vos bons coups l’affaiblissent")]
+                currentIndex:Math.max(0,rules.indexOf(controller.preferences.playRule))
+                onActivated:controller.setPreference("playRule",rules[currentIndex])}
             TTextField {objectName:"playPersona";visible:opponent.currentIndex===1;Layout.fillWidth:true
                 placeholderText:qsTr("Imiter un joueur de la bibliothèque (facultatif)")
                 text:controller.preferences.playPersona
@@ -2242,6 +2255,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
     LazyDialog {id:mindDialog;MindTraining {objectName:"mindDialog";backend:controller}}
     LazyDialog {id:variantsDialog;Variants {objectName:"variantsDialog";backend:controller}}
     LazyDialog {id:variationTreeDialog;VariationTree {objectName:"variationTreeDialog";backend:controller}}
+    LazyDialog {id:leagueDialog;League {objectName:"leagueDialog";backend:controller;onStarted:win.page=2}}
     LazyDialog {id:simulDialog;Simul {objectName:"simulDialog";backend:controller}}
     LazyDialog {id:overlayDialog;StreamOverlay {objectName:"overlayDialog";backend:controller}}
     LazyDialog {id:noveltiesDialog;Novelties {objectName:"noveltiesDialog";backend:controller;onImportRequested:referenceBase.open()}}
@@ -2279,6 +2293,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
     SkillDashboard {id:skillDialog;objectName:"skillDashboardDialog";backend:controller}
     Native.FileDialog {id:polyglotDialog;title:qsTr("Exporter un livre Polyglot");fileMode:Native.FileDialog.SaveFile;defaultSuffix:"bin";nameFilters:[qsTr("Livre Polyglot (*.bin)")];onAccepted:controller.exportPolyglot(selectedFile,2)}
     Native.FileDialog {id:diagramDialog;title:qsTr("Exporter le diagramme");fileMode:Native.FileDialog.SaveFile;defaultSuffix:"png";nameFilters:["Image PNG (*.png)","Image vectorielle SVG (*.svg)"];onAccepted:controller.exportDiagram(selectedFile.toString())}
+    Native.FileDialog {id:videoDialog;title:qsTr("Partie en vidéo verticale");fileMode:Native.FileDialog.SaveFile;defaultSuffix:"mp4";nameFilters:[qsTr("Vidéo MP4 (*.mp4)")];onAccepted:controller.exportVideo(selectedFile.toString())}
     Native.FileDialog {id:gifDialog;title:qsTr("Animer la partie en GIF");fileMode:Native.FileDialog.SaveFile;defaultSuffix:"gif";nameFilters:[qsTr("Animation GIF (*.gif)")];onAccepted:controller.exportGif(selectedFile.toString(),80)}
     // Ce que le rapport PDF contient, choisi avant le fichier.
     TDialog {id:voiceDownload;objectName:"voiceDownload";title:qsTr("Jouer à la voix");modal:true;anchors.centerIn:parent;width:Math.min(440,parent.width-32)
@@ -2386,7 +2401,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
                 Label {color:win.muted;text:qsTr("%1 / %2 fichiers · %3 Mio reçus").arg(controller.syzygyDownload.done||0).arg(controller.syzygyDownload.total||0).arg(Math.round((controller.syzygyDownload.received||0)/1048576))}
                 TButton {text:qsTr("Interrompre");onClicked:controller.cancelSyzygyDownload()}
             }
-            TTextField {objectName:"bookPathField";Layout.fillWidth:true;text:controller.preferences.bookPath;placeholderText:qsTr("Livre d’ouvertures Polyglot .bin ou ChessBase .ctg (optionnel)");onEditingFinished:controller.setPreference("bookPath",text);selectByMouse:true}
+            TTextField {objectName:"bookPathField";Layout.fillWidth:true;text:controller.preferences.bookPath;placeholderText:qsTr("Livre d’ouvertures Polyglot .bin, ChessBase .ctg, Arena .abk ou Shredder .bkt (optionnel)");onEditingFinished:controller.setPreference("bookPath",text);selectByMouse:true}
             RowLayout {Layout.fillWidth:true
                 TTextField {id:profileName;Layout.fillWidth:true;placeholderText:qsTr("Nom du profil moteur")}
                 TButton {text:qsTr("Mémoriser");onClicked:controller.saveEngineProfile(profileName.text)}
@@ -2490,6 +2505,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
             {title:qsTr("Téléchargements"),run:function(){downloadsDialog.open()}},
             {title:qsTr("Tournois en direct"),run:function(){liveDialog.open()}},
             {title:qsTr("Tournois de la bibliothèque"),run:function(){tournamentFinder.open()}},
+            {title:qsTr("Ligue"),run:function(){leagueDialog.open()}},
             {title:qsTr("Simultanée"),run:function(){simulDialog.open()}},
             {title:qsTr("Structures de pions"),run:function(){formationsDialog.open()}},
             {title:qsTr("Calculateur Elo et normes"),run:function(){eloDialog.open()}},
@@ -2526,6 +2542,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
             {title:qsTr("Exporter cette étude"),run:function(){win.openExport(false)}},
             {title:qsTr("Exporter le diagramme en PNG"),run:function(){diagramDialog.open()}},
             {title:qsTr("Animer la partie en GIF"),run:function(){gifDialog.open()}},
+            {title:qsTr("Partie en vidéo verticale"),run:function(){videoDialog.open()}},
             {title:qsTr("Exporter l’étude en PDF"),run:function(){pdfOptions.open()}},
             {title:qsTr("Envoyer vers une étude Lichess"),run:function(){lichessStudyDialog.open()}},
             {title:qsTr("Mises à jour"),run:function(){updatesDialog.open()}},
@@ -2572,7 +2589,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
     // Une fenêtre par son nom, pour les essais.
     function openDialog(name){
         var all={electronicDialog:electronicDialog,opponentPrep:opponentPrep,correspondenceDialog:correspondenceDialog,extensionsDialog:extensionsDialog,bookmarksDialog:bookmarksDialog,
-                 followedDialog:followedDialog,eloCalculator:eloDialog,ownAnalysis:ownDialog,simulDialog:simulDialog,overlayDialog:overlayDialog,noveltiesDialog:noveltiesDialog,sheetDialog:sheetDialog,portableDialog:portableDialog,formationsDialog:formationsDialog,endgamesDialog:endgamesDialog,mindDialog:mindDialog,folderDialog:folderDialog,passwordDialog:passwordDialog,compactDialog:compactDialog,playDialog:playDialog}
+                 followedDialog:followedDialog,eloCalculator:eloDialog,ownAnalysis:ownDialog,simulDialog:simulDialog,leagueDialog:leagueDialog,overlayDialog:overlayDialog,noveltiesDialog:noveltiesDialog,sheetDialog:sheetDialog,portableDialog:portableDialog,formationsDialog:formationsDialog,endgamesDialog:endgamesDialog,mindDialog:mindDialog,folderDialog:folderDialog,passwordDialog:passwordDialog,compactDialog:compactDialog,playDialog:playDialog}
         all[name].open()}
     function takenLine(white){var lead=(controller.state.materialLead||0)*(white?1:-1);return ((white?controller.state.takenByWhite:controller.state.takenByBlack)||"")+(lead>0?" +"+lead:"")}
     // Les raccourcis viennent des réglages ; Raccourcis clavier… permet de les changer.

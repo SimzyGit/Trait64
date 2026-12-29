@@ -127,6 +127,29 @@ void Controller::lookupFide(const QString &name) {
     });
 }
 
+void Controller::fetchBiography(const QString &name) {
+    if (!biographer_) {
+        biographer_ = new t64::Biography(this);
+        connect(biographer_, &t64::Biography::ready, this, [this](const QVariantMap &found) {
+            const auto who = biography_["name"];
+            biography_ = found;
+            biography_["name"] = who;
+            biography_["status"] = "ready";
+            emit biographyChanged();
+        });
+        connect(biographer_, &t64::Biography::failed, this, [this](const QString &error) {
+            biography_ = {{"name", biography_["name"]}, {"status", "error"}, {"error", error}};
+            emit biographyChanged();
+        });
+    }
+    biography_ = {{"name", name}, {"status", "searching"}};
+    emit biographyChanged();
+    auto language = settings_.value("language", "auto").toString();
+    if (language == "auto")
+        language = QLocale().name().left(2);
+    biographer_->fetch(name, language);
+}
+
 void Controller::finishOpponent(const QString &name, const QStringList &names, qint64 source) {
     try {
         const auto white = db_->opponentTree(names, true, {}), black = db_->opponentTree(names, false, {});

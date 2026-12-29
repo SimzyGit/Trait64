@@ -31,6 +31,7 @@ TDialog {
             Toggle { key: "lightTheme"; text: qsTr("Thème clair") }
             Toggle { key: "coordinates"; text: qsTr("Coordonnées de l’échiquier") }
             Toggle { key: "legalMoves"; text: qsTr("Montrer les coups possibles") }
+            Toggle { key: "enginePaths"; text: qsTr("Trajets des pièces dans la ligne du moteur") }
             TButton { text: qsTr("Pièces, couleurs, police…"); onClicked: root.shell.open("appearance") }
             RowLayout {
                 Layout.fillWidth: true

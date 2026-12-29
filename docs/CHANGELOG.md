@@ -1,5 +1,34 @@
 # Changements
 
+## À venir
+
+**Vers les autres logiciels**
+
+- **Trait64 écrit des bases SCID (`.si4`) et ChessBase (`.cbh`)** : variantes, commentaires, symboles, cases et flèches compris. *Base → Exporter cette base…*, puis le type de fichier. Les parties de Chess960 n'y entrent pas : leur nombre est dit. Les `.cbh` n'ont pas pu être ouverts dans ChessBase lui-même, faute de licence.
+- Livres d'ouvertures Arena (`.abk`) et Shredder (`.bkt`), bases SCID 3 (`.si3`).
+
+**S'entraîner et jouer**
+
+- **Trouver la menace** : douze secondes pour montrer le coup le plus fort que prépare l'adversaire.
+- **Gaffe ou bon coup ?** : un coup de vos propres parties analysées, à juger avant de voir l'avis du moteur.
+- **Ligue** : neuf rivaux inventés à peu près de votre force, neuf rondes, un classement (Glicko) qui suit vos résultats, montée et descente d'une saison à l'autre.
+- **Adversaires à règle spéciale** : l'un perd 50 Elo à chaque coup, l'autre s'affaiblit quand vous jouez bien.
+
+**Analyser et montrer**
+
+- **Trajets des pièces** dans la ligne du moteur, dessinés sur l'échiquier (*Apparence*, et *Réglages* sur le téléphone).
+- **Partie en vidéo verticale** (MP4, 1080 × 1920) pour les réseaux sociaux.
+- **chessdb.cn** à côté des bases de Lichess : une note de moteur et les chances de gain pour chaque coup.
+- **Biographie d'un joueur** tirée de Wikipédia, à la demande.
+
+**Entre appareils**
+
+- **Synchroniser par un serveur WebDAV (Nextcloud, ownCloud, NAS) ou FTP**, en plus d'un dossier : même paquet chiffré, et rien n'est écrasé si un autre appareil est passé entre-temps.
+
+**Dépôt**
+
+- README en anglais par défaut, français à côté ; page *Trait64 or ChessBase?* ; recettes Homebrew, AUR et winget.
+
 ## Version 1.14.1 — décembre 2026
 
 **Lancement**

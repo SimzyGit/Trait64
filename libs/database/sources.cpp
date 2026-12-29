@@ -1,12 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+#include "basewriter.h"
 #include "database.h"
+#include "parallel.h"
 #include "writing.h"
 #include <QSet>
 #include <QSqlError>
 #include <QSqlQuery>
 #include <QSqlRecord>
+#include <QThread>
 #include <QUuid>
 #include <algorithm>
+#include <optional>
+#include <sstream>
 #include <stdexcept>
 
 namespace t64 {
@@ -666,5 +671,48 @@ void Database::exportSource(QIODevice &output, qint64 source) const {
     }
     if (q.lastError().isValid())
         throw std::runtime_error(q.lastError().text().toStdString());
+}
+int Database::exportTo(BaseWriter &writer, qint64 source, const std::function<bool(int)> &progress) const {
+    QSqlQuery q(db_);
+    q.setForwardOnly(true);
+    q.prepare(source ? "SELECT g.pgn FROM source_games s JOIN games g ON g.id=s.game_id WHERE s.source_id=? AND "
+                       "g.deleted=0 ORDER BY COALESCE(s.ord,s.game_id),s.game_id"
+                     : "SELECT pgn FROM games WHERE deleted=0 ORDER BY id");
+    if (source)
+        q.addBindValue(source);
+    run(q);
+    // Relire les coups coûte bien plus que les écrire : on les relit par paquets, sur tous
+    // les cœurs, et ils reviennent dans l'ordre.
+    const int workers = std::clamp(QThread::idealThreadCount() - 1, 1, 8);
+    int skipped = 0, read = 0;
+    for (bool more = q.next(); more;) {
+        std::string batch;
+        int games = 0;
+        for (; more && games < 4000 && batch.size() < 16u << 20; ++games, more = q.next())
+            batch += q.value(0).toString().toStdString() + "\n";
+        std::istringstream in(std::move(batch));
+        const auto parse = [](const std::string &text) -> std::optional<Game> {
+            try {
+                return std::move(parsePgn(text, 1).at(0));
+            } catch (const std::exception &) {
+                return {};
+            }
+        };
+        transformPgnParallel<std::optional<Game>>(in, workers, parse, [&](std::optional<Game> &&game, uint64_t) {
+            try {
+                if (!game)
+                    throw Unwritable("Partie illisible.");
+                writer.add(*game);
+            } catch (const Unwritable &) {
+                ++skipped;
+            }
+        });
+        read += games;
+        if (progress && !progress(read))
+            throw std::runtime_error("Export annulé.");
+    }
+    if (q.lastError().isValid())
+        throw std::runtime_error(q.lastError().text().toStdString());
+    return skipped;
 }
 } // namespace t64

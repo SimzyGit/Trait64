@@ -45,6 +45,7 @@ ApplicationWindow {
         {key: "variants", group: "play", icon: "shuffle", title: qsTr("Variantes d’échecs"), detail: qsTr("Crazyhouse, Atomic…"), run: () => variantsDialog.open()},
         {key: "endgames", group: "play", icon: "endgame", title: qsTr("Positions à jouer"), detail: qsTr("Finales et avantages à convertir"), run: () => endgamesDialog.open()},
         {key: "chess960", group: "play", icon: "board", title: qsTr("Chess960"), detail: qsTr("Une position de départ au hasard"), run: () => { controller.newChess960(Math.floor(Math.random() * 960)); win.page = 2 }},
+        {key: "league", group: "play", icon: "trophy", title: qsTr("Ligue"), detail: qsTr("Neuf rivaux, une ronde à la fois"), run: () => leagueDialog.open()},
         {key: "simul", group: "play", icon: "grid", title: qsTr("Simultanée"), detail: qsTr("Plusieurs échiquiers à la fois"), run: () => simulDialog.open()},
         {key: "correspondence", group: "play", icon: "sync", title: qsTr("Par correspondance"), detail: qsTr("Parties ICCF"), run: () => correspondenceDialog.open()},
 
@@ -79,6 +80,7 @@ ApplicationWindow {
         {key: "paste", group: "board", icon: "paste", title: qsTr("Coller"), detail: qsTr("PGN, FEN ou lien copié"), run: () => { controller.pasteClipboard(); win.page = 2 }},
         {key: "share", group: "board", icon: "export", title: qsTr("Partager la partie"), detail: qsTr("Vers n’importe quelle application"), run: () => controller.shareText(controller.studyPgn())},
         {key: "gif", group: "board", icon: "nav-play", title: qsTr("Animer en GIF"), detail: qsTr("La partie en image animée"), run: () => gifDialog.open()},
+        {key: "video", group: "board", icon: "nav-play", title: qsTr("Vidéo verticale"), detail: qsTr("La partie en MP4, prête à partager"), run: () => videoDialog.open()},
         {key: "qr", group: "board", icon: "qr", title: qsTr("QR code"), detail: qsTr("Passer la position à un autre écran"), run: () => qrDialog.open()},
         {key: "bookmarks", group: "board", icon: "tag", title: qsTr("Signets"), detail: qsTr("Positions à retrouver"), run: () => bookmarksDialog.open()},
         {key: "exportPgn", group: "board", icon: "file", title: qsTr("Enregistrer en fichier"), detail: qsTr("PGN ou page web"), run: () => exportDialog.open()},
@@ -246,6 +248,7 @@ ApplicationWindow {
         LazyDialog { id: chartsDialog; objectName: "mobileChartsDialog"; LibraryCharts { backend: controller } }
         LazyDialog { id: sheetDialog; objectName: "mobileSheetDialog"; Scoresheet { backend: controller } }
         LazyDialog { id: eloDialog; objectName: "mobileEloDialog"; EloCalculator { backend: controller } }
+        LazyDialog { id: leagueDialog; objectName: "mobileLeagueDialog"; League { backend: controller; onStarted: win.page = 2 } }
         LazyDialog { id: simulDialog; objectName: "mobileSimulDialog"; Simul { backend: controller } }
         LazyDialog { id: correspondenceDialog; objectName: "mobileCorrespondenceDialog"; Correspondence { backend: controller; onShown: win.page = 2 } }
         LazyDialog { id: bookmarksDialog; objectName: "mobileBookmarksDialog"; Bookmarks { backend: controller; onShown: win.page = 2 } }
@@ -304,6 +307,7 @@ ApplicationWindow {
     }
     Native.FileDialog { id: importDialog; title: qsTr("Importer des parties"); onAccepted: controller.importFile(selectedFile.toString()) }
     Native.FileDialog { id: exportDialog; title: qsTr("Enregistrer en fichier"); fileMode: Native.FileDialog.SaveFile; defaultSuffix: "pgn"; nameFilters: ["PGN (*.pgn)", qsTr("Page HTML autonome, étude ouverte (*.html)")]; onAccepted: controller.exportFile(selectedFile.toString(), false) }
+    Native.FileDialog { id: videoDialog; title: qsTr("Partie en vidéo verticale"); fileMode: Native.FileDialog.SaveFile; defaultSuffix: "mp4"; nameFilters: [qsTr("Vidéo MP4 (*.mp4)")]; onAccepted: controller.exportVideo(selectedFile.toString()) }
     Native.FileDialog { id: gifDialog; title: qsTr("Animer la partie en GIF"); fileMode: Native.FileDialog.SaveFile; defaultSuffix: "gif"; nameFilters: [qsTr("Animation GIF (*.gif)")]; onAccepted: controller.exportGif(selectedFile.toString(), 80) }
     // Le sélecteur d'Android propose l'appareil photo à côté de la galerie.
     Native.FileDialog {

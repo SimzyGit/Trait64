@@ -65,6 +65,8 @@ Each open study has its own tab, up to sixteen; they come back after a restart.
 - The engine's threads and memory are set from your machine; *Settings* lets you change them.
 - Several engines can analyse side by side, and engine tournaments are run from *Engine → Engine tournament*. The standings give the Elo gap with its 95% error margin and the LOS, the likelihood that the engine is really stronger: below 95%, the result may still be down to chance.
 - **Lc0 and Maia**: *Downloads → Engines* installs Lc0 (neural network, CPU only) and Maia 1100 to 1900, which play like a human of that level: ideal for practising against a believable opponent. An engine profile is created on installation.
+- **Piece routes** (*View → Pieces, board and colours*): the way each piece takes in the engine line, instead of plain arrows.
+- **chessdb.cn**: in the Lichess tab of the analysis, this database gives every move an engine score, even deep into the opening.
 
 - **Practical moves**: the best moves, from the hardest to the easiest to meet. **Simulated games**: the engine plays dozens of fast games from the position, and the score shows what it is worth in practice.
 
@@ -111,6 +113,8 @@ The *Studies* page shows the tree of your PGN folder: folders to expand, search,
 - **PDF report** (*File → Export study as PDF…*): headers, comments and variations to tick; diagrams at the position shown, at moves marked with a diagram (symbol 220 or `[#]` in the comment), or also every ten moves.
 - **Diagram from an image**: in the position editor, *Read an image…* or *Paste an image* reads a screenshot or a digital diagram cropped to the board; check the position before creating the study. A photo taken at an angle or a handwritten scoresheet cannot be read.
 - **Tags**: *Tags…* (Studies page, or Library once a database is chosen) puts free tags on a database, a collection or a repertoire. On the Studies page, clicking a tag filters the list.
+- **Game as a vertical video** (*File*): the game move by move in a phone-shaped MP4, ready for social networks.
+- **To SCID or ChessBase** (*Library → Database → Export this database…*): choose the `.si4` or `.cbh` type. Chess960 games are left out.
 
 *Export this study* (in the analysis ⋮ menu or through Ctrl+K) writes the study as PGN, the position as EPD, or the study as a **standalone HTML page** that opens in any browser, without Trait64.
 
@@ -151,6 +155,7 @@ After a wrong move in a puzzle or card, the move tried is drawn in red and what 
 - **Board challenges**: the knight's tour, the eight queens, the knight's race between guarded squares.
 - **My activity**: one square per day, your streak and your milestones.
 - **Your own mistakes** (*Training → Tactical puzzles*): Trait64 reviews the games from your Lichess and Chess.com profiles, then gives you the positions where you went wrong to play again. *Review my latest games* puts the most recent ones in the analysis queue; a checkbox reviews new ones after every sync. A mistake repeated in another game goes back to the top, even if you had already solved its exercise. The labels tell where they happen (endgame, fork, hanging piece…) and one click trains only those; *Export as PGN…* takes them elsewhere.
+- **Find the threat** and **Blunder or good move?** (*Training → Mental calculation*): show in twelve seconds what your opponent is up to; judge a move from your own games before you see what the engine thinks (review a few of them first).
 - **Included puzzles**: ten thousand Lichess puzzles of every level are there from the start, offline. *Download the full database* adds more than five million.
 
 ## Your progress
@@ -173,6 +178,8 @@ The *Profiles* page gathers your Lichess and Chess.com accounts (*File → Liche
 *Play a game* sets you against an engine at the chosen strength (in Elo for engines that support it), or two people on the same computer, with a clock and increment.
 
 - **The coach warns me about blunders**: when your move loses a lot, it says so and offers to take it back.
+- **League**: nine made-up rivals of about your strength, one game per round whenever you like, and a rating that moves. The top two go up, the bottom two go down.
+- **Special rule** (*Play* window): an opponent that loses 50 Elo with every move, or one that your good moves weaken.
 - **Hint**: circles the piece to move.
 - **At the end**: the result, the turning point, a rematch with colours swapped, and your mistake to replay against the engine.
 - **Premove**: play while the computer thinks, and the move goes out as soon as it has replied. *Offer a draw* works against it too: it accepts when it is not better.
@@ -187,6 +194,7 @@ The *Profiles* page gathers your Lichess and Chess.com accounts (*File → Liche
 - *File → Restore a backup* lists these backups; restoring replaces the library after backing it up in turn. *Delete* erases one you no longer need.
 - When a new version is published, Trait64 offers it; the version button, bottom right, changes colour.
 - **Sync between devices** (*File → Sync between devices…*): choose a folder you already sync (Syncthing, Nextcloud, Dropbox…) and a passphrase of at least eight characters, the same on every device. Trait64 leaves an AES-256 encrypted bundle there: repertoires, studies, profiles, accounts (without their tokens), layouts and display settings. Each sync first receives what the other device left, removing nothing, then leaves everything. No Trait64 server is involved.
+- **Without a shared folder**: the same window takes the address of a WebDAV server (Nextcloud, ownCloud, a NAS) or an FTP one, with your user name. Prefer https:// or ftps://. If another device has been there meanwhile, nothing is overwritten: sync again.
 
 Your data is in the folder shown in *Settings*; the library is `library.sqlite`.
 

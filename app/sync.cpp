@@ -5,6 +5,7 @@
 // comptes et dispositions réunis par nom, réglages repris), puis réécrit le paquet avec le
 // tout. Rien de la bibliothèque n'est jamais retiré par une synchronisation.
 #include "controller.h"
+#include "remotefolder.h"
 #include "syncbundle.h"
 #include <QDir>
 #include <QJsonArray>
@@ -21,7 +22,7 @@ const char *bundleName = "trait64-sync.t64z";
 const QStringList syncedPreferences{
     "fontFamily",  "fontScale",        "uiScale",    "sidebarCompact", "highContrast",      "reduceMotion",
     "lightTheme",  "pieceStyle",       "boardLight", "boardDark",      "boardHighlight",    "backgroundColor",
-    "accentColor", "coordinates",      "legalMoves", "lastMove",       "engineArrows",      "showHanging",
+    "accentColor", "coordinates",      "legalMoves", "lastMove",       "engineArrows", "enginePaths",      "showHanging",
     "showAttacks", "assistedAnalysis", "sounds",     "soundVolume",    "notebookLayout",    "figurines",
     "language",    "multiPV",          "dailyGoal",  "dockLayout",     "analysisPanelRatio", "announceMoves"};
 QByteArray json(const QVariant &value) {
@@ -45,7 +46,10 @@ QVariantList unite(const QVariantList &local, const QVariantList &remote,
 } // namespace
 
 QVariantMap Controller::syncState() const {
-    return {{"folder", settings_.value("sync/folder").toString()},
+    const auto folder = settings_.value("sync/folder").toString();
+    return {{"folder", folder},
+            {"remote", t64::RemoteFolder::isRemote(folder)},
+            {"user", settings_.value("sync/user").toString()},
             {"ready", !settings_.value("sync/folder").toString().isEmpty() &&
                           !settings_.value("sync/passphrase").toString().isEmpty()},
             {"last", settings_.value("sync/last", 0)},
@@ -54,11 +58,21 @@ QVariantMap Controller::syncState() const {
             {"status", syncStatus_}};
 }
 
-void Controller::configureSync(const QString &folderUrl, const QString &passphrase, bool atStartup) {
-    const auto folder = checkedPath(folderUrl);
+void Controller::configureSync(const QString &folderUrl, const QString &passphrase, bool atStartup, const QString &user,
+                               const QString &password) {
+    const bool remote = t64::RemoteFolder::isRemote(folderUrl);
+    QString folder, problem;
+    if (remote) {
+        folder = t64::RemoteFolder::checked(folderUrl, &problem).toString();
+        if (folder.isEmpty()) {
+            emit message(tr(problem.toUtf8().constData()), true);
+            return;
+        }
+    } else
+        folder = checkedPath(folderUrl);
     if (folder.isEmpty())
         return;
-    if (!QFileInfo(folder).isDir()) {
+    if (!remote && !QFileInfo(folder).isDir()) {
         emit message(tr("Choisissez un dossier existant."), true);
         return;
     }
@@ -70,6 +84,15 @@ void Controller::configureSync(const QString &folderUrl, const QString &passphra
     // Gardée sur cet appareil seulement : c'est le dossier partagé qu'elle protège.
     settings_.setValue("sync/passphrase", passphrase);
     settings_.setValue("sync/atStartup", atStartup);
+    if (remote) {
+        settings_.setValue("sync/user", user.trimmed());
+        // Laissé vide, le mot de passe déjà enregistré reste.
+        if (!password.isEmpty())
+            settings_.setValue("sync/password", password);
+    } else {
+        settings_.remove("sync/user");
+        settings_.remove("sync/password");
+    }
     if (settings_.value("sync/device").toString().isEmpty())
         settings_.setValue("sync/device", QUuid::createUuid().toString(QUuid::WithoutBraces));
     emit syncChanged();
@@ -77,7 +100,8 @@ void Controller::configureSync(const QString &folderUrl, const QString &passphra
 
 void Controller::forgetSync() {
     for (const auto *key :
-         {"sync/folder", "sync/passphrase", "sync/atStartup", "sync/lastApplied", "sync/last"})
+         {"sync/folder", "sync/passphrase", "sync/atStartup", "sync/lastApplied", "sync/last", "sync/user",
+          "sync/password"})
         settings_.remove(key);
     syncStatus_.clear();
     emit syncChanged();
@@ -114,7 +138,9 @@ void Controller::syncNow() {
     local["layouts"] = settings_.value("layouts").toList();
     const auto path = db_->path(), folder = state["folder"].toString(),
                passphrase = settings_.value("sync/passphrase").toString(),
-               device = settings_.value("sync/device").toString();
+               device = settings_.value("sync/device").toString(), user = settings_.value("sync/user").toString(),
+               password = settings_.value("sync/password").toString();
+    const bool remote = state["remote"].toBool();
     const qint64 lastApplied = settings_.value("sync/lastApplied", 0).toLongLong();
     syncStatus_ = tr("Synchronisation…");
     busy_ = true;
@@ -151,7 +177,13 @@ void Controller::syncNow() {
     syncWorker_.setFuture(QtConcurrent::run([=]() -> QVariantMap {
         try {
             t64::Database db(path);
-            const auto bundle = QDir(folder).filePath(bundleName);
+            // Un serveur : le paquet se reprend dans un dossier temporaire, puis y retourne.
+            QTemporaryDir transit;
+            const auto bundle = QDir(remote ? transit.path() : folder).filePath(bundleName);
+            t64::RemoteFolder server(QUrl(folder), user, password);
+            if (bool found = false; remote)
+                if (const auto error = server.download(bundleName, bundle, &found); !error.isEmpty())
+                    return {{"error", error}};
             QVariantMap out{{"applied", false}};
             QVariantMap remoteSettings;
             if (QFileInfo::exists(bundle)) {
@@ -241,6 +273,9 @@ void Controller::syncNow() {
                                                            {"stamp", QDateTime::currentMSecsSinceEpoch()}}));
             if (const auto error = t64::writeSyncBundle(bundle, files, passphrase); !error.isEmpty())
                 return {{"error", error}};
+            if (remote)
+                if (const auto error = server.upload(bundle, bundleName); !error.isEmpty())
+                    return {{"error", error}};
             return out;
         } catch (const std::exception &e) {
             return {{"error", QString::fromUtf8(e.what())}};

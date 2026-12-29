@@ -161,6 +161,7 @@ QVariantMap Controller::preferences() const {
                          {"playElo", 0},
                          {"playStyle", "engine"},
                          {"playPersona", ""},
+                         {"playRule", ""},
                          {"playRepertoire", 0},
                          {"followAtStartup", true},
                          {"moveTime", 1000},
@@ -221,6 +222,7 @@ QVariantMap Controller::preferences() const {
                          {"legalMoves", true},
                          {"lastMove", true},
                          {"engineArrows", true},
+                         {"enginePaths", false},
                          {"showHanging", false},
                          // Les coups suivants d'une bifurcation, en flèches, comme sur Lichess.
                          {"variationArrows", true},
@@ -460,6 +462,8 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
                                                 : std::clamp(number, .9, key == "fontScale" ? 1.5 : 1.25);
         } else if (key == "playStyle") {
             clean = value.toString() == "human" ? "human" : "engine";
+        } else if (key == "playRule") {
+            clean = QStringList{"tiring", "generous"}.contains(value.toString()) ? value.toString() : QString();
         } else if (key == "playPersona") {
             clean = value.toString().simplified().left(100);
         } else if (key == "fontFamily") {
@@ -517,7 +521,7 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
             if (!QStringList{"auto", "fr", "en", "es", "de", "it", "pt", "nl", "ru", "uk", "tr", "el", "uz", "zh"}.contains(value.toString()))
                 return;
         } else if (QStringList{"sidebarCompact", "ribbonMinimized", "figurines", "syncAtStartup", "followAtStartup", "highContrast", "reduceMotion",
-                               "lightTheme", "coordinates", "legalMoves", "lastMove", "engineArrows",
+                               "lightTheme", "coordinates", "legalMoves", "lastMove", "engineArrows", "enginePaths",
                                "showHanging", "showAttacks", "showXray", "smartReview", "assistedAnalysis", "sounds", "announceMoves", "wheelMoves",
                                "autoFlip", "blindfold", "autoBackup", "playCoach", "haptics", "softwareRendering", "reviewAfterGame", "reviewNewGames", "cloudEval", "variationArrows", "premove", "distinctColors"}
                        .contains(key))
@@ -642,7 +646,7 @@ void Controller::resetAppearance() {
          QStringList{"fontFamily", "fontScale", "uiScale", "sidebarCompact", "interfaceStyle", "interfaceProfile", "ribbonMinimized", "highContrast", "reduceMotion",
                      "analysisPanelRatio", "dockLayout", "lightTheme", "pieceStyle", "boardLight",
                      "boardDark", "boardHighlight", "backgroundColor", "accentColor", "coordinates",
-                     "legalMoves", "lastMove", "engineArrows"})
+                     "legalMoves", "lastMove", "engineArrows", "enginePaths"})
         settings_.remove(key);
     emit preferencesChanged();
 }

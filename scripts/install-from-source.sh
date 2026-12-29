@@ -7,7 +7,7 @@ if [[ "${EUID}" -eq 0 ]]; then
     exit 1
 fi
 if ! command -v apt-get >/dev/null; then
-    echo 'Cet installateur vise Debian / Ubuntu / Voyager. Voir README.md pour une compilation manuelle.' >&2
+    echo 'Cet installateur vise Debian / Ubuntu / Voyager. Voir docs/BUILDING.md pour une compilation manuelle.' >&2
     exit 1
 fi
 trait64_prefix="${HOME}/.local"

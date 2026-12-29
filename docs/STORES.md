@@ -1,4 +1,4 @@
-# Publier Trait64 dans les logithèques Linux
+# Publier Trait64 dans les logithèques
 
 Trait64 est prêt pour **Flathub** (GNOME Logiciels, KDE Discover, et la plupart des
 distributions) et le **Snap Store** (Ubuntu). Dans ces deux paquets, la mise à jour
@@ -45,6 +45,22 @@ changement.
    (Settings → Secrets and variables → Actions).
 4. Lancer le flux *Snap* à la main avec *Publier au Snap Store* coché : une préversion part
    sur le canal `beta`, une version finale sur `stable`.
+
+## Homebrew, AUR et winget
+
+Après une version stable : `python3 packaging/stores.py 1.14.1` écrit les trois recettes avec
+les empreintes de `SHA256SUMS`.
+
+- **Homebrew** : rien à déposer. Le dépôt sert lui-même de *tap* grâce à `Casks/trait64.rb` :
+  `brew tap simzygit/trait64 https://github.com/SimzyGit/Trait64`, puis
+  `brew install --cask trait64`. Le catalogue officiel de Homebrew demande une application
+  signée par Apple.
+- **AUR** : avec un compte sur <https://aur.archlinux.org> et sa clé SSH,
+  `git clone ssh://aur@aur.archlinux.org/trait64-bin.git`, y copier `PKGBUILD` et `.SRCINFO`
+  de `packaging/aur/`, puis pousser. Essayer d'abord `makepkg -si` sur une Arch.
+- **winget** : *forker* `microsoft/winget-pkgs`, poser les trois fichiers de `packaging/winget/`
+  dans `manifests/s/SimzyGit/Trait64/<version>/`, ouvrir une *pull request*. Un robot de
+  Microsoft installe le paquet et vérifie qu'il démarre.
 
 ## Version affichée
 

@@ -13,7 +13,8 @@ Trait64 ne cherche pas à reproduire un logiciel existant à l’identique : son
 | Gestion de bases de parties | ✅ SQLite | ✅ Très avancée | ✅ Très avancée | ✅ |
 | Import / export PGN | ✅ | ✅ | ✅ | ✅ |
 | Lecture directe des bases ChessBase (`.cbh`, `.2cbh`, archives `.cbv`) | ✅ | ✅ | ❌ | ❌ |
-| Lecture directe des bases SCID (`.si4`, `.si5`) | ✅ | ❌ | ✅ | ❌ |
+| Lecture directe des bases SCID (`.si3`, `.si4`, `.si5`) | ✅ | ❌ | ✅ | ❌ |
+| Écriture de bases ChessBase et SCID | ✅ `.cbh`, `.si4` | ◐ `.cbh` | ◐ `.si4` | ❌ |
 | Questions d'entraînement dans les études (format ChessBase) | ✅ Énoncé, indices, points, page HTML | ✅ | ❌ | ❌ |
 | FEN | ✅ | ✅ | ✅ | ✅ |
 | Recherche joueurs / événements / ECO / Elo / dates | ✅ | ✅ | ✅ | ✅ |
@@ -23,7 +24,7 @@ Trait64 ne cherche pas à reproduire un logiciel existant à l’identique : son
 | Dossier d’une position (score et tranches de force des joueurs) | ✅ | ✅ Rapport d’ouverture | ◐ Statistiques simples | ◐ Statistiques simples |
 | Écart entre votre répertoire et vos propres parties | ✅ | ❌ | ❌ | ❌ |
 | Import d’un dossier d’études (En Croissant, Pawn Appétit), PGN compressés compris | ✅ | ❌ | ❌ | ◐ Son propre format |
-| Livres d’ouvertures | ✅ Polyglot `.bin`, lecture et écriture | ✅ CTG et livres maison | ✅ Polyglot | ❌ Non documenté |
+| Livres d’ouvertures | ✅ Polyglot, lecture et écriture ; CTG, Arena, Shredder en lecture | ✅ CTG et livres maison | ✅ Polyglot | ❌ Non documenté |
 | Analyse avec moteurs UCI locaux | ✅ | ✅ | ✅ | ✅ |
 | MultiPV | ✅ | ✅ | ✅ | ✅ |
 | Flèches du moteur sur l’échiquier | ✅ Trois premières lignes | ✅ | ✅ | ✅ |

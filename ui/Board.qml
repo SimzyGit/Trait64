@@ -110,6 +110,21 @@ Item {
     property string hintMoves: ""
     // Les flèches montrent une menace : ce sont les coups de l'adversaire, en rouge.
     property bool hintThreat: false
+    // La suite du moteur, en UCI : au lieu d'une flèche par coup, le chemin de chaque pièce.
+    property string pathLine: ""
+    onPathLineChanged: drawing.requestPaint()
+    // [{white, squares: [case, case…]}] : une pièce prise s'arrête là où elle est.
+    function piecePaths(line) {
+        var found=[],at={},white=backend.state.whiteTurn
+        var moves=line.split(" ").slice(0,12)
+        for(var i=0;i<moves.length&&moves[i].length>=4;++i,white=!white) {
+            var from=moves[i].substring(0,2),to=moves[i].substring(2,4),path=at[from]
+            if(!path){path={white:white,squares:[from]};found.push(path)}
+            delete at[from]
+            path.squares.push(to);at[to]=path
+        }
+        return found
+    }
     onHintThreatChanged: drawing.requestPaint()
     onHintMovesChanged: drawing.requestPaint()
     // Repères du bilan sur un coup fautif : coup joué, meilleur coup, réfutation.
@@ -227,6 +242,20 @@ Item {
                 ctx.strokeStyle=ctx.fillStyle=root.hintThreat?"#c9483a":"#3d7fc4";ctx.globalAlpha=h===0?.62:.3;ctx.lineWidth=root.cell*(h===0?0.12:0.07);ctx.lineCap="round"
                 ctx.beginPath();ctx.moveTo(hx1,hy1);ctx.lineTo(hx2-hhead*0.45*Math.cos(hang),hy2-hhead*0.45*Math.sin(hang));ctx.stroke()
                 ctx.beginPath();ctx.moveTo(hx2,hy2);ctx.lineTo(hx2-hhead*Math.cos(hang-0.5),hy2-hhead*Math.sin(hang-0.5));ctx.lineTo(hx2-hhead*Math.cos(hang+0.5),hy2-hhead*Math.sin(hang+0.5));ctx.closePath();ctx.fill()
+            }
+            // Les trajets : les pièces qui voyagent le plus ressortent, un point à chaque étape.
+            var paths=root.pathLine?root.piecePaths(root.pathLine):[]
+            for(var p=0;p<paths.length;p++) {
+                var stops=paths[p].squares.map(s=>{var d=root.displayIndex(s);return {x:(d%8+.5)*root.cell,y:(Math.floor(d/8)+.5)*root.cell}})
+                var shift=(p%3-1)*root.cell*.09,end=stops[stops.length-1],prior=stops[stops.length-2],turn=Math.atan2(end.y-prior.y,end.x-prior.x),tip=root.cell*.26
+                ctx.save();ctx.translate(shift,shift)
+                ctx.strokeStyle=ctx.fillStyle=paths[p].white?"#3d7fc4":"#c2703a";ctx.globalAlpha=stops.length>2?.8:.4;ctx.lineWidth=root.cell*(stops.length>2?.09:.06);ctx.lineCap=ctx.lineJoin="round"
+                ctx.beginPath();ctx.moveTo(stops[0].x,stops[0].y)
+                for(var st=1;st<stops.length-1;st++)ctx.lineTo(stops[st].x,stops[st].y)
+                ctx.lineTo(end.x-tip*.45*Math.cos(turn),end.y-tip*.45*Math.sin(turn));ctx.stroke()
+                for(st=0;st<stops.length-1;st++){ctx.beginPath();ctx.arc(stops[st].x,stops[st].y,root.cell*(st?.09:.06),0,Math.PI*2);ctx.fill()}
+                ctx.beginPath();ctx.moveTo(end.x,end.y);ctx.lineTo(end.x-tip*Math.cos(turn-.5),end.y-tip*Math.sin(turn-.5));ctx.lineTo(end.x-tip*Math.cos(turn+.5),end.y-tip*Math.sin(turn+.5));ctx.closePath();ctx.fill()
+                ctx.restore()
             }
             // Les repères du bilan, sous les flèches de l'étude : un peu plus fins qu'elles.
             var marks=root.reviewMarks||[]

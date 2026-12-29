@@ -231,7 +231,7 @@ void windows(Controller &c, const QString &data) {
         check(dialog && dialog->property("visible").toBool(), name);
         return dialog;
     };
-    for (const char *name : {"formationsDialog", "eloCalculator", "ownAnalysis", "simulDialog", "overlayDialog", "noveltiesDialog", "sheetDialog", "portableDialog"}) {
+    for (const char *name : {"formationsDialog", "eloCalculator", "ownAnalysis", "simulDialog", "leagueDialog", "overlayDialog", "noveltiesDialog", "sheetDialog", "portableDialog"}) {
         auto *dialog = open(name);
         QTest::qWait(600);
         shot(name);
@@ -244,7 +244,7 @@ void windows(Controller &c, const QString &data) {
     }
     QMetaObject::invokeMethod(endgames, "close");
     auto *mind = open("mindDialog");
-    for (const char *page : {"MindJudge.qml", "MindCalm.qml"}) {
+    for (const char *page : {"MindJudge.qml", "MindCalm.qml", "MindThreat.qml", "MindBlunder.qml"}) {
         QMetaObject::invokeMethod(mind, "openMode", Q_ARG(QVariant, page));
         QTest::qWait(folder.isEmpty() ? 1500 : 4000);
         shot(page);

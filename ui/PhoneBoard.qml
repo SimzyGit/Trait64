@@ -36,6 +36,8 @@ Item {
         Label { Layout.fillWidth: true; elide: Text.ElideRight; color: root.prefs.muted; font.pixelSize: Math.round(13 * root.unit)
             readonly property int lead: (root.state.materialLead || 0) * (parent.white ? 1 : -1)
             text: ((parent.white ? root.state.takenByWhite : root.state.takenByBlack) || "") + (lead > 0 ? " +" + lead : "") }
+        // L'adversaire à règle spéciale : sa force du moment, sur sa ligne en haut.
+        Label { visible: root.state.ruleElo > 0 && parent.white === !!root.state.flipped; color: root.prefs.muted; font.pixelSize: Math.round(13 * root.unit); text: qsTr("Adversaire : %1 Elo").arg(root.state.ruleElo || 0) }
         Label { visible: !!root.state.clockRunning; font.weight: Font.DemiBold; font.pixelSize: Math.round(18 * root.unit); text: (parent.white ? root.state.whiteClock : root.state.blackClock) || "" }
     }
     component Tool: TButton { flat: true; Layout.fillWidth: true; Layout.preferredWidth: 1; implicitHeight: 46 }
@@ -50,6 +52,11 @@ Item {
             id: chessboard
             objectName: "mobileBoard"
             backend: root.backend; coordinates: root.prefs.coordinates; hint: root.hint
+            pathLine: {
+                const line = root.backend.engineLines[0]
+                return root.state.analysis && root.prefs.enginePaths && !root.state.threat && !root.state.training && !root.state.playing
+                    && line && line.fen === root.backend.engineFen ? line.uci || "" : ""
+            }
             x: root.bar ? 14 : 0; y: root.line; width: root.room - x; height: width
         }
         PlayerLine { y: chessboard.y + chessboard.height; width: parent.width; height: root.line; white: !root.state.flipped }

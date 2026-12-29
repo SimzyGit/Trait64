@@ -27,7 +27,9 @@ TDialog {
         {name:qsTr("Puzzle à distance"),help:qsTr("Vous voyez la position d’avant et les coups écrits qui mènent au puzzle ; tapez la solution."),levels:[qsTr("2 demi-coups"),qsTr("4 demi-coups"),qsTr("6 demi-coups")],page:"MindSteps.qml"},
         {name:qsTr("Juger la position"),help:qsTr("Dites qui est mieux, et de combien ; le moteur donne ensuite son avis."),levels:[],page:"MindJudge.qml"},
         {name:qsTr("Tactique ou coup calme ?"),help:qsTr("Parfois il y a un coup gagnant, parfois rien. Jouez-le sur l’échiquier, ou dites qu’il n’y a rien à trouver."),levels:[],page:"MindCalm.qml"},
-        {name:qsTr("Intuition"),help:qsTr("Deux coups, dix secondes : lequel gagne ? Répondez avant de calculer."),levels:[],page:"MindIntuition.qml"}]
+        {name:qsTr("Intuition"),help:qsTr("Deux coups, dix secondes : lequel gagne ? Répondez avant de calculer."),levels:[],page:"MindIntuition.qml"},
+        {name:qsTr("Trouver la menace"),help:qsTr("C’est à vous de jouer, mais que prépare l’adversaire ? Douze secondes pour montrer son coup le plus fort."),levels:[],page:"MindThreat.qml"},
+        {name:qsTr("Gaffe ou bon coup ?"),help:qsTr("Un coup de vos propres parties : bon, ou à regretter ? Jugez avant de voir l’avis du moteur."),levels:[],page:"MindBlunder.qml"}]
     readonly property var drill:page.item // l'exercice de la page chargée, null pour les deux premiers
     readonly property bool started:drill?drill.ready:!!quiz.fen
     // Un mode par son fichier, pour la séance du jour.

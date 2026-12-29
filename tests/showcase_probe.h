@@ -2,9 +2,10 @@
 #pragma once
 // `desktop_tests --showcase <folder>`: README screenshots from a realistic session
 // (a commented game, several library games, the engine running when T64_STOCKFISH is set).
+// T64_LANG picks the language; T64_FRAMES, a folder, also records the README animation there.
 
 int showcaseProbe(const QString &directory, const QString &output) {
-    QSettings().setValue("language", "fr");
+    QSettings().setValue("language", qEnvironmentVariable("T64_LANG", "fr"));
     QSettings().setValue("lightTheme", true);
     Controller c(directory + "/showcase");
     if (!qEnvironmentVariable("T64_STOCKFISH").isEmpty()) {
@@ -48,6 +49,38 @@ int showcaseProbe(const QString &directory, const QString &output) {
         QSignalSpy ready(image.data(), &QQuickItemGrabResult::ready);
         check(ready.wait(5000) && image->saveToFile(output + "/" + name + ".png"), "Showcase screenshot saved");
     };
+    if (const auto frames = qEnvironmentVariable("T64_FRAMES"); !frames.isEmpty()) {
+        // Une tournée d'une quinzaine de secondes : la bibliothèque, une partie que le moteur
+        // suit coup après coup, puis l'arbre d'ouvertures. Dix images par seconde.
+        int shot = 0;
+        const auto film = [&](int count) {
+            for (int i = 0; i < count; ++i) {
+                QTest::qWait(60);
+                window->grabWindow().save(QString("%1/%2.png").arg(frames).arg(++shot, 4, 10, QChar('0')));
+            }
+        };
+        window->resize(1280, 800);
+        window->setProperty("page", 1);
+        QTest::qWait(800);
+        film(22);
+        window->setProperty("page", 2);
+        c.navigate(0);
+        if (!qEnvironmentVariable("T64_STOCKFISH").isEmpty())
+            c.toggleAnalysis();
+        QTest::qWait(1500);
+        for (int ply = 0; ply < 14; ++ply) {
+            c.step(1);
+            film(6);
+        }
+        film(18);
+        if (c.state()["analysis"].toBool())
+            c.toggleAnalysis();
+        window->setProperty("page", 3);
+        QTest::qWait(800);
+        film(24);
+        std::cout << shot << " frames written\n";
+        return 0;
+    }
     window->setProperty("page", 1);
     grab("library");
     window->setProperty("page", 2);

@@ -4,6 +4,7 @@
 #include "diagram_reader.h"
 #include "explanation.h"
 #include "gif.h"
+#include "video.h"
 #include "move_notation.h"
 #include "structure.h"
 #include <QClipboard>
@@ -1468,6 +1469,9 @@ void Controller::startLocalGame(int minutes, int increment, int opponent, bool h
     periodMs_ = moveUsedMs_ = 0;
     stopPlaying();
     sparring_ = spar && opponent != 0;
+    leagueGame_ = std::exchange(nextLeague_, {});
+    rulePraise_ = 0;
+    ruleHeld_ = -1;
     remember();
     clearReview();
     game_.tags["Result"] = "*";
@@ -2112,9 +2116,10 @@ QByteArray Controller::diagramSvg() const {
 }
 namespace {
 // L'échiquier dessiné avec l'apparence choisie : pièces, flèches, dernier coup, coordonnées.
-// pieces garde les pièces déjà lues, pour qu'une animation ne relise pas les SVG.
+// pieces garde les pièces déjà lues, pour qu'une animation ne relise pas les SVG ; `hidden`
+// est une case à laisser vide, celle d'une pièce en plein mouvement.
 QImage paintDiagram(const QVariantMap &pref, const chess::Board &board, bool flipped, const QVariantList &arrows,
-                    int cell, const QString &lastMove, QHash<QString, QImage> &pieces) {
+                    int cell, const QString &lastMove, QHash<QString, QImage> &pieces, int hidden = -1) {
     const int margin = pref["coordinates"].toBool() ? cell / 3 : cell / 8, size = 8 * cell + 2 * margin;
     QImage diagram(size, size, QImage::Format_ARGB32_Premultiplied);
     diagram.fill(QColor(pref["background"].toString()));
@@ -2135,7 +2140,7 @@ QImage paintDiagram(const QVariantMap &pref, const chess::Board &board, bool fli
     const auto style = pref["pieceStyle"].toString();
     for (int sq = 0; sq < 64; ++sq) {
         const auto piece = board.at(chess::Square(sq));
-        if (piece == chess::Piece::NONE)
+        if (piece == chess::Piece::NONE || sq == hidden)
             continue;
         const QRect box = squareAt(sq);
         const bool white = piece.color() == chess::Color::WHITE;
@@ -2218,19 +2223,171 @@ void Controller::exportDiagram(const QString &url) {
     }
 }
 
+// La ligne affichée, du début jusqu'à son dernier coup : la variante en cours si on s'y
+// trouve, sinon la partie.
+std::vector<int> Controller::shownLine() const {
+    std::vector<int> line;
+    for (int n = node_; n >= 0; n = game_.nodes[size_t(n)].parent)
+        line.push_back(n);
+    std::reverse(line.begin(), line.end());
+    for (int n = node_; !game_.nodes[size_t(n)].children.empty();)
+        line.push_back(n = game_.nodes[size_t(n)].children.front());
+    need(line.size() > 1, "Il n’y a aucun coup à animer.");
+    need(line.size() <= 1500, "Partie trop longue pour une animation.");
+    return line;
+}
+
+namespace {
+struct VideoScene {
+    chess::Board board;
+    QVariantList arrows;
+    QString uci, caption, score;
+    double white = -1; // chances des Blancs, sur 1 ; −1 sans évaluation
+};
+struct VideoPlayer {
+    QString name, elo;
+};
+// Une partie en vidéo verticale, 1080 × 1920 : les joueurs de part et d'autre de
+// l'échiquier, les pièces qui glissent, le coup en grand dessous.
+std::string paintVideo(const QVariantMap &pref, bool flipped, const std::vector<VideoScene> &scenes,
+                       const std::array<VideoPlayer, 2> &players, const QString &title, const QString &result,
+                       int pause, const std::atomic_bool &canceled, std::atomic<int> &progress) {
+    constexpr int width = 1080, height = 1920, fps = 30, slide = 6, cell = 120;
+    const QColor ink(pref["foreground"].toString()), accent(pref["accentColor"].toString());
+    QColor soft = ink;
+    soft.setAlpha(170);
+    QImage page(width, height, QImage::Format_RGB32);
+    page.fill(QColor(pref["background"].toString()));
+    QPainter painter(&page);
+    painter.setRenderHint(QPainter::Antialiasing);
+    const auto text = [&](const QRect &box, int flags, const QString &words, int size, bool bold, const QColor &color) {
+        QFont font(QStringLiteral("DejaVu Sans"));
+        font.setPixelSize(size);
+        font.setBold(bold);
+        painter.setFont(font);
+        painter.setPen(color);
+        painter.drawText(box, flags, QFontMetrics(font).elidedText(words, Qt::ElideRight, box.width()));
+    };
+    QHash<QString, QImage> pieces;
+    QImage board = paintDiagram(pref, scenes.front().board, flipped, scenes.front().arrows, cell, {}, pieces);
+    const int left = (width - board.width()) / 2, top = 440, bottom = top + board.height();
+    text({60, 110, width - 120, 60}, Qt::AlignCenter, title, 38, false, soft);
+    for (const bool upper : {true, false}) {
+        const auto &player = players[upper == flipped ? 0 : 1];
+        const int y = upper ? top - 110 : bottom + 30;
+        painter.setPen(QPen(soft, 3));
+        painter.setBrush(upper == flipped ? QColor("#fffaf0") : QColor("#23302e"));
+        painter.drawEllipse(QRect(left + 14, y + 22, 36, 36));
+        text({left + 72, y, 760, 80}, Qt::AlignVCenter, player.name, 50, true, ink);
+        text({left, y, board.width() - 14, 80}, Qt::AlignVCenter | Qt::AlignRight, player.elo, 42, false, soft);
+    }
+    t64::VideoWriter video(width, height, fps);
+    const auto show = [&](const QImage &diagram) { painter.drawImage(left, top, diagram); };
+    const auto push = [&] { video.addFrame(reinterpret_cast<const std::uint32_t *>(page.constBits())); };
+    const int margin = pref["coordinates"].toBool() ? cell / 3 : cell / 8;
+    const auto corner = [&](int sq) {
+        return QPointF(left + margin + (flipped ? 7 - sq % 8 : sq % 8) * cell,
+                       top + margin + (flipped ? sq / 8 : 7 - sq / 8) * cell);
+    };
+    show(board);
+    push();
+    video.hold(fps - 1);
+    for (size_t i = 1; i < scenes.size(); ++i) {
+        if (canceled.load())
+            throw std::runtime_error("Export annulé.");
+        const auto &scene = scenes[i], &before = scenes[i - 1];
+        const auto move = chess::uci::uciToMove(before.board, scene.uci.toStdString());
+        const auto piece = before.board.at(move.from());
+        const auto code = (piece.color() == chess::Color::WHITE ? QString("w") : QString("b")) + QString("PNBRQK")[int(piece.type())];
+        if (const auto image = pieces.value(code); !image.isNull()) {
+            const auto still = paintDiagram(pref, before.board, flipped, {}, cell, before.uci, pieces, move.from().index());
+            // Un roque s'écrit « le roi prend sa tour » : il s'arrête deux cases plus loin.
+            int target = move.to().index();
+            if (move.typeOf() == chess::Move::CASTLING)
+                target = (target & ~7) + (move.to() > move.from() ? 6 : 2);
+            const QPointF from = corner(move.from().index()), to = corner(target), inset(cell / 24, cell / 24);
+            for (int step = 1; step < slide; ++step) {
+                const double t = double(step) / slide, eased = t * t * (3 - 2 * t);
+                show(still);
+                painter.drawImage(from + (to - from) * eased + inset, image);
+                push();
+            }
+        }
+        show(paintDiagram(pref, scene.board, flipped, scene.arrows, cell, scene.uci, pieces));
+        const QRect band(0, bottom + 130, width, height - bottom - 130);
+        painter.fillRect(band, QColor(pref["background"].toString()));
+        const bool last = i + 1 == scenes.size();
+        text({60, band.top() + 20, width - 120, 110}, Qt::AlignCenter, scene.caption + (last && !result.isEmpty() ? "   " + result : QString()), 78, true, accent);
+        if (scene.white >= 0) {
+            const QRect bar(left + margin, band.top() + 160, board.width() - 2 * margin, 26);
+            painter.setPen(Qt::NoPen);
+            painter.fillRect(bar, QColor("#23302e"));
+            painter.fillRect(QRect(bar.left(), bar.top(), int(bar.width() * scene.white), bar.height()), QColor("#fffaf0"));
+            text({60, bar.bottom() + 10, width - 120, 50}, Qt::AlignCenter, scene.score, 34, false, soft);
+        }
+        push();
+        video.hold(last ? 3 * fps : std::max(0, pause * fps / 100 - slide));
+        progress.store(int(i));
+    }
+    return video.finish();
+}
+} // namespace
+
+void Controller::exportVideo(const QString &url, int pause) {
+    try {
+        const auto path = localPath(url);
+        db_->validateOutputPath(path);
+        const auto tag = [this](const char *name) {
+            const auto found = game_.tags.find(name);
+            const auto value = found == game_.tags.end() ? QString() : qs(found->second);
+            return value == "?" || value.startsWith("????") ? QString() : value;
+        };
+        std::vector<VideoScene> scenes;
+        static const QRegularExpression eval("\\[%eval\\s+(#)?(-?[0-9.]+)");
+        for (const int n : shownLine()) {
+            const auto &node = game_.nodes[size_t(n)];
+            VideoScene scene{game_.boardAt(n), annotationsAt(n), qs(node.uci), {}, {}};
+            if (n) {
+                const auto &before = game_.boardAt(node.parent);
+                scene.caption = QString::number(before.fullMoveNumber()) +
+                                (before.sideToMove() == chess::Color::WHITE ? ". " : "… ") + moveText(node.san);
+            }
+            if (const auto found = eval.match(qs(node.comment)); found.hasMatch()) {
+                const double value = found.captured(2).toDouble();
+                const bool mate = found.hasCaptured(1) && !found.captured(1).isEmpty();
+                scene.white = mate ? (value > 0 ? 1 : 0) : t64::winPercent(value * 100) / 100;
+                scene.score = mate ? "#" + found.captured(2) : (value > 0 ? "+" : "") + QString::number(value, 'f', 1);
+            }
+            scenes.push_back(std::move(scene));
+        }
+        const std::array<VideoPlayer, 2> players{VideoPlayer{tag("White").isEmpty() ? tr("Blancs") : tag("White"), tag("WhiteElo")},
+                                                 VideoPlayer{tag("Black").isEmpty() ? tr("Noirs") : tag("Black"), tag("BlackElo")}};
+        QStringList title;
+        for (const auto &part : {tag("Event"), tag("Date").left(4)})
+            if (!part.isEmpty())
+                title << part;
+        const auto result = tag("Result") == "*" ? QString() : tag("Result").replace("1/2-1/2", "½-½");
+        runLibraryTask("library", [path, pref = preferences(), flipped = flipped_, scenes = std::move(scenes), players,
+                                   title = title.join(" · "), result, pause = std::clamp(pause, 30, 500),
+                                   canceled = cancelTask_, progress = taskProgress_](t64::Database &, ImportResult &r) {
+            const auto bytes = paintVideo(pref, flipped, scenes, players, title, result, pause, *canceled, *progress);
+            QSaveFile file(path);
+            if (!file.open(QIODevice::WriteOnly) || file.write(bytes.data(), qint64(bytes.size())) != qint64(bytes.size()) ||
+                !file.commit())
+                throw std::runtime_error(file.errorString().toStdString());
+            r.detail = tr("Vidéo exportée : %1 coups, %2 Mo.")
+                           .arg(scenes.size() - 1)
+                           .arg(double(bytes.size()) / 1048576, 0, 'f', 1);
+        });
+    } catch (const std::exception &e) {
+        fail(e);
+    }
+}
+
 void Controller::exportGif(const QString &url, int delay) {
     try {
         db_->validateOutputPath(localPath(url));
-        // La ligne affichée, du début jusqu'à son dernier coup : la variante en cours si
-        // on s'y trouve, sinon la partie.
-        std::vector<int> line;
-        for (int n = node_; n >= 0; n = game_.nodes[size_t(n)].parent)
-            line.push_back(n);
-        std::reverse(line.begin(), line.end());
-        for (int n = node_; !game_.nodes[size_t(n)].children.empty();)
-            line.push_back(n = game_.nodes[size_t(n)].children.front());
-        need(line.size() > 1, "Il n’y a aucun coup à animer.");
-        need(line.size() <= 1500, "Partie trop longue pour une animation.");
+        const auto line = shownLine();
         const auto pref = preferences();
         QHash<QString, QImage> pieces;
         const auto frame = [&](int n) {

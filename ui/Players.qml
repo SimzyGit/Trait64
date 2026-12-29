@@ -73,6 +73,18 @@ ColumnLayout {width:root.availableWidth;height:Math.max(root.availableHeight,imp
                             onClicked:Qt.openUrlExternally("https://ratings.fide.com/profile/"+modelData.id)}
                     }
                 }
+                // L'article de Wikipédia, à la demande : seul le nom du joueur part.
+                Column {x:20;width:Math.max(1,profileBody.width-40);spacing:6;visible:!!root.profile.name
+                    readonly property var bio:root.backend.biography.name===root.profile.name?root.backend.biography:({})
+                    TButton {objectName:"playerBiography";flat:true;visible:parent.bio.status!=="ready";enabled:parent.bio.status!=="searching"
+                        text:parent.bio.status==="searching"?qsTr("Recherche dans Wikipédia…"):qsTr("Biographie (Wikipédia)");onClicked:root.backend.fetchBiography(root.profile.name)}
+                    Label {visible:parent.bio.status==="error";color:root.p.muted;width:parent.width;wrapMode:Text.WordWrap;text:root.backend.uiText(parent.bio.error||"")}
+                    Label {objectName:"biographyText";visible:parent.bio.status==="ready";width:parent.width;wrapMode:Text.WordWrap;textFormat:Text.PlainText;lineHeight:1.25
+                        property bool whole:false
+                        maximumLineCount:whole?200:7;elide:Text.ElideRight;text:parent.bio.text||""
+                        TapHandler {onTapped:parent.whole=!parent.whole}}
+                    TButton {visible:parent.bio.status==="ready"&&!!parent.bio.url;flat:true;text:qsTr("%1 sur Wikipédia (CC BY-SA)").arg(parent.bio.title||"")+"  ↗";onClicked:Qt.openUrlExternally(parent.bio.url)}
+                }
                 Grid {id:profileStats;visible:!!root.profile.name;x:20;width:Math.max(1,profileBody.width-20);columns:width>650*root.p.fontScale*root.p.uiScale?4:2;spacing:8
                     Repeater {model:[{label:"Victoires",key:"wins"},{label:"Nulles",key:"draws"},{label:"Défaites",key:"losses"},{label:"Score",key:"score"}]
                         delegate:Rectangle {required property var modelData;width:Math.max(1,(profileStats.width-(profileStats.columns-1)*8)/profileStats.columns);height:102*root.p.fontScale*root.p.uiScale;color:root.p.panel;radius:2

@@ -344,6 +344,55 @@ void dialogs(Controller &c) {
         std::cerr << warnings.join('\n').toStdString() << '\n';
     check(warnings.isEmpty(), "No new window has a QML error");
 }
+
+// Ce qui sort du logiciel : une base pour SCID, une pour ChessBase, une vidéo.
+void exports(Controller &c, const QString &folder) {
+    const auto source = c.sources()[0].toMap()["id"].toLongLong();
+    for (const auto *name : {"envoi.si4", "envoi.cbh"}) {
+        c.exportSource(folder + "/" + name, source);
+        check(until([&] { return !c.busy(); }), "The export ends");
+        const auto stem = folder + "/envoi";
+        check(QFileInfo(folder + "/" + name).size() > 0 && QFileInfo(stem + (QString(name).endsWith("si4") ? ".sg4" : ".cbg")).size() > 0,
+              "A base for another program has all its files");
+    }
+    c.newGame();
+    for (const char *uci : {"e2e4", "e7e5", "g1f3", "b8c6"})
+        c.move(uci);
+    c.exportVideo(folder + "/partie.mp4", 20);
+    check(until([&] { return !c.busy() && QFileInfo(folder + "/partie.mp4").size() > 10000; }), "The game becomes a video");
+    QFile video(folder + "/partie.mp4");
+    check(video.open(QIODevice::ReadOnly) && video.read(12).mid(4) == "ftypisom", "And the video is an MP4");
+}
+
+// La ligue : dix joueurs, une ronde jouée, et l'adversaire à règle spéciale à côté.
+void league(Controller &c) {
+    c.leaveLeague();
+    check(c.league().isEmpty() && c.leaguePairs().isEmpty(), "No league until one joins");
+    c.startLeague(1500);
+    check(c.leagueTable().size() == 10 && c.leaguePairs().size() == 5 && c.league()["season"] == 1, "A season has ten players");
+    c.nextLeagueSeason();
+    check(c.league()["season"] == 1, "A season is played to its end");
+    if (qEnvironmentVariable("T64_STOCKFISH").isEmpty())
+        return;
+    c.newGame();
+    c.playLeagueRound(0, 0);
+    check(c.state()["playing"].toBool() && c.state()["ruleElo"].toInt() == 0, "The league game starts, without any special rule");
+    c.resignGame();
+    check(until([&] { return c.league()["round"].toInt() == 1; }), "The round is over once the game is");
+    double points = 0;
+    for (const auto &row : c.leagueTable())
+        points += row.toMap()["points"].toDouble();
+    check(points == 5 && c.league()["last"].toList().size() == 5, "Every board of the round has its result");
+    c.newGame();
+    c.setPreference("playRule", "tiring");
+    c.playComputer(true);
+    const int fresh = c.state()["ruleElo"].toInt();
+    c.move("e2e4");
+    check(until([&] { return c.state()["fen"].toString().contains(" w "); }), "The engine answers");
+    check(fresh > 0 && c.state()["ruleElo"].toInt() == fresh - 50, "A tiring opponent loses fifty points a move");
+    c.resignGame();
+    c.setPreference("playRule", "");
+}
 } // namespace
 
 int workshopChecks(const QString &folder) {
@@ -355,6 +404,8 @@ int workshopChecks(const QString &folder) {
     electronicBoards(c);
     correspondence(c);
     repertoires(c);
+    exports(c, folder);
+    league(c);
     dialogs(c);
     std::cout << checks << " workshop checks passed\n";
     return 0;

@@ -11,6 +11,7 @@
 | [Extensions](EXTENSIONS.md) | écrire vos propres scripts |
 | [Mises à jour](UPDATES.md) | canaux et vérification |
 | [Comparatif](COMPARISON.md) | Trait64 face aux autres logiciels |
+| [Trait64 or ChessBase?](TRAIT64-OR-CHESSBASE.md) | la même question en bref, en anglais, pour qui vient de ChessBase |
 
 Le guide de l'utilisateur est aussi dans l'application : **Paramètres → Guide d'utilisation**.
 

@@ -124,6 +124,7 @@ TDialog {
                 TCheckBox {text:qsTr("Coups possibles");checked:root.backend.preferences.legalMoves;onToggled:root.backend.setPreference("legalMoves",checked)}
                 TCheckBox {text:qsTr("Dernier coup");checked:root.backend.preferences.lastMove;onToggled:root.backend.setPreference("lastMove",checked)}
                 TCheckBox {text:qsTr("Flèches du moteur");checked:root.backend.preferences.engineArrows;onToggled:root.backend.setPreference("engineArrows",checked)}
+                TCheckBox {text:qsTr("Trajets des pièces dans la ligne du moteur");checked:root.backend.preferences.enginePaths;onToggled:root.backend.setPreference("enginePaths",checked)}
                 TCheckBox {text:qsTr("Analyse assistée");checked:root.backend.preferences.assistedAnalysis;onToggled:root.backend.setPreference("assistedAnalysis",checked)
                     ToolTip.visible:hovered;ToolTip.text:qsTr("Quand une pièce est choisie, ses cases d’arrivée se colorent : vert pour le meilleur coup du moteur, vert clair à moins d’un demi-pion, rouge pour un coup qui perd du matériel ou que le moteur juge mauvais.")}
                 TCheckBox {objectName:"variationArrows";text:qsTr("Flèches des variantes");checked:root.backend.preferences.variationArrows!==false;onToggled:root.backend.setPreference("variationArrows",checked)

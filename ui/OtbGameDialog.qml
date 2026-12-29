@@ -104,7 +104,7 @@ TDialog {
     }
     Native.FileDialog {
         id: file; title: qsTr("Importer des parties à la pendule")
-        nameFilters: [qsTr("Parties et bases (*.pgn *.zip *.7z *.cbh *.2cbh *.cbv *.si4 *.si5)"), qsTr("Tous les fichiers (*)")]
+        nameFilters: [qsTr("Parties et bases (*.pgn *.zip *.7z *.cbh *.2cbh *.cbv *.si3 *.si4 *.si5)"), qsTr("Tous les fichiers (*)")]
         onAccepted: { root.backend.importOtbFile(root.profileIndex, selectedFile.toString()); root.close() }
     }
 }

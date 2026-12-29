@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "controller.h"
+#include "basewriter.h"
 #include "device.h"
 #include "unpack.h"
 #include "accuracy.h"
@@ -763,6 +764,7 @@ void Controller::refresh(bool content) {
         {"takenByBlack", taken(current.fen, true)},
         {"materialLead", materialLead(current.fen)},
         {"playing", playing_ || localGame_},
+        {"ruleElo", playRule().isEmpty() ? 0 : playElo()},
         {"engineGame", playing_},
         {"clockRunning", clockRunning_},
         {"whiteClock", QString("%1:%2").arg(whiteMs_ / 60000).arg((whiteMs_ / 1000) % 60, 2, 10, QChar('0'))},
@@ -1820,6 +1822,14 @@ void Controller::exportFile(const QString &url, bool all) {
         db_->validateOutputPath(path);
         const bool page = path.endsWith(".html", Qt::CaseInsensitive);
         const bool archive = path.endsWith(".t64", Qt::CaseInsensitive);
+        if (all && exportOtherBase(path, 0))
+            return;
+        if (const auto writer = all ? nullptr : t64::BaseWriter::create(path)) {
+            writer->add(game_);
+            writer->finish();
+            emit message(tr("Export terminé : ") + QFileInfo(path).fileName());
+            return;
+        }
         if (all && !page && !path.endsWith(".epd", Qt::CaseInsensitive)) {
             runLibraryTask("library", [path, archive](t64::Database &db, ImportResult &r) {
                 if (archive) {
@@ -2616,10 +2626,31 @@ QString Controller::playerLabel(const std::string &name, bool white) const {
 bool Controller::humanStyle() const {
     if (sparring_)
         return playing_ && sparEngine_.isEmpty();
-    return playing_ && endgame_.isEmpty() && settings_.value("playStyle", "engine").toString() == "human";
+    return playing_ && endgame_.isEmpty() &&
+           (leagueGame_.elo || !playRule().isEmpty() || settings_.value("playStyle", "engine").toString() == "human");
 }
 int Controller::playElo() const {
-    return sparring_ ? sparElo_ : settings_.value("playElo", 0).toInt();
+    if (sparring_)
+        return sparElo_;
+    if (leagueGame_.elo)
+        return leagueGame_.elo;
+    const int elo = settings_.value("playElo", 0).toInt();
+    return playRule().isEmpty() ? elo : ruleElo(elo);
+}
+// La règle de l'adversaire : « tiring » se fatigue, « generous » se laisse impressionner.
+QString Controller::playRule() const {
+    return playing_ && !sparring_ && !leagueGame_.elo && endgame_.isEmpty() ? settings_.value("playRule").toString() : QString();
+}
+int Controller::ruleElo(int base) const {
+    base = base > 0 ? base : 2800;
+    int lost = 70 * rulePraise_;
+    if (playRule() == "tiring") {
+        int plies = 0;
+        for (int n = node_; n > 0; n = game_.nodes[n].parent)
+            ++plies;
+        lost = 50 * (plies / 2);
+    }
+    return std::max(400, base - lost);
 }
 // Le coup du moteur « humain » : une des suites trouvées, tirée selon les chances qu'elle
 // perd face à la meilleure et le niveau réglé. Un débutant laisse passer bien plus.
@@ -2645,13 +2676,20 @@ void Controller::chooseHumanMove(const QString &fen, const QVariantList &lines) 
     }
     if (moves.isEmpty())
         return;
+    if (playRule() == "generous" && ruleHeld_ >= 0) {
+        // Ce que le dernier coup du joueur a laissé filer. Une bévue rend confiance au moteur.
+        const double gift = best - ruleHeld_;
+        rulePraise_ = gift <= 2 ? rulePraise_ + 1 : gift > 10 ? std::max(0, rulePraise_ - 2) : rulePraise_;
+    }
     int elo = playElo();
     elo = elo > 0 ? elo : 2900;
     // Pendule presque vide : on se trompe plus, comme tout le monde.
     const auto left = white ? whiteMs_ : blackMs_;
     if (clockRunning_ && left < 15000)
         elo -= 300;
-    playEngineMove(moves[t64::humanChoice(losses, elo, QRandomGenerator::global()->generateDouble())], fen);
+    const int chosen = t64::humanChoice(losses, elo, QRandomGenerator::global()->generateDouble());
+    ruleHeld_ = best - losses[size_t(chosen)];
+    playEngineMove(moves[chosen], fen);
 }
 // Tant que la partie suit les siennes, le joueur imité joue ses propres coups, tirés selon
 // leur fréquence dans ses parties de la bibliothèque.
@@ -2667,6 +2705,8 @@ void Controller::playBookReply(const QString &uci) {
     });
 }
 bool Controller::playPersonaMove() {
+    if (leagueGame_.elo)
+        return false; // un rival de ligue joue ses propres ouvertures
     if (const auto uci = repertoireReply(); !uci.isEmpty()) {
         playBookReply(uci);
         return true;
@@ -2797,6 +2837,9 @@ void Controller::playComputer(bool humanWhite, bool spar) {
     if (trainingActive())
         return;
     sparring_ = spar;
+    leagueGame_ = std::exchange(nextLeague_, {});
+    rulePraise_ = 0;
+    ruleHeld_ = -1;
     comparison_.stop();
     cancelReview();
     clockRunning_ = false;

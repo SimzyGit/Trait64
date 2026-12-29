@@ -65,6 +65,8 @@ Chaque étude ouverte a son onglet, jusqu'à seize ; ils sont retrouvés au red�
 - Le nombre de fils et la mémoire du moteur sont réglés d'après votre machine ; *Paramètres* permet de les changer.
 - Plusieurs moteurs peuvent analyser côte à côte, et des tournois entre moteurs se jouent depuis *Moteur → Tournoi de moteurs*. Le classement donne l'écart d'Elo avec sa marge d'erreur à 95 % et la LOS, la probabilité que le moteur soit réellement plus fort : en dessous de 95 %, le résultat peut encore tenir du hasard.
 - **Lc0 et Maia** : *Téléchargements → Moteurs* installe Lc0 (réseau de neurones, processeur seul) et Maia 1100 à 1900, qui jouent comme un humain de ce niveau : idéal pour s'entraîner contre un adversaire crédible. Un profil moteur est créé à l'installation.
+- **Trajets des pièces** (*Affichage → Pièces, échiquier et couleurs*) : le chemin de chaque pièce dans la ligne du moteur, au lieu de simples flèches.
+- **chessdb.cn** : dans l'onglet Lichess de l'analyse, cette base donne une note de moteur à chaque coup, même loin dans l'ouverture.
 
 - **Coups pratiques** : les meilleurs coups, du plus dur au plus facile à parer. **Parties simulées** : le moteur joue des dizaines de parties rapides depuis la position, et le score dit ce qu'elle vaut en pratique.
 
@@ -111,6 +113,8 @@ La page *Études* montre l'arborescence de votre dossier de PGN : dossiers à d�
 - **Rapport PDF** (*Fichier → Exporter l'étude en PDF…*) : en-têtes, commentaires et variantes à cocher ; diagrammes à la position affichée, aux coups marqués d'un diagramme (symbole 220 ou `[#]` dans le commentaire) ou en plus tous les dix coups.
 - **Diagramme depuis une image** : dans l'éditeur de position, *Lire une image…* ou *Coller une image* lit une capture d'écran ou un diagramme numérique recadré sur l'échiquier ; vérifiez la position avant de créer l'étude. Une photo prise de biais ou une feuille de notation manuscrite ne se lisent pas.
 - **Étiquettes** : *Étiquettes…* (page Études, ou Bibliothèque une fois une base choisie) pose des étiquettes libres sur une base, un recueil ou un répertoire. Dans la page Études, un clic sur une étiquette filtre la liste.
+- **Partie en vidéo verticale** (*Fichier*) : la partie coup par coup dans un MP4 au format des téléphones, prêt pour les réseaux sociaux.
+- **Vers SCID ou ChessBase** (*Bibliothèque → Base → Exporter cette base…*) : choisissez le type `.si4` ou `.cbh`. Les parties de Chess960 n'y entrent pas.
 
 *Exporter cette étude* (dans le menu ⋮ de l'analyse ou par Ctrl+K) écrit l'étude en PGN, la position en EPD, ou l'étude en **page HTML autonome** qui se consulte dans n'importe quel navigateur, sans Trait64.
 
@@ -151,6 +155,7 @@ Après un mauvais coup dans un puzzle ou une carte, le coup tenté est fléché 
 - **Défis de l'échiquier** : le tour du cavalier, les huit dames, la course du cavalier entre les cases gardées.
 - **Mon activité** : un carré par jour, votre série et les étapes franchies.
 - **Vos propres fautes** (*Entraînement → Puzzles tactiques*) : Trait64 relit les parties de vos profils Lichess et Chess.com, puis vous redonne à jouer les positions où vous vous êtes trompé. *Relire mes dernières parties* met les plus récentes dans la file d'analyse ; une case les relit d'elles-mêmes après chaque synchronisation. Une faute refaite dans une autre partie repasse en tête, même si vous aviez déjà réussi son exercice. Les étiquettes disent où elles se commettent (finale, fourchette, pièce en prise…) et ne donnent que celles-là d'un clic ; *Exporter en PGN…* les emporte ailleurs.
+- **Trouver la menace** et **Gaffe ou bon coup ?** (*Entraînement → Calcul de tête*) : montrez en douze secondes ce que prépare l'adversaire ; jugez un coup de vos propres parties avant de voir l'avis du moteur (il faut avoir fait le bilan de quelques-unes).
 - **Puzzles inclus** : dix mille puzzles de Lichess, de tous niveaux, sont là dès l'installation, sans connexion. *Télécharger la base complète* en ajoute plus de cinq millions.
 
 ## Vos progrès
@@ -173,6 +178,8 @@ La page *Profils* réunit sous un seul nom vos comptes Lichess et Chess.com (*Fi
 *Jouer une partie* oppose à un moteur à la force choisie (en Elo pour les moteurs qui le permettent), ou deux personnes sur le même ordinateur, avec pendule et incrément.
 
 - **Le coach me prévient des gaffes** : quand votre coup perd gros, il le dit et propose de le reprendre.
+- **Ligue** : neuf rivaux inventés à peu près de votre force, une partie par ronde quand vous voulez, un classement qui bouge. Les deux premiers montent, les deux derniers descendent.
+- **Règle spéciale** (fenêtre *Jouer*) : un adversaire qui perd 50 Elo à chaque coup, ou un autre que vos bons coups affaiblissent.
 - **Indice** : cerne la pièce à jouer.
 - **À la fin** : le résultat, le tournant de la partie, la revanche couleurs inversées, et votre faute à rejouer contre le moteur.
 - **Coup anticipé** : jouez pendant que l'ordinateur réfléchit, le coup part dès sa réponse. *Proposer nulle* marche aussi contre lui : il accepte s'il n'est pas mieux.
@@ -187,6 +194,7 @@ La page *Profils* réunit sous un seul nom vos comptes Lichess et Chess.com (*Fi
 - *Fichier → Restaurer une sauvegarde* liste ces sauvegardes ; restaurer remplace la bibliothèque après l'avoir elle-même sauvegardée. *Supprimer* efface celle dont vous n'avez plus besoin.
 - Quand une nouvelle version paraît, Trait64 la propose ; le bouton de version, en bas à droite, se colore.
 - **Synchroniser entre appareils** (*Fichier → Synchroniser entre appareils…*) : choisissez un dossier déjà synchronisé (Syncthing, Nextcloud, Dropbox…) et une phrase de passe d'au moins huit caractères, la même sur chaque appareil. Trait64 y dépose un paquet chiffré en AES-256 : répertoires, études, profils, comptes (sans leurs jetons), dispositions et réglages d'affichage. Chaque synchronisation reçoit d'abord ce que l'autre appareil a déposé, sans rien retirer, puis dépose le tout. Aucun serveur Trait64 n'intervient.
+- **Sans dossier partagé** : la même fenêtre accepte l'adresse d'un serveur WebDAV (Nextcloud, ownCloud, un NAS) ou FTP, avec votre identifiant. Préférez https:// ou ftps://. Si un autre appareil est passé entre-temps, rien n'est écrasé : relancez.
 
 Vos données sont dans le dossier indiqué par *Paramètres* ; la bibliothèque est `library.sqlite`.
 

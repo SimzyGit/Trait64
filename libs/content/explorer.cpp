@@ -57,7 +57,8 @@ OpeningExplorer::OpeningExplorer(QObject *parent, QNetworkAccessManager *network
     : QObject(parent), network_(network ? network : new QNetworkAccessManager(this)) {}
 
 bool OpeningExplorer::knownSource(const QString &source) {
-    return source == "lichess" || source == "masters" || source == "tablebase" || source == "cloud";
+    return source == "lichess" || source == "masters" || source == "tablebase" || source == "cloud" ||
+           source == "chessdb";
 }
 
 int OpeningExplorer::pieces(const QString &fen) {
@@ -126,6 +127,44 @@ QVariantMap OpeningExplorer::parseCloud(const QByteArray &body, const QString &f
             {"knodes", root["knodes"].toVariant()}};
 }
 
+QVariantMap OpeningExplorer::parseChessdb(const QByteArray &body, const QString &fen) {
+    const auto root = QJsonDocument::fromJson(body).object();
+    const auto status = root["status"].toString();
+    if (status.isEmpty())
+        return {{"error", "Réponse illisible de chessdb.cn."}};
+    QVariantList moves;
+    try {
+        const auto board = checkedBoard(fen.toStdString());
+        const bool white = board.sideToMove() == chess::Color::WHITE;
+        chess::Movelist legal;
+        chess::movegen::legalmoves(legal, board);
+        for (const auto &value : root["moves"].toArray()) {
+            const auto move = value.toObject();
+            const auto uci = move["uci"].toString().toStdString();
+            const auto found = std::find_if(legal.begin(), legal.end(), [&](const chess::Move &m) {
+                return chess::uci::moveToUci(m, false) == uci;
+            });
+            if (found == legal.end())
+                continue;
+            // Les notes sont celles du camp au trait ; on les montre comme partout, du côté des
+            // Blancs. Au-delà de 25 000, c'est une distance au mat ou à la table de finales.
+            const int score = move["score"].toInt() * (white ? 1 : -1);
+            const double win = move["winrate"].toString().toDouble(), loss = move["lossrate"].toString().toDouble();
+            moves << QVariantMap{{"uci", QString::fromStdString(uci)},
+                                 {"san", QString::fromStdString(chess::uci::moveToSan(board, *found))},
+                                 {"score", score / 100.},
+                                 {"eval", std::abs(score) > 25000 ? QString(score > 0 ? "+−" : "−+")
+                                                                  : (score > 0 ? "+" : "") + QString::number(score / 100., 'f', 2)},
+                                 {"white", white ? win : loss},
+                                 {"draw", std::max(0., 100 - win - loss)},
+                                 {"black", white ? loss : win}};
+        }
+    } catch (const std::exception &) {
+        return {{"error", "Réponse illisible de chessdb.cn."}};
+    }
+    return {{"chessdb", true}, {"total", moves.size()}, {"moves", moves}};
+}
+
 QVariantMap OpeningExplorer::parseTablebase(const QByteArray &body) {
     QJsonParseError error{};
     const auto document = QJsonDocument::fromJson(body, &error);
@@ -174,6 +213,11 @@ QUrl OpeningExplorer::buildUrl(const QString &source, const QString &fen, const 
         QUrl cloud("https://lichess.org/api/cloud-eval");
         cloud.setQuery(QUrlQuery{{"fen", fen}, {"multiPv", "3"}});
         return cloud;
+    }
+    if (source == "chessdb") {
+        QUrl base("https://www.chessdb.cn/cdb.php");
+        base.setQuery(QUrlQuery{{"action", "queryall"}, {"json", "1"}, {"board", fen}});
+        return base;
     }
     if (source == "tablebase") {
         // Sept pièces au plus : au-delà, les tables n'existent pas et la question ne
@@ -259,7 +303,7 @@ void OpeningExplorer::query(const QString &source, const QString &fen, const QVa
                         : "Base en ligne inconnue.");
         return;
     }
-    const bool tables = source == "tablebase", cloud = source == "cloud";
+    const bool tables = source == "tablebase", cloud = source == "cloud", chessdb = source == "chessdb";
     QNetworkRequest request(url);
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
     request.setTransferTimeout(20000);
@@ -269,7 +313,7 @@ void OpeningExplorer::query(const QString &source, const QString &fen, const QVa
     if (explorer && !token_.isEmpty())
         request.setRawHeader("Authorization", "Bearer " + token_.toUtf8());
     reply_ = network_->get(request);
-    connect(reply_, &QNetworkReply::finished, this, [this, tables, cloud, fen, explorer] {
+    connect(reply_, &QNetworkReply::finished, this, [this, tables, cloud, chessdb, fen, explorer] {
         if (!reply_)
             return;
         std::unique_ptr<QNetworkReply> reply(reply_.data());
@@ -280,7 +324,8 @@ void OpeningExplorer::query(const QString &source, const QString &fen, const QVa
         const auto status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         // 429 : l'explorateur limite les appels, et le dire vaut mieux qu'un échec muet.
         if (status == 429) {
-            emit failed("L’explorateur Lichess demande de ralentir. Réessayez dans un instant.");
+            emit failed(chessdb ? "chessdb.cn demande de ralentir. Réessayez dans un instant."
+                                : "L’explorateur Lichess demande de ralentir. Réessayez dans un instant.");
             return;
         }
         // 401 : l'explorateur demande un compte. Dire quoi faire, pas « injoignable ».
@@ -298,10 +343,11 @@ void OpeningExplorer::query(const QString &source, const QString &fen, const QVa
             return;
         }
         if (reply->error() != QNetworkReply::NoError || status != 200) {
-            emit failed("Explorateur Lichess injoignable : " + reply->errorString());
+            emit failed((chessdb ? "chessdb.cn injoignable : " : "Explorateur Lichess injoignable : ") + reply->errorString());
             return;
         }
         auto report = cloud    ? parseCloud(reply->readAll(), fen)
+                      : chessdb ? parseChessdb(reply->readAll(), fen)
                       : tables ? parseTablebase(reply->readAll())
                                : parse(reply->readAll());
         if (report.contains("error")) {

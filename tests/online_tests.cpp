@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+#include "biography.h"
 #include "broadcasts.h"
 #include "explorer.h"
 #include "fide.h"
 #include "lichess_login.h"
 #include "online.h"
 #include "puzzles.h"
-#include "upcoming.h"
+#include "remotefolder.h"
 #include "syzygy.h"
 #include "syzygy_download.h"
+#include "upcoming.h"
+#include <QAtomicInt>
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QDir>
@@ -17,9 +20,11 @@
 #include <QProcess>
 #include <QSet>
 #include <QSignalSpy>
+#include <QTcpServer>
 #include <QTcpSocket>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QThread>
 #include <QTimer>
 #include <QUrlQuery>
 #include <cstring>
@@ -102,6 +107,178 @@ std::pair<QString, int> run(t64::OnlineGames &online, const std::function<void()
         return {failed.first().first().toString(), -1};
     check(!done.isEmpty(), "Fetch completes");
     return {done.first().first().toString(), done.first().at(1).toInt()};
+}
+
+// Deux petits serveurs dans leur propre fil, le temps d'éprouver la synchronisation à
+// distance : WebDAV (GET, PUT, MKCOL, ETag) et FTP (canal passif, fichier renommé à la fin).
+class RemoteServers : public QThread {
+  public:
+    QAtomicInt webPort{0}, ftpPort{0};
+    QByteArray web, file; // ce que chacun garde
+    int version = 1;
+    bool folder = false;
+    void stop() {
+        requestInterruption();
+        wait();
+    }
+
+  protected:
+    void run() override {
+        QTcpServer http, ftp;
+        http.listen(QHostAddress::LocalHost);
+        ftp.listen(QHostAddress::LocalHost);
+        webPort = http.serverPort();
+        ftpPort = ftp.serverPort();
+        while (!isInterruptionRequested()) {
+            if (http.waitForNewConnection(20))
+                serveWeb(std::unique_ptr<QTcpSocket>(http.nextPendingConnection()));
+            if (ftp.waitForNewConnection(20))
+                serveFtp(std::unique_ptr<QTcpSocket>(ftp.nextPendingConnection()));
+        }
+    }
+
+  private:
+    void serveWeb(std::unique_ptr<QTcpSocket> s) {
+        QByteArray in;
+        while (!in.contains("\r\n\r\n") && s->waitForReadyRead(2000))
+            in += s->readAll();
+        const auto end = in.indexOf("\r\n\r\n");
+        const auto head = in.left(end).toLower();
+        const auto header = [&](const QByteArray &name) {
+            const auto at = head.indexOf("\r\n" + name + ":");
+            return at < 0 ? QByteArray() : head.mid(at + name.size() + 3).split('\r')[0].trimmed();
+        };
+        QByteArray body = in.mid(end + 4);
+        while (body.size() < header("content-length").toInt() && s->waitForReadyRead(2000))
+            body += s->readAll();
+        const auto tag = "\"" + QByteArray::number(version) + "\"";
+        QByteArray status = "200 OK", out;
+        if (!in.contains("Basic " + QByteArray("moi:secret").toBase64()))
+            status = "401 Unauthorized";
+        else if (head.startsWith("mkcol")) {
+            status = folder ? "405 Method Not Allowed" : "201 Created";
+            folder = true;
+        } else if (head.startsWith("get")) {
+            status = web.isEmpty() ? "404 Not Found" : "200 OK";
+            out = web;
+        } else if ((!header("if-match").isEmpty() && header("if-match") != tag) ||
+                   (header("if-none-match") == "*" && !web.isEmpty()))
+            status = "412 Precondition Failed";
+        else {
+            web = body;
+            ++version;
+            status = "204 No Content";
+        }
+        s->write("HTTP/1.1 " + status + "\r\nConnection: close\r\nETag: " + tag +
+                 "\r\nContent-Length: " + QByteArray::number(out.size()) + "\r\n\r\n" + out);
+        s->disconnectFromHost();
+        if (s->state() != QAbstractSocket::UnconnectedState)
+            s->waitForDisconnected(2000);
+    }
+    void serveFtp(std::unique_ptr<QTcpSocket> s) {
+        const auto say = [&](const QByteArray &line) {
+            s->write(line + "\r\n");
+            s->waitForBytesWritten(2000);
+        };
+        QTcpServer passive;
+        QByteArray draft;
+        say("220-Bonjour\r\n220 Pret");
+        for (;;) {
+            while (!s->canReadLine())
+                if (!s->waitForReadyRead(2000))
+                    return;
+            const auto line = s->readLine().trimmed();
+            const auto verb = line.split(' ')[0];
+            if (verb == "USER") say("331 Mot de passe");
+            else if (verb == "PASS") say(line == "PASS secret" ? "230 Entrez" : "530 Non");
+            else if (verb == "TYPE" || verb == "DELE") say("200 Oui");
+            else if (verb == "CWD") say(folder ? "250 Oui" : "550 Absent");
+            else if (verb == "MKD") { folder = true; say("257 Fait"); }
+            else if (verb == "EPSV") say("500 Inconnu"); // un vieux serveur : on se rabat sur PASV
+            else if (verb == "PASV") {
+                passive.close();
+                passive.listen(QHostAddress::LocalHost);
+                // Une adresse trompeuse, qu'il ne faut pas suivre.
+                say("227 Mode passif (10,9,8,7," + QByteArray::number(passive.serverPort() / 256) + "," +
+                    QByteArray::number(passive.serverPort() % 256) + ")");
+            } else if (verb == "RETR" && file.isEmpty()) say("550 Absent");
+            else if (verb == "RETR" || verb == "STOR") {
+                if (!passive.waitForNewConnection(2000))
+                    return;
+                std::unique_ptr<QTcpSocket> data(passive.nextPendingConnection());
+                say("150 Allez-y");
+                if (verb == "RETR") {
+                    data->write(file);
+                    data->disconnectFromHost();
+                    if (data->state() != QAbstractSocket::UnconnectedState)
+                        data->waitForDisconnected(2000);
+                } else {
+                    draft.clear();
+                    do
+                        draft += data->readAll();
+                    while (data->waitForReadyRead(2000));
+                    draft += data->readAll();
+                }
+                say("226 Fini");
+            } else if (verb == "RNFR") say("350 Vers ?");
+            else if (verb == "RNTO") { file = draft; say("250 Fait"); }
+            else if (verb == "QUIT") { say("221 Au revoir"); return; }
+            else say("502 Inconnu");
+        }
+    }
+};
+
+void remoteFolderChecks() {
+    using t64::RemoteFolder;
+    QString error;
+    check(RemoteFolder::checked("http://exemple.org/dav", &error).isEmpty() && !error.isEmpty(),
+          "A password never travels in clear over the Internet");
+    check(RemoteFolder::checked("http://192.168.1.20/dav", &error).path() == "/dav/", "A home server may use http");
+    check(RemoteFolder::checked("https://moi:secret@exemple.org/dav?x=1", &error).toString() == "https://exemple.org/dav/",
+          "Credentials do not stay in the address");
+    check(RemoteFolder::checked("file:///etc", &error).isEmpty() && !RemoteFolder::isRemote("/home/moi"),
+          "Only servers make a remote folder");
+
+    RemoteServers servers;
+    servers.start();
+    while (!servers.ftpPort)
+        QThread::msleep(5);
+    QTemporaryDir dir;
+    const auto local = dir.filePath("paquet"), back = dir.filePath("retour");
+    QByteArray bytes;
+    for (int i = 0; i < 300000; ++i)
+        bytes += char(i * 7 + i / 251);
+    const auto put = [&](const QByteArray &content) {
+        QFile f(local);
+        return f.open(QIODevice::WriteOnly) && f.write(content) == content.size();
+    };
+    const auto got = [&] {
+        QFile f(back);
+        return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray();
+    };
+    put(bytes);
+    for (const auto *scheme : {"http", "ftp"}) {
+        servers.folder = false;
+        const QUrl url(QString("%1://127.0.0.1:%2/Trait64/").arg(scheme).arg(
+            int(*scheme == 'h' ? servers.webPort : servers.ftpPort)));
+        bool found = true;
+        QFile::remove(back);
+        RemoteFolder first(url, "moi", "secret");
+        check(first.download("p.t64z", back, &found).isEmpty() && !found, "An empty server folder is not a failure");
+        check(first.upload(local, "p.t64z").isEmpty() && servers.folder, "The first bundle creates the folder");
+        RemoteFolder second(url, "moi", "secret");
+        check(second.download("p.t64z", back, &found).isEmpty() && found && got() == bytes,
+              "The bundle comes back byte for byte");
+        check(!RemoteFolder(url, "moi", "faux").download("p.t64z", back, &found).isEmpty(), "A wrong password is said");
+        if (*scheme == 'h') {
+            // Un autre appareil passe entre la lecture et l'écriture : on ne l'écrase pas.
+            RemoteFolder other(url, "moi", "secret");
+            other.download("p.t64z", back, &found);
+            check(other.upload(local, "p.t64z").isEmpty(), "Another device replaces the bundle");
+            check(second.upload(local, "p.t64z").contains("autre appareil"), "A bundle changed meanwhile is not overwritten");
+        }
+    }
+    servers.stop();
 }
 
 int main(int argc, char **argv) {
@@ -343,6 +520,33 @@ int main(int argc, char **argv) {
             }
             check(refusedXml, "Malformed XML is an error, not a silent absence");
         }
+        {
+            using t64::OpeningExplorer;
+            // chessdb.cn note du côté du camp au trait ; l'écran, du côté des Blancs.
+            const QString black = "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1";
+            const auto book = OpeningExplorer::parseChessdb(
+                R"({"status":"ok","moves":[{"uci":"e7e5","san":"e5","score":-12,"winrate":"2.50","drawrate":"90.00","lossrate":"7.50"},
+                    {"uci":"e7e4","san":"??","score":0}]})", black);
+            const auto rows = book["moves"].toList();
+            check(rows.size() == 1 && rows[0].toMap()["san"] == "e5" && rows[0].toMap()["eval"] == "+0.12" &&
+                      rows[0].toMap()["white"].toDouble() == 7.5 && rows[0].toMap()["draw"].toDouble() == 90,
+                  "chessdb.cn scores are shown from White's side, illegal moves dropped");
+            check(OpeningExplorer::parseChessdb(R"({"status":"unknown"})", black)["total"] == 0 &&
+                      OpeningExplorer::parseChessdb("oops", black).contains("error"),
+                  "An unknown position is not a failure, garbage is");
+            check(OpeningExplorer::buildUrl("chessdb", black, {}).host() == "www.chessdb.cn", "chessdb.cn is asked directly");
+        }
+        {
+            // Wikipédia : le bon joueur, pas son homonyme ni le tournoi qui porte son nom.
+            const QByteArray body = R"j({"query":{"pages":[
+                {"index":2,"title":"Magnus Carlsen","extract":"Magnus Carlsen est un joueur d'\u00e9checs.","fullurl":"https://fr.wikipedia.org/wiki/Magnus_Carlsen"},
+                {"index":1,"title":"Carlsen (éditeur)","extract":"Une maison d'édition.","fullurl":"https://fr.wikipedia.org/wiki/Carlsen"}]}})j";
+            check(t64::Biography::plainName("Carlsen, Magnus") == "Magnus Carlsen", "Names are turned around for the encyclopedia");
+            check(t64::Biography::parse(body, "Carlsen, Magnus", "fr")["title"] == "Magnus Carlsen", "The article is about the player");
+            check(t64::Biography::parse(body, "Carlson, M", "fr").isEmpty(), "Another family name finds nothing");
+            check(t64::Biography::buildUrl("Carlsen, Magnus", "xx").isEmpty(), "Only known languages make an address");
+        }
+        remoteFolderChecks();
         {
             // L'explorateur en ligne : l'adresse construite et la réponse lue, sans réseau.
             using t64::OpeningExplorer;

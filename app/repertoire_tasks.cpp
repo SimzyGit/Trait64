@@ -17,7 +17,7 @@ const QStringList &readableStudySuffixes() {
 // répertoire, non : neuf millions de parties fondues dans un arbre de préparation n'en
 // sont pas un.
 const QStringList &readableCollectionSuffixes() {
-    static const QStringList suffixes = readableStudySuffixes() + QStringList{".db3", ".si4", ".si5", ".cbh", ".2cbh", ".cbv"};
+    static const QStringList suffixes = readableStudySuffixes() + QStringList{".db3", ".si3", ".si4", ".si5", ".cbh", ".2cbh", ".cbv"};
     return suffixes;
 }
 // Les bases des autres logiciels : l'explorateur les montre pour dire pourquoi elles ne
@@ -405,7 +405,7 @@ void Controller::importStudyCollection(const QString &url) {
         // du fichier est gardé : c'est lui que l'explorateur reconnaît.
         const QVariantMap source{{"id", slug}, {"title", name}, {"kind", "study"}, {"source", path}};
         if (path.endsWith(".pgn", Qt::CaseInsensitive) || path.endsWith(".db3", Qt::CaseInsensitive) ||
-            path.endsWith(".si4", Qt::CaseInsensitive) || path.endsWith(".si5", Qt::CaseInsensitive) ||
+            path.endsWith(".si3", Qt::CaseInsensitive) || path.endsWith(".si4", Qt::CaseInsensitive) || path.endsWith(".si5", Qt::CaseInsensitive) ||
             path.endsWith(".cbh", Qt::CaseInsensitive) || path.endsWith(".2cbh", Qt::CaseInsensitive) ||
             path.endsWith(".cbv", Qt::CaseInsensitive)) {
             importSourceFile(url, source);

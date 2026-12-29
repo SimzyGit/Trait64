@@ -82,3 +82,5 @@ limite est tronquée explicitement dans cette vue.
 nouvel onglet. Le bilan d’origine reste associé à son étude. La copie part de la
 FEN et ne prétend pas reproduire les répétitions précédentes. Aucun schéma SQL
 ne change ; la file d’analyses persistante reste indépendante du bilan immédiat.
+
+`libs/database/basewriter.h` est l’interface commune des écrivains SCID (`scidwrite.cpp`) et ChessBase (`chessbasewrite.cpp`) : on ajoute les parties une à une, `finish()` pose les index, et une partie que le format ne sait pas dire lève `Unwritable`. `libs/core/video.*` code du H.264 sans dépendance : les cases immobiles sont sautées, les aplats prédits, le reste écrit sans compression, ce qui suffit à un échiquier. `libs/core/league.*` contient Glicko-1 et le calendrier toutes rondes. `libs/content/remotefolder.*` attend ses réponses et ne s’emploie donc que dans un fil de travail.

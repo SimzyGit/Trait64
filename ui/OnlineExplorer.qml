@@ -14,10 +14,12 @@ ColumnLayout {
     readonly property var p: backend.preferences
     readonly property var report: backend.onlineReport || ({})
     readonly property real total: Number(report.total || 0)
-    readonly property string source: ["lichess", "masters", "tablebase", "cloud"][base.currentIndex]
+    readonly property string source: ["lichess", "masters", "tablebase", "cloud", "chessdb"][base.currentIndex]
     readonly property bool tables: !!report.tablebase
     // L'analyse dans le nuage de Lichess : des lignes évaluées, ni parties ni verdicts.
     readonly property bool cloud: !!report.cloud
+    // chessdb.cn : une note de moteur par coup, et ses chances de gain, de nulle et de perte.
+    readonly property bool chessdb: !!report.chessdb
     // Le verdict des tables, dit du camp au trait.
     function verdict(category) {
         return category === "win" ? qsTr("gagne") : category === "loss" ? qsTr("perd")
@@ -64,7 +66,7 @@ ColumnLayout {
             id: base
             objectName: "onlineBase"
             width: root.s(150)
-            model: [qsTr("Lichess"), qsTr("Maîtres"), qsTr("Finales (7 pièces)"), qsTr("Analyse dans le nuage")]
+            model: [qsTr("Lichess"), qsTr("Maîtres"), qsTr("Finales (7 pièces)"), qsTr("Analyse dans le nuage"), "chessdb.cn"]
             onActivated: root.ask()
         }
         TComboBox {
@@ -102,7 +104,8 @@ ColumnLayout {
         elide: Text.ElideRight
         color: root.p.muted
         font.pixelSize: root.s(11)
-        text: root.cloud
+        text: root.chessdb ? qsTr("chessdb.cn · %1 coups notés par des moteurs").arg(root.total)
+              : root.cloud
               ? qsTr("Nuage de Lichess · profondeur %1 · %2 millions de positions").arg(root.report.depth || 0)
                     .arg(Math.round(Number(root.report.knodes || 0) / 1000))
               : root.tables
@@ -124,11 +127,11 @@ ColumnLayout {
             width: list.width; spacing: 8
             visible: root.total > 0 && !root.tables && !root.cloud
             Label {text: qsTr("Coup"); Layout.preferredWidth: root.s(52); color: root.p.muted; font.pixelSize: root.s(11)}
-            Label {text: qsTr("Parties"); Layout.preferredWidth: root.s(70); horizontalAlignment: Text.AlignRight
+            Label {text: root.chessdb ? qsTr("Note") : qsTr("Parties"); Layout.preferredWidth: root.s(70); horizontalAlignment: Text.AlignRight
                    color: root.p.muted; font.pixelSize: root.s(11)}
             Label {text: qsTr("Blancs · nulles · Noirs"); Layout.fillWidth: true; color: root.p.muted
                    font.pixelSize: root.s(11)}
-            Label {text: qsTr("Elo"); Layout.preferredWidth: root.s(40); horizontalAlignment: Text.AlignRight
+            Label {visible: !root.chessdb; text: qsTr("Elo"); Layout.preferredWidth: root.s(40); horizontalAlignment: Text.AlignRight
                    color: root.p.muted; font.pixelSize: root.s(11)}
         }
         delegate: ItemDelegate {
@@ -137,7 +140,7 @@ ColumnLayout {
             readonly property real played: Math.max(1, Number(modelData.count || 0))
             width: list.width; padding: 3
             onClicked: root.backend.move(modelData.uci)
-            Accessible.name: root.cloud ? modelData.eval + ", " + modelData.line
+            Accessible.name: root.chessdb ? modelData.san + ", " + modelData.eval : root.cloud ? modelData.eval + ", " + modelData.line
                              : root.tables ? modelData.san + ", " + root.verdict(modelData.verdict || "")
                                          : modelData.san + ", " + modelData.count + qsTr(" partie(s)")
             contentItem: RowLayout {
@@ -154,14 +157,14 @@ ColumnLayout {
                                ? qsTr("mat en %1").arg(row.modelData.dtm)
                              : row.modelData.dtz !== undefined && row.modelData.dtz !== null
                                ? qsTr("DTZ %1").arg(row.modelData.dtz) : ""}
-                Label {visible: !root.tables && !root.cloud; text: row.modelData.count || ""; Layout.preferredWidth: root.s(70); horizontalAlignment: Text.AlignRight}
+                Label {visible: !root.tables && !root.cloud; text: root.chessdb ? row.modelData.eval : row.modelData.count || ""; Layout.preferredWidth: root.s(70); horizontalAlignment: Text.AlignRight}
                 ResultBar {
                     visible: !root.tables && !root.cloud
                     Layout.fillWidth: true; Layout.preferredHeight: implicitHeight; Layout.alignment: Qt.AlignVCenter
                     white: row.modelData.white || 0; draw: row.modelData.draw || 0; black: row.modelData.black || 0
                     line: root.p.line; fontSize: root.s(10)
                 }
-                Label {visible: !root.tables && !root.cloud; text: Number(row.modelData.rating || 0) > 0 ? row.modelData.rating : "—"
+                Label {visible: !root.tables && !root.cloud && !root.chessdb; text: Number(row.modelData.rating || 0) > 0 ? row.modelData.rating : "—"
                        Layout.preferredWidth: root.s(40); horizontalAlignment: Text.AlignRight; color: root.p.muted}
             }
         }
@@ -196,9 +199,10 @@ ColumnLayout {
             visible: root.total === 0
             color: root.report.error ? "#cf3d3d" : root.p.muted
             font.pixelSize: root.s(11)
-            text: root.report.running ? qsTr("Interrogation de Lichess…")
+            text: root.report.running ? root.source === "chessdb" ? qsTr("Interrogation de chessdb.cn…") : qsTr("Interrogation de Lichess…")
                   : root.report.error ? root.backend.uiText(root.report.error)
                   : root.source === "tablebase" ? qsTr("Position terminée : rien à jouer.")
+                  : root.source === "chessdb" ? qsTr("Position inconnue de chessdb.cn.")
                   : root.source === "cloud" ? qsTr("Position absente du nuage de Lichess : il ne garde que celles que ses joueurs ont déjà fait analyser.")
                   : qsTr("Aucune partie de cette base n’est passée par cette position.")
         }

@@ -10,6 +10,7 @@
 #include "fide.h"
 #include "lichess_login.h"
 #include "online.h"
+#include "biography.h"
 #include "ctg.h"
 #include "rows_model.h"
 #include "queue.h"
@@ -609,6 +610,9 @@ class Controller : public QObject {
     Q_INVOKABLE QVariantMap variationTree() const;
     Q_INVOKABLE void exportDiagram(const QString &url);
     Q_INVOKABLE void exportGif(const QString &url, int delay = 80);
+    // La même ligne en vidéo verticale, pour un téléphone ou un réseau social ; `pause` est
+    // la durée d'un coup, en centièmes de seconde.
+    Q_INVOKABLE void exportVideo(const QString &url, int pause = 100);
     Q_INVOKABLE void exportPolyglot(const QString &url, int minGames);
     QByteArray diagramSvg() const;
     Q_INVOKABLE void identifyOpening();
@@ -718,7 +722,21 @@ class Controller : public QObject {
     Q_INVOKABLE void comparePlayers(const QString &first, const QString &second);
     // L'année d'un profil : parties, score, plus belle victoire, ouvertures, mois le plus joué.
     Q_INVOKABLE QVariantMap yearReview(int profileIndex, int year) const;
+    // La ligue fictive : {season, round, rounds, players, last, history}, vide sans ligue.
+    Q_PROPERTY(QVariantMap league READ league NOTIFY leagueChanged)
+    QVariantMap league() const;
+    Q_INVOKABLE void startLeague(int elo);
+    Q_INVOKABLE QVariantList leaguePairs() const;
+    Q_INVOKABLE QVariantList leagueTable() const;
+    Q_INVOKABLE void playLeagueRound(int minutes, int increment);
+    Q_INVOKABLE void nextLeagueSeason();
+    Q_INVOKABLE void leaveLeague();
+    Q_SIGNAL void leagueChanged();
     Q_INVOKABLE QVariantMap intuitionQuiz() const;
+    // La position d'un problème, le trait rendu à celui qui subit : que lui prépare-t-on ?
+    Q_INVOKABLE QVariantMap threatQuiz() const;
+    // Un coup de ses propres parties, à juger avant de voir la réponse.
+    Q_INVOKABLE QVariantMap blunderQuiz();
     // Une copie de Trait64 pour une clé USB, avec ou sans les bases et réglages.
     Q_INVOKABLE bool canMakePortable() const;
     Q_INVOKABLE void makePortable(const QString &folderUrl, bool withData);
@@ -810,6 +828,11 @@ class Controller : public QObject {
     // {status: searching | ready | error, query, players: [...], error}.
     Q_PROPERTY(QVariantMap fideCard READ fideCard NOTIFY fideCardChanged)
     QVariantMap fideCard() const { return fideCard_; }
+    // L'article de Wikipédia d'un joueur : {name, status, title, text, url, error}.
+    Q_PROPERTY(QVariantMap biography READ biography NOTIFY biographyChanged)
+    QVariantMap biography() const { return biography_; }
+    Q_INVOKABLE void fetchBiography(const QString &name);
+    Q_SIGNAL void biographyChanged();
     Q_INVOKABLE void lookupFide(const QString &name);
     // La base de référence (reference.cpp) : les rondes terminées des diffusions Lichess,
     // ajoutées sans doublon à « Référence — diffusions Lichess », et les fichiers de la base
@@ -824,7 +847,8 @@ class Controller : public QObject {
     // réglages, dans un paquet chiffré par une phrase de passe. Aucun serveur Trait64.
     Q_PROPERTY(QVariantMap syncState READ syncState NOTIFY syncChanged)
     QVariantMap syncState() const;
-    Q_INVOKABLE void configureSync(const QString &folderUrl, const QString &passphrase, bool atStartup);
+    Q_INVOKABLE void configureSync(const QString &folderUrl, const QString &passphrase, bool atStartup,
+                                   const QString &user = {}, const QString &password = {});
     Q_INVOKABLE void syncNow();
     Q_INVOKABLE void forgetSync();
     Q_INVOKABLE void setReferenceAtStartup(bool on) {
@@ -1309,6 +1333,7 @@ class Controller : public QObject {
     void finishDownloadedBase(const ImportResult &result);
     // Un long travail sur la bibliothèque, sur sa propre connexion et hors du fil de la
     // fenêtre. `work` remplit le résultat ; celui de « library » s'annonce par son `detail`.
+    bool exportOtherBase(const QString &path, qint64 source);
     void runLibraryTask(const QString &operation, std::function<void(t64::Database &, ImportResult &)> work);
     QFutureWatcher<QVariantList> basePlayers_;
     QVariantMap basePlayersWanted_;
@@ -1491,6 +1516,8 @@ class Controller : public QObject {
     QString accountToken(const QString &user) const;
     QString lichessToken() const;
     t64::OpeningExplorer *explorer_ = nullptr;
+    t64::Biography *biographer_ = nullptr;
+    QVariantMap biography_;
     QVariantMap onlineReport_;
     t64::SyzygyDownload *syzygyLoader_ = nullptr;
     QVariantMap syzygyState_;
@@ -1607,6 +1634,20 @@ class Controller : public QObject {
     bool sparring_ = false;
     QStringList sparNames_;
     int sparElo_ = 0;
+    // La partie de ligue : la force du rival et la ronde. `nextLeague_` attend le départ, qui
+    // remet tout le reste à zéro.
+    struct LeagueGame {
+        int elo = 0, round = 0;
+    } leagueGame_, nextLeague_;
+    void saveLeague(const QVariantMap &league);
+    void fillLeague(const QVariantMap &previous, QVariantMap me, int centre);
+    void leagueGameEnded(const QString &result);
+    // Les adversaires à règle : combien de bons coups le joueur a faits, et ce que valait la
+    // position du moteur après son dernier coup (−1 : inconnu).
+    int rulePraise_ = 0;
+    double ruleHeld_ = -1;
+    QString playRule() const;
+    int ruleElo(int base) const;
     QString sparEngine_;
     t64::OpeningExplorer *cloud_ = nullptr;
     QTimer cloudTimer_;
@@ -1763,6 +1804,7 @@ class Controller : public QObject {
     void initFeatures();
     QVariantList annotations() const;
     QVariantList annotationsAt(int node) const;
+    std::vector<int> shownLine() const;
     void requestReviewPosition();
     t64::Effort reviewEffort(int index) const;
     void finishReviewPosition(const QString &fen, const QVariantList &lines);

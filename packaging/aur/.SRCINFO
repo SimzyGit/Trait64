@@ -1,0 +1,25 @@
+pkgbase = trait64-bin
+	pkgdesc = Free chess database, analysis and training (AppImage build)
+	pkgver = 1.14.0
+	pkgrel = 1
+	url = https://github.com/SimzyGit/Trait64
+	arch = x86_64
+	arch = aarch64
+	license = AGPL-3.0-or-later
+	depends = glibc
+	depends = libglvnd
+	depends = libxkbcommon
+	depends = fontconfig
+	depends = freetype2
+	depends = hicolor-icon-theme
+	optdepends = stockfish: analysis engine
+	provides = trait64
+	conflicts = trait64
+	options = !strip
+	options = !debug
+	source_x86_64 = https://github.com/SimzyGit/Trait64/releases/download/v1.14.0/Trait64-1.14.0-linux-x86_64.AppImage
+	sha256sums_x86_64 = 47484c288ac8f347857e7eb580fdc9521b69ca9d4c10b71d2b8b447eebe9320c
+	source_aarch64 = https://github.com/SimzyGit/Trait64/releases/download/v1.14.0/Trait64-1.14.0-linux-aarch64.AppImage
+	sha256sums_aarch64 = 41f6048d9a9385f7dba8eabe2da7960896f8cec522fa50bf253e14503919b875
+
+pkgname = trait64-bin

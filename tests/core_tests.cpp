@@ -11,6 +11,8 @@
 #include "html_export.h"
 #include "training.h"
 #include "ctg.h"
+#include "league.h"
+#include "video.h"
 #include "eboard.h"
 #include "pairing.h"
 #include "formations.h"
@@ -730,6 +732,125 @@ int main() {
                   "Invalid book files are rejected");
             std::remove(path.c_str());
             std::remove("polyglot-bad.bin");
+            {
+                // Un livre Arena : 1.e4 e5 2.Cf3 et 1.Cf3 e5 2.e4, deux chemins vers la même
+                // position ; un coup impossible et un lien en boucle ne doivent rien casser.
+                const auto word = [](std::string &out, std::uint32_t v) {
+                    for (int i = 0; i < 4; ++i)
+                        out += char(v >> 8 * i);
+                };
+                std::string bytes = "\x03" "ABK";
+                bytes.resize(900 * 28);
+                const auto node = [&](int from, int to, int priority, int games, std::uint32_t child, std::uint32_t next) {
+                    bytes += char(from);
+                    bytes += char(to);
+                    bytes += '\0';
+                    bytes += char(priority);
+                    word(bytes, std::uint32_t(games));
+                    for (int i = 0; i < 3; ++i)
+                        word(bytes, 0);
+                    word(bytes, child);
+                    word(bytes, next);
+                };
+                node(12, 28, 9, 100, 903, 901);       // 900 : e4
+                node(6, 21, 9, 40, 906, 902);         // 901 : Cf3
+                node(0, 63, 9, 7, 900, 0xFFFFFFFFu);  // 902 : impossible
+                node(52, 36, 9, 60, 904, 0xFFFFFFFFu); // 903 : e4 e5
+                node(6, 21, 9, 50, 905, 0xFFFFFFFFu); // 904 : e4 e5 Cf3
+                node(57, 42, 9, 30, 900, 0xFFFFFFFFu); // 905 : …Cc6, et retour au début
+                node(52, 36, 9, 20, 907, 0xFFFFFFFFu); // 906 : Cf3 e5
+                node(12, 28, 9, 10, 908, 0xFFFFFFFFu); // 907 : Cf3 e5 e4
+                node(57, 42, 9, 5, 0xFFFFFFFFu, 0xFFFFFFFFu); // 908 : …Cc6 encore
+                {
+                    std::ofstream(std::string("essai.ABK"), std::ios::binary) << bytes;
+                }
+                t64::OpeningBook arena;
+                check(arena.open("essai.ABK"), "An Arena book opens");
+                const auto first = arena.moves(chess::Board());
+                check(first.size() == 2 && chess::uci::moveToUci(first[0].move) == "e2e4" && first[0].weight == 100,
+                      "Arena moves come sorted, impossible ones dropped");
+                chess::Board both;
+                for (const char *uci : {"g1f3", "e7e5", "e2e4"})
+                    both.makeMove(chess::uci::uciToMove(both, uci));
+                const auto merged = arena.moves(both);
+                check(merged.size() == 1 && merged[0].weight == 35, "Transpositions add up in an Arena book");
+                std::remove("essai.ABK");
+                std::ofstream("vide.abk", std::ios::binary) << "rien";
+                check(!arena.open("vide.abk") && !arena.isOpen(), "A damaged Arena book is refused");
+                std::remove("vide.abk");
+
+                // Un livre Shredder. Les deux mots du départ viennent d'un vrai livre.
+                const auto key = t64::ShredderBook::key(chess::Board());
+                check(key.first == 0x7623eebcu && key.second == 0x5fd42fdau, "Shredder keys match the format");
+                std::string book(257 * 1552, '\0');
+                const auto set = [&](std::size_t at, std::uint32_t v) {
+                    for (int i = 0; i < 4; ++i)
+                        book[at + i] = char(v >> 8 * i);
+                };
+                const auto put = [&](std::size_t bucket, int slot, int from, int to, std::uint32_t games) {
+                    const auto at = bucket * 1552 + slot * 48;
+                    set(at, key.first);
+                    set(at + 4, key.second);
+                    set(at + 8, std::uint32_t(from + 1) | std::uint32_t(to + 1) << 7);
+                    set(at + 32, games);
+                    set(at + 36, 1);
+                };
+                const std::size_t bucket = key.first & 127;
+                put(bucket, 0, 12, 28, 10);
+                put(256, 5, 11, 27, 90); // dans le seau de débordement
+                set(bucket * 1552 + 1536 + 8, 256 * 1552);
+                {
+                    std::ofstream("essai.bkt", std::ios::binary) << book;
+                }
+                t64::OpeningBook shredder;
+                check(shredder.open("essai.bkt"), "A Shredder book opens");
+                const auto moves = shredder.moves(chess::Board());
+                check(moves.size() == 2 && chess::uci::moveToUci(moves[0].move) == "d2d4" && moves[0].weight == 91 &&
+                          moves[1].weight == 11,
+                      "Shredder moves follow the overflow buckets");
+                std::remove("essai.bkt");
+            }
+            {
+                // La ligue : chacun rencontre chacun une seule fois, et le classement monte
+                // d'autant plus que la victoire surprend.
+                std::vector<int> met(100);
+                for (int round = 0; round < 9; ++round) {
+                    std::vector<int> busy(10);
+                    for (const auto &[white, black] : t64::leagueRound(10, round)) {
+                        ++met[size_t(std::min(white, black) * 10 + std::max(white, black))];
+                        ++busy[size_t(white)];
+                        ++busy[size_t(black)];
+                    }
+                    check(std::count(busy.begin(), busy.end(), 1) == 10, "Everyone plays once per league round");
+                }
+                check(std::count(met.begin(), met.end(), 1) == 45 && std::count(met.begin(), met.end(), 0) == 55,
+                      "Every league pair meets exactly once");
+                // L'exemple de Glickman : 1500 ± 200 bat un 1400 ± 30.
+                const auto after = t64::afterGame({1500, 200}, {1400, 30}, 1);
+                check(std::abs(after.value - 1563.6) < 1 && std::abs(after.deviation - 175.2) < 1,
+                      "Glicko update matches the published figures");
+                double total = 0;
+                for (int i = 0; i < 1000; ++i)
+                    total += t64::simulatedScore({1600, 50}, {1500, 50}, (i + .5) / 1000);
+                check(std::abs(total / 1000 - t64::expectedScore({1600, 50}, {1500, 50})) < .01,
+                      "Simulated scores average the expected one");
+            }
+            {
+                // Une vidéo : trois images dont deux identiques, un conteneur bien formé.
+                std::vector<std::uint32_t> pixels(64 * 48, 0x336699);
+                t64::VideoWriter video(64, 48, 30);
+                video.addFrame(pixels.data());
+                for (int i = 0; i < 20; ++i)
+                    pixels[size_t(i * 64 + i)] = 0xFFFFFF;
+                video.addFrame(pixels.data());
+                video.hold(1);
+                const auto bytes = video.finish();
+                check(bytes.substr(4, 8) == "ftypisom" && bytes.find("avc1") != std::string::npos &&
+                          bytes.find("moov") < bytes.find("mdat"),
+                      "The MP4 file starts with its table of contents");
+                // Un fond uni ne coûte presque rien : aucun bloc n'est écrit tel quel après le premier.
+                check(bytes.size() < 8000, "Flat and still areas cost next to nothing");
+            }
             // Un livre ChessBase d'une seule page. La signature du départ se vérifie à la main
             // sur la spécification : tour, pion, quatre vides, pion et tour adverses, a1 à a8…
             const auto signature = t64::ctgSignature(start);

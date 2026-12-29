@@ -6,6 +6,7 @@
 #include <QDate>
 #include <QDateTime>
 #include <QIODevice>
+#include <QHash>
 #include <QSqlDatabase>
 #include <QSqlQuery>
 #include <QVariantList>
@@ -18,6 +19,13 @@
 #include <set>
 
 namespace t64 {
+class BaseWriter;
+// Ce qu'un bilan dit d'une position : la meilleure suite et les chances des Blancs, sur cent.
+struct MoveVerdict {
+    QVariantMap best;
+    bool known = false;
+    double white = 50;
+};
 using RepertoireProgress = std::function<bool(qint64)>;
 struct ImportProgress {
     qint64 job = 0, bytes = 0, total = 0, processed = 0, added = 0, committed = 0, committedBytes = 0,
@@ -230,6 +238,10 @@ class Database {
                               const std::shared_ptr<std::atomic_bool> &canceled = {},
                               bool opponent = false) const;
     void exportSource(QIODevice &output, qint64 source) const;
+    // Les parties d'une base (0 : toute la bibliothèque) dans une base SCID ou ChessBase.
+    // `progress` reçoit le nombre de parties lues et arrête tout en rendant faux. Renvoie
+    // celles que le format ne sait pas dire.
+    int exportTo(BaseWriter &writer, qint64 source, const std::function<bool(int)> &progress = {}) const;
     Game load(qint64 id) const;
     QVariantList search(const QString &query = {}, const QString &result = {}, bool favorite = false,
                         const QString &position = {}, bool trash = false, const QVariantMap &filters = {},
@@ -322,6 +334,10 @@ class Database {
     QVariantList mistakeThemes() const;
     // Les mêmes en PGN : la position, la solution, et le coup joué en commentaire.
     QByteArray mistakesPgn() const;
+    // Un coup joué dans une partie déjà analysée, à juger avant de voir la réponse : une fois
+    // sur deux une vraie faute, l'autre fois un bon coup. Sans nom, toutes les parties
+    // analysées conviennent. Vide si aucun bilan n'en contient.
+    QVariantMap moveToJudge(const QStringList &names, bool blunder) const;
     // Les familles d'ouvertures des puzzles Lichess, des plus fournies aux plus rares :
     // [{tag, count, success, attempts}].
     QVariantList puzzleOpenings() const;
@@ -561,6 +577,7 @@ class Database {
     mutable qint64 lateKey_ = 0, lateState_ = 0;
     // Calcule et enregistre le bilan chiffré d'une analyse menée à son terme.
     void recordGameReview(qint64 job, qint64 game, int depth);
+    QHash<int, MoveVerdict> jobVerdicts(qint64 job) const;
     std::pair<int, int> harvestGame(qint64 job, qint64 game, bool white);
     qint64 registerSource(const QVariantMap &source);
     void linkSource(qint64 source, qint64 game);

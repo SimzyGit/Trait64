@@ -15,7 +15,7 @@ namespace t64 {
 // chaque camp, et quatre bits qui disent où elle va. On rejoue cette liste à l'identique,
 // on relit les parties en PGN, et le reste du logiciel les importe comme d'habitude.
 // Le format 5 (.si5, .sn5, .sg5, celui de SCID 5) se lit aussi : l'index et les noms y
-// sont rangés autrement, les parties sont codées de la même façon.
+// sont rangés autrement, les parties sont codées de la même façon. Et le format 3, l'ancêtre.
 namespace scid {
 // Le chemin de l'index, quel que soit celui des trois fichiers que l'on a choisi.
 QString indexPath(const QString &path);

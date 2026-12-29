@@ -7,6 +7,7 @@
 #include "tactics.h"
 #include <QCryptographicHash>
 #include <QHash>
+#include <QRandomGenerator>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -16,16 +17,11 @@
 
 namespace t64 {
 namespace {
-struct Verdict {
-    QVariantMap best;
-    bool known = false;
-    double white = 50; // chances de gain des Blancs
-};
-Verdict verdictOf(const QByteArray &lines) {
+MoveVerdict verdictOf(const QByteArray &lines) {
     const auto list = QJsonDocument::fromJson(lines).array();
     if (list.isEmpty())
         return {};
-    Verdict v{list.first().toObject().toVariantMap(), true, 50};
+    MoveVerdict v{list.first().toObject().toVariantMap(), true, 50};
     if (v.best["scoreType"] == "mate") {
         const int mate = v.best["mate"].toInt();
         v.white = (mate ? mate : v.best["winner"].toInt()) > 0 ? 100 : 0;
@@ -76,6 +72,18 @@ QStringList exercise(const std::string &fen, const QStringList &line, bool mate,
     return kept;
 }
 } // namespace
+
+QHash<int, MoveVerdict> Database::jobVerdicts(qint64 job) const {
+    QHash<int, MoveVerdict> verdicts;
+    QSqlQuery q(db_);
+    q.setForwardOnly(true);
+    q.prepare("SELECT node,lines FROM analysis_results WHERE job=?");
+    q.addBindValue(job);
+    run(q);
+    while (q.next())
+        verdicts.insert(q.value(0).toInt(), verdictOf(q.value(1).toByteArray()));
+    return verdicts;
+}
 
 QVariantMap Database::harvestMistakes(const QStringList &names, int budget) {
     if (names.isEmpty())
@@ -133,14 +141,7 @@ std::pair<int, int> Database::harvestGame(qint64 job, qint64 game, bool white) {
         return {}; // illisible : inutile d'y revenir
     }
     const auto line = played.mainline();
-    QHash<int, Verdict> verdicts;
-    QSqlQuery q(db_);
-    q.setForwardOnly(true);
-    q.prepare("SELECT node,lines FROM analysis_results WHERE job=?");
-    q.addBindValue(job);
-    run(q);
-    while (q.next())
-        verdicts.insert(q.value(0).toInt(), verdictOf(q.value(1).toByteArray()));
+    const auto verdicts = jobVerdicts(job);
     int fresh = 0, repeated = 0;
     for (size_t i = 0; i + 1 < line.size(); ++i) {
         const auto &node = played.nodes[size_t(line[i])];
@@ -199,6 +200,69 @@ std::pair<int, int> Database::harvestGame(qint64 job, qint64 game, bool white) {
         run(forget);
     }
     return {fresh, repeated};
+}
+
+QVariantMap Database::moveToJudge(const QStringList &names, bool blunder) const {
+    const auto in = " COLLATE NOCASE IN (" + QStringList(names.size(), "?").join(',') + ")";
+    QSqlQuery jobs(db_);
+    jobs.setForwardOnly(true);
+    jobs.prepare("SELECT j.id,g.id,g.white,g.black,g.date" + (names.isEmpty() ? ",1,1" : ",g.white" + in + ",g.black" + in) +
+                 " FROM analysis_jobs j JOIN games g ON g.id=j.game WHERE j.status='completed' AND g.deleted=0" +
+                 (names.isEmpty() ? QString() : " AND (g.white" + in + " OR g.black" + in + ")") +
+                 " ORDER BY random() LIMIT 12");
+    for (int i = 0; i < 4 && !names.isEmpty(); ++i)
+        for (const auto &name : names)
+            jobs.addBindValue(name);
+    run(jobs);
+    auto *random = QRandomGenerator::global();
+    while (jobs.next()) {
+        Game played;
+        try {
+            auto games = parsePgn(analysisJob(jobs.value(0).toLongLong(), true)["pgn"].toString().toStdString());
+            if (games.size() != 1 || games.front().chess960)
+                continue;
+            played = std::move(games.front());
+        } catch (const std::exception &) {
+            continue;
+        }
+        const auto verdicts = jobVerdicts(jobs.value(0).toLongLong());
+        const auto line = played.mainline();
+        QVariantList found;
+        for (size_t i = 8; i + 1 < line.size(); ++i) { // après l'ouverture, qu'on joue de mémoire
+            const auto &node = played.nodes[size_t(line[i])];
+            const auto &next = played.nodes[size_t(line[i + 1])];
+            const bool white = node.fen[node.fen.find(' ') + 1] == 'w';
+            const auto before = verdicts.value(line[i]), after = verdicts.value(line[i + 1]);
+            if (!jobs.value(white ? 5 : 6).toBool() || !before.known || !after.known)
+                continue;
+            const double had = white ? before.white : 100 - before.white, left = white ? after.white : 100 - after.white;
+            // Entre les deux, un coup moyen dont on discuterait : il ne sert pas de question.
+            // Une position déjà jouée d'avance non plus, ni un coup forcé.
+            if (had < 20 || had > 92 || (blunder ? had - left < 15 : had - left > 2))
+                continue;
+            chess::Board board(node.fen);
+            chess::Movelist legal;
+            chess::movegen::legalmoves(legal, board);
+            const auto best = before.best["uci"].toString().section(' ', 0, 0).toStdString();
+            if (legal.size() < 4 || best.empty())
+                continue;
+            found << QVariantMap{{"fen", QString::fromStdString(node.fen)},
+                                 {"uci", QString::fromStdString(next.uci)},
+                                 {"san", QString::fromStdString(next.san)},
+                                 {"best", QString::fromStdString(chess::uci::moveToSan(board, chess::uci::uciToMove(board, best)))},
+                                 {"before", qRound(had)},
+                                 {"after", qRound(left)},
+                                 {"blunder", blunder},
+                                 {"game", jobs.value(1)},
+                                 {"white", jobs.value(2)},
+                                 {"black", jobs.value(3)},
+                                 {"date", jobs.value(4)},
+                                 {"ply", int(i)}};
+        }
+        if (!found.isEmpty())
+            return found[random->bounded(int(found.size()))].toMap();
+    }
+    return {};
 }
 
 QVariantMap Database::puzzleOrigin(qint64 puzzle) const {

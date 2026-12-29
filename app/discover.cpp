@@ -245,6 +245,8 @@ void Controller::endedGame(bool engine) {
         return; // une finale à jouer a déjà son verdict
     // Au tour suivant : le résultat vient d'être écrit, et rien ne s'ouvre au milieu d'un coup.
     QMetaObject::invokeMethod(this, [this, engine] {
+        if (engine)
+            leagueGameEnded(QString::fromStdString(game_.tags["Result"]));
         emit gameEnded({{"engine", engine},
                         {"humanWhite", humanWhite_},
                         {"result", QString::fromStdString(game_.tags["Result"])}});

@@ -282,3 +282,55 @@ QVariantMap Controller::intuitionQuiz() const {
     }
     return {};
 }
+
+QVariantMap Controller::threatQuiz() const {
+    try {
+        const int rating = settings_.value("puzzleRating", 1500).toInt();
+        for (const auto id : db_->pickPuzzles(12, rating, 500, {}, {})) {
+            const auto puzzle = db_->puzzle(id);
+            const auto line = puzzle["solution"].toString().split(' ', Qt::SkipEmptyParts);
+            const auto board = t64::checkedBoard(puzzle["fen"].toString().toStdString());
+            // Rendre le trait à l'autre camp n'a de sens que si personne n'est en échec.
+            if (line.isEmpty() || board.inCheck())
+                continue;
+            auto waiting = board;
+            waiting.makeNullMove();
+            const auto threat = chess::uci::uciToMove(board, line[0].toStdString());
+            QStringList sans;
+            auto played = board;
+            for (const auto &uci : line) {
+                const auto move = chess::uci::uciToMove(played, uci.toStdString());
+                sans << QString::fromStdString(chess::uci::moveToSan(played, move));
+                played.makeMove(move);
+            }
+            return {{"fen", QString::fromStdString(waiting.getFen())},
+                    // On regarde l'échiquier du côté de celui qui doit se défendre.
+                    {"flipped", board.sideToMove() == chess::Color::WHITE},
+                    {"answer", QString::fromStdString(chess::uci::moveToUci(threat))},
+                    {"line", numbered(puzzle["fen"].toString(), sans, frenchNotation(), 20)}};
+        }
+    } catch (const std::exception &) {
+    }
+    return {};
+}
+
+QVariantMap Controller::blunderQuiz() {
+    try {
+        const auto names = ownNames();
+        const bool blunder = QRandomGenerator::global()->bounded(2);
+        QVariantMap quiz;
+        // Ses parties d'abord ; à défaut, toute partie analysée de la bibliothèque.
+        for (const auto &who : names.isEmpty() ? QList<QStringList>{{}} : QList<QStringList>{names, {}})
+            for (const bool kind : {blunder, !blunder})
+                if (quiz.isEmpty())
+                    quiz = db_->moveToJudge(who, kind);
+        if (quiz.isEmpty())
+            throw std::runtime_error("Aucune partie analysée pour l’instant : lancez d’abord le bilan de vos parties.");
+        for (const char *move : {"san", "best"})
+            quiz[move] = t64::displaySan(quiz[move].toString().toStdString(), frenchNotation());
+        return quiz;
+    } catch (const std::exception &e) {
+        fail(e);
+    }
+    return {};
+}

@@ -2,6 +2,7 @@
 #include "archive.h"
 #include "book.h"
 #include "cancellation.h"
+#include "basewriter.h"
 #include "chessbase.h"
 #include "croissant.h"
 #include "crosstable.h"
@@ -628,6 +629,29 @@ int main(int argc, char **argv) {
                     review("A");
                     check(faults.harvestMistakes({"Moi"})["found"].toInt() == 1, "A blunder becomes an exercise");
                     check(faults.harvestMistakes({"Moi"})["games"].toInt() == 0, "A review is harvested once");
+                    {
+                        // Gaffe ou bon coup ? Après l'ouverture : 5...Fe7 tient, 6...b5 perd la partie.
+                        t64::Database quiz(dir.filePath("jugement.sqlite"));
+                        quiz.importGames(t64::parsePgn("[White \"A\"]\n[Black \"Moi\"]\n[Result \"1-0\"]\n\n1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 "
+                                                       "4.Ba4 Nf6 5.O-O Be7 6.Re1 b5 7.Bb3 1-0\n"));
+                        const auto game = quiz.search({}).first().toMap()["id"].toLongLong();
+                        const auto played = quiz.load(game);
+                        const auto line = played.mainline();
+                        const auto job = quiz.createAnalysisJob(QString::fromStdString(played.pgn()), {{"depth", 14}}, false, int(line.size()), game);
+                        quiz.setAnalysisStatus(job, "running");
+                        for (size_t i = 0; i < line.size(); ++i)
+                            quiz.saveAnalysisResult(job, int(i), line[i], QString::fromStdString(played.nodes[size_t(line[i])].fen),
+                                                    {QVariantMap{{"rank", 1}, {"scoreType", "cp"}, {"cp", i < 12 ? 20 : 700},
+                                                                 {"uci", i == 9 ? "f8e7" : i == 11 ? "d7d6" : ""}}});
+                        check(quiz.moveToJudge({"moi"}, true).isEmpty(), "Nothing to judge before the review is over");
+                        quiz.setAnalysisStatus(job, "completed");
+                        const auto bad = quiz.moveToJudge({"moi"}, true), good = quiz.moveToJudge({"moi"}, false);
+                        check(bad["san"] == "b5" && bad["best"] == "d6" && bad["before"].toInt() - bad["after"].toInt() >= 15,
+                              "The blunder to judge comes with the better move");
+                        check(good["san"] == "Be7" && !good["blunder"].toBool(), "A sound move is offered too");
+                        check(quiz.moveToJudge({"A"}, false).isEmpty() && !quiz.moveToJudge({}, true).isEmpty(),
+                              "Only the player's own moves, or everyone's when nobody is named");
+                    }
                     auto own = faults.nextPuzzle(1500, 150, {}, "mine");
                     const auto id = own["id"].toLongLong();
                     check(own["solution"] == "g7g6" && own["fen"].toString().contains(" b ") &&
@@ -2444,6 +2468,128 @@ int main(int argc, char **argv) {
                                        " matches its source, variations included")
                                           .c_str())
                                     .c_str());
+                }
+            }
+        }
+        {
+            // Les bases que Trait64 écrit. Celle de SCID se compare à l'original, écrit par
+            // SCID 4.7 : l'index et les parties doivent être les mêmes, octet pour octet.
+            QTemporaryDir folder;
+            const auto bytes = [](const QString &path) {
+                QFile file(path);
+                return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
+            };
+            const auto same = [](const t64::Game &a, const t64::Game &b) {
+                if (a.nodes.size() != b.nodes.size())
+                    return false;
+                for (const char *tag : {"Event", "Site", "Date", "Round", "White", "Black", "Result", "WhiteElo",
+                                        "BlackElo", "Annotator"})
+                    if ((a.tags.contains(tag) ? a.tags.at(tag) : "?") != (b.tags.contains(tag) ? b.tags.at(tag) : "?"))
+                        return false;
+                // Les numéros des nœuds dépendent de l'ordre de lecture : on suit l'arbre.
+                std::vector<std::pair<int, int>> stack{{0, 0}};
+                while (!stack.empty()) {
+                    const auto [x, y] = stack.back();
+                    stack.pop_back();
+                    const auto &m = a.nodes[x], &n = b.nodes[y];
+                    if (m.uci != n.uci || m.comment != n.comment || m.nags != n.nags ||
+                        m.children.size() != n.children.size() || m.fen != n.fen)
+                        return false;
+                    for (size_t i = 0; i < m.children.size(); ++i)
+                        stack.push_back({m.children[i], n.children[i]});
+                }
+                return true;
+            };
+            const QString model = QString(T64_TEST_DATA) + "/scid/essai";
+            const auto games = t64::parsePgn(bytes(model + ".pgn").toStdString());
+            {
+                auto writer = t64::BaseWriter::create(folder.filePath("copie.si4"));
+                for (const auto &game : games)
+                    writer->add(game);
+                check(!QFile::exists(folder.filePath("copie.si4")), "Nothing appears before the export ends");
+                writer->finish();
+                for (const QString suffix : {".si4", ".sn4", ".sg4"}) {
+                    const auto mine = bytes(folder.filePath("copie" + suffix));
+                    auto wanted = bytes(model + suffix);
+                    // Une seule différence voulue : le numéro d'une ligne d'ouverture connue de
+                    // SCID, un raccourci de recherche dont l'absence se dit par un zéro.
+                    if (suffix == ".si4")
+                        for (qsizetype at = 182 + 33; at < wanted.size(); at += 47)
+                            wanted[at] = 0;
+                    if (mine != wanted)
+                        std::cerr << suffix.toStdString() << "\n" << mine.toHex().constData() << "\n"
+                                  << wanted.toHex().constData() << "\n";
+                    check(mine == wanted, ("The SCID file is the one SCID writes: " + suffix).toStdString().c_str());
+                }
+                bool refused = false;
+                try {
+                    t64::BaseWriter::create(folder.filePath("copie.si4"));
+                } catch (const std::exception &) {
+                    refused = true;
+                }
+                check(refused && !t64::BaseWriter::create(folder.filePath("copie.pgn")),
+                      "An existing base is never replaced");
+            }
+            {
+                // La même base au format 3 : un en-tête plus court, des fiches sans l'octet
+                // qui prolonge les longueurs.
+                auto index = bytes(model + ".si4");
+                auto old = index.left(8) + QByteArray::fromHex("012c") + index.mid(10, 118);
+                for (qsizetype at = 182; at < index.size(); at += 47)
+                    old += index.mid(at, 6) + index.mid(at + 7, 40);
+                const auto place = [&](const QString &name, const QByteArray &data) {
+                    QFile file(folder.filePath(name));
+                    check(file.open(QIODevice::WriteOnly) && file.write(data) == data.size(), "Old SCID file written");
+                };
+                place("vieux.si3", old);
+                place("vieux.sn3", bytes(model + ".sn4"));
+                place("vieux.sg3", bytes(model + ".sg4"));
+                QBuffer a, b;
+                a.open(QIODevice::WriteOnly);
+                b.open(QIODevice::WriteOnly);
+                t64::scid::exportPgn(folder.filePath("vieux.sg3"), a);
+                t64::scid::exportPgn(model + ".si4", b);
+                check(t64::scid::games(folder.filePath("vieux.si3")) == 4 && !a.data().isEmpty() && a.data() == b.data(),
+                      "A SCID 3 base reads like its SCID 4 twin");
+            }
+            // Un lot plus rude pour les deux formats : quatre dames, promotions, variantes au
+            // premier coup, position de départ au trait des Noirs, accents, cases et flèches.
+            auto wild = games;
+            for (auto &game : t64::parsePgn(bytes(QString(T64_TEST_DATA) + "/chessbase/essai.pgn").toStdString()))
+                wild.push_back(std::move(game));
+            for (auto &game : t64::parsePgn(
+                     "[White \"Nepomniachtchi, Élie\"]\n[Black \"Đorđe\"]\n[Round \"5.2\"]\n[Event \"Open\"]\n"
+                     "[Date \"1999.??.??\"]\n[Result \"*\"]\n[SetUp \"1\"]\n[FEN \"8/PPPP3k/8/8/8/8/K3pppp/8 b - - 0 40\"]\n\n"
+                     "{[%csl Ga1,Rh8][%cal Ga1h8] début} 40... h1=Q (40... f1=N $1 $14 $142) 41. a8=Q g1=Q 42. b8=Q f1=Q "
+                     "43. c8=Q e1=Q 44. d8=Q Qhe4 45. Qdd6 (45. Qac6 {Été} Qed4) 45... Qed4 46. Qdc7+ Qdg7 47. Qac6 *\n\n"
+                     "[White \"A\"]\n[Black \"B\"]\n[Result \"*\"]\n\n*\n\n"
+                     "[White \"A\"]\n[Black \"B\"]\n[Result \"*\"]\n\n1. e4 (1. d4 d5 (1... Nf6 2. c4)) (1. c4) c5 *\n"))
+                wild.push_back(std::move(game));
+            for (const QString suffix : {"si4", "cbh"}) {
+                const auto path = folder.filePath("rude." + suffix);
+                auto writer = t64::BaseWriter::create(path);
+                for (const auto &game : wild)
+                    writer->add(game);
+                t64::Game freestyle(t64::chess960Fen(100), true);
+                bool refused = false;
+                try {
+                    writer->add(freestyle);
+                } catch (const t64::Unwritable &) {
+                    refused = true;
+                }
+                check(refused && writer->written() == int(wild.size()), "A Chess960 game is left out, not mangled");
+                writer->finish();
+                QBuffer pgn;
+                pgn.open(QIODevice::WriteOnly);
+                const int read = suffix == "si4" ? t64::scid::exportPgn(path, pgn).written
+                                                 : t64::chessbase::exportPgn(path, pgn).written;
+                const auto back = t64::parsePgn(pgn.data().toStdString());
+                check(read == int(wild.size()) && back.size() == wild.size(), "Every written game reads back");
+                for (size_t i = 0; i < std::min(back.size(), wild.size()); ++i) {
+                    if (!same(back[i], wild[i]))
+                        std::cerr << wild[i].pgn() << "\n---\n" << back[i].pgn() << "\n";
+                    check(same(back[i], wild[i]), ("Written game matches: " + suffix.toStdString() + " " +
+                                                   std::to_string(i + 1)).c_str());
                 }
             }
         }

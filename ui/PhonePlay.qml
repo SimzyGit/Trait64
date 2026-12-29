@@ -70,6 +70,13 @@ PhonePage {
         Repeater { model: root.cadences.length
             TButton { required property int index; readonly property var time: root.cadences[index]; objectName: "cadence" + index; text: time.m ? time.m + " + " + time.i : qsTr("Sans pendule"); accent: root.cadence === index; onClicked: root.cadence = index } }
     }
+    TComboBox {
+        objectName: "phoneRule"; Layout.fillWidth: true
+        readonly property var rules: ["", "tiring", "generous"]
+        model: [qsTr("Sans règle spéciale"), qsTr("Il se fatigue : 50 Elo de moins à chaque coup"), qsTr("Beau joueur : vos bons coups l’affaiblissent")]
+        currentIndex: Math.max(0, rules.indexOf(root.prefs.playRule))
+        onActivated: root.backend.setPreference("playRule", rules[currentIndex])
+    }
     TCheckBox { objectName: "phoneCoach"; Layout.fillWidth: true; Layout.preferredWidth: 0; text: qsTr("Le coach me prévient des gaffes"); checked: root.prefs.playCoach; onToggled: root.backend.setPreference("playCoach", checked) }
     TCheckBox { id: fromHere; Layout.fillWidth: true; Layout.preferredWidth: 0; text: qsTr("Partir de la position affichée") }
     TButton { objectName: "phoneStartGame"; Layout.fillWidth: true; accent: true; implicitHeight: 50; enabled: !root.busy && !!root.prefs.enginePath; text: qsTr("Jouer"); onClicked: root.start(1) }
