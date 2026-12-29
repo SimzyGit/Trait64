@@ -183,12 +183,18 @@ The *Profiles* page gathers your Lichess and Chess.com accounts (*File → Liche
 
 ## Backups and updates
 
-- The library is backed up every six hours (the last fourteen are kept) and before every update.
-- *File → Restore a backup* lists these backups; restoring replaces the library after backing it up in turn.
+- The library is backed up every six hours when it has changed, and before every update. Above one gigabyte, copies are made less often (daily, then weekly) and never exceed four gigabytes in all, the last two always being kept.
+- *File → Restore a backup* lists these backups; restoring replaces the library after backing it up in turn. *Delete* erases one you no longer need.
 - When a new version is published, Trait64 offers it; the version button, bottom right, changes colour.
 - **Sync between devices** (*File → Sync between devices…*): choose a folder you already sync (Syncthing, Nextcloud, Dropbox…) and a passphrase of at least eight characters, the same on every device. Trait64 leaves an AES-256 encrypted bundle there: repertoires, studies, profiles, accounts (without their tokens), layouts and display settings. Each sync first receives what the other device left, removing nothing, then leaves everything. No Trait64 server is involved.
 
 Your data is in the folder shown in *Settings*; the library is `library.sqlite`.
+
+## If Trait64 does not start
+
+- A window says what is wrong: disk full, unreadable library, another window already open. Nothing is erased without your consent.
+- If it closes by itself, start it again: it then does without the graphics card. *Settings → Display without the graphics card* makes this permanent, or undoes it.
+- `journal.txt` in the data folder (`~/.local/share/Trait64/Trait64` on Linux) records the last start and `journal-precedent.txt` the one before: attach both when you report the problem.
 
 ## Default shortcuts
 

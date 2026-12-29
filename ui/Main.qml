@@ -2340,7 +2340,9 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
             RowLayout {Layout.fillWidth:true;TTextField {id:enginePathField;Layout.fillWidth:true;text:controller.preferences.enginePath;placeholderText:"/usr/games/stockfish";onEditingFinished:controller.setPreference("enginePath",text)} TButton {objectName:"detectEngine";text:qsTr("Détecter");onClicked:{var found=controller.useDetectedEngine();if(found!=="")enginePathField.text=found}
                          ToolTip.visible:hovered;ToolTip.text:qsTr("Cherche Stockfish et les autres moteurs dans les dossiers du système, dans Téléchargements et dans votre dossier personnel.")}
                 TButton {text:qsTr("Parcourir");onClicked:engineFileDialog.open()}}
-            TCheckBox {text:qsTr("Sauvegardes automatiques (14 instantanés)");checked:controller.preferences.autoBackup;onToggled:controller.setPreference("autoBackup",checked)}
+            TCheckBox {text:qsTr("Sauvegardes automatiques");checked:controller.preferences.autoBackup;onToggled:controller.setPreference("autoBackup",checked)}
+            TCheckBox {objectName:"softwareRendering";text:qsTr("Affichage sans la carte graphique");checked:controller.preferences.softwareRendering;onToggled:controller.setPreference("softwareRendering",checked)
+                ToolTip.visible:hovered;ToolTip.text:qsTr("Au prochain lancement. Plus lent, mais sûr : à essayer si Trait64 se ferme tout seul, clignote ou reste noir.")}
             TButton {text:qsTr("Créer une sauvegarde automatique maintenant");onClicked:controller.automaticBackup()}
             GridLayout {columns:settingsScroll.availableWidth>700*win.textScale?4:2;columnSpacing:14;rowSpacing:10;Layout.fillWidth:true
                 Label {text:qsTr("Fils de calcul");color:win.muted;ToolTip.visible:threadsHover.hovered;ToolTip.text:qsTr("Votre processeur offre %1 cœurs. Trait64 en laisse un libre pour que la machine reste fluide pendant l’analyse.").arg(controller.preferences.cpuCores);HoverHandler {id:threadsHover}}

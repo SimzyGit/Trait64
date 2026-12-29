@@ -15,7 +15,6 @@ class Simul : public QObject {
     Q_OBJECT
     Q_PROPERTY(QVariantList boards READ boards NOTIFY changed)
     Q_PROPERTY(bool active READ active NOTIFY changed)
-    Q_PROPERTY(bool againstEngine READ againstEngine NOTIFY changed)
     Q_PROPERTY(QVariantMap score READ score NOTIFY changed)
   public:
     explicit Simul(QObject *parent = nullptr);

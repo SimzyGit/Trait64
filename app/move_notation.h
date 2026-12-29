@@ -3,7 +3,6 @@
 #include "game.h"
 #include <QHash>
 #include <QRegularExpression>
-#include <QVariant>
 #include <algorithm>
 #include <cstdlib>
 #include <functional>

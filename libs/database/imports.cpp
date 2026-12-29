@@ -5,7 +5,6 @@
 #include <filesystem>
 #include <QCryptographicHash>
 #include <QDateTime>
-#include <QFile>
 #include <QFileInfo>
 #include <QLockFile>
 #include <QSqlError>

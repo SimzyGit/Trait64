@@ -1,5 +1,30 @@
 # Changements
 
+## À venir
+
+**Lancement**
+
+- **Trait64 ne se ferme plus sans un mot.** Disque plein, bibliothèque illisible, autre fenêtre déjà ouverte : une fenêtre dit ce qui ne va pas et propose quoi faire (libérer les vieilles sauvegardes automatiques, ouvrir le dossier des données, réessayer).
+- Un second lancement montre la fenêtre déjà ouverte au lieu de ne rien faire.
+- Après un arrêt brutal dans les premières secondes, le lancement suivant se passe de la carte graphique ; deux de suite, et ce réglage reste (*Paramètres* → *Affichage sans la carte graphique*).
+- `journal.txt`, dans le dossier des données, garde les messages du lancement et la pile d'appels d'un arrêt brutal ; `journal-precedent.txt` ceux de la fois d'avant.
+- Une erreur imprévue pendant l'utilisation s'affiche au lieu de fermer le logiciel, et une carte graphique qui refuse de dessiner le fait redémarrer sans elle.
+- Fermer la fenêtre ferme le programme en cinq secondes au plus, même pendant une sauvegarde.
+
+**Sauvegardes**
+
+- Une grosse bibliothèque ne remplit plus le disque : pas de copie si rien n'a changé, rythme et nombre de copies selon la taille (quatre gigaoctets en tout au plus, deux copies au moins ; les trois dernières d'avant une mise à jour), place vérifiée avant de copier.
+- Copie directe du fichier, instantanée sur btrfs et XFS, au lieu d'une reconstruction page par page.
+- Une sauvegarde se supprime depuis la liste.
+
+**Très grandes bases**
+
+- Fiche d'un joueur, bilans, préparation, tableau de tournoi : de plusieurs secondes à quelques centièmes sur 780 000 parties. SQLite n'avait aucune mesure de ses tables et relisait toute la base ; elles sont prises après chaque gros import, en moins d'une seconde.
+- Le bilan d'une finale, demandé à chaque coup, se calcule hors de la fenêtre et se garde en mémoire.
+- Sauvegarder (y compris avant une mise à jour), restaurer, ouvrir, réparer, comparer deux bases, chercher les doublons, ranger par ouverture et exporter en Polyglot ou `.t64` ne figent plus la fenêtre.
+
+**Code** : fonctions et traductions que plus rien n'appelait, retirées ; l'application n'est plus compilée deux fois pour les tests ; un test lance le vrai programme sous Linux (premier lancement, second, après un plantage, bibliothèque illisible).
+
 ## Version 1.14.0 — décembre 2026
 
 - **Android, corrigé** : aucune base ni aucun moteur ne se téléchargeait. Il manquait à l'APK les bibliothèques de chiffrement (OpenSSL) : toute connexion https échouait, comptes Lichess et Chess.com compris.

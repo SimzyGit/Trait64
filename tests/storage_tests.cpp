@@ -1023,6 +1023,16 @@ int main(int argc, char **argv) {
         check(backup.stats()["games"].toInt() == 2 && backup.cards().size() == 1, "Full SQLite backup");
         check(db.integrity() == "ok", "Database integrity");
         rejects([&] { db.backup(db.path()); });
+        {
+            std::atomic_bool stop = true;
+            const auto partial = dir.path() + "/interrupted.sqlite";
+            rejects([&] { db.backup(partial, &stop); });
+            check(!QFileInfo::exists(partial), "An interrupted backup leaves nothing behind");
+            db.addCard("after", QString::fromStdString(chess::constants::STARTPOS), "e2e4");
+            check(db.cards().size() == 2 && backup.cards().size() == 1, "The library stays writable after a cancelled copy");
+            backup.updateStatistics(); // sur la copie : trois parties ne valent aucun index
+            check(!backup.needsStatistics() && backup.integrity() == "ok", "Statistics leave the library sound");
+        }
         const auto archive = dir.path() + "/test.t64";
         const auto first = QByteArray::fromStdString(games[0].pgn());
         t64::Archive::append(archive, first);

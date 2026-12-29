@@ -37,16 +37,19 @@ QVariantList Database::players() const {
     q.prepare(
         "WITH study AS (SELECT name,COUNT(*) n FROM (SELECT g.white name FROM games g WHERE g.deleted=0 AND "
         "g.id "
-        "IN(SELECT sg.game_id FROM source_games sg JOIN sources s ON s.id=sg.source_id WHERE "
+        "IN(SELECT sg.game_id FROM sources s CROSS JOIN source_games sg ON sg.source_id=s.id WHERE "
         "s.purpose='study') UNION ALL SELECT g.black FROM games g WHERE g.deleted=0 AND g.id IN(SELECT "
-        "sg.game_id FROM source_games sg JOIN sources s ON s.id=sg.source_id WHERE s.purpose='study')) GROUP "
+        "sg.game_id FROM sources s CROSS JOIN source_games sg ON sg.source_id=s.id WHERE s.purpose='study')) GROUP "
         "BY "
         "name) "
-        "SELECT pc.name,pc.games-COALESCE(st.n,0) real,MAX(COALESCE((SELECT MAX(white_elo) FROM games WHERE "
-        "deleted=0 AND white=pc.name),0),COALESCE((SELECT MAX(black_elo) FROM games WHERE deleted=0 AND "
-        "black=pc.name),0)) FROM player_counts pc LEFT JOIN study st ON st.name=pc.name WHERE "
+        "SELECT name,real,MAX(COALESCE((SELECT MAX(white_elo) FROM games WHERE deleted=0 AND white=name),0),"
+        "COALESCE((SELECT MAX(black_elo) FROM games WHERE deleted=0 AND black=name),0)) FROM ("
+        // Les premiers de l'index, plus de quoi remplacer ceux que les études y ont mis à tort :
+        // une base de dix millions de parties compte un demi-million de noms.
+        "SELECT pc.name name,pc.games-COALESCE(st.n,0) real FROM (SELECT name,games FROM player_counts ORDER BY "
+        "games DESC,name LIMIT (SELECT COUNT(*) FROM study)+1020) pc LEFT JOIN study st ON st.name=pc.name WHERE "
         "pc.games-COALESCE(st.n,0)>0 AND trim(pc.name) NOT IN('','?','-','NN','N.N.','N.N','Blancs','Noirs',"
-        "'White','Black') ORDER BY real DESC,pc.name LIMIT 1000");
+        "'White','Black') ORDER BY real DESC,pc.name LIMIT 1000) ORDER BY real DESC,name");
     run(q);
     QVariantList result;
     while (q.next())
@@ -111,7 +114,7 @@ QVariantMap Database::playerRepertoire(const QStringList &names, int plies, int 
         return {{"white", QVariantList()}, {"black", QVariantList()}, {"years", QVariantList()}};
     const auto marks = placeholders(int(names.size()));
     QSqlQuery q(db_);
-    q.prepare("SELECT white,result,date,pgn FROM games WHERE deleted=0 AND (white COLLATE NOCASE IN (" +
+    q.prepare("SELECT white,result,date,pgn FROM games WHERE +deleted=0 AND (white COLLATE NOCASE IN (" +
               marks + ") OR black COLLATE NOCASE IN (" + marks + "))");
     for (int i = 0; i < 2; ++i)
         for (const auto &n : names)
@@ -274,7 +277,7 @@ QVariantMap Database::player(const QString &name) const {
         traits.prepare(
             "SELECT p.game_id,p.ply%2,SUM(instr(p.san,'+')>0 OR instr(p.san,'#')>0),SUM(instr(p.san,"
             "'x')>0),MAX(p.san GLOB 'O-O' OR p.san GLOB 'O-O[+#]'),MAX(p.san GLOB 'O-O-O*') FROM "
-            "positions p JOIN games g ON g.id=p.game_id WHERE g.deleted=0 AND (g.white=? OR g.black=?) "
+            "positions p JOIN games g ON g.id=p.game_id WHERE +g.deleted=0 AND (g.white=? OR g.black=?) "
             "AND p.san<>'' GROUP BY p.game_id,p.ply%2");
         traits.addBindValue(name);
         traits.addBindValue(name);
@@ -311,7 +314,7 @@ QVariantMap Database::player(const QString &name) const {
     QHash<qint64, QStringList> starts;
     QSqlQuery moves(db_);
     moves.prepare(
-        "SELECT p.game_id,p.san FROM positions p JOIN games g ON g.id=p.game_id WHERE g.deleted=0 AND "
+        "SELECT p.game_id,p.san FROM positions p JOIN games g ON g.id=p.game_id WHERE +g.deleted=0 AND "
         "(g.white=? OR g.black=?) AND p.ply<6 AND p.san<>'' ORDER BY p.game_id,p.ply");
     moves.addBindValue(name);
     moves.addBindValue(name);
@@ -365,7 +368,7 @@ QVariantMap Database::player(const QString &name) const {
         static const QRegularExpression handle("^[A-Za-z0-9_-]{2,30}$");
         QSqlQuery sites(db_);
         sites.prepare("SELECT SUM(pgn LIKE '%lichess.org/%'), SUM(pgn LIKE '%chess.com%') FROM games WHERE "
-                      "deleted=0 AND (white=? OR black=?)");
+                      "+deleted=0 AND (white=? OR black=?)");
         sites.addBindValue(name);
         sites.addBindValue(name);
         run(sites);
@@ -376,7 +379,7 @@ QVariantMap Database::player(const QString &name) const {
                 links["chesscom"] = "https://www.chess.com/member/" + name;
         }
         QSqlQuery fide(db_);
-        fide.prepare("SELECT white=?, pgn FROM games WHERE deleted=0 AND (white=? OR black=?) AND pgn LIKE "
+        fide.prepare("SELECT white=?, pgn FROM games WHERE +deleted=0 AND (white=? OR black=?) AND pgn LIKE "
                      "'%FideId \"%' ORDER BY date DESC LIMIT 20");
         fide.addBindValue(name);
         fide.addBindValue(name);
@@ -444,7 +447,7 @@ int Database::gamesCountFor(const QStringList &names) const {
         return 0;
     const auto marks = placeholders(int(names.size()));
     QSqlQuery q(db_);
-    q.prepare("SELECT COUNT(*) FROM games WHERE deleted=0 AND (white COLLATE NOCASE IN (" + marks +
+    q.prepare("SELECT COUNT(*) FROM games WHERE +deleted=0 AND (white COLLATE NOCASE IN (" + marks +
               ") OR black COLLATE NOCASE IN (" + marks + "))");
     for (int side = 0; side < 2; ++side)
         for (const auto &name : names)
@@ -493,7 +496,7 @@ QVariantMap Database::reviewSummary(const QStringList &names) const {
                               marks +
                               ") THEN r.white_inaccuracies ELSE r.black_inaccuracies END)"
                               " FROM game_reviews r JOIN games g ON g.id=r.game"
-                              " WHERE g.deleted=0 AND (g.white COLLATE NOCASE IN (" +
+                              " WHERE +g.deleted=0 AND (g.white COLLATE NOCASE IN (" +
                               marks + ") OR g.black COLLATE NOCASE IN (" + marks + "))";
     QSqlQuery q(db_);
     q.prepare(statement);
@@ -547,7 +550,7 @@ QVariantMap Database::skillProfile(const QStringList &names) const {
             "WITH mine AS (SELECT id,result,"
             "CASE WHEN white COLLATE NOCASE IN (" + marks + ") THEN " + (opponents ? "1" : "0") + " ELSE " +
             (opponents ? "0" : "1") +
-            " END AS side FROM games WHERE deleted=0 AND (white COLLATE NOCASE IN (" + marks +
+            " END AS side FROM games WHERE +deleted=0 AND (white COLLATE NOCASE IN (" + marks +
             ") OR black COLLATE NOCASE IN (" + marks +
             "))),"
             "rows AS (SELECT s.*,m.result<>'*' AND m.result<>'' AS decided,"
@@ -601,7 +604,7 @@ QVariantMap Database::skillProfile(const QStringList &names) const {
     // Bilans antérieurs aux domaines de jeu : ils comptent dans la précision mais pas
     // ici, tant qu'un nouveau bilan ne les a pas repris.
     QSqlQuery pending(db_);
-    pending.prepare("SELECT COUNT(*) FROM games g JOIN game_reviews r ON r.game=g.id WHERE g.deleted=0 AND "
+    pending.prepare("SELECT COUNT(*) FROM games g JOIN game_reviews r ON r.game=g.id WHERE +g.deleted=0 AND "
                     "(g.white COLLATE NOCASE IN (" + marks + ") OR g.black COLLATE NOCASE IN (" + marks +
                     ")) AND NOT EXISTS(SELECT 1 FROM review_skills s WHERE s.game=g.id)");
     bind(pending, 2);
@@ -618,7 +621,7 @@ QVariantMap Database::lossFindings(const QStringList &names) const {
     q.setForwardOnly(true);
     q.prepare("SELECT g.id,g.white,g.black,g.date,g.result,f.decisive,f.cause,f.missed_mates,f.resigned_early "
               "FROM games g JOIN review_findings f ON f.game=g.id AND f.side=CASE WHEN g.white COLLATE NOCASE IN (" +
-              marks + ") THEN 0 ELSE 1 END WHERE g.deleted=0 AND (g.white COLLATE NOCASE IN (" + marks +
+              marks + ") THEN 0 ELSE 1 END WHERE +g.deleted=0 AND (g.white COLLATE NOCASE IN (" + marks +
               ") OR g.black COLLATE NOCASE IN (" + marks + ")) ORDER BY g.date DESC,g.id DESC");
     for (int repeat = 0; repeat < 3; ++repeat)
         for (const auto &name : names)
@@ -705,7 +708,7 @@ QVariantMap Database::squareHeatmaps(const QStringList &names) const {
         return {};
     const auto marks = placeholders(int(names.size()));
     const auto mine = "CASE WHEN g.white COLLATE NOCASE IN (" + marks + ") THEN 0 ELSE 1 END";
-    const auto own = " AND g.deleted=0 AND (g.white COLLATE NOCASE IN (" + marks + ") OR g.black COLLATE NOCASE IN (" +
+    const auto own = " AND +g.deleted=0 AND (g.white COLLATE NOCASE IN (" + marks + ") OR g.black COLLATE NOCASE IN (" +
                      marks + "))";
     QSqlQuery q(db_);
     q.setForwardOnly(true);
@@ -755,7 +758,7 @@ QVariantList Database::reviewHistory(const QStringList &names, int months) const
                               marks +
                               ") THEN r.white_blunders ELSE r.black_blunders END)"
                               " FROM game_reviews r JOIN games g ON g.id=r.game"
-                              " WHERE g.deleted=0 AND (g.white COLLATE NOCASE IN (" +
+                              " WHERE +g.deleted=0 AND (g.white COLLATE NOCASE IN (" +
                               marks + ") OR g.black COLLATE NOCASE IN (" + marks +
                               "))"
                               " GROUP BY period ORDER BY period DESC LIMIT ?";
@@ -785,9 +788,9 @@ std::vector<std::pair<double, double>> Database::accuracyEloSamples(int limit) c
     QSqlQuery q(db_);
     q.setForwardOnly(true);
     q.prepare(
-        "SELECT r.white_all,g.white_elo FROM game_reviews r JOIN games g ON g.id=r.game WHERE g.deleted=0 "
+        "SELECT r.white_all,g.white_elo FROM game_reviews r CROSS JOIN games g ON g.id=r.game WHERE g.deleted=0 "
         "AND g.white_elo>0 AND r.white_all IS NOT NULL AND r.white_moves>=15 UNION ALL "
-        "SELECT r.black_all,g.black_elo FROM game_reviews r JOIN games g ON g.id=r.game WHERE g.deleted=0 "
+        "SELECT r.black_all,g.black_elo FROM game_reviews r CROSS JOIN games g ON g.id=r.game WHERE g.deleted=0 "
         "AND g.black_elo>0 AND r.black_all IS NOT NULL AND r.black_moves>=15 LIMIT ?");
     q.addBindValue(std::max(limit, 1));
     run(q);

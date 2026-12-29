@@ -1,5 +1,23 @@
 # Mesures de lecture et limites de qualification
 
+## Bibliothèque de 780 000 parties — 29 décembre 2026
+
+6 Go, 72 000 joueurs, 31 millions de positions. Durée de chaque demande, avant et après les mesures
+prises sur les tables (`Database::updateStatistics`, 0,04 s ici, faites en arrière-plan) :
+
+| Demande | Avant | Après |
+|---|---:|---:|
+| Fiche d'un joueur | 3 984 ms | 34 ms |
+| Statistiques d'un profil | 2 225 ms | 14 ms |
+| Causes des défaites | 2 097 ms | < 1 ms |
+| Progression par semaine | 1 149 ms | 1 ms |
+| Arbre d'un adversaire, position de départ | 1 230 ms | < 30 ms |
+| Tableau d'un tournoi | 560 ms | 168 ms |
+
+Le bilan d'une finale (0,4 à 0,5 s) se calcule hors de la fenêtre et se garde en mémoire. Les tris de
+toute la bibliothèque (Elo, tournoi, résultat : 0,6 à 1 s) restent des parcours complets, en
+arrière-plan et annulables : un index de plus par colonne ralentirait chaque import.
+
 ## Import parallèle et lots de 5 000 — 22 décembre 2026
 
 Version Release, 3 lecteurs, 10 000 parties réelles dans une base vide : **611 → 1 056 parties/s**.

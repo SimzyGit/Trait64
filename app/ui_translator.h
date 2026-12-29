@@ -5,7 +5,6 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLocale>
-#include <QMap>
 #include <QReadWriteLock>
 #include <QTranslator>
 namespace t64 {

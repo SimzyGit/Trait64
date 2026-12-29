@@ -170,7 +170,12 @@ QVariantMap Controller::activity(int weeks) const {
     // Du lundi d'il y a `weeks` semaines à aujourd'hui, un nombre par jour.
     const auto today = QDate::currentDate();
     const auto first = today.addDays(1 - today.dayOfWeek() - 7 * (std::clamp(weeks, 1, 60) - 1));
-    auto counts = db_->activityByDay(first);
+    QHash<QString, int> counts;
+    try {
+        counts = db_->activityByDay(first);
+    } catch (const std::exception &) {
+        // Base occupée : les parties jouées, elles, sont dans les réglages.
+    }
     const auto played = settings_.value("playedDays").toMap();
     for (auto it = played.cbegin(); it != played.cend(); ++it)
         counts[it.key()] += it.value().toInt();
@@ -190,32 +195,36 @@ QVariantMap Controller::activity(int weeks) const {
 }
 
 QVariantList Controller::milestones() const {
-    const auto stats = db_->stats();
-    const auto solved = db_->puzzleStats()["solved"].toInt();
-    const auto rush = settings_.value("rushBest").toMap();
-    int best = 0;
-    for (const auto &score : rush)
-        best = std::max(best, score.toInt());
-    const auto row = [](const char *key, int value, std::initializer_list<int> steps) {
-        int reached = 0, next = 0, level = 0;
-        for (const int step : steps) {
-            if (value >= step) {
-                reached = step;
-                ++level;
-            } else if (!next)
-                next = step;
-        }
-        return QVariantMap{{"key", key}, {"value", value}, {"reached", reached}, {"next", next},
-                           {"level", level}, {"levels", int(steps.size())}};
-    };
-    return {row("puzzles", solved, {10, 100, 500, 2000}),
-            row("rush", best, {5, 15, 30, 45}),
-            row("reviews", stats["reviews"].toInt(), {10, 100, 500, 2000}),
-            row("played", settings_.value("playedGames").toInt(), {1, 10, 50, 200}),
-            row("analysed", db_->reviewedGames(), {1, 10, 100, 1000}),
-            row("games", stats["games"].toInt(), {10, 1000, 10000, 100000}),
-            row("coordinates", settings_.value("coordinatesBest").toInt(), {10, 20, 30, 40}),
-            row("streak", activity(53)["streak"].toInt(), {3, 7, 30, 100})};
+    try {
+        const auto stats = db_->stats();
+        const auto solved = db_->puzzleStats()["solved"].toInt();
+        const auto rush = settings_.value("rushBest").toMap();
+        int best = 0;
+        for (const auto &score : rush)
+            best = std::max(best, score.toInt());
+        const auto row = [](const char *key, int value, std::initializer_list<int> steps) {
+            int reached = 0, next = 0, level = 0;
+            for (const int step : steps) {
+                if (value >= step) {
+                    reached = step;
+                    ++level;
+                } else if (!next)
+                    next = step;
+            }
+            return QVariantMap{{"key", key}, {"value", value}, {"reached", reached}, {"next", next},
+                               {"level", level}, {"levels", int(steps.size())}};
+        };
+        return {row("puzzles", solved, {10, 100, 500, 2000}),
+                row("rush", best, {5, 15, 30, 45}),
+                row("reviews", stats["reviews"].toInt(), {10, 100, 500, 2000}),
+                row("played", settings_.value("playedGames").toInt(), {1, 10, 50, 200}),
+                row("analysed", db_->reviewedGames(), {1, 10, 100, 1000}),
+                row("games", stats["games"].toInt(), {10, 1000, 10000, 100000}),
+                row("coordinates", settings_.value("coordinatesBest").toInt(), {10, 20, 30, 40}),
+                row("streak", activity(53)["streak"].toInt(), {3, 7, 30, 100})};
+    } catch (const std::exception &) {
+        return {}; // base occupée : l'écran se remplira au prochain passage
+    }
 }
 
 // Une partie jouée ici jusqu'au bout compte dans l'activité du jour.

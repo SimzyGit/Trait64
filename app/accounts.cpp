@@ -3,7 +3,6 @@
 // each sync only asks for the games played since the previous one.
 #include "controller.h"
 #include "sounds.h"
-#include <QDateTime>
 #include <QClipboard>
 #include <QDesktopServices>
 #include <QGuiApplication>

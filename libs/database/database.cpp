@@ -10,7 +10,6 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
-#include <QStorageInfo>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QRegularExpression>
@@ -19,10 +18,16 @@
 #include <QSqlError>
 #include <QSqlQuery>
 #include <QSqlRecord>
+#include <QStorageInfo>
+#include <QThread>
 #include <QUuid>
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
+#ifdef Q_OS_LINUX
+#include <linux/fs.h>
+#include <sys/ioctl.h>
+#endif
 
 namespace t64 {
 namespace {
@@ -536,7 +541,7 @@ QVariantList Database::search(const QString &query, const QString &result, bool 
     // Les parties rangées dans un recueil de l'onglet Études.
     if (filters.value("studies").toBool())
         statement +=
-            " AND g.id IN(SELECT sg.game_id FROM source_games sg JOIN sources s ON s.id=sg.source_id "
+            " AND g.id IN(SELECT sg.game_id FROM sources s CROSS JOIN source_games sg ON sg.source_id=s.id "
             "WHERE s.kind IN('study','import'))";
     if (const auto names = filters.value("players").toStringList(); !names.isEmpty()) {
         const auto marks = QStringList(names.size(), "?").join(',');
@@ -836,6 +841,15 @@ QVariantList Database::search(const QString &query, const QString &result, bool 
     check(!canceled || !canceled->load(), "Recherche annulée.");
     return rows;
 }
+// Aucun index ne porte sur le nom du tournoi : la recherche plein texte réduit d'abord la
+// bibliothèque aux parties dont l'en-tête contient ce nom, au lieu de la lire en entier.
+QString Database::namedEvent(const QString &event) const {
+    return fts_ && event.size() >= 3 ? " AND id IN(SELECT rowid FROM games_fts WHERE games_fts MATCH ?)" : QString();
+}
+void Database::bindEvent(QSqlQuery &q, QString event) const {
+    if (fts_ && event.size() >= 3)
+        q.addBindValue("event:\"" + event.replace('"', "\"\"") + '"');
+}
 QVariantMap Database::tournament(qint64 gameId) const {
     QSqlQuery q(db_);
     q.prepare("SELECT event,date FROM games WHERE id=?");
@@ -852,10 +866,11 @@ QVariantMap Database::tournament(qint64 gameId) const {
     games.prepare(
         QString(
             "SELECT id,white,black,result,white_elo,black_elo,pgn FROM games WHERE deleted=0 AND event=?") +
-        (dated ? " AND substr(date,1,4)=?" : "") + " LIMIT 3001");
+        (dated ? " AND substr(date,1,4)=?" : "") + namedEvent(event) + " LIMIT 3001");
     games.addBindValue(event);
     if (dated)
         games.addBindValue(year);
+    bindEvent(games, event);
     run(games);
     static const QRegularExpression round(R"(\[Round\s+"(\d+))");
     std::vector<CrossGame> found;
@@ -964,7 +979,7 @@ QVariantList Database::explorer(const QString &position) const {
                            {"white", q.value(3)}, {"draw", q.value(4)}, {"black", q.value(5)}};
     return out;
 }
-QVariantMap Database::materialResults(qint64 code) {
+QVariantMap Database::materialResults(qint64 code) const {
     QSqlQuery q(db_);
     // Le résultat, et l'écart d'Elo en trois tranches : la tendance d'une finale se lit
     // dans ce qu'elle donne quand le plus fort la joue, et quand c'est l'autre.
@@ -1422,11 +1437,11 @@ int Database::groupByOpening(const QVariantMap &labels, const RepertoireProgress
         throw;
     }
 }
-QString Database::exportPgn() const {
+QByteArray Database::exportPgn() const {
     QBuffer buffer;
     buffer.open(QIODevice::WriteOnly);
     exportPgn(buffer);
-    return QString::fromUtf8(buffer.data());
+    return buffer.data();
 }
 void Database::exportPgn(QIODevice &output) const {
     QSqlQuery q(db_);
@@ -1453,31 +1468,105 @@ void Database::validateOutputPath(const QString &path) const {
             check(resolved(path) != resolved(base + suffix),
                   "L’export ne peut pas remplacer la bibliothèque ouverte, ses journaux ou ses verrous.");
 }
-void Database::backup(const QString &path) {
-    validateOutputPath(path);
-    const QString temp = path + "." + QUuid::createUuid().toString(QUuid::WithoutBraces) + ".tmp";
-    QSqlQuery q(db_);
-    q.prepare("VACUUM INTO ?");
-    q.addBindValue(temp);
-    run(q);
-    QFile in(temp);
-    QSaveFile out(path);
-    try {
-        check(in.open(QIODevice::ReadOnly) && out.open(QIODevice::WriteOnly),
-              "Impossible de créer la sauvegarde.");
-        while (!in.atEnd()) {
-            auto bytes = in.read(1024 * 1024);
-            check(!bytes.isEmpty() || in.error() == QFileDevice::NoError, in.errorString());
-            check(out.write(bytes) == bytes.size(), out.errorString());
-        }
+void copyFile(const QString &from, const QString &to, const std::atomic_bool *canceled) {
+    QFile in(from);
+    QSaveFile out(to);
+    check(in.open(QIODevice::ReadOnly), in.errorString());
+    check(out.open(QIODevice::WriteOnly), out.errorString());
+#ifdef Q_OS_LINUX
+    // Btrfs et XFS partagent les blocs : la copie est immédiate et n'occupe rien de plus.
+    if (ioctl(out.handle(), FICLONE, in.handle()) == 0) {
         check(out.commit(), out.errorString());
-        in.close();
-        QFile::remove(temp);
+        return;
+    }
+#endif
+    QByteArray block(4 * 1024 * 1024, Qt::Uninitialized);
+    for (;;) {
+        if (canceled && canceled->load())
+            throw std::runtime_error("Copie interrompue.");
+        const auto size = in.read(block.data(), block.size());
+        check(size >= 0, in.errorString());
+        if (size == 0)
+            break;
+        check(out.write(block.constData(), size) == size, out.errorString());
+    }
+    check(out.commit(), out.errorString());
+}
+void Database::backup(const QString &path, const std::atomic_bool *canceled) {
+    validateOutputPath(path);
+    const auto journal = [&] { return QFileInfo(path_ + "-wal").size(); };
+    const qint64 needed = QFileInfo(path_).size() + journal();
+    const auto room = QStorageInfo(QFileInfo(path).absolutePath()).bytesAvailable();
+    check(room < 0 || room > needed + needed / 20,
+          "Place insuffisante sur le disque : la sauvegarde n’a pas été faite.");
+    // Journal vidé et lecture ouverte, le fichier principal ne peut plus bouger : SQLite range
+    // ce qui s'écrit entre-temps dans le journal. On le copie donc tel quel, sans bloquer
+    // personne, au lieu de reconstruire toute la base page par page (VACUUM INTO).
+    bool still = false;
+    for (int attempt = 0; attempt < 5 && !still; ++attempt) {
+        QSqlQuery q(db_);
+        q.exec("PRAGMA wal_checkpoint(TRUNCATE)");
+        q.finish();
+        sql("BEGIN");
+        check(q.exec("SELECT 1 FROM sqlite_master LIMIT 1"), q.lastError().text());
+        q.finish();
+        still = journal() == 0;
+        if (!still) {
+            sql("COMMIT");
+            QThread::msleep(100);
+        }
+    }
+    if (!still) { // un import écrit sans relâche : SQLite sait copier malgré lui, plus lentement
+        const QString temp = path + "." + QUuid::createUuid().toString(QUuid::WithoutBraces) + ".tmp";
+        try {
+            QSqlQuery q(db_);
+            q.prepare("VACUUM INTO ?");
+            q.addBindValue(temp);
+            run(q);
+            QFile::remove(path);
+            check(QFile::rename(temp, path), "Impossible de créer la sauvegarde.");
+        } catch (...) {
+            QFile::remove(temp);
+            throw;
+        }
+        return;
+    }
+    try {
+        copyFile(path_, path, canceled);
     } catch (...) {
-        in.close();
-        QFile::remove(temp);
+        sql("COMMIT");
         throw;
     }
+    sql("COMMIT");
+}
+bool Database::needsStatistics() const {
+    QSqlQuery q(db_);
+    if (!q.exec("SELECT games FROM library_counts WHERE id=1") || !q.next())
+        return false;
+    const auto games = q.value(0).toLongLong();
+    if (games < 2000)
+        return false;
+    // La table n'existe pas tant que rien n'a été mesuré : la requête échoue alors.
+    if (!q.exec("SELECT stat FROM sqlite_stat1 WHERE idx='games_recent'") || !q.next())
+        return true;
+    const auto known = q.value(0).toString().section(' ', 0, 0).toLongLong();
+    return games > 3 * known;
+}
+void Database::updateStatistics() {
+    sql("PRAGMA analysis_limit=400");
+    // Table par table : la base n'est jamais tenue plus d'un instant.
+    for (const char *table : {"games", "positions", "variation_positions", "game_material", "game_signatures",
+                              "game_themes", "source_games", "opening_stats", "player_counts", "puzzles"})
+        sql(QString("ANALYZE ") + table);
+    // L'échantillon s'arrête à quelques centaines de lignes : SQLite croirait que « deleted=0 »
+    // en désigne autant, alors que c'est presque toute la base.
+    sql("UPDATE sqlite_stat1 SET stat=substr(stat,1,instr(stat,' '))||substr(stat,1,instr(stat,' ')-1)||"
+        "substr(substr(stat,instr(stat,' ')+1),instr(substr(stat,instr(stat,' ')+1),' ')) WHERE idx IN("
+        "SELECT name FROM sqlite_schema WHERE type='index' AND tbl_name='games' AND sql LIKE '%games(deleted,%')");
+    reloadStatistics();
+}
+void Database::reloadStatistics() {
+    sql("ANALYZE sqlite_schema");
 }
 std::pair<qint64, qint64> Database::compact() {
     const QFileInfo file(path_);
@@ -1493,7 +1582,7 @@ std::pair<qint64, qint64> Database::compact() {
     check(room < 0 || room > before * 2,
           "Place insuffisante sur le disque : compacter demande deux fois la taille de la bibliothèque.");
     sql("VACUUM");
-    sql("PRAGMA optimize");
+    updateStatistics();
     QSqlQuery checkpoint(db_);
     checkpoint.exec("PRAGMA wal_checkpoint(TRUNCATE)");
     return {before, size()};

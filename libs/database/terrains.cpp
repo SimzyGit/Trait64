@@ -43,7 +43,7 @@ QVariantMap Database::terrainReport(const QStringList &names, int budget, const 
     while (budget > 0 && !(stop && stop->load())) {
         QSqlQuery pending(db_);
         pending.setForwardOnly(true);
-        pending.prepare("SELECT id,pgn FROM games g WHERE deleted=0 AND (white" + in + " OR black" + in +
+        pending.prepare("SELECT id,pgn FROM games g WHERE +deleted=0 AND (white" + in + " OR black" + in +
                         ") AND NOT EXISTS(SELECT 1 FROM game_terrains t WHERE t.game=g.id AND t.terrain=-1) LIMIT ?");
         bind(pending, 2);
         pending.addBindValue(std::min(budget, 512));
@@ -96,7 +96,7 @@ QVariantMap Database::terrainReport(const QStringList &names, int budget, const 
     QSqlQuery q(db_);
     q.setForwardOnly(true);
     q.prepare("SELECT g.id,g.white" + in + ",g.result,g.white_elo,g.black_elo,g.eco,g.date,g.white,g.black,t.terrain,"
-              "t.side,t.ply,r.white_all,r.black_all FROM games g JOIN game_terrains t ON t.game=g.id "
+              "t.side,t.ply,r.white_all,r.black_all FROM games g CROSS JOIN game_terrains t ON t.game=g.id "
               "LEFT JOIN game_reviews r ON r.game=g.id WHERE g.deleted=0 AND g.result IN ('1-0','0-1','1/2-1/2') AND "
               "(g.white" + in + " OR g.black" + in + ") ORDER BY g.date DESC,g.id DESC,t.terrain");
     bind(q, 3);
@@ -182,7 +182,7 @@ QVariantMap Database::terrainReport(const QStringList &names, int budget, const 
         if (const auto map = row->toMap(); map["gap"].toInt() >= 4 && telling(map) && strengths.size() < 4)
             strengths << map;
     QSqlQuery left(db_);
-    left.prepare("SELECT COUNT(*) FROM games g WHERE deleted=0 AND (white" + in + " OR black" + in +
+    left.prepare("SELECT COUNT(*) FROM games g WHERE +deleted=0 AND (white" + in + " OR black" + in +
                  ") AND NOT EXISTS(SELECT 1 FROM game_terrains t WHERE t.game=g.id AND t.terrain=-1)");
     bind(left, 2);
     execute(left);

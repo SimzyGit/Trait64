@@ -148,11 +148,28 @@ if(T64_BUILD_GUI)
   else()
     message(STATUS "Livres PDF : texte seul, Qt PDF est absent")
   endif()
-  qt_add_executable(trait64 app/main.cpp app/controller.cpp app/features.cpp app/appearance.cpp app/sounds.cpp app/reliability.cpp app/content.cpp app/search.cpp app/imports.cpp app/repertoires.cpp app/repertoire_tasks.cpp app/repertoire_scan.cpp app/following.cpp app/shelves.cpp app/xfcc.cpp app/correspondence.cpp app/extensions.cpp app/electronic_board.cpp app/eboards.cpp app/clocks.cpp app/preparation.cpp app/analyses.cpp app/puzzles.cpp app/quizzes.cpp app/coaching.cpp app/discover.cpp app/device.cpp app/anatomy.cpp app/stage.cpp app/simul.cpp app/portable.cpp app/scoresheet_reader.cpp app/variants.cpp app/accounts.cpp app/profiles.cpp app/live.cpp app/stoyko.cpp app/diagram_reader.cpp app/book_reader.cpp app/opponent.cpp app/reference.cpp app/sync.cpp app/rows_model.cpp app/voice_input.cpp app/voice.cpp app/club.cpp app/reading.cpp app/comfort.cpp app/lessons.cpp app/entrants.cpp app/nearby.cpp app/practice.cpp app/terrains.cpp app/mistakes.cpp app/upcoming.cpp app/together.cpp app/screen_capture.cpp)
+  # Le code de l'application, compilé une seule fois pour le programme et pour ses tests.
+  add_library(t64app OBJECT
+    app/controller.cpp app/features.cpp app/appearance.cpp app/sounds.cpp app/reliability.cpp
+    app/content.cpp app/search.cpp app/imports.cpp app/repertoires.cpp app/repertoire_tasks.cpp
+    app/repertoire_scan.cpp app/following.cpp app/shelves.cpp app/xfcc.cpp app/correspondence.cpp
+    app/extensions.cpp app/electronic_board.cpp app/eboards.cpp app/clocks.cpp
+    app/preparation.cpp app/analyses.cpp app/puzzles.cpp app/quizzes.cpp app/coaching.cpp
+    app/discover.cpp app/device.cpp app/anatomy.cpp app/stage.cpp app/simul.cpp app/portable.cpp
+    app/scoresheet_reader.cpp app/variants.cpp app/accounts.cpp app/profiles.cpp app/live.cpp
+    app/stoyko.cpp app/diagram_reader.cpp app/book_reader.cpp app/opponent.cpp app/reference.cpp
+    app/sync.cpp app/rows_model.cpp app/voice_input.cpp app/voice.cpp app/club.cpp
+    app/reading.cpp app/comfort.cpp app/lessons.cpp app/entrants.cpp app/nearby.cpp
+    app/practice.cpp app/terrains.cpp app/mistakes.cpp app/upcoming.cpp app/together.cpp
+    app/screen_capture.cpp)
+  set_target_properties(t64app PROPERTIES POSITION_INDEPENDENT_CODE ON)
+  target_include_directories(t64app PUBLIC app)
   # Le décodeur MP3 des sons personnels (domaine public, CC0).
-  target_include_directories(trait64 SYSTEM PRIVATE third_party/minimp3)
-  target_link_libraries(trait64 PRIVATE t64analysis t64storage t64engine t64updates t64content Qt6::Gui Qt6::Quick Qt6::QuickControls2 Qt6::Qml Qt6::Concurrent)
-  target_compile_options(trait64 PRIVATE ${T64_SHADOW_WARNING})
+  target_include_directories(t64app SYSTEM PRIVATE third_party/minimp3)
+  target_link_libraries(t64app PUBLIC t64analysis t64storage t64engine t64updates t64content Qt6::Gui Qt6::Quick Qt6::QuickControls2 Qt6::Qml Qt6::Concurrent)
+  target_compile_options(t64app PRIVATE ${T64_SHADOW_WARNING})
+  qt_add_executable(trait64 app/main.cpp app/startup.cpp app/startup.h)
+  target_link_libraries(trait64 PRIVATE t64app)
   # Les sons passent par le système (app/sounds.cpp). Sous Linux, le client PulseAudio vit
   # dans un module chargé à l'exécution : le programme ne s'y lie pas et démarre sans lui.
   set(T64_SOUND_LIBRARIES)
@@ -173,17 +190,14 @@ if(T64_BUILD_GUI)
       install(TARGETS t64sound LIBRARY DESTINATION lib/trait64)
     endif()
   endif()
-  target_link_libraries(trait64 PRIVATE ${T64_SOUND_LIBRARIES})
+  target_link_libraries(t64app PUBLIC ${T64_SOUND_LIBRARIES})
   # L'annonce des coups passe par la voix du système (speech-dispatcher, SAPI, AVSpeech) ;
   # sans le module Qt TextToSpeech, Trait64 se construit quand même, sans annonce.
   find_package(Qt6 QUIET COMPONENTS TextToSpeech)
-  function(t64_add_speech target)
-    if(TARGET Qt6::TextToSpeech)
-      target_link_libraries(${target} PRIVATE Qt6::TextToSpeech)
-      target_compile_definitions(${target} PRIVATE T64_HAVE_SPEECH)
-    endif()
-  endfunction()
-  t64_add_speech(trait64)
+  if(TARGET Qt6::TextToSpeech)
+    target_link_libraries(t64app PUBLIC Qt6::TextToSpeech)
+    target_compile_definitions(t64app PUBLIC T64_HAVE_SPEECH)
+  endif()
   # Les échiquiers électroniques : le port série (DGT, Millennium) et le Bluetooth (Chessnut,
   # Millennium). Sans ces modules, Trait64 se construit quand même et le dit dans la fenêtre.
   find_package(Qt6 QUIET COMPONENTS SerialPort)
@@ -192,21 +206,18 @@ if(T64_BUILD_GUI)
     find_package(Qt6 QUIET COMPONENTS DBus)
   endif()
   find_package(Qt6 QUIET COMPONENTS Bluetooth)
-  function(t64_add_devices target)
-    if(TARGET Qt6::SerialPort)
-      target_link_libraries(${target} PRIVATE Qt6::SerialPort)
-      target_compile_definitions(${target} PRIVATE T64_HAVE_SERIAL)
-    endif()
-    if(UNIX AND NOT APPLE AND NOT ANDROID AND TARGET Qt6::DBus)
-      target_link_libraries(${target} PRIVATE Qt6::DBus)
-      target_compile_definitions(${target} PRIVATE T64_HAVE_DBUS)
-    endif()
-    if(TARGET Qt6::Bluetooth)
-      target_link_libraries(${target} PRIVATE Qt6::Bluetooth)
-      target_compile_definitions(${target} PRIVATE T64_HAVE_BLUETOOTH)
-    endif()
-  endfunction()
-  t64_add_devices(trait64)
+  if(TARGET Qt6::SerialPort)
+    target_link_libraries(t64app PUBLIC Qt6::SerialPort)
+    target_compile_definitions(t64app PUBLIC T64_HAVE_SERIAL)
+  endif()
+  if(UNIX AND NOT APPLE AND NOT ANDROID AND TARGET Qt6::DBus)
+    target_link_libraries(t64app PUBLIC Qt6::DBus)
+    target_compile_definitions(t64app PUBLIC T64_HAVE_DBUS)
+  endif()
+  if(TARGET Qt6::Bluetooth)
+    target_link_libraries(t64app PUBLIC Qt6::Bluetooth)
+    target_compile_definitions(t64app PUBLIC T64_HAVE_BLUETOOTH)
+  endif()
   # Chaque système va chercher l'icône ailleurs : Linux dans le fichier .desktop, macOS
   # dans Resources à condition qu'Info.plist la nomme, Windows dans le binaire lui-même.
   if(APPLE)
@@ -229,7 +240,7 @@ if(T64_BUILD_GUI)
     target_sources(trait64 PRIVATE assets/trait64.rc)
   endif()
   file(GLOB_RECURSE T64_ASSETS CONFIGURE_DEPENDS assets/sounds/*.wav assets/guide/*.md assets/icons/*.svg assets/app/*.png assets/flags/*.png assets/pieces/*.svg assets/openings/*.tsv assets/names/*.txt assets/lessons/*.json assets/content/* assets/fonts/*.ttf)
-  set(T64_QML ui/Terrains.qml ui/Upcoming.qml ui/Together.qml ui/MoveNotebook.qml ui/TDialog.qml ui/TComboBox.qml ui/TTextField.qml ui/TTextArea.qml ui/TCheckBox.qml ui/TRadio.qml ui/TSpinBox.qml ui/T64Sidebar.qml ui/T64Icon.qml ui/AnalysisQueue.qml ui/Preparation.qml ui/Repertoires.qml ui/Imports.qml ui/Downloads.qml ui/EngineOptions.qml ui/Home.qml ui/TTabButton.qml ui/Main.qml ui/Board.qml ui/TButton.qml ui/Piece.qml ui/Appearance.qml ui/PositionEditor.qml ui/Review.qml ui/Players.qml ui/Updates.qml ui/CompareEngines.qml ui/Tournament.qml ui/Puzzles.qml ui/Accounts.qml ui/ReviewImported.qml ui/AccuracyPanel.qml ui/Profiles.qml ui/SkillDashboard.qml ui/EvalBar.qml ui/EvalGraph.qml ui/SkillReport.qml ui/ProfilePage.qml ui/StudiesPage.qml ui/StudyCover.qml ui/PlayerName.qml ui/Avatar.qml ui/MoveQuality.qml ui/OpeningReport.qml ui/GamePreview.qml ui/StudyExplorer.qml ui/OnlineExplorer.qml ui/Coordinates.qml ui/Endgames.qml ui/Shortcuts.qml ui/Backups.qml ui/Guide.qml ui/TChip.qml ui/Crosstable.qml ui/Names.qml ui/Live.qml ui/MiniBoard.qml ui/TextZoom.qml ui/TournamentFinder.qml ui/LibraryCharts.qml ui/PositionQr.qml ui/Stoyko.qml ui/Plans.qml ui/Similar.qml ui/PanelWindow.qml ui/DockStack.qml ui/DockColumn.qml ui/TagsDialog.qml ui/OpponentPrep.qml ui/ReferenceBase.qml ui/PersonalStats.qml ui/TournamentLog.qml ui/ClubTournament.qml ui/MindTraining.qml ui/MindMemory.qml ui/MindDefence.qml ui/MindFollow.qml ui/MindSteps.qml ui/MindJudge.qml ui/BoardXray.qml ui/OwnAnalysis.qml ui/Simul.qml ui/StreamOverlay.qml ui/MatchSheet.qml ui/Novelties.qml ui/Scoresheet.qml ui/Portable.qml ui/MindCalm.qml ui/Formations.qml ui/TrainingSession.qml ui/Performances.qml ui/EloCalculator.qml ui/RepertoireScan.qml ui/OpeningPicker.qml ui/FollowedPlayers.qml ui/Bookmarks.qml ui/ElectronicBoard.qml ui/Correspondence.qml ui/Extensions.qml ui/Variants.qml ui/VariationTree.qml ui/SyncDialog.qml ui/Ribbon.qml ui/BasesPage.qml ui/MergeBases.qml ui/InterfaceSettings.qml ui/LazyDialog.qml ui/LazyPage.qml ui/EmptyState.qml ui/QuestionEditor.qml ui/LossFindings.qml ui/SquareHeatmaps.qml ui/RatingHistory.qml ui/OpeningLines.qml ui/OtbGameDialog.qml ui/ResultBar.qml ui/MobileMain.qml ui/PhoneTile.qml ui/PhoneTabs.qml ui/PhoneTools.qml ui/PhonePage.qml ui/PhoneHome.qml ui/PhonePlay.qml ui/PhoneBoard.qml ui/PhoneLibrary.qml ui/PhoneSettings.qml ui/AmbiancePicker.qml ui/TrainingStatus.qml ui/DayPlan.qml ui/QuickTour.qml ui/ChessClock.qml ui/OpeningQuiz.qml ui/GuessElo.qml ui/MatePatterns.qml ui/BoardChallenges.qml ui/ActivityPanel.qml ui/Activity.qml ui/DayGame.qml ui/GameSummary.qml ui/BookReader.qml ui/ScreenCapture.qml ui/NameField.qml ui/TabsMenu.qml ui/Lessons.qml ui/Entrants.qml ui/OpeningWheel.qml ui/Nearby.qml ui/Playouts.qml ui/Practical.qml ui/ComparePlayers.qml ui/YearReview.qml ui/MindIntuition.qml)
+  set(T64_QML ui/StartupProblem.qml ui/Terrains.qml ui/Upcoming.qml ui/Together.qml ui/MoveNotebook.qml ui/TDialog.qml ui/TComboBox.qml ui/TTextField.qml ui/TTextArea.qml ui/TCheckBox.qml ui/TRadio.qml ui/TSpinBox.qml ui/T64Sidebar.qml ui/T64Icon.qml ui/AnalysisQueue.qml ui/Preparation.qml ui/Repertoires.qml ui/Imports.qml ui/Downloads.qml ui/EngineOptions.qml ui/Home.qml ui/TTabButton.qml ui/Main.qml ui/Board.qml ui/TButton.qml ui/Piece.qml ui/Appearance.qml ui/PositionEditor.qml ui/Review.qml ui/Players.qml ui/Updates.qml ui/CompareEngines.qml ui/Tournament.qml ui/Puzzles.qml ui/Accounts.qml ui/ReviewImported.qml ui/AccuracyPanel.qml ui/Profiles.qml ui/SkillDashboard.qml ui/EvalBar.qml ui/EvalGraph.qml ui/SkillReport.qml ui/ProfilePage.qml ui/StudiesPage.qml ui/StudyCover.qml ui/PlayerName.qml ui/Avatar.qml ui/MoveQuality.qml ui/OpeningReport.qml ui/GamePreview.qml ui/StudyExplorer.qml ui/OnlineExplorer.qml ui/Coordinates.qml ui/Endgames.qml ui/Shortcuts.qml ui/Backups.qml ui/Guide.qml ui/TChip.qml ui/Crosstable.qml ui/Names.qml ui/Live.qml ui/MiniBoard.qml ui/TextZoom.qml ui/TournamentFinder.qml ui/LibraryCharts.qml ui/PositionQr.qml ui/Stoyko.qml ui/Plans.qml ui/Similar.qml ui/PanelWindow.qml ui/DockStack.qml ui/DockColumn.qml ui/TagsDialog.qml ui/OpponentPrep.qml ui/ReferenceBase.qml ui/PersonalStats.qml ui/TournamentLog.qml ui/ClubTournament.qml ui/MindTraining.qml ui/MindMemory.qml ui/MindDefence.qml ui/MindFollow.qml ui/MindSteps.qml ui/MindJudge.qml ui/BoardXray.qml ui/OwnAnalysis.qml ui/Simul.qml ui/StreamOverlay.qml ui/MatchSheet.qml ui/Novelties.qml ui/Scoresheet.qml ui/Portable.qml ui/MindCalm.qml ui/Formations.qml ui/TrainingSession.qml ui/Performances.qml ui/EloCalculator.qml ui/RepertoireScan.qml ui/OpeningPicker.qml ui/FollowedPlayers.qml ui/Bookmarks.qml ui/ElectronicBoard.qml ui/Correspondence.qml ui/Extensions.qml ui/Variants.qml ui/VariationTree.qml ui/SyncDialog.qml ui/Ribbon.qml ui/BasesPage.qml ui/MergeBases.qml ui/InterfaceSettings.qml ui/LazyDialog.qml ui/LazyPage.qml ui/EmptyState.qml ui/QuestionEditor.qml ui/LossFindings.qml ui/SquareHeatmaps.qml ui/RatingHistory.qml ui/OpeningLines.qml ui/OtbGameDialog.qml ui/ResultBar.qml ui/MobileMain.qml ui/PhoneTile.qml ui/PhoneTabs.qml ui/PhoneTools.qml ui/PhonePage.qml ui/PhoneHome.qml ui/PhonePlay.qml ui/PhoneBoard.qml ui/PhoneLibrary.qml ui/PhoneSettings.qml ui/AmbiancePicker.qml ui/TrainingStatus.qml ui/DayPlan.qml ui/QuickTour.qml ui/ChessClock.qml ui/OpeningQuiz.qml ui/GuessElo.qml ui/MatePatterns.qml ui/BoardChallenges.qml ui/ActivityPanel.qml ui/Activity.qml ui/DayGame.qml ui/GameSummary.qml ui/BookReader.qml ui/ScreenCapture.qml ui/NameField.qml ui/TabsMenu.qml ui/Lessons.qml ui/Entrants.qml ui/OpeningWheel.qml ui/Nearby.qml ui/Playouts.qml ui/Practical.qml ui/ComparePlayers.qml ui/YearReview.qml ui/MindIntuition.qml)
   # Les QML sont compilés avec l'application : le premier lancement n'a plus à le faire.
   function(t64_add_ui target)
     qt_add_qml_module(${target} URI Trait64 VERSION 1.0 RESOURCE_PREFIX / NO_RESOURCE_TARGET_PATH
@@ -315,19 +326,18 @@ if(T64_BUILD_GUI)
     add_test(NAME engine COMMAND engine_tests)
     set_tests_properties(engine PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60)
     add_test(NAME desktop_smoke COMMAND trait64 --smoke-test)
+    if(Python3_EXECUTABLE AND UNIX AND NOT APPLE)
+      add_test(NAME startup COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_startup.py $<TARGET_FILE:trait64>)
+    endif()
     set_tests_properties(desktop_smoke PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software" TIMEOUT 20)
     # Le téléphone, langue changée puis fenêtre redimensionnée au démarrage : ce trajet précis
     # plantait dans les mises en page de Qt (selon le rythme de la machine, pas à chaque fois).
     add_test(NAME phone_smoke COMMAND trait64 --smoke-test)
     set_tests_properties(phone_smoke PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software;T64_MOBILE=1;T64_SCREENSHOT=${CMAKE_CURRENT_BINARY_DIR}/phone-smoke.png;T64_SCREENSHOT_WIDTH=390;T64_SCREENSHOT_HEIGHT=780;QT_SCALE_FACTOR=2;T64_SCREENSHOT_DATA=${CMAKE_CURRENT_BINARY_DIR}/phone-smoke;T64_SCREENSHOT_LANGUAGE=es;T64_SCREENSHOT_PAGE=2;T64_SCREENSHOT_MOVES=e2e4" TIMEOUT 60)
-    qt_add_executable(desktop_tests tests/desktop_tests.cpp tests/workshop_checks.cpp tests/training_checks.cpp tests/reading_checks.cpp tests/comfort_checks.cpp tests/lesson_checks.cpp app/controller.cpp app/features.cpp app/appearance.cpp app/sounds.cpp app/reliability.cpp app/content.cpp app/search.cpp app/imports.cpp app/repertoires.cpp app/repertoire_tasks.cpp app/repertoire_scan.cpp app/following.cpp app/shelves.cpp app/xfcc.cpp app/correspondence.cpp app/extensions.cpp app/electronic_board.cpp app/eboards.cpp app/clocks.cpp app/preparation.cpp app/analyses.cpp app/puzzles.cpp app/quizzes.cpp app/coaching.cpp app/discover.cpp app/device.cpp app/anatomy.cpp app/stage.cpp app/simul.cpp app/portable.cpp app/scoresheet_reader.cpp app/variants.cpp app/accounts.cpp app/profiles.cpp app/live.cpp app/stoyko.cpp app/diagram_reader.cpp app/book_reader.cpp app/opponent.cpp app/reference.cpp app/sync.cpp app/rows_model.cpp app/voice_input.cpp app/voice.cpp app/club.cpp app/reading.cpp app/screen_capture.cpp app/comfort.cpp app/lessons.cpp app/entrants.cpp app/nearby.cpp app/practice.cpp app/terrains.cpp app/mistakes.cpp app/upcoming.cpp app/together.cpp)
-    target_include_directories(desktop_tests PRIVATE app)
-    target_include_directories(desktop_tests SYSTEM PRIVATE third_party/minimp3)
+    qt_add_executable(desktop_tests tests/desktop_tests.cpp tests/workshop_checks.cpp tests/training_checks.cpp tests/reading_checks.cpp tests/comfort_checks.cpp tests/lesson_checks.cpp)
     target_compile_definitions(desktop_tests PRIVATE T64_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/tests")
-    target_link_libraries(desktop_tests PRIVATE ${T64_SOUND_LIBRARIES} t64analysis t64storage t64engine t64updates t64content Qt6::Gui Qt6::Quick Qt6::QuickControls2 Qt6::Qml Qt6::Concurrent Qt6::Test)
+    target_link_libraries(desktop_tests PRIVATE t64app Qt6::Test)
     t64_add_ui(desktop_tests)
-    t64_add_speech(desktop_tests)
-    t64_add_devices(desktop_tests)
     add_test(NAME move_notebook COMMAND desktop_tests --move-notebook)
     # La notation d'une longue partie se reconstruit à chaque coup : sous ASan/UBSan,
     # sans optimisation, le test frôlait la minute.

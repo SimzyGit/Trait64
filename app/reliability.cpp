@@ -3,6 +3,7 @@
 #include "hardware.h"
 #include <QDateTime>
 #include <QDir>
+#include <QEventLoop>
 #include <QFile>
 #include <QFileInfo>
 #include <QGuiApplication>
@@ -22,19 +23,36 @@ void require(bool ok, const char *message) {
         throw std::runtime_error(message);
 }
 void copy(const QString &src, const QString &dst) {
-    QFile in(src);
-    QSaveFile out(dst);
-    if (!in.exists())
-        return;
-    if (!in.open(QIODevice::ReadOnly) || !out.open(QIODevice::WriteOnly))
-        throw std::runtime_error("Sauvegarde de session impossible.");
-    while (!in.atEnd()) {
-        auto b = in.read(1024 * 1024);
-        if ((b.isEmpty() && in.error() != QFileDevice::NoError) || out.write(b) != b.size())
-            throw std::runtime_error("Sauvegarde interrompue.");
+    if (QFile::exists(src))
+        t64::copyFile(src, dst);
+}
+constexpr qint64 gigabyte = 1024LL * 1024 * 1024;
+qint64 librarySize(const QString &path) {
+    return QFileInfo(path).size() + QFileInfo(path + "-wal").size();
+}
+// Une base de dix gigaoctets recopiée toutes les six heures, quatorze fois, remplissait le
+// disque : plus elle est grosse, plus les copies s'espacent et moins on en garde.
+int backupHours(qint64 size) {
+    return size < gigabyte ? 6 : size < 5 * gigabyte ? 24 : 7 * 24;
+}
+void pruneBackups(const QString &root) {
+    qint64 total = 0;
+    int kept = 0;
+    for (const auto &name :
+         QDir(root).entryList({"auto-*"}, QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name | QDir::Reversed)) {
+        const QString folder = root + "/" + name;
+        const QFileInfo library(folder + "/library.sqlite");
+        total += library.size();
+        // Sans bibliothèque, c'est une copie interrompue par une coupure.
+        if (!library.isFile() || (kept >= 2 && (kept >= 14 || total > 4 * gigabyte)))
+            QDir(folder).removeRecursively();
+        else
+            ++kept;
     }
-    if (!out.commit())
-        throw std::runtime_error("Validation de sauvegarde impossible.");
+    // Celles d'avant les mises à jour s'ajoutaient sans fin : les trois dernières suffisent.
+    const auto updates = QDir(root).entryList({"pre-update-*"}, QDir::Dirs | QDir::NoDotAndDotDot, QDir::Name | QDir::Reversed);
+    for (const auto &name : updates.mid(3))
+        QDir(root + "/" + name).removeRecursively();
 }
 } // namespace
 void Controller::initReliability() {
@@ -49,7 +67,25 @@ void Controller::initReliability() {
                             QDateTime::currentDateTimeUtc().toString("yyyyMMdd-HHmmsszzz");
         if (!QDir().mkpath(dir))
             throw std::runtime_error("Impossible de créer la sauvegarde avant mise à jour.");
-        db_->backup(dir + "/library.sqlite");
+        // Une grande base se copie en minutes : la fenêtre continue de se dessiner, clics retenus.
+        busy_ = true;
+        emit busyChanged();
+        QFutureWatcher<QString> copied;
+        QEventLoop wait;
+        connect(&copied, &QFutureWatcherBase::finished, &wait, &QEventLoop::quit);
+        copied.setFuture(QtConcurrent::run([path = db_->path(), target = dir + "/library.sqlite"] {
+            try {
+                t64::Database(path).backup(target);
+                return QString();
+            } catch (const std::exception &e) {
+                return QString::fromUtf8(e.what());
+            }
+        }));
+        wait.exec(QEventLoop::ExcludeUserInputEvents);
+        busy_ = false;
+        emit busyChanged();
+        if (const auto error = copied.result(); !error.isEmpty())
+            throw std::runtime_error(error.toStdString());
         copy(sessionPath_, dir + "/session.json");
         QJsonObject prefs = QJsonObject::fromVariantMap(preferences());
         QSaveFile file(dir + "/preferences.json");
@@ -67,11 +103,35 @@ void Controller::initReliability() {
             emit preferencesChanged();
         }
     });
+    connect(&statisticsWorker_, &QFutureWatcher<bool>::finished, this, [this] {
+        try {
+            if (statisticsWorker_.result())
+                db_->reloadStatistics();
+        } catch (const std::exception &) {
+            // Les connexions suivantes les liront d'elles-mêmes.
+        }
+    });
     backupTimer_.setInterval(30 * 60 * 1000);
     connect(&backupTimer_, &QTimer::timeout, this, [this] { automaticBackup(false); });
 }
+void Controller::updateStatistics() {
+    if (statisticsWorker_.isRunning())
+        return;
+    statisticsWorker_.setFuture(QtConcurrent::run([path = db_->path()] {
+        try {
+            t64::Database db(path);
+            if (!db.needsStatistics())
+                return false;
+            db.updateStatistics();
+            return true;
+        } catch (const std::exception &) {
+            return false; // base occupée : ce sera pour le prochain lancement
+        }
+    }));
+}
 void Controller::startBackgroundServices() {
     backupTimer_.start();
+    updateStatistics();
     QTimer::singleShot(1200, this, [this] { automaticBackup(false); });
     QTimer::singleShot(2500, this, &Controller::installPuzzlePack);
     QTimer::singleShot(6000, this, [this] { harvestMistakes(); });
@@ -85,37 +145,48 @@ void Controller::startBackgroundServices() {
 void Controller::automaticBackup(bool force) {
     if (busy_ || backupWorker_.isRunning() || trainingActive() || clockRunning_)
         return;
-    if (!force &&
-        (!settings_.value("autoBackup", true).toBool() ||
-         (settings_.value("backup/last").toDateTime().isValid() &&
-          settings_.value("backup/last").toDateTime().secsTo(QDateTime::currentDateTimeUtc()) < 6 * 3600)))
-        return;
+    const QString source = db_->path(), root = dataPath_ + "/backups";
+    if (!force) {
+        const auto last = settings_.value("backup/last").toDateTime();
+        const auto changed = std::max(QFileInfo(source).lastModified(), QFileInfo(source + "-wal").lastModified());
+        if (!settings_.value("autoBackup", true).toBool() ||
+            (last.isValid() && (last.secsTo(QDateTime::currentDateTimeUtc()) < backupHours(librarySize(source)) * 3600 ||
+                                changed <= last)))
+            return;
+    }
     try {
         writeSession();
-        const QString root = dataPath_ + "/backups", source = db_->path(), session = sessionPath_;
-        const QString folder =
-            root + "/auto-" + QDateTime::currentDateTimeUtc().toString("yyyyMMdd-HHmmsszzz");
-        if (!QDir().mkpath(folder))
-            throw std::runtime_error("Dossier de sauvegarde inaccessible.");
-        copy(session, folder + "/session.json");
-        backupWorker_.setFuture(QtConcurrent::run([source, root, folder] {
+        backupWorker_.setFuture(QtConcurrent::run([source, root, session = sessionPath_, stop = backupStop_] {
+            const QString folder =
+                root + "/auto-" + QDateTime::currentDateTimeUtc().toString("yyyyMMdd-HHmmsszzz");
             try {
-                t64::Database db(source);
-                db.backup(folder + "/library.sqlite");
-                auto dirs = QDir(root).entryList({"auto-*"}, QDir::Dirs | QDir::NoDotAndDotDot,
-                                                 QDir::Name | QDir::Reversed);
-                // Keep 14 completed automatic snapshots; never prune pre-update or migration copies.
-                for (int i = 14; i < dirs.size(); ++i)
-                    QDir(root + "/" + dirs[i]).removeRecursively();
+                pruneBackups(root); // avant aussi : c'est peut-être ce qui rend la place
+                if (!QDir().mkpath(folder))
+                    throw std::runtime_error("Dossier de sauvegarde inaccessible.");
+                copy(session, folder + "/session.json");
+                t64::Database(source).backup(folder + "/library.sqlite", stop.get());
+                pruneBackups(root);
                 return QString();
             } catch (const std::exception &e) {
                 QDir(folder).removeRecursively();
-                return QString::fromUtf8(e.what());
+                return stop->load() ? QString() : QString::fromUtf8(e.what());
             }
         }));
     } catch (const std::exception &e) {
         fail(e);
     }
+}
+void Controller::deleteBackup(const QString &file) {
+    // Seulement une copie de la liste, et son dossier quand elle en a un à elle.
+    const auto known = backups();
+    if (backupWorker_.isRunning() ||
+        !std::any_of(known.begin(), known.end(), [&](const QVariant &row) { return row.toMap()["file"] == file; }))
+        return;
+    const QFileInfo info(file);
+    if (info.fileName() == "library.sqlite")
+        QDir(info.absolutePath()).removeRecursively();
+    else
+        QFile::remove(file);
 }
 
 QVariantList Controller::backups() const {
@@ -126,7 +197,7 @@ QVariantList Controller::backups() const {
     std::vector<Found> found;
     const QString root = dataPath_ + "/backups";
     const QList<QPair<QString, QString>> kinds{
-        {"auto-", "auto"}, {"pre-update-", "update"}, {"before-restore-", "restore"}};
+        {"auto-", "auto"}, {"pre-update-", "update"}, {"before-restore-", "restore"}, {"before-repair-", "repair"}};
     for (const auto &folder : QDir(root).entryInfoList(QDir::Dirs | QDir::NoDotAndDotDot)) {
         const QFileInfo library(folder.absoluteFilePath() + "/library.sqlite");
         if (!library.isFile())
@@ -178,36 +249,22 @@ void Controller::restoreBackup(const QString &file) {
                 "Seules les sauvegardes de la liste peuvent être restaurées.");
         checkpoint();
         writeSession();
-        const QString target = db_->path();
         const QString safety = dataPath_ + "/backups/before-restore-" +
                                QDateTime::currentDateTimeUtc().toString("yyyyMMdd-HHmmsszzz");
         require(QDir().mkpath(safety), "Dossier de sauvegarde inaccessible.");
-        db_->backup(safety + "/library.sqlite");
         // La sauvegarde est copiée puis ouverte à côté : une ancienne version y est migrée
         // et vérifiée, sans toucher ni au fichier d'origine ni à la bibliothèque en place.
-        const QString staged = target + ".restore.tmp";
-        QFile::remove(staged);
-        copy(file, staged);
-        {
-            t64::Database candidate(staged);
-            require(candidate.integrity() == "ok", "Cette sauvegarde est endommagée : rien n’a été changé.");
-        }
-        db_.reset();
-        for (const char *suffix : {"", "-wal", "-shm"})
-            QFile::remove(target + suffix);
-        if (!QFile::rename(staged, target)) {
-            // Le remplacement a échoué à mi-chemin : la bibliothèque d'avant revient.
-            copy(safety + "/library.sqlite", target);
-            db_ = std::make_unique<t64::Database>(target);
-            throw std::runtime_error("Restauration impossible : la bibliothèque d’avant est conservée.");
-        }
-        db_ = std::make_unique<t64::Database>(target);
-        openBackup(QUrl::fromLocalFile(target).toString());
-        emit message(
-            tr("Sauvegarde restaurée. La bibliothèque remplacée est gardée dans la liste des sauvegardes."));
+        runLibraryTask("restore", [file, safety, staged = db_->path() + ".restore.tmp", canceled = cancelTask_](
+                                      t64::Database &db, ImportResult &r) {
+            r.detail = staged;
+            db.backup(safety + "/library.sqlite", canceled.get());
+            for (const char *suffix : {"", "-wal", "-shm"})
+                QFile::remove(staged + suffix);
+            t64::copyFile(file, staged, canceled.get());
+            require(t64::Database(staged).integrity() == "ok",
+                    "Cette sauvegarde est endommagée : rien n’a été changé.");
+        });
     } catch (const std::exception &e) {
-        if (!db_)
-            db_ = std::make_unique<t64::Database>(dataPath_ + "/library.sqlite");
         fail(e);
     }
 }

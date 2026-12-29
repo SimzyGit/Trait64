@@ -23,27 +23,31 @@ QVariantList Controller::followed() const {
 }
 
 void Controller::follow(const QString &name, const QString &site) {
-    const auto clean = name.simplified();
-    if (clean.isEmpty() || clean.size() > 100 ||
-        (!site.isEmpty() &&
-         (!QStringList{"lichess", "chesscom"}.contains(site) || !t64::OnlineGames::validUser(clean)))) {
-        emit message(tr("Pseudo invalide : lettres, chiffres, - et _ uniquement."), true);
-        return;
-    }
-    auto rows = settings_.value("followed/players").toList();
-    for (const auto &row : rows)
-        if (row.toMap()["site"] == site &&
-            row.toMap()["name"].toString().compare(clean, Qt::CaseInsensitive) == 0) {
-            emit message(tr("Ce joueur est déjà suivi."));
+    try {
+        const auto clean = name.simplified();
+        if (clean.isEmpty() || clean.size() > 100 ||
+            (!site.isEmpty() &&
+             (!QStringList{"lichess", "chesscom"}.contains(site) || !t64::OnlineGames::validUser(clean)))) {
+            emit message(tr("Pseudo invalide : lettres, chiffres, - et _ uniquement."), true);
             return;
         }
-    // Les parties déjà là ne sont pas des nouvelles : on part de la dernière.
-    rows << QVariantMap{{"name", clean}, {"site", site}, {"since", db_->lastGameId()}, {"fresh", 0}};
-    settings_.setValue("followed/players", rows);
-    emit followedChanged();
-    if (!site.isEmpty()) {
-        followQueue_ << int(rows.size()) - 1;
-        nextFollowed();
+        auto rows = settings_.value("followed/players").toList();
+        for (const auto &row : rows)
+            if (row.toMap()["site"] == site &&
+                row.toMap()["name"].toString().compare(clean, Qt::CaseInsensitive) == 0) {
+                emit message(tr("Ce joueur est déjà suivi."));
+                return;
+            }
+        // Les parties déjà là ne sont pas des nouvelles : on part de la dernière.
+        rows << QVariantMap{{"name", clean}, {"site", site}, {"since", db_->lastGameId()}, {"fresh", 0}};
+        settings_.setValue("followed/players", rows);
+        emit followedChanged();
+        if (!site.isEmpty()) {
+            followQueue_ << int(rows.size()) - 1;
+            nextFollowed();
+        }
+    } catch (const std::exception &e) {
+        fail(e);
     }
 }
 
@@ -59,16 +63,20 @@ void Controller::unfollow(int index) {
 }
 
 void Controller::followedSeen(int index) {
-    auto rows = settings_.value("followed/players").toList();
-    if (index < 0 || index >= rows.size())
-        return;
-    auto row = rows[index].toMap();
-    row["since"] = db_->lastGameId();
-    row["fresh"] = 0;
-    row["spellings"] = QStringList();
-    rows[index] = row;
-    settings_.setValue("followed/players", rows);
-    emit followedChanged();
+    try {
+        auto rows = settings_.value("followed/players").toList();
+        if (index < 0 || index >= rows.size())
+            return;
+        auto row = rows[index].toMap();
+        row["since"] = db_->lastGameId();
+        row["fresh"] = 0;
+        row["spellings"] = QStringList();
+        rows[index] = row;
+        settings_.setValue("followed/players", rows);
+        emit followedChanged();
+    } catch (const std::exception &e) {
+        fail(e);
+    }
 }
 
 void Controller::checkFollowed() {

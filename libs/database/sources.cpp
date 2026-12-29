@@ -222,8 +222,8 @@ int Database::removeSource(qint64 source) {
     try {
         QSqlQuery q(db_);
         q.prepare(
-            "UPDATE games SET deleted=1 WHERE deleted=0 AND id IN(SELECT game_id FROM source_games WHERE "
-            "source_id=?) AND id NOT IN(SELECT game_id FROM source_games WHERE source_id<>?)");
+            "UPDATE games SET deleted=1 WHERE +deleted=0 AND id IN(SELECT game_id FROM source_games WHERE "
+            "source_id=?) AND NOT EXISTS(SELECT 1 FROM source_games o WHERE o.game_id=games.id AND o.source_id<>?)");
         q.addBindValue(source);
         q.addBindValue(source);
         run(q);

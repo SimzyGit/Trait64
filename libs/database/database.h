@@ -29,6 +29,8 @@ struct Puzzle {
     int rating = 1500, popularity = 0;
     QString openings; // étiquettes d'ouverture Lichess (« Sicilian_Defense … »)
 };
+// Copie un fichier de toute taille par morceaux ; lève une erreur, et ne laisse rien, si elle échoue.
+void copyFile(const QString &from, const QString &to, const std::atomic_bool *canceled = nullptr);
 class Database {
   public:
     explicit Database(const QString &path);
@@ -257,7 +259,7 @@ class Database {
     // Main.qml (meilleure partie, nouveauté, sacrifice…).
     void setMedals(qint64 id, int medals);
     // Les parties qui ont atteint ce matériel, par résultat : les probabilités de finale.
-    QVariantMap materialResults(qint64 code);
+    QVariantMap materialResults(qint64 code) const;
     // Les dernières parties (au plus `limit`) dont la ligne principale finit sur un mat.
     std::vector<Game> gamesEndingInMate(int limit) const;
     void trash(qint64 id, bool value);
@@ -269,10 +271,15 @@ class Database {
     // de position (son empreinte Zobrist, en texte) au code : la table vient de
     // l'appelant, qui seul a la ressource. Renvoie le nombre de parties classées.
     int classifyOpenings(const QVariantMap &ecoByPosition, const RepertoireProgress &progress = {});
-    QString exportPgn() const;
+    QByteArray exportPgn() const;
     void exportPgn(QIODevice &output) const;
     void validateOutputPath(const QString &path) const;
-    void backup(const QString &path);
+    void backup(const QString &path, const std::atomic_bool *canceled = nullptr);
+    // Ce que SQLite doit savoir des tables pour prendre le bon index : sans cela, chercher les
+    // parties d'un joueur relit toute la base. À refaire quand elle a beaucoup grossi.
+    bool needsStatistics() const;
+    void updateStatistics();
+    void reloadStatistics(); // celles qu'une autre connexion vient d'écrire
     QString integrity(const std::shared_ptr<std::atomic_bool> &canceled = {}) const;
     // Puzzle bank: insert ignores references already present; returns the number added.
     int addPuzzles(const std::vector<Puzzle> &puzzles);
@@ -515,6 +522,8 @@ class Database {
                               const std::shared_ptr<std::atomic_bool> &canceled) const;
     static constexpr int sparseMatches = 20000;
     QSqlQuery &statement(const QString &text) const;
+    QString namedEvent(const QString &event) const;
+    void bindEvent(QSqlQuery &q, QString event) const;
     mutable std::map<QString, QSqlQuery> statements_;
     mutable bool lateValid_ = false, lateSparse_ = false;
     mutable qint64 lateKey_ = 0, lateState_ = 0;

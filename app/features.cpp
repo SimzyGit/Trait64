@@ -439,10 +439,6 @@ void Controller::mergeGame(qint64 id) {
         fail(e);
     }
 }
-void Controller::searchAdvanced(const QVariantMap &filters) {
-    advancedFilters_ = openingFilters(filters);
-    requestLibrarySearch();
-}
 void Controller::inspectPlayer(const QString &name) {
     try {
         playerProfile_ = db_->player(name);
@@ -530,7 +526,7 @@ void Controller::mergeDuplicates() {
 // sa place une fois relue (même échange que la restauration d'une sauvegarde).
 void Controller::repairDatabase() {
     try {
-        // Une lecture de répertoire en cours est annulée par l'échange final (openBackup).
+        // Une lecture de répertoire en cours est annulée par l'échange final (adoptLibrary).
         need(!busy_ && !trainingActive() && !backupWorker_.isRunning() &&
                  !analysisQueue_.state()["running"].toBool(),
              "Attendez la fin des traitements en cours avant de réparer.");
@@ -540,10 +536,6 @@ void Controller::repairDatabase() {
         const QString safety = dataPath_ + "/backups/before-repair-" +
                                QDateTime::currentDateTimeUtc().toString("yyyyMMdd-HHmmsszzz");
         need(QDir().mkpath(safety), "Dossier de sauvegarde inaccessible.");
-        for (const char *suffix : {"", "-wal"})
-            if (QFileInfo::exists(path + suffix))
-                need(QFile::copy(path + suffix, safety + "/library.sqlite" + suffix),
-                     "Copie de l’original impossible : rien n’a été changé.");
         const auto staged = path + ".repair.tmp";
         for (const char *suffix : {"", "-wal", "-shm"})
             QFile::remove(staged + suffix);
@@ -553,11 +545,14 @@ void Controller::repairDatabase() {
         taskPoll_.start();
         emit busyChanged();
         importer_.setFuture(
-            QtConcurrent::run([path, staged, canceled = cancelTask_, progress = taskProgress_] {
+            QtConcurrent::run([path, staged, safety, canceled = cancelTask_, progress = taskProgress_] {
                 ImportResult r;
                 r.operation = "repair";
                 r.detail = staged;
                 try {
+                    for (const char *suffix : {"", "-wal"})
+                        if (QFileInfo::exists(path + suffix))
+                            t64::copyFile(path + suffix, safety + "/library.sqlite" + suffix, canceled.get());
                     const auto done = t64::Database::salvage(path, staged, [&](int n) {
                         progress->store(n);
                         return !canceled->load();
@@ -575,55 +570,65 @@ void Controller::repairDatabase() {
         fail(e);
     }
 }
-void Controller::adoptRepaired(const QString &staged) {
-    const auto target = db_->path();
-    try {
-        db_.reset();
-        for (const char *suffix : {"", "-wal", "-shm"})
-            QFile::remove(target + suffix);
-        need(QFile::rename(staged, target), "Remplacement impossible : l’original est dans les sauvegardes.");
-        db_ = std::make_unique<t64::Database>(target);
-        openBackup(QUrl::fromLocalFile(target).toString());
-    } catch (const std::exception &e) {
-        if (!db_)
-            db_ = std::make_unique<t64::Database>(QFile::exists(target) ? target : staged);
-        fail(e);
-    }
+bool Controller::replaceLibrary(const QString &staged) {
+    const auto target = db_->path(), aside = target + ".avant.tmp";
+    static const char *const parts[] = {"", "-wal", "-shm"};
+    const auto move = [](const QString &from, const QString &to) {
+        for (const char *suffix : parts) {
+            QFile::remove(to + suffix);
+            if (QFileInfo::exists(from + suffix) && !QFile::rename(from + suffix, to + suffix))
+                return false;
+        }
+        return true;
+    };
+    // Plus aucune lecture en cours : Windows refuse de déplacer un fichier ouvert.
+    endgameWorker_.waitForFinished();
+    statisticsWorker_.waitForFinished();
+    classifier_.waitForFinished();
+    db_.reset();
+    const bool replaced = move(target, aside) && move(staged, target);
+    if (!replaced && QFileInfo::exists(aside))
+        move(aside, target);
+    for (const char *suffix : parts)
+        QFile::remove((replaced ? aside : staged) + suffix);
+    adoptLibrary(target);
+    if (!replaced)
+        emit message(tr("Remplacement impossible : la bibliothèque d’avant est conservée."), true);
+    return replaced;
 }
 void Controller::compareLibrary(const QString &url) {
     try {
-        const auto diff = db_->compareWith(localPath(url));
-        QStringList names;
-        for (const auto &row : diff["players"].toList())
-            names << QString("%1 (%2)").arg(row.toMap()["name"].toString()).arg(row.toMap()["games"].toInt());
-        emit message(
-            tr("%1 : %2 partie(s), dont %3 déjà dans votre bibliothèque. %4 partie(s) n’existent qu’ici, "
-               "%5 que là-bas.")
-                .arg(QFileInfo(localPath(url)).fileName())
-                .arg(diff["theirs"].toLongLong())
-                .arg(diff["common"].toLongLong())
-                .arg(diff["onlyMine"].toLongLong())
-                .arg(diff["onlyTheirs"].toLongLong()) +
-            (names.isEmpty()
-                 ? QString()
-                 : "\n" + tr("Les plus présents parmi celles qui manquent ici : %1.").arg(names.join(", "))));
+        runLibraryTask("library", [path = localPath(url)](t64::Database &db, ImportResult &r) {
+            const auto diff = db.compareWith(path);
+            QStringList names;
+            for (const auto &row : diff["players"].toList())
+                names << QString("%1 (%2)").arg(row.toMap()["name"].toString()).arg(row.toMap()["games"].toInt());
+            r.detail =
+                tr("%1 : %2 partie(s), dont %3 déjà dans votre bibliothèque. %4 partie(s) n’existent qu’ici, "
+                   "%5 que là-bas.")
+                    .arg(QFileInfo(path).fileName())
+                    .arg(diff["theirs"].toLongLong())
+                    .arg(diff["common"].toLongLong())
+                    .arg(diff["onlyMine"].toLongLong())
+                    .arg(diff["onlyTheirs"].toLongLong()) +
+                (names.isEmpty()
+                     ? QString()
+                     : "\n" + tr("Les plus présents parmi celles qui manquent ici : %1.").arg(names.join(", ")));
+        });
     } catch (const std::exception &e) {
         fail(e);
     }
 }
 void Controller::findDuplicates() {
-    try {
-        auto duplicates = db_->duplicates();
+    runLibraryTask("library", [](t64::Database &db, ImportResult &r) {
         QStringList text;
-        for (const auto &d : duplicates) {
-            auto v = d.toMap();
+        for (const auto &d : db.duplicates()) {
+            const auto v = d.toMap();
             text << v["white"].toString() + " — " + v["black"].toString() + " : identifiants " +
                         v["ids"].toString();
         }
-        emit message(text.empty() ? tr("Aucun doublon de ligne principale.") : text.join('\n'));
-    } catch (const std::exception &e) {
-        fail(e);
-    }
+        r.detail = text.empty() ? tr("Aucun doublon de ligne principale.") : text.join('\n');
+    });
 }
 void Controller::nextDueCard() {
     for (const auto &v : cards_) {

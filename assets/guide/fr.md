@@ -183,12 +183,18 @@ La page *Profils* réunit sous un seul nom vos comptes Lichess et Chess.com (*Fi
 
 ## Sauvegardes et mises à jour
 
-- La bibliothèque est sauvegardée toutes les six heures (les quatorze dernières sont gardées) et avant chaque mise à jour.
-- *Fichier → Restaurer une sauvegarde* liste ces sauvegardes ; restaurer remplace la bibliothèque après l'avoir elle-même sauvegardée.
+- La bibliothèque est sauvegardée toutes les six heures quand elle a changé, et avant chaque mise à jour. Au-delà d'un gigaoctet, les copies s'espacent (une par jour, puis une par semaine) et ne dépassent pas quatre gigaoctets en tout, les deux dernières étant toujours gardées.
+- *Fichier → Restaurer une sauvegarde* liste ces sauvegardes ; restaurer remplace la bibliothèque après l'avoir elle-même sauvegardée. *Supprimer* efface celle dont vous n'avez plus besoin.
 - Quand une nouvelle version paraît, Trait64 la propose ; le bouton de version, en bas à droite, se colore.
 - **Synchroniser entre appareils** (*Fichier → Synchroniser entre appareils…*) : choisissez un dossier déjà synchronisé (Syncthing, Nextcloud, Dropbox…) et une phrase de passe d'au moins huit caractères, la même sur chaque appareil. Trait64 y dépose un paquet chiffré en AES-256 : répertoires, études, profils, comptes (sans leurs jetons), dispositions et réglages d'affichage. Chaque synchronisation reçoit d'abord ce que l'autre appareil a déposé, sans rien retirer, puis dépose le tout. Aucun serveur Trait64 n'intervient.
 
 Vos données sont dans le dossier indiqué par *Paramètres* ; la bibliothèque est `library.sqlite`.
+
+## Si Trait64 ne se lance pas
+
+- Une fenêtre dit ce qui bloque : disque plein, bibliothèque illisible, autre fenêtre ouverte. Rien n'est effacé sans votre accord.
+- S'il se ferme tout seul, relancez-le : il se passe alors de la carte graphique. *Paramètres → Affichage sans la carte graphique* rend ce choix permanent, ou l'annule.
+- Le fichier `journal.txt` du dossier des données (`~/.local/share/Trait64/Trait64` sous Linux) raconte le dernier lancement, `journal-precedent.txt` celui d'avant : joignez-les à votre message si vous signalez le problème.
 
 ## Raccourcis par défaut
 

@@ -3,7 +3,6 @@
 // marque-pages posés sur une position.
 #include "cbz.h"
 #include "controller.h"
-#include <QDir>
 #include <QFileInfo>
 #include <QFutureWatcher>
 #include <QLocale>
@@ -42,12 +41,10 @@ void Controller::unlockArchive(const QString &url, const QString &password) {
     }
     const auto output = unlocked_->filePath(QFileInfo(path).completeBaseName() + ".cbv");
     unlocking_ = true;
-    emit unlockingChanged();
     auto *watcher = new QFutureWatcher<QString>(this);
     connect(watcher, &QFutureWatcher<QString>::finished, this, [this, watcher, output] {
         watcher->deleteLater();
         unlocking_ = false;
-        emit unlockingChanged();
         if (const auto error = watcher->result(); error.isEmpty())
             emit archiveUnlocked(QUrl::fromLocalFile(output).toString());
         else

@@ -6,7 +6,6 @@
 #include <QFileInfo>
 #include <QJsonDocument>
 #include <QNetworkReply>
-#include <QStandardPaths>
 #include <QSysInfo>
 #include <QTimer>
 namespace t64 {

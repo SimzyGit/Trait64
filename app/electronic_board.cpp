@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "electronic_board.h"
-#include <QCoreApplication>
-#include <QHash>
 #include <QIODevice>
 #ifdef T64_HAVE_SERIAL
 #include <QSerialPort>

@@ -71,7 +71,6 @@ class Controller : public QObject {
     Q_PROPERTY(QVariantMap correspondence READ correspondence NOTIFY correspondenceChanged)
     Q_PROPERTY(QVariantList extensions READ extensions NOTIFY extensionsChanged)
     Q_PROPERTY(bool extensionRunning READ extensionRunning NOTIFY extensionsChanged)
-    Q_PROPERTY(bool unlocking READ unlocking NOTIFY unlockingChanged)
     Q_PROPERTY(bool libraryHasNext READ libraryHasNext NOTIFY searchChanged)
     Q_PROPERTY(int libraryPage READ libraryPage NOTIFY searchChanged)
     Q_PROPERTY(QString librarySearchStatus READ librarySearchStatus NOTIFY searchChanged)
@@ -201,9 +200,6 @@ class Controller : public QObject {
     // d'être fondues dans un arbre de positions comme un répertoire.
     Q_INVOKABLE void importStudyCollection(const QString &url);
     Q_INVOKABLE void importStudyFolder(const QString &url);
-    // L'explorateur de l'onglet Études : un dossier du disque, ses sous-dossiers et ses
-    // fichiers de parties, avec la marque de ceux qui sont déjà dans la base.
-    Q_INVOKABLE QVariantMap browseStudies(const QString &path = {}) const;
     // Le recueil du fichier, importé au premier clic. 0 si l'import vient de commencer
     // ou si le fichier n'est pas lisible.
     Q_INVOKABLE qint64 openStudyFile(const QString &url);
@@ -296,7 +292,6 @@ class Controller : public QObject {
     Q_INVOKABLE void compactLibrary();
     // Une archive .cbz de ChessBase, dont on a le mot de passe : archiveUnlocked() dit où la lire.
     Q_INVOKABLE void unlockArchive(const QString &url, const QString &password);
-    bool unlocking() const { return unlocking_; }
     QVariantList bookmarks() const;
     // Les positions atteintes par plusieurs chemins : {nœud: {to, text}}.
     QVariantMap transpositions() const { return transpositions_; }
@@ -420,9 +415,6 @@ class Controller : public QObject {
     Q_INVOKABLE QVariantList puzzleOpenings();
     Q_INVOKABLE void continueWoodpecker();
     Q_INVOKABLE void stopWoodpecker();
-    // Visualisation : un puzzle les pièces masquées ; l'option « À l'aveugle » revient à son
-    // réglage d'avant quand on quitte l'exercice.
-    Q_INVOKABLE void startBlindPuzzle(const QString &theme = {}, const QString &source = {});
     Q_INVOKABLE void puzzleHint();
     Q_INVOKABLE void importPuzzles(const QString &url, int max, int minRating, int maxRating);
     Q_INVOKABLE void createMistakePuzzles();
@@ -623,7 +615,6 @@ class Controller : public QObject {
     Q_INVOKABLE void exportPolyglot(const QString &url, int minGames);
     QByteArray diagramSvg() const;
     Q_INVOKABLE void identifyOpening();
-    Q_INVOKABLE void searchAdvanced(const QVariantMap &filters);
     Q_INVOKABLE void inspectPlayer(const QString &name);
     // Le dossier du joueur affiché, en PDF : chiffres, lignes régulières, évolution de ses
     // choix et dernières parties, pour l'emporter en tournoi.
@@ -897,6 +888,7 @@ class Controller : public QObject {
     // Remplace la bibliothèque par une sauvegarde de la liste. La bibliothèque actuelle est
     // d'abord sauvegardée à son tour : une restauration se défait comme elle se fait.
     Q_INVOKABLE void restoreBackup(const QString &file);
+    Q_INVOKABLE void deleteBackup(const QString &file);
     Q_INVOKABLE void clickSquare(const QString &square);
     Q_INVOKABLE void tryMove(const QString &from, const QString &to);
     Q_INVOKABLE void move(const QString &uci);
@@ -1161,7 +1153,6 @@ class Controller : public QObject {
     void repertoireScanChanged();
     void followedChanged();
     void bookmarksChanged();
-    void unlockingChanged();
     void clocksChanged();
     void electronicBoardChanged();
     void correspondenceChanged();
@@ -1309,7 +1300,9 @@ class Controller : public QObject {
     // Où attendent les PGN tirés d'une archive tant que leur import n'est pas terminé.
     QString importFolder() const { return dataPath_ + "/imports"; }
     QString skippedNote(int skipped) const;
-    void adoptRepaired(const QString &staged);
+    void adoptLibrary(const QString &path);
+    // Met la copie préparée à la place de la bibliothèque ; en cas d'échec, l'ancienne revient.
+    bool replaceLibrary(const QString &staged);
     struct ImportResult {
         int count = 0, duplicates = 0, skipped = 0;
         QString error, detail, operation = "import";
@@ -1334,6 +1327,7 @@ class Controller : public QObject {
     std::unique_ptr<t64::Updater> updater_;
     QTimer backupTimer_;
     QFutureWatcher<QString> backupWorker_;
+    std::shared_ptr<std::atomic_bool> backupStop_ = std::make_shared<std::atomic_bool>(false);
     void initReliability();
     QString dataPath_, sessionPath_;
     std::unique_ptr<t64::Database> db_;
@@ -1368,7 +1362,6 @@ class Controller : public QObject {
     // Le dernier coup faux d'un exercice : le coup, la réponse qui le punit, une phrase et
     // les flèches qui les montrent. Vidé au coup suivant, ou par « Réessayer ».
     QVariantMap trainingMistake_;
-    bool blindSession_ = false, blindBefore_ = false;
     bool flipped_ = false, dirty_ = false, busy_ = false, analysis_ = false, playing_ = false,
          humanWhite_ = true;
     QString query_, resultFilter_;
@@ -1686,6 +1679,12 @@ class Controller : public QObject {
     std::shared_ptr<QTemporaryFile> unpackedStudy_;
     QStringList pendingStudies_;
     QFutureWatcher<int> classifier_;
+    void readEndgame(qint64 code);
+    QFutureWatcher<std::pair<qint64, QVariantMap>> endgameWorker_;
+    QHash<qint64, QVariantMap> endgames_; // par matériel, jusqu'au prochain changement de la bibliothèque
+    qint64 endgameCode_ = -1;
+    void updateStatistics();
+    QFutureWatcher<bool> statisticsWorker_;
     bool classifyAnnounces_ = false;
     QFutureWatcher<QVariantMap> styleWorker_;
     int styleNext_ = -1;

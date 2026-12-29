@@ -128,18 +128,23 @@ void Controller::lookupFide(const QString &name) {
 }
 
 void Controller::finishOpponent(const QString &name, const QStringList &names, qint64 source) {
-    const auto white = db_->opponentTree(names, true, {}), black = db_->opponentTree(names, false, {});
-    const int games = white["games"].toInt() + black["games"].toInt();
-    opponent_ = {{"status", games ? "ready" : "empty"},
-                 {"name", name},
-                 {"names", names},
-                 {"source", source},
-                 {"games", games},
-                 {"whiteGames", white["games"]},
-                 {"blackGames", black["games"]},
-                 {"whiteScore", white["score"]},
-                 {"blackScore", black["score"]}};
-    emit opponentChanged();
+    try {
+        const auto white = db_->opponentTree(names, true, {}), black = db_->opponentTree(names, false, {});
+        const int games = white["games"].toInt() + black["games"].toInt();
+        opponent_ = {{"status", games ? "ready" : "empty"},
+                     {"name", name},
+                     {"names", names},
+                     {"source", source},
+                     {"games", games},
+                     {"whiteGames", white["games"]},
+                     {"blackGames", black["games"]},
+                     {"whiteScore", white["score"]},
+                     {"blackScore", black["score"]}};
+        emit opponentChanged();
+    } catch (const std::exception &e) {
+        opponent_ = {{"status", "error"}, {"error", QString::fromUtf8(e.what())}};
+        emit opponentChanged();
+    }
 }
 
 QVariantMap Controller::sparPlan() const {
@@ -508,7 +513,12 @@ QString Controller::matchSheet(bool white, qint64 repertoire, const QString &rem
         return {};
     const auto esc = [](const QString &t) { return t.toHtmlEscaped(); };
     const auto names = toNames(opponent_["names"]), mine = profileNames(0);
-    const int elo = db_->recentElo(names);
+    int elo = 0;
+    try {
+        elo = db_->recentElo(names);
+    } catch (const std::exception &) {
+        // L'Elo n'est qu'un ornement du titre.
+    }
     QString html = "<h1>" + esc(opponent_["name"].toString()) + (elo > 0 ? " <small>(" + QString::number(elo) + ")</small>" : "") +
                    "</h1><p>" + esc(white ? tr("Vous avez les Blancs") : tr("Vous avez les Noirs")) + " · " +
                    esc(tr("%1 partie(s) de lui, score %2 % avec cette couleur")

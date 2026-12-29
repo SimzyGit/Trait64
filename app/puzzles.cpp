@@ -660,26 +660,21 @@ void Controller::endRush(const QString &why) {
                             : tr("%1 Score : %2 (record %3).").arg(why).arg(score).arg(best.value(key).toInt()));
 }
 
-void Controller::startBlindPuzzle(const QString &theme, const QString &source) {
-    if (!blindSession_) {
-        blindBefore_ = settings_.value("blindfold", false).toBool();
-        blindSession_ = true;
-    }
-    setPreference("blindfold", true);
-    startPuzzle(theme, source);
-}
-
 QString Controller::widgetSnapshot() const {
-    const auto today = QDate::currentDate();
-    const auto puzzle = db_->dailyPuzzle(today);
-    const auto daily = puzzles()["daily"].toMap();
-    const auto fen = puzzle["fen"].toString(); // déjà au trait du joueur : l'import a joué le coup adverse
-    const int streak = daily["streak"].toInt();
-    QString caption = fen.isEmpty() ? tr("Importez des puzzles dans Trait64")
-                      : daily["done"].toBool() ? tr("Puzzle du jour fait · série de %n jour(s)", nullptr, streak)
-                                               : tr("Puzzle du jour · %1").arg(puzzle["rating"].toInt());
-    return QStringList{fen, puzzle["rating"].toString(), QString::number(streak), caption, today.toString(Qt::ISODate)}
-        .join('\n');
+    try {
+        const auto today = QDate::currentDate();
+        const auto puzzle = db_->dailyPuzzle(today);
+        const auto daily = puzzles()["daily"].toMap();
+        const auto fen = puzzle["fen"].toString(); // déjà au trait du joueur : l'import a joué le coup adverse
+        const int streak = daily["streak"].toInt();
+        QString caption = fen.isEmpty() ? tr("Importez des puzzles dans Trait64")
+                          : daily["done"].toBool() ? tr("Puzzle du jour fait · série de %n jour(s)", nullptr, streak)
+                                                   : tr("Puzzle du jour · %1").arg(puzzle["rating"].toInt());
+        return QStringList{fen, puzzle["rating"].toString(), QString::number(streak), caption, today.toString(Qt::ISODate)}
+            .join('\n');
+    } catch (const std::exception &) {
+        return {}; // base occupée : l'écran se remplira au prochain passage
+    }
 }
 
 void Controller::updateWidget() const {

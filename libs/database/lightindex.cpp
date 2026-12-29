@@ -471,8 +471,7 @@ void Database::upgradeV15(int originalVersion) {
 int Database::gamesWithoutThemes() const {
     QSqlQuery q(db_);
     q.prepare(
-        "SELECT COUNT(*) FROM games g WHERE g.deleted=0 AND NOT EXISTS(SELECT 1 FROM game_themes t WHERE "
-        "t.game_id=g.id)");
+        "SELECT (SELECT COUNT(*) FROM games)-(SELECT COUNT(*) FROM game_themes)");
     run(q);
     return q.next() ? q.value(0).toInt() : 0;
 }

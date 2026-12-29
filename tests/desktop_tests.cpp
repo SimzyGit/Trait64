@@ -865,6 +865,7 @@ int main(int argc, char **argv) {
                         (void)QTest::qWaitFor([&] { return !vault.busy(); }, 20000);
                         refusals.clear();
                         vault.restoreBackup(file);
+                        (void)QTest::qWaitFor([&] { return !vault.busy(); }, 20000);
                         if (refusals.isEmpty() || !refusals.last()[1].toBool())
                             return;
                         QTest::qWait(200);
@@ -1326,13 +1327,6 @@ int main(int argc, char **argv) {
             check(!c.state()["trainingComplete"].toBool(), "A wrong move does not finish the puzzle");
             c.finishTraining();
             check(c.state()["fen"] == study, "Leaving a puzzle restores the study");
-            // Visualisation : un puzzle pièces masquées, et le réglage revient en sortant.
-            c.setPreference("blindfold", false);
-            c.startBlindPuzzle("mateIn1", "lichess");
-            check(c.puzzles()["active"].toBool() && c.preferences()["blindfold"].toBool(),
-                  "A blind puzzle hides the pieces");
-            c.finishTraining();
-            check(!c.preferences()["blindfold"].toBool(), "Leaving the blind puzzle restores the setting");
             c.startPuzzle("mateIn1", "lichess");
             const bool rooks = c.state()["fen"].toString().startsWith("6k1/r4ppp/8/8/8/8/5PPP/3RR1K1");
             c.move(rooks ? "e1e8" : "d1d8");
@@ -4201,7 +4195,7 @@ int main(int argc, char **argv) {
             c.searchLibrary("Fixture 404", {}, false, false, false, {});
             waitSearch();
             check(c.games().size() == 1, "A new search works after cancellation");
-            c.searchAdvanced({{"ecoFrom", "invalid"}});
+            c.searchLibrary({}, {}, false, false, false, {{"ecoFrom", "invalid"}});
             waitSearch();
             // Le texte dépend de la langue depuis qu'il passe par la traduction : on
             // vérifie qu'il dit l'échec, pas qu'il le dit en français.
@@ -4712,6 +4706,7 @@ int main(int argc, char **argv) {
             }
             c.reloadRepertoires();
             c.openBackup(otherPath);
+            (void)QTest::qWaitFor([&] { return !c.busy(); }, 20000);
             waitRepertoire();
             check(c.repertoires().size() == 1 && c.repertoires().first().toMap()["name"] == "Nouvelle base" &&
                       c.repertoireState()["id"].toLongLong() == 0,
@@ -5026,10 +5021,7 @@ int main(int argc, char **argv) {
             QFile foreign(folder + "/Archive.cbf");
             check(foreign.open(QIODevice::WriteOnly) && foreign.write("x") == 1, "Write a foreign base");
             foreign.close();
-            const auto view = shelf.browseStudies(folder);
-            check(view["path"].toString() == folder && !view["parent"].toString().isEmpty(),
-                  "The explorer says where it is and where it can go up to");
-            const auto entries = view["entries"].toList();
+            const auto entries = shelf.studyTree(folder, {});
             check(entries.size() == 3 && entries.first().toMap()["folder"].toBool() &&
                       entries.first().toMap()["name"] == "Tournois",
                   "Folders come before files, as in any explorer");
@@ -5121,7 +5113,7 @@ int main(int argc, char **argv) {
                 check(check_.open(QIODevice::ReadOnly) && check_.readAll().contains("1.c4"),
                       "A pasted PGN becomes the file's content");
                 qint64 blitzId = 0;
-                for (const auto &row : shelf.browseStudies(folder)["entries"].toList())
+                for (const auto &row : shelf.studyTree(folder, {}))
                     if (row.toMap()["name"] == "Blitz.pgn")
                         blitzId = row.toMap()["sourceId"].toLongLong();
                 const auto renamed = shelf.renameStudyEntry(folder + "/Blitz.pgn", "Parties rapides");
@@ -5159,7 +5151,7 @@ int main(int argc, char **argv) {
                 check(base.open(QIODevice::WriteOnly) && base.write(qUncompress(packed.readAll())) > 0,
                       "Write an En Croissant base into the study folder");
                 base.close();
-                const auto listed = shelf.browseStudies(folder + "/Classiques")["entries"].toList();
+                const auto listed = shelf.studyTree(folder + "/Classiques", {});
                 check(listed.size() == 1 && listed.first().toMap()["readable"].toBool(),
                       "An En Croissant base is offered as readable");
                 idleShelf();
@@ -5184,7 +5176,7 @@ int main(int argc, char **argv) {
                     check(QFile::copy(QString(T64_TEST_DATA) + "/scid/essai" + suffix,
                                       folder + "/Classiques/Scid" + suffix),
                           "Copy the SCID fixture into the study folder");
-                const auto listed = shelf.browseStudies(folder + "/Classiques")["entries"].toList();
+                const auto listed = shelf.studyTree(folder + "/Classiques", {});
                 check(listed.size() == 1 && listed.first().toMap()["name"] == "Scid.si4" &&
                           listed.first().toMap()["readable"].toBool(),
                       "A SCID base is offered once, as readable");
@@ -5210,7 +5202,7 @@ int main(int argc, char **argv) {
                     check(QFile::copy(QString(T64_TEST_DATA) + "/chessbase/essai" + suffix,
                                       folder + "/Classiques/Mega" + suffix),
                           "Copy the ChessBase fixture into the study folder");
-                const auto listed = shelf.browseStudies(folder + "/Classiques")["entries"].toList();
+                const auto listed = shelf.studyTree(folder + "/Classiques", {});
                 check(listed.size() == 1 && listed.first().toMap()["name"] == "Mega.cbh" &&
                           listed.first().toMap()["readable"].toBool(),
                       "A ChessBase base is offered once, as readable");
@@ -5229,8 +5221,8 @@ int main(int argc, char **argv) {
                 for (const auto *suffix : parts)
                     QFile::remove(folder + "/Classiques/Mega" + suffix);
             }
-            check(shelf.browseStudies(folder + "/Classiques")["entries"].toList().isEmpty() &&
-                      shelf.browseStudies(files.filePath("nowhere"))["path"].toString().isEmpty(),
+            check(shelf.studyTree(folder + "/Classiques", {}).isEmpty() &&
+                      shelf.studyTree(files.filePath("nowhere"), {}).isEmpty(),
                   "An empty folder reads empty, a missing one reads as nothing at all");
         }
         {

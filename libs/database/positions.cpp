@@ -141,8 +141,9 @@ QVariantList Database::recentNovelties(int minElo, int scanned, int known, const
 }
 QList<qint64> Database::eventGames(const QString &event) const {
     QSqlQuery q(db_);
-    q.prepare("SELECT id FROM games WHERE deleted=0 AND event=? ORDER BY id");
+    q.prepare("SELECT id FROM games WHERE deleted=0 AND event=?" + namedEvent(event) + " ORDER BY id");
     q.addBindValue(event);
+    bindEvent(q, event);
     run(q);
     QList<qint64> ids;
     while (q.next())

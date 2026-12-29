@@ -9,7 +9,6 @@
 #include <QSaveFile>
 #include <QSet>
 #include <QStorageInfo>
-#include <QSysInfo>
 #include <QUuid>
 #include <archive.h>
 #include <archive_entry.h>

@@ -1,10 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "controller.h"
 #include "portable.h"
+#include "startup.h"
 #include "local_network.h"
 #ifdef Q_OS_ANDROID
 #include <sys/system_properties.h>
 #endif
+#include <QSGRendererInterface>
+#include <QScopeGuard>
+#include <functional>
 #include <QDebug>
 #include <QDir>
 #include <QElapsedTimer>
@@ -12,22 +16,238 @@
 #include <QFontDatabase>
 #include <QGuiApplication>
 #include <QIcon>
-#include <QLockFile>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
 #include <QQuickItem>
 #include <QQuickItemGrabResult>
 #include <QQuickStyle>
 #include <QQuickWindow>
+#include <QProcess>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTimer>
 
+// Une erreur imprévue pendant un clic, un minuteur ou une réponse réseau : sans ce filet,
+// elle remonterait jusqu'à main et fermerait la fenêtre.
+class Application : public QGuiApplication {
+  public:
+    using QGuiApplication::QGuiApplication;
+    std::function<void(const QString &)> report;
+    bool notify(QObject *receiver, QEvent *event) override {
+        try {
+            return QGuiApplication::notify(receiver, event);
+        } catch (const std::exception &e) {
+            const auto text = QString::fromUtf8(e.what());
+            qCritical().noquote() << "Trait64, erreur imprévue :" << text;
+            if (report)
+                report(text);
+        }
+        return false;
+    }
+};
+
+// Ouvre le logiciel et rend son code de sortie ; lève une erreur si la bibliothèque ne s'ouvre pas.
+static int openTrait64(Application &app, const QString &data, bool smoke, const QElapsedTimer &launch,
+                       t64::Startup *startup) {
+    Controller controller(data);
+    app.report = [&controller](const QString &text) { emit controller.message(controller.uiText(text), true); };
+    const auto silence = qScopeGuard([&app] { app.report = nullptr; });
+    t64::LocalOnlyNetworkFactory localOnly; // doit survivre au moteur
+    QQmlApplicationEngine engine;
+    engine.setNetworkAccessManagerFactory(&localOnly);
+    t64::BookReader::attach(&engine, *controller.reader());
+    engine.rootContext()->setContextProperty("controller", &controller);
+    bool qmlWarnings = false;
+    QObject::connect(&engine, &QQmlEngine::warnings, &app,
+                     [&](const QList<QQmlError> &) { qmlWarnings = true; });
+#ifdef Q_OS_ANDROID
+    const bool mobile = true;
+#else
+    // L'interface téléphone s'essaie aussi sur l'ordinateur.
+    const bool mobile = qEnvironmentVariableIntValue("T64_MOBILE") == 1;
+#endif
+    engine.load(QUrl(mobile ? "qrc:/ui/MobileMain.qml" : "qrc:/ui/Main.qml"));
+    if (engine.rootObjects().isEmpty()) {
+        if (!startup)
+            return 3;
+        throw std::runtime_error("Il manque des fichiers d’affichage : réinstallez Trait64.");
+    }
+    if (startup) {
+        auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
+        // Sans pilote graphique utilisable, Qt arrêterait le programme net. On le relance sans
+        // lui, et le réglage reste.
+        QObject::connect(window, &QQuickWindow::sceneGraphError, &app, [&app](auto, const QString &why) {
+            qCritical().noquote() << "Trait64, carte graphique :" << why;
+            QSettings settings;
+            if (settings.value("softwareRendering").toBool())
+                return app.exit(4);
+            settings.setValue("softwareRendering", true);
+            settings.sync();
+            QProcess::startDetached(qEnvironmentVariable("APPIMAGE", QCoreApplication::applicationFilePath()),
+                                    {"--wait-for-unlock"});
+            app.quit();
+        });
+        startup->onShow([window] {
+            window->show();
+            window->raise();
+            window->requestActivate();
+        });
+        QTimer::singleShot(8000, &controller, [startup] { startup->settled(); });
+        if (startup->crashes() > 0)
+            emit controller.message(QCoreApplication::translate(
+                "Trait64", "Le lancement précédent s’est arrêté tout seul : affichage de secours, sans la carte "
+                           "graphique. Le détail est dans journal-precedent.txt, dossier des données."), true);
+        controller.startBackgroundServices();
+    }
+    // L'essai de l'APK sur un appareil simulé : une petite base du catalogue, de bout en bout.
+    // Android n'accepte d'arguments qu'en débogage : l'essai se demande par une propriété système.
+    bool checkDownload = app.arguments().contains("--check-download");
+#ifdef Q_OS_ANDROID
+    char property[PROP_VALUE_MAX] = {};
+    checkDownload = __system_property_get("debug.trait64.essai", property) > 0;
+#endif
+    if (checkDownload) {
+        auto *content = controller.content();
+        QObject::connect(content, &t64::Content::ready, &app,
+                         [] { qInfo("essai du téléchargement : réussi"); });
+        QObject::connect(content, &t64::Content::changed, &app, [content, was = false]() mutable {
+            if (was && !content->busy())
+                qInfo("essai du téléchargement : %s", qPrintable(content->status()));
+            was = content->busy();
+        });
+        QTimer::singleShot(2000, &app, [content] { content->install("pgnmentor-steinitz"); });
+    }
+    // Mesure : le temps jusqu'à la première image affichée, puis on quitte.
+    if (app.arguments().contains("--startup-timing")) {
+        auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
+        qInfo("chargement QML : %lld ms", launch.elapsed());
+        QObject::connect(window, &QQuickWindow::frameSwapped, &app, [&] {
+            qInfo("première image : %lld ms", launch.elapsed());
+            app.quit();
+        }, Qt::SingleShotConnection);
+    }
+    if (smoke) {
+        QString error;
+        if (!controller.smokeTest(&error)) {
+            qCritical() << error;
+            return 4;
+        }
+        auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
+        const QString screenshot = qEnvironmentVariable("T64_SCREENSHOT");
+        if (!screenshot.isEmpty() && qEnvironmentVariableIsSet("T64_SCREENSHOT_WIDTH"))
+            window->resize(qEnvironmentVariableIntValue("T64_SCREENSHOT_WIDTH"),
+                           qEnvironmentVariableIntValue("T64_SCREENSHOT_HEIGHT"));
+        // Traverse every page so that QML delegates and lazy models are exercised.
+        // Les instants suivent le nombre de pages : figés, l'ajout d'une page faisait
+        // tomber le dernier pas de la traversée après le choix de la page à capturer,
+        // qui se retrouvait écrasé.
+        // Pour les captures de la documentation : des coups joués, la langue choisie et,
+        // si demandé, le moteur lancé (le temps de la capture s'allonge d'autant).
+        const bool analyse = qEnvironmentVariableIntValue("T64_SCREENSHOT_ANALYSE") > 0;
+        // Des coups UCI séparés par des espaces, joués dans une nouvelle étude.
+        if (const auto moves = qEnvironmentVariable("T64_SCREENSHOT_MOVES"); !moves.isEmpty()) {
+            controller.newGame();
+            for (const auto &uci : moves.split(' ', Qt::SkipEmptyParts))
+                controller.move(uci);
+        }
+        // Une partie de la bibliothèque, ouverte au demi-coup voulu : « 1234:30 ».
+        if (const auto game = qEnvironmentVariable("T64_SCREENSHOT_GAME").split(':'); game.size() == 2) {
+            controller.loadGame(game[0].toLongLong());
+            for (int i = 0; i < game[1].toInt(); ++i)
+                controller.step(1);
+        }
+        if (const auto name = qEnvironmentVariable("T64_SCREENSHOT_PROFILE"); !name.isEmpty()) {
+            controller.addProfile(name);
+            controller.removeProfile(0); // celui de l'essai de démarrage
+        }
+        if (const auto player = qEnvironmentVariable("T64_SCREENSHOT_PLAYER"); !player.isEmpty())
+            controller.inspectPlayer(player);
+        if (analyse)
+            QTimer::singleShot(100, &app, [&controller] { controller.toggleAnalysis(); });
+        // Une base PGN importée avant la capture, pour montrer une bibliothèque remplie.
+        const bool importing = qEnvironmentVariableIsSet("T64_SCREENSHOT_IMPORT");
+        if (importing)
+            controller.importFile(
+                QUrl::fromLocalFile(qEnvironmentVariable("T64_SCREENSHOT_IMPORT")).toString());
+        if (const auto language = qEnvironmentVariable("T64_SCREENSHOT_LANGUAGE"); !language.isEmpty())
+            controller.setPreference("language", language);
+        // Le thème est posé dès le départ : changé juste avant la capture, il lançait les
+        // fondus de couleur des boutons, que l'écran virtuel ne fait pas avancer, et les
+        // boutons restaient de la couleur de l'ancien thème sur l'image.
+        // Sans fondus non plus : un dialogue ouvert juste avant la capture lançait les siens,
+        // que l'écran virtuel ne fait pas avancer non plus.
+        if (!screenshot.isEmpty())
+            controller.setPreference("reduceMotion", true);
+        if (const auto theme = qEnvironmentVariable("T64_SCREENSHOT_THEME");
+            theme == "light" || theme == "dark")
+            controller.setPreference("lightTheme", theme == "light");
+        if (const auto style = qEnvironmentVariable("T64_SCREENSHOT_STYLE"); !style.isEmpty())
+            controller.setPreference("interfaceStyle", style);
+        constexpr int pages = 10, step = 170;
+        const int sweep = 150 + pages * step + (analyse ? 6000 : 0) + (importing ? 8000 : 0);
+        for (int i = 0; i < pages; ++i)
+            QTimer::singleShot(150 + i * step, &app, [window, i] { window->setProperty("page", i); });
+        QTimer::singleShot(sweep, &app, [window, &controller] {
+            const int page = qEnvironmentVariableIsSet("T64_SCREENSHOT_PAGE")
+                                 ? qEnvironmentVariableIntValue("T64_SCREENSHOT_PAGE")
+                                 : 2;
+            window->setProperty("page", qBound(0, page, pages - 1));
+            // Un nom finissant par « Menu » ouvre ce menu et surligne sa première
+            // entrée : l'état survolé ne se voyait sur aucune capture, et c'est
+            // justement là que le fond du menu peignait le texte en noir sur noir.
+            const auto preview = qEnvironmentVariable("T64_PREVIEW");
+            const bool menu = preview.endsWith("Menu");
+            // Les fenêtres secondaires naissent à leur première ouverture : on les crée
+            // toutes pour trouver celle qu'il faut montrer.
+            if (!preview.isEmpty())
+                window->setProperty("preloadDialogs", true);
+            if (!preview.isEmpty())
+                if (auto *opened = window->findChild<QObject *>(menu ? preview : preview + "Dialog")) {
+                    QMetaObject::invokeMethod(opened, "open");
+                    if (menu)
+                        opened->setProperty("currentIndex", 0);
+                }
+            // Un onglet ou un bouton de la page, par son nom.
+            if (auto *button = window->findChild<QObject *>(qEnvironmentVariable("T64_SCREENSHOT_CLICK", "-"))) {
+                button->setProperty("checked", true);
+                QMetaObject::invokeMethod(button, "clicked");
+            }
+        });
+        // Le temps qu’une lecture de la bibliothèque finisse, si la page en lance une.
+        QTimer::singleShot(sweep + 500 + qEnvironmentVariableIntValue("T64_SCREENSHOT_WAIT"), &app, [&, window, screenshot] {
+            if (screenshot.isEmpty()) {
+                qInfo() << "Desktop smoke test completed";
+                app.exit(qmlWarnings ? 5 : 0);
+                return;
+            }
+            auto capture = window->contentItem()->grabToImage();
+            if (!capture) {
+                qCritical() << "Unable to capture window";
+                app.exit(6);
+                return;
+            }
+            QObject::connect(capture.data(), &QQuickItemGrabResult::ready, &app,
+                             [&, capture, screenshot] {
+                                 const bool saved = capture->saveToFile(screenshot);
+                                 qInfo() << "Desktop capture saved:" << saved;
+                                 app.exit(qmlWarnings ? 5 : saved ? 0 : 6);
+                             });
+        });
+    }
+    const int code = app.exec();
+    if (startup) {
+        engine.rootObjects().first()->setProperty("visible", false);
+        startup->settled();
+        t64::limitShutdown(5000);
+    }
+    return code;
+}
+
 int main(int argc, char *argv[]) {
     QElapsedTimer launch;
     launch.start();
-    QGuiApplication app(argc, argv);
+    Application app(argc, argv);
     QCoreApplication::setApplicationName("Trait64");
     QCoreApplication::setOrganizationName("Trait64");
     QCoreApplication::setApplicationVersion(T64_VERSION);
@@ -72,175 +292,34 @@ int main(int argc, char *argv[]) {
     if (smoke)
         data = qEnvironmentVariable("T64_SCREENSHOT_DATA", temporary.path());
     QDir().mkpath(data);
-#ifndef Q_OS_ANDROID
-    // Sur Android, une seule instance existe d'office, et le verrou laissé par une
-    // application tuée en arrière-plan bloquerait le lancement suivant : le système cache
-    // les autres processus, le numéro réutilisé passe pour une instance encore ouverte.
-    QLockFile lock(data + "/trait64.lock");
-    if (!lock.tryLock(app.arguments().contains("--wait-for-unlock") ? 10000 : 0)) {
-        qCritical() << "Trait64 est déjà ouvert pour ce dossier de données.";
-        return 2;
+    if (smoke) {
+        try {
+            return openTrait64(app, data, true, launch, nullptr);
+        } catch (const std::exception &e) {
+            qCritical() << "Trait64:" << e.what();
+            return 1;
+        }
     }
-#endif
-    try {
-        Controller controller(data);
-        t64::LocalOnlyNetworkFactory localOnly; // doit survivre au moteur
-        QQmlApplicationEngine engine;
-        engine.setNetworkAccessManagerFactory(&localOnly);
-        t64::BookReader::attach(&engine, *controller.reader());
-        engine.rootContext()->setContextProperty("controller", &controller);
-        bool qmlWarnings = false;
-        QObject::connect(&engine, &QQmlEngine::warnings, &app,
-                         [&](const QList<QQmlError> &) { qmlWarnings = true; });
-#ifdef Q_OS_ANDROID
-        const bool mobile = true;
-#else
-        // L'interface téléphone s'essaie aussi sur l'ordinateur.
-        const bool mobile = qEnvironmentVariableIntValue("T64_MOBILE") == 1;
-#endif
-        engine.load(QUrl(mobile ? "qrc:/ui/MobileMain.qml" : "qrc:/ui/Main.qml"));
-        if (engine.rootObjects().isEmpty())
-            return 3;
-        if (!smoke)
-            controller.startBackgroundServices();
-        // L'essai de l'APK sur un appareil simulé : une petite base du catalogue, de bout en bout.
-        // Android n'accepte d'arguments qu'en débogage : l'essai se demande par une propriété système.
-        bool checkDownload = app.arguments().contains("--check-download");
-#ifdef Q_OS_ANDROID
-        char property[PROP_VALUE_MAX] = {};
-        checkDownload = __system_property_get("debug.trait64.essai", property) > 0;
-#endif
-        if (checkDownload) {
-            auto *content = controller.content();
-            QObject::connect(content, &t64::Content::ready, &app,
-                             [] { qInfo("essai du téléchargement : réussi"); });
-            QObject::connect(content, &t64::Content::changed, &app, [content, was = false]() mutable {
-                if (was && !content->busy())
-                    qInfo("essai du téléchargement : %s", qPrintable(content->status()));
-                was = content->busy();
-            });
-            QTimer::singleShot(2000, &app, [content] { content->install("pgnmentor-steinitz"); });
+    t64::Startup startup(data);
+    while (!startup.acquire(app.arguments().contains("--wait-for-unlock"))) {
+        if (startup.kind() != "running")
+            return 0; // la fenêtre déjà ouverte vient de passer devant
+        if (!startup.explain({}))
+            return 2;
+    }
+    // Un pilote graphique défaillant fait tomber le programme avant la première image : on
+    // dessine alors sans lui, et pour de bon si cela se répète.
+    QSettings settings;
+    if (startup.crashes() > 1)
+        settings.setValue("softwareRendering", true);
+    if (startup.crashes() > 0 || settings.value("softwareRendering").toBool())
+        QQuickWindow::setGraphicsApi(QSGRendererInterface::Software);
+    for (;;) {
+        try {
+            return openTrait64(app, data, false, launch, &startup);
+        } catch (const std::exception &e) {
+            if (!startup.explain(QString::fromUtf8(e.what())))
+                return 1;
         }
-        // Mesure : le temps jusqu'à la première image affichée, puis on quitte.
-        if (app.arguments().contains("--startup-timing")) {
-            auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
-            qInfo("chargement QML : %lld ms", launch.elapsed());
-            QObject::connect(window, &QQuickWindow::frameSwapped, &app, [&] {
-                qInfo("première image : %lld ms", launch.elapsed());
-                app.quit();
-            }, Qt::SingleShotConnection);
-        }
-        if (smoke) {
-            QString error;
-            if (!controller.smokeTest(&error)) {
-                qCritical() << error;
-                return 4;
-            }
-            auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
-            const QString screenshot = qEnvironmentVariable("T64_SCREENSHOT");
-            if (!screenshot.isEmpty() && qEnvironmentVariableIsSet("T64_SCREENSHOT_WIDTH"))
-                window->resize(qEnvironmentVariableIntValue("T64_SCREENSHOT_WIDTH"),
-                               qEnvironmentVariableIntValue("T64_SCREENSHOT_HEIGHT"));
-            // Traverse every page so that QML delegates and lazy models are exercised.
-            // Les instants suivent le nombre de pages : figés, l'ajout d'une page faisait
-            // tomber le dernier pas de la traversée après le choix de la page à capturer,
-            // qui se retrouvait écrasé.
-            // Pour les captures de la documentation : des coups joués, la langue choisie et,
-            // si demandé, le moteur lancé (le temps de la capture s'allonge d'autant).
-            const bool analyse = qEnvironmentVariableIntValue("T64_SCREENSHOT_ANALYSE") > 0;
-            // Des coups UCI séparés par des espaces, joués dans une nouvelle étude.
-            if (const auto moves = qEnvironmentVariable("T64_SCREENSHOT_MOVES"); !moves.isEmpty()) {
-                controller.newGame();
-                for (const auto &uci : moves.split(' ', Qt::SkipEmptyParts))
-                    controller.move(uci);
-            }
-            // Une partie de la bibliothèque, ouverte au demi-coup voulu : « 1234:30 ».
-            if (const auto game = qEnvironmentVariable("T64_SCREENSHOT_GAME").split(':'); game.size() == 2) {
-                controller.loadGame(game[0].toLongLong());
-                for (int i = 0; i < game[1].toInt(); ++i)
-                    controller.step(1);
-            }
-            if (const auto name = qEnvironmentVariable("T64_SCREENSHOT_PROFILE"); !name.isEmpty()) {
-                controller.addProfile(name);
-                controller.removeProfile(0); // celui de l'essai de démarrage
-            }
-            if (const auto player = qEnvironmentVariable("T64_SCREENSHOT_PLAYER"); !player.isEmpty())
-                controller.inspectPlayer(player);
-            if (analyse)
-                QTimer::singleShot(100, &app, [&controller] { controller.toggleAnalysis(); });
-            // Une base PGN importée avant la capture, pour montrer une bibliothèque remplie.
-            const bool importing = qEnvironmentVariableIsSet("T64_SCREENSHOT_IMPORT");
-            if (importing)
-                controller.importFile(
-                    QUrl::fromLocalFile(qEnvironmentVariable("T64_SCREENSHOT_IMPORT")).toString());
-            if (const auto language = qEnvironmentVariable("T64_SCREENSHOT_LANGUAGE"); !language.isEmpty())
-                controller.setPreference("language", language);
-            // Le thème est posé dès le départ : changé juste avant la capture, il lançait les
-            // fondus de couleur des boutons, que l'écran virtuel ne fait pas avancer, et les
-            // boutons restaient de la couleur de l'ancien thème sur l'image.
-            // Sans fondus non plus : un dialogue ouvert juste avant la capture lançait les siens,
-            // que l'écran virtuel ne fait pas avancer non plus.
-            if (!screenshot.isEmpty())
-                controller.setPreference("reduceMotion", true);
-            if (const auto theme = qEnvironmentVariable("T64_SCREENSHOT_THEME");
-                theme == "light" || theme == "dark")
-                controller.setPreference("lightTheme", theme == "light");
-            if (const auto style = qEnvironmentVariable("T64_SCREENSHOT_STYLE"); !style.isEmpty())
-                controller.setPreference("interfaceStyle", style);
-            constexpr int pages = 10, step = 170;
-            const int sweep = 150 + pages * step + (analyse ? 6000 : 0) + (importing ? 8000 : 0);
-            for (int i = 0; i < pages; ++i)
-                QTimer::singleShot(150 + i * step, &app, [window, i] { window->setProperty("page", i); });
-            QTimer::singleShot(sweep, &app, [window, &controller] {
-                const int page = qEnvironmentVariableIsSet("T64_SCREENSHOT_PAGE")
-                                     ? qEnvironmentVariableIntValue("T64_SCREENSHOT_PAGE")
-                                     : 2;
-                window->setProperty("page", qBound(0, page, pages - 1));
-                // Un nom finissant par « Menu » ouvre ce menu et surligne sa première
-                // entrée : l'état survolé ne se voyait sur aucune capture, et c'est
-                // justement là que le fond du menu peignait le texte en noir sur noir.
-                const auto preview = qEnvironmentVariable("T64_PREVIEW");
-                const bool menu = preview.endsWith("Menu");
-                // Les fenêtres secondaires naissent à leur première ouverture : on les crée
-                // toutes pour trouver celle qu'il faut montrer.
-                if (!preview.isEmpty())
-                    window->setProperty("preloadDialogs", true);
-                if (!preview.isEmpty())
-                    if (auto *opened = window->findChild<QObject *>(menu ? preview : preview + "Dialog")) {
-                        QMetaObject::invokeMethod(opened, "open");
-                        if (menu)
-                            opened->setProperty("currentIndex", 0);
-                    }
-                // Un onglet ou un bouton de la page, par son nom.
-                if (auto *button = window->findChild<QObject *>(qEnvironmentVariable("T64_SCREENSHOT_CLICK", "-"))) {
-                    button->setProperty("checked", true);
-                    QMetaObject::invokeMethod(button, "clicked");
-                }
-            });
-            // Le temps qu’une lecture de la bibliothèque finisse, si la page en lance une.
-            QTimer::singleShot(sweep + 500 + qEnvironmentVariableIntValue("T64_SCREENSHOT_WAIT"), &app, [&, window, screenshot] {
-                if (screenshot.isEmpty()) {
-                    qInfo() << "Desktop smoke test completed";
-                    app.exit(qmlWarnings ? 5 : 0);
-                    return;
-                }
-                auto capture = window->contentItem()->grabToImage();
-                if (!capture) {
-                    qCritical() << "Unable to capture window";
-                    app.exit(6);
-                    return;
-                }
-                QObject::connect(capture.data(), &QQuickItemGrabResult::ready, &app,
-                                 [&, capture, screenshot] {
-                                     const bool saved = capture->saveToFile(screenshot);
-                                     qInfo() << "Desktop capture saved:" << saved;
-                                     app.exit(qmlWarnings ? 5 : saved ? 0 : 6);
-                                 });
-            });
-        }
-        return app.exec();
-    } catch (const std::exception &e) {
-        qCritical() << "Trait64:" << e.what();
-        return 1;
     }
 }

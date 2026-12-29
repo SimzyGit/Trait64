@@ -8,14 +8,18 @@
 #include <QtConcurrent>
 
 void Controller::readEntrants(const QString &url) {
-    const auto path = localPath(url);
-    if (path.isEmpty())
-        return;
-    findEntrants([path] {
-        QString title;
-        auto players = t64::readEntrants(path, &title);
-        return QVariantMap{{"title", title.isEmpty() ? QFileInfo(path).completeBaseName() : title}, {"players", players}};
-    });
+    try {
+        const auto path = localPath(url);
+        if (path.isEmpty())
+            return;
+        findEntrants([path] {
+            QString title;
+            auto players = t64::readEntrants(path, &title);
+            return QVariantMap{{"title", title.isEmpty() ? QFileInfo(path).completeBaseName() : title}, {"players", players}};
+        });
+    } catch (const std::exception &e) {
+        fail(e);
+    }
 }
 
 // La dernière liste se retrouve d'une fois sur l'autre, ses parties recomptées.
@@ -69,7 +73,11 @@ void Controller::findEntrants(std::function<QVariantMap()> source) {
 }
 
 QVariantList Controller::repertoireWheel(qint64 id) const {
-    return db_->repertoireWheel(id);
+    try {
+        return db_->repertoireWheel(id);
+    } catch (const std::exception &) {
+        return {}; // base occupée : l'écran se remplira au prochain passage
+    }
 }
 
 // La suite de coups d'un secteur s'ouvre en étude, arrêtée sur son dernier coup.

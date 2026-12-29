@@ -9,7 +9,6 @@
 #include <QJSEngine>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QStandardPaths>
 #include <QtConcurrentRun>
 #include <mutex>
 

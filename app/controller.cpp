@@ -30,12 +30,10 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QLocale>
 #include <QRegularExpression>
 #include <QRandomGenerator>
 #include <QSaveFile>
 #include <QScopeGuard>
-#include <QStandardPaths>
 #include <QUrl>
 #include <QUuid>
 #include <QtConcurrent>
@@ -217,6 +215,15 @@ Controller::Controller(const QString &path, QObject *parent)
         settings_.setValue("enginePath", found.isEmpty() ? QString() : found.first());
         syncPreferences();
     }
+    connect(&endgameWorker_, &QFutureWatcherBase::finished, this, [this] {
+        const auto [code, answer] = endgameWorker_.result();
+        endgames_[code] = answer;
+        if (endgameCode_ < 0)
+            return;
+        readEndgame(endgameCode_);
+        if (state_.contains("endgame"))
+            publish();
+    });
     linesRestart_.setSingleShot(true);
     linesRestart_.setInterval(250);
     connect(&linesRestart_, &QTimer::timeout, this, [this] {
@@ -363,14 +370,26 @@ Controller::Controller(const QString &path, QObject *parent)
                 emit message(tr("Vérification SQLite : ") + r.detail, r.detail != tr("ok"));
             return;
         }
-        if (r.operation == "repair") {
+        if (r.operation == "open") {
+            if (r.error.isEmpty())
+                adoptLibrary(r.detail);
+            else
+                emit message(r.error, true);
+            return;
+        }
+        if (r.operation == "repair" || r.operation == "restore") {
             if (!r.error.isEmpty()) {
                 for (const char *suffix : {"", "-wal", "-shm"})
                     QFile::remove(r.detail + suffix);
                 emit message(r.error, true);
                 return;
             }
-            adoptRepaired(r.detail);
+            if (!replaceLibrary(r.detail))
+                return;
+            if (r.operation == "restore") {
+                emit message(tr("Sauvegarde restaurée. La bibliothèque remplacée est gardée dans la liste des sauvegardes."));
+                return;
+            }
             emit message(tr("Bibliothèque réparée : %1 partie(s) récupérée(s), %2 ligne(s) illisible(s). "
                             "L’original est gardé dans les sauvegardes.")
                              .arg(r.count)
@@ -419,6 +438,7 @@ Controller::Controller(const QString &path, QObject *parent)
         // sans ce classement, la recherche par ouverture les ignorerait en silence. Avant
         // le rafraîchissement, sans quoi la liste montrerait encore l'état d'avant.
         if (r.error.isEmpty() && r.count > 0 && !maintenance) {
+            updateStatistics();
             classifyQuietly(false);
             refreshFollowed();
         }
@@ -501,6 +521,16 @@ Controller::Controller(const QString &path, QObject *parent)
     refresh();
 }
 Controller::~Controller() {
+    // La séance d'abord : la suite peut attendre un calcul long, que main() finira par couper.
+    backupStop_->store(true);
+    try {
+        if (trainingActive())
+            finishTraining();
+        writeSession();
+        settings_.sync();
+    } catch (...) {
+        // Rien ne doit empêcher la fenêtre de se refermer.
+    }
     // Engines emit failed() if they do not quit in time while shutting down: by then some
     // members this controller's handlers use are already destroyed, so stop listening first.
     disconnect(&engine_, nullptr, this, nullptr);
@@ -533,6 +563,10 @@ Controller::~Controller() {
     basePlayers_.waitForFinished();
     disconnect(&classifier_, nullptr, this, nullptr);
     classifier_.waitForFinished();
+    disconnect(&endgameWorker_, nullptr, this, nullptr);
+    endgameWorker_.waitForFinished();
+    disconnect(&statisticsWorker_, nullptr, this, nullptr);
+    statisticsWorker_.waitForFinished();
     disconnect(&syncWorker_, nullptr, this, nullptr);
     syncWorker_.waitForFinished();
     disconnect(&positionGamesWorker_, nullptr, this, nullptr);
@@ -552,18 +586,12 @@ Controller::~Controller() {
     reviewer_.shutdown();
     cancelTask_->store(true);
     importer_.waitForFinished();
-    try {
-        if (trainingActive())
-            finishTraining();
-        writeSession();
-    } catch (...) {
-        // Appelé à la fermeture : rien ne doit empêcher la fenêtre de se refermer.
-    }
 }
 void Controller::fail(const std::exception &e) {
     emit message(QString::fromUtf8(e.what()), true);
 }
 void Controller::refreshLibrary() {
+    endgames_.clear();
     cancelPreparation();
     try {
         stats_ = db_->stats();
@@ -610,7 +638,26 @@ static int materialLead(const std::string &fen) {
             lead += (at < 5 ? 1 : -1) * std::array{1, 3, 3, 5, 9}[at % 5];
     return lead;
 }
+// Ce qu'a donné ce matériel dans la bibliothèque. Des milliers de parties à relire dans une
+// grande base : à côté, pour que le coup joué s'affiche tout de suite.
+void Controller::readEndgame(qint64 code) {
+    endgameCode_ = code;
+    if (const auto known = endgames_.constFind(code); known != endgames_.cend()) {
+        state_["endgame"] = *known;
+        return;
+    }
+    if (endgameWorker_.isRunning())
+        return; // la réponse en cours relancera la bonne question
+    endgameWorker_.setFuture(QtConcurrent::run([path = db_->path(), code] {
+        try {
+            return std::pair(code, t64::Database(path).materialResults(code));
+        } catch (const std::exception &) {
+            return std::pair(code, QVariantMap());
+        }
+    }));
+}
 void Controller::refresh(bool content) {
+    endgameCode_ = -1;
     if (gameId_ != navGame_)
         updateStudyNav();
     const QString previousFen = state_["fen"].toString();
@@ -864,7 +911,7 @@ void Controller::refresh(bool content) {
         const auto pieces = std::count_if(placement.begin(), placement.end(),
                                           [](char c) { return std::strchr("NBRQnbrq", c) && c; });
         if (pieces <= 6)
-            state_["endgame"] = db_->materialResults(t64::Database::materialCode(current.fen));
+            readEndgame(t64::Database::materialCode(current.fen));
         // Les clés stratégiques de la position, que la recherche avancée sait retrouver.
         QStringList themes;
         const auto found = t64::positionThemes(board);
@@ -933,6 +980,10 @@ void Controller::publish() {
     for (auto it = state_.cbegin(); it != state_.cend(); ++it)
         if (stateObject_->value(it.key()) != it.value())
             stateObject_->insert(it.key(), it.value());
+    // Ce qui ne vaut plus pour cette position (flèches d'attaque, bilan d'une finale) s'efface.
+    for (const auto &key : stateObject_->keys())
+        if (!state_.contains(key) && stateObject_->value(key).isValid())
+            stateObject_->insert(key, QVariant());
     // Un coup en avant s'entend, qu'il soit joué, reçu du moteur ou parcouru ; un saut,
     // un retour ou une partie qu'on ouvre restent silencieux.
     if (node_ != heardNode_) {
@@ -1542,7 +1593,11 @@ void Controller::readBasePlayers() {
     }));
 }
 QStringList Controller::baseExclusions(qint64 source) const {
-    return db_->excludedPlayers(source);
+    try {
+        return db_->excludedPlayers(source);
+    } catch (const std::exception &) {
+        return {}; // base occupée : l'écran se remplira au prochain passage
+    }
 }
 void Controller::excludeBasePlayer(qint64 source, const QString &name) {
     if (trainingActive()) {
@@ -1752,28 +1807,31 @@ void Controller::exportFile(const QString &url, bool all) {
         const auto path = localPath(url);
         db_->validateOutputPath(path);
         const bool page = path.endsWith(".html", Qt::CaseInsensitive);
-        if (all && !page && !path.endsWith(".epd", Qt::CaseInsensitive) &&
-            !path.endsWith(".t64", Qt::CaseInsensitive)) {
-            runLibraryTask("library", [path](t64::Database &db, ImportResult &r) {
-                QSaveFile file(path);
-                require(file.open(QIODevice::WriteOnly), file.errorString());
-                db.exportPgn(file);
-                require(file.commit(), file.errorString());
+        const bool archive = path.endsWith(".t64", Qt::CaseInsensitive);
+        if (all && !page && !path.endsWith(".epd", Qt::CaseInsensitive)) {
+            runLibraryTask("library", [path, archive](t64::Database &db, ImportResult &r) {
+                if (archive) {
+                    t64::Archive::append(path, db.exportPgn());
+                } else {
+                    QSaveFile file(path);
+                    require(file.open(QIODevice::WriteOnly), file.errorString());
+                    db.exportPgn(file);
+                    require(file.commit(), file.errorString());
+                }
                 r.detail = tr("Export terminé : ") + QFileInfo(path).fileName();
             });
             return;
-        } else {
-            // Une page HTML porte l'étude ouverte, jamais la bibliothèque : c'est un
-            // document à lire, pas une base.
-            auto data = page ? QByteArray::fromStdString(studyPage(game_))
-                        : path.endsWith(".epd", Qt::CaseInsensitive)
-                            ? QByteArray::fromStdString(t64::exportEpd(game_, node_))
-                            : (all ? db_->exportPgn() : s(game_.pgn())).toUtf8();
-            if (path.endsWith(".t64", Qt::CaseInsensitive))
-                t64::Archive::append(path, data);
-            else
-                atomicWrite(path, data);
         }
+        // Une page HTML porte l'étude ouverte, jamais la bibliothèque : c'est un
+        // document à lire, pas une base.
+        const auto data = QByteArray::fromStdString(page ? studyPage(game_)
+                                                    : path.endsWith(".epd", Qt::CaseInsensitive)
+                                                        ? t64::exportEpd(game_, node_)
+                                                        : game_.pgn());
+        if (archive)
+            t64::Archive::append(path, data);
+        else
+            atomicWrite(path, data);
         emit message(tr("Export terminé : ") + QFileInfo(path).fileName());
     } catch (const std::exception &e) {
         fail(e);
@@ -1783,8 +1841,10 @@ void Controller::backup(const QString &url) {
     try {
         require(!busy_, "Attendez la fin du traitement.");
         checkpoint();
-        db_->backup(localPath(url));
-        emit message(tr("Sauvegarde complète créée, entraînements inclus."));
+        runLibraryTask("library", [path = localPath(url), canceled = cancelTask_](t64::Database &db, ImportResult &r) {
+            db.backup(path, canceled.get());
+            r.detail = tr("Sauvegarde complète créée, entraînements inclus.");
+        });
     } catch (const std::exception &e) {
         fail(e);
     }
@@ -1796,9 +1856,18 @@ void Controller::openBackup(const QString &url) {
         checkpoint();
         const auto path = localPath(url);
         require(QFileInfo::exists(path), "Bibliothèque introuvable.");
-        auto candidate = std::make_unique<t64::Database>(path);
-        require(candidate->integrity() == "ok", "Cette bibliothèque est endommagée.");
-        db_ = std::move(candidate);
+        // Une grande base se relit en minutes, et une ancienne s'y met à niveau.
+        runLibraryTask("open", [path](t64::Database &, ImportResult &r) {
+            r.detail = path;
+            require(t64::Database(path).integrity() == "ok", "Cette bibliothèque est endommagée.");
+        });
+    } catch (const std::exception &e) {
+        fail(e);
+    }
+}
+void Controller::adoptLibrary(const QString &path) {
+    try {
+        db_ = std::make_unique<t64::Database>(path);
         ++repertoireGeneration_;
         if (cancelRepertoireRead_)
             cancelRepertoireRead_->store(true);
@@ -2362,9 +2431,9 @@ void Controller::groupLibraryByOpening() {
         QSet<QString> families;
         for (const auto &label : labels)
             families.insert(label.toString());
-        const int ranged = db_->groupByOpening(labels);
-        refreshLibrary();
-        emit message(tr("%1 partie(s) rangée(s) en %2 ouverture(s).").arg(ranged).arg(families.size()));
+        runLibraryTask("library", [labels, families = families.size()](t64::Database &db, ImportResult &r) {
+            r.detail = tr("%1 partie(s) rangée(s) en %2 ouverture(s).").arg(db.groupByOpening(labels)).arg(families);
+        });
     } catch (const std::exception &e) {
         fail(e);
     }
@@ -2597,13 +2666,15 @@ bool Controller::playPersonaMove() {
         personaFor_.clear();
     } else if (persona != personaFor_) {
         personaFor_ = persona;
-        personaNames_ = db_->playerSpellings(persona);
+        personaNames_.clear();
     }
     QStringList path;
     for (int n = node_; n > 0; n = game_.nodes[n].parent)
         path.prepend(s(game_.nodes[n].uci));
     QVariantList moves;
     try {
+        if (personaNames_.isEmpty())
+            personaNames_ = db_->playerSpellings(persona);
         moves = db_->opponentTree(personaNames_, !humanWhite_, path)["moves"].toList();
     } catch (const std::exception &) {
         return false;
@@ -3265,10 +3336,6 @@ void Controller::finishTraining() {
     // Arrêter l'entraînement arrête la leçon ; passer au chapitre suivant, non.
     if (!lessonAdvancing_)
         lesson_.clear();
-    if (blindSession_) {
-        blindSession_ = false;
-        setPreference("blindfold", blindBefore_);
-    }
     if (!trainingActive())
         return;
     game_ = beforeTraining_;

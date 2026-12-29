@@ -316,7 +316,7 @@ QVariantMap Database::personalStats(const QStringList &names, const QDate &today
     QSqlQuery q(db_);
     q.setForwardOnly(true);
     q.prepare(
-        "SELECT white,result,eco,date,white_elo,black_elo,substr(pgn,1,1500),black,site FROM games WHERE deleted=0 AND "
+        "SELECT white,result,eco,date,white_elo,black_elo,substr(pgn,1,1500),black,site FROM games WHERE +deleted=0 AND "
         "(white COLLATE NOCASE IN (" +
         marks.join(',') + ") OR black COLLATE NOCASE IN (" + marks.join(',') + ")) ORDER BY date,id");
     for (int i = 0; i < 2; ++i)
@@ -448,7 +448,7 @@ QVariantMap Database::clockReport(const QStringList &names, int budget) {
     // Les parties pas encore lues : une fois chacune, pendule ou non.
     QSqlQuery pending(db_);
     pending.setForwardOnly(true);
-    pending.prepare("SELECT id,pgn FROM games g WHERE deleted=0 AND (white" + in + " OR black" + in +
+    pending.prepare("SELECT id,pgn FROM games g WHERE +deleted=0 AND (white" + in + " OR black" + in +
                     ") AND NOT EXISTS(SELECT 1 FROM clock_stats c WHERE c.game=g.id) LIMIT ?");
     bind(pending, 2);
     pending.addBindValue(budget);
@@ -563,7 +563,7 @@ QVariantList Database::weeklyProgress(const QStringList &names, const QDate &tod
                   "(SELECT c.start>0 FROM clock_stats c WHERE c.game=g.id AND c.side=CASE WHEN g.white" + in +
                   " THEN 0 ELSE 1 END),(SELECT c.zeitnot FROM clock_stats c WHERE c.game=g.id AND "
                   "c.side=CASE WHEN g.white" + in + " THEN 0 ELSE 1 END) "
-                  "FROM games g LEFT JOIN game_reviews r ON r.game=g.id WHERE g.deleted=0 AND (g.white" + in +
+                  "FROM games g LEFT JOIN game_reviews r ON r.game=g.id WHERE +g.deleted=0 AND (g.white" + in +
                   " OR g.black" + in + ") AND g.date>=?");
         for (int i = 0; i < 7; ++i)
             for (const auto &n : names)
@@ -630,7 +630,7 @@ QList<QPair<QString, bool>> Database::playerPgns(const QStringList &names, int l
     const auto marks = QStringList(names.size(), "?").join(',');
     QSqlQuery q(db_);
     q.setForwardOnly(true);
-    q.prepare("SELECT pgn, white COLLATE NOCASE IN (" + marks + ") FROM games WHERE deleted=0 AND (white COLLATE NOCASE IN (" +
+    q.prepare("SELECT pgn, white COLLATE NOCASE IN (" + marks + ") FROM games WHERE +deleted=0 AND (white COLLATE NOCASE IN (" +
               marks + ") OR black COLLATE NOCASE IN (" + marks + ")) ORDER BY date DESC, id DESC LIMIT ?");
     for (int i = 0; i < 3; ++i)
         for (const auto &n : names)
@@ -660,7 +660,7 @@ QStringList Database::samplePgns(int limit) const {
 }
 QStringList Database::randomPgns(int count, int plies) const {
     QSqlQuery bounds(db_);
-    if (!bounds.exec("SELECT MIN(id),MAX(id) FROM games") || !bounds.next() || bounds.value(0).isNull())
+    if (!bounds.exec("SELECT (SELECT MIN(id) FROM games),(SELECT MAX(id) FROM games)") || !bounds.next() || bounds.value(0).isNull())
         return {};
     const qint64 first = bounds.value(0).toLongLong(), span = bounds.value(1).toLongLong() - first + 1;
     QSqlQuery q(db_);
@@ -685,7 +685,7 @@ static void run(QSqlQuery &query) {
 }
 qint64 Database::randomRatedGame() const {
     QSqlQuery bounds(db_);
-    if (!bounds.exec("SELECT MIN(id),MAX(id) FROM games") || !bounds.next() || bounds.value(0).isNull())
+    if (!bounds.exec("SELECT (SELECT MIN(id) FROM games),(SELECT MAX(id) FROM games)") || !bounds.next() || bounds.value(0).isNull())
         return 0;
     const qint64 first = bounds.value(0).toLongLong(), span = bounds.value(1).toLongLong() - first + 1;
     QSqlQuery q(db_);
@@ -703,7 +703,7 @@ qint64 Database::randomRatedGame() const {
 }
 qint64 Database::gameOfDay(const QDate &day) const {
     QSqlQuery bounds(db_);
-    if (!bounds.exec("SELECT MIN(id),MAX(id) FROM games") || !bounds.next() || bounds.value(0).isNull())
+    if (!bounds.exec("SELECT (SELECT MIN(id) FROM games),(SELECT MAX(id) FROM games)") || !bounds.next() || bounds.value(0).isNull())
         return 0;
     const qint64 first = bounds.value(0).toLongLong(), span = bounds.value(1).toLongLong() - first + 1;
     // Un grand multiplicateur impair disperse les jours voisins dans toute la base.

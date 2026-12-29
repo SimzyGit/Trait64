@@ -120,9 +120,7 @@ QStringList Database::playerSpellings(const QString &name) const {
     const auto surname = key.section('|', 0, 0);
     QSqlQuery q(db_);
     q.prepare(
-        "SELECT DISTINCT white FROM games WHERE deleted=0 AND white LIKE ? UNION SELECT DISTINCT black FROM "
-        "games WHERE deleted=0 AND black LIKE ?");
-    q.addBindValue("%" + surname + "%");
+        "SELECT name FROM player_counts WHERE games>0 AND name LIKE ? ORDER BY name");
     q.addBindValue("%" + surname + "%");
     need(q.exec(), q.lastError().text());
     QStringList out{name};
@@ -140,7 +138,7 @@ qint64 Database::collectPlayerGames(const QVariantMap &source, const QStringList
     if (names.isEmpty())
         return id;
     QSqlQuery q(db_);
-    q.prepare("SELECT id FROM games WHERE deleted=0 AND (white COLLATE NOCASE IN (" + marks(names.size()) +
+    q.prepare("SELECT id FROM games WHERE +deleted=0 AND (white COLLATE NOCASE IN (" + marks(names.size()) +
               ") OR black COLLATE NOCASE IN (" + marks(names.size()) + "))");
     for (int i = 0; i < 2; ++i)
         for (const auto &n : names)
@@ -171,7 +169,7 @@ int Database::recentRating(const QStringList &names, int games) const {
     const auto in = " COLLATE NOCASE IN (" + marks(names.size()) + ")";
     // AVG porte sur toute la sous-requête : on borne d'abord aux dernières parties classées.
     q.prepare("SELECT AVG(elo) FROM (SELECT elo FROM (SELECT CASE WHEN white" + in +
-              " THEN white_elo ELSE black_elo END elo,date,id FROM games WHERE deleted=0 AND (white" + in +
+              " THEN white_elo ELSE black_elo END elo,date,id FROM games WHERE +deleted=0 AND (white" + in +
               " OR black" + in + ")) WHERE elo>0 ORDER BY date DESC,id DESC LIMIT ?)");
     for (int i = 0; i < 3; ++i)
         for (const auto &n : names)
@@ -194,8 +192,16 @@ QVariantMap Database::opponentTree(const QStringList &names, bool white, const Q
     const QString column = white ? "g.white" : "g.black";
     QSqlQuery q(db_);
     q.setForwardOnly(true);
+    // Au début de la partie, toute la base passe par cette position : on part alors des parties
+    // du joueur. Plus loin, c'est la position qui est rare.
+    QSqlQuery common(db_);
+    common.prepare("SELECT COALESCE(SUM(count),0) FROM opening_stats WHERE key=?");
+    common.addBindValue(key);
+    need(common.exec() && common.next(), common.lastError().text());
+    const bool byPlayer = common.value(0).toLongLong() > 5000;
     q.prepare(
-        "SELECT p.game_id,p.uci,p.san,g.result,g.date FROM positions p JOIN games g ON g.id=p.game_id WHERE "
+        "SELECT p.game_id,p.uci,p.san,g.result,g.date FROM " +
+        QString(byPlayer ? "games g CROSS JOIN positions p ON p.game_id=g.id" : "positions p CROSS JOIN games g ON g.id=p.game_id") + " WHERE "
         "p.key=? AND g.deleted=0 AND " +
         column + " COLLATE NOCASE IN (" + marks(names.size()) + ") ORDER BY p.game_id,p.ply");
     q.addBindValue(key);
