@@ -1,3 +1,20 @@
+## 1.14.0 — décembre 2026
+
+**Apprendre de ses propres fautes, et lire ses livres devant l'échiquier.**
+
+- **Vos fautes en exercices** : vos parties Lichess et Chess.com sont relues, et les positions ratées reviennent jusqu'à ce que vous les maîtrisiez.
+- **Dix mille puzzles inclus**, et la base complète de Lichess en un clic.
+- **Structures de pions** : vos points forts et faibles dans le bilan, ceux de l'adversaire dans la préparation, avec ce qu'il faut viser ou éviter.
+- **Vos livres d'échecs** : PDF et EPUB rangés comme vos études, à lire à côté de l'échiquier. Un clic sur un diagramme le pose, un clic sur les coups les joue.
+- **Leçons** : 50 parties commentées par Capablanca et Tarrasch, et 36 finales à lire puis à jouer.
+- **À plusieurs** : une même étude par Internet, sans compte et chiffrée, ou un échiquier partagé par code QR sur le même réseau.
+- **Tournois à venir** déclarés à la FIDE, à ajouter à l'agenda.
+- **Coups pratiques, parties simulées, roue des ouvertures, comparaison de joueurs et bilan de l'année.**
+- **Six langues de plus**, traduites en partie : russe, ukrainien, turc, grec, ouzbek, chinois. Le reste s'affiche en anglais.
+- **Nouveaux paquets** : Linux ARM 64 bits et Mac Intel.
+
+**Corrigé.** Sur Android, aucune base ne se téléchargeait et les comptes Lichess et Chess.com ne répondaient pas : c'est réparé. Un téléchargement coupé reprend où il en était, et corriger un nom dans des milliers de parties ne fige plus la fenêtre.
+
 ## 1.13.0 — décembre 2026
 
 **Le téléphone refait à neuf, et de quoi progresser en s'amusant.**

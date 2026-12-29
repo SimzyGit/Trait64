@@ -1,6 +1,6 @@
 # Changements
 
-## À venir
+## Version 1.14.0 — décembre 2026
 
 - **Android, corrigé** : aucune base ni aucun moteur ne se téléchargeait. Il manquait à l'APK les bibliothèques de chiffrement (OpenSSL) : toute connexion https échouait, comptes Lichess et Chess.com compris.
 - **Téléchargements** : une connexion coupée reprend où elle en était ; la place libre est vérifiée avant de commencer.
