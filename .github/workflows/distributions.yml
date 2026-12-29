@@ -29,12 +29,12 @@ jobs:
         run: |
           gh api "repos/${{ github.repository }}/releases?per_page=1" --jq '.[0].tag_name' > tag.txt
           id="$(gh api "repos/${{ github.repository }}/releases?per_page=1" \
-                --jq '.[0].assets[] | select(.name | endswith(".AppImage")) | .id')"
+                --jq '.[0].assets[] | select(.name | endswith("x86_64.AppImage")) | .id')"
           gh api -H "Accept: application/octet-stream" \
              "repos/${{ github.repository }}/releases/assets/${id}" > Trait64.AppImage
           chmod +x Trait64.AppImage
           gh api "repos/${{ github.repository }}/releases?per_page=1" \
-            --jq '.[0].assets[] | select(.name | endswith(".deb")) | "\(.id) \(.name)"' |
+            --jq '.[0].assets[] | select(.name | endswith("amd64.deb")) | "\(.id) \(.name)"' |
           while read -r id name; do
             gh api -H "Accept: application/octet-stream" \
                "repos/${{ github.repository }}/releases/assets/${id}" > "$name"

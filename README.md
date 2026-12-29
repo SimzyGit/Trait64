@@ -114,11 +114,11 @@ Ou bien, depuis la [page des versions](https://github.com/SimzyGit/Trait64/relea
 | --- | --- | --- |
 | Windows 10 ou 11 (64 bits) | `Trait64-…-windows-x86_64.zip` | décompressez, lancez `trait64.exe` |
 | macOS (puce Apple) | `Trait64-…-macos-arm64.dmg` | ouvrez l’image, glissez dans Applications |
-| macOS (puce Intel), dès la 1.14 | `Trait64-…-macos-x86_64.dmg` | ouvrez l’image, glissez dans Applications |
+| macOS (puce Intel) | `Trait64-…-macos-x86_64.dmg` | ouvrez l’image, glissez dans Applications |
 | Debian 12 · 13 | `trait64_…_debianXX_amd64.deb` | `sudo apt install ./fichier.deb` |
 | Android (64 bits) | `Trait64-…-android-arm64.apk` | ouvrez le fichier, autorisez l’installation |
 | Autre Linux 64 bits | `Trait64-…-linux-x86_64.AppImage` | rendez exécutable, puis ouvrez |
-| Linux ARM (Raspberry Pi 64 bits…), dès la 1.14 | `Trait64-…-linux-aarch64.AppImage` ou `trait64_…_arm64.deb` | comme ci-dessus |
+| Linux ARM (Raspberry Pi 64 bits…) | `Trait64-…-linux-aarch64.AppImage` ou `trait64_…_arm64.deb` | comme ci-dessus |
 
 Les mises à jour sont signées et vérifiées par le logiciel. Les paquets n’ont en revanche pas de certificat Microsoft ni Apple : au premier lancement, Windows (SmartScreen) et macOS (Gatekeeper) demandent une confirmation. Sur macOS, faites clic droit → **Ouvrir**.
 

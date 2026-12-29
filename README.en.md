@@ -114,11 +114,11 @@ Or from the [releases page](https://github.com/SimzyGit/Trait64/releases):
 | --- | --- | --- |
 | Windows 10 or 11 (64-bit) | `Trait64-…-windows-x86_64.zip` | unzip, run `trait64.exe` |
 | macOS (Apple silicon) | `Trait64-…-macos-arm64.dmg` | open the image, drag to Applications |
-| macOS (Intel), from 1.14 | `Trait64-…-macos-x86_64.dmg` | open the image, drag to Applications |
+| macOS (Intel) | `Trait64-…-macos-x86_64.dmg` | open the image, drag to Applications |
 | Debian 12 · 13 | `trait64_…_debianXX_amd64.deb` | `sudo apt install ./file.deb` |
 | Android (64-bit) | `Trait64-…-android-arm64.apk` | open the file, allow the installation |
 | Other 64-bit Linux | `Trait64-…-linux-x86_64.AppImage` | make executable, then open |
-| Linux ARM (64-bit Raspberry Pi…), from 1.14 | `Trait64-…-linux-aarch64.AppImage` or `trait64_…_arm64.deb` | as above |
+| Linux ARM (64-bit Raspberry Pi…) | `Trait64-…-linux-aarch64.AppImage` or `trait64_…_arm64.deb` | as above |
 
 Updates are signed and verified by the app. The packages carry no Microsoft or Apple certificate, though: on first launch, Windows (SmartScreen) and macOS (Gatekeeper) ask for confirmation. On macOS, right-click → **Open**.
 

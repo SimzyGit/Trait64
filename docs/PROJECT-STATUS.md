@@ -6,7 +6,7 @@ Ce document présente **le code fusionné dans `main` et les versions réellemen
 
 ## Dernière version publiée
 
-**[v1.13.0](https://github.com/SimzyGit/Trait64/releases/tag/v1.13.0)** — décembre 2026. Interface Android réécrite, visite guidée et lexique, adversaires nommés avec coach et indices, mats types, quiz d’ouvertures et d’Elo, défis de l’échiquier, partie du jour, activité, pendule, ambiances. Sur Android, ces nouveautés sont compilées et parcourues dans l’interface simulée à 360 pixels, sans appareil réel. ([Notes de version](RELEASE-NOTES.md)).
+**[v1.14.0](https://github.com/SimzyGit/Trait64/releases/tag/v1.14.0)** — décembre 2026. Téléchargements réparés sur Android, exercices tirés de ses propres fautes, dix mille puzzles inclus, structures de pions dans le bilan et la préparation, livres PDF et EPUB à côté de l'échiquier, étude à plusieurs, tournois à venir, six langues traduites en partie, paquets Linux ARM et Mac Intel. Le téléchargement est vérifié sur un Android 14 simulé, sans appareil réel. ([Notes de version](RELEASE-NOTES.md)).
 
 Les versions précédentes sont dans les [notes de version](RELEASE-NOTES.md).
 
