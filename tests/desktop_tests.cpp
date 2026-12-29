@@ -3006,8 +3006,6 @@ int main(int argc, char **argv) {
             {
                 // Ctrl + molette sur la liste : la taille du texte, bornée.
                 window->setProperty("page", 1);
-                // La page doit être posée avant la molette : sur une machine lente, 50 ms ne
-                // suffisaient pas toujours, l'événement tombait à côté de la liste.
                 auto *list = visualItem(window->contentItem(), "libraryResults");
                 for (int i = 0; i < 100 && !(list && list->isVisible() && list->height() > 0); ++i)
                     QTest::qWait(20);
@@ -3015,6 +3013,8 @@ int main(int argc, char **argv) {
                 check(list, "The library list is reachable");
                 const auto scale = c.preferences()["fontScale"].toDouble();
                 const auto wheel = [&](int delta, Qt::KeyboardModifiers modifiers) {
+                    // La liste ne répond pas pendant une recherche, et le tri ci-dessus en lance une.
+                    check(QTest::qWaitFor([&] { return list->isEnabled(); }, 10000), "The list answers once searched");
                     const QPointF at = list->mapToScene(QPointF(list->width() / 2, list->height() / 2));
                     QWheelEvent event(at, window->mapToGlobal(at.toPoint()), {}, {0, delta}, Qt::NoButton,
                                       modifiers, Qt::NoScrollPhase, false);
