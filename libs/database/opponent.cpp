@@ -148,7 +148,7 @@ qint64 Database::collectPlayerGames(const QVariantMap &source, const QStringList
     while (q.next())
         games << q.value(0).toLongLong();
     q.finish();
-    sql("SAVEPOINT collect_player");
+    lockFor("collect_player");
     try {
         for (auto game : games)
             linkSource(id, game);

@@ -6,6 +6,7 @@
 // au-delà de ce que les parties disent : un classement est celui inscrit dans la partie,
 // une performance celle de la formule FIDE sur les adversaires classés.
 #include "database.h"
+#include "writing.h"
 #include "crosstable.h"
 #include "accuracy.h"
 #include "rating.h"
@@ -467,7 +468,7 @@ QVariantMap Database::clockReport(const QStringList &names, int budget) {
     }
     pending.finish();
     if (!read.isEmpty()) {
-        sql("SAVEPOINT clock_stats");
+        lockFor("clock_stats");
         try {
             QSqlQuery insert(db_);
             insert.prepare("INSERT OR REPLACE INTO clock_stats VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)");
@@ -678,10 +679,6 @@ QStringList Database::randomPgns(int count, int plies) const {
         }
     }
     return out;
-}
-static void run(QSqlQuery &query) {
-    if (!query.exec())
-        throw std::runtime_error(query.lastError().text().toStdString());
 }
 qint64 Database::randomRatedGame() const {
     QSqlQuery bounds(db_);

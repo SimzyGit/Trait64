@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Deux joueurs face à face, et l'année d'un joueur en quelques chiffres.
 #include "database.h"
+#include "writing.h"
 #include <QDate>
 #include <QMap>
 #include <QSet>
@@ -15,10 +16,9 @@ namespace {
 QString marks(qsizetype count) {
     return QStringList(count, "?").join(',');
 }
-void run(QSqlQuery &q) {
+void read(QSqlQuery &q) {
     q.setForwardOnly(true);
-    if (!q.exec())
-        throw std::runtime_error(q.lastError().text().toStdString());
+    run(q);
 }
 // 1, ½ ou 0 pour ce joueur ; −1 quand la partie n'a pas de résultat.
 double pointsOf(const QString &result, bool white) {
@@ -48,7 +48,7 @@ QVariantMap Database::duel(const QString &first, const QString &second) const {
         for (int twice = 0; twice < 2; ++twice)
             for (const auto &name : own)
                 q.addBindValue(name);
-        run(q);
+        read(q);
         while (q.next()) {
             const bool white = q.value(0).toBool();
             ++games;
@@ -85,7 +85,7 @@ QVariantMap Database::duel(const QString &first, const QString &second) const {
     for (const auto &group : {names[0], names[1], names[1], names[0]})
         for (const auto &name : group)
             q.addBindValue(name);
-    run(q);
+    read(q);
     while (q.next()) {
         const double points = pointsOf(q.value(3).toString(), names[0].contains(q.value(1).toString(), Qt::CaseInsensitive));
         if (points >= 0)
@@ -131,7 +131,7 @@ QVariantMap Database::yearReview(const QStringList &names, int year) const {
         for (const auto &name : names)
             q.addBindValue(name);
     }
-    run(q);
+    read(q);
     int games = 0, wins = 0, draws = 0, losses = 0, streak = 0, longest = 0, bestElo = 0, peak = 0;
     QVariantMap bestWin;
     std::array<int, 12> months{};

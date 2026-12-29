@@ -22,6 +22,8 @@
 - Fiche d'un joueur, bilans, préparation, tableau de tournoi : de plusieurs secondes à quelques centièmes sur 780 000 parties. SQLite n'avait aucune mesure de ses tables et relisait toute la base ; elles sont prises après chaque gros import, en moins d'une seconde.
 - Restaurer six gigaoctets : moins de deux minutes au lieu de cinq.
 - Le bilan d'une finale, demandé à chaque coup, se calcule hors de la fenêtre et se garde en mémoire.
+- Enregistrer une partie, une fiche ou un problème résolu pendant un gros import : l'import cède sa place en moins d'une seconde. Il pouvait la garder plus de cinq secondes, et l'enregistrement était alors refusé.
+- Lecture des parties PGN : 22 % de calcul en moins.
 - Sauvegarder (y compris avant une mise à jour), restaurer, ouvrir, réparer, comparer deux bases, chercher les doublons, ranger par ouverture et exporter en Polyglot ou `.t64` ne figent plus la fenêtre.
 
 **Code** : fonctions et traductions que plus rien n'appelait, retirées ; l'application n'est plus compilée deux fois pour les tests ; un test lance le vrai programme sous Linux (premier lancement, second, après un plantage, bibliothèque illisible).

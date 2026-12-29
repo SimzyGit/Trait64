@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Tactical puzzles: a local bank (Lichess CC0 export, own mistakes) and the attempt history.
 #include "database.h"
+#include "writing.h"
 #include <QDate>
 #include <QHash>
 #include <QRandomGenerator>
@@ -10,10 +11,6 @@
 
 namespace t64 {
 namespace {
-void run(QSqlQuery &q) {
-    if (!q.exec())
-        throw std::runtime_error(q.lastError().text().toStdString());
-}
 // Un thème Lichess (« fork ») ou une ouverture (« opening:Sicilian_Defense ») : les deux se
 // cherchent mot à mot, dans leur colonne.
 void filterTheme(QString &statement, QVariantList &args, const QString &theme, const QString &alias = {}) {
@@ -54,7 +51,7 @@ void Database::createPuzzleTables() {
 }
 
 int Database::addPuzzles(const std::vector<Puzzle> &puzzles) {
-    sql("SAVEPOINT puzzles_add");
+    lockFor("puzzles_add");
     try {
         QSqlQuery q(db_);
         // Un puzzle déjà présent garde son historique ; seules ses ouvertures manquantes

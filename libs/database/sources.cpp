@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "database.h"
+#include "writing.h"
 #include <QSet>
 #include <QSqlError>
 #include <QSqlQuery>
@@ -10,10 +11,6 @@
 
 namespace t64 {
 namespace {
-void run(QSqlQuery &q) {
-    if (!q.exec())
-        throw std::runtime_error(q.lastError().text().toStdString());
-}
 } // namespace
 void Database::upgradeV4(int originalVersion) {
     if (originalVersion >= 4)
@@ -133,7 +130,7 @@ QVariantList Database::sourceChapters(qint64 source, int limit) const {
     return rows;
 }
 qint64 Database::addChapter(qint64 source, const Game &game) {
-    sql("SAVEPOINT add_chapter");
+    lockFor("add_chapter");
     try {
         const auto id = save(game);
         QSqlQuery q(db_);
@@ -169,7 +166,7 @@ bool Database::moveChapter(qint64 source, qint64 game, int delta) {
     if (from < 0 || delta == 0 || to < 0 || to >= order.size())
         return false;
     order.move(from, to);
-    sql("SAVEPOINT move_chapter");
+    lockFor("move_chapter");
     try {
         QSqlQuery q(db_);
         q.prepare("UPDATE source_games SET ord=? WHERE source_id=? AND game_id=?");
@@ -188,7 +185,7 @@ bool Database::moveChapter(qint64 source, qint64 game, int delta) {
     }
 }
 bool Database::removeChapter(qint64 source, qint64 game) {
-    sql("SAVEPOINT remove_chapter");
+    lockFor("remove_chapter");
     try {
         QSqlQuery q(db_);
         q.prepare("DELETE FROM source_games WHERE source_id=? AND game_id=?");
@@ -218,7 +215,7 @@ void Database::setSourcePurpose(qint64 source, const QString &purpose) {
     run(q);
 }
 int Database::removeSource(qint64 source) {
-    sql("SAVEPOINT remove_source");
+    lockFor("remove_source");
     try {
         QSqlQuery q(db_);
         q.prepare(
@@ -248,7 +245,7 @@ int Database::excludePlayer(qint64 source, const QString &name) {
     const auto player = name.simplified();
     if (!source || player.isEmpty())
         return 0;
-    sql("SAVEPOINT exclude_player");
+    lockFor("exclude_player");
     try {
         QSqlQuery add(db_);
         add.prepare("INSERT OR IGNORE INTO source_exclusions(source_id,name) VALUES(?,?)");
@@ -307,7 +304,7 @@ std::function<bool(const Game &)> Database::exclusionFilter(qint64 source) const
     };
 }
 qint64 Database::addGameToSource(const QVariantMap &source, const Game &game) {
-    sql("SAVEPOINT add_to_source");
+    lockFor("add_to_source");
     try {
         const auto id = save(game);
         linkSource(registerSource(source), id);
@@ -339,7 +336,7 @@ QHash<QString, QString> Database::playerCountries() const {
     return out;
 }
 void Database::savePlayerCountries(const QHash<QString, QString> &countries) {
-    sql("SAVEPOINT player_countries");
+    lockFor("player_countries");
     try {
         QSqlQuery q(db_);
         q.prepare("INSERT OR REPLACE INTO player_countries(name,country) VALUES(?,?)");
@@ -449,7 +446,7 @@ QVariantMap Database::mergeSources(const QString &title, const QList<qint64> &so
         if (keepGoing && !keepGoing())
             throw std::runtime_error("Fusion interrompue : aucune base créée.");
     };
-    sql("SAVEPOINT merge_sources");
+    lockFor("merge_sources");
     try {
         const auto id = registerSource({{"id", "merge:" + QUuid::createUuid().toString(QUuid::WithoutBraces)},
                                         {"title", name},

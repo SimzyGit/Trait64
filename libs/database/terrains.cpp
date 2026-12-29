@@ -71,7 +71,7 @@ QVariantMap Database::terrainReport(const QStringList &names, int budget, const 
         classify();
         for (auto &helper : helpers)
             helper.join();
-        sql("SAVEPOINT terrains");
+        lockFor("terrains");
         try {
             QSqlQuery insert(db_);
             insert.prepare("INSERT OR REPLACE INTO game_terrains VALUES(?,?,?,?)");

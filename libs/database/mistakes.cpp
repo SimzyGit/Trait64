@@ -2,6 +2,7 @@
 // Les fautes d'un joueur, tirées des bilans terminés et rendues en exercices : la même
 // position, à la même décision, jusqu'à ce qu'elle soit acquise.
 #include "accuracy.h"
+#include "writing.h"
 #include "database.h"
 #include "tactics.h"
 #include <QCryptographicHash>
@@ -15,10 +16,6 @@
 
 namespace t64 {
 namespace {
-void run(QSqlQuery &q) {
-    if (!q.exec())
-        throw std::runtime_error(q.lastError().text().toStdString());
-}
 struct Verdict {
     QVariantMap best;
     bool known = false;
@@ -106,7 +103,7 @@ QVariantMap Database::harvestMistakes(const QStringList &names, int budget) {
     jobs.finish();
     int found = 0, again = 0;
     for (const auto &job : todo) {
-        sql("SAVEPOINT mistakes");
+        lockFor("mistakes");
         try {
             const auto [fresh, repeated] = harvestGame(job.id, job.game, job.white);
             found += fresh;

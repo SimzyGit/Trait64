@@ -252,8 +252,7 @@ qint64 Database::renameName(const QString &field, const QString &from, const QSt
         return 0;
     const auto only = headerOnly(field);
     const bool player = only.isEmpty() && column(field) == "player";
-    if (!db_.transaction())
-        throw std::runtime_error(db_.lastError().text().toStdString());
+    sql("BEGIN IMMEDIATE"); // lire d'abord exposerait à un refus immédiat pendant un import
     qint64 changed = 0;
     try {
         if (!only.isEmpty()) {

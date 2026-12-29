@@ -15,6 +15,7 @@
 //  - une position exacte au-delà de l'horizon se retrouve en rejouant les seules parties
 //    qui ont eu ce matériel et ces pions : quelques centaines au lieu de toute la base.
 #include "cancellation.h"
+#include "writing.h"
 #include "cql.h"
 #include "database.h"
 #include "game.h"
@@ -34,10 +35,6 @@
 
 namespace t64 {
 namespace {
-void run(QSqlQuery &q) {
-    if (!q.exec())
-        throw std::runtime_error((q.lastQuery() + ": " + q.lastError().text()).toStdString());
-}
 const char *const samePositions = "(key,uci) IN(SELECT key,uci FROM positions WHERE game_id=%1 AND uci<>'')";
 } // namespace
 

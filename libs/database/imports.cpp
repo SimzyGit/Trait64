@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "database.h"
+#include "writing.h"
 #include "parallel.h"
 #include "hardware.h"
 #include <filesystem>
@@ -8,7 +9,9 @@
 #include <QFileInfo>
 #include <QLockFile>
 #include <QSqlError>
+#include <QScopeGuard>
 #include <QSqlQuery>
+#include <QThread>
 #include <QUrl>
 #include <QUuid>
 #include <array>
@@ -21,10 +24,6 @@ namespace {
 void require(bool ok, const QString &error) {
     if (!ok)
         throw std::runtime_error(error.toStdString());
-}
-void run(QSqlQuery &q) {
-    if (!q.exec())
-        throw std::runtime_error(q.lastError().text().toStdString());
 }
 QString lockPath(const QString &database) {
     return QFileInfo(database).canonicalFilePath() + ".import.lock";
@@ -69,7 +68,7 @@ qint64 Database::createImportJob(const QString &path, const QVariantMap &source)
             {"title", file.completeBaseName()},
             {"source", QUrl::fromLocalFile(canonical).toString()},
             {"license", "Licence non renseignée (fichier local)"}};
-    sql("SAVEPOINT create_import_job");
+    lockFor("create_import_job");
     try {
         const auto sourceId = registerSource(origin);
         QSqlQuery q(db_);
@@ -275,6 +274,8 @@ QVariantMap Database::runImportJob(qint64 id, const std::function<bool(const Imp
             p.committedBytes = complete ? p.total : nextOffset;
         };
         int sinceCommit = 0;
+        givesWay = true;
+        const auto usual = qScopeGuard([] { givesWay = false; });
         notify();
         transformPgnParallel<Prepared>(
             input, workers, [&excluded](const std::string &pgn) { return prepareRecord(pgn, excluded); },
@@ -293,9 +294,13 @@ QVariantMap Database::runImportJob(qint64 id, const std::function<bool(const Imp
                 }
                 nextOffset = start + qint64(offset);
                 p.bytes = std::max(p.bytes, nextOffset);
-                if (sinceCommit >= batchSize) {
+                if (const bool awaited = transaction && writersWaiting > 0; awaited || sinceCommit >= batchSize) {
                     commit(false);
                     sinceCommit = 0;
+                    // SQLite réessaie toutes les cent millisecondes au plus : reprendre la main
+                    // tout de suite la lui refuserait encore.
+                    for (int i = 0; awaited && writersWaiting > 0 && i < 100; ++i)
+                        QThread::msleep(5);
                 }
                 notify();
             },

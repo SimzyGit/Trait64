@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "accuracy.h"
+#include "writing.h"
 #include "database.h"
 #include "findings.h"
 #include <QHash>
@@ -16,10 +17,6 @@ namespace {
 void require(bool ok, const QString &error) {
     if (!ok)
         throw std::runtime_error(error.toStdString());
-}
-void run(QSqlQuery &q) {
-    if (!q.exec())
-        throw std::runtime_error(q.lastError().text().toStdString());
 }
 QString json(const QVariant &value) {
     return QString::fromUtf8(QJsonDocument::fromVariant(value).toJson(QJsonDocument::Compact));
@@ -462,7 +459,7 @@ void Database::saveAnalysisResult(qint64 id, int ordinal, int node, const QStrin
     require(!lines.empty(), "Aucune évaluation exacte reçue.");
     const auto data = json(lines);
     require(data.size() <= 128 * 1024, "Réponse d’analyse trop volumineuse.");
-    sql("SAVEPOINT analysis_result");
+    lockFor("analysis_result");
     try {
         const auto job = analysisJob(id, false);
         require(job["status"] == "running" && ordinal >= 0 && ordinal < job["total"].toInt(),

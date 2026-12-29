@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Schema 8: positions are indexed by their 64-bit Zobrist key instead of FEN text.
 #include "database.h"
+#include "writing.h"
 #include "game.h"
 #include <QSaveFile>
 #include <QSqlError>
@@ -14,10 +15,6 @@ namespace {
 void check(bool ok, const QString &error) {
     if (!ok)
         throw std::runtime_error(error.toStdString());
-}
-void run(QSqlQuery &q) {
-    if (!q.exec())
-        throw std::runtime_error(q.lastError().text().toStdString());
 }
 // Opening statistics triggers of schema 3, keyed by position hash.
 const char *openingTriggers[] = {

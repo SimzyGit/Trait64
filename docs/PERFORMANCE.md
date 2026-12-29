@@ -23,6 +23,21 @@ Le bilan d'une finale (0,4 à 0,5 s) se calcule hors de la fenêtre et se garde 
 toute la bibliothèque (Elo, tournoi, résultat : 0,6 à 1 s) restent des parcours complets, en
 arrière-plan et annulables : un index de plus par colonne ralentirait chaque import.
 
+## Faut-il un autre langage ? — 29 décembre 2026
+
+Non. Pendant un import, 60 à 65 % du calcul se passe dans SQLite, déjà écrit en C ; la lecture des
+parties en prend 17 %, répartis sur trois fils. Ce qui restait à gagner tenait à du travail fait deux
+fois, pas au C++. Version Release, 10 000 parties réelles lues par un seul fil, empreinte finale
+identique : 3,87 → 2,99 s de calcul (chaque coup n'est plus écrit deux fois, l'échiquier n'est plus
+recopié). Le logiciel affiche sa première image en 0,53 s, sans carte graphique.
+
+Écrire pendant un import de 8 000 parties, dans une base qui en contient 65 000 : au pire 0,72 s
+d'attente, aucun refus. Avant, sur la même base, l'attente atteignait 6,6 s, au-delà des 5 s que le
+logiciel tolère. Une écriture toutes les 1,5 s ramène l'import de 667 à 539 parties/s.
+
+Essayé puis abandonné : compter les ouvertures une fois par lot. Gain de 9 % sur une base vide,
+perte de 4 % sur une base de 65 000 parties.
+
 ## Import parallèle et lots de 5 000 — 22 décembre 2026
 
 Version Release, 3 lecteurs, 10 000 parties réelles dans une base vide : **611 → 1 056 parties/s**.

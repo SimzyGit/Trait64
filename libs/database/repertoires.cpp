@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "cancellation.h"
+#include "writing.h"
 #include "database.h"
 #include <QDate>
 #include <QFile>
@@ -24,10 +25,6 @@ void require(bool ok, const QString &error) {
 }
 void checkpoint(const RepertoireProgress &progress, qint64 count) {
     require(!progress || progress(count), "Traitement du répertoire annulé.");
-}
-void run(QSqlQuery &q) {
-    if (!q.exec())
-        throw std::runtime_error(q.lastError().text().toStdString());
 }
 QString str(const std::string &v) {
     return QString::fromStdString(v);
@@ -83,7 +80,7 @@ qint64 Database::createRepertoire(const QString &name, bool white, const Game &r
     checkpoint(progress, 0);
     const auto validated = title(name);
     checkedBoard(root.nodes.at(0).fen, root.chess960);
-    sql("SAVEPOINT create_repertoire");
+    lockFor("create_repertoire");
     try {
         QSqlQuery q(db_);
         q.prepare("INSERT INTO repertoires(name,white,variant,root,root_comment) VALUES(?,?,?,?,?)");
@@ -164,7 +161,7 @@ void Database::addToRepertoire(qint64 id, const Game &game, qint64 model,
     require(rootKey == key(rep["root"].toString()) || known.next(),
             "L’étude doit commencer à la racine ou à une position déjà présente dans le répertoire.");
     known.finish();
-    sql("SAVEPOINT repertoire_merge");
+    lockFor("repertoire_merge");
     try {
         // Only reachable nodes: deleted variations remain in the study's backing vector.
         std::vector<int> reachable{0};
@@ -246,7 +243,7 @@ int Database::importRepertoirePgn(qint64 id, const QByteArray &pgn, const Repert
     std::istringstream input(pgn.toStdString());
     qint64 done = 0;
     int count = 0;
-    sql("SAVEPOINT repertoire_file");
+    lockFor("repertoire_file");
     try {
         scanPgnRecords(
             input,
@@ -311,7 +308,7 @@ QVariantMap Database::repertoireOverview(qint64 id, const std::shared_ptr<std::a
 
 void Database::importRepertoire(qint64 id, const std::vector<Game> &games) {
     require(!games.empty(), "Aucune partie à ajouter au répertoire.");
-    sql("SAVEPOINT repertoire_import");
+    lockFor("repertoire_import");
     try {
         for (const auto &game : games)
             addToRepertoire(id, game);
@@ -357,7 +354,7 @@ QHash<qint64, QList<QPair<QString, QString>>> Database::plannedMoves(const QStri
 void Database::editRepertoireMove(qint64 id, const QString &fen, const QString &uci, const QString &note,
                                   bool principal) {
     require(note.size() <= 100000, "Note limitée à 100 000 caractères.");
-    sql("SAVEPOINT edit_repertoire");
+    lockFor("edit_repertoire");
     try {
         QSqlQuery q(db_);
         q.prepare("UPDATE repertoire_moves SET note=? WHERE repertoire=? AND key=? AND uci=?");
@@ -385,7 +382,7 @@ void Database::editRepertoireMove(qint64 id, const QString &fen, const QString &
 
 void Database::removeRepertoireMove(qint64 id, const QString &fen, const QString &uci) {
     const auto rep = repertoire(id);
-    sql("SAVEPOINT remove_repertoire_move");
+    lockFor("remove_repertoire_move");
     try {
         QSqlQuery q(db_);
         q.prepare("DELETE FROM repertoire_moves WHERE repertoire=? AND key=? AND uci=?");
@@ -476,7 +473,7 @@ QVariantMap Database::nextRepertoirePosition(qint64 id, bool includeFuture, bool
 }
 
 void Database::reviewRepertoire(qint64 id, const QString &fen, bool success) {
-    sql("SAVEPOINT repertoire_review");
+    lockFor("repertoire_review");
     try {
         QSqlQuery q(db_);
         q.prepare("SELECT p.interval FROM repertoire_positions p JOIN repertoires r ON r.id=p.repertoire "

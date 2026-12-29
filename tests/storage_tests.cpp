@@ -28,7 +28,9 @@
 #include <QSqlQuery>
 #include <QSqlRecord>
 #include <QTemporaryDir>
+#include <QThread>
 #include <QtEndian>
+#include <atomic>
 #include <cstring>
 #include <cmath>
 #include <iostream>
@@ -2682,6 +2684,82 @@ int main(int argc, char **argv) {
                 }
                 QSqlDatabase::removeDatabase("fixture-check");
             }
+        }
+        // Enregistrer pendant un import : le lot en cours, jamais plein ici, doit céder la place.
+        {
+            const auto path = dir.filePath("shared.sqlite"), pgn = dir.filePath("shared.pgn");
+            {
+                QFile file(pgn);
+                check(file.open(QIODevice::WriteOnly), "Shared import file");
+                for (int i = 0; i < 3000; ++i)
+                    file.write(QString("[Event \"Shared %1\"]\n[Result \"*\"]\n\n1. e4 e5 2. Nf3 Nc6 *\n\n").arg(i).toUtf8());
+            }
+            t64::Database mine(path);
+            std::atomic_bool started{false}, saved{false}, over{false};
+            QVariantMap job;
+            std::thread importer([&] {
+                try {
+                    t64::Database other(path);
+                    job = other.runImportJob(
+                        other.createImportJob(pgn),
+                        [&](const t64::ImportProgress &p) {
+                            if (p.processed > 100) {
+                                started = true;
+                                if (!saved)
+                                    QThread::msleep(1);
+                            }
+                            return true;
+                        },
+                        {}, 20000, 2);
+                } catch (const std::exception &e) {
+                    job["error"] = QString::fromUtf8(e.what());
+                }
+                started = over = true;
+            });
+            const auto joined = qScopeGuard([&] { importer.join(); });
+            while (!started)
+                QThread::msleep(1);
+            t64::Game game;
+            game.play(0, "d2d4");
+            bool kept = true;
+            try {
+                mine.save(game);
+                mine.addCard("Pendant l'import", QString::fromStdString(game.nodes[0].fen), "d2d4");
+            } catch (const std::exception &) {
+                kept = false;
+            }
+            const bool during = !over;
+            saved = true;
+            while (!over)
+                QThread::msleep(1);
+            check(kept && during, "Saving goes through in the middle of an import");
+            check(job["error"].toString().isEmpty() && job["added"].toInt() == 3000, "The import still adds every game");
+            check(mine.stats()["games"].toInt() == 3001, "Nothing is lost on either side");
+            check(mine.integrity() == "ok", "Shared library stays sound");
+        }
+        // Deux connexions qui enregistrent en même temps attendent leur tour, sans refus.
+        {
+            const auto path = dir.filePath("two-writers.sqlite");
+            t64::Database first(path);
+            std::atomic_int refused{0};
+            const auto write = [&](t64::Database &db, int side) {
+                for (int i = 0; i < 150; ++i)
+                    try {
+                        t64::Game game;
+                        game.tags["Event"] = std::to_string(side) + "-" + std::to_string(i);
+                        game.play(0, "e2e4");
+                        db.save(game);
+                    } catch (const std::exception &) {
+                        ++refused;
+                    }
+            };
+            std::thread other([&] {
+                t64::Database own(path); // une connexion Qt ne sert que dans son fil
+                write(own, 2);
+            });
+            write(first, 1);
+            other.join();
+            check(refused == 0 && first.stats()["games"].toInt() == 300, "Two writers take turns");
         }
         std::cout << checks << " storage checks passed\n";
         return 0;

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "database.h"
+#include "writing.h"
 #include "cancellation.h"
 #include "crosstable.h"
 #include "themes.h"
@@ -37,10 +38,6 @@ namespace {
 void check(bool ok, const QString &error) {
     if (!ok)
         throw std::runtime_error(error.toStdString());
-}
-void run(QSqlQuery &q) {
-    if (!q.exec())
-        throw std::runtime_error((q.lastQuery() + ": " + q.lastError().text()).toStdString());
 }
 QString s(const std::string &text) {
     return QString::fromStdString(text);
@@ -237,9 +234,23 @@ Database::~Database() {
     QSqlDatabase::removeDatabase(connection_);
 }
 void Database::sql(const QString &query) const {
+    const WriterTurn turn(query);
     QSqlQuery q(db_);
     if (!q.exec(query))
         throw std::runtime_error((query + ": " + q.lastError().text()).toStdString());
+}
+
+// Un point de sauvegarde qui prend d'emblée le droit d'écrire. Lire d'abord puis écrire échoue
+// aussitôt (« database is locked », sans attendre) si un import a validé un lot entre-temps.
+void Database::lockFor(const QString &name) const {
+    sql("SAVEPOINT " + name);
+    try {
+        run(statement("UPDATE games SET id=id WHERE 0"));
+    } catch (...) {
+        sql("ROLLBACK TO " + name);
+        sql("RELEASE " + name);
+        throw;
+    }
 }
 
 Database::Prepared Database::prepare(const Game &game) {
@@ -305,7 +316,7 @@ Database::Prepared Database::prepareRecord(const std::string &pgn,
     return out;
 }
 qint64 Database::save(const Game &game, qint64 id, const QString &collection) {
-    sql("SAVEPOINT save_game");
+    lockFor("save_game");
     try {
         const auto saved = write(prepare(game), id, collection, &game);
         sql("RELEASE save_game");
@@ -1374,7 +1385,7 @@ int Database::classifyOpenings(const QVariantMap &ecoByPosition, const Repertoir
     // Sans ce classement, `eco` ne valait que ce que le PGN portait en balise, et la
     // plupart des bases n'en portent aucune : recherche, statistiques et rangement par
     // ouverture restaient vides sans que rien ne le signale.
-    sql("SAVEPOINT classify_openings");
+    lockFor("classify_openings");
     try {
         sql("CREATE TEMP TABLE IF NOT EXISTS opening_positions(key INTEGER PRIMARY KEY, eco TEXT NOT NULL)");
         sql("DELETE FROM opening_positions");
@@ -1411,7 +1422,7 @@ int Database::classifyOpenings(const QVariantMap &ecoByPosition, const Repertoir
     }
 }
 int Database::groupByOpening(const QVariantMap &labels, const RepertoireProgress &progress) {
-    sql("SAVEPOINT group_openings");
+    lockFor("group_openings");
     try {
         sql("CREATE TEMP TABLE IF NOT EXISTS opening_labels(eco TEXT PRIMARY KEY, label TEXT NOT NULL)");
         sql("DELETE FROM opening_labels");
@@ -1639,7 +1650,7 @@ QVariantList Database::cards() const {
     return out;
 }
 void Database::review(qint64 id, bool success) {
-    sql("SAVEPOINT review_card");
+    lockFor("review_card");
     try {
         QSqlQuery read(db_);
         read.prepare("SELECT interval,reviews,successes FROM cards WHERE id=?");

@@ -210,7 +210,7 @@ const chess::Board &Game::boardOf(int node) const {
     return *cachedBoard_;
 }
 
-int Game::add(int parent, chess::Board board, chess::Move move) {
+int Game::add(int parent, chess::Move move, std::string san) {
     const auto uci = chess::uci::moveToUci(move, chess960);
     for (int c : nodes[parent].children)
         if (nodes[c].uci == uci)
@@ -219,7 +219,12 @@ int Game::add(int parent, chess::Board board, chess::Move move) {
     Node n;
     n.parent = parent;
     n.uci = uci;
-    n.san = chess::uci::moveToSan(board, move);
+    n.san = san.empty() ? chess::uci::moveToSan(boardOf(parent), move) : std::move(san);
+    // L'échiquier gardé passe d'une position à l'autre sans copie ; si la suite échoue, il
+    // n'est plus celui de personne et sera relu.
+    boardOf(parent);
+    cachedNode_ = -1;
+    auto &board = *cachedBoard_;
     board.makeMove(move);
     checkBoardCounters(board);
     n.fen = board.getFen();
@@ -230,7 +235,6 @@ int Game::add(int parent, chess::Board board, chess::Move move) {
     // Le coup suivant part presque toujours d'ici : l'échiquier qui vient d'écrire cette
     // FEN la représente exactement, inutile de la relire.
     cachedFen_ = nodes.back().fen;
-    cachedBoard_ = std::move(board);
     cachedNode_ = id;
     return id;
 }
@@ -245,7 +249,7 @@ int Game::play(int parent, const std::string &uci) {
     chess::movegen::legalmoves(moves, board);
     for (auto m : moves)
         if (chess::uci::moveToUci(m, chess960) == uci)
-            return add(parent, board, m);
+            return add(parent, m);
     throw std::runtime_error("Coup illégal : " + uci);
 }
 
@@ -261,13 +265,14 @@ int Game::playSan(int parent, const std::string &san) {
     // pour un roque — peuvent correspondre : la comparaison exacte ne porte que sur eux.
     const bool castle = target.starts_with('O');
     const auto body = target.substr(0, target.find('='));
-    const auto square = body.size() >= 2 ? body.substr(body.size() - 2) : std::string();
+    const bool named = body.size() >= 2;
+    const int square = named ? (body[body.size() - 1] - '1') * 8 + body[body.size() - 2] - 'a' : -1;
     for (auto m : moves) {
         const bool castling = m.typeOf() == chess::Move::CASTLING;
-        if (castling != castle || (!castle && !square.empty() && std::string(m.to()) != square))
+        if (castling != castle || (!castle && named && m.to().index() != square))
             continue;
-        if (stripCheck(chess::uci::moveToSan(board, m)) == target)
-            return add(parent, board, m);
+        if (auto written = chess::uci::moveToSan(board, m); stripCheck(written) == target)
+            return add(parent, m, std::move(written));
     }
     // Historical PGN exports sometimes include an unnecessary origin, e.g. Rd1d2.
     // Accept it only when it identifies exactly one legal move, with the correct
@@ -398,6 +403,7 @@ std::vector<Game> parsePgn(const std::string &text, size_t maxGames,
         }
         for (const auto &[k, v] : headers)
             game.tags[k] = v;
+        game.nodes.reserve(128); // une partie ordinaire, d'un coup : chaque agrandissement déplaçait tout
         started = true;
     };
     auto finish = [&] {
@@ -406,6 +412,9 @@ std::vector<Game> parsePgn(const std::string &text, size_t maxGames,
             return;
         start();
         require(games.size() < maxGames, "Trop de parties dans cet import.");
+        // Un fichier de problèmes compte des centaines de milliers de parties de trois coups.
+        if (game.nodes.capacity() > 2 * game.nodes.size())
+            game.nodes.shrink_to_fit();
         games.push_back(std::move(game));
         game = Game();
         headers.clear();

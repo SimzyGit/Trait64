@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "cancellation.h"
+#include "writing.h"
 #include "database.h"
 #include <filesystem>
 #include <QFileInfo>
@@ -20,10 +21,6 @@ QString placeholders(int count) {
     for (int i = 0; i < count; ++i)
         marks << "?";
     return marks.join(',');
-}
-void run(QSqlQuery &q) {
-    if (!q.exec())
-        throw std::runtime_error(q.lastError().text().toStdString());
 }
 void check(bool ok, const QString &message) {
     if (!ok)
@@ -953,7 +950,7 @@ int Database::rebuildIndexes(const std::function<bool(int)> &progress) {
     while (ids.next())
         list << ids.value(0).toLongLong();
     ids.finish();
-    sql("SAVEPOINT rebuild");
+    lockFor("rebuild");
     try {
         int count = 0;
         for (auto id : list) {
@@ -985,7 +982,7 @@ int Database::importPgnFile(const QString &path, const std::function<bool(int)> 
         throw std::runtime_error("Impossible de lire le PGN.");
     const int before = stats()["games"].toInt();
     int processed = 0, unreadable = 0;
-    sql("SAVEPOINT stream_import");
+    lockFor("stream_import");
     try {
         const auto sourceId = registerSource(source);
         const auto excluded = exclusionFilter(sourceId);

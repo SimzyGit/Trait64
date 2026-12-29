@@ -538,5 +538,6 @@ class Database {
     QString connection_, path_;
     QSqlDatabase db_;
     void sql(const QString &query) const;
+    void lockFor(const QString &name) const;
 };
 } // namespace t64

@@ -36,7 +36,8 @@ struct Game {
     void merge(const Game &other);
 
   private:
-    int add(int parent, chess::Board board, chess::Move move);
+    // `san` déjà écrit par l'appelant, sinon calculé ici.
+    int add(int parent, chess::Move move, std::string san = {});
     mutable int cachedNode_ = -1;
     mutable std::string cachedFen_;
     mutable std::optional<chess::Board> cachedBoard_;
