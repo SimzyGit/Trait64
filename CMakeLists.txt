@@ -250,6 +250,15 @@ if(T64_BUILD_GUI)
       QT_ANDROID_VERSION_CODE "${t64_version_code}"
       QT_ANDROID_MIN_SDK_VERSION 28
       QT_ANDROID_TARGET_SDK_VERSION 34)
+    # Qt pour Android n'apporte pas OpenSSL : sans ces deux bibliothèques, aucune adresse
+    # https ne répond, donc ni base, ni compte, ni mise à jour.
+    set(T64_ANDROID_OPENSSL "" CACHE PATH "Folder holding libcrypto_3.so and libssl_3.so for Android")
+    if(T64_ANDROID_OPENSSL)
+      set_property(TARGET trait64 PROPERTY QT_ANDROID_EXTRA_LIBS
+        "${T64_ANDROID_OPENSSL}/libcrypto_3.so" "${T64_ANDROID_OPENSSL}/libssl_3.so")
+    else()
+      message(WARNING "T64_ANDROID_OPENSSL est vide : l'application n'aura pas accès au réseau")
+    endif()
     # Stockfish est un exécutable, pas une bibliothèque : déclaré dans QT_ANDROID_EXTRA_LIBS,
     # Qt le chargerait au lancement et l'application se fermerait aussitôt. Il est donc posé
     # dans le dossier libs/ d'une copie du paquet : Gradle l'emporte, extrait à

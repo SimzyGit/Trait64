@@ -100,6 +100,18 @@ int main(int argc, char *argv[]) {
             return 3;
         if (!smoke)
             controller.startBackgroundServices();
+        // L'essai de l'APK sur un appareil simulé : une petite base du catalogue, de bout en bout.
+        if (app.arguments().contains("--check-download")) {
+            auto *content = controller.content();
+            QObject::connect(content, &t64::Content::ready, &app,
+                             [] { qInfo("essai du téléchargement : réussi"); });
+            QObject::connect(content, &t64::Content::changed, &app, [content, was = false]() mutable {
+                if (was && !content->busy())
+                    qInfo("essai du téléchargement : %s", qPrintable(content->status()));
+                was = content->busy();
+            });
+            QTimer::singleShot(2000, &app, [content] { content->install("pgnmentor-steinitz"); });
+        }
         // Mesure : le temps jusqu'à la première image affichée, puis on quitte.
         if (app.arguments().contains("--startup-timing")) {
             auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());

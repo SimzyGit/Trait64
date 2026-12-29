@@ -221,3 +221,10 @@ Les exécutables restent des téléchargements externes depuis les publications 
 
 - Source : https://github.com/notofonts/math (fichier publié sur notofonts.github.io), Copyright 2022 The Noto Project Authors, SIL Open Font License 1.1 (`assets/fonts/OFL-Noto-Sans-Math.txt`).
 - `assets/fonts/NotoSansMath-Symbols.ttf` n'en garde que les symboles d'annotation (± ∓ ∞ ⩲ ⩱ □ ⨀ ⟳ ↑ → ⇆ Δ ⊕ et quelques lettres), extraits avec fontTools (`pyftsubset`) ; ils servent de secours aux polices qui ne les ont pas.
+
+## OpenSSL (paquet Android)
+
+- Source : https://github.com/openssl/openssl, version 3.1.8, compilée par KDAB : https://github.com/KDAB/android_openssl (révision `b71f1470962019bd89534a2919f5925f93bc5779`).
+- Fichiers : `libcrypto_3.so` et `libssl_3.so`, livrés dans l'APK seulement ; empreintes vérifiées à la construction (`.github/workflows/android.yml`).
+- Utilisé par Qt pour les connexions https : bases, comptes, mises à jour.
+- Licence Apache 2.0 : https://www.apache.org/licenses/LICENSE-2.0
