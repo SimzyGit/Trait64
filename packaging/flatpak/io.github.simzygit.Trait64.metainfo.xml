@@ -74,6 +74,9 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="1.14.1" date="2026-12-29">
+      <description><p>Large databases import almost twice as fast and sort in a fraction of a second. Trait64 no longer closes silently at startup: a window says what is wrong and offers a way out. Backups no longer fill the disk, and German, Italian, Portuguese and Dutch are complete.</p></description>
+    </release>
     <release version="1.14.0" date="2026-12-29">
       <description><p>Downloads work again on Android. Your own mistakes from Lichess and Chess.com come back as exercises, ten thousand puzzles are included, pawn structures show your strengths and your opponent's, and PDF or EPUB books are read next to the board. Shared analysis, upcoming FIDE tournaments and six partly translated languages.</p></description>
     </release>

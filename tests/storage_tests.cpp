@@ -1385,7 +1385,7 @@ int main(int argc, char **argv) {
 
             for (const auto &sql :
                  QStringList{"DROP TABLE all_positions", "DROP TABLE review_log",
-                             "DROP INDEX games_fingerprint", "ALTER TABLE games DROP COLUMN white_elo",
+                             "DROP INDEX games_fingerprint", "DROP INDEX games_facts", "ALTER TABLE games DROP COLUMN white_elo",
                              "ALTER TABLE games DROP COLUMN black_elo", "ALTER TABLE games DROP COLUMN plies",
                              "ALTER TABLE games DROP COLUMN fingerprint", "PRAGMA user_version=1"})
                 check(q.exec(sql), "Downgrade fixture schema");

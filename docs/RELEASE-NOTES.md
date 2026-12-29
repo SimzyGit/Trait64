@@ -1,3 +1,15 @@
+## 1.14.1 — décembre 2026
+
+**Des bases géantes qui ne ralentissent plus, et un lancement qui s'explique.**
+
+- **Imports presque deux fois plus rapides** dans une grosse base (Lumbras, TWIC…), avec quatre fois moins d'écritures sur le disque. Leur avancement s'affiche jusqu'au bout.
+- **Tris et recherches** : par Elo, tournoi ou longueur en 0,2 s au lieu de 1,5 s sur 1,3 million de parties ; finales, plans et positions semblables trois à six fois plus vite.
+- **Lancement** : si quelque chose empêche Trait64 de démarrer, une fenêtre dit quoi et propose une solution, au lieu de se fermer. `journal.txt`, dans le dossier des données, en garde la trace.
+- **Sauvegardes** : elles ne remplissent plus le disque.
+- **Allemand, italien, portugais et néerlandais** : traduction complète.
+
+Au premier lancement, une grosse bibliothèque se prépare quelques secondes en arrière-plan ; on peut s'en servir pendant ce temps.
+
 ## 1.14.0 — décembre 2026
 
 **Apprendre de ses propres fautes, et lire ses livres devant l'échiquier.**

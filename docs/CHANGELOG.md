@@ -1,6 +1,6 @@
 # Changements
 
-## À venir
+## Version 1.14.1 — décembre 2026
 
 **Lancement**
 
@@ -23,7 +23,7 @@
 - Restaurer six gigaoctets : moins de deux minutes au lieu de cinq.
 - Le bilan d'une finale, demandé à chaque coup, se calcule hors de la fenêtre et se garde en mémoire.
 - **Import des grosses bases (Lumbras, TWIC…) presque deux fois plus rapide, avec quatre fois moins d'écritures sur le disque** : 36 500 parties dans une base de 450 000 passent de 83 à 45 s. Les positions ne se rangent plus une à une mais triées, à la fin ou tous les quelque 250 000 parties ; leur avancement s'affiche, et *Plus tard* remet ce rangement au prochain lancement. En attendant, les parties sont dans les listes mais pas dans la recherche par position.
-- **Très grandes bibliothèques** : trier par Elo, tournoi, lieu, ronde ou longueur prend 0,2 s au lieu de 1,5 s sur 1,3 million de parties ; positions semblables et plans trois fois plus vite, recherche par finale six fois. L'index que cela demande (2 % de place en plus) se crée tout seul, une fois, au premier lancement.
+- **Très grandes bibliothèques** : trier par Elo, tournoi, lieu, ronde ou longueur prend 0,2 s au lieu de 1,5 s sur 1,3 million de parties, une seconde au lieu de huit dans des bases cochées ; positions semblables et plans trois fois plus vite, recherche par finale six fois. L'index que cela demande (2 % de place en plus) se crée tout seul, une fois, au premier lancement.
 - Un dossier de position ouvert pendant le classement d'un import n'est plus gardé incomplet.
 - Allemand, italien, portugais et néerlandais : traduction complète.
 - Enregistrer une partie, une fiche ou un problème résolu pendant un gros import : l'import cède sa place en moins d'une seconde. Il pouvait la garder plus de cinq secondes, et l'enregistrement était alors refusé.
