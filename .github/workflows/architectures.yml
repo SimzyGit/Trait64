@@ -48,11 +48,18 @@ jobs:
           version: '6.8.3'
           modules: 'qtspeech qtserialport qtconnectivity qtpdf'
           cache: true
+      # Homebrew ne livre plus ces bibliothèques prêtes pour les Mac Intel et les recompilait
+      # avec tous leurs outils : vcpkg ne bâtit que le nécessaire.
       - name: Bibliothèques macOS
         run: |
-          brew install libarchive sqlite
-          echo "CMAKE_PREFIX_PATH=$(brew --prefix libarchive):$(brew --prefix sqlite)${CMAKE_PREFIX_PATH:+:$CMAKE_PREFIX_PATH}" >> "$GITHUB_ENV"
-      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DCMAKE_OSX_ARCHITECTURES=x86_64 -DT64_RELEASE_VERSION="$RELEASE_VERSION"
+          root="${VCPKG_INSTALLATION_ROOT:-$RUNNER_TEMP/vcpkg}"
+          if [ ! -x "$root/vcpkg" ]; then
+            git clone --depth 1 https://github.com/microsoft/vcpkg "$root"
+            "$root/bootstrap-vcpkg.sh" -disableMetrics
+          fi
+          "$root/vcpkg" install 'libarchive[core,bzip2,lz4,lzma,zstd]:x64-osx' sqlite3:x64-osx
+          echo "CMAKE_TOOLCHAIN_FILE=$root/scripts/buildsystems/vcpkg.cmake" >> "$GITHUB_ENV"
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF -DCMAKE_OSX_ARCHITECTURES=x86_64 -DVCPKG_TARGET_TRIPLET=x64-osx -DT64_RELEASE_VERSION="$RELEASE_VERSION"
       - run: cmake --build build --config Release --parallel 4
       - name: Paquet d'application et image disque
         run: |
