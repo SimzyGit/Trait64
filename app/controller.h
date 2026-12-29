@@ -1656,6 +1656,7 @@ class Controller : public QObject {
     QHash<QString, int> togetherLast_;
     QJsonObject togetherHeld_;
     int togetherCount_ = 0;
+    size_t togetherNodes_ = 0; // la taille de l'arbre au dernier envoi
     bool togetherWaiting_ = false, togetherLinked_ = false;
     QTimer togetherSend_, togetherRetry_;
     QNetworkAccessManager *togetherNetwork_ = nullptr;

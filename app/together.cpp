@@ -107,8 +107,10 @@ void Controller::followTogether() {
     if (togetherCode_.isEmpty())
         return;
     applyTogether(); // un état reçu pendant qu'on regardait un autre onglet
-    if (togetherHere() && !togetherSend_.isActive())
-        togetherSend_.start(900);
+    // Le relais public compte les messages (250 par jour et par connexion) : on attend que la main
+    // se pose, plus longtemps quand on ne fait que parcourir les coups.
+    if (togetherHere())
+        togetherSend_.start(game_.nodes.size() == togetherNodes_ ? 2000 : 900);
 }
 
 void Controller::stopTogether() {
@@ -227,6 +229,7 @@ void Controller::sendTogether() {
     request.setTransferTimeout(15000);
     auto *reply = togetherNetwork_->post(request, packed);
     togetherSent_ = same;
+    togetherNodes_ = game_.nodes.size();
     connect(reply, &QNetworkReply::finished, this, [this, reply, code = togetherCode_] {
         reply->deleteLater();
         if (code != togetherCode_)
@@ -237,6 +240,7 @@ void Controller::sendTogether() {
                                                                : tr("Le relais ne répond pas : nouvel essai bientôt.");
         if (failed) {
             togetherSent_.clear();
+            togetherNodes_ = 0;
             togetherSend_.start(status == 429 ? 60000 : 5000);
         }
         if (error != togetherError_) {
@@ -304,6 +308,7 @@ void Controller::applyTogether() {
             emit reviewChanged();
             dirty_ = true;
         }
+        togetherNodes_ = game_.nodes.size();
         togetherSent_ = theirs; // ne pas renvoyer ce qu'on vient de recevoir
         navigate(nodeAt(game_, at));
         refresh();

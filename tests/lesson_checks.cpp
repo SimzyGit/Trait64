@@ -90,7 +90,7 @@ static void togetherChecks(Controller &c) {
     const auto fen = [&] { return c.state()["fen"].toString(); };
     check(QTest::qWaitFor([&] { return fen().startsWith("rnbqkbnr/pp1ppppp/8/2p5/4P3"); }, 5000) && c.together()["others"].toStringList() == QStringList{"Ali"},
           "The other's moves and variations arrive");
-    QTest::qWait(1200);
+    QTest::qWait(2300);
     check(posted.size() == sent, "What was received is not sent back");
     say(2, "1. d4 *", "d2d4", freshInvitation());
     say(1, "1. c4 *", "c2c4", code);
