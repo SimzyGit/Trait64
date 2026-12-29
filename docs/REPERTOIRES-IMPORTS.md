@@ -4,7 +4,7 @@
 
 Ouvrir **Bibliothèque → Imports reprenables**, puis choisir le PGN. Les nouvelles parties sont regroupées dans une base locale portant le nom du fichier. Une partie déjà présente est rattachée à cette base sans duplication.
 
-La vérification SHA-256 précède la lecture et l’indexation. Les lots de 250 parties, leurs liens de source et le point de reprise sont validés ensemble. **Mettre en pause** conserve les lots validés ; le lot incomplet est annulé. Au redémarrage, le gestionnaire permet de reprendre la tâche. Il ne lance pas d’import automatiquement.
+La vérification SHA-256 précède la lecture et l’indexation. Les lots de 20 000 parties, leurs liens de source et le point de reprise sont validés ensemble. **Mettre en pause** conserve les lots validés ; le lot incomplet est annulé. Au redémarrage, le gestionnaire permet de reprendre la tâche. Il ne lance pas d’import automatiquement.
 
 **Retrouver le PGN** accepte un autre chemin uniquement si l’empreinte est identique. Un fichier modifié est refusé. Ne pas modifier le PGN pendant son import. Une partie invalide bloque l’import au dernier lot validé ; corriger le fichier nécessite un nouvel import, les doublons exacts étant ignorés. **Retirer de cette liste** supprime seulement le point de reprise, jamais les parties.
 

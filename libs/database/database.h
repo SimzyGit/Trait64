@@ -23,6 +23,9 @@ struct ImportProgress {
     qint64 job = 0, bytes = 0, total = 0, processed = 0, added = 0, committed = 0, committedBytes = 0,
            skipped = 0;
     bool verifying = true;
+    // Une fois les parties lues, leurs positions se rangent (voir arrange) : tant de parties sur tant.
+    bool arranging = false;
+    qint64 arranged = 0, toArrange = 0;
 };
 struct Puzzle {
     QString ref, fen, solution, themes, source;
@@ -99,6 +102,11 @@ class Database {
     qint64 createImportJob(const QString &path, const QVariantMap &source = {});
     QVariantMap runImportJob(qint64 id, const std::function<bool(const ImportProgress &)> &progress = {},
                              const QString &replacement = {}, int batchSize = 250, int workers = 1);
+    // Verse dans les index les positions qu'un import a déposées, triées ; en attendant, ces
+    // parties sont dans les listes mais pas dans les recherches par position. Rend faux si
+    // `progress` l'arrête : la suite reprendra où elle en est, à l'appel suivant.
+    bool arrange(const std::function<bool(qint64 done, qint64 total)> &progress = {}, int piece = 100000);
+    qint64 incomingGames() const;
     QVariantList importJobs() const;
     QVariantMap importJob(qint64 id) const;
     void forgetImportJob(qint64 id);
@@ -485,6 +493,20 @@ class Database {
                                      const std::shared_ptr<std::atomic_bool> &canceled) const;
     // Schéma 12 : index allégé. Voir lightindex.cpp.
     bool light_ = false;
+    // Voir incoming.cpp : un import dépose ses positions au lieu de les ranger une à une.
+    bool incoming_ = false;
+    void createIncomingTables();
+    static qint64 incomingLimit();
+    bool arrangeInterrupted() const;
+    mutable int importing_ = 0; // ImportCache en cours : le premier règle, le dernier rétablit
+    struct ImportCache {
+        const Database &db;
+        explicit ImportCache(const Database &d);
+        ~ImportCache();
+        ImportCache(const ImportCache &) = delete;
+        ImportCache &operator=(const ImportCache &) = delete;
+        static qint64 cacheMegabytes();
+    };
     // Tout ce qu'une partie écrit dans la base, calculé sans la base : l'import le prépare sur
     // ses fils de lecture, et le fil d'écriture ne fait plus que des requêtes.
     struct Prepared {

@@ -2737,6 +2737,140 @@ int main(int argc, char **argv) {
             check(mine.stats()["games"].toInt() == 3001, "Nothing is lost on either side");
             check(mine.integrity() == "ok", "Shared library stays sound");
         }
+        // Un import dépose ses positions puis les range triées : le résultat doit être celui de
+        // parties enregistrées une à une, même coupé et modifié à n'importe quel moment.
+        {
+            const auto differences = [](const QString &file) {
+                int wrong = -1;
+                {
+                    auto raw = QSqlDatabase::addDatabase("QSQLITE", "incoming-check");
+                    raw.setDatabaseName(file);
+                    raw.open();
+                    QSqlQuery q(raw);
+                    // Les statistiques, recomptées de zéro d'après les positions rangées.
+                    const QString fresh =
+                        "SELECT key,uci,COUNT(*) n,SUM(result='1-0') w,SUM(result='1/2-1/2') d,SUM(result='0-1') b "
+                        "FROM (SELECT DISTINCT p.key,p.uci,p.game_id,g.result FROM positions p JOIN games g ON "
+                        "g.id=p.game_id WHERE p.uci<>'' AND g.deleted=0) GROUP BY key,uci";
+                    const QString kept = "SELECT key,uci,count,white,draw,black FROM opening_stats";
+                    if (q.exec("SELECT (SELECT COUNT(*) FROM (" + fresh + " EXCEPT " + kept +
+                               "))+(SELECT COUNT(*) FROM (" + kept + " EXCEPT " + fresh +
+                               "))+(SELECT COUNT(*) FROM games WHERE id NOT IN(SELECT game_id FROM positions))+"
+                               "(SELECT COUNT(*) FROM games WHERE id NOT IN(SELECT game_id FROM game_signatures))+"
+                               "(SELECT COUNT(*) FROM incoming_positions)+(SELECT COUNT(*) FROM incoming_signatures)+"
+                               "(SELECT COUNT(*) FROM incoming_games)+(SELECT COUNT(*) FROM incoming_slice)") &&
+                        q.next())
+                        wrong = q.value(0).toInt();
+                }
+                QSqlDatabase::removeDatabase("incoming-check");
+                return wrong;
+            };
+            const auto rows = [](const QString &file, const QString &table) {
+                QStringList all;
+                {
+                    auto raw = QSqlDatabase::addDatabase("QSQLITE", "incoming-rows");
+                    raw.setDatabaseName(file);
+                    raw.open();
+                    QSqlQuery q("SELECT * FROM " + table + " ORDER BY 1,2,3", raw);
+                    while (q.next()) {
+                        QStringList line;
+                        for (int i = 0; i < q.record().count(); ++i)
+                            line << q.value(i).toString();
+                        all << line.join('|');
+                    }
+                }
+                QSqlDatabase::removeDatabase("incoming-rows");
+                return all;
+            };
+            const char *const lines[] = {"1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6", "1. d4 d5 2. c4 e6 3. Nc3 Nf6",
+                                         "1. Nf3 Nf6 2. Ng1 Ng8 3. Nf3 Nf6 4. Ng1 Ng8 5. e4",
+                                         "1. e4 c5 2. Nf3 d6 (2... Nc6 3. Bb5) 3. d4 cxd4"};
+            const char *const results[] = {"1-0", "0-1", "1/2-1/2", "*"};
+            const auto pgn = dir.filePath("incoming.pgn");
+            std::vector<t64::Game> games;
+            {
+                std::string text;
+                for (int i = 0; i < 60; ++i) {
+                    const std::string result = results[i % 3 + (i % 7 == 0)];
+                    text += "[Event \"Incoming " + std::to_string(i) + "\"]\n[White \"W" + std::to_string(i % 5) +
+                            "\"]\n[Black \"B\"]\n[Result \"" + result + "\"]\n\n" + lines[i % 4] + " " + result +
+                            "\n\n";
+                }
+                games = t64::parsePgn(text, 100);
+                QFile file(pgn);
+                check(file.open(QIODevice::WriteOnly) && file.write(text.data(), qint64(text.size())) > 0,
+                      "Incoming import file");
+            }
+            t64::Game before;
+            before.play(before.play(0, "e2e4"), "e7e5");
+            before.tags["Result"] = "1-0";
+            const auto direct = dir.filePath("incoming-direct.sqlite"), batch = dir.filePath("incoming-batch.sqlite");
+            {
+                t64::Database one(direct), many(batch);
+                one.save(before);
+                many.save(before);
+                for (const auto &game : games)
+                    one.save(game);
+                const auto job = many.runImportJob(many.createImportJob(pgn), {}, {}, 7, 2);
+                check(job["status"] == "completed" && job["added"].toInt() == 60 && !many.incomingGames(),
+                      "The import arranges its positions");
+                check(many.search("Incoming 41").size() == one.search("Incoming 41").size() &&
+                          many.search("Incoming 41").size() == 1,
+                      "Imported names are searchable");
+            }
+            check(!differences(direct) && !differences(batch), "Opening statistics match the positions");
+            for (const char *table : {"positions", "game_signatures", "opening_stats", "game_material",
+                                      "variation_positions", "game_themes", "player_counts"})
+                check(rows(direct, table) == rows(batch, table), "Batched and direct indexes are identical");
+            // Coupé à chaque étape possible ; entre-temps on supprime, jette, corrige et réenregistre.
+            for (int stop = 1; stop < 40; ++stop) {
+                const auto path = dir.filePath(QString("incoming-%1.sqlite").arg(stop));
+                bool finished = false;
+                {
+                    t64::Database db(path);
+                    db.save(before);
+                    db.runImportJob(db.createImportJob(pgn), [](const t64::ImportProgress &p) { return !p.arranging; },
+                                    {}, 20, 1);
+                    check(db.incomingGames() == 60, "Arranging can wait");
+                    int step = 0;
+                    finished = db.arrange([&](qint64, qint64) { return ++step < stop; }, 9);
+                }
+                {
+                    t64::Database db(path);
+                    const auto id = [&](int i) {
+                        return db.search(QString("Incoming %1").arg(i)).first().toMap()["id"].toLongLong();
+                    };
+                    db.trash(id(20), true);
+                    auto fixed = db.load(id(30));
+                    fixed.tags["Result"] = "0-1";
+                    db.save(fixed, id(30));
+                    const auto restored = id(40);
+                    db.trash(restored, true);
+                    db.trash(id(59), true);
+                    db.trash(restored, false);
+                    // La dernière partie part pour de bon : son numéro resservira à la suivante.
+                    {
+                        auto raw = QSqlDatabase::addDatabase("QSQLITE", "incoming-purge");
+                        raw.setDatabaseName(path);
+                        raw.open();
+                        QSqlQuery q(raw);
+                        check(q.exec("PRAGMA foreign_keys=ON") &&
+                                  q.exec("DELETE FROM games WHERE id=(SELECT MAX(id) FROM games)"),
+                              "Purging a waiting game");
+                    }
+                    QSqlDatabase::removeDatabase("incoming-purge");
+                    auto again = games[59];
+                    again.tags["Event"] = "Replayed";
+                    db.save(again);
+                    check(db.arrange({}, 9), "Arranging resumes");
+                    check(db.integrity() == "ok", "Arranged library stays sound");
+                }
+                check(!differences(path), "Interrupted arranging loses nothing");
+                if (finished)
+                    break;
+                check(stop < 39, "Arranging ends");
+            }
+        }
         // Deux connexions qui enregistrent en même temps attendent leur tour, sans refus.
         {
             const auto path = dir.filePath("two-writers.sqlite");

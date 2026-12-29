@@ -378,7 +378,7 @@
   "Exécuter": "Ausführen",
   "Appliquez les changements avec « Démarrer / appliquer », puis mémorisez le profil. La limitation de force est réservée au jeu.": "Änderungen mit „Start/Applizieren anwenden, dann das Profil speichern.",
   "Importer un PGN par lots": "Einfuhr eines PGN in Chargen",
-  "Les parties sont conservées par lots de 250. Après une pause ou un plantage, la reprise repart du dernier lot validé. Le fichier entier est vérifié par SHA-256 avant chaque reprise.": "Partien werden in Chargen von 250 gespeichert. Nach einer Pause oder einem Absturz beginnt die Wiederaufnahme mit der letzten engagierten Charge. Die gesamte Datei wird vor jeder Wiederaufnahme mit SHA-256 verifiziert.",
+  "Les parties sont conservées par lots de 20 000. Après une pause ou un plantage, la reprise repart du dernier lot validé. Le fichier entier est vérifié par SHA-256 avant chaque reprise.": "Partien werden in Chargen von 20 000 gespeichert. Nach einer Pause oder einem Absturz beginnt die Wiederaufnahme mit der letzten engagierten Charge. Die gesamte Datei wird vor jeder Wiederaufnahme mit SHA-256 verifiziert.",
   "Choisir un PGN": "Eine PGN wählen",
   "Retrouver le PGN original": "Original-PGN suchen",
   "Retrouver le PGN": "PGN suchen",
@@ -3674,5 +3674,7 @@
   "Copie interrompue.": "Kopie abgebrochen.",
   "Place insuffisante sur le disque : la sauvegarde n’a pas été faite.": "Zu wenig Speicherplatz: Die Sicherung wurde nicht erstellt.",
   "Il manque des fichiers d’affichage : réinstallez Trait64.": "Anzeigedateien fehlen: Installieren Sie Trait64 neu.",
-  "Avant une réparation": "Vor einer Reparatur"
+  "Avant une réparation": "Vor einer Reparatur",
+  "Classement des positions · %1 %": "Stellungen werden einsortiert · %1 %",
+  "Classement des positions : %1 parties sur %2. La recherche par position les trouvera ensuite.": "Stellungen werden einsortiert: %1 von %2 Partien. Danach findet sie die Stellungssuche."
 }

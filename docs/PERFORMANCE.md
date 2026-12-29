@@ -23,6 +23,28 @@ Le bilan d'une finale (0,4 à 0,5 s) se calcule hors de la fenêtre et se garde 
 toute la bibliothèque (Elo, tournoi, résultat : 0,6 à 1 s) restent des parcours complets, en
 arrière-plan et annulables : un index de plus par colonne ralentirait chaque import.
 
+## Import dans une grosse base — 29 décembre 2026
+
+36 535 parties réelles (diffusions Lichess, 4,4 Ko chacune) ajoutées à une base de 455 672 parties, 5 Go,
+version Release, 3 lecteurs, disque SSD de la machine de développement :
+
+| | Avant | Après |
+|---|---:|---:|
+| Durée | 83,0 s | 45,0 s |
+| Débit | 440 parties/s | 812 parties/s |
+| Écrit sur le disque | 22,9 Go | 5,4 Go |
+
+Dans une base vide, 10 000 parties : 1 075 → 1 203 parties/s. L'écart vient de trois endroits :
+
+- les positions, rangées par empreinte, tombaient partout dans l'index : chaque lot de 5 000 parties le
+  réécrivait presque en entier. Elles attendent maintenant dans des tables à part et se versent triées
+  (`libs/database/incoming.cpp`) ;
+- l'index de recherche des noms (FTS5) se refermait à chaque partie ; il se remplit une fois par lot ;
+- les lots comptent 20 000 parties : une coupure en fait relire autant au plus.
+
+Les index obtenus sont identiques, ligne à ligne, à ceux d'un import partie par partie ; `storage_tests`
+coupe aussi le rangement à chaque étape. Au-delà de 500 000 parties, rien n'a été mesuré.
+
 ## Faut-il un autre langage ? — 29 décembre 2026
 
 Non. Pendant un import, 60 à 65 % du calcul se passe dans SQLite, déjà écrit en C ; la lecture des

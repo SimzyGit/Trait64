@@ -379,7 +379,7 @@
   "Exécuter": "Run",
   "Appliquez les changements avec « Démarrer / appliquer », puis mémorisez le profil. La limitation de force est réservée au jeu.": "Apply changes with “Start / apply”, then save the profile. Strength limits apply only to playing games.",
   "Importer un PGN par lots": "Import a PGN in batches",
-  "Les parties sont conservées par lots de 250. Après une pause ou un plantage, la reprise repart du dernier lot validé. Le fichier entier est vérifié par SHA-256 avant chaque reprise.": "Games are saved in batches of 250. After a pause or crash, resumption starts at the last committed batch. The entire file is verified with SHA-256 before every resumption.",
+  "Les parties sont conservées par lots de 20 000. Après une pause ou un plantage, la reprise repart du dernier lot validé. Le fichier entier est vérifié par SHA-256 avant chaque reprise.": "Games are saved in batches of 20 000. After a pause or crash, resumption starts at the last committed batch. The entire file is verified with SHA-256 before every resumption.",
   "Choisir un PGN": "Choose a PGN",
   "Retrouver le PGN original": "Locate original PGN",
   "Retrouver le PGN": "Locate PGN",
@@ -3970,5 +3970,7 @@
   "Copie interrompue.": "Copy interrupted.",
   "Place insuffisante sur le disque : la sauvegarde n’a pas été faite.": "Not enough disk space: the backup was not made.",
   "Il manque des fichiers d’affichage : réinstallez Trait64.": "Display files are missing: reinstall Trait64.",
-  "Avant une réparation": "Before a repair"
+  "Avant une réparation": "Before a repair",
+  "Classement des positions · %1 %": "Sorting positions · %1 %",
+  "Classement des positions : %1 parties sur %2. La recherche par position les trouvera ensuite.": "Sorting positions: %1 of %2 games. Position search will find them afterwards."
 }

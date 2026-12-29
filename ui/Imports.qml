@@ -43,21 +43,22 @@ ColumnLayout {width:importsViewport.availableWidth;height:Math.max(importsViewpo
         Label {text: qsTr("PGN par lots"); font.bold: true}
         Label {
             Layout.fillWidth: true; wrapMode: Text.WordWrap
-            text: qsTr("Les parties sont conservées par lots de 250. Après une pause ou un plantage, la reprise repart du dernier lot validé. Le fichier entier est vérifié par SHA-256 avant chaque reprise.")
+            text: qsTr("Les parties sont conservées par lots de 20 000. Après une pause ou un plantage, la reprise repart du dernier lot validé. Le fichier entier est vérifié par SHA-256 avant chaque reprise.")
         }
         Flow {Layout.fillWidth:true;spacing:8
 TButton {objectName:"newResumableImport"; text:qsTr("Choisir un PGN"); enabled:!root.backend.busy; onClicked:{root.relocateId=0; choose.open()} }
             Label {text:qsTr("Lecteurs parallèles")}
             TSpinBox {from:1;to:8;value:root.backend.preferences.importWorkers||2;enabled:!root.backend.busy;onValueModified:root.backend.setPreference("importWorkers",value)}
             Item {Layout.fillWidth: true}
-            TButton {objectName:"pauseImport"; text:qsTr("Mettre en pause"); visible:root.backend.resumableImport; onClicked:root.backend.cancelTask()}
+            TButton {objectName:"pauseImport"; text:root.task.arranging ? qsTr("Plus tard") : qsTr("Mettre en pause"); visible:root.backend.resumableImport; onClicked:root.backend.cancelTask()}
         }
         ColumnLayout {
             visible: root.backend.resumableImport; Layout.fillWidth:true
-            Label {text:root.task.verifying ? qsTr("Vérification du fichier…") : qsTr("Import : ") + root.task.processed + qsTr(" parties lues · ") + root.task.committed + qsTr(" validées"); Layout.fillWidth:true; wrapMode:Text.WordWrap}
-            ProgressBar {Layout.fillWidth:true; from:0; to:Math.max(1, root.task.total || 0); value:root.task.bytes || 0}
+            Label {text:root.task.arranging ? qsTr("Classement des positions : %1 parties sur %2. La recherche par position les trouvera ensuite.").arg(root.task.arranged).arg(root.task.toArrange) : root.task.verifying ? qsTr("Vérification du fichier…") : qsTr("Import : ") + root.task.processed + qsTr(" parties lues · ") + root.task.committed + qsTr(" validées"); Layout.fillWidth:true; wrapMode:Text.WordWrap}
+            ProgressBar {Layout.fillWidth:true; from:0; to:Math.max(1, (root.task.arranging ? root.task.toArrange : root.task.total) || 0); value:(root.task.arranging ? root.task.arranged : root.task.bytes) || 0}
             Label {
                 Layout.fillWidth:true; wrapMode:Text.WordWrap; font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)
+                visible:!root.task.arranging
                 text:root.size(root.task.bytes || 0) + " / " + root.size(root.task.total || 0) +
                      (!root.task.verifying && root.task.rate > 0 ? " · " + root.size(root.task.rate) + qsTr("/s · environ ") + Math.ceil(root.task.remaining / 60) + qsTr(" min restantes") : "")
             }

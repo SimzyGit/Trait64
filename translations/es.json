@@ -379,7 +379,7 @@
   "Exécuter": "Ejecutar",
   "Appliquez les changements avec « Démarrer / appliquer », puis mémorisez le profil. La limitation de force est réservée au jeu.": "Aplica los cambios con «Iniciar / aplicar» y luego guarda el perfil. Los límites de fuerza solo se aplican al jugar partidas.",
   "Importer un PGN par lots": "Importar un PGN por lotes",
-  "Les parties sont conservées par lots de 250. Après une pause ou un plantage, la reprise repart du dernier lot validé. Le fichier entier est vérifié par SHA-256 avant chaque reprise.": "Las partidas se guardan en lotes de 250. Tras una pausa o un fallo, la reanudación empieza en el último lote confirmado. Todo el archivo se verifica con SHA-256 antes de cada reanudación.",
+  "Les parties sont conservées par lots de 20 000. Après une pause ou un plantage, la reprise repart du dernier lot validé. Le fichier entier est vérifié par SHA-256 avant chaque reprise.": "Las partidas se guardan en lotes de 20 000. Tras una pausa o un fallo, la reanudación empieza en el último lote confirmado. Todo el archivo se verifica con SHA-256 antes de cada reanudación.",
   "Choisir un PGN": "Elegir un PGN",
   "Retrouver le PGN original": "Localizar el PGN original",
   "Retrouver le PGN": "Localizar el PGN",
@@ -3970,5 +3970,7 @@
   "Copie interrompue.": "Copia interrumpida.",
   "Place insuffisante sur le disque : la sauvegarde n’a pas été faite.": "Espacio insuficiente en el disco: no se hizo la copia.",
   "Il manque des fichiers d’affichage : réinstallez Trait64.": "Faltan archivos de pantalla: reinstale Trait64.",
-  "Avant une réparation": "Antes de una reparación"
+  "Avant une réparation": "Antes de una reparación",
+  "Classement des positions · %1 %": "Ordenando posiciones · %1 %",
+  "Classement des positions : %1 parties sur %2. La recherche par position les trouvera ensuite.": "Ordenando posiciones: %1 de %2 partidas. La búsqueda por posición las encontrará después."
 }

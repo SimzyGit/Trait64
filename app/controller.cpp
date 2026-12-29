@@ -345,6 +345,10 @@ Controller::Controller(const QString &path, QObject *parent)
         resumableImport_ = false;
         verifying_ = false;
         taskPoll_.stop();
+        {
+            std::lock_guard guard(importView_->mutex);
+            importView_->progress.arranging = false;
+        }
         // Les recueils d'abord : un receveur de busyChanged (l'explorateur d'études) cherche
         // aussitôt celui que l'import vient de créer.
         try {
@@ -431,7 +435,7 @@ Controller::Controller(const QString &path, QObject *parent)
         // reconstruction d'index n'ajoutent rien de neuf à passer en revue.
         const bool maintenance =
             r.operation == "reindex" || r.operation == "merge" || r.operation == "combine" ||
-            r.operation == "library";
+            r.operation == "library" || r.operation == "arrange";
         if (!maintenance)
             importedGames_ = r.error.isEmpty() ? std::max(0, r.count) : 0;
         // Les parties qui viennent d'entrer n'ont pour la plupart aucune balise ECO :
@@ -442,6 +446,8 @@ Controller::Controller(const QString &path, QObject *parent)
             classifyQuietly(false);
             refreshFollowed();
         }
+        if (r.operation == "arrange" && r.error.isEmpty())
+            classifyQuietly(false);
         refreshLibrary();
         // Un dossier de recueils s'importe fichier par fichier : c'est la fin de l'un
         // qui lance le suivant, la base n'en supportant qu'un à la fois.
@@ -543,6 +549,7 @@ Controller::~Controller() {
     disconnect(&repertoireWriter_, nullptr, this, nullptr);
     if (cancelRepertoireRead_)
         cancelRepertoireRead_->store(true);
+    closing_->store(true);
     cancelTask_->store(true);
     repertoireReader_.waitForFinished();
     repertoireWriter_.waitForFinished();
@@ -1898,6 +1905,7 @@ void Controller::adoptLibrary(const QString &path) {
         refreshLibrary();
         refresh();
         emit message(tr("Bibliothèque ouverte : ") + QFileInfo(path).fileName());
+        QTimer::singleShot(0, this, &Controller::arrangeLeftovers);
     } catch (const std::exception &e) {
         fail(e);
     }

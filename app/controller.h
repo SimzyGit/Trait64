@@ -445,10 +445,7 @@ class Controller : public QObject {
     static QString ecoName(const QString &eco);
     bool busy() const { return busy_ || (online_ && online_->busy()); }
     int taskProgress() const { return taskProgress_->load(); }
-    QString taskStatus() const {
-        return verifying_ ? QString("Vérification de la bibliothèque…")
-                          : QString("Traitement en cours · %1 parties lues").arg(taskProgress());
-    }
+    QString taskStatus() const;
     Q_INVOKABLE void cancelTask() { cancelTask_->store(true); }
     t64::Updater *updater() const { return updater_.get(); }
     t64::Comparison *comparison() { return &comparison_; }
@@ -1324,6 +1321,10 @@ class Controller : public QObject {
     bool resumableImport_ = false, verifying_ = false;
     QVariantList importJobs_;
     std::shared_ptr<ImportView> importView_ = std::make_shared<ImportView>();
+    // La fenêtre se ferme : ce qui peut attendre le prochain lancement s'arrête.
+    std::shared_ptr<std::atomic_bool> closing_ = std::make_shared<std::atomic_bool>(false);
+    // Les positions qu'un import interrompu a laissées en attente (voir Database::arrange).
+    void arrangeLeftovers();
     std::unique_ptr<t64::Updater> updater_;
     QTimer backupTimer_;
     QFutureWatcher<QString> backupWorker_;

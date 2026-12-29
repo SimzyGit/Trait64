@@ -162,7 +162,7 @@ QVariantMap Database::runImportJob(qint64 id, const std::function<bool(const Imp
         }
     };
     // Un import écrit dans des index rangés par clé de position, donc partout à la fois.
-    // Trois réglages ne valent que le temps qu'il dure :
+    // Trois réglages (ImportCache) ne valent que le temps qu'il dure :
     //  - le cache de pages : avec quelques mégaoctets chaque partie relit ses pages sur le
     //    disque dès que la base grossit. On lui prête un huitième de la mémoire (64 Mo à 1 Go) ;
     //  - le point de contrôle du journal : par défaut il recopie toutes les pages touchées
@@ -171,27 +171,23 @@ QVariantMap Database::runImportJob(qint64 id, const std::function<bool(const Imp
     //  - la synchronisation à chaque lot : en mode WAL, « NORMAL » garde la base cohérente
     //    après une coupure et ne peut perdre que les derniers lots — que la reprise rejoue,
     //    puisque sa position est validée dans la même transaction que les parties.
-    const struct ImportCache {
-        const Database &db;
-        explicit ImportCache(const Database &d) : db(d) {
-            const auto memory = installedMemoryMb();
-            db.sql(QString("PRAGMA cache_size=-%1").arg(std::clamp<long long>(memory / 8, 64, 1024) * 1024));
-            db.sql("PRAGMA wal_autocheckpoint=65536");
-            db.sql("PRAGMA journal_size_limit=67108864");
-            db.sql("PRAGMA synchronous=NORMAL");
-        }
-        ~ImportCache() {
-            for (const auto &restore :
-                 {QString("PRAGMA synchronous=FULL"), QString("PRAGMA wal_autocheckpoint=1000"),
-                  QString("PRAGMA wal_checkpoint(PASSIVE)"),
-                  QString("PRAGMA cache_size=-%1").arg(defaultCacheKib)})
-                try {
-                    db.sql(restore);
-                } catch (...) {
-                }
-        }
-    } cache(*this);
+    const ImportCache cache(*this);
+    // Range ce qui attend. Interrompu, le reste le sera au prochain import ou au lancement.
+    const auto arrangeAll = [&] {
+        p.arranging = true;
+        const bool all = arrange([&](qint64 done, qint64 total) {
+            p.arranged = done;
+            p.toArrange = total;
+            return !progress || progress(p);
+        });
+        p.arranging = false;
+        return all;
+    };
     try {
+        // Une tranche à moitié rangée ne doit pas recevoir de nouvelles parties.
+        if (arrangeInterrupted() && !arrangeAll())
+            throw Paused{};
+        incoming_ = light_;
         setStatus("running", "");
         notify();
         const QString path = replacement.isEmpty() ? job["file"].toString() : replacement;
@@ -245,10 +241,26 @@ QVariantMap Database::runImportJob(qint64 id, const std::function<bool(const Imp
             require(count.next(), "Compteur de bibliothèque absent.");
             return count.value(0).toLongLong();
         };
+        // FTS5 referme son index à chaque requête qui peut échouer, donc à chaque partie : un
+        // sixième du temps. Le déclencheur s'efface le temps du lot, dans la même transaction,
+        // et les parties nouvelles y entrent toutes ensemble.
+        const auto single = [&](const QString &text) {
+            QSqlQuery q(db_);
+            require(q.exec(text), q.lastError().text());
+            return q.next() ? q.value(0) : QVariant();
+        };
+        const auto names =
+            fts_ ? single("SELECT sql FROM sqlite_schema WHERE type='trigger' AND name='fts_insert'").toString()
+                 : QString();
+        qint64 lastGame = 0;
         auto begin = [&] {
             if (!transaction) {
                 sql("BEGIN IMMEDIATE");
                 transaction = true;
+                if (!names.isEmpty()) {
+                    lastGame = single("SELECT MAX(id) FROM games").toLongLong();
+                    sql("DROP TRIGGER fts_insert");
+                }
                 batchBefore = gameCount();
                 batchAdded = p.added;
             }
@@ -256,6 +268,12 @@ QVariantMap Database::runImportJob(qint64 id, const std::function<bool(const Imp
         auto commit = [&](bool complete) {
             begin();
             unchanged();
+            if (!names.isEmpty()) {
+                sql(QString("INSERT INTO games_fts(rowid,white,black,event,eco,collection,date) SELECT "
+                            "id,white,black,event,eco,collection,date FROM games WHERE id>%1 ORDER BY id")
+                        .arg(lastGame));
+                sql(names);
+            }
             p.added = batchAdded + gameCount() - batchBefore;
             QSqlQuery q(db_);
             q.prepare("UPDATE import_jobs SET offset=?,processed=?,added=?,status=?,error='',"
@@ -276,6 +294,8 @@ QVariantMap Database::runImportJob(qint64 id, const std::function<bool(const Imp
         int sinceCommit = 0;
         givesWay = true;
         const auto usual = qScopeGuard([] { givesWay = false; });
+        const auto limit = incomingLimit();
+        qint64 waiting = incomingGames(), addedBefore = p.added;
         notify();
         transformPgnParallel<Prepared>(
             input, workers, [&excluded](const std::string &pgn) { return prepareRecord(pgn, excluded); },
@@ -301,6 +321,12 @@ QVariantMap Database::runImportJob(qint64 id, const std::function<bool(const Imp
                     // tout de suite la lui refuserait encore.
                     for (int i = 0; awaited && writersWaiting > 0 && i < 100; ++i)
                         QThread::msleep(5);
+                    if (waiting + p.added - addedBefore >= limit) {
+                        if (!arrangeAll())
+                            throw Paused{};
+                        waiting = 0;
+                        addedBefore = p.added;
+                    }
                 }
                 notify();
             },
@@ -321,7 +347,18 @@ QVariantMap Database::runImportJob(qint64 id, const std::function<bool(const Imp
         rollback();
         setStatus("failed", QString::fromUtf8(e.what()));
     }
+    incoming_ = false;
+    QString unfinished;
+    try {
+        arrangeAll();
+    } catch (const std::exception &e) {
+        unfinished = "Les parties sont importées, mais leur classement par position s’est arrêté ; il reprendra "
+                     "au prochain lancement. " +
+                     QString::fromUtf8(e.what());
+    }
     job = importJob(id);
+    if (!unfinished.isEmpty() && job["error"].toString().isEmpty())
+        job["error"] = unfinished;
     job["skipped"] = p.skipped;
     return job;
 }

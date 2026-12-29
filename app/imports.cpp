@@ -5,8 +5,10 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QStandardPaths>
+#include <QTimer>
 #include <QUrl>
 #include <QtConcurrent>
+#include <utility>
 
 QVariantMap Controller::importProgress() const {
     std::lock_guard guard(importView_->mutex);
@@ -20,8 +22,44 @@ QVariantMap Controller::importProgress() const {
             {"committed", p.committed},
             {"added", p.added},
             {"verifying", p.verifying},
+            {"arranging", p.arranging},
+            {"arranged", p.arranged},
+            {"toArrange", p.toArrange},
             {"rate", rate},
             {"remaining", rate > 0 ? (p.total - p.bytes) / rate : 0}};
+}
+
+QString Controller::taskStatus() const {
+    if (verifying_)
+        return "Vérification de la bibliothèque…";
+    {
+        std::lock_guard guard(importView_->mutex);
+        if (const auto &p = importView_->progress; p.arranging && p.toArrange > 0)
+            return tr("Classement des positions · %1 %").arg(100 * p.arranged / p.toArrange);
+    }
+    return QString("Traitement en cours · %1 parties lues").arg(taskProgress());
+}
+
+void Controller::arrangeLeftovers() {
+    try {
+        if (!db_->incomingGames())
+            return;
+        if (busy_) {
+            QTimer::singleShot(30000, this, &Controller::arrangeLeftovers);
+            return;
+        }
+    } catch (const std::exception &) {
+        return;
+    }
+    runLibraryTask("arrange", [view = importView_, canceled = cancelTask_](t64::Database &db, ImportResult &) {
+        db.arrange([&](qint64 done, qint64 total) {
+            std::lock_guard guard(view->mutex);
+            view->progress.arranging = true;
+            view->progress.arranged = done;
+            view->progress.toArrange = total;
+            return !canceled->load();
+        });
+    });
 }
 
 void Controller::importResumable(const QString &url) {
@@ -123,6 +161,7 @@ void Controller::resumeImport(qint64 id, const QString &replacement) {
         const auto canceled = cancelTask_;
         const auto progress = taskProgress_;
         const auto view = importView_;
+        const auto closing = closing_;
         taskPoll_.start();
         emit busyChanged();
         refreshLibrary();
@@ -130,6 +169,7 @@ void Controller::resumeImport(qint64 id, const QString &replacement) {
             ImportResult r;
             r.operation = "resumable";
             QElapsedTimer elapsed;
+            bool paused = false;
             try {
                 t64::Database database(databasePath);
                 r.job = database.runImportJob(
@@ -143,9 +183,15 @@ void Controller::resumeImport(qint64 id, const QString &replacement) {
                         view->progress = p;
                         view->elapsed = elapsed.isValid() ? elapsed.elapsed() : 0;
                         progress->store(int(p.processed));
-                        return !canceled->load();
+                        // Une pause arrête la lecture, puis les parties déjà lues se rangent ;
+                        // un second clic, ou la fermeture, remet ce rangement à plus tard.
+                        if (p.arranging && std::exchange(paused, false))
+                            canceled->store(false);
+                        const bool go = !canceled->load() && !closing->load();
+                        paused = !go && !p.arranging;
+                        return go;
                     },
-                    file, 5000, workers);
+                    file, 20000, workers);
                 r.error = r.job["error"].toString();
                 r.count = r.job["added"].toInt();
                 r.duplicates = r.job["processed"].toInt() - r.count;

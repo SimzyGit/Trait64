@@ -115,7 +115,9 @@ void Database::indexGame(const Prepared &game, qint64 id, bool existing) {
         }
     }
     static const QString addPosition = "INSERT INTO positions(game_id,ply,key,uci,san) VALUES(?,?,?,?,?)";
-    auto &pos = statement(addPosition);
+    static const QString keepPosition =
+        "INSERT INTO incoming_positions(game_id,ply,key,uci,san) VALUES(?,?,?,?,?)";
+    auto &pos = statement(incoming_ ? keepPosition : addPosition);
     int ply = 0;
     for (const auto &move : game.moves) {
         pos.bindValue(0, id);
@@ -134,7 +136,9 @@ void Database::indexGame(const Prepared &game, qint64 id, bool existing) {
         run(side);
     }
     static const QString addSignature = "INSERT INTO game_signatures(game_id,pawns,material,late) VALUES(?,?,?,?)";
-    auto &sign = statement(addSignature);
+    static const QString keepSignature =
+        "INSERT INTO incoming_signatures(game_id,pawns,material,late) VALUES(?,?,?,?)";
+    auto &sign = statement(incoming_ ? keepSignature : addSignature);
     for (const auto &[signature, late] : game.signatures) {
         sign.bindValue(0, id);
         sign.bindValue(1, signature.first);
@@ -142,7 +146,7 @@ void Database::indexGame(const Prepared &game, qint64 id, bool existing) {
         sign.bindValue(3, late ? 1 : 0);
         run(sign);
     }
-    static const QString addThemes = "INSERT OR REPLACE INTO game_themes(game_id,themes) VALUES(?,?)";
+    static const QString addThemes = "INSERT INTO game_themes(game_id,themes) VALUES(?,?) ON CONFLICT(game_id) DO UPDATE SET themes=excluded.themes";
     auto &themes = statement(addThemes);
     themes.bindValue(0, id);
     themes.bindValue(1, game.themes);

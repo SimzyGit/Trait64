@@ -11,6 +11,7 @@
 #include <functional>
 #include <QDebug>
 #include <QDir>
+#include <QFile>
 #include <QElapsedTimer>
 #include <QFont>
 #include <QFontDatabase>
@@ -292,6 +293,10 @@ int main(int argc, char *argv[]) {
     if (smoke)
         data = qEnvironmentVariable("T64_SCREENSHOT_DATA", temporary.path());
     QDir().mkpath(data);
+#ifdef Q_OS_ANDROID
+    // Android n'a pas de dossier temporaire commun : SQLite y trie les gros imports.
+    qputenv("SQLITE_TMPDIR", QFile::encodeName(QStandardPaths::writableLocation(QStandardPaths::CacheLocation)));
+#endif
     if (smoke) {
         try {
             return openTrait64(app, data, true, launch, nullptr);

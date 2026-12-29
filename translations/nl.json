@@ -378,7 +378,7 @@
   "Exécuter": "Uitvoeren",
   "Appliquez les changements avec « Démarrer / appliquer », puis mémorisez le profil. La limitation de force est réservée au jeu.": "Pas wijzigingen toe met het profiel. Sterktes gelden alleen voor het spelen van partijen.",
   "Importer un PGN par lots": "Importeer een PGN in batches",
-  "Les parties sont conservées par lots de 250. Après une pause ou un plantage, la reprise repart du dernier lot validé. Le fichier entier est vérifié par SHA-256 avant chaque reprise.": "Partijen worden opgeslagen in batches van 250. Na een pauze of crash, hervatting begint bij de laatste committed batch. Het hele bestand wordt geverifieerd met SHA-256 voor elke hervatting.",
+  "Les parties sont conservées par lots de 20 000. Après une pause ou un plantage, la reprise repart du dernier lot validé. Le fichier entier est vérifié par SHA-256 avant chaque reprise.": "Partijen worden opgeslagen in batches van 20 000. Na een pauze of crash, hervatting begint bij de laatste committed batch. Het hele bestand wordt geverifieerd met SHA-256 voor elke hervatting.",
   "Choisir un PGN": "Een PGN kiezen",
   "Retrouver le PGN original": "Originele PGN zoeken",
   "Retrouver le PGN": "PGN zoeken",
@@ -3661,5 +3661,7 @@
   "Copie interrompue.": "Kopie onderbroken.",
   "Place insuffisante sur le disque : la sauvegarde n’a pas été faite.": "Te weinig schijfruimte: de back-up is niet gemaakt.",
   "Il manque des fichiers d’affichage : réinstallez Trait64.": "Er ontbreken weergavebestanden: installeer Trait64 opnieuw.",
-  "Avant une réparation": "Vóór een reparatie"
+  "Avant une réparation": "Vóór een reparatie",
+  "Classement des positions · %1 %": "Stellingen ordenen · %1 %",
+  "Classement des positions : %1 parties sur %2. La recherche par position les trouvera ensuite.": "Stellingen ordenen: %1 van %2 partijen. Daarna vindt het zoeken op stelling ze."
 }

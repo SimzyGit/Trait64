@@ -133,6 +133,7 @@ void Controller::startBackgroundServices() {
     backupTimer_.start();
     updateStatistics();
     QTimer::singleShot(1200, this, [this] { automaticBackup(false); });
+    QTimer::singleShot(2000, this, &Controller::arrangeLeftovers);
     QTimer::singleShot(2500, this, &Controller::installPuzzlePack);
     QTimer::singleShot(6000, this, [this] { harvestMistakes(); });
     updater_->startAutomaticCheck();

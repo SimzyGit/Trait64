@@ -7,9 +7,11 @@
 #include <QHash>
 #include <QRegularExpression>
 #include <QSqlError>
+#include <QScopeGuard>
 #include <QSqlQuery>
 #include <algorithm>
 #include <array>
+#include <optional>
 #include <stdexcept>
 namespace t64 {
 namespace {
@@ -982,6 +984,16 @@ int Database::importPgnFile(const QString &path, const std::function<bool(int)> 
         throw std::runtime_error("Impossible de lire le PGN.");
     const int before = stats()["games"].toInt();
     int processed = 0, unreadable = 0;
+    // Un gros fichier dépose ses positions, rangées ensuite d'un coup ; voir incoming.cpp.
+    const bool large = light_ && QFileInfo(path).size() > 2 * 1024 * 1024;
+    std::optional<ImportCache> cache;
+    if (large) {
+        cache.emplace(*this);
+        if (arrangeInterrupted())
+            arrange();
+    }
+    incoming_ = large;
+    const auto usual = qScopeGuard([this] { incoming_ = false; });
     lockFor("stream_import");
     try {
         const auto sourceId = registerSource(source);
@@ -1023,6 +1035,12 @@ int Database::importPgnFile(const QString &path, const std::function<bool(int)> 
         sql("RELEASE stream_import");
         throw;
     }
+    // Les parties sont là quoi qu'il arrive : un rangement empêché reprendra au lancement.
+    if (large)
+        try {
+            arrange([&](qint64, qint64) { return !progress || progress(processed); });
+        } catch (const std::exception &) {
+        }
     return stats()["games"].toInt() - before;
 }
 QVariantMap Database::repertoireGap(qint64 repertoire, const QStringList &names, int limit,

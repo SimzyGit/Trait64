@@ -169,6 +169,7 @@ Database::Database(const QString &path) : connection_(QUuid::createUuid().toStri
         upgradeV19(v);
         upgradeV20(v);
         createPuzzleTables();
+        createIncomingTables();
         // Ce que révèle chaque partie passée au moteur (voir t64::SideFindings). Une table
         // ajoutée sans changer de version : une version antérieure de Trait64 l'ignore, et
         // un bilan qui ne l'a pas remplie se lit « à repasser au moteur ».
@@ -349,6 +350,9 @@ qint64 Database::write(const Prepared &game, qint64 id, const QString &collectio
         // anciennes positions sont là ; celles-ci partent avant la mise à jour, pour
         // que le déclencheur de changement de résultat n'ait plus rien à corriger.
         retireOpeningStats(id);
+        auto &waiting = statement("DELETE FROM incoming_games WHERE game_id=?");
+        waiting.bindValue(0, id);
+        run(waiting);
         auto &gone = statement("DELETE FROM positions WHERE game_id=?");
         gone.bindValue(0, id);
         run(gone);
@@ -384,7 +388,13 @@ qint64 Database::write(const Prepared &game, qint64 id, const QString &collectio
     check(q.numRowsAffected() > 0, "Partie introuvable lors de la sauvegarde.");
     if (light_) {
         indexGame(game, id, existing);
-        creditOpeningStats(id);
+        if (incoming_) {
+            auto &waiting = statement("INSERT INTO incoming_games(game_id,result,deleted) VALUES(?,?,0)");
+            waiting.bindValue(0, id);
+            waiting.bindValue(1, game.tags[4]);
+            run(waiting);
+        } else
+            creditOpeningStats(id);
     } else if (legacy) {
         // Ancien index complet : ne sert plus qu'aux migrations d'une bibliothèque
         // antérieure au schéma 12, qui réindexent avant d'être converties.
