@@ -20,7 +20,7 @@
 #include <QWindow>
 #include <cstdlib>
 #include <thread>
-#if defined(Q_OS_LINUX) && __has_include(<execinfo.h>)
+#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID) && __has_include(<execinfo.h>)
 #define T64_BACKTRACE
 #include <csignal>
 #include <execinfo.h>
