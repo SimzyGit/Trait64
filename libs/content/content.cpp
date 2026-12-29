@@ -62,6 +62,7 @@ bool Content::allowedUrl(const QUrl &url, bool engine) {
     // TWIC et la base élite de Lichess : les grandes bases OTB et en ligne en un clic.
     return host == "www.pgnmentor.com" || host == "pgnmentor.com" || host == "theweekinchess.com" ||
            host == "database.nikonoel.fr" ||
+           (host == "database.lichess.org" && url.path() == "/lichess_db_puzzle.csv.zst") ||
            (host == "database.lichess.org" && !url.path().contains("..") &&
             url.path().startsWith("/broadcast/")) ||
            (host == "lichess.org" && !url.path().contains("..") && url.path().startsWith("/api/broadcast/"));
@@ -324,8 +325,10 @@ void Content::request(const QUrl &url) {
         const auto bytes = reply_->readAll();
         const auto declared = reply_->header(QNetworkRequest::ContentLengthHeader).toLongLong();
         const auto expected = active_.value("bytes", 0).toLongLong();
-        // Une grande base en plusieurs archives peut atteindre 4 Gio au total ; le reste, 256 Mio.
-        const qint64 cap = (active_["urls"].toStringList().size() > 1 ? 4096LL : 256LL) * 1024 * 1024;
+        // Une grande base en plusieurs archives peut atteindre 4 Gio au total ; les problèmes de Lichess, 1 Gio ; le reste, 256 Mio.
+        const qint64 cap = (active_["urls"].toStringList().size() > 1 ? 4096LL
+                            : active_["kind"] == "puzzles"            ? 1024LL
+                                                                      : 256LL) * 1024 * 1024;
         if (declared > cap || (expected && declared > 0 && expected != declared) ||
             received_ + bytes.size() > (expected ? expected : cap)) {
             fail("Taille reçue non conforme au catalogue.");

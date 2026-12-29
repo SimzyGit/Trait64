@@ -1,0 +1,218 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Les fautes d'un joueur, tirées des bilans terminés et rendues en exercices : la même
+// position, à la même décision, jusqu'à ce qu'elle soit acquise.
+#include "accuracy.h"
+#include "database.h"
+#include "tactics.h"
+#include <QCryptographicHash>
+#include <QHash>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QSqlQuery>
+#include <QSqlError>
+#include <algorithm>
+
+namespace t64 {
+namespace {
+void run(QSqlQuery &q) {
+    if (!q.exec())
+        throw std::runtime_error(q.lastError().text().toStdString());
+}
+struct Verdict {
+    QVariantMap best;
+    bool known = false;
+    double white = 50; // chances de gain des Blancs
+};
+Verdict verdictOf(const QByteArray &lines) {
+    const auto list = QJsonDocument::fromJson(lines).array();
+    if (list.isEmpty())
+        return {};
+    Verdict v{list.first().toObject().toVariantMap(), true, 50};
+    if (v.best["scoreType"] == "mate") {
+        const int mate = v.best["mate"].toInt();
+        v.white = (mate ? mate : v.best["winner"].toInt()) > 0 ? 100 : 0;
+    } else
+        v.white = winPercent(v.best["cp"].toDouble());
+    return v;
+}
+// La réponse attendue : le premier coup, puis la suite tant qu'elle reste forcée. Exiger
+// quatre coups tranquilles d'affilée refuserait des réponses aussi bonnes que la sienne.
+QStringList exercise(const std::string &fen, const QStringList &line, bool mate, QStringList &themes) {
+    chess::Board board(fen);
+    QStringList kept;
+    for (int i = 0; i < line.size() && i < (mate ? 9 : 5); ++i) {
+        const auto move = chess::uci::uciToMove(board, line[i].toStdString());
+        const auto before = board;
+        const bool capture = board.isCapture(move);
+        board.makeMove(move);
+        if (i % 2) {
+            kept << line[i];
+            continue;
+        }
+        if (i && !mate && !capture && !board.inCheck()) {
+            kept.removeLast(); // la réplique qui la précédait
+            break;
+        }
+        kept << line[i];
+        if (i)
+            continue;
+        for (const auto &fact : explainTactics(before, board)) {
+            const char *name = fact.kind == TacticalKind::Fork              ? "fork"
+                               : fact.kind == TacticalKind::AbsolutePin     ? "pin"
+                               : fact.kind == TacticalKind::KingSkewer      ? "skewer"
+                               : fact.kind == TacticalKind::DoubleCheck     ? "doubleCheck"
+                               : fact.kind == TacticalKind::DiscoveredCheck ||
+                                       fact.kind == TacticalKind::DiscoveredAttack
+                                   ? "discoveredAttack"
+                                   : nullptr;
+            if (name && !themes.contains(name))
+                themes << name;
+        }
+        if (capture && exchangeValue(before, move.from(), move.to()) >= 3)
+            themes << "hangingPiece";
+        else if (!capture && !board.inCheck())
+            themes << "quietMove";
+    }
+    if (kept.size() % 2 == 0 && !kept.isEmpty())
+        kept.removeLast();
+    return kept;
+}
+} // namespace
+
+QVariantMap Database::harvestMistakes(const QStringList &names, int budget) {
+    if (names.isEmpty())
+        return {{"games", 0}, {"found", 0}};
+    const auto in = " COLLATE NOCASE IN (" + QStringList(names.size(), "?").join(',') + ")";
+    QSqlQuery jobs(db_);
+    jobs.setForwardOnly(true);
+    // Le bilan le plus récent de chaque partie pas encore relue.
+    jobs.prepare("SELECT MAX(j.id),g.id,g.white" + in + ",g.black" + in +
+                 " FROM analysis_jobs j JOIN games g ON g.id=j.game WHERE j.status='completed' AND g.deleted=0 AND "
+                 "NOT EXISTS(SELECT 1 FROM mistake_games m WHERE m.game=g.id) AND (g.white" + in + " OR g.black" + in +
+                 ") GROUP BY g.id ORDER BY g.id DESC LIMIT ?");
+    for (int i = 0; i < 4; ++i)
+        for (const auto &name : names)
+            jobs.addBindValue(name);
+    jobs.addBindValue(budget);
+    run(jobs);
+    struct Job {
+        qint64 id, game;
+        bool white;
+    };
+    std::vector<Job> todo;
+    while (jobs.next())
+        todo.push_back({jobs.value(0).toLongLong(), jobs.value(1).toLongLong(), jobs.value(2).toBool()});
+    jobs.finish();
+    int found = 0, again = 0;
+    for (const auto &job : todo) {
+        sql("SAVEPOINT mistakes");
+        try {
+            const auto [fresh, repeated] = harvestGame(job.id, job.game, job.white);
+            found += fresh;
+            again += repeated;
+            QSqlQuery done(db_);
+            done.prepare("INSERT OR IGNORE INTO mistake_games VALUES(?)");
+            done.addBindValue(job.game);
+            run(done);
+            sql("RELEASE mistakes");
+        } catch (...) {
+            sql("ROLLBACK TO mistakes");
+            sql("RELEASE mistakes");
+            throw;
+        }
+    }
+    return {{"games", int(todo.size())}, {"found", found}, {"again", again}};
+}
+
+std::pair<int, int> Database::harvestGame(qint64 job, qint64 game, bool white) {
+    Game played;
+    try {
+        auto games = parsePgn(analysisJob(job, true)["pgn"].toString().toStdString());
+        if (games.size() != 1 || games.front().chess960)
+            return {};
+        played = std::move(games.front());
+    } catch (const std::exception &) {
+        return {}; // illisible : inutile d'y revenir
+    }
+    const auto line = played.mainline();
+    QHash<int, Verdict> verdicts;
+    QSqlQuery q(db_);
+    q.setForwardOnly(true);
+    q.prepare("SELECT node,lines FROM analysis_results WHERE job=?");
+    q.addBindValue(job);
+    run(q);
+    while (q.next())
+        verdicts.insert(q.value(0).toInt(), verdictOf(q.value(1).toByteArray()));
+    int fresh = 0, repeated = 0;
+    for (size_t i = 0; i + 1 < line.size(); ++i) {
+        const auto &node = played.nodes[size_t(line[i])];
+        const auto &next = played.nodes[size_t(line[i + 1])];
+        if ((node.fen[node.fen.find(' ') + 1] == 'w') != white)
+            continue;
+        const auto before = verdicts.value(line[i]), after = verdicts.value(line[i + 1]);
+        if (!before.known || !after.known)
+            continue;
+        const double had = white ? before.white : 100 - before.white, left = white ? after.white : 100 - after.white;
+        // Une vraie faute : elle coûte au moins 15 % de chances, dans une partie encore à jouer.
+        if (had - left < 15 || had < 20 || left > 85)
+            continue;
+        const auto best = before.best["uci"].toString().split(' ', Qt::SkipEmptyParts);
+        if (best.isEmpty() || best.first().toStdString() == next.uci)
+            continue;
+        const bool mate = before.best["scoreType"] == "mate";
+        QStringList themes{phaseOf(chess::Board(node.fen), int(i)) == Phase::Opening      ? "opening"
+                           : phaseOf(chess::Board(node.fen), int(i)) == Phase::Middlegame ? "middlegame"
+                                                                                          : "endgame"};
+        const auto solution = exercise(node.fen, best, mate, themes);
+        if (solution.isEmpty())
+            continue;
+        if (mate)
+            themes << "mate" << QString("mateIn%1").arg(std::clamp(std::abs(before.best["mate"].toInt()), 1, 5));
+        // La même position à la même décision : c'est la même erreur, où qu'elle se reproduise.
+        const auto ref = "mine:" + QCryptographicHash::hash(QByteArray::fromStdString(positionKey(node.fen)) + ' ' +
+                                                                solution.first().toUtf8(),
+                                                            QCryptographicHash::Sha1).toHex();
+        QSqlQuery add(db_);
+        add.prepare("INSERT INTO puzzles(ref,fen,solution,rating,themes,popularity,source) VALUES(?,?,?,?,?,1,'mine') "
+                    "ON CONFLICT(ref) DO UPDATE SET popularity=popularity+1 RETURNING id,popularity");
+        add.addBindValue(ref);
+        add.addBindValue(QString::fromStdString(node.fen));
+        add.addBindValue(solution.join(' '));
+        // Plus la perte est grosse, plus elle saute aux yeux ; un coup tranquille se cache.
+        add.addBindValue((had - left >= 35 ? 1250 : 1550) + (themes.contains("quietMove") ? 200 : 0));
+        add.addBindValue(themes.join(' '));
+        run(add);
+        if (!add.next())
+            continue;
+        const auto id = add.value(0).toLongLong();
+        ++(add.value(1).toInt() > 1 ? repeated : fresh);
+        add.finish();
+        QSqlQuery origin(db_);
+        origin.prepare("INSERT OR REPLACE INTO puzzle_origins VALUES(?,?,?,?)");
+        origin.addBindValue(id);
+        origin.addBindValue(game);
+        origin.addBindValue(int(i));
+        origin.addBindValue(QString::fromStdString(next.san));
+        run(origin);
+        // Refaite en partie : l'exercice réussi hier n'est donc pas acquis, il revient à neuf.
+        QSqlQuery forget(db_);
+        forget.prepare("DELETE FROM puzzle_attempts WHERE puzzle=?");
+        forget.addBindValue(id);
+        run(forget);
+    }
+    return {fresh, repeated};
+}
+
+QVariantMap Database::puzzleOrigin(qint64 puzzle) const {
+    QSqlQuery q(db_);
+    q.prepare("SELECT o.game,o.ply,o.played,g.white,g.black,g.date,p.popularity FROM puzzle_origins o JOIN games g ON "
+              "g.id=o.game JOIN puzzles p ON p.id=o.puzzle WHERE o.puzzle=? AND g.deleted=0");
+    q.addBindValue(puzzle);
+    run(q);
+    if (!q.next())
+        return {};
+    return {{"game", q.value(0)},  {"ply", q.value(1)},   {"played", q.value(2)}, {"white", q.value(3)},
+            {"black", q.value(4)}, {"date", q.value(5)}, {"times", q.value(6)}};
+}
+} // namespace t64

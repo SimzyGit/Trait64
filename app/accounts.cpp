@@ -105,6 +105,14 @@ void Controller::nextAccountSync() {
     }
     syncingAccount_ = -1;
     emit accountsChanged();
+    // Tous les comptes sont à jour : les nouvelles parties passent en bilan, pour que leurs
+    // fautes deviennent des exercices sans qu'on ait rien à demander.
+    if (std::exchange(syncedGames_, 0) > 0 && settings_.value("reviewNewGames", false).toBool())
+        try {
+            queueRecentReviews(20);
+        } catch (const std::exception &e) {
+            fail(e);
+        }
 }
 
 void Controller::accountSynced(int added) {
@@ -112,6 +120,7 @@ void Controller::accountSynced(int added) {
     auto list = settings_.value("onlineAccounts").toList();
     if (syncingAccount_ < list.size()) {
         auto account = list[syncingAccount_].toMap();
+        syncedGames_ += added;
         account["games"] = account["games"].toInt() + added;
         list[syncingAccount_] = account;
         settings_.setValue("onlineAccounts", list);

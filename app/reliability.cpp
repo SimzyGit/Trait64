@@ -73,6 +73,8 @@ void Controller::initReliability() {
 void Controller::startBackgroundServices() {
     backupTimer_.start();
     QTimer::singleShot(1200, this, [this] { automaticBackup(false); });
+    QTimer::singleShot(2500, this, &Controller::installPuzzlePack);
+    QTimer::singleShot(6000, this, [this] { harvestMistakes(); });
     updater_->startAutomaticCheck();
     connect(qGuiApp, &QGuiApplication::applicationStateChanged, this, &Controller::onApplicationState);
     auto *theme = new QTimer(this);

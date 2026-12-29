@@ -63,6 +63,8 @@ ApplicationWindow {
 
         {key: "review", group: "board", icon: "review", title: qsTr("Bilan de la partie"), detail: qsTr("Fautes, précision, courbe"), run: () => reviewDialog.open()},
         {key: "own", group: "board", icon: "pencil", title: qsTr("Ma propre analyse"), detail: qsTr("La mienne d’abord, le moteur ensuite"), run: () => ownDialog.open()},
+        {key: "together", group: "play", icon: "sync", title: qsTr("Analyser à plusieurs"), detail: qsTr("La même étude, par Internet"), run: () => togetherDialog.open()},
+        {key: "upcoming", group: "play", icon: "trophy", title: qsTr("Tournois à venir"), detail: qsTr("Près de chez vous, par pays"), run: () => upcomingDialog.open()},
         {key: "nearby", group: "play", icon: "qr", title: qsTr("Échiquier partagé"), detail: qsTr("Jouer ou suivre par code QR"), run: () => nearbyDialog.open()},
         {key: "practical", group: "board", icon: "bulb", title: qsTr("Coups pratiques"), detail: qsTr("Les plus durs à parer"), run: () => practicalDialog.open()},
         {key: "playouts", group: "board", icon: "shuffle", title: qsTr("Parties simulées"), detail: qsTr("Le moteur joue la suite"), run: () => playoutsDialog.open()},
@@ -219,6 +221,8 @@ ApplicationWindow {
         LazyDialog { id: reviewDialog; objectName: "mobileReviewDialog"; Review { backend: controller } }
         LazyDialog { id: editorDialog; objectName: "mobileEditorDialog"; PositionEditor { backend: controller; onClosed: win.page = 2 } }
         LazyDialog { id: treeDialog; objectName: "mobileTreeDialog"; VariationTree { backend: controller } }
+        LazyDialog { id: togetherDialog; objectName: "mobileTogetherDialog"; Together { backend: controller } }
+        LazyDialog { id: upcomingDialog; objectName: "mobileUpcomingDialog"; Upcoming { backend: controller } }
         LazyDialog { id: nearbyDialog; objectName: "mobileNearbyDialog"; Nearby { backend: controller } }
         LazyDialog { id: practicalDialog; objectName: "mobilePracticalDialog"; Practical { backend: controller } }
         LazyDialog { id: playoutsDialog; objectName: "mobilePlayoutsDialog"; Playouts { backend: controller } }

@@ -16,6 +16,10 @@ Item {
     readonly property bool pdf: !!book.pdf
     property bool exercise: false
     property bool searching: false
+    // L'explorateur, par-dessus le livre ouvert ou à sa place.
+    property bool browsing: false
+    property bool showRecent: false
+    readonly property bool shelf: browsing || !opened
     property real zoom: 1
     property int page: 0
     property var hits: []
@@ -35,6 +39,7 @@ Item {
     Connections {
         target: root.reader
         function onBookChanged() {
+            root.browsing = false
             if (root.book.serial === undefined || root.book.serial !== root.shownSerial) {
                 root.shownSerial = root.book.serial; root.mark = root.cover = null; root.hits = []; root.searching = false; root.zoom = 1
                 var start = root.book.page || 0
@@ -64,6 +69,7 @@ Item {
         anchors.fill: parent; anchors.margins: 6; spacing: 6
         RowLayout {
             Layout.fillWidth: true; spacing: 4
+            TButton { visible: root.opened; objectName: "readerShelf"; glyph: root.browsing ? "nav-back" : "book"; Accessible.name: root.browsing ? qsTr("Revenir au livre") : qsTr("Mes livres"); ToolTip.text: Accessible.name; ToolTip.visible: hovered; onClicked: root.browsing = !root.browsing }
             TButton { objectName: "readerOpen"; glyph: "folder-open"; Accessible.name: qsTr("Ouvrir un livre"); ToolTip.text: Accessible.name; ToolTip.visible: hovered; enabled: !root.reader.busy; onClicked: root.choose() }
             Label { visible: root.opened; Layout.fillWidth: true; elide: Text.ElideRight; textFormat: Text.PlainText; text: root.book.title || ""; font.weight: Font.DemiBold }
             Item { visible: !root.opened; Layout.fillWidth: true }
@@ -100,14 +106,23 @@ Item {
 
         Item {
             Layout.fillWidth: true; Layout.fillHeight: true
-            // Aucun livre : les derniers ouverts, à la page où on les a laissés.
+            // L'étagère : le dossier de livres en arbre, ou les derniers ouverts.
             ColumnLayout {
-                visible: !root.opened; anchors.fill: parent; spacing: 8
-                Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; color: root.p.muted
+                visible: root.shelf; anchors.fill: parent; spacing: 8
+                Label { visible: !root.p.bookFolder && root.reader.recent.length === 0; Layout.fillWidth: true; wrapMode: Text.WordWrap; color: root.p.muted
                     text: qsTr("Lisez un livre PDF, EPUB ou texte à côté de l’échiquier : cliquez un coup pour voir la position, un diagramme pour la poser.") }
-                TButton { accent: true; text: qsTr("Ouvrir un livre…"); enabled: !root.reader.busy; onClicked: root.choose() }
+                TButton { visible: Qt.platform.os === "android"; accent: true; text: qsTr("Ajouter un livre…"); enabled: !root.reader.busy; onClicked: root.choose() }
+                Row {
+                    spacing: 6
+                    TTabButton { objectName: "shelfFolder"; text: qsTr("Dossier"); checked: !root.showRecent; onClicked: root.showRecent = false }
+                    TTabButton { objectName: "shelfRecent"; text: qsTr("Récents"); checked: root.showRecent; onClicked: root.showRecent = true }
+                }
+                StudyExplorer {
+                    objectName: "bookExplorer"; visible: !root.showRecent; books: true; backend: root.backend
+                    Layout.fillWidth: true; Layout.fillHeight: true
+                }
                 ListView {
-                    objectName: "readerRecent"; Layout.fillWidth: true; Layout.fillHeight: true; clip: true; spacing: 2
+                    objectName: "readerRecent"; visible: root.showRecent; Layout.fillWidth: true; Layout.fillHeight: true; clip: true; spacing: 2
                     readonly property var rows: root.reader.recent
                     model: rows.length; ScrollBar.vertical: ScrollBar {}
                     delegate: ItemDelegate {
@@ -128,7 +143,7 @@ Item {
             // Le PDF, page sous page. Le dessin suit la largeur, au pixel de l'écran.
             Flickable {
                 id: pan
-                visible: root.opened && root.pdf; anchors.fill: parent; clip: true
+                visible: !root.shelf && root.pdf; anchors.fill: parent; clip: true
                 contentWidth: Math.max(width, sheets.width); contentHeight: height; flickableDirection: Flickable.HorizontalFlick
                 interactive: contentWidth > width; boundsBehavior: Flickable.StopAtBounds
                 ScrollBar.horizontal: ScrollBar { policy: pan.contentWidth > pan.width + 1 ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff }
@@ -173,7 +188,7 @@ Item {
                 }
             }
             ScrollView {
-                visible: root.opened && !root.pdf; anchors.fill: parent; clip: true; contentWidth: availableWidth
+                visible: !root.shelf && !root.pdf; anchors.fill: parent; clip: true; contentWidth: availableWidth
                 Flickable {
                     id: text; contentWidth: width; contentHeight: body.implicitHeight; boundsBehavior: Flickable.StopAtBounds
                     TextEdit {

@@ -1111,5 +1111,6 @@
     "sha256": "",
     "format": "zip",
     "description": "Sélection thématique PGN Mentor. Filtrez ensuite par joueur, ECO, date ou position."
-  }
+  },
+  {"id": "lichess-puzzles", "kind": "puzzles", "category": "Problèmes", "title": "Problèmes Lichess — base complète", "version": "2026-12", "license": "Base de Lichess, domaine public (CC0).", "source": "https://database.lichess.org/#puzzles", "url": "https://database.lichess.org/lichess_db_puzzle.csv.zst", "approxBytes": 311006374, "bytes": 0, "sha256": "", "format": "csv.zst", "description": "Plus de cinq millions de problèmes notés, classés par thème et par ouverture. Un lot de dix mille est déjà inclus dans Trait64."}
 ]

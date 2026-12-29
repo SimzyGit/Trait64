@@ -32,6 +32,7 @@ TDialog {
     function prepareFide(id) { site.currentIndex = 2; query.text = id; open(); backend.prepareOpponent("fide", id) }
     function scoreText(score) { return score < 0 ? "—" : score + " %" }
 
+    Upcoming { id: upcomingDialog; objectName: "upcomingDialog"; parent: root.parent; backend: root.backend }
     Entrants {
         id: entrantsDialog; objectName: "entrantsDialog"; parent: root.parent; backend: root.backend
         onChosen: player => player.fideId ? root.prepareFide(player.fideId) : root.prepareName(player.name)
@@ -50,6 +51,9 @@ TDialog {
                 id: query; objectName: "opponentQuery"; width: 260
                 placeholderText: site.currentIndex === 2 ? qsTr("Ex. 1503014 ou Carlsen, Magnus") : qsTr("Pseudo ou nom")
                 onAccepted: start.clicked()
+            }
+            TButton {
+                objectName: "openUpcoming"; text: qsTr("Tournois à venir…"); onClicked: upcomingDialog.open()
             }
             TButton {
                 objectName: "openEntrants"; text: qsTr("Inscrits d’un tournoi…")
@@ -81,6 +85,7 @@ TDialog {
             TTabButton { text: qsTr("Arbre") }
             TTabButton { text: qsTr("Évolution") }
             TTabButton { text: qsTr("Faiblesses") }
+            TTabButton { objectName: "opponentTerrainsTab"; text: qsTr("Structures") }
             TTabButton { text: qsTr("Face à mon répertoire") }
             TTabButton { objectName: "opponentSparTab"; text: qsTr("S’entraîner") }
         }
@@ -188,6 +193,7 @@ TDialog {
                     Label { anchors.centerIn: parent; visible: weak.count === 0; text: qsTr("Aucune ouverture faible relevée.") }
                 }
             }
+            Terrains { objectName: "opponentTerrains"; backend: root.backend; profileIndex: -1; onGameOpened: root.close() }
             // Où il sort de ma préparation, à son trait.
             ColumnLayout {
                 spacing: 6
@@ -195,7 +201,7 @@ TDialog {
                     id: repertoire; objectName: "opponentRepertoire"; Layout.fillWidth: true
                     textRole: "name"; valueRole: "id"; model: root.backend.repertoires
                 }
-                readonly property var gap: root.ready && tabs.currentIndex === 3 && repertoire.currentValue
+                readonly property var gap: root.ready && tabs.currentIndex === 4 && repertoire.currentValue
                                            ? root.backend.opponentDeviations(repertoire.currentValue) : ({})
                 Label {
                     Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText
@@ -225,7 +231,7 @@ TDialog {
             ColumnLayout {
                 id: spar
                 spacing: 12
-                readonly property var plan: root.ready && tabs.currentIndex === 4 ? root.backend.sparPlan() : ({})
+                readonly property var plan: root.ready && tabs.currentIndex === 5 ? root.backend.sparPlan() : ({})
                 property bool white: true
                 property int minutes: 10
                 property int increment: 5

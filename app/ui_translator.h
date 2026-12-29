@@ -20,7 +20,7 @@ public:
         QCoreApplication::installTranslator(this);
     }
     ~UiTranslator() override { QCoreApplication::removeTranslator(this); }
-    // "fr", "en", "es", "de", "it", "pt", "nl", or "auto" (the system language when it is
+    // "fr", "en", "es", "de", "it", "pt", "nl", "ru", "uk", "tr", "el", "uz", "zh", or "auto" (the system language when it is
     // one of these, else English).
     static QString resolve(const QString &language) {
         if (language != "auto")
@@ -32,6 +32,12 @@ public:
         case QLocale::Italian: return "it";
         case QLocale::Portuguese: return "pt";
         case QLocale::Dutch: return "nl";
+        case QLocale::Russian: return "ru";
+        case QLocale::Ukrainian: return "uk";
+        case QLocale::Turkish: return "tr";
+        case QLocale::Greek: return "el";
+        case QLocale::Uzbek: return "uz";
+        case QLocale::Chinese: return "zh";
         default: return "en";
         }
     }
@@ -98,6 +104,12 @@ private:
             {"it", {{"Close","Chiudi"},{"Cancel","Annulla"},{"Save","Salva"},{"Open","Apri"},{"Yes","Sì"},{"No","No"},{"Apply","Applica"},{"Reset","Ripristina"},{"Discard","Scarta"},{"Restore Defaults","Ripristina predefiniti"}}},
             {"pt", {{"Close","Fechar"},{"Cancel","Cancelar"},{"Save","Salvar"},{"Open","Abrir"},{"Yes","Sim"},{"No","Não"},{"Apply","Aplicar"},{"Reset","Redefinir"},{"Discard","Descartar"},{"Restore Defaults","Restaurar padrões"}}},
             {"nl", {{"Close","Sluiten"},{"Cancel","Annuleren"},{"Save","Opslaan"},{"Open","Openen"},{"Yes","Ja"},{"No","Nee"},{"Apply","Toepassen"},{"Reset","Herstellen"},{"Discard","Verwerpen"},{"Restore Defaults","Standaardwaarden herstellen"}}},
+            {"ru", {{"Close","Закрыть"},{"Cancel","Отмена"},{"Save","Сохранить"},{"Open","Открыть"},{"Yes","Да"},{"No","Нет"},{"Apply","Применить"},{"Reset","Сбросить"},{"Discard","Не сохранять"},{"Restore Defaults","По умолчанию"}}},
+            {"uk", {{"Close","Закрити"},{"Cancel","Скасувати"},{"Save","Зберегти"},{"Open","Відкрити"},{"Yes","Так"},{"No","Ні"},{"Apply","Застосувати"},{"Reset","Скинути"},{"Discard","Не зберігати"},{"Restore Defaults","Типові значення"}}},
+            {"tr", {{"Close","Kapat"},{"Cancel","İptal"},{"Save","Kaydet"},{"Open","Aç"},{"Yes","Evet"},{"No","Hayır"},{"Apply","Uygula"},{"Reset","Sıfırla"},{"Discard","Kaydetme"},{"Restore Defaults","Varsayılanlara dön"},{"OK","Tamam"}}},
+            {"el", {{"Close","Κλείσιμο"},{"Cancel","Άκυρο"},{"Save","Αποθήκευση"},{"Open","Άνοιγμα"},{"Yes","Ναι"},{"No","Όχι"},{"Apply","Εφαρμογή"},{"Reset","Επαναφορά"},{"Discard","Απόρριψη"},{"Restore Defaults","Προεπιλογές"}}},
+            {"uz", {{"Close","Yopish"},{"Cancel","Bekor qilish"},{"Save","Saqlash"},{"Open","Ochish"},{"Yes","Ha"},{"No","Yoʻq"},{"Apply","Qoʻllash"},{"Reset","Tiklash"},{"Discard","Saqlamaslik"},{"Restore Defaults","Standart holat"}}},
+            {"zh", {{"Close","关闭"},{"Cancel","取消"},{"Save","保存"},{"Open","打开"},{"Yes","是"},{"No","否"},{"Apply","应用"},{"Reset","重置"},{"Discard","不保存"},{"Restore Defaults","恢复默认"},{"OK","确定"}}},
             {"fr", {{"Close","Fermer"},{"Cancel","Annuler"},{"Save","Enregistrer"},{"Open","Ouvrir"},{"Yes","Oui"},{"No","Non"},{"Apply","Appliquer"},{"Reset","Réinitialiser"},{"Discard","Abandonner"},{"Restore Defaults","Rétablir les valeurs par défaut"}}}};
         static const QHash<QString,QString> none;
         const auto found = all.constFind(code);

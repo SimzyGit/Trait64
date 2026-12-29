@@ -148,6 +148,7 @@ QVariantMap Controller::preferences() const {
                          {"hiddenTabs", QVariantList()},
                          {"fairyPath", QString()},
                          {"nightAnalysis", false},
+                         {"reviewNewGames", false},
                          {"nightHour", 2},
                          {"nightGames", 50},
                          {"uciOptions", QVariantMap()},
@@ -169,6 +170,7 @@ QVariantMap Controller::preferences() const {
                          // Le dossier d'études que l'explorateur rouvre : on travaille
                          // toujours dans le même, et le retrouver à chaque fois est une corvée.
                          {"studyFolder", ""},
+                         {"bookFolder", ""},
                          {"bookPath", ""},
                          {"lightTheme", true},
                          // « manual » : le thème choisi ; « system » et « evening » le suivent tout seuls.
@@ -511,12 +513,12 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
             if (!QStringList{"chessbase", "croissant", "custom"}.contains(value.toString()))
                 return;
         } else if (key == "language") {
-            if (!QStringList{"auto", "fr", "en", "es", "de", "it", "pt", "nl"}.contains(value.toString()))
+            if (!QStringList{"auto", "fr", "en", "es", "de", "it", "pt", "nl", "ru", "uk", "tr", "el", "uz", "zh"}.contains(value.toString()))
                 return;
         } else if (QStringList{"sidebarCompact", "ribbonMinimized", "figurines", "syncAtStartup", "followAtStartup", "highContrast", "reduceMotion",
                                "lightTheme", "coordinates", "legalMoves", "lastMove", "engineArrows",
                                "showHanging", "showAttacks", "showXray", "smartReview", "assistedAnalysis", "sounds", "announceMoves", "wheelMoves",
-                               "autoFlip", "blindfold", "autoBackup", "playCoach", "haptics", "reviewAfterGame", "cloudEval", "variationArrows", "premove", "distinctColors"}
+                               "autoFlip", "blindfold", "autoBackup", "playCoach", "haptics", "reviewAfterGame", "reviewNewGames", "cloudEval", "variationArrows", "premove", "distinctColors"}
                        .contains(key))
             clean = value.toBool();
         else if (QStringList{"boardLight", "boardDark", "boardHighlight", "backgroundColor", "accentColor"}
@@ -536,7 +538,8 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
                 return;
             if (value == "custom" && settings_.value("customPiecePath").toString().isEmpty())
                 return;
-        } else if (key == "enginePath" || key == "syzygyPath" || key == "bookPath" || key == "studyFolder") {
+        } else if (key == "enginePath" || key == "syzygyPath" || key == "bookPath" || key == "studyFolder" ||
+                   key == "bookFolder") {
             clean = localPath(value.toString());
             if (clean.toString().contains('\n') || clean.toString().contains('\r'))
                 throw std::runtime_error("Chemin invalide.");

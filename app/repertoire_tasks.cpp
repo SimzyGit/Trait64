@@ -28,6 +28,10 @@ const QStringList &foreignBaseSuffixes() {
     static const QStringList suffixes{".cbf", ".pdb"};
     return suffixes;
 }
+const QStringList &bookSuffixes() {
+    static const QStringList suffixes{".pdf", ".epub", ".html", ".htm", ".xhtml", ".txt"};
+    return suffixes;
+}
 bool endsWithAny(const QString &lowercaseName, const QStringList &suffixes) {
     return std::any_of(suffixes.cbegin(), suffixes.cend(),
                        [&lowercaseName](const QString &s) { return lowercaseName.endsWith(s); });
@@ -35,6 +39,7 @@ bool endsWithAny(const QString &lowercaseName, const QStringList &suffixes) {
 } // namespace
 #include <QDirIterator>
 #include <QSaveFile>
+#include <QStandardPaths>
 #include <QtConcurrent>
 
 namespace {
@@ -952,26 +957,16 @@ void requirePlainName(const QString &name) {
 }
 } // namespace
 
-QVariantList Controller::studyTree(const QString &root, const QStringList &expanded,
-                                   const QString &search) const {
-    // L'arbre à plat : une ligne par entrée visible, avec sa profondeur. La liste se
-    // déroule dossier par dossier — seuls ceux qu'on a ouverts sont lus — sauf pendant
-    // une recherche, qui descend partout et ne garde que ce qui correspond.
+namespace {
+// L'arbre à plat d'un dossier : une ligne par entrée visible, avec sa profondeur. La liste se
+// déroule dossier par dossier — seuls ceux qu'on a ouverts sont lus — sauf pendant une
+// recherche, qui descend partout et ne garde que ce qui correspond. `describe` complète la
+// ligne d'un fichier, ou rend faux pour le taire.
+QVariantList fileTree(const QString &top, const QStringList &expanded, const QString &search,
+                      const std::function<bool(const QFileInfo &, QVariantMap &)> &describe) {
     QVariantList rows;
-    QString top;
-    try {
-        top = localPath(root.isEmpty() ? settings_.value("studyFolder").toString() : root);
-    } catch (const std::exception &) {
-        return rows;
-    }
     if (top.isEmpty() || !QFileInfo(top).isDir())
         return rows;
-    QHash<QString, QVariantMap> known;
-    for (const auto &row : db_->sources()) {
-        const auto source = row.toMap();
-        if (source["kind"].toString() == "study" && !source["source"].toString().isEmpty())
-            known.insert(source["source"].toString(), source);
-    }
     const QSet<QString> open(expanded.cbegin(), expanded.cend());
     const auto needle = search.trimmed().toLower();
     constexpr int shown = 3000;
@@ -1001,22 +996,15 @@ QVariantList Controller::studyTree(const QString &root, const QStringList &expan
         for (const auto &child : dir.entryInfoList(QDir::Files, QDir::Name)) {
             if (rows.size() >= shown || ++visited > 20000)
                 break;
-            const auto lowercase = child.fileName().toLower();
-            const bool readable = endsWithAny(lowercase, readableCollectionSuffixes());
-            if (!readable && !endsWithAny(lowercase, foreignBaseSuffixes()))
+            QVariantMap row{{"name", child.fileName()}, {"path", child.absoluteFilePath()},
+                            {"folder", false},          {"depth", depth},
+                            {"readable", true},         {"size", child.size()}};
+            if (!describe(child, row) ||
+                (!needle.isEmpty() && !child.fileName().toLower().contains(needle) &&
+                 !row["title"].toString().toLower().contains(needle)))
                 continue;
-            if (!needle.isEmpty() && !lowercase.contains(needle))
-                continue;
-            const auto collection = known.value(child.absoluteFilePath());
-            rows << QVariantMap{{"name", child.fileName()},
-                                {"path", child.absoluteFilePath()},
-                                {"folder", false},
-                                {"depth", depth},
-                                {"readable", readable},
-                                {"size", child.size()},
-                                {"modified", child.lastModified().toString("yyyy-MM-dd HH:mm")},
-                                {"sourceId", collection.value("id", 0)},
-                                {"games", collection.value("games", 0)}};
+            row["modified"] = child.lastModified().toString("yyyy-MM-dd HH:mm");
+            rows << row;
             any = true;
         }
         return any;
@@ -1024,17 +1012,76 @@ QVariantList Controller::studyTree(const QString &root, const QStringList &expan
     walk(QDir(top).absolutePath(), 0);
     return rows;
 }
+} // namespace
 
-QStringList Controller::studyExpanded() const {
-    return settings_.value("studyExpanded").toStringList();
+QVariantList Controller::studyTree(const QString &root, const QStringList &expanded,
+                                   const QString &search) const {
+    QString top;
+    try {
+        top = localPath(root.isEmpty() ? settings_.value("studyFolder").toString() : root);
+    } catch (const std::exception &) {
+        return {};
+    }
+    QHash<QString, QVariantMap> known;
+    for (const auto &row : db_->sources()) {
+        const auto source = row.toMap();
+        if (source["kind"].toString() == "study" && !source["source"].toString().isEmpty())
+            known.insert(source["source"].toString(), source);
+    }
+    return fileTree(top, expanded, search, [&known](const QFileInfo &file, QVariantMap &row) {
+        const auto lowercase = file.fileName().toLower();
+        const bool readable = endsWithAny(lowercase, readableCollectionSuffixes());
+        if (!readable && !endsWithAny(lowercase, foreignBaseSuffixes()))
+            return false;
+        const auto collection = known.value(file.absoluteFilePath());
+        row["readable"] = readable;
+        row["sourceId"] = collection.value("id", 0);
+        row["games"] = collection.value("games", 0);
+        return true;
+    });
 }
-void Controller::rememberStudyExpanded(const QStringList &folders) {
+
+// Les livres, par le même arbre : ceux qu'on a déjà ouverts disent leur titre et leur page.
+QVariantList Controller::bookTree(const QString &root, const QStringList &expanded, const QString &search) const {
+    QString top;
+    try {
+        top = localPath(root);
+    } catch (const std::exception &) {
+        return {};
+    }
+    QHash<QString, QVariantMap> known;
+    for (const auto &row : reader_->recent())
+        known.insert(row.toMap()["path"].toString(), row.toMap());
+    return fileTree(top, expanded, search, [&known](const QFileInfo &file, QVariantMap &row) {
+        if (!endsWithAny(file.fileName().toLower(), bookSuffixes()))
+            return false;
+        if (const auto seen = known.constFind(file.absoluteFilePath()); seen != known.cend()) {
+            row["title"] = seen->value("title");
+            row["page"] = seen->value("page").toInt() + 1;
+            row["pages"] = seen->value("pages");
+        }
+        return true;
+    });
+}
+// Où l'on range d'ordinaire ses livres : à proposer tant qu'aucun dossier n'est choisi.
+QVariantList Controller::bookPlaces() const {
+    QVariantList places;
+    for (const auto where : {QStandardPaths::DocumentsLocation, QStandardPaths::DownloadLocation})
+        if (const auto path = QStandardPaths::writableLocation(where); QFileInfo(path).isDir())
+            places << QVariantMap{{"name", QStandardPaths::displayName(where)}, {"path", path}};
+    return places;
+}
+
+QStringList Controller::studyExpanded(bool books) const {
+    return settings_.value(books ? "bookExpanded" : "studyExpanded").toStringList();
+}
+void Controller::rememberStudyExpanded(const QStringList &folders, bool books) {
     // Les dossiers disparus n'ont pas à s'accumuler d'une session à l'autre.
     QStringList kept;
     for (const auto &folder : folders)
         if (kept.size() < 500 && QFileInfo(folder).isDir())
             kept << folder;
-    settings_.setValue("studyExpanded", kept);
+    settings_.setValue(books ? "bookExpanded" : "studyExpanded", kept);
 }
 
 QString Controller::createStudyFile(const QString &folder, const QString &name, const QString &pgn) {
@@ -1077,7 +1124,7 @@ QString Controller::renameStudyEntry(const QString &entry, const QString &name) 
         // illisible, alors on la remet si elle a sauté.
         if (info.isFile()) {
             const auto old = info.fileName().toLower();
-            for (const auto &suffix : readableCollectionSuffixes() + foreignBaseSuffixes())
+            for (const auto &suffix : readableCollectionSuffixes() + foreignBaseSuffixes() + bookSuffixes())
                 if (old.endsWith(suffix) && !clean.toLower().endsWith(suffix)) {
                     clean += suffix;
                     break;
@@ -1090,6 +1137,7 @@ QString Controller::renameStudyEntry(const QString &entry, const QString &name) 
         require(QFile::rename(info.absoluteFilePath(), target),
                 "Renommage impossible : droits insuffisants ?");
         db_->moveSourcePath(info.absoluteFilePath(), target);
+        reader_->moved(info.absoluteFilePath(), target);
         sources_ = db_->sources();
         emit sourcesChanged();
         return target;
@@ -1115,6 +1163,7 @@ QString Controller::moveStudyEntry(const QString &entry, const QString &folder) 
         require(!QFileInfo::exists(target), "Le dossier d’arrivée contient déjà ce nom.");
         require(QFile::rename(from, target), "Déplacement impossible : droits insuffisants ?");
         db_->moveSourcePath(from, target);
+        reader_->moved(from, target);
         sources_ = db_->sources();
         emit sourcesChanged();
         return target;

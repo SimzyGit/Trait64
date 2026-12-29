@@ -459,6 +459,24 @@ void Controller::exportOpponentPdf(const QString &url) {
                 }
                 html += "</ul>";
             }
+            const auto terrains = db_->terrainReport(names, 600);
+            for (const auto &[key, title] : {std::pair{"weaknesses", tr("Structures où il marque peu")},
+                                             std::pair{"strengths", tr("Structures où il marque bien")}}) {
+                const auto rows = terrains[key].toList();
+                if (rows.isEmpty())
+                    continue;
+                html += "<h2>" + esc(title) + "</h2><ul>";
+                for (const auto &value : rows) {
+                    const auto row = value.toMap();
+                    html += "<li>" +
+                            esc(tr("%1 : %2 partie(s), %3 %")
+                                    .arg(terrainLabel(row))
+                                    .arg(row["games"].toInt())
+                                    .arg(row["score"].toInt())) +
+                            "</li>";
+                }
+                html += "</ul>";
+            }
             html += "<h2>" + esc(tr("Évolution de ses choix")) + "</h2><table cellpadding='3'><tr><th>" +
                     esc(tr("Année")) + "</th><th>" + esc(tr("Blancs")) + "</th><th>" + esc(tr("Noirs")) +
                     "</th></tr>";
@@ -547,6 +565,19 @@ QString Controller::matchSheet(bool white, qint64 repertoire, const QString &rem
                 weak << tr("%1 : %2 % en %3 partie(s)").arg(row["eco"].toString()).arg(row["score"].toInt()).arg(row["games"].toInt());
         if (!weak.isEmpty())
             html += "<p><b>" + esc(tr("Où il marque peu")) + "</b> : " + esc(weak.join(" ; ")) + "</p>";
+        // Les structures : déjà classées si l'onglet a été ouvert, sinon quelques centaines de parties.
+        const auto his = db_->terrainReport(names, 600);
+        const auto plan = terrainPlan(db_->terrainReport(mine, 600), his);
+        const auto listed = [&](const QVariantList &rows) {
+            QStringList out;
+            for (const auto &value : rows)
+                out << tr("%1 (%2 %)").arg(terrainLabel(value.toMap())).arg(value.toMap()["score"].toInt());
+            return esc(out.join(" ; "));
+        };
+        if (const auto aim = plan["aim"].toList(); !aim.isEmpty())
+            html += "<p><b>" + esc(tr("Structures à viser")) + "</b> : " + listed(aim) + "</p>";
+        if (const auto avoid = plan["avoid"].toList(); !avoid.isEmpty())
+            html += "<p><b>" + esc(tr("Structures à éviter")) + "</b> : " + listed(avoid) + "</p>";
         // Les pièges trouvés par l'examen du répertoire, s'il a été fait pour celui-ci.
         QStringList traps;
         if (repertoire > 0 && repertoireScan_["repertoire"].toLongLong() == repertoire)

@@ -603,6 +603,71 @@ int main(int argc, char **argv) {
                           blitz["flaggedShare"].toInt() == 100 && blitz["perMove"].toList()[0].toDouble() == 88,
                       "The clock report groups games by time control, with time trouble and losses on time");
                 check(clocks.clockReport({"Moi"})["games"].toInt() == 4, "Clock readings are kept, not counted twice");
+                {
+                    // La même faute dans deux parties : un seul exercice, qui repasse en tête.
+                    t64::Database faults(dir.filePath("fautes.sqlite"));
+                    const auto review = [&](const QString &rival) {
+                        faults.importGames(t64::parsePgn(QString("[White \"%1\"]\n[Black \"Moi\"]\n[Date \"2026.05.01\"]\n[Result \"1-0\"]\n\n"
+                                                                 "1.e4 e5 2.Qh5 Nc6 3.Bc4 Nf6 4.Qxf7# 1-0\n").arg(rival).toStdString()));
+                        const auto id = faults.search({}).first().toMap()["id"].toLongLong();
+                        const auto game = faults.load(id);
+                        const auto line = game.mainline();
+                        const auto job = faults.createAnalysisJob(QString::fromStdString(game.pgn()), {{"depth", 14}}, false, int(line.size()), id);
+                        faults.setAnalysisStatus(job, "running");
+                        for (size_t i = 0; i < line.size(); ++i) {
+                            QVariantMap best{{"rank", 1}, {"scoreType", "cp"}, {"cp", 20}, {"uci", i == 5 ? "g7g6 h5f3 g8f6" : ""}};
+                            if (i >= 6)
+                                best = {{"rank", 1}, {"scoreType", "mate"}, {"mate", int(7 - i)}, {"winner", 1}, {"uci", i == 6 ? "h5f7" : ""}};
+                            faults.saveAnalysisResult(job, int(i), line[i], QString::fromStdString(game.nodes[size_t(line[i])].fen), {best});
+                        }
+                        faults.setAnalysisStatus(job, "completed");
+                    };
+                    review("A");
+                    check(faults.harvestMistakes({"Moi"})["found"].toInt() == 1, "A blunder becomes an exercise");
+                    check(faults.harvestMistakes({"Moi"})["games"].toInt() == 0, "A review is harvested once");
+                    auto own = faults.nextPuzzle(1500, 150, {}, "mine");
+                    const auto id = own["id"].toLongLong();
+                    check(own["solution"] == "g7g6" && own["fen"].toString().contains(" b ") &&
+                              faults.puzzleOrigin(id)["played"] == "Nf6" && faults.puzzleOrigin(id)["white"] == "A",
+                          "The exercise is the position before the blunder, and says where it comes from");
+                    faults.recordPuzzle(id, true, 3, 1500);
+                    check(faults.nextPuzzle(1500, 150, {}, "mine").isEmpty(), "Once solved, it rests");
+                    review("B");
+                    const auto again = faults.harvestMistakes({"moi"});
+                    check(again["found"].toInt() == 0 && again["again"].toInt() == 1 &&
+                              faults.puzzleOrigin(id)["times"].toInt() == 2 && faults.puzzleOrigin(id)["white"] == "B" &&
+                              faults.nextPuzzle(1500, 150, {}, "mine")["id"].toLongLong() == id,
+                          "The same blunder made again brings its exercise back");
+                }
+                {
+                    // Le bilan par structure : gagnant avec les Blancs dans la Française d'échange,
+                    // perdant ailleurs.
+                    t64::Database ground(dir.filePath("terrains.sqlite"));
+                    QString mixed;
+                    for (int i = 0; i < 8; ++i)
+                        mixed += QString("[White \"Moi\"]\n[Black \"F%1\"]\n[WhiteElo \"1500\"]\n[BlackElo \"1500\"]\n[Result \"1-0\"]\n\n"
+                                         "1.e4 e6 2.d4 d5 3.exd5 exd5 4.Nf3 Nf6 5.Bd3 Bd6 6.O-O O-O 7.Bg5 Bg4 8.Nbd2 Nbd7 9.c3 c6 10.Qc2 Qc7 "
+                                         "11.h3 Bh5 12.Rfe1 Rfe8 13.Bh4 Bg6 1-0\n\n"
+                                         "[White \"Moi\"]\n[Black \"S%1\"]\n[WhiteElo \"1500\"]\n[BlackElo \"1500\"]\n[Result \"0-1\"]\n\n"
+                                         "1.d4 d5 2.f4 Nf6 3.Nf3 e6 4.e3 c5 5.c3 Nc6 6.Bd3 Bd6 7.O-O O-O 8.Nbd2 b6 9.Ne5 Bb7 10.a3 a5 "
+                                         "11.Qf3 Rc8 12.g4 g6 13.Kh1 Kg7 0-1\n\n").arg(i);
+                    ground.importGames(t64::parsePgn(mixed.toStdString()));
+                    const auto found = ground.terrainReport({"Moi"});
+                    const auto best = found["strengths"].toList().value(0).toMap(), worst = found["weaknesses"].toList().value(0).toMap();
+                    check(found["games"].toInt() == 16 && found["unread"].toInt() == 0 && found["score"].toInt() == 50,
+                          "Every game is classified once");
+                    check(best["score"].toInt() == 100 && best["gap"].toInt() == 50 && best["sure"].toBool() &&
+                              best["samples"].toList().size() == 8,
+                          "The strong ground stands out");
+                    const auto rows = found["rows"].toList();
+                    const auto stonewall = std::ranges::find_if(rows, [](const QVariant &r) { return r.toMap()["key"] == "stonewall"; });
+                    check(worst["score"].toInt() == 0 && stonewall != rows.end() && stonewall->toMap()["role"] == "own" &&
+                              stonewall->toMap()["gap"].toInt() == -50,
+                          "The weak structure is named, on the right side");
+                    const auto his = ground.terrainReport({"S3"});
+                    check(his["games"].toInt() == 1 && his["rows"].toList().isEmpty(), "One game proves nothing");
+                    check(ground.terrainReport({"Moi"}, 0)["games"].toInt() == 16, "The classification is kept");
+                }
                 // Semaine par semaine : ici, quatre parties sans date tombent hors des semaines.
                 clocks.importGames(t64::parsePgn(
                     "[White \"Moi\"]\n[Black \"A\"]\n[Date \"2026.12.15\"]\n[Result \"1-0\"]\n\n1.e4 1-0\n\n"

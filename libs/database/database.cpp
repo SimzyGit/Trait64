@@ -194,6 +194,12 @@ Database::Database(const QString &path) : connection_(QUuid::createUuid().toStri
             "moves0 INTEGER NOT NULL,moves1 INTEGER NOT NULL,moves2 INTEGER NOT NULL,"
             "zeitnot INTEGER NOT NULL,flagged INTEGER NOT NULL,long_thinks INTEGER NOT NULL,longest REAL NOT NULL,"
             "PRIMARY KEY(game,side)) WITHOUT ROWID");
+        // Les terrains de chaque partie (terrains.h), lus une fois ; un terrain -1 marque une
+        // partie lue, même quand elle n'en a aucun.
+        sql("CREATE TABLE IF NOT EXISTS game_terrains("
+            "game INTEGER NOT NULL REFERENCES games(id) ON DELETE CASCADE,"
+            "terrain INTEGER NOT NULL,side INTEGER NOT NULL,ply INTEGER NOT NULL,"
+            "PRIMARY KEY(game,terrain)) WITHOUT ROWID");
         sql("CREATE TABLE IF NOT EXISTS player_countries(name TEXT PRIMARY KEY COLLATE NOCASE,country TEXT NOT "
             "NULL,checked TEXT NOT NULL DEFAULT (date('now'))) WITHOUT ROWID");
         // Les joueurs écartés d'une base : ajoutée sans changer de version, comme la précédente.

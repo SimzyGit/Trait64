@@ -34,6 +34,7 @@ QVariantMap Controller::puzzles() const {
     state["rating"] = settings_.value("puzzleRating", 1500).toInt();
     state["active"] = puzzleId_ != 0;
     state["current"] = puzzle_;
+    state["harvesting"] = mistakeWorker_.isRunning();
     state["started"] = puzzleStarted_;
     auto rush = rush_;
     if (rushActive() && rush["seconds"].toInt() > 0)
@@ -183,6 +184,8 @@ void Controller::servePuzzle(const QString &theme, const QString &source) {
         puzzleTheme_ = theme;
         puzzleSource_ = source;
         puzzle_ = next;
+        if (next["source"] == "mine")
+            puzzle_["origin"] = db_->puzzleOrigin(next["id"].toLongLong());
         puzzleId_ = next["id"].toLongLong();
         cardId_ = 0;
         repertoireExercise_.clear();

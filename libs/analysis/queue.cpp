@@ -296,6 +296,7 @@ class AnalysisWorker : public QObject {
     void view(const QVariantList &jobs, const QVariantList &results, const QVariantMap &state);
     void message(const QString &text, bool error);
     void studyReady(const QString &pgn);
+    void completed();
 
   private:
     // Un moteur et la partie qu'il analyse. Un bilan (profondeur fixe, une seule suite)
@@ -510,6 +511,7 @@ class AnalysisWorker : public QObject {
             // en a pas.
             slot.warm = true;
             db_->setAnalysisStatus(id, "completed");
+            emit completed();
             publish();
             // Un seul message à la fin de la file : pendant le bilan d'un profil, il
             // tombait à chaque partie, des centaines de fois.
@@ -657,6 +659,7 @@ void AnalysisQueue::setLibrary(const QString &path) {
         if (generation == generation_)
             emit message(text, error);
     });
+    connect(worker_, &AnalysisWorker::completed, this, &AnalysisQueue::completed);
     connect(worker_, &AnalysisWorker::studyReady, this, [this, generation](const QString &pgn) {
         if (generation == generation_)
             emit studyReady(pgn);

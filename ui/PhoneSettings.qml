@@ -38,7 +38,7 @@ TDialog {
                 TSpinBox { from: 80; to: 160; stepSize: 10; value: Math.round(root.prefs.fontScale * 100); onValueModified: root.backend.setPreference("fontScale", value / 100) }
             }
             Heading { text: qsTr("Langue") }
-            TComboBox { Layout.fillWidth: true; translateOptions: false; readonly property var codes: ["auto", "fr", "en", "es", "de", "it", "pt", "nl"]; model: [qsTr("Automatique"), "Français", "English", "Español", "Deutsch", "Italiano", "Português", "Nederlands"]; currentIndex: Math.max(0, codes.indexOf(root.prefs.language)); onActivated: root.backend.setPreference("language", codes[currentIndex]) }
+            TComboBox { Layout.fillWidth: true; translateOptions: false; readonly property var codes: ["auto", "fr", "en", "es", "de", "it", "pt", "nl", "ru", "uk", "tr", "el", "uz", "zh"]; model: [qsTr("Automatique"), "Français", "English", "Español", "Deutsch", "Italiano", "Português", "Nederlands", "Русский", "Українська", "Türkçe", "Ελληνικά", "Oʻzbekcha", "简体中文"]; currentIndex: Math.max(0, codes.indexOf(root.prefs.language)); onActivated: root.backend.setPreference("language", codes[currentIndex]) }
             Heading { text: qsTr("Sons et gestes") }
             Toggle { key: "sounds"; text: qsTr("Sons des coups") }
             Toggle { key: "haptics"; text: qsTr("Vibration à chaque coup") }

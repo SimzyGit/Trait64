@@ -74,7 +74,7 @@ QVariantMap Content::installPackage(const QVariantMap &entry, const QString &fil
                 "Échec de vérification SHA-256. Aucun contenu installé.");
     require(QDir().mkpath(root), "Impossible de créer le dossier de contenu.");
     QStorageInfo storage(root);
-    const qint64 needed = std::max(600LL * 1024 * 1024, size * 8);
+    const qint64 needed = std::max(600LL * 1024 * 1024, size * (entry["kind"] == "puzzles" ? 3 : 8));
     require(!storage.isValid() || storage.bytesAvailable() > needed,
             QString("Au moins %1 Mio libres sont nécessaires à l’extraction sûre.").arg(needed >> 20));
     QTemporaryDir temporary(root + "/.install-XXXXXX");
@@ -88,8 +88,11 @@ QVariantMap Content::installPackage(const QVariantMap &entry, const QString &fil
     }
     QSet<QString> extracted;
     qint64 total = 0;
-    if (format == "binary" || format == "pgn") {
-        const auto target = engine ? entry["executable"].toString() : QString("games.pgn");
+    if (format == "binary" || format == "pgn" || format == "csv.zst") {
+        // Les problèmes se lisent compressés : les déplier prendrait un gigaoctet pour rien.
+        const auto target = engine                ? entry["executable"].toString()
+                            : format == "csv.zst" ? QString("puzzles.csv.zst")
+                                                  : QString("games.pgn");
         require(nameSafe(target), "Nom de fichier invalide.");
         require(QFile::copy(file, temporary.path() + '/' + target),
                 "Impossible de conserver le téléchargement.");

@@ -2,6 +2,7 @@
 // Le lecteur de livres : un PDF fabriqué ici, avec un diagramme gris, un autre hachuré, du
 // texte et une solution ; les clics doivent retrouver la partie, la position et le trait.
 #include "controller.h"
+#include "scanned.h"
 #include "diagram_reader.h"
 #include <QDir>
 #include <QElapsedTimer>
@@ -82,6 +83,53 @@ void writeBook(const QString &path) {
     painter.drawText(60, 80, "Deuxième page : la suite est 6.Te1 b5 7.Fb3 d6.");
 }
 
+// Le même livre passé au scanner : des images, sans une lettre de texte.
+void scannedBook(Controller &c, const QString &folder) {
+#ifndef T64_HAVE_PDF
+    return;
+#endif
+    const auto path = folder + "/scan.pdf";
+    {
+        QPdfWriter writer(path);
+        writer.setPageSize(QPageSize(QPageSize::A4));
+        writer.setResolution(150);
+        QImage sheet(writer.width(), writer.height(), QImage::Format_Grayscale8);
+        sheet.fill(Qt::white);
+        QPainter ink(&sheet);
+        QFont font("DejaVu Serif");
+        font.setPixelSize(30);
+        ink.setFont(font);
+        ink.drawText(60, 200, "The Ruy Lopez begins with 1.e4 e5 2.Nf3 Nc6 3.Bb5 a6");
+        ink.drawText(60, 250, "4.Ba4 Nf6 5.O-O Be7 and White has a small plus.");
+        ink.end();
+        QPainter(&writer).drawImage(0, 0, sheet);
+    }
+    auto &reader = *c.reader();
+    c.readBook(path);
+    check(until([&] { return reader.book()["title"] == "scan"; }), "The scanned book opens");
+    QSignalSpy errors(&reader, &t64::BookReader::message), moves(&reader, &t64::BookReader::moveFound);
+    const auto sweep = [&] {
+        // La place exacte d'un mot dépend de la police : on passe le doigt sur la seconde ligne.
+        for (double x = .06; x < .3 && moves.isEmpty() && errors.isEmpty(); x += .02) {
+            reader.press(0, x, 242. / 1754 + .012);
+            check(until([&] { return !reader.busy(); }), "The click ends");
+        }
+    };
+    qputenv("T64_TESSERACT", "/absent");
+    sweep();
+    check(errors.size() == 1 && moves.isEmpty(), "Without Tesseract, the reader says what to install");
+    qunsetenv("T64_TESSERACT");
+    errors.clear();
+    if (t64::tesseractPath().isEmpty()) {
+        std::cout << "Tesseract absent : lecture des scans non essayée\n";
+    } else {
+        sweep();
+        check(!moves.isEmpty() && moves[0][0].value<t64::PrintedMove>().node >= 7, "A move of a scanned page is played");
+    }
+    reader.close();
+    reader.forget(path);
+}
+
 void reading(Controller &c, const QString &folder) {
 #ifndef T64_HAVE_PDF
     std::cout << "Qt PDF absent : lecture des PDF non essayée\n";
@@ -144,6 +192,20 @@ void reading(Controller &c, const QString &folder) {
     QFile broken(folder + "/abime.pdf");
     check(broken.open(QIODevice::WriteOnly) && broken.write("%PDF-1.7\nrien") > 0, "A broken file is written");
     broken.close();
+    {
+        // L'étagère : l'arbre du dossier, la page des livres commencés, la recherche.
+        QDir(folder).mkpath("Rangement/Finales");
+        QFile::copy(path, folder + "/Rangement/Finales/Etudes de tours.pdf");
+        const auto closed = c.bookTree(folder, {}, {});
+        const auto found = c.bookTree(folder, {}, "tours");
+        const auto opened = std::ranges::any_of(closed, [](const QVariant &r) { return r.toMap()["pages"].toInt() > 0; });
+        check(opened && std::ranges::none_of(closed, [](const QVariant &r) { return r.toMap()["depth"].toInt() > 0; }),
+              "The shelf shows the folder and where each book was left");
+        check(found.size() == 3 && found.last().toMap()["name"] == "Etudes de tours.pdf", "Searching digs into every folder");
+        const auto renamed = c.renameStudyEntry(folder + "/Rangement/Finales/Etudes de tours.pdf", "Tours");
+        check(renamed.endsWith("/Tours.pdf"), "Renaming a book keeps its extension");
+        QDir(folder + "/Rangement").removeRecursively();
+    }
     c.readBook(broken.fileName());
     check(until([&] { return errors.size() == 1; }) && !reader.book().isEmpty(), "A broken PDF is refused");
     c.readBook(folder + "/absent.pdf");
@@ -234,6 +296,7 @@ void window(Controller &c, const QString &folder) {
 int readingChecks(const QString &folder) {
     Controller c(folder + "/lecture");
     reading(c, folder);
+    scannedBook(c, folder);
     texts(c, folder);
     capture(c);
     window(c, folder);

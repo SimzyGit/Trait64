@@ -181,6 +181,8 @@ void Controller::closeTab(int index) {
         return;
     try {
         need(!busy_, "Attendez la fin du traitement avant de fermer une étude.");
+        if (studies_[size_t(index)].shared)
+            stopTogether();
         if (trainingActive())
             finishTraining();
         storeTab();

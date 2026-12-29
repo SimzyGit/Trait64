@@ -5,6 +5,7 @@
 #include "lichess_login.h"
 #include "online.h"
 #include "puzzles.h"
+#include "upcoming.h"
 #include "syzygy.h"
 #include "syzygy_download.h"
 #include <QCoreApplication>
@@ -112,6 +113,25 @@ int main(int argc, char **argv) {
         check(t64::OnlineGames::lastGames(games("A", 5), 2, &count).startsWith("[Event \"A 4\"]") &&
                   count == 2,
               "Only the newest games are kept, comments are not split");
+        {
+            // Les tournois de la FIDE : finis, mal formés ou balisés, chacun à sa place.
+            const QByteArray listed = "\xEF\xBB\xBF{\"data\":["
+                "[\"3\",\"Open d'Aix &amp; Blitz\",\"AIX\",\"s\",\"2027-02-01\",\"2027-02-07\"],"
+                "[\"1\",\"<a href=/x>Rapide de Foix</a>\",\"FOIX\",\"t\",\"2027-01-03\",\"<a href=/x>2027-01-03</a>\"],"
+                "[\"2\",\"Fini\",\"X\",\"s\",\"2026-12-01\",\"2026-12-02\"],[\"<b>\",\"Faux\",\"\",\"s\",\"2027-01-01\",\"2027-01-02\"],[1]]}";
+            const auto rows = t64::upcomingTournaments(listed, QDate(2026, 12, 29));
+            const auto first = rows.value(0).toMap(), second = rows.value(1).toMap();
+            check(rows.size() == 2 && first["name"] == "Rapide de Foix" && first["cadence"] == "rapid" && first["team"].toBool() &&
+                      second["cadence"] == "blitz" && second["days"].toInt() == 7,
+                  "Upcoming tournaments are read, soonest first");
+            bool refused = false;
+            try {
+                t64::upcomingTournaments("<html>", QDate(2026, 12, 29));
+            } catch (const std::exception &) {
+                refused = true;
+            }
+            check(refused, "A page that is not a list says so");
+        }
         check(t64::OnlineGames::validUser("Magnus_C-1") && !t64::OnlineGames::validUser("a/../b") &&
                   !t64::OnlineGames::validUser("x") && !t64::OnlineGames::validUser("a b"),
               "Usernames cannot change the URL path");

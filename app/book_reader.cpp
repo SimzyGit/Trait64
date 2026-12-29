@@ -2,6 +2,7 @@
 #include "book_reader.h"
 #include "bookfile.h"
 #include "diagram_reader.h"
+#include "scanned.h"
 #include <QFile>
 #include <QFileInfo>
 #include <QImageReader>
@@ -13,6 +14,7 @@
 #include <QSettings>
 #include <QTemporaryDir>
 #include <QtConcurrentRun>
+#include <map>
 #ifdef T64_HAVE_PDF
 #include <QPdfDocument>
 #include <QPdfSelection>
@@ -81,6 +83,27 @@ class BookFile {
     QMutex mutex;
     std::vector<QString> texts; // lus à la demande, puis gardés
     std::vector<char> known;
+    std::map<int, ScannedPage> scans; // les pages sans texte, lues par Tesseract
+
+    // Une page scannée se lit une fois, hors du verrou : le livre reste feuilletable.
+    bool scan(int page) {
+        if (page < 0 || page >= count() || !text(page).trimmed().isEmpty())
+            return false;
+        {
+            const QMutexLocker lock(&mutex);
+            if (scans.contains(page))
+                return false;
+        }
+        auto read = readScannedPage(render(page, 2200));
+        const QMutexLocker lock(&mutex);
+        texts[size_t(page)] = read.text;
+        scans.emplace(page, std::move(read));
+        return true;
+    }
+    const ScannedPage *scanned(int page) const {
+        const auto found = scans.find(page);
+        return found == scans.end() ? nullptr : &found->second;
+    }
 
     QImage render(int page, int width) {
         if (page < 0 || page >= count())
@@ -109,6 +132,10 @@ class BookFile {
     // Le caractère sous ce point, en points de la page ; -1 dans une marge ou une image.
     int characterAt(int page, QPointF at) {
         const QMutexLocker lock(&mutex);
+        if (const auto *scan = scanned(page)) {
+            const auto size = document.pagePointSize(page);
+            return scan->characterAt({at.x() / size.width(), at.y() / size.height()});
+        }
         for (const double reach : {2.0, 5.0, 9.0}) {
             const auto near = document.getSelection(page, at - QPointF(reach, 0), at + QPointF(reach, 0));
             if (near.isValid() && near.endIndex() - near.startIndex() < 12 &&
@@ -123,6 +150,9 @@ class BookFile {
             const QMutexLocker lock(&mutex);
             return document.pagePointSize(page);
         }();
+        if (const auto *scan = scanned(page))
+            return scan->characterBelow({box.x() / size.width(), box.y() / size.height(), box.width() / size.width(),
+                                         box.height() / size.height()});
         for (double y = box.bottom() + 4; y < size.height(); y += 6)
             for (double x = box.left() + 4; x < box.right(); x += box.width() / 6)
                 if (const int found = characterAt(page, {x, y}); found >= 0)
@@ -131,6 +161,8 @@ class BookFile {
     }
     QRectF boundsOf(int page, int start, int length) {
         const QMutexLocker lock(&mutex);
+        if (const auto *scan = scanned(page))
+            return scan->boundsOf(start, length);
         const auto size = document.pagePointSize(page);
         const auto box = document.getSelectionAtIndex(page, start, length).boundingRectangle();
         return size.isEmpty() ? QRectF()
@@ -227,6 +259,20 @@ void BookReader::forget(const QString &path) {
     for (const auto &row : recent())
         if (row.toMap()["path"] != path)
             rows << row;
+    QSettings(folder_ + "/books.ini", QSettings::IniFormat).setValue("recent", rows);
+    emit recentChanged();
+}
+void BookReader::moved(const QString &from, const QString &to) {
+    const auto followed = [&](const QString &path) {
+        return path == from ? to : path.startsWith(from + '/') ? to + path.mid(from.size()) : path;
+    };
+    QVariantList rows;
+    for (const auto &row : recent()) {
+        auto book = row.toMap();
+        book["path"] = followed(book["path"].toString());
+        rows << book;
+    }
+    path_ = followed(path_);
     QSettings(folder_ + "/books.ini", QSettings::IniFormat).setValue("recent", rows);
     emit recentChanged();
 }
@@ -345,39 +391,63 @@ void BookReader::press(int page, double x, double y) {
             return file->document.pagePointSize(page);
         }();
         const QPointF at(x * size.width(), y * size.height());
+        // Une page sans texte est une image : Tesseract la lit au premier clic, puis remonte de
+        // page en page tant que la partie n'a pas montré son début.
+        const bool image = file->text(page).trimmed().isEmpty() || file->scanned(page);
+        QString failure;
+        if (image) {
+            if (tesseractPath().isEmpty())
+                failure = "Cette page est une image. Installez Tesseract (gratuit) pour que ses coups deviennent cliquables ; les diagrammes le sont déjà.";
+            else
+                try {
+                    file->scan(page);
+                } catch (const std::exception &e) {
+                    failure = QString::fromUtf8(e.what());
+                }
+        }
         const auto here = file->text(page);
-        if (const int character = file->characterAt(page, at); character >= 0 && character < here.size()) {
-            // Une partie commence souvent quelques pages plus haut et continue sur la suivante.
-            QString around;
-            int start = 0;
-            for (int p = page - 5; p <= page + 2; ++p) {
-                if (p == page)
-                    start = int(around.size());
-                around += file->text(p) + '\n';
-            }
-            size_t byte = 0;
-            const auto text = plain(around, start + character, &byte);
-            found.move = moveInBook(text, byte, placement);
-            if (found.move.node >= 0) {
-                int from = character, to = character;
-                while (from > 0 && !here[from - 1].isSpace())
-                    --from;
-                while (to < here.size() && !here[to].isSpace())
-                    ++to;
-                found.page = page;
-                found.box = file->boundsOf(page, from, to - from);
-                return found;
+        const int back = image && failure.isEmpty() ? 3 : 0;
+        for (int step = 0; step <= back; ++step) {
+            // Relire le même texte ne servirait à rien : seule une page de plus peut aider.
+            if (step && (page < step || file->characterAt(page, at) < 0))
+                break;
+            if (step && !file->scan(page - step))
+                continue;
+            if (const int character = file->characterAt(page, at); character >= 0 && character < here.size()) {
+                // Une partie commence souvent quelques pages plus haut et continue sur la suivante.
+                QString around;
+                int start = 0;
+                for (int p = page - 5; p <= page + 2; ++p) {
+                    if (p == page)
+                        start = int(around.size());
+                    around += file->text(p) + '\n';
+                }
+                size_t byte = 0;
+                const auto text = plain(around, start + character, &byte);
+                found.move = moveInBook(text, byte, placement);
+                if (found.move.node >= 0) {
+                    int from = character, to = character;
+                    while (from > 0 && !here[from - 1].isSpace())
+                        --from;
+                    while (to < here.size() && !here[to].isSpace())
+                        ++to;
+                    found.page = page;
+                    found.box = file->boundsOf(page, from, to - from);
+                    return found;
+                }
             }
         }
         // Pas un coup : un diagramme sous le doigt ?
-        const auto image = file->render(page, 1400);
+        const auto sheet = file->render(page, 1400);
         QRect box;
-        found.diagram = readDiagramAt(image, QPoint(qRound(x * image.width()), qRound(y * image.height())), &box);
-        if (found.diagram.isEmpty())
+        found.diagram = readDiagramAt(sheet, QPoint(qRound(x * sheet.width()), qRound(y * sheet.height())), &box);
+        if (found.diagram.isEmpty()) {
+            found.error = failure;
             return found;
+        }
         found.page = page;
-        found.box = QRectF(double(box.x()) / image.width(), double(box.y()) / image.height(),
-                           double(box.width()) / image.width(), double(box.height()) / image.height());
+        found.box = QRectF(double(box.x()) / sheet.width(), double(box.y()) / sheet.height(),
+                           double(box.width()) / sheet.width(), double(box.height()) / sheet.height());
         const QRectF points(found.box.x() * size.width(), found.box.y() * size.height(), found.box.width() * size.width(),
                             found.box.height() * size.height());
         const int below = file->characterBelow(page, points);

@@ -7,6 +7,11 @@
 
 void Controller::setupReader() {
     setupCapture();
+#ifdef Q_OS_ANDROID
+    // Le téléphone ne laisse pas lire un dossier au hasard : les livres vivent chez nous.
+    QDir().mkpath(dataPath_ + "/books/reader");
+    settings_.setValue("bookFolder", dataPath_ + "/books/reader");
+#endif
     reader_ = std::make_unique<t64::BookReader>(dataPath_);
     connect(reader_.get(), &t64::BookReader::message, this, [this](const QString &text, bool error) { emit message(tr(text.toUtf8().constData()), error); });
     connect(reader_.get(), &t64::BookReader::moveFound, this,

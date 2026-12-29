@@ -422,9 +422,11 @@ QVariantList Database::gamesToReviewFor(const QStringList &names, int depth, int
     // la partie compterait dans la précision mais jamais dans la tactique ou le temps.
     q.prepare("SELECT id FROM games WHERE deleted=0 AND (reviewed_depth<? OR (EXISTS(SELECT 1 FROM "
               "game_reviews r WHERE r.game=games.id) AND NOT EXISTS(SELECT 1 FROM review_skills s WHERE "
-              "s.game=games.id))) AND (white COLLATE NOCASE IN (" +
+              "s.game=games.id))) AND NOT EXISTS(SELECT 1 FROM analysis_jobs j WHERE j.game=games.id AND "
+              "j.status IN ('queued','running','paused') AND json_extract(j.config,'$.depth')>=?) AND (white COLLATE NOCASE IN (" +
               marks + ") OR black COLLATE NOCASE IN (" + marks + ")) ORDER BY id DESC LIMIT ?");
     q.addBindValue(std::clamp(depth, 1, 99));
+    q.addBindValue(std::clamp(depth, 1, 99)); // un bilan déjà en attente, aussi profond, suffit
     // La liste revient deux fois : une par côté de l'échiquier.
     for (int side = 0; side < 2; ++side)
         for (const auto &name : names)

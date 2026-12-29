@@ -35,6 +35,8 @@ class AnalysisQueue : public QObject {
     void changed();
     void message(const QString &text, bool error = false);
     void studyReady(const QString &pgn);
+    // Une partie de plus a son bilan.
+    void completed();
 
   private:
     AnalysisWorker *worker_ = nullptr;

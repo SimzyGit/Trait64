@@ -8,11 +8,17 @@ QtObject {
     readonly property var puzzles: backend.puzzles
     readonly property var rush: puzzles.rush || ({})
     readonly property string text: rush.active ? rushLine(rush)
-        : puzzles.active ? (puzzles.current.review ? qsTr("Révision d’un puzzle manqué · ") : "") + qsTr("Puzzle %1 · votre classement %2").arg(puzzles.current.rating).arg(puzzles.rating)
+        : puzzles.active ? (puzzles.current.review ? qsTr("Révision d’un puzzle manqué · ") : "") + qsTr("Puzzle %1 · votre classement %2").arg(puzzles.current.rating).arg(puzzles.rating) + originLine(puzzles.current.origin)
         : state.questions ? qsTr("Questions · %1 point(s) sur %2").arg(state.guessFound).arg(state.guessAsked)
         : state.lessonCount > 0 ? qsTr("Leçon · chapitre %1 sur %2 · %3 coup(s) trouvé(s) sur %4").arg(state.lessonIndex).arg(state.lessonCount).arg(state.lessonFound).arg(state.lessonAsked)
         : state.guessing ? qsTr("Deviner le coup · %1 trouvé(s) sur %2").arg(state.guessFound).arg(state.guessAsked)
         : state.training ? (state.repertoireTraining > 0 ? qsTr("Retrouver le coup") : qsTr("Retrouver la ligne")) + " · " + state.trainingProgress : ""
+    // D'où vient la position : la partie, et le coup qu'on y avait joué.
+    function originLine(origin) {
+        if (!origin || !origin.game) return ""
+        return " · " + qsTr("%1 – %2, %3 : vous aviez joué %4").arg(origin.white).arg(origin.black).arg(String(origin.date).slice(0, 4)).arg(origin.played)
+            + (origin.times > 1 ? " · " + qsTr("%1 fois").arg(origin.times) : "")
+    }
     function rushLine(rush) {
         const lives = "♥♥♥".slice(0, Math.max(0, 3 - rush.errors)) + "♡♡♡".slice(0, Math.min(3, rush.errors))
         const time = rush.seconds > 0 ? " · " + Math.floor(rush.remaining / 60) + ":" + String(rush.remaining % 60).padStart(2, "0") : ""

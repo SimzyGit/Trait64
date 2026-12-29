@@ -22,6 +22,16 @@ void Controller::initContent() {
             emit message(tr("Fairy-Stockfish est prêt : ouvrez « Variantes… » pour jouer contre lui."));
             return;
         }
+        if (item["kind"] == "puzzles") {
+            // Sur un téléphone, un demi-million de problèmes suffit et ménage la place.
+#ifdef Q_OS_ANDROID
+            constexpr int most = 500000;
+#else
+            constexpr int most = 6000000;
+#endif
+            importPuzzles(QUrl::fromLocalFile(path).toString(), most, 400, 3500);
+            return;
+        }
         if (item["kind"] == "engine") {
             auto profiles = settings_.value("engineProfiles").toList();
             for (const auto &profile : profiles)

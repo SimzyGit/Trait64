@@ -27,14 +27,11 @@ void Controller::initAnalyses() {
             runNightAnalysis();
     });
     nightTimer_.start();
+    initMistakes();
 }
 int Controller::runNightAnalysis() {
     try {
-        QStringList names;
-        for (int i = 0; i < profiles().size(); ++i)
-            for (const auto &name : profileAccountNames(i) + QStringList{profiles()[i].toMap()["name"].toString().trimmed()})
-                if (!name.isEmpty() && !names.contains(name, Qt::CaseInsensitive))
-                    names << name;
+        const auto names = ownNames();
         const auto config = analysisConfig(1000, -1);
         if (!QFileInfo(config["enginePath"].toString()).isExecutable())
             throw std::runtime_error(tr("Choisissez un moteur UCI dans les paramètres.").toStdString());

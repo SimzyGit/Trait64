@@ -13,7 +13,7 @@ Loader {
     default property Component body
     readonly property bool shown: !!item && item.visible
     sourceComponent: body
-    active: win.preloadDialogs // la fenêtre principale ; vrai pendant les tests
+    active: typeof win !== "undefined" && win.preloadDialogs // la fenêtre principale ; vrai pendant les tests
     // Toute la fenêtre, pour que le dialogue s'y centre comme avant ; un Loader ne prend
     // pas les clics, ils passent au travers.
     anchors.fill: parent

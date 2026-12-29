@@ -2,6 +2,7 @@
 // Toutes les leçons livrées se lisent dans les trois langues, leurs questions ont une réponse,
 // les inscrits d'un tournoi se retrouvent et la roue d'un répertoire se referme.
 #include "controller.h"
+#include "sealed.h"
 #include "training.h"
 #include <QClipboard>
 #include <QDate>
@@ -16,12 +17,101 @@
 #include <QQmlContext>
 #include <QQuickItem>
 #include <QQuickWindow>
+#include <QTcpServer>
 #include <QTcpSocket>
 #include <QTemporaryDir>
+#include <QSignalSpy>
 #include <QTest>
 #include <iostream>
 
 void check(bool ok, const char *message);
+
+// L'analyse à plusieurs, contre un relais d'essai tenu ici : il garde ce qu'on lui poste et
+// sert le flux ; l'autre joueur est imité avec la clé de l'invitation.
+static void togetherChecks(Controller &c) {
+    using namespace t64;
+    const auto invitation = freshInvitation();
+    check(cleanInvitation(invitation.left(4) + "-" + invitation.mid(4).toUpper()) == invitation && cleanInvitation("abc").isEmpty() &&
+              cleanInvitation(invitation + "l").isEmpty(),
+          "An invitation survives copying");
+    const QByteArray secret(5000, 'x');
+    auto sealed = seal(secret, invitation);
+    check(unseal(sealed, invitation) == secret && !unseal(sealed, freshInvitation()) && !sealed.contains("xxxx"), "Only the invited read it");
+    sealed[40] = char(sealed[40] ^ 1);
+    check(!unseal(sealed, invitation), "A tampered message is refused");
+
+    QTcpServer relay;
+    check(relay.listen(QHostAddress::LocalHost), "A relay for the test");
+    QList<QByteArray> posted;
+    QTcpSocket *stream = nullptr;
+    QObject::connect(&relay, &QTcpServer::newConnection, [&] {
+        auto *socket = relay.nextPendingConnection();
+        QObject::connect(socket, &QTcpSocket::readyRead, socket, [&, socket] {
+            const auto request = socket->peek(1 << 20);
+            const auto head = request.indexOf("\r\n\r\n");
+            if (head < 0)
+                return;
+            if (request.startsWith("GET ")) {
+                socket->readAll();
+                stream = socket;
+                socket->write("HTTP/1.1 200 OK\r\nContent-Type: application/x-ndjson\r\nConnection: close\r\n\r\n{\"event\":\"open\"}\n");
+                return;
+            }
+            const auto lower = request.left(head).toLower();
+            const auto length = lower.mid(lower.indexOf("content-length:") + 15).split('\r')[0].trimmed().toInt();
+            if (request.size() < head + 4 + length)
+                return;
+            posted << request.mid(head + 4, length);
+            socket->readAll();
+            socket->write("HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}");
+            socket->disconnectFromHost();
+        });
+    });
+    c.setTogetherRelay(QString("http://127.0.0.1:%1").arg(relay.serverPort()));
+    c.newGame();
+    c.move("e2e4");
+    c.startTogether({}, "Zoé");
+    const auto code = cleanInvitation(c.together()["code"].toString());
+    const auto last = [&] {
+        const auto clear = posted.isEmpty() ? std::nullopt : unseal(QByteArray::fromBase64(posted.last()), code);
+        return clear ? QJsonDocument::fromJson(qUncompress(*clear)).object() : QJsonObject();
+    };
+    check(QTest::qWaitFor([&] { return stream && !posted.isEmpty(); }, 8000) && last()["name"].toString() == "Zoé" &&
+              last()["at"].toString() == "e2e4",
+          "The open study is offered to whoever holds the invitation");
+    const auto say = [&](int n, const char *pgn, const char *at, const QString &key) {
+        const QJsonObject body{{"id", "autre"}, {"n", n}, {"name", "Ali"}, {"at", at}, {"t", QDateTime::currentMSecsSinceEpoch()}, {"pgn", pgn}};
+        const auto packed = seal(qCompress(QJsonDocument(body).toJson()), key).toBase64();
+        stream->write("{\"event\":\"message\",\"id\":\"m" + QByteArray::number(n) + "\",\"message\":\"" + packed + "\"}\n");
+        stream->flush();
+    };
+    const auto sent = posted.size();
+    say(1, "1. e4 c5 (1... e5) *", "e2e4 c7c5", code);
+    const auto fen = [&] { return c.state()["fen"].toString(); };
+    check(QTest::qWaitFor([&] { return fen().startsWith("rnbqkbnr/pp1ppppp/8/2p5/4P3"); }, 5000) && c.together()["others"].toStringList() == QStringList{"Ali"},
+          "The other's moves and variations arrive");
+    QTest::qWait(1200);
+    check(posted.size() == sent, "What was received is not sent back");
+    say(2, "1. d4 *", "d2d4", freshInvitation());
+    say(1, "1. c4 *", "c2c4", code);
+    QTest::qWait(200);
+    check(fen().contains("2p5/4P3"), "Forged or replayed messages change nothing");
+    // Les deux jouent en même temps : rien ne se perd.
+    c.move("g1f3");
+    say(3, "1. e4 c5 2. Nc3 *", "e2e4 c7c5 b1c3", code);
+    check(QTest::qWaitFor([&] { return posted.size() > sent; }, 5000), "The merged study leaves again");
+    const auto both = last()["pgn"].toString();
+    check(both.contains("Nc3") && both.contains("Nf3") && both.contains("e5"), "Moves played at the same time are merged");
+    c.newGame();
+    const auto quiet = posted.size();
+    c.move("d2d4");
+    QTest::qWait(1200);
+    check(posted.size() == quiet && !c.together()["here"].toBool(), "Another tab stays private");
+    c.newGame();
+    c.stopTogether();
+    check(!c.together()["on"].toBool(), "Sharing stops");
+    c.setTogetherRelay({});
+}
 
 void lessonChecks(Controller &c) {
     const auto before = c.preferences()["language"];
@@ -90,7 +180,14 @@ void lessonChecks(Controller &c) {
 
     // L'échiquier partagé : sans le bon code rien ne répond ; un visiteur propose, puis joue.
     c.newGame();
+    togetherChecks(c);
     c.openNearby("ask");
+    qputenv("T64_FIDE_TOURNAMENTS", "http://127.0.0.1:9/"); // jamais le vrai serveur
+    c.installPuzzlePack();
+    check(QTest::qWaitFor([&] { return c.puzzles()["total"].toInt() > 10000; }, 20000), "Ten thousand puzzles come with the software");
+    c.startPuzzle("fork", "lichess");
+    check(c.puzzles()["active"].toBool(), "They are ready to be solved, theme by theme");
+    c.finishTraining();
     if (c.nearby()["on"].toBool()) {
         const QUrl base(c.nearby()["url"].toString());
         const auto ask = [&](const QString &page, bool post = false, const QString &path = {}) {
@@ -208,7 +305,7 @@ void newWindows(Controller &c) {
         for (const auto &w : list)
             warnings << w.toString();
     });
-    engine.loadData("import QtQuick\nimport QtQuick.Controls\nApplicationWindow { width: 900; height: 800; visible: true }",
+    engine.loadData("import QtQuick\nimport QtQuick.Controls\nApplicationWindow { id: win; property bool preloadDialogs: false; width: 900; height: 800; visible: true }",
                     QUrl("qrc:/ui/Essai.qml"));
     check(!engine.rootObjects().isEmpty(), "A bare window");
     auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
@@ -216,7 +313,7 @@ void newWindows(Controller &c) {
     const QList<std::pair<QString, QVariantMap>> all{
         {"OpeningWheel", {{"repertoireId", book}, {"repertoireName", "Mes Blancs"}}},
         {"YearReview", {{"profileIndex", profile}, {"playerName", "Durand, Zoé"}}},
-        {"ComparePlayers", {}}, {"Nearby", {}}, {"Playouts", {}}, {"Practical", {}}, {"Lessons", {}}, {"Entrants", {}}};
+        {"ComparePlayers", {}}, {"Nearby", {}}, {"Playouts", {}}, {"Practical", {}}, {"Lessons", {}}, {"Entrants", {}}, {"Puzzles", {}}, {"Upcoming", {}}, {"Together", {}}};
     for (const int width : {900, 380})
         for (const auto &[name, extra] : all) {
             window->resize(width, 800);
@@ -234,6 +331,21 @@ void newWindows(Controller &c) {
             if (!shots.isEmpty())
                 window->grabWindow().save(shots + '/' + name + QString::number(width) + ".png");
         }
+    // Les structures : pas une fenêtre, un onglet.
+    for (const int width : {900, 380}) {
+        window->resize(width, 800);
+        QQmlComponent component(&engine, QUrl("qrc:/ui/Terrains.qml"));
+        QSignalSpy ready(&c, &Controller::terrainsReady);
+        std::unique_ptr<QObject> page(component.createWithInitialProperties(
+            {{"backend", QVariant::fromValue<QObject *>(&c)}, {"parent", QVariant::fromValue(window->contentItem())},
+             {"profileIndex", profile}, {"width", width}, {"height", 800}}));
+        if (!page)
+            std::cerr << component.errorString().toStdString();
+        check(page && ready.wait(20000), "The structures of a profile are read");
+        QTest::qWait(300);
+        if (!shots.isEmpty())
+            window->grabWindow().save(shots + "/Terrains" + QString::number(width) + ".png");
+    }
     for (const auto &w : warnings)
         std::cerr << w.toStdString() << '\n';
     check(warnings.isEmpty(), "The new windows open without a warning");

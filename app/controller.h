@@ -42,7 +42,8 @@ namespace t64 {
 class Simul;
 class Playouts;
 }
-class QJsonObject;
+#include <QJsonObject>
+class QNetworkReply;
 class QTcpServer;
 class QWindow;
 class QTcpSocket;
@@ -211,8 +212,10 @@ class Controller : public QObject {
     // profondeur. `expanded` liste les dossiers ouverts ; `search` filtre et ouvre tout.
     Q_INVOKABLE QVariantList studyTree(const QString &root, const QStringList &expanded,
                                        const QString &search = {}) const;
-    Q_INVOKABLE QStringList studyExpanded() const;
-    Q_INVOKABLE void rememberStudyExpanded(const QStringList &folders);
+    Q_INVOKABLE QVariantList bookTree(const QString &root, const QStringList &expanded, const QString &search) const;
+    Q_INVOKABLE QVariantList bookPlaces() const;
+    Q_INVOKABLE QStringList studyExpanded(bool books = false) const;
+    Q_INVOKABLE void rememberStudyExpanded(const QStringList &folders, bool books = false);
     // Chacune rend le nouveau chemin, vide en cas de refus.
     Q_INVOKABLE QString createStudyFile(const QString &folder, const QString &name, const QString &pgn = {});
     Q_INVOKABLE QString renameStudyEntry(const QString &entry, const QString &name);
@@ -423,6 +426,12 @@ class Controller : public QObject {
     Q_INVOKABLE void puzzleHint();
     Q_INVOKABLE void importPuzzles(const QString &url, int max, int minRating, int maxRating);
     Q_INVOKABLE void createMistakePuzzles();
+    // Le lot de problèmes livré avec le logiciel, versé une fois dans la bibliothèque.
+    Q_INVOKABLE void installPuzzlePack();
+    // Les fautes des profils dans les bilans terminés deviennent des exercices ; avec
+    // `review`, les dernières parties non relues passent d'abord en bilan.
+    Q_INVOKABLE void practiseMistakes(bool review = false);
+    void harvestMistakes(bool announce = false);
     // Des mats en un, deux ou trois coups tirés des fins de parties de la bibliothèque.
     Q_INVOKABLE void harvestLibraryMates();
     QVariantList cards() const { return cards_; }
@@ -504,6 +513,10 @@ class Controller : public QObject {
     // Le style de jeu du profil, mesuré dans ses 300 dernières parties et comparé à un
     // échantillon de la bibliothèque : métriques et traits marquants (codes traduits par l'interface).
     Q_INVOKABLE void requestStyle(int profileIndex); // répond par styleReady
+    // Le bilan par structure et par type de position (terrains.h), répondu par terrainsReady ;
+    // un rang négatif désigne l'adversaire en préparation, avec {aim, avoid} face au profil 0.
+    Q_INVOKABLE void requestTerrains(int profileIndex);
+    Q_INVOKABLE QString terrainName(int index) const;
     // Son carnet de tournois à la pendule : voir t64::tournamentLog.
     Q_INVOKABLE QVariantList tournamentLog(int profileIndex) const;
     // La fiche de performances du même joueur : voir t64::performanceReport.
@@ -768,6 +781,9 @@ class Controller : public QObject {
     // (identifiant ou nom : nom officiel lu chez Lichess, puis ses parties de la
     // bibliothèque, diffusions comprises) ou « library » (un nom de la bibliothèque).
     Q_PROPERTY(QVariantMap opponent READ opponent NOTIFY opponentChanged)
+    // L'analyse à plusieurs : {on, code, image, others, error, linked, here}.
+    Q_PROPERTY(QVariantMap together READ together NOTIFY togetherChanged)
+    Q_PROPERTY(QVariantMap upcoming READ upcoming NOTIFY upcomingChanged)
     Q_PROPERTY(QVariantMap entrantList READ entrantList NOTIFY entrantsChanged)
     Q_PROPERTY(QVariantMap nearby READ nearby NOTIFY nearbyChanged)
     Q_PROPERTY(QVariantMap playouts READ playouts NOTIFY playoutsChanged)
@@ -775,6 +791,17 @@ class Controller : public QObject {
     Q_PROPERTY(QVariantMap duel READ duel NOTIFY duelChanged)
     QVariantMap opponent() const { return opponent_; }
     // Les inscrits d'un tournoi (export Chess-Results) : [{name, elo, fideId, federation, games}].
+    QVariantMap together() const;
+    // Sans invitation, partage l'étude ouverte et en crée une ; avec, rejoint celle de l'autre.
+    Q_INVOKABLE void startTogether(const QString &invitation, const QString &name);
+    Q_INVOKABLE void stopTogether();
+    Q_INVOKABLE void setTogetherRelay(const QString &address);
+    Q_INVOKABLE QVariantMap togetherSettings() const;
+    // Les tournois déclarés à la FIDE : {running, federation, error, rows}.
+    QVariantMap upcoming() const { return upcoming_; }
+    Q_INVOKABLE QVariantList federations() const;
+    Q_INVOKABLE QString homeFederation() const;
+    Q_INVOKABLE void fetchTournaments(const QString &federation);
     QVariantMap entrantList() const { return entrants_; }
     Q_INVOKABLE void readEntrants(const QString &url);
     Q_INVOKABLE void reloadEntrants();
@@ -1107,6 +1134,8 @@ class Controller : public QObject {
     void positionGamesChanged();
     void opponentChanged();
     void entrantsChanged();
+    void upcomingChanged();
+    void togetherChanged();
     void nearbyChanged();
     void playoutsChanged();
     void practicalChanged();
@@ -1124,6 +1153,7 @@ class Controller : public QObject {
     void repertoiresChanged();
     void wastedWinsReady(int profileIndex, const QVariantList &games);
     void styleReady(int profileIndex, const QVariantMap &style);
+    void terrainsReady(int profileIndex, const QVariantMap &report);
     void repertoireTaskChanged();
     void repertoireScanChanged();
     void followedChanged();
@@ -1323,7 +1353,8 @@ class Controller : public QObject {
     int lessonIndex_ = -1, lessonFound_ = 0, lessonAsked_ = 0;
     bool lessonAdvancing_ = false;
     QString studiedLesson_; // la leçon livrée dont on cherche les coups
-    QVariantMap entrants_;
+    QVariantMap entrants_, upcoming_;
+    QNetworkAccessManager *upcomingNetwork_ = nullptr;
     void findEntrants(std::function<QVariantMap()> source);
     QString lessonLanguage() const;
     void keepLessonScore();
@@ -1349,6 +1380,12 @@ class Controller : public QObject {
     QString puzzleTheme_, puzzleSource_;
     QElapsedTimer puzzleClock_;
     void refreshPuzzleStats();
+    QFutureWatcher<QVariantMap> mistakeWorker_;
+    QTimer mistakeTimer_;
+    bool mistakesAnnounced_ = false;
+    QStringList ownNames() const;
+    int queueRecentReviews(int count);
+    void initMistakes();
     void finishPuzzle();
     // Oublie le bilan ; ne l'annonce que s'il y en avait un, car le panneau du bilan se
     // reconstruit à chaque annonce, et chaque coup joué en faisait une.
@@ -1505,6 +1542,7 @@ class Controller : public QObject {
     QHash<QString, t64::NameList> nameLists_;
     qint64 namesRead_ = 0;
     QList<int> syncQueue_;
+    int syncedGames_ = 0;
     int syncingAccount_ = -1;
     void nextAccountSync();
     void accountSynced(int added);
@@ -1605,8 +1643,27 @@ class Controller : public QObject {
         Snapshot position;
         std::deque<Snapshot> undo, redo;
         QVariantList review;
+        bool shared = false; // l'onglet de l'analyse à plusieurs
     };
     std::vector<Study> studies_;
+    // L'analyse à plusieurs (app/together.cpp).
+    QString togetherCode_, togetherImage_, togetherName_, togetherId_, togetherSince_, togetherError_;
+    QByteArray togetherSent_, togetherBuffer_;
+    QHash<QString, std::pair<qint64, QString>> togetherSeen_;
+    QHash<QString, int> togetherLast_;
+    QJsonObject togetherHeld_;
+    int togetherCount_ = 0;
+    bool togetherWaiting_ = false, togetherLinked_ = false;
+    QTimer togetherSend_, togetherRetry_;
+    QNetworkAccessManager *togetherNetwork_ = nullptr;
+    QNetworkReply *togetherStream_ = nullptr;
+    bool togetherHere() const;
+    QUrl togetherUrl(const QString &suffix = {}) const;
+    void listenTogether();
+    void sendTogether();
+    void followTogether();
+    void receiveTogether(const QByteArray &packed);
+    void applyTogether();
     // L'étude de la partie ouverte et ses chapitres, relus quand la partie ou la base change.
     void reviewNames(const QStringList &names, int depth, int enginePreset);
     QVariantMap studyNav_;
@@ -1628,6 +1685,10 @@ class Controller : public QObject {
     bool classifyAnnounces_ = false;
     QFutureWatcher<QVariantMap> styleWorker_;
     int styleNext_ = -1;
+    int terrainAsked_ = 0;
+    std::shared_ptr<std::atomic_bool> terrainStop_ = std::make_shared<std::atomic_bool>(false);
+    QString terrainLabel(const QVariantMap &row) const;
+    static QVariantMap terrainPlan(const QVariantMap &mine, const QVariantMap &his);
     QFutureWatcher<QVariantMap> reportWorker_;
     // Les parties passées par la position affichée (panneau « Parties » de l'analyse).
     QFutureWatcher<QVariantMap> positionGamesWorker_;

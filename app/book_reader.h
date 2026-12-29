@@ -43,6 +43,8 @@ class BookReader final : public QObject {
     Q_INVOKABLE void close();
     Q_INVOKABLE void forget(const QString &path);
     Q_INVOKABLE void remember(int page);
+    // Un livre renommé ou déplacé (ou son dossier) garde sa page.
+    void moved(const QString &from, const QString &to);
     // Hauteur sur largeur d'une page de PDF ; contenu d'une page de livre en texte enrichi.
     Q_INVOKABLE double ratio(int page) const;
     Q_INVOKABLE QString html(int page) const;

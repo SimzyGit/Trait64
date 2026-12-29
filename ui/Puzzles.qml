@@ -110,6 +110,38 @@ TDialog {
                     }
                 }
             }
+            Rectangle {
+                Layout.fillWidth: true; implicitHeight: own.implicitHeight + 24
+                color: palette.alternateBase; radius: 2; border.color: palette.mid
+                ColumnLayout {
+                    id: own; anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12 }
+                    spacing: 8
+                    Label { text: qsTr("Vos propres fautes"); font.bold: true }
+                    Label {
+                        Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText
+                        text: (root.state.mine || 0) > 0
+                            ? qsTr("%1 position(s) de vos parties où vous aviez mieux. Une faute refaite repasse en tête.").arg(root.state.mine)
+                            : qsTr("Trait64 relit les parties de vos profils Lichess et Chess.com, et vous redonne à jouer les positions où vous vous êtes trompé.")
+                    }
+                    Flow {
+                        Layout.fillWidth: true; spacing: 8
+                        TButton {
+                            objectName: "trainMistakes"; text: qsTr("S’exercer sur mes fautes"); accent: true
+                            visible: (root.state.mine || 0) > 0; enabled: !root.backend.busy
+                            onClicked: { root.backend.startPuzzle("", "mine"); if (root.backend.puzzles.active) root.close() }
+                        }
+                        TButton {
+                            objectName: "reviewMistakes"; text: qsTr("Relire mes dernières parties"); enabled: !root.state.harvesting
+                            onClicked: root.backend.practiseMistakes(true)
+                        }
+                        TCheckBox {
+                            objectName: "reviewNewGames"; text: qsTr("Relire les nouvelles après chaque synchronisation")
+                            checked: !!root.backend.preferences.reviewNewGames
+                            onToggled: root.backend.setPreference("reviewNewGames", checked)
+                        }
+                    }
+                }
+            }
             RowLayout {
                 Layout.fillWidth: true; spacing: 12
                 ColumnLayout {
@@ -278,14 +310,19 @@ TDialog {
                 }
             }
             Rectangle { Layout.fillWidth: true; implicitHeight: 1; opacity: .4; color: palette.mid }
-            Label { text: qsTr("Importer la base Lichess"); font.bold: true }
+            Label { text: qsTr("La base complète de Lichess"); font.bold: true }
             Label {
                 Layout.fillWidth: true; wrapMode: Text.WordWrap
-                text: qsTr("Environ 5 millions de puzzles notés, sous licence CC0. Téléchargez « lichess_db_puzzle.csv.zst » (≈ 280 Mo) depuis le site, puis importez-le ici : le fichier compressé est lu directement.")
+                text: qsTr("Dix mille problèmes sont déjà inclus. La base complète en compte plus de cinq millions, sous licence CC0 : environ 300 Mo à télécharger et plusieurs minutes d’import.")
             }
             Flow {
                 Layout.fillWidth: true; spacing: 8
-                TButton { text: qsTr("Ouvrir la page de téléchargement"); onClicked: Qt.openUrlExternally("https://database.lichess.org/#puzzles") }
+                TButton {
+                    objectName: "downloadPuzzles"; text: qsTr("Télécharger la base complète"); accent: true
+                    enabled: !root.backend.busy && !root.backend.content.busy
+                    onClicked: root.backend.content.install("lichess-puzzles")
+                }
+                TButton { text: qsTr("Annuler le téléchargement"); visible: root.backend.content.busy; onClicked: root.backend.content.cancel() }
                 RowLayout {
                     Label { text: qsTr("Nombre max.") }
                     TSpinBox { id: maxPuzzles; from: 1000; to: 6000000; stepSize: 50000; value: 300000; editable: true }
@@ -299,6 +336,11 @@ TDialog {
                 TButton { objectName: "importPuzzles"; text: qsTr("Importer le fichier…"); enabled: !root.backend.busy; onClicked: puzzleFile.open() }
                 TButton { text: qsTr("Annuler"); visible: root.backend.busy; onClicked: root.backend.cancelTask() }
             }
+            ProgressBar {
+                Layout.fillWidth: true; visible: root.backend.content.busy
+                from: 0; to: Math.max(1, root.backend.content.total); value: root.backend.content.received
+            }
+            Label { visible: root.backend.content.status !== ""; text: root.backend.content.status; Layout.fillWidth: true; wrapMode: Text.WordWrap }
             Label { visible: root.backend.busy; text: root.backend.taskStatus; Layout.fillWidth: true; wrapMode: Text.WordWrap }
         }
     }

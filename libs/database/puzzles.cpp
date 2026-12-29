@@ -39,6 +39,10 @@ void Database::createPuzzleTables() {
         "puzzles(id) ON DELETE CASCADE,at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,success INTEGER NOT NULL,"
         "seconds REAL NOT NULL,rating_after INTEGER NOT NULL)");
     sql("CREATE INDEX IF NOT EXISTS puzzle_attempts_puzzle ON puzzle_attempts(puzzle,success)");
+    // Les exercices tirés des fautes du joueur : les parties déjà relues, et d'où vient chacun.
+    sql("CREATE TABLE IF NOT EXISTS mistake_games(game INTEGER PRIMARY KEY REFERENCES games(id) ON DELETE CASCADE)");
+    sql("CREATE TABLE IF NOT EXISTS puzzle_origins(puzzle INTEGER PRIMARY KEY REFERENCES puzzles(id) ON DELETE "
+        "CASCADE,game INTEGER NOT NULL REFERENCES games(id) ON DELETE CASCADE,ply INTEGER NOT NULL,played TEXT NOT NULL)");
     // Les ouvertures des puzzles Lichess, ajoutées après coup : un nouvel import les complète.
     QSqlQuery columns(db_);
     bool hasOpenings = false;
@@ -84,9 +88,12 @@ QVariantMap Database::nextPuzzle(int rating, int spread, const QString &theme, c
     // A random target inside the window, then the first unsolved puzzles above it: the index
     // does the work, so the choice stays instant on a bank of millions.
     auto *random = QRandomGenerator::global();
+    // Ses propres fautes, elles, viennent dans l'ordre où elles coûtent : les plus répétées
+    // d'abord, puis les plus récentes, quel que soit leur niveau.
+    const bool mine = source == "mine";
     const int low = std::max(100, rating - spread), high = std::min(3500, rating + spread);
     for (int attempt = 0; attempt < 3; ++attempt) {
-        const int target = attempt == 2 ? 100 : low + random->bounded(std::max(1, high - low + 1));
+        const int target = mine || attempt == 2 ? 100 : low + random->bounded(std::max(1, high - low + 1));
         QString statement = "SELECT id,fen,solution,rating,themes,source FROM puzzles WHERE rating>=?";
         QVariantList args{target};
         if (!source.isEmpty()) {
@@ -96,7 +103,7 @@ QVariantMap Database::nextPuzzle(int rating, int spread, const QString &theme, c
         filterTheme(statement, args, theme);
         statement +=
             " AND NOT EXISTS(SELECT 1 FROM puzzle_attempts a WHERE a.puzzle=puzzles.id AND a.success=1) "
-            "ORDER BY rating LIMIT 20";
+            "ORDER BY " + QString(mine ? "popularity DESC,id DESC LIMIT 8" : "rating LIMIT 20");
         QSqlQuery q(db_);
         q.prepare(statement);
         for (const auto &arg : args)

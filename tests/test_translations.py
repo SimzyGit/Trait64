@@ -51,7 +51,10 @@ def catalogue(code):
     return json.loads((root / "translations" / f"{code}.json").read_text(encoding="utf-8"))
 catalogues = {"anglaise": (translations, True), "espagnole": (catalogue("es"), True),
               "allemande": (catalogue("de"), False), "italienne": (catalogue("it"), False),
-              "portugaise": (catalogue("pt"), False), "néerlandaise": (catalogue("nl"), False)}
+              "portugaise": (catalogue("pt"), False), "néerlandaise": (catalogue("nl"), False),
+              "russe": (catalogue("ru"), False), "ukrainienne": (catalogue("uk"), False),
+              "turque": (catalogue("tr"), False), "grecque": (catalogue("el"), False),
+              "ouzbèke": (catalogue("uz"), False), "chinoise": (catalogue("zh"), False)}
 failed = 0
 for name, (catalogue, complete) in catalogues.items():
     missing = sorted({(str(path), phrase) for path, phrase in wanted() if phrase not in catalogue}) if complete else []

@@ -379,6 +379,9 @@ Controller::Controller(const QString &path, QObject *parent)
             return;
         }
         if (r.operation == "puzzles") {
+            // La base complète, une fois versée, n'a plus à occuper ses trois cents mégaoctets.
+            if (r.error.isEmpty() && content_)
+                content_->remove("lichess-puzzles");
             puzzleOpenings_.clear();
             refreshPuzzleStats();
             publish();
@@ -540,8 +543,10 @@ Controller::~Controller() {
     if (cancelReport_)
         cancelReport_->store(true);
     reportWorker_.waitForFinished();
+    terrainStop_->store(true);
     disconnect(&styleWorker_, nullptr, this, nullptr);
     styleWorker_.waitForFinished();
+    mistakeWorker_.waitForFinished();
     comparison_.stop();
     backupWorker_.waitForFinished();
     reviewer_.shutdown();
@@ -907,6 +912,8 @@ void Controller::refresh(bool content) {
     if (!trainingActive())
         comparison_.setPosition(s(current.fen), positionCommand(), game_.chess960);
     watchPlay();
+    if (!togetherCode_.isEmpty())
+        QMetaObject::invokeMethod(this, &Controller::followTogether, Qt::QueuedConnection);
 }
 void Controller::publish() {
     // Les 64 pièces d'un bloc, pour l'animation des pièces qui glissent : la lire case

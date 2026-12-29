@@ -13,8 +13,11 @@ ColumnLayout {
     required property var backend
     readonly property var p: backend.preferences
     // La racine de l'arbre, vide tant qu'aucun dossier n'est choisi.
-    property string folder: p.studyFolder
-    property var expanded: backend.studyExpanded()
+    // Le même arbre sert aux livres du lecteur : seuls changent les fichiers montrés, ce que
+    // fait un clic et les mots.
+    property bool books: false
+    property string folder: books ? p.bookFolder : p.studyFolder
+    property var expanded: backend.studyExpanded(books)
     property var rows: []
     // L'entrée choisie : un fichier ou un dossier, ou rien.
     property var selected: null
@@ -24,12 +27,14 @@ ColumnLayout {
                                      : selected.path.substring(0, selected.path.lastIndexOf("/"))
     // Le recueil qu'un clic vient d'ouvrir : la page des études le montre à droite.
     signal collectionOpened(double id)
+    signal bookOpened()
 
     spacing: 6
 
     function s(base) { return Math.round(base * p.fontScale * p.uiScale) }
     function reload() {
-        root.rows = root.folder === "" ? [] : root.backend.studyTree(root.folder, root.expanded, search.text)
+        root.rows = root.folder === "" ? [] : root.books ? root.backend.bookTree(root.folder, root.expanded, search.text)
+                  : root.backend.studyTree(root.folder, root.expanded, search.text)
         // L'entrée choisie a pu changer de nom ou disparaître : on la retrouve par son
         // chemin, ou on l'oublie.
         if (root.selected) {
@@ -45,13 +50,13 @@ ColumnLayout {
         if (next.length === root.expanded.length)
             next.push(path)
         root.expanded = next
-        root.backend.rememberStudyExpanded(next)
+        root.backend.rememberStudyExpanded(next, root.books)
         reload()
     }
     function unfold(path) {
         if (root.expanded.indexOf(path) < 0) {
             root.expanded = root.expanded.concat([path])
-            root.backend.rememberStudyExpanded(root.expanded)
+            root.backend.rememberStudyExpanded(root.expanded, root.books)
         }
     }
     // Le fichier dont on attend la lecture : son recueil s'ouvrira de lui-même à la fin
@@ -59,6 +64,11 @@ ColumnLayout {
     // — il fallait deviner qu'un second clic montrerait les parties.
     property string awaiting: ""
     function open(entry) {
+        if (root.books) {
+            root.backend.readBook(entry.path)
+            root.bookOpened()
+            return
+        }
         // Le premier clic lit le fichier, les suivants rouvrent son recueil : relire
         // doublerait les parties.
         var id = root.backend.openStudyFile(entry.path)
@@ -103,6 +113,11 @@ ColumnLayout {
         function onSourcesChanged() { root.reload(); root.showAwaited() }
         function onBusyChanged() { root.showAwaited() }
     }
+    Connections {
+        target: root.books ? root.backend.reader : null
+        function onRecentChanged() { if (root.visible) root.reload() }
+    }
+    onVisibleChanged: if (visible && books) reload()
 
     RowLayout {
         Layout.fillWidth: true
@@ -116,17 +131,19 @@ ColumnLayout {
             Layout.fillWidth: true
             elide: Text.ElideLeft
             color: root.folder === "" ? root.p.muted : root.p.foreground
-            text: root.folder === "" ? qsTr("Aucun dossier d’études choisi") : root.folder
+            text: root.folder !== "" ? root.folder : root.books ? qsTr("Aucun dossier de livres choisi") : qsTr("Aucun dossier d’études choisi")
             HoverHandler { id: pathHover }
             ToolTip.visible: pathHover.hovered && root.folder !== ""
             ToolTip.text: root.folder
         }
         TButton {
             objectName: "explorerChoose"
-            text: qsTr("Changer…")
+            visible: !(root.books && Qt.platform.os === "android")
+            text: root.folder === "" ? qsTr("Choisir…") : qsTr("Changer…")
             onClicked: pickFolder.open()
             ToolTip.visible: hovered || visualFocus
-            ToolTip.text: qsTr("Choisir le dossier où vivent vos fichiers d’études. Il sera rouvert ici la prochaine fois.")
+            ToolTip.text: root.books ? qsTr("Choisir le dossier où vivent vos livres. Il sera rouvert ici la prochaine fois.")
+                                     : qsTr("Choisir le dossier où vivent vos fichiers d’études. Il sera rouvert ici la prochaine fois.")
         }
     }
 
@@ -139,11 +156,12 @@ ColumnLayout {
             id: search
             objectName: "explorerSearch"
             Layout.fillWidth: true
-            placeholderText: qsTr("Chercher un fichier ou un dossier…")
+            placeholderText: root.books ? qsTr("Chercher un livre ou un dossier…") : qsTr("Chercher un fichier ou un dossier…")
             onTextChanged: root.reload()
         }
         TButton {
             objectName: "explorerNewFile"
+            visible: !root.books
             text: qsTr("+ Fichier")
             onClicked: { fileName.clear(); filePgn.clear(); newFile.open(); fileName.forceActiveFocus() }
             ToolTip.visible: hovered || visualFocus
@@ -165,11 +183,26 @@ ColumnLayout {
         wrapMode: Text.WordWrap
         horizontalAlignment: Text.AlignHCenter
         color: root.p.muted
-        text: root.folder === ""
+        text: root.books && root.folder === "" ? qsTr("Choisissez le dossier où vous gardez vos livres d’échecs (PDF, EPUB, texte) : ils seront tous là, avec la page où vous en êtes.")
+              : root.books && search.text === "" ? qsTr("Ce dossier ne contient ni sous-dossier ni livre.")
+              : root.folder === ""
               ? qsTr("Choisissez le dossier où vous gardez vos fichiers d’études : Trait64 le "
                      + "parcourra ici, sans rien y déplacer.")
               : search.text !== "" ? qsTr("Rien ne correspond à cette recherche.")
               : qsTr("Ce dossier ne contient ni sous-dossier ni fichier de parties.")
+    }
+
+    Flow {
+        Layout.fillWidth: true; Layout.leftMargin: 16; Layout.rightMargin: 16
+        visible: root.books && root.folder === ""; spacing: 6
+        Repeater {
+            model: root.books && root.folder === "" ? root.backend.bookPlaces() : []
+            TButton {
+                required property var modelData
+                text: modelData.name; glyph: "folder"
+                onClicked: root.adopt(modelData.path)
+            }
+        }
     }
 
     ListView {
@@ -198,6 +231,8 @@ ColumnLayout {
                     root.selected = entry.modelData
                     if (entry.modelData.folder)
                         root.toggle(entry.modelData.path)
+                    else if (root.books && root.p.touch)
+                        root.open(entry.modelData)
                 }
                 onDoubleTapped: {
                     if (!entry.modelData.folder && entry.modelData.readable)
@@ -230,17 +265,18 @@ ColumnLayout {
                     source: "qrc:/assets/icons/"
                             + (entry.modelData.folder ? (entry.modelData.expanded ? "folder-open" : "folder")
                                : /\.(db3|si4|cbh|2cbh|cbv)$/.test(entry.modelData.name.toLowerCase())
-                                 || !entry.modelData.readable ? "base" : "file") + ".svg"
+                                 || !entry.modelData.readable ? "base" : root.books ? "book" : "file") + ".svg"
                     // La couleur dit l'état : accent pour ce qui est dans la base, estompé
                     // pour ce que Trait64 ne lit pas.
                     color: entry.modelData.folder ? root.p.foreground
-                         : entry.imported ? root.p.accentColor : root.p.muted
+                         : entry.imported || entry.modelData.pages ? root.p.accentColor : root.p.muted
                     opacity: entry.modelData.folder || entry.modelData.readable ? 1 : .55
                 }
                 Label {
                     Layout.fillWidth: true
                     elide: Text.ElideMiddle
-                    text: entry.modelData.name
+                    text: entry.modelData.title || entry.modelData.name
+                    textFormat: Text.PlainText
                     color: entry.modelData.folder || entry.modelData.readable ? root.p.foreground
                                                                               : root.p.muted
                     font.weight: entry.modelData.folder ? Font.DemiBold : Font.Normal
@@ -249,7 +285,8 @@ ColumnLayout {
                     visible: !entry.modelData.folder && !rowActions.visible
                     color: entry.imported ? root.p.accentColor : root.p.muted
                     font.pixelSize: root.s(11)
-                    text: !entry.modelData.readable ? qsTr("non lu")
+                    text: entry.modelData.pages ? qsTr("page %1 sur %2").arg(entry.modelData.page).arg(entry.modelData.pages)
+                          : !entry.modelData.readable ? qsTr("non lu")
                           : entry.imported ? qsTr("%1 partie(s)").arg(entry.modelData.games || 0)
                           : root.size(entry.modelData.size)
                 }
@@ -324,6 +361,7 @@ ColumnLayout {
                       : root.selected.folder ? qsTr("Dossier · modifié le %1").arg(root.selected.modified)
                       : !root.selected.readable
                         ? qsTr("Format non lu — exportez-le en PGN depuis le logiciel qui l’a produit.")
+                      : root.books ? qsTr("%1 · modifié le %2").arg(root.size(root.selected.size)).arg(root.selected.modified)
                       : Number(root.selected.sourceId) > 0
                         ? qsTr("%1 partie(s) dans la base · %2 · modifié le %3")
                               .arg(root.selected.games || 0).arg(root.size(root.selected.size))
@@ -338,14 +376,15 @@ ColumnLayout {
                     objectName: "explorerOpen"
                     accent: true
                     visible: !!root.selected && !root.selected.folder && !!root.selected.readable
-                    enabled: !root.backend.busy
-                    text: root.selected && Number(root.selected.sourceId) > 0 ? qsTr("Ouvrir le recueil")
+                    enabled: root.books || !root.backend.busy
+                    text: root.books ? (root.selected && root.selected.pages ? qsTr("Reprendre la lecture") : qsTr("Lire ce livre"))
+                          : root.selected && Number(root.selected.sourceId) > 0 ? qsTr("Ouvrir le recueil")
                                                                               : qsTr("Lire ce fichier")
                     onClicked: root.open(root.selected)
                 }
                 TButton {
                     objectName: "explorerImportAll"
-                    visible: !!root.selected && !!root.selected.folder
+                    visible: !root.books && !!root.selected && !!root.selected.folder
                     enabled: !root.backend.busy
                     text: qsTr("Tout importer")
                     onClicked: root.backend.importStudyFolder(root.selected.path)
@@ -354,7 +393,7 @@ ColumnLayout {
                 }
                 TButton {
                     objectName: "explorerSaveHere"
-                    visible: !!root.selected && !!root.selected.folder
+                    visible: !root.books && !!root.selected && !!root.selected.folder
                     enabled: !root.backend.busy
                     text: qsTr("Y enregistrer l’étude ouverte")
                     onClicked: nameDialog.ask("save")
@@ -368,15 +407,17 @@ ColumnLayout {
         }
     }
 
+    // Le dossier choisi devient celui qu'on rouvre : c'est toujours le même.
+    function adopt(path) {
+        var key = root.books ? "bookFolder" : "studyFolder"
+        root.backend.setPreference(key, path)
+        root.folder = root.backend.preferences[key]
+        root.reload()
+    }
     Native.FolderDialog {
         id: pickFolder
-        title: qsTr("Dossier d’études")
-        onAccepted: {
-            // Le dossier choisi devient celui qu'on rouvre : c'est toujours le même.
-            root.backend.setPreference("studyFolder", selectedFolder.toString())
-            root.folder = root.backend.preferences.studyFolder
-            root.reload()
-        }
+        title: root.books ? qsTr("Dossier de livres") : qsTr("Dossier d’études")
+        onAccepted: root.adopt(selectedFolder.toString())
     }
 
     // Un seul dialogue pour tout ce qui ne demande qu'un nom : nouveau dossier,
@@ -488,7 +529,7 @@ ColumnLayout {
         // Les dossiers où l'entrée peut aller : la racine et ceux de l'arbre, moins le
         // sien et ses descendants.
         readonly property var folders: {
-            var list = [{name: qsTr("(racine du dossier d’études)"), path: root.folder, depth: 0}]
+            var list = [{name: root.books ? qsTr("(racine du dossier de livres)") : qsTr("(racine du dossier d’études)"), path: root.folder, depth: 0}]
             if (!root.selected)
                 return list
             for (var i = 0; i < root.rows.length; ++i) {

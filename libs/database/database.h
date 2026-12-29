@@ -292,6 +292,11 @@ class Database {
     QVariantMap puzzle(qint64 id) const;
     void recordPuzzle(qint64 id, bool success, double seconds, int ratingAfter);
     QVariantMap puzzleStats() const;
+    // Les fautes de ces joueurs dans les bilans terminés, rendues en exercices « mine » : une
+    // faute déjà connue compte une fois de plus au lieu de se doubler. {games, found, again}.
+    QVariantMap harvestMistakes(const QStringList &names, int budget = 200);
+    // La partie d'où vient un exercice : {game, ply, played, white, black, date, times}.
+    QVariantMap puzzleOrigin(qint64 puzzle) const;
     // Les familles d'ouvertures des puzzles Lichess, des plus fournies aux plus rares :
     // [{tag, count, success, attempts}].
     QVariantList puzzleOpenings() const;
@@ -372,6 +377,11 @@ class Database {
     // L'usage de la pendule par cadence (voir t64::ClockUse). Les parties pas encore lues
     // le sont une fois, gardées dans clock_stats ; au plus `budget` par appel.
     QVariantMap clockReport(const QStringList &names, int budget = 5000);
+    // Où ce joueur marque plus ou moins que d'habitude, par structure de pions et par type de
+    // position (terrains.h) : {games, unread, score, rows, strengths, weaknesses}. L'écart tient
+    // compte de l'Elo des adversaires. Les parties pas encore classées le sont, `budget` par appel.
+    QVariantMap terrainReport(const QStringList &names, int budget = 20000,
+                              const std::atomic_bool *stop = nullptr);
     // Les `weeks` dernières semaines (lundi à dimanche, la plus ancienne d'abord) : parties,
     // score, précision et gaffes par partie au moteur, part de zeitnot, exercices réussis.
     // Une mesure sans donnée de la semaine vaut null.
@@ -506,6 +516,7 @@ class Database {
     mutable qint64 lateKey_ = 0, lateState_ = 0;
     // Calcule et enregistre le bilan chiffré d'une analyse menée à son terme.
     void recordGameReview(qint64 job, qint64 game, int depth);
+    std::pair<int, int> harvestGame(qint64 job, qint64 game, bool white);
     qint64 registerSource(const QVariantMap &source);
     void linkSource(qint64 source, qint64 game);
     void recordImport(qint64 source, const QString &file, const QString &digest, int processed, int added);

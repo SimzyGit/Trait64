@@ -21,6 +21,7 @@
 #include "tactics.h"
 #include "variant.h"
 #include "style.h"
+#include "terrains.h"
 #include "themes.h"
 #include "voice.h"
 #include <algorithm>
@@ -50,6 +51,30 @@ template <class F> void rejects(F f) {
 }
 #include "tactics_cases.h"
 int main() {
+    {
+        // Les terrains : la Française d'échange avec roques opposés, puis une finale de tours.
+        const auto has = [](const std::vector<t64::TerrainSpan> &spans, int terrain, int side) {
+            return std::ranges::any_of(spans, [&](const auto &s) { return s.terrain == terrain && s.side == side; });
+        };
+        const auto spans = t64::gameTerrains(
+            t64::parsePgn("[Result \"*\"]\n\n1.e4 e6 2.d4 d5 3.exd5 exd5 4.Nf3 Nf6 5.Bd3 Bd6 6.O-O Bg4 7.h3 Bh5 8.Re1+ Kf8 "
+                          "9.Nbd2 Nbd7 10.c3 c6 11.Nf1 g6 12.Ng3 Kg7 13.Nxh5+ gxh5 14.Bg5 Re8 15.Rxe8 Qxe8 16.Qd2 Qe6 "
+                          "17.Re1 Qg4 18.Re2 Kh8 19.Qe1 Rg8 20.Kh1 h6 21.Bh4 Qg7 *\n").front());
+        check(has(spans, int(t64::Formation::ExchangeFrench), 2), "The exchange French belongs to both sides");
+        check(has(spans, t64::KingInCentre, 1) && !has(spans, t64::OppositeCastling, 2), "Black never castled");
+        check(has(spans, t64::BishopPairSide, 0) && has(spans, t64::DoubledPawnsSide, 1),
+              "Bishop pair for White, doubled pawns for Black");
+        t64::Game ending("4k2r/pp3ppp/8/8/8/8/PP3PPP/R3K3 w - - 0 1");
+        int at = 0;
+        for (const char *uci : {"a1b1", "h8g8", "b1a1", "g8h8", "a1b1", "h8g8", "b1a1", "g8h8", "a1b1", "h8g8", "b1a1", "g8h8", "a1b1", "h8g8",
+                                "b1a1", "g8h8", "a1b1", "h8g8", "b1a1", "g8h8"})
+            at = ending.play(at, uci);
+        check(has(t64::gameTerrains(ending), t64::RookEnding, 2) && !has(t64::gameTerrains(ending), t64::PawnEnding, 2),
+              "A rook ending is one");
+        check(t64::terrainKey(t64::QueenEnding) == "queenEnding" && t64::terrainKey(0) == "isolani" &&
+                  t64::terrainKey(t64::terrainCount).empty(),
+              "Each terrain has its key");
+    }
     {
         // Style : ce qu'on compte dans une partie, pour chaque couleur.
         const auto game = t64::parsePgn("[Result \"1-0\"]\n\n1.e4 e5 2.Qh5 Nc6 3.Bc4 Nf6 4.Qxf7# 1-0\n").front();

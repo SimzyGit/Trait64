@@ -123,6 +123,7 @@ ApplicationWindow {
                 {text: qsTr("Échiquier électronique…"), icon: "board", run: function() { electronicDialog.open() }},
                 {text: qsTr("Correspondance…"), icon: "queue", run: function() { correspondenceDialog.open() }},
                 {name: "ribbonSheet", text: qsTr("Feuille de partie en photo…"), icon: "image", run: function() { sheetDialog.open() }},
+                {name: "ribbonTogether", text: qsTr("Analyser à plusieurs…"), icon: "sync", run: function() { togetherDialog.open() }},
                 {name: "ribbonNearby", text: qsTr("Échiquier partagé…"), icon: "qr", run: function() { nearbyDialog.open() }},
                 {name: "ribbonOverlay", text: qsTr("Incrustation pour le direct…"), icon: "live", run: function() { overlayDialog.open() }},
                 {text: qsTr("Extensions…"), icon: "tools", run: function() { extensionsDialog.open() }},
@@ -917,6 +918,8 @@ ApplicationWindow {
             MenuItem {text: qsTr("Variantes…"); onTriggered: variantsDialog.open()}
             MenuItem {text: qsTr("Simultanée…"); onTriggered: simulDialog.open()}
             MenuItem {text: qsTr("Feuille de partie en photo…"); onTriggered: sheetDialog.open()}
+            MenuItem {objectName: "togetherMenu"; text: qsTr("Analyser à plusieurs…"); onTriggered: togetherDialog.open()}
+            MenuItem {text: qsTr("Tournois à venir…"); onTriggered: upcomingDialog.open()}
             MenuItem {objectName: "nearbyMenu"; text: qsTr("Échiquier partagé…"); onTriggered: nearbyDialog.open()}
             MenuItem {text: qsTr("Incrustation pour le direct…"); onTriggered: overlayDialog.open()}
             MenuSeparator {}
@@ -2178,6 +2181,8 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
     Native.FileDialog {id:compareLibraryDialog;title:qsTr("Base Trait64 à comparer");nameFilters:[qsTr("Bibliothèques Trait64 (*.sqlite)"),qsTr("Tous les fichiers (*)")];onAccepted:controller.compareLibrary(selectedFile.toString())}
     LazyDialog {id:namesDialog;Names {objectName:"namesDialog";backend:controller}}
     LazyDialog {id:liveDialog;Live {objectName:"liveDialog";backend:controller}}
+    LazyDialog {id:togetherDialog;Together {objectName:"togetherDialog";backend:controller}}
+    LazyDialog {id:upcomingDialog;Upcoming {objectName:"upcomingTournaments";backend:controller}}
     LazyDialog {id:nearbyDialog;Nearby {objectName:"nearbyDialog";backend:controller}}
     LazyDialog {id:playoutsDialog;Playouts {objectName:"playoutsDialog";backend:controller}}
     LazyDialog {id:practicalDialog;Practical {objectName:"practicalDialog";backend:controller}}
@@ -2488,6 +2493,8 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
             {title:qsTr("Organiser un tournoi"),run:function(){clubTournament.open()}},
             {title:qsTr("Graphiques de la sélection"),run:function(){libraryCharts.open()}},
             {title:qsTr("Lire un livre à côté de l’échiquier"),run:function(){win.showReader()}},
+            {title:qsTr("Analyser à plusieurs"),run:function(){togetherDialog.open()}},
+            {title:qsTr("Tournois à venir"),run:function(){upcomingDialog.open()}},
             {title:qsTr("Échiquier partagé"),run:function(){nearbyDialog.open()}},
             {title:qsTr("Parties simulées"),run:function(){playoutsDialog.open()}},
             {title:qsTr("Coups pratiques"),run:function(){practicalDialog.open()}},
