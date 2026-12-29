@@ -11,6 +11,7 @@
 - **Entraînement** : *Intuition* (deux coups, dix secondes) ; carte des 64 cases aux coordonnées et travail des plus faibles.
 - **Jeu** : coup anticipé, offre de nulle à l'ordinateur.
 - **Confort** : synchronisation limitée aux derniers mois ; noms, tournois et lieux proposés pendant la saisie, bouton *Aujourd'hui* ; correction étendue aux lieux et aux annotateurs ; analyse d'une partie effacée d'un geste, annulable ; onglets au choix ; flèches en couleurs distinctes pour les daltoniens.
+- **Nouveaux paquets** : Linux ARM 64 bits (Debian, AppImage) et Mac Intel.
 - **Plus rapide** : corriger un nom dans des milliers de parties ne fige plus la fenêtre ; un long téléchargement de parties n'est plus relu depuis le début à chaque morceau.
 
 ## Version 1.13.0 — décembre 2026
