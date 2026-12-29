@@ -92,6 +92,7 @@ Toutes vos parties enregistrées (*Ctrl+S*) vivent dans la bibliothèque.
 - **Comparer deux bases** : *Base → Comparer avec une autre base…* compte les parties communes et celles qui n'existent que d'un côté.
 - **Réparer** : *Outils → Réparer la base* recopie ce qui se lit encore d'une bibliothèque abîmée dans une base neuve ; l'original reste dans les sauvegardes.
 - **Joueurs** : la fiche d'un joueur montre ses lignes régulières avec chaque couleur et l'évolution de ses choix année par année ; *Dossier PDF…* l'exporte.
+- **Portraits** : sur la fiche d'un joueur, *Choisir une image…* lui donne un visage, montré ensuite à côté de l'échiquier ; un clic sur le portrait en change. Dans *Apparence*, *Photos des joueurs connus (Internet)* va chercher celles des grands maîtres sur Wikimedia Commons.
 - **Dossier de position** : pour la position affichée, les coups joués, les résultats par niveau et les meilleures parties.
 - **Grandes bases** : *Téléchargements → Grandes bases* installe d'un clic les parties des tournois retransmis sur Lichess (dont beaucoup d'opens), TWIC ou la base élite de Lichess : mois récents, une année ou tout. *Mettre à jour* ne prend que ce qui manque. Un `.zip`, un `.7z` ou un `.pgn.zst` s'importe aussi tel quel.
 - **Plusieurs bases à la fois** : Ctrl-clic (ou Maj-clic) dans la liste des bases, puis *Ouvrir ensemble*. La recherche et l'arbre portent sur toutes.

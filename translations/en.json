@@ -4043,5 +4043,12 @@
   "Le serveur refuse cet identifiant ou ce mot de passe.": "The server refuses this user name or password.",
   "Le serveur FTP refuse cet identifiant ou ce mot de passe.": "The FTP server refuses this user name or password.",
   "Un autre appareil vient de déposer son paquet : relancez la synchronisation.": "Another device has just left its bundle: sync again.",
-  "Le serveur refuse d’écrire dans ce dossier.": "The server refuses to write to this folder."
+  "Le serveur refuse d’écrire dans ce dossier.": "The server refuses to write to this folder.",
+  "Portrait de %1": "Portrait of %1",
+  "Photo : %1": "Photo: %1",
+  "Portraits des joueurs": "Player portraits",
+  "L’image choisie pour un joueur, celle de son profil, ou ses initiales, à côté de l’échiquier.": "The picture chosen for a player, the one from their profile, or their initials, next to the board.",
+  "Photos des joueurs connus (Internet)": "Photos of well-known players (Internet)",
+  "Télécharge une fois la photo libre des joueurs connus depuis Wikimedia Commons. La recherche se fait sur votre appareil ; seule l’image est demandée.": "Downloads the free photo of well-known players once, from Wikimedia Commons. The lookup happens on your device; only the picture is requested.",
+  "Photo de Wikimedia Commons": "Photo from Wikimedia Commons"
 }

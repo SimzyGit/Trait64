@@ -31,7 +31,8 @@ Item {
     component PlayerLine: RowLayout {
         property bool white
         spacing: 8
-        Rectangle { Layout.leftMargin: 10; width: 12; height: 12; radius: 6; color: parent.white ? "#f4f1ea" : "#2a2926"; border.color: root.prefs.muted }
+        BoardPortrait { Layout.leftMargin: 10; backend: root.backend; white: parent.white; side: Math.round(root.line - 4) }
+        Rectangle { Layout.leftMargin: root.prefs.boardPortraits ? 0 : 10; width: 12; height: 12; radius: 6; color: parent.white ? "#f4f1ea" : "#2a2926"; border.color: root.prefs.muted }
         Label { Layout.maximumWidth: parent.width * .55; elide: Text.ElideRight; font.weight: Font.DemiBold; font.pixelSize: Math.round(14 * root.unit); text: (parent.white ? root.state.whiteName : root.state.blackName) || (parent.white ? qsTr("Blancs") : qsTr("Noirs")) }
         Label { Layout.fillWidth: true; elide: Text.ElideRight; color: root.prefs.muted; font.pixelSize: Math.round(13 * root.unit)
             readonly property int lead: (root.state.materialLead || 0) * (parent.white ? 1 : -1)

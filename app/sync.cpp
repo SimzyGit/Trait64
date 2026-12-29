@@ -22,7 +22,7 @@ const char *bundleName = "trait64-sync.t64z";
 const QStringList syncedPreferences{
     "fontFamily",  "fontScale",        "uiScale",    "sidebarCompact", "highContrast",      "reduceMotion",
     "lightTheme",  "pieceStyle",       "boardLight", "boardDark",      "boardHighlight",    "backgroundColor",
-    "accentColor", "coordinates",      "legalMoves", "lastMove",       "engineArrows", "enginePaths",      "showHanging",
+    "accentColor", "coordinates",      "legalMoves", "lastMove",       "engineArrows", "enginePaths", "boardPortraits",     "showHanging",
     "showAttacks", "assistedAnalysis", "sounds",     "soundVolume",    "notebookLayout",    "figurines",
     "language",    "multiPV",          "dailyGoal",  "dockLayout",     "analysisPanelRatio", "announceMoves"};
 QByteArray json(const QVariant &value) {

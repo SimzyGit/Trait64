@@ -140,6 +140,10 @@ TDialog {
                     ToolTip.visible:hovered;ToolTip.text:qsTr("Une partie où vous jouez les Noirs s’ouvre l’échiquier retourné. Vos noms sont ceux de vos profils et de vos comptes en ligne.")}
                 TCheckBox {text:qsTr("Molette : parcourir les coups");checked:root.backend.preferences.wheelMoves;onToggled:root.backend.setPreference("wheelMoves",checked)}
                 TCheckBox {objectName:"blindfold";text:qsTr("À l’aveugle : pièces masquées");checked:root.backend.preferences.blindfold;onToggled:root.backend.setPreference("blindfold",checked)}
+                TCheckBox {objectName:"boardPortraits";text:qsTr("Portraits des joueurs");checked:root.backend.preferences.boardPortraits;onToggled:root.backend.setPreference("boardPortraits",checked)
+                    ToolTip.visible:hovered;ToolTip.text:qsTr("L’image choisie pour un joueur, celle de son profil, ou ses initiales, à côté de l’échiquier.")}
+                TCheckBox {objectName:"portraitsOnline";enabled:root.backend.preferences.boardPortraits;text:qsTr("Photos des joueurs connus (Internet)");checked:root.backend.preferences.portraitsOnline;onToggled:root.backend.setPreference("portraitsOnline",checked)
+                    ToolTip.visible:hovered;ToolTip.text:qsTr("Télécharge une fois la photo libre des joueurs connus depuis Wikimedia Commons. La recherche se fait sur votre appareil ; seule l’image est demandée.")}
                 TCheckBox {text:qsTr("Barre d’évaluation");checked:root.backend.preferences.evalBar;onToggled:root.backend.setPreference("evalBar",checked)
                     ToolTip.visible:hovered;ToolTip.text:qsTr("Bande verticale contre l’échiquier : la part claire est l’avantage des Blancs.")}
             }

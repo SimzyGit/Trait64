@@ -265,6 +265,28 @@ void Controller::addProfileAccount(int profileIndex, const QString &site, const 
     }
 }
 
+// La vignette d'un portrait dans le dossier de données ; son chemin.
+QString Controller::keepPortrait(const QString &source) const {
+    QImageReader reader(source);
+    // On lit les dimensions avant de décoder : une image de 20 000 pixels de côté
+    // ne doit pas être dépliée en mémoire pour finir en vignette.
+    require(reader.canRead(), "Image illisible.");
+    const auto size = reader.size();
+    require(size.isValid() && size.width() <= 8000 && size.height() <= 8000,
+            "Image trop grande (8000 pixels de côté au maximum).");
+    reader.setScaledSize(size.scaled(256, 256, Qt::KeepAspectRatio));
+    const auto image = reader.read();
+    require(!image.isNull(), "Image illisible.");
+    const auto folder = dataPath_ + "/avatars";
+    require(QDir().mkpath(folder), "Dossier des portraits impossible à créer.");
+    // Un nom neuf à chaque fois : QML garde l'ancienne image en cache tant que
+    // l'adresse ne change pas, et le portrait ne se serait pas rafraîchi.
+    const auto destination =
+        folder + "/" + QUuid::createUuid().toString(QUuid::WithoutBraces) + ".png";
+    require(image.save(destination, "PNG"), "Enregistrement du portrait impossible.");
+    return destination;
+}
+
 void Controller::setProfilePhoto(int index, const QString &url) {
     try {
         auto list = settings_.value("profiles").toList();
@@ -274,25 +296,7 @@ void Controller::setProfilePhoto(int index, const QString &url) {
         if (url.trimmed().isEmpty()) {
             profile.remove("photo");
         } else {
-            const auto source = localPath(url);
-            QImageReader reader(source);
-            // On lit les dimensions avant de décoder : une image de 20 000 pixels de côté
-            // ne doit pas être dépliée en mémoire pour finir en vignette.
-            require(reader.canRead(), "Image illisible.");
-            const auto size = reader.size();
-            require(size.isValid() && size.width() <= 8000 && size.height() <= 8000,
-                    "Image trop grande (8000 pixels de côté au maximum).");
-            reader.setScaledSize(size.scaled(256, 256, Qt::KeepAspectRatio));
-            const auto image = reader.read();
-            require(!image.isNull(), "Image illisible.");
-            const auto folder = dataPath_ + "/avatars";
-            require(QDir().mkpath(folder), "Dossier des portraits impossible à créer.");
-            // Un nom neuf à chaque fois : QML garde l'ancienne image en cache tant que
-            // l'adresse ne change pas, et le portrait ne se serait pas rafraîchi.
-            const auto destination =
-                folder + "/" + QUuid::createUuid().toString(QUuid::WithoutBraces) + ".png";
-            require(image.save(destination, "PNG"), "Enregistrement du portrait impossible.");
-            profile["photo"] = destination;
+            profile["photo"] = keepPortrait(localPath(url));
         }
         // L'ancienne copie ne sert plus personne : la garder ferait grossir le dossier
         // de données à chaque changement de portrait.

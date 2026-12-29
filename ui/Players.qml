@@ -47,6 +47,24 @@ ColumnLayout {width:root.availableWidth;height:Math.max(root.availableHeight,imp
             Column {id:profileBody;width:Math.max(1,profileScroll.availableWidth);spacing:18
                 Label {text:root.profile.name||qsTr("Sélectionnez un joueur");wrapMode:Text.WordWrap;font.pixelSize:Math.round(24*controller.preferences.fontScale*controller.preferences.uiScale);font.bold:true;x:20;width:Math.max(1,profileBody.width-20)}
                 Label {text:root.profile.name?qsTr("%1 partie(s) · Elo récent : %2").arg(root.profile.games).arg(root.profile.elo||qsTr("non renseigné")):qsTr("Choisissez un nom dans la liste : sa fiche réunit ses scores avec chaque couleur, ses ouvertures, ses adversaires, son style et ses dernières parties.");wrapMode:Text.WordWrap;color:root.p.muted;x:20;width:Math.max(1,profileBody.width-20)}
+                // Son visage : l'image qu'on lui choisit, sinon la photo libre de Wikimedia Commons.
+                Row {objectName:"playerPortrait";x:20;width:Math.max(1,profileBody.width-20);spacing:14;visible:!!root.profile.name
+                    readonly property string fide:((root.profile.links||{}).fide||"").split("/").pop()
+                    readonly property int year:Number((((root.profile.recent||[])[0]||{}).date||"").substring(0,4))||0
+                    readonly property var portrait:{root.backend.portraits;return root.profile.name?root.backend.portrait(root.profile.name,root.profile.elo||0,fide,year):({})}
+                    Avatar {preferences:root.p;source:parent.portrait.photo||"";playerName:root.profile.name||"";side:Math.round(88*root.p.uiScale)}
+                    Column {width:parent.width-parent.children[0].width-14;spacing:4;anchors.verticalCenter:parent.verticalCenter
+                        readonly property var portrait:parent.portrait
+                        Flow {width:parent.width;spacing:8
+                            TButton {objectName:"choosePlayerPhoto";text:qsTr("Choisir une image…");onClicked:playerPhotoDialog.open()}
+                            TButton {objectName:"clearPlayerPhoto";flat:true;visible:!!parent.parent.portrait.own;text:qsTr("Retirer");onClicked:root.backend.setPlayerPhoto(root.profile.name,"")}
+                            TButton {objectName:"findPlayerPhoto";flat:true;visible:!!parent.parent.portrait.findable;enabled:!parent.parent.portrait.searching
+                                text:enabled?qsTr("Photo de Wikimedia Commons"):qsTr("Téléchargement…")
+                                onClicked:root.backend.fetchPortrait(root.profile.name,root.profile.elo||0,parent.parent.parent.fide,parent.parent.parent.year)}
+                        }
+                        TButton {visible:!!parent.portrait.page;flat:true;text:qsTr("Photo : %1").arg(parent.portrait.credit||"Wikimedia Commons")+"  ↗";onClicked:Qt.openUrlExternally(parent.portrait.page)}
+                    }
+                }
                 // Ses pages en ligne : Lichess, Chess.com, FIDE, quand la bibliothèque les connaît.
                 Flow {objectName:"playerLinks";x:20;width:Math.max(1,profileBody.width-20);spacing:8
                     visible:!!root.profile.name&&Object.keys(root.profile.links||{}).length>0
@@ -223,5 +241,6 @@ ColumnLayout {width:root.availableWidth;height:Math.max(root.availableHeight,imp
         }
     }
 }
+    Native.FileDialog {id:playerPhotoDialog;title:qsTr("Choisir un portrait");nameFilters:[qsTr("Images (*.png *.jpg *.jpeg *.webp *.bmp)"),qsTr("Tous les fichiers (*)")];onAccepted:root.backend.setPlayerPhoto(root.profile.name,selectedFile.toString())}
     Native.FileDialog {id:playerPdfDialog;title:qsTr("Enregistrer le dossier du joueur");fileMode:Native.FileDialog.SaveFile;defaultSuffix:"pdf";nameFilters:["PDF (*.pdf)"];onAccepted:root.backend.exportPlayerPdf(selectedFile.toString())}
 }

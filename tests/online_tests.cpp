@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "biography.h"
+#include "portraits.h"
 #include "broadcasts.h"
 #include "explorer.h"
 #include "fide.h"
@@ -545,6 +546,43 @@ int main(int argc, char **argv) {
             check(t64::Biography::parse(body, "Carlsen, Magnus", "fr")["title"] == "Magnus Carlsen", "The article is about the player");
             check(t64::Biography::parse(body, "Carlson, M", "fr").isEmpty(), "Another family name finds nothing");
             check(t64::Biography::buildUrl("Carlsen, Magnus", "xx").isEmpty(), "Only known languages make an address");
+        }
+        {
+            // Les portraits : le bon joueur, ou personne.
+            const t64::PortraitIndex index("Magnus Carlsen\t1503014\t1990\t\tG\tCarlsen.jpg\n"
+                                           "Mads Carlsen\t\t\t\t\t\n"
+                                           "Mikhail Tal\t\t1936\t1992\tG\tTal.jpg\n"
+                                           "Hikaru Nakamura\t2016192\t1987\t\tG\tNakamura.jpg\n"
+                                           "Leinier Dom\u00ednguez\t3503240\t1983\t\tG\tDominguez.jpg\n"
+                                           "Ding Liren\t8603677\t1992\t\tG\tDing.jpg\n"
+                                           "Garry Kasparov\t\t1963\t\tG\tGarry.jpg\n"
+                                           "Sergey Kasparov\t\t1968\t\tG\tSergey.jpg\n"
+                                           "Praggnanandhaa\t25059530\t2005\t\tG\tPragg.jpg\n");
+            const auto who = [&index](const char *name, int elo = 0, int year = 0, const char *fide = "") {
+                return index.find({QString::fromUtf8(name), fide, elo, year});
+            };
+            check(who("Carlsen,M", 2841) == "Carlsen.jpg" && who("Carlsen, Magnus") == "Carlsen.jpg" &&
+                      who("magnus carlsen", 2800) == "Carlsen.jpg" && who("X", 0, 0, "1503014") == "Carlsen.jpg",
+                  "A known player is found by name, initial or FIDE id");
+            check(who("Carlsen,M").isEmpty() && who("Carlsen, M", 1650).isEmpty() && who("Carlsen, Magnus", 1400).isEmpty() &&
+                      who("Carlsen, Mads", 2100).isEmpty() && who("Carlsen").isEmpty() && who("").isEmpty(),
+                  "A namesake gets no famous face");
+            check(who("Tal, Mihail", 0, 1960) == "Tal.jpg" && who("Tal,M", 0, 1960) == "Tal.jpg" && who("Tal,M", 2600, 2020).isEmpty(),
+                  "Spelling and lifetime are taken into account");
+            check(who("Nakamura,Hi", 2800) == "Nakamura.jpg" && who("Dominguez Perez,L", 2760) == "Dominguez.jpg" &&
+                      who("Ding Liren", 2800) == "Ding.jpg" && who("Ding, Liren", 2800) == "Ding.jpg" &&
+                      who("Praggnanandhaa,R", 2750) == "Pragg.jpg",
+                  "Database spellings are understood");
+            check(who("Kasparov,G", 2800) == "Garry.jpg" && who("Kasparov,S", 2500) == "Sergey.jpg" && who("Kasparov,A", 2600).isEmpty(),
+                  "Two players of one family are told apart");
+            check(t64::PortraitLoader::parseCredit(R"({"query":{"pages":[{"imageinfo":[{"extmetadata":{
+                      "Artist":{"value":"<a href=\"x\">Jane &amp; Co</a>"},"LicenseShortName":{"value":"CC BY-SA 4.0"}}}]}]}})") ==
+                          "Jane & Co \u00b7 CC BY-SA 4.0" &&
+                      t64::PortraitLoader::parseCredit("oops").isEmpty(),
+                  "The photographer and the licence are read");
+            check(t64::PortraitLoader::imageUrl("A?b #1.jpg").toString(QUrl::FullyEncoded) ==
+                      "https://commons.wikimedia.org/wiki/Special:FilePath/A%3Fb%20%231.jpg?width=250",
+                  "Odd file names are escaped");
         }
         remoteFolderChecks();
         {

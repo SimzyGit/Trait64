@@ -92,6 +92,7 @@ Every game you save (*Ctrl+S*) lives in the library.
 - **Compare two databases**: *Database → Compare with another database…* counts the shared games and those found on one side only.
 - **Repair**: *Tools → Repair the database* copies everything still readable from a damaged library into a new one; the original stays among the backups.
 - **Players**: a player's card shows their regular lines with each colour and how their choices changed year by year; *PDF file…* exports it.
+- **Portraits**: on a player's card, *Choose a picture…* gives them a face, then shown next to the board; click the portrait to change it. In *Appearance*, *Photos of well-known players (Internet)* fetches those of grandmasters from Wikimedia Commons.
 - **Position dossier**: for the position shown, the moves played, results by level and the best games.
 - **Large databases**: *Downloads → Large databases* installs in one click the games of tournaments broadcast on Lichess (many opens among them), TWIC or the Lichess elite database: recent months, one year or everything. *Update* only fetches what is missing. A `.zip`, `.7z` or `.pgn.zst` also imports as is.
 - **Several databases at once**: Ctrl-click (or Shift-click) in the list of databases, then *Open together*. Search and the tree cover all of them.

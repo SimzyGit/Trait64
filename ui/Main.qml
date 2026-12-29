@@ -1487,6 +1487,7 @@ objectName:"analysisSplit"
                             }
                         }
                         RowLayout {Layout.fillWidth:true;Layout.leftMargin:Math.max(0,(parent.width-chessboard.width)/2);Layout.rightMargin:Layout.leftMargin
+                            BoardPortrait {objectName:"portraitTop";backend:controller;white:!!controller.state.flipped;side:Math.round(32*controller.preferences.uiScale)}
                             Rectangle {Layout.preferredWidth:10;Layout.preferredHeight:10;Layout.alignment:Qt.AlignVCenter;radius:2;color:controller.state.flipped?"#ffffff":"#1d2125";border.color:"#1d2125"}
                             Label {Layout.fillWidth:true;elide:Text.ElideRight;text:controller.state.flipped?controller.state.whiteName:controller.state.blackName;font.weight:Font.DemiBold}
                             Label {objectName:"takenTop";text:win.takenLine(!!controller.state.flipped);color:win.muted;font.pixelSize:Math.round(13*controller.preferences.fontScale*controller.preferences.uiScale)}
@@ -1561,6 +1562,7 @@ objectName:"analysisSplit"
                             }
                         }
                         RowLayout {Layout.fillWidth:true;Layout.leftMargin:Math.max(0,(parent.width-chessboard.width)/2);Layout.rightMargin:Layout.leftMargin
+                            BoardPortrait {objectName:"portraitBottom";backend:controller;white:!controller.state.flipped;side:Math.round(32*controller.preferences.uiScale)}
                             Rectangle {Layout.preferredWidth:10;Layout.preferredHeight:10;Layout.alignment:Qt.AlignVCenter;radius:2;color:controller.state.flipped?"#1d2125":"#ffffff";border.color:"#1d2125"}
                             Label {Layout.fillWidth:true;elide:Text.ElideRight;text:controller.state.flipped?controller.state.blackName:controller.state.whiteName;font.weight:Font.DemiBold}
                             Label {objectName:"takenBottom";text:win.takenLine(!controller.state.flipped);color:win.muted;font.pixelSize:Math.round(13*controller.preferences.fontScale*controller.preferences.uiScale)}

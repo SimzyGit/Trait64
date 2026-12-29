@@ -19,9 +19,10 @@ Rectangle {
     border.color: preferences.line
     border.width: 1
 
-    // Deux lettres au plus : « Jean-Marc Dupont » donne JD, « Simzy » donne S.
+    // Deux lettres au plus : « Jean-Marc Dupont » donne JD, « Simzy » donne S,
+    // « Dupont, Jean » comme « Jean Dupont ».
     readonly property string initials: {
-        var words = playerName.trim().split(/[\s\-_]+/).filter(function (w) { return w.length > 0 })
+        var words = playerName.replace(/^([^,]*),(.*)$/, "$2 $1").trim().split(/[\s\-_.]+/).filter(function (w) { return w.length > 0 })
         if (words.length === 0)
             return ""
         var first = words[0].charAt(0)
@@ -41,10 +42,12 @@ Rectangle {
         id: portrait
         anchors.fill: parent
         anchors.margins: 1
-        source: root.source.length > 0 ? "file://" + root.source : ""
+        source: root.source.length > 0 ? (root.source.startsWith("/") ? "file://" : "file:///") + root.source : ""
         // La vignette est déjà réduite à 256 pixels à l'enregistrement ; on recadre pour
         // remplir le carré plutôt que de déformer le visage.
+        // Sur un portrait en hauteur, le visage est en haut.
         fillMode: Image.PreserveAspectCrop
+        verticalAlignment: Image.AlignTop
         sourceSize.width: root.side * 2
         sourceSize.height: root.side * 2
         asynchronous: true

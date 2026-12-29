@@ -32,6 +32,8 @@ TDialog {
             Toggle { key: "coordinates"; text: qsTr("Coordonnées de l’échiquier") }
             Toggle { key: "legalMoves"; text: qsTr("Montrer les coups possibles") }
             Toggle { key: "enginePaths"; text: qsTr("Trajets des pièces dans la ligne du moteur") }
+            Toggle { key: "boardPortraits"; text: qsTr("Portraits des joueurs") }
+            Toggle { key: "portraitsOnline"; text: qsTr("Photos des joueurs connus (Internet)") }
             TButton { text: qsTr("Pièces, couleurs, police…"); onClicked: root.shell.open("appearance") }
             RowLayout {
                 Layout.fillWidth: true

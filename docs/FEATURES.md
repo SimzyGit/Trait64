@@ -31,6 +31,7 @@
 - **Analyser à plusieurs** : la même étude chez deux personnes ou plus, par Internet, chiffrée de bout en bout ; relais public ou le vôtre.
 - **Vos propres fautes** : positions tirées des bilans de vos parties, répétées tant qu'elles se refont, triées par thème, exportables en PGN ; dix mille puzzles Lichess inclus.
 - **Structures** : résultats d'un joueur sur seize structures de pions et treize types de position, corrigés de l'Elo adverse ; à viser et à éviter contre lui.
+- **Portrait** : un visage à côté de l'échiquier et sur la fiche du joueur, au choix. Les photos des joueurs connus viennent de Wikimedia Commons, avec leur auteur et leur licence. Le joueur est reconnu sur l'appareil, par son identifiant FIDE ou son nom, son Elo et l'époque ; dans le doute, rien ne s'affiche. Rien n'est téléchargé sans votre accord.
 - **Biographie** : l'introduction de l'article de Wikipédia sur un joueur, dans votre langue ou en anglais ; seul son nom est envoyé, au clic.
 - **Dossier de livres** : arborescence, recherche et progression ; pages scannées lues par Tesseract.
 - **Tournois à venir** : liste FIDE par pays, fichier d'agenda.

@@ -250,6 +250,45 @@ void windows(Controller &c, const QString &data) {
         shot(page);
     }
     {
+        // Les portraits : l'image choisie passe avant tout, l'index livré ne télécharge rien de lui-même.
+        const auto kept = c.state()["tags"].toMap();
+        c.setTags({{"White", "Carlsen,M"}, {"Black", "Dupont, Jean"}, {"WhiteElo", "2841"}});
+        check(c.portraits()["white"].toMap()["findable"].toBool() && !c.portraits()["white"].toMap()["searching"].toBool() &&
+                  !c.portraits()["black"].toMap()["findable"].toBool(),
+              "A known player has a free photo, not fetched without consent");
+        QImage face(600, 800, QImage::Format_RGB32);
+        face.fill(QColor("#7a5c3e"));
+        const auto file = QDir::tempPath() + "/portrait-essai.png";
+        face.save(file);
+        c.setPlayerPhoto("Dupont, Jean", QUrl::fromLocalFile(file).toString());
+        const auto photo = c.portraits()["black"].toMap()["photo"].toString();
+        check(QImage(photo).height() == 256 && c.portrait("dupont, jean")["own"].toBool(), "A player gets the chosen face");
+        QMetaObject::invokeMethod(mind, "close");
+        window->setProperty("page", 2);
+        QQuickItem *portrait = nullptr;
+        check(until([&] {
+                  portrait = window->findChild<QQuickItem *>(c.state()["flipped"].toBool() ? "portraitBottom" : "portraitTop");
+                  return portrait && portrait->isVisible();
+              }),
+              "The faces are shown");
+        shot("portraits");
+        check(portrait->property("source").toString() == photo,
+              "The face stands by the board");
+        c.setPlayerPhoto("Dupont, Jean", {});
+        check(!QFile::exists(photo) && !c.portraits()["black"].toMap().contains("photo"), "And goes away with its file");
+        QFile::remove(file);
+        if (qEnvironmentVariableIsSet("T64_NETWORK")) { // à la main : Wikimedia Commons pour de vrai
+            c.setPreference("portraitsOnline", true);
+            check(until([&] { return c.portraits()["white"].toMap().contains("photo"); }), "The free photo arrives");
+            until([&] { return !c.portraits()["white"].toMap()["credit"].toString().isEmpty(); }, 8000);
+            qInfo() << c.portraits();
+            shot("portraits-ligne");
+            c.setPreference("portraitsOnline", false);
+        }
+        c.setTags(kept);
+        QMetaObject::invokeMethod(mind, "open");
+    }
+    {
         // La menace, sur un problème du lot fourni : la montrer, c'est gagner un point.
         c.installPuzzlePack();
         check(until([&] { return !c.threatQuiz().isEmpty(); }), "The bundled puzzles give threats to find");

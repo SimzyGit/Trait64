@@ -4042,5 +4042,12 @@
   "Le serveur refuse cet identifiant ou ce mot de passe.": "De server weigert deze gebruikersnaam of dit wachtwoord.",
   "Le serveur FTP refuse cet identifiant ou ce mot de passe.": "De FTP-server weigert deze gebruikersnaam of dit wachtwoord.",
   "Un autre appareil vient de déposer son paquet : relancez la synchronisation.": "Een ander apparaat heeft net zijn pakket neergezet: synchroniseer opnieuw.",
-  "Le serveur refuse d’écrire dans ce dossier.": "De server weigert in deze map te schrijven."
+  "Le serveur refuse d’écrire dans ce dossier.": "De server weigert in deze map te schrijven.",
+  "Portrait de %1": "Portret van %1",
+  "Photo : %1": "Foto: %1",
+  "Portraits des joueurs": "Spelersportretten",
+  "L’image choisie pour un joueur, celle de son profil, ou ses initiales, à côté de l’échiquier.": "De afbeelding die voor een speler is gekozen, die van zijn profiel of zijn initialen, naast het bord.",
+  "Photos des joueurs connus (Internet)": "Foto’s van bekende spelers (internet)",
+  "Télécharge une fois la photo libre des joueurs connus depuis Wikimedia Commons. La recherche se fait sur votre appareil ; seule l’image est demandée.": "Downloadt de vrije foto van bekende spelers één keer van Wikimedia Commons. Het zoeken gebeurt op uw apparaat; alleen de afbeelding wordt opgevraagd.",
+  "Photo de Wikimedia Commons": "Foto van Wikimedia Commons"
 }

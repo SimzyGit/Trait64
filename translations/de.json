@@ -4042,5 +4042,12 @@
   "Le serveur refuse cet identifiant ou ce mot de passe.": "Der Server lehnt diesen Benutzernamen oder dieses Passwort ab.",
   "Le serveur FTP refuse cet identifiant ou ce mot de passe.": "Der FTP-Server lehnt diesen Benutzernamen oder dieses Passwort ab.",
   "Un autre appareil vient de déposer son paquet : relancez la synchronisation.": "Ein anderes Gerät hat gerade sein Paket abgelegt: Synchronisieren Sie erneut.",
-  "Le serveur refuse d’écrire dans ce dossier.": "Der Server verweigert das Schreiben in diesen Ordner."
+  "Le serveur refuse d’écrire dans ce dossier.": "Der Server verweigert das Schreiben in diesen Ordner.",
+  "Portrait de %1": "Porträt von %1",
+  "Photo : %1": "Foto: %1",
+  "Portraits des joueurs": "Spielerporträts",
+  "L’image choisie pour un joueur, celle de son profil, ou ses initiales, à côté de l’échiquier.": "Das für einen Spieler gewählte Bild, das seines Profils oder seine Initialen, neben dem Brett.",
+  "Photos des joueurs connus (Internet)": "Fotos bekannter Spieler (Internet)",
+  "Télécharge une fois la photo libre des joueurs connus depuis Wikimedia Commons. La recherche se fait sur votre appareil ; seule l’image est demandée.": "Lädt das freie Foto bekannter Spieler einmal von Wikimedia Commons herunter. Gesucht wird auf Ihrem Gerät; nur das Bild wird angefordert.",
+  "Photo de Wikimedia Commons": "Foto von Wikimedia Commons"
 }

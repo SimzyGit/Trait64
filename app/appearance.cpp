@@ -223,6 +223,8 @@ QVariantMap Controller::preferences() const {
                          {"lastMove", true},
                          {"engineArrows", true},
                          {"enginePaths", false},
+                         {"boardPortraits", true},
+                         {"portraitsOnline", false}, // rien ne part vers Internet sans accord
                          {"showHanging", false},
                          // Les coups suivants d'une bifurcation, en flèches, comme sur Lichess.
                          {"variationArrows", true},
@@ -521,7 +523,7 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
             if (!QStringList{"auto", "fr", "en", "es", "de", "it", "pt", "nl", "ru", "uk", "tr", "el", "uz", "zh"}.contains(value.toString()))
                 return;
         } else if (QStringList{"sidebarCompact", "ribbonMinimized", "figurines", "syncAtStartup", "followAtStartup", "highContrast", "reduceMotion",
-                               "lightTheme", "coordinates", "legalMoves", "lastMove", "engineArrows", "enginePaths",
+                               "lightTheme", "coordinates", "legalMoves", "lastMove", "engineArrows", "enginePaths", "boardPortraits", "portraitsOnline",
                                "showHanging", "showAttacks", "showXray", "smartReview", "assistedAnalysis", "sounds", "announceMoves", "wheelMoves",
                                "autoFlip", "blindfold", "autoBackup", "playCoach", "haptics", "softwareRendering", "reviewAfterGame", "reviewNewGames", "cloudEval", "variationArrows", "premove", "distinctColors"}
                        .contains(key))
@@ -646,7 +648,7 @@ void Controller::resetAppearance() {
          QStringList{"fontFamily", "fontScale", "uiScale", "sidebarCompact", "interfaceStyle", "interfaceProfile", "ribbonMinimized", "highContrast", "reduceMotion",
                      "analysisPanelRatio", "dockLayout", "lightTheme", "pieceStyle", "boardLight",
                      "boardDark", "boardHighlight", "backgroundColor", "accentColor", "coordinates",
-                     "legalMoves", "lastMove", "engineArrows", "enginePaths"})
+                     "legalMoves", "lastMove", "engineArrows", "enginePaths", "boardPortraits"})
         settings_.remove(key);
     emit preferencesChanged();
 }

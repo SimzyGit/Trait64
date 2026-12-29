@@ -188,6 +188,7 @@ Le module Qt PDF, qui affiche les livres, s'appuie sur PDFium (https://pdfium.go
 
 https://github.com/RuruChess/ruru-chess (révision `5de3684`), GPL-3.0-or-later. Deux jeux de données en viennent :
 
+- `assets/names/portraits.tsv` : noms, identifiants FIDE, années et noms de fichiers tirés de Wikidata, sous CC0 1.0 ; reconstruit par `tools/portraits.py`. Les photos ne sont pas livrées : elles viennent de Wikimedia Commons à la demande, chacune sous la licence indiquée sur la fiche du joueur
 - `assets/lessons/lessons.json` : 50 parties commentées par Capablanca (*Chess Fundamentals*, 1921 ; *My Chess Career*, 1920) et Tarrasch (*Der Schachwettkampf Lasker–Tarrasch*, 1908), œuvres du domaine public, mises en notation moderne, traduites en anglais et en portugais et pourvues de questions par Ruru Chess ; 36 finales, dont la plupart adaptées d'articles de Wikipédia en anglais sous CC BY-SA 4.0 (l'article et sa révision sont liés dans chaque leçon), les autres de *Chess Fundamentals* ou écrites par Ruru Chess. La version française des présentations, des questions, des bilans et des solutions a été écrite pour Trait64 ; celle des finales tirées de Wikipédia reste sous CC BY-SA 4.0.
 - `assets/names/players.txt` : noms de joueurs d'échecs tirés de Wikidata (https://www.wikidata.org/), CC0 1.0.
 

@@ -11,6 +11,7 @@
 #include "lichess_login.h"
 #include "online.h"
 #include "biography.h"
+#include "portraits.h"
 #include "ctg.h"
 #include "rows_model.h"
 #include "queue.h"
@@ -833,6 +834,15 @@ class Controller : public QObject {
     QVariantMap biography() const { return biography_; }
     Q_INVOKABLE void fetchBiography(const QString &name);
     Q_SIGNAL void biographyChanged();
+    // Les portraits (portraits.cpp) : l'image choisie, sinon celle du profil, sinon une photo
+    // libre de Wikimedia Commons. {name, photo, own, credit, page, findable, searching}.
+    Q_INVOKABLE QVariantMap portrait(const QString &name, int elo = 0, const QString &fideId = {}, int year = 0) const;
+    Q_INVOKABLE void setPlayerPhoto(const QString &name, const QString &url); // adresse vide : la retirer
+    Q_INVOKABLE void fetchPortrait(const QString &name, int elo = 0, const QString &fideId = {}, int year = 0);
+    // Ceux de la partie ouverte : {white, black}.
+    Q_PROPERTY(QVariantMap portraits READ portraits NOTIFY portraitsChanged)
+    QVariantMap portraits() const { return portraits_; }
+    Q_SIGNAL void portraitsChanged();
     Q_INVOKABLE void lookupFide(const QString &name);
     // La base de référence (reference.cpp) : les rondes terminées des diffusions Lichess,
     // ajoutées sans doublon à « Référence — diffusions Lichess », et les fichiers de la base
@@ -1518,6 +1528,17 @@ class Controller : public QObject {
     t64::OpeningExplorer *explorer_ = nullptr;
     t64::Biography *biographer_ = nullptr;
     QVariantMap biography_;
+    QString keepPortrait(const QString &source) const;
+    void refreshPortraits();
+    void portraitsMoved();
+    QString webPortrait(const QString &file) const;
+    const t64::PortraitIndex &portraitIndex() const;
+    void loadPortrait(const QString &file);
+    mutable std::unique_ptr<t64::PortraitIndex> portraitIndex_;
+    t64::PortraitLoader *portraitLoader_ = nullptr;
+    QHash<QString, bool> portraitsAsked_; // une demande par photo et par lancement ; vrai tant qu'elle court
+    QString portraitsKey_;
+    QVariantMap portraits_;
     QVariantMap onlineReport_;
     t64::SyzygyDownload *syzygyLoader_ = nullptr;
     QVariantMap syzygyState_;

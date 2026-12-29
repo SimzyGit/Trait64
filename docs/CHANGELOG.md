@@ -19,6 +19,7 @@
 - **Trajets des pièces** dans la ligne du moteur, dessinés sur l'échiquier (*Apparence*, et *Réglages* sur le téléphone).
 - **Partie en vidéo verticale** (MP4, 1080 × 1920) pour les réseaux sociaux.
 - **chessdb.cn** à côté des bases de Lichess : une note de moteur et les chances de gain pour chaque coup.
+- **Portraits à côté de l'échiquier** : l'image que vous choisissez pour un joueur, celle de son profil et de ses comptes, ou ses initiales. Pour plus de 4 200 joueurs connus, une photo libre de Wikimedia Commons, si vous l'acceptez dans les réglages ; la recherche se fait sur l'appareil.
 - **Biographie d'un joueur** tirée de Wikipédia, à la demande.
 
 **Entre appareils**

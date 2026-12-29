@@ -83,6 +83,8 @@ Controller::Controller(const QString &path, QObject *parent)
       comparison_(this) {
     // Avant toute connexion de l'interface : la carte est refaite avant d'être relue.
     connect(this, &Controller::preferencesChanged, this, &Controller::syncPreferences);
+    connect(this, &Controller::preferencesChanged, this, &Controller::refreshPortraits);
+    connect(this, &Controller::profilesChanged, this, &Controller::portraitsMoved);
     preferencesMap_ = new QQmlPropertyMap(this);
     stateObject_ = new QQmlPropertyMap(this);
     cells_ = new QQmlPropertyMap(this);
@@ -956,6 +958,7 @@ void Controller::refresh(bool content) {
         fail(e);
     }
     refreshNotation();
+    refreshPortraits();
     publish();
     if (positionFilter_ && previousFen != s(current.fen))
         requestLibrarySearch();
