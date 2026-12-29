@@ -172,7 +172,7 @@ jobs:
   linux:
     needs: [version, core-sanitizers, desktop-sanitizers, windows, macos, android, architectures]
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 75
     permissions:
       contents: write
       # Signature des paquets publiés : attestation de provenance Sigstore, sans clé à garder.
