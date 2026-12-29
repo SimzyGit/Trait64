@@ -6,6 +6,7 @@
 #include <QLocale>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
+#include <QSaveFile>
 #include <QUrlQuery>
 
 namespace {
@@ -93,4 +94,18 @@ void Controller::fetchTournaments(const QString &federation) {
         }
         emit upcomingChanged();
     });
+}
+
+void Controller::saveTournament(const QVariantMap &tournament, const QString &url) {
+    try {
+        const auto path = localPath(url);
+        db_->validateOutputPath(path);
+        QSaveFile output(path);
+        const auto bytes = t64::tournamentEvent(tournament);
+        if (!output.open(QIODevice::WriteOnly) || output.write(bytes) != bytes.size() || !output.commit())
+            throw std::runtime_error(output.errorString().toStdString());
+        emit message(tr("Tournoi enregistré : ouvrez le fichier pour l’ajouter à votre agenda."));
+    } catch (const std::exception &e) {
+        fail(e);
+    }
 }

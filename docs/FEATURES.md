@@ -25,6 +25,12 @@
 - **Prise en main** : visite guidée, guide avec recherche et lexique, huit ambiances, thème suivi de l'appareil ou du soir.
 - **Livres et leçons** : lecteur PDF (Qt PDF), EPUB et pages web à côté de l'échiquier, diagrammes et coups cliquables, exercices, capture d'écran d'un diagramme ; 50 parties commentées à questions et 36 finales à jouer.
 - **Échiquier partagé** : code QR sur le réseau local ; l'autre joue, propose un coup ou suit l'échiquier dans son navigateur.
+- **Analyser à plusieurs** : la même étude chez deux personnes ou plus, par Internet, chiffrée de bout en bout ; relais public ou le vôtre.
+- **Vos propres fautes** : positions tirées des bilans de vos parties, répétées tant qu'elles se refont, triées par thème, exportables en PGN ; dix mille puzzles Lichess inclus.
+- **Structures** : résultats d'un joueur sur seize structures de pions et treize types de position, corrigés de l'Elo adverse ; à viser et à éviter contre lui.
+- **Dossier de livres** : arborescence, recherche et progression ; pages scannées lues par Tesseract.
+- **Tournois à venir** : liste FIDE par pays, fichier d'agenda.
+- **Treize langues** : français, anglais, espagnol, allemand, italien, portugais et néerlandais complets ; russe, ukrainien, turc, grec, ouzbek et chinois sur les écrans principaux.
 - **Pratique** : coups les plus durs à parer, parties simulées par le moteur, intuition en dix secondes, inscrits d'un tournoi Chess-Results, comparaison de deux joueurs, roue des ouvertures, bilan de l'année.
 - **Mises à jour** : vérification GitHub en arrière-plan, Stable/Bêta/Développement, notes de version, téléchargement vérifié SHA-256, installation après sauvegarde et redémarrage.
 - **Fiabilité** : sauvegardes automatiques toutes les 6 heures (14 instantanés), session atomique, sauvegarde SQLite complète, contrôle d’intégrité, sauvegarde avant migration du schéma, import classique annulé intégralement en cas d’erreur, import reprenable conservant les lots validés, protection de la bibliothèque contre un export sur elle-même.

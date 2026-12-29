@@ -63,6 +63,7 @@ QVariantMap Controller::puzzles() const {
 void Controller::refreshPuzzleStats() {
     try {
         puzzleStats_ = db_->puzzleStats();
+        puzzleStats_["mistakes"] = db_->mistakeThemes();
     } catch (const std::exception &e) {
         fail(e);
     }

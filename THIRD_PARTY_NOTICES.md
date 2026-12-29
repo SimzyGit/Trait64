@@ -178,6 +178,14 @@ https://stockfishchess.org/ et https://github.com/official-stockfish/Stockfish �
 
 Notices amont conservées dans `assets/pieces/LICHESS-COPYING.md`. Textes des licences GPL-2.0, AGPL-3.0 et MIT-Monge inclus dans ce dossier et installés avec le logiciel. Les SVG ne sont pas modifiés. `assets/UPSTREAM.json` donne URL, taille et SHA-256 des ressources copiées. La présence d’autres noms dans la notice amont complète n’indique pas leur incorporation dans Trait64.
 
+## Puzzles de Lichess
+
+`assets/content/problemes.csv.zst` : 10 618 problèmes choisis dans la [base de puzzles de Lichess](https://database.lichess.org/#puzzles), mise à disposition sous CC0-1.0, répartis par niveau et par thème. La base complète, téléchargée à la demande depuis le même site, a la même licence.
+
+## Traductions de RuruChess
+
+Une partie des phrases russes, ukrainiennes, turques, ouzbèkes et chinoises de `translations/` vient de [RuruChess/ruru-chess](https://github.com/RuruChess/ruru-chess) (`src/web/locales`, branche `main` en décembre 2026), publié sous AGPL-3.0.
+
 ## Sons de Lichess
 
 Les jeux `sfx`, `piano`, `nes` et `futuristic` de [lichess-org/lila](https://github.com/lichess-org/lila) (`public/sound`, branche `master` au 21 novembre 2026 ; empreintes dans `assets/UPSTREAM.json`), créés par Enigmahack et publiés sous AGPL-3.0-or-later. Ils sont convertis en WAV mono 16 bits à 44,1 kHz dans `assets/sounds/lichess-*`. Le roque reprend le son du coup, la promotion le début de `GenericNotify` et le mat le début de `Victory`, avec un fondu.

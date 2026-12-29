@@ -297,6 +297,10 @@ class Database {
     QVariantMap harvestMistakes(const QStringList &names, int budget = 200);
     // La partie d'où vient un exercice : {game, ply, played, white, black, date, times}.
     QVariantMap puzzleOrigin(qint64 puzzle) const;
+    // Où ces fautes se commettent : {tag, count, left} par thème, le plus fréquent d'abord.
+    QVariantList mistakeThemes() const;
+    // Les mêmes en PGN : la position, la solution, et le coup joué en commentaire.
+    QByteArray mistakesPgn() const;
     // Les familles d'ouvertures des puzzles Lichess, des plus fournies aux plus rares :
     // [{tag, count, success, attempts}].
     QVariantList puzzleOpenings() const;

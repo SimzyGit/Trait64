@@ -45,13 +45,7 @@ La **loupe**, en haut, trouve n'importe quelle fonction par son nom ; la roue de
 - **Clavier et lecteurs d'écran** : *Tab* amène le focus sur l'échiquier ; les flèches promènent un cadre de case en case, *Entrée* ou *Espace* choisissent la pièce puis sa case d'arrivée, *Échap* rend la main. Chaque case est annoncée (« e4, pion blanc »).
 - **Panneaux à la souris, comme dans Scid** : chaque panneau de l'analyse (notation, arbre, livre, Lichess, notes, moteur, courbe) a un onglet. Glissez-le sur une autre pile pour l'y ranger en onglet, au-dessus ou au-dessous d'elle pour l'empiler, ou sur le bord gauche, le bord droit ou le bas de l'analyse pour ouvrir une nouvelle colonne. Les poignées entre les piles règlent leur hauteur. Le menu ⋯ d'une pile ferme ou détache le panneau ; *Affichage → Panneaux* les réaffiche et rétablit la disposition d'origine.
 - **Lignes du moteur** : de 1 à 100, comme dans ChessBase. Les boutons − et + du panneau Moteur les changent pendant l'analyse ; plus de lignes coûtent de la profondeur.
-- **Préparer un joueur** (*Base → Préparer un joueur…*, ou *Préparer ce joueur…* depuis sa fiche) : par pseudo Lichess ou Chess.com (ses parties arrivent dans « Préparation : <nom> », et préparer de nouveau ne télécharge que les nouvelles), par identifiant ou nom FIDE (nom officiel lu chez Lichess, puis ses parties de votre bibliothèque, diffusions comprises), ou par nom de la bibliothèque, toutes graphies réunies. On y lit son arbre de coups par couleur (parties, score, dernière date), l'évolution de ses choix année par année, les ouvertures où il marque peu, et les points où il sort de votre répertoire, chacun ouvrable sur l'échiquier ; *Dossier PDF…* exporte le tout avec des diagrammes.
-- **Base de référence** (*Base → Base de référence…*) : *Mettre à jour maintenant* (ou à chaque démarrage) ajoute les rondes terminées des diffusions Lichess à « Référence — diffusions Lichess », sans doublon et sans retélécharger les rondes déjà lues ; la date de la dernière mise à jour s'affiche. La base élite de Lichess et TWIC se téléchargent sur leur site puis s'importent ici, zip compris.
-- **Statistiques d'un profil** (page Profils, onglet *Statistiques*) : tous les comptes du profil réunis, sa force par cadence (dernier classement inscrit et moyenne des vingt derniers, plus ses classements FIDE), sa performance par ouverture (formule FIDE) et sa régularité semaine par semaine sur douze semaines.
-- **Parties d'une position** : le panneau *Parties* de l'analyse (onglet à côté de *Arbre*) liste les parties de la bibliothèque passées par la position affichée, les mieux classées d'abord, comme la liste de référence de ChessBase. Il suit chaque coup joué ; un double-clic ouvre la partie dans un onglet, sur le coup où elle atteint la position.
-- **Étiquettes** : *Étiquettes…* (page Études, ou Bibliothèque une fois une base choisie) pose des étiquettes libres sur une base, un recueil ou un répertoire. Dans la page Études, un clic sur une étiquette filtre la liste.
 - **Deux échiquiers côte à côte** (*Affichage → Deux échiquiers côte à côte*) : le panneau *Second échiquier* montre une autre étude ouverte à gauche du principal. Le moteur, l'arbre et la notation suivent l'échiquier actif ; un clic sur le second (ou *Rendre actif*) les échange.
-- **Synchroniser entre appareils** (*Fichier → Synchroniser entre appareils…*) : choisissez un dossier déjà synchronisé (Syncthing, Nextcloud, Dropbox…) et une phrase de passe d'au moins huit caractères, la même sur chaque appareil. Trait64 y dépose un paquet chiffré en AES-256 : répertoires, études, profils, comptes (sans leurs jetons), dispositions et réglages d'affichage. Chaque synchronisation reçoit d'abord ce que l'autre appareil a déposé, sans rien retirer, puis dépose le tout. Aucun serveur Trait64 n'intervient.
 - **Fenêtres détachées et dispositions** : *Affichage → Détacher dans une fenêtre* ouvre l'échiquier, la notation ou la courbe du bilan dans une fenêtre à part, pour un second écran. *Affichage → Dispositions de travail…* enregistre la place de l'échiquier, la hauteur des panneaux et l'onglet de notation sous un nom, et les réapplique.
 
 ## La notation et les variantes
@@ -103,6 +97,9 @@ Toutes vos parties enregistrées (*Ctrl+S*) vivent dans la bibliothèque.
 - **Retirer un joueur** : le menu d'une base (*Retirer les parties d'un joueur…*) enlève ses parties, et elles ne reviennent pas quand la base est actualisée.
 
 - **Comparer deux joueurs** (menu *Base*) : leurs bilans, leurs parties l'un contre l'autre et les ouvertures où leurs répertoires se croisent.
+- **Base de référence** (*Base → Base de référence…*) : *Mettre à jour maintenant* (ou à chaque démarrage) ajoute les rondes terminées des diffusions Lichess à « Référence — diffusions Lichess », sans doublon et sans retélécharger les rondes déjà lues ; la date de la dernière mise à jour s'affiche. La base élite de Lichess et TWIC se téléchargent sur leur site puis s'importent ici, zip compris.
+- **Parties d'une position** : le panneau *Parties* de l'analyse (onglet à côté de *Arbre*) liste les parties de la bibliothèque passées par la position affichée, les mieux classées d'abord, comme la liste de référence de ChessBase. Il suit chaque coup joué ; un double-clic ouvre la partie dans un onglet, sur le coup où elle atteint la position.
+- **Téléchargements** : une connexion coupée ne fait rien perdre, le téléchargement reprend où il en était.
 
 ## Études et fichiers
 
@@ -113,6 +110,7 @@ La page *Études* montre l'arborescence de votre dossier de PGN : dossiers à d�
 - **Rechercher** : l'onglet du même nom cherche un texte dans les commentaires de tous les recueils, avec l'extrait trouvé.
 - **Rapport PDF** (*Fichier → Exporter l'étude en PDF…*) : en-têtes, commentaires et variantes à cocher ; diagrammes à la position affichée, aux coups marqués d'un diagramme (symbole 220 ou `[#]` dans le commentaire) ou en plus tous les dix coups.
 - **Diagramme depuis une image** : dans l'éditeur de position, *Lire une image…* ou *Coller une image* lit une capture d'écran ou un diagramme numérique recadré sur l'échiquier ; vérifiez la position avant de créer l'étude. Une photo prise de biais ou une feuille de notation manuscrite ne se lisent pas.
+- **Étiquettes** : *Étiquettes…* (page Études, ou Bibliothèque une fois une base choisie) pose des étiquettes libres sur une base, un recueil ou un répertoire. Dans la page Études, un clic sur une étiquette filtre la liste.
 
 *Exporter cette étude* (dans le menu ⋮ de l'analyse ou par Ctrl+K) écrit l'étude en PGN, la position en EPD, ou l'étude en **page HTML autonome** qui se consulte dans n'importe quel navigateur, sans Trait64.
 
@@ -123,6 +121,15 @@ La page *Études* montre l'arborescence de votre dossier de PGN : dossiers à d�
 - *Comparer…* met deux répertoires côte à côte ; la *roue des ouvertures* montre tout un répertoire d'un coup d'œil, et un clic ouvre la ligne.
 - **Inscrits d'un tournoi** : ouvrez l'export Excel de Chess-Results dans la préparation, chaque joueur se prépare d'un clic.
 - L'onglet *Lichess* de l'analyse montre ce qui se joue sur Lichess ou chez les maîtres dans la position affichée, et les tables de finales à sept pièces (connexion nécessaire). Lichess demande pour cela un compte : dans *Fichier → Comptes Lichess et Chess.com*, *Se connecter avec Lichess* ouvre le navigateur, vous autorisez Trait64, et le compte est ajouté ou relié. On peut aussi coller un jeton créé sur Lichess et choisir le compte auquel le lier. Si vous avez des tables Syzygy sur l'ordinateur, indiquez leur dossier dans les paramètres : les finales qu'elles couvrent se lisent alors sans réseau. Les paramètres savent aussi les télécharger : 3 à 5 pièces (939 Mio) suffisent à la plupart des finales.
+- **Préparer un joueur** (*Base → Préparer un joueur…*, ou *Préparer ce joueur…* depuis sa fiche) : par pseudo Lichess ou Chess.com (ses parties arrivent dans « Préparation : <nom> », et préparer de nouveau ne télécharge que les nouvelles), par identifiant ou nom FIDE (nom officiel lu chez Lichess, puis ses parties de votre bibliothèque, diffusions comprises), ou par nom de la bibliothèque, toutes graphies réunies. On y lit son arbre de coups par couleur (parties, score, dernière date), l'évolution de ses choix année par année, les ouvertures où il marque peu, et les points où il sort de votre répertoire, chacun ouvrable sur l'échiquier ; *Dossier PDF…* exporte le tout avec des diagrammes.
+
+## Lire un livre d'échecs
+
+*Outils → Lire un livre* ouvre un PDF, un EPUB ou un texte à côté de l'échiquier.
+
+- **Votre dossier de livres** : choisissez-le une fois, il se rouvre à chaque fois. Dossiers à déplier, recherche par nom, et la page où vous en êtes ; l'onglet *Récents* garde les derniers ouverts. Sur téléphone, les livres ajoutés sont copiés dans Trait64.
+- **Coups et diagrammes** : cliquez un coup imprimé, la partie se joue jusque-là ; cliquez un diagramme, sa position s'affiche.
+- **Livres scannés** : une page qui n'est qu'une image se lit au premier clic, si Tesseract (gratuit) est installé sur l'ordinateur. La lecture prend quelques secondes par page et se trompe parfois : en cas de doute, comparez avec la page.
 
 ## S'entraîner
 
@@ -143,6 +150,8 @@ Après un mauvais coup dans un puzzle ou une carte, le coup tenté est fléché 
 - **Devinez l'Elo** : une partie de votre bibliothèque défile, noms cachés ; à quel niveau est-elle jouée ?
 - **Défis de l'échiquier** : le tour du cavalier, les huit dames, la course du cavalier entre les cases gardées.
 - **Mon activité** : un carré par jour, votre série et les étapes franchies.
+- **Vos propres fautes** (*Entraînement → Puzzles tactiques*) : Trait64 relit les parties de vos profils Lichess et Chess.com, puis vous redonne à jouer les positions où vous vous êtes trompé. *Relire mes dernières parties* met les plus récentes dans la file d'analyse ; une case les relit d'elles-mêmes après chaque synchronisation. Une faute refaite dans une autre partie repasse en tête, même si vous aviez déjà réussi son exercice. Les étiquettes disent où elles se commettent (finale, fourchette, pièce en prise…) et ne donnent que celles-là d'un clic ; *Exporter en PGN…* les emporte ailleurs.
+- **Puzzles inclus** : dix mille puzzles de Lichess, de tous niveaux, sont là dès l'installation, sans connexion. *Télécharger la base complète* en ajoute plus de cinq millions.
 
 ## Vos progrès
 
@@ -156,6 +165,9 @@ La page *Profils* réunit sous un seul nom vos comptes Lichess et Chess.com (*Fi
 
 **Statistiques** : un clic sur une ouverture déplie les lignes réellement jouées, avec leur part et votre score. Les adversaires titrés (GM, MI…) et les adversaires par pays ont leur bilan ; *Chercher leur pays* complète les pays manquants depuis Lichess et Chess.com.
 
+- **Statistiques d'un profil** (page Profils, onglet *Statistiques*) : tous les comptes du profil réunis, sa force par cadence (dernier classement inscrit et moyenne des vingt derniers, plus ses classements FIDE), sa performance par ouverture (formule FIDE) et sa régularité semaine par semaine sur douze semaines.
+- **Structures** (page Profils et préparation d'un adversaire) : où un joueur gagne et où il perd. Près de trente terrains sont comptés — pion isolé, Carlsbad, roques opposés, dames échangées tôt, finales de tours… L'écart se lit par rapport à ce que l'Elo des adversaires laissait attendre ; en gris, trop peu de parties pour conclure. *Travailler* ouvre l'exercice de la structure. Dans la préparation, *À viser contre lui* croise ses faiblesses avec vos forces.
+
 ## Jouer
 
 *Jouer une partie* oppose à un moteur à la force choisie (en Elo pour les moteurs qui le permettent), ou deux personnes sur le même ordinateur, avec pendule et incrément.
@@ -166,12 +178,15 @@ La page *Profils* réunit sous un seul nom vos comptes Lichess et Chess.com (*Fi
 - **Coup anticipé** : jouez pendant que l'ordinateur réfléchit, le coup part dès sa réponse. *Proposer nulle* marche aussi contre lui : il accepte s'il n'est pas mieux.
 - **Échiquier partagé** : un code QR à scanner, et l'autre joue contre vous dans le navigateur de son téléphone, propose un coup que vous seul voyez, ou suit l'échiquier. Les deux appareils doivent être sur le même réseau Wi-Fi ; rien ne passe par Internet.
 - **Pendule d'échecs** : pour une partie sur un vrai échiquier, l'appareil posé entre les joueurs.
+- **Analyser à plusieurs** (*Partie → Analyser à plusieurs…*) : la même étude chez deux personnes ou plus, par Internet et sans compte. Envoyez l'invitation, ou montrez son code QR ; vos coups, variantes et commentaires apparaissent chez l'autre, et les siens chez vous. Seul l'onglet partagé est envoyé. Les messages sont chiffrés avec la clé de l'invitation : le relais public (ntfy.sh, ou le vôtre) ne voit ni les coups ni les noms. Une étude très longue ne passe pas : partagez un chapitre.
+- **Tournois à venir** (*Base → Tournois à venir…*) : la liste déclarée à la FIDE, par pays, avec les dates, la ville et la cadence. Un clic ouvre la page officielle ; *Agenda* l'enregistre pour votre calendrier.
 
 ## Sauvegardes et mises à jour
 
 - La bibliothèque est sauvegardée toutes les six heures (les quatorze dernières sont gardées) et avant chaque mise à jour.
 - *Fichier → Restaurer une sauvegarde* liste ces sauvegardes ; restaurer remplace la bibliothèque après l'avoir elle-même sauvegardée.
 - Quand une nouvelle version paraît, Trait64 la propose ; le bouton de version, en bas à droite, se colore.
+- **Synchroniser entre appareils** (*Fichier → Synchroniser entre appareils…*) : choisissez un dossier déjà synchronisé (Syncthing, Nextcloud, Dropbox…) et une phrase de passe d'au moins huit caractères, la même sur chaque appareil. Trait64 y dépose un paquet chiffré en AES-256 : répertoires, études, profils, comptes (sans leurs jetons), dispositions et réglages d'affichage. Chaque synchronisation reçoit d'abord ce que l'autre appareil a déposé, sans rien retirer, puis dépose le tout. Aucun serveur Trait64 n'intervient.
 
 Vos données sont dans le dossier indiqué par *Paramètres* ; la bibliothèque est `library.sqlite`.
 

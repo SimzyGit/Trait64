@@ -4058,5 +4058,14 @@
   "Problèmes": "Puzzles",
   "Problèmes Lichess — base complète": "Lichess puzzles — full database",
   "Plus de cinq millions de problèmes notés, classés par thème et par ouverture. Un lot de dix mille est déjà inclus dans Trait64.": "More than five million rated puzzles, sorted by theme and opening. A pack of ten thousand is already included in Trait64.",
-  "Cette page est une image. Installez Tesseract (gratuit) pour que ses coups deviennent cliquables ; les diagrammes le sont déjà.": "This page is an image. Install Tesseract (free) to make its moves clickable; diagrams already are."
+  "Cette page est une image. Installez Tesseract (gratuit) pour que ses coups deviennent cliquables ; les diagrammes le sont déjà.": "This page is an image. Install Tesseract (free) to make its moves clickable; diagrams already are.",
+  "Vos fautes sont exportées en PGN.": "Your mistakes were exported as PGN.",
+  "Tournoi enregistré : ouvrez le fichier pour l’ajouter à votre agenda.": "Tournament saved: open the file to add it to your calendar.",
+  "Agenda": "Calendar",
+  "Ajouter ce tournoi à l’agenda": "Add this tournament to the calendar",
+  "Agenda (*.ics)": "Calendar (*.ics)",
+  "Partagé": "Shared",
+  "Connexion perdue : reprise du téléchargement…": "Connection lost: resuming the download…",
+  "%n exercice(s) de plus, tiré(s) de vos propres parties.": "%n more exercise(s), taken from your own games.",
+  "%n partie(s) relue(s) en arrière-plan : vos fautes arriveront ici une à une.": "%n game(s) being reviewed in the background: your mistakes will arrive here one by one."
 }

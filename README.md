@@ -33,11 +33,12 @@ Sans compte, sans cloud, sans publicité, sans télémétrie.
 | 🗂️ **Une vraie base de parties** | Import PGN de centaines de milliers de parties, reprenable s’il est interrompu. Lit aussi directement les bases **ChessBase** (`.cbh`, `.2cbh` de ChessBase 18, archives `.cbv` et `.cbz`) et **SCID** (`.si4`, `.si5`). Les tournois retransmis, TWIC et la base élite de Lichess se téléchargent d’un clic. |
 | 🔍 **Une recherche de pro** | Joueur, ouverture, Elo, date, position exacte, structure de pions, manœuvre d’une pièce, finale atteinte, requêtes CQL. |
 | 📈 **L’analyse expliquée** | Stockfish ou tout moteur UCI, plusieurs lignes, probabilités gain/nulle/perte. Le bilan de partie donne votre précision par phase et explique chaque faute. |
-| 🎯 **Votre préparation, vérifiée** | Vos répertoires et vos parties sont au même endroit : Trait64 vous montre où vous quittez votre préparation, et ce que ça vous coûte. Avant une partie, une fiche d’une page résume l’adversaire et votre plan. |
-| 🏋️ **Un entraînement qui vous suit** | Une séance de 20 minutes prête chaque jour, seize structures de pions au choix, visualisation, conversion d’un avantage, puzzles tirés de vos propres erreurs. |
-| 📚 **Vos livres à côté de l’échiquier** | PDF, EPUB ou page web : un clic sur un diagramme le pose sur l’échiquier, un clic sur les coups les joue. Et 50 parties commentées par Capablanca et Tarrasch, 36 finales à jouer. |
+| 🎯 **Votre préparation, vérifiée** | Vos répertoires et vos parties sont au même endroit : Trait64 vous montre où vous quittez votre préparation, et ce que ça vous coûte. Avant une partie, une fiche d’une page résume l’adversaire et votre plan, jusqu’aux structures de pions à viser contre lui. |
+| 🏋️ **Un entraînement qui vous suit** | Une séance de 20 minutes prête chaque jour, seize structures de pions au choix, visualisation, conversion d’un avantage. Vos parties Lichess et Chess.com sont relues, et vos propres fautes reviennent jusqu’à être acquises. Dix mille puzzles inclus. |
+| 📚 **Vos livres à côté de l’échiquier** | Votre dossier de PDF et d’EPUB, rangé comme vos études : un clic sur un diagramme le pose sur l’échiquier, un clic sur les coups les joue. Et 50 parties commentées par Capablanca et Tarrasch, 36 finales à jouer. |
 | 🧑‍🏫 **Un mode entraîneur** | Transformez une étude en exercice : une question, des indices, des points, des erreurs expliquées. Exportez-le en page web pour vos élèves. |
 | 📱 **Dans la poche aussi** | L’application Android a sa propre interface : jouer, analyser, réviser, ouvrir un PGN reçu d’un ami. Visite guidée au premier lancement, tablette et mode paysage compris. |
+| 🤝 **À plusieurs** | La même étude chez vous et chez un ami, un élève ou votre entraîneur, par Internet, sans compte et chiffrée de bout en bout. |
 | 🎲 **De quoi s’amuser** | Huit adversaires du débutant au maître avec un coach qui prévient des gaffes, mats types, « quelle ouverture ? », « devinez l’Elo », défis de l’échiquier et partie du jour. |
 | 🔒 **Vos données restent chez vous** | Une base SQLite dans votre dossier, des sauvegardes automatiques, du PGN en entrée comme en sortie. Rien ne part sur Internet sans que vous le demandiez. |
 
@@ -185,7 +186,7 @@ Le paquet Debian s’installe depuis un terminal : le double-clic ne mène nulle
 
 - **Études** — notation avec titres de rubrique, diagrammes (PNG, SVG, ou toute la partie en GIF animé), position lue dans une capture d’écran, étiquettes, livres (EPUB, HTML, PDF) transformés en études.
 - **Mode entraîneur** — *Rédiger la question…* sur un coup : énoncé, deux indices, points en jeu, autres réponses acceptées. L’élève voit la question, chaque essai raté ou indice coûte un point, et un coup faux est expliqué par la variante de l’étude et sa réfutation. Les questions s’écrivent au format de ChessBase et s’exportent en page HTML interactive.
-- **Entraînement** — puzzles notés par thème ou par ouverture (base Lichess libre, vos propres gaffes, mats tirés de votre bibliothèque), puzzle du jour et sa série, cartes à répétition espacée, course aux puzzles contre la montre et duel à deux, calcul de tête (visualisation, trouver le plan, juger une position, tactique ou coup calme), **structures de pions au choix**, avantage à convertir ou nulle à tenir contre le moteur, mini-jeux de pions, *séance de 20 minutes* prête chaque jour, finales théoriques avec records, révision de répertoire, exercice de Stoyko, méthode Woodpecker.
+- **Entraînement** — puzzles notés par thème ou par ouverture (dix mille inclus, base Lichess complète à télécharger, vos propres fautes, mats tirés de votre bibliothèque), puzzle du jour et sa série, cartes à répétition espacée, course aux puzzles contre la montre et duel à deux, calcul de tête (visualisation, trouver le plan, juger une position, tactique ou coup calme), **structures de pions au choix**, avantage à convertir ou nulle à tenir contre le moteur, mini-jeux de pions, *séance de 20 minutes* prête chaque jour, finales théoriques avec records, révision de répertoire, exercice de Stoyko, méthode Woodpecker.
 - **Jeu** — contre le moteur avec huit adversaires nommés du débutant au maître ou à un Elo choisi, un coach et des indices, ou avec un adversaire « humain » qui peut imiter un joueur de votre bibliothèque ; à deux avec pendule (Fischer, Bronstein, délai, périodes) ; handicap, partie à l’aveugle, annonce vocale des coups pour jouer sur un vrai échiquier, reprise de n’importe quelle position contre le moteur ; **variantes** Crazyhouse, Roi de la colline, Trois échecs et Atomique, à deux ou contre Fairy-Stockfish ; tournois entre moteurs avec Elo, marge d’erreur et LOS ; organisation d’un tournoi de club (suisse ou toutes-rondes, équipes, départages, impression, export PGN et FIDE TRF, saisie liée aux appariements, affichage plein écran, page web du tournoi) ; simultanée ; incrustation de l’échiquier dans OBS pour le direct.
 - **Au-delà de l’écran** — échiquiers électroniques DGT, Chessnut et Millennium (écrits d’après leurs protocoles publics, pas encore essayés sur un vrai plateau), parties par correspondance ICCF, extensions écrites par vous.
 </details>
@@ -193,7 +194,7 @@ Le paquet Debian s’installe depuis un terminal : le double-clic ne mène nulle
 <details>
 <summary><b>Confort</b></summary>
 
-- Interface façon ChessBase (ruban et onglets), façon En Croissant (barre latérale) ou personnalisée ; échiquier redimensionnable ; notation en liste ou en ligne ; treize jeux de sons (et vos MP3) ; thème clair ou sombre ; taille d’interface réglable ; français, anglais, espagnol, allemand, italien, portugais et néerlandais ; **Ctrl K** pour la palette de commandes.
+- Interface façon ChessBase (ruban et onglets), façon En Croissant (barre latérale) ou personnalisée ; échiquier redimensionnable ; notation en liste ou en ligne ; treize jeux de sons (et vos MP3) ; thème clair ou sombre ; taille d’interface réglable ; français, anglais, espagnol, allemand, italien, portugais et néerlandais, et les écrans principaux en russe, ukrainien, turc, grec, ouzbek et chinois ; **Ctrl K** pour la palette de commandes.
 - **Version portable** : le logiciel et vos bases sur une clé USB.
 - Démarrage en une demi-seconde environ ; l’interface ne consomme que 1,5 % d’un cœur pendant que le moteur calcule.
 </details>
@@ -211,7 +212,7 @@ Oui : ouvrez le fichier `.cbh`, `.2cbh`, `.cbv` ou `.cbz`, dont le mot de passe 
 <details>
 <summary><b>Faut-il une connexion Internet ?</b></summary>
 
-Non. Seules les fonctions qui parlent d’Internet par nature en ont besoin : synchroniser vos comptes, télécharger une collection ou un moteur, l’onglet Lichess de l’analyse. Elles ne partent que quand vous les ouvrez.
+Non. Seules les fonctions qui parlent d’Internet par nature en ont besoin : synchroniser vos comptes, télécharger une collection ou un moteur, l’onglet Lichess de l’analyse, les tournois à venir, l’analyse à plusieurs. Elles ne partent que quand vous les ouvrez.
 </details>
 
 <details>

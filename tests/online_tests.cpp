@@ -124,6 +124,13 @@ int main(int argc, char **argv) {
             check(rows.size() == 2 && first["name"] == "Rapide de Foix" && first["cadence"] == "rapid" && first["team"].toBool() &&
                       second["cadence"] == "blitz" && second["days"].toInt() == 7,
                   "Upcoming tournaments are read, soonest first");
+            const auto event = t64::tournamentEvent({{"id", "7"}, {"name", "Open d’été, phase 1; " + QString(80, QChar(0xE9))}, {"city", "Agen"},
+                                                     {"from", QDate(2027, 1, 30)}, {"to", QDate(2027, 1, 31)}});
+            bool folded = true;
+            for (const auto &row : event.split('\n'))
+                folded &= row.size() <= 76 && QString::fromUtf8(row).toUtf8() == row;
+            check(folded && event.contains("DTSTART;VALUE=DATE:20270130\r\nDTEND;VALUE=DATE:20270201\r\n") && event.contains("\\, phase 1\\;"),
+                  "A tournament leaves as a calendar event");
             bool refused = false;
             try {
                 t64::upcomingTournaments("<html>", QDate(2026, 12, 29));

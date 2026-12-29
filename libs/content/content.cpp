@@ -6,6 +6,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QNetworkRequest>
+#include <QStorageInfo>
 #include <QLocale>
 #include <QRegularExpression>
 #include <QSaveFile>
@@ -240,6 +241,7 @@ void Content::fail(const QString &reason) {
         old->abort();
         old->deleteLater();
     }
+    retry_.stop();
     file_.reset();
     temporary_.reset();
     pending_.clear();
@@ -285,7 +287,14 @@ void Content::install(const QString &id, bool onlyMissing) {
     canceled_->store(false);
     received_ = 0;
     total_ = active_.value("bytes", active_.value("approxBytes", 0)).toLongLong();
-    redirects_ = 0;
+    redirects_ = tries_ = 0;
+    partStart_ = lastReceived_ = 0;
+    validator_.clear();
+    // Mieux vaut le dire avant que d'échouer au bout d'une heure ; l'extraction double la place.
+    if (const auto free = QStorageInfo(root_).bytesAvailable(); free > 0 && total_ > 0 && free < total_ * 2) {
+        fail(QString("Place insuffisante : il faut environ %1 Mo libres.").arg(total_ * 2 / 1000000));
+        return;
+    }
     temporary_ = std::make_unique<QTemporaryDir>(root_ + "/.download-XXXXXX");
     if (!temporary_->isValid()) {
         fail("Impossible de préparer le téléchargement.");
@@ -305,7 +314,8 @@ void Content::install(const QString &id, bool onlyMissing) {
     pending_ = active_["urls"].toStringList();
     if (pending_.isEmpty())
         pending_ << active_["url"].toString();
-    request(QUrl(pending_.takeFirst()));
+    origin_ = QUrl(pending_.takeFirst());
+    request(origin_);
 }
 void Content::request(const QUrl &url) {
     if (!allowedUrl(url, active_["kind"] == "engine")) {
@@ -317,13 +327,36 @@ void Content::request(const QUrl &url) {
     request.setTransferTimeout(30000);
     request.setRawHeader("User-Agent", "Trait64-content/1.0");
     request.setRawHeader("Accept-Encoding", "identity");
-    reply_ = network_.get(request);
+    const auto already = file_->size() - partStart_;
+    if (already > 0) {
+        request.setRawHeader("Range", "bytes=" + QByteArray::number(already) + '-');
+        if (!validator_.isEmpty())
+            request.setRawHeader("If-Range", validator_);
+    }
+    reply_ = network_->get(request);
     reply_->setReadBufferSize(256 * 1024);
-    auto receive = [this] {
-        if (!reply_ || !file_ || reply_->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() != 200)
+    connect(reply_, &QNetworkReply::metaDataChanged, this, [this, already] {
+        const int code = reply_ ? reply_->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() : 0;
+        if (code == 200 && already > 0 && file_->size() > partStart_) {
+            // Le serveur renvoie tout : la reprise n'est pas possible, ou le fichier a changé.
+            received_ -= file_->size() - partStart_;
+            file_->resize(partStart_);
+            file_->seek(partStart_);
+        } else if (code == 206 && !reply_->rawHeader("Content-Range").startsWith("bytes " + QByteArray::number(already) + '-'))
+            fail("Taille reçue non conforme au catalogue.");
+        if (reply_ && code == 200) {
+            validator_ = reply_->rawHeader("ETag");
+            if (validator_.isEmpty() || validator_.startsWith("W/"))
+                validator_ = reply_->rawHeader("Last-Modified");
+        }
+    });
+    auto receive = [this, already] {
+        const int code = reply_ ? reply_->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() : 0;
+        if (!file_ || (code != 200 && code != 206))
             return;
         const auto bytes = reply_->readAll();
-        const auto declared = reply_->header(QNetworkRequest::ContentLengthHeader).toLongLong();
+        const auto length = reply_->header(QNetworkRequest::ContentLengthHeader).toLongLong();
+        const auto declared = length > 0 && code == 206 ? length + already : length;
         const auto expected = active_.value("bytes", 0).toLongLong();
         // Une grande base en plusieurs archives peut atteindre 4 Gio au total ; les problèmes de Lichess, 1 Gio ; le reste, 256 Mio.
         const qint64 cap = (active_["urls"].toStringList().size() > 1 ? 4096LL
@@ -362,8 +395,14 @@ void Content::request(const QUrl &url) {
             this->request(target);
             return;
         }
-        if (reply_->error() != QNetworkReply::NoError ||
-            reply_->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() != 200) {
+        const int code = reply_->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        if (reply_->error() != QNetworkReply::NoError || (code != 200 && code != 206)) {
+            // Le réseau a lâché en route (tunnel, veille du téléphone) : on garde ce qui est reçu.
+            const bool dropped = reply_->error() != QNetworkReply::NoError && reply_->error() < 100;
+            if (dropped)
+                receive();
+            if (!reply_ || (dropped && retryLater(origin_)))
+                return;
             fail("Téléchargement impossible : " + reply_->errorString());
             return;
         }
@@ -393,7 +432,10 @@ void Content::request(const QUrl &url) {
                 }
             }
             redirects_ = 0;
-            this->request(QUrl(pending_.takeFirst()));
+            partStart_ = file_->size();
+            validator_.clear();
+            origin_ = QUrl(pending_.takeFirst());
+            this->request(origin_);
             return;
         }
         if (!file_->flush()) {
@@ -416,11 +458,34 @@ void Content::request(const QUrl &url) {
         }));
     });
 }
+// Vrai si l'on reprendra : après une pause qui s'allonge, tant que chaque essai apporte quelque
+// chose, et six fois au plus sans rien recevoir.
+bool Content::retryLater(const QUrl &url) {
+    if (received_ == 0)
+        return false; // rien n'a jamais marché : ce n'est pas une coupure
+    tries_ = received_ > lastReceived_ ? 1 : tries_ + 1;
+    lastReceived_ = received_;
+    if (tries_ > 6)
+        return false;
+    reply_->deleteLater();
+    reply_ = nullptr;
+    redirects_ = 0;
+    status_ = "Connexion perdue : reprise du téléchargement…";
+    emit changed();
+    retry_.setSingleShot(true);
+    retry_.disconnect(this);
+    connect(&retry_, &QTimer::timeout, this, [this, url] {
+        status_ = "Téléchargement : " + active_["title"].toString();
+        request(url);
+    });
+    retry_.start(retryPause_ << (tries_ - 1));
+    return true;
+}
 void Content::cancel() {
     if (!busy_)
         return;
     canceled_->store(true);
-    if (reply_)
+    if (reply_ || retry_.isActive())
         fail("Téléchargement annulé.");
     else {
         status_ = "Annulation de l’extraction…";

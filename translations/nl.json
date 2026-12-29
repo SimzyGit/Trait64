@@ -3746,5 +3746,14 @@
   "Problèmes": "Puzzels",
   "Problèmes Lichess — base complète": "Lichess-puzzels — volledige database",
   "Plus de cinq millions de problèmes notés, classés par thème et par ouverture. Un lot de dix mille est déjà inclus dans Trait64.": "Meer dan vijf miljoen beoordeelde puzzels, per thema en opening. Een pakket van tienduizend zit al in Trait64.",
-  "Cette page est une image. Installez Tesseract (gratuit) pour que ses coups deviennent cliquables ; les diagrammes le sont déjà.": "Deze pagina is een afbeelding. Installeer Tesseract (gratis) om de zetten aanklikbaar te maken; de diagrammen zijn dat al."
+  "Cette page est une image. Installez Tesseract (gratuit) pour que ses coups deviennent cliquables ; les diagrammes le sont déjà.": "Deze pagina is een afbeelding. Installeer Tesseract (gratis) om de zetten aanklikbaar te maken; de diagrammen zijn dat al.",
+  "Vos fautes sont exportées en PGN.": "Uw fouten zijn als PGN geëxporteerd.",
+  "Tournoi enregistré : ouvrez le fichier pour l’ajouter à votre agenda.": "Toernooi opgeslagen: open het bestand om het aan uw agenda toe te voegen.",
+  "Agenda": "Agenda",
+  "Ajouter ce tournoi à l’agenda": "Dit toernooi aan de agenda toevoegen",
+  "Agenda (*.ics)": "Agenda (*.ics)",
+  "Partagé": "Gedeeld",
+  "Connexion perdue : reprise du téléchargement…": "Verbinding verbroken: download wordt hervat…",
+  "%n exercice(s) de plus, tiré(s) de vos propres parties.": "%n extra oefening(en) uit uw eigen partijen.",
+  "%n partie(s) relue(s) en arrière-plan : vos fautes arriveront ici une à une.": "%n partij(en) worden op de achtergrond bekeken: uw fouten verschijnen hier één voor één."
 }

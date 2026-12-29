@@ -45,13 +45,7 @@ The **magnifier**, at the top, finds any feature by its name; the cogwheel opens
 - **Keyboard and screen readers**: *Tab* moves focus to the board; the arrow keys move a frame from square to square, *Enter* or *Space* picks the piece then its destination, *Esc* leaves. Each square is announced (“e4, white pawn”).
 - **Panels by mouse, as in Scid**: each analysis panel (notation, tree, book, Lichess, notes, engine, graph) has a tab. Drag it onto another stack to file it as a tab, above or below a stack to stack it, or onto the left edge, right edge or bottom of the analysis to open a new column. The handles between stacks set their height. A stack's ⋯ menu closes or detaches the panel; *View → Panels* shows them again and restores the default layout.
 - **Engine lines**: 1 to 100, as in ChessBase. The − and + buttons of the Engine panel change them during analysis; more lines cost depth.
-- **Prepare a player** (*Database → Prepare a player…*, or *Prepare this player…* from the player card): by Lichess or Chess.com username (games go into “Preparation: <name>”, and preparing again downloads only new ones), by FIDE ID or name (official name read from Lichess, then the games in your library, broadcasts included), or by library name, all spellings combined. It shows the move tree by colour (games, score, last date), how the choices changed year by year, the openings where the player scores little, and where the player leaves your repertoire, each openable on the board; *PDF file…* exports everything with diagrams.
-- **Reference database** (*Database → Reference database…*): *Update now* (or at every start) adds the finished rounds of Lichess broadcasts to “Reference — Lichess broadcasts”, without duplicates and without downloading rounds already read; the date of the last update is shown. The Lichess elite database and TWIC are downloaded from their sites, then imported here, zip included.
-- **Profile statistics** (Profiles page, *Statistics* tab): all the profile's accounts combined, strength by time control (latest recorded rating and average of the last twenty, plus FIDE ratings), performance by opening (FIDE formula) and activity week by week over twelve weeks.
-- **Games from a position**: the analysis *Games* panel (tab next to *Tree*) lists the library games that reached the position shown, strongest first, like ChessBase's reference list. It follows every move; a double-click opens the game in a tab, at the move where it reaches the position.
-- **Tags**: *Tags…* (Studies page, or Library once a database is chosen) puts free tags on a database, a collection or a repertoire. On the Studies page, clicking a tag filters the list.
 - **Two boards side by side** (*View → Two boards side by side*): the *Second board* panel shows another open study to the left of the main one. The engine, tree and notation follow the active board; clicking the second one (or *Make active*) swaps them.
-- **Sync between devices** (*File → Sync between devices…*): choose a folder you already sync (Syncthing, Nextcloud, Dropbox…) and a passphrase of at least eight characters, the same on every device. Trait64 leaves an AES-256 encrypted bundle there: repertoires, studies, profiles, accounts (without their tokens), layouts and display settings. Each sync first receives what the other device left, removing nothing, then leaves everything. No Trait64 server is involved.
 - **Detached windows and layouts**: *View → Detach into a window* opens the board, the notation or the review graph in a separate window, for a second screen. *View → Work layouts…* saves the board's width, the panel heights and the notation tab under a name, and applies them again.
 
 ## Notation and variations
@@ -103,6 +97,9 @@ Every game you save (*Ctrl+S*) lives in the library.
 - **Removing a player**: a database's menu (*Remove a player's games…*) takes their games out, and they don't come back when the database is refreshed.
 
 - **Compare two players** (*Database* menu): their results, their games against each other and the openings where their repertoires meet.
+- **Reference database** (*Database → Reference database…*): *Update now* (or at every start) adds the finished rounds of Lichess broadcasts to “Reference — Lichess broadcasts”, without duplicates and without downloading rounds already read; the date of the last update is shown. The Lichess elite database and TWIC are downloaded from their sites, then imported here, zip included.
+- **Games from a position**: the analysis *Games* panel (tab next to *Tree*) lists the library games that reached the position shown, strongest first, like ChessBase's reference list. It follows every move; a double-click opens the game in a tab, at the move where it reaches the position.
+- **Downloads**: a dropped connection loses nothing, the download resumes where it was.
 
 ## Studies and files
 
@@ -113,6 +110,7 @@ The *Studies* page shows the tree of your PGN folder: folders to expand, search,
 - **Search**: the tab of that name looks for text in the comments of every collection, with the excerpt found.
 - **PDF report** (*File → Export study as PDF…*): headers, comments and variations to tick; diagrams at the position shown, at moves marked with a diagram (symbol 220 or `[#]` in the comment), or also every ten moves.
 - **Diagram from an image**: in the position editor, *Read an image…* or *Paste an image* reads a screenshot or a digital diagram cropped to the board; check the position before creating the study. A photo taken at an angle or a handwritten scoresheet cannot be read.
+- **Tags**: *Tags…* (Studies page, or Library once a database is chosen) puts free tags on a database, a collection or a repertoire. On the Studies page, clicking a tag filters the list.
 
 *Export this study* (in the analysis ⋮ menu or through Ctrl+K) writes the study as PGN, the position as EPD, or the study as a **standalone HTML page** that opens in any browser, without Trait64.
 
@@ -123,6 +121,15 @@ The *Studies* page shows the tree of your PGN folder: folders to expand, search,
 - *Compare…* puts two repertoires side by side; the *openings wheel* shows a whole repertoire at a glance, and one click opens a line.
 - **Tournament entrants**: open the Excel export of Chess-Results in the opponent preparation, and each player can be prepared in one click.
 - The *Lichess* tab of the analysis shows what is played on Lichess or by masters in the position shown, and seven-piece endgame tables (connection needed). Lichess requires an account for this: in *File → Lichess and Chess.com accounts*, *Sign in with Lichess* opens your browser, you authorise Trait64, and the account is added or linked. You can also paste a token created on Lichess and choose the account to link it to. If you have Syzygy tables on your computer, set their folder in the settings: the endgames they cover are then read offline. The settings can also download them: 3 to 5 pieces (939 MiB) cover most endgames.
+- **Prepare a player** (*Database → Prepare a player…*, or *Prepare this player…* from the player card): by Lichess or Chess.com username (games go into “Preparation: <name>”, and preparing again downloads only new ones), by FIDE ID or name (official name read from Lichess, then the games in your library, broadcasts included), or by library name, all spellings combined. It shows the move tree by colour (games, score, last date), how the choices changed year by year, the openings where the player scores little, and where the player leaves your repertoire, each openable on the board; *PDF file…* exports everything with diagrams.
+
+## Reading a chess book
+
+*Tools → Read a book* opens a PDF, an EPUB or a text beside the board.
+
+- **Your book folder**: choose it once and it opens every time. Folders to expand, search by name, and the page you are on; the *Recent* tab keeps the last ones opened. On a phone, added books are copied into Trait64.
+- **Moves and diagrams**: click a printed move and the game is played up to it; click a diagram and its position appears.
+- **Scanned books**: a page that is only an image is read on the first click, if Tesseract (free) is installed on the computer. Reading takes a few seconds per page and is sometimes wrong: when in doubt, compare with the page.
 
 ## Training
 
@@ -143,6 +150,8 @@ After a wrong move in a puzzle or card, the move tried is drawn in red and what 
 - **Guess the Elo**: a game from your library plays out, names hidden; what level is it?
 - **Board challenges**: the knight's tour, the eight queens, the knight's race between guarded squares.
 - **My activity**: one square per day, your streak and your milestones.
+- **Your own mistakes** (*Training → Tactical puzzles*): Trait64 reviews the games from your Lichess and Chess.com profiles, then gives you the positions where you went wrong to play again. *Review my latest games* puts the most recent ones in the analysis queue; a checkbox reviews new ones after every sync. A mistake repeated in another game goes back to the top, even if you had already solved its exercise. The labels tell where they happen (endgame, fork, hanging piece…) and one click trains only those; *Export as PGN…* takes them elsewhere.
+- **Included puzzles**: ten thousand Lichess puzzles of every level are there from the start, offline. *Download the full database* adds more than five million.
 
 ## Your progress
 
@@ -156,6 +165,9 @@ The *Profiles* page gathers your Lichess and Chess.com accounts (*File → Liche
 
 **Statistics**: clicking an opening unfolds the lines actually played, with their share and your score. Titled opponents (GM, IM…) and opponents by country get their own record; *Look up their country* fills in missing countries from Lichess and Chess.com.
 
+- **Profile statistics** (Profiles page, *Statistics* tab): all the profile's accounts combined, strength by time control (latest recorded rating and average of the last twenty, plus FIDE ratings), performance by opening (FIDE formula) and activity week by week over twelve weeks.
+- **Structures** (Profiles page and opponent preparation): where a player wins and where they lose. Nearly thirty grounds are counted — isolated pawn, Carlsbad, opposite-side castling, early queen trades, rook endgames… The gap is measured against what the opponents' Elo led to expect; in grey, too few games to conclude. *Practise* opens the exercise for that structure. In preparation, *To aim for against them* crosses their weaknesses with your strengths.
+
 ## Playing
 
 *Play a game* sets you against an engine at the chosen strength (in Elo for engines that support it), or two people on the same computer, with a clock and increment.
@@ -166,12 +178,15 @@ The *Profiles* page gathers your Lichess and Chess.com accounts (*File → Liche
 - **Premove**: play while the computer thinks, and the move goes out as soon as it has replied. *Offer a draw* works against it too: it accepts when it is not better.
 - **Shared board**: a QR code to scan, and the other person plays against you in their phone's browser, suggests a move that only you see, or follows the board. Both devices must be on the same Wi-Fi network; nothing goes through the Internet.
 - **Chess clock**: for a game on a real board, with the device between the players.
+- **Analyse together** (*Game → Analyse together…*): the same study for two people or more, over the Internet and without an account. Send the invitation, or show its QR code; your moves, variations and comments appear on the other side, and theirs on yours. Only the shared tab is sent. Messages are encrypted with the key in the invitation: the public relay (ntfy.sh, or your own) sees neither the moves nor the names. A very long study will not fit: share one chapter.
+- **Upcoming tournaments** (*Database → Upcoming tournaments…*): the list registered with FIDE, by country, with dates, city and time control. A click opens the official page; *Calendar* saves it for your calendar.
 
 ## Backups and updates
 
 - The library is backed up every six hours (the last fourteen are kept) and before every update.
 - *File → Restore a backup* lists these backups; restoring replaces the library after backing it up in turn.
 - When a new version is published, Trait64 offers it; the version button, bottom right, changes colour.
+- **Sync between devices** (*File → Sync between devices…*): choose a folder you already sync (Syncthing, Nextcloud, Dropbox…) and a passphrase of at least eight characters, the same on every device. Trait64 leaves an AES-256 encrypted bundle there: repertoires, studies, profiles, accounts (without their tokens), layouts and display settings. Each sync first receives what the other device left, removing nothing, then leaves everything. No Trait64 server is involved.
 
 Your data is in the folder shown in *Settings*; the library is `library.sqlite`.
 

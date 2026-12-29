@@ -795,6 +795,9 @@ class Controller : public QObject {
     // Sans invitation, partage l'étude ouverte et en crée une ; avec, rejoint celle de l'autre.
     Q_INVOKABLE void startTogether(const QString &invitation, const QString &name);
     Q_INVOKABLE void stopTogether();
+    Q_INVOKABLE void exportMistakes(const QString &url);
+    // Un tournoi à venir, au format des agendas (.ics).
+    Q_INVOKABLE void saveTournament(const QVariantMap &tournament, const QString &url);
     Q_INVOKABLE void setTogetherRelay(const QString &address);
     Q_INVOKABLE QVariantMap togetherSettings() const;
     // Les tournois déclarés à la FIDE : {running, federation, error, rows}.

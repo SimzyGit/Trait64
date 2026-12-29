@@ -13,6 +13,9 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QSignalSpy>
+#include <QNetworkReply>
+#include <QTcpServer>
+#include <QTcpSocket>
 #include <QTemporaryDir>
 #include <QTest>
 #include <archive.h>
@@ -59,6 +62,23 @@ bool waitFor(const std::function<bool()> &condition, int timeout = 15000) {
         QTest::qWait(20);
     return condition();
 }
+// Le catalogue n'accepte que ses sites en https : l'essai détourne les requêtes vers un
+// serveur tenu ici.
+class Detour : public QNetworkAccessManager {
+  public:
+    explicit Detour(quint16 port) : port_(port) {}
+
+  protected:
+    QNetworkReply *createRequest(Operation op, const QNetworkRequest &request, QIODevice *data) override {
+        auto local = request;
+        local.setUrl(QUrl(QString("http://127.0.0.1:%1/file").arg(port_)));
+        return QNetworkAccessManager::createRequest(op, local, data);
+    }
+
+  private:
+    quint16 port_;
+};
+
 int main(int argc, char **argv) {
     QCoreApplication app(argc, argv);
     QTemporaryDir dir;
@@ -300,6 +320,63 @@ int main(int argc, char **argv) {
         check(engines == 10 && champions == 23, "Ten engines (Lc0, five Maia, Fairy-Stockfish), 23 world champions");
         check(ids.contains("pgnmentor-sindarov") && ids.contains("lichess-worldchamp2026"),
               "Sindarov and the 2026 match are in the catalogue");
+        {
+            // Un téléchargement coupé deux fois reprend où il en était, ou de zéro si le
+            // serveur ne sait pas reprendre ; annulé pendant la pause, il s'arrête net.
+            QByteArray games;
+            for (int i = 0; i < 400; ++i)
+                games += "[White \"" + QCryptographicHash::hash(QByteArray::number(i), QCryptographicHash::Sha256).toHex() +
+                         "\"]\n\n1. e4 e5 *\n\n";
+            const auto packed = dir.path() + "/coupure.zip";
+            zip(packed, "Steinitz.pgn", games);
+            QFile source(packed);
+            check(source.open(QIODevice::ReadOnly), "The archive to serve");
+            const auto whole = source.readAll();
+            bool resumes = true;
+            int cuts = 0;
+            QStringList ranges;
+            QTcpServer server;
+            check(server.listen(QHostAddress::LocalHost), "A local site");
+            QObject::connect(&server, &QTcpServer::newConnection, [&] {
+                auto *socket = server.nextPendingConnection();
+                QObject::connect(socket, &QTcpSocket::readyRead, socket, [&, socket] {
+                    const auto head = QString::fromLatin1(socket->readAll()).toLower();
+                    const auto mark = head.indexOf("range: bytes=");
+                    qsizetype from = mark < 0 ? 0 : head.mid(mark + 13).section('-', 0, 0).toLongLong();
+                    ranges << QString::number(from);
+                    if (!resumes)
+                        from = 0;
+                    const auto rest = whole.mid(from);
+                    socket->write((from ? "HTTP/1.1 206 Partial Content\r\nContent-Range: bytes " + QByteArray::number(from) + '-' +
+                                              QByteArray::number(whole.size() - 1) + '/' + QByteArray::number(whole.size()) + "\r\n"
+                                        : QByteArray("HTTP/1.1 200 OK\r\n")) +
+                                  "ETag: \"a\"\r\nConnection: close\r\nContent-Length: " + QByteArray::number(rest.size()) + "\r\n\r\n");
+                    socket->write(cuts-- > 0 ? rest.first(rest.size() / 2) : rest);
+                    socket->disconnectFromHost();
+                });
+            });
+            for (const bool able : {true, false}) {
+                t64::Content shaky(dir.path() + (able ? "/reprise" : "/zero"));
+                shaky.setNetwork(std::make_unique<Detour>(server.serverPort()));
+                QSignalSpy ready(&shaky, &t64::Content::ready);
+                resumes = able;
+                cuts = 2;
+                ranges.clear();
+                shaky.install("pgnmentor-steinitz");
+                check(waitFor([&] { return !shaky.busy(); }) && ready.size() == 1, "A download survives two cuts");
+                QFile got(ready[0][0].toString());
+                check(got.open(QIODevice::ReadOnly) && got.readAll().contains(games.last(200).trimmed()) && ranges.size() == 3 &&
+                          ranges[1].toInt() > 0,
+                      "Nothing is missing and only the rest was asked again");
+            }
+            t64::Content stopped(dir.path() + "/arret");
+            stopped.setNetwork(std::make_unique<Detour>(server.serverPort()));
+            cuts = 1000;
+            stopped.install("pgnmentor-steinitz");
+            check(waitFor([&] { return stopped.status().startsWith("Connexion perdue"); }), "The pause is told");
+            stopped.cancel();
+            check(!stopped.busy(), "Cancelling during the pause stops at once");
+        }
         manager.install("../unknown");
         check(!manager.busy(), "Unknown content never starts network");
         // Explicit opt-in: verify official packages already downloaded into the supplied directory.

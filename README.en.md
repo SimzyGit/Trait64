@@ -33,11 +33,12 @@ No account, no cloud, no ads, no telemetry.
 | 🗂️ **A real game database** | PGN import of hundreds of thousands of games, resumable if interrupted. Also reads **ChessBase** databases directly (`.cbh`, ChessBase 18 `.2cbh`, `.cbv` and `.cbz` archives) and **SCID** (`.si4`, `.si5`). Broadcast tournaments, TWIC and the Lichess elite database download in one click. |
 | 🔍 **Professional search** | Player, opening, rating, date, exact position, pawn structure, piece manoeuvre, endgame reached, CQL queries. |
 | 📈 **Analysis that explains** | Stockfish or any UCI engine, multiple lines, win/draw/loss odds. The game review gives your accuracy per phase and explains every mistake. |
-| 🎯 **Your preparation, checked** | Your repertoires and your games live in the same place: Trait64 shows where you leave your preparation, and what it costs you. Before a game, a one-page sheet sums up your opponent and your plan. |
-| 🏋️ **Training that follows you** | A 20-minute session ready every day, sixteen pawn structures to choose from, visualisation, converting an advantage, puzzles taken from your own mistakes. |
-| 📚 **Your books beside the board** | PDF, EPUB or web page: click a diagram to set it up, click the moves to play them. Plus 50 games annotated by Capablanca and Tarrasch and 36 endgames to play. |
+| 🎯 **Your preparation, checked** | Your repertoires and your games live in the same place: Trait64 shows where you leave your preparation, and what it costs you. Before a game, a one-page sheet sums up your opponent and your plan, down to the pawn structures to aim for against them. |
+| 🏋️ **Training that follows you** | A 20-minute session ready every day, sixteen pawn structures to choose from, visualisation, converting an advantage. Your Lichess and Chess.com games are reviewed, and your own mistakes come back until you master them. Ten thousand puzzles included. |
+| 📚 **Your books beside the board** | Your folder of PDFs and EPUBs, browsed like your studies: click a diagram to set it up, click the moves to play them. Plus 50 games annotated by Capablanca and Tarrasch and 36 endgames to play. |
 | 🧑‍🏫 **A coach mode** | Turn a study into an exercise: a question, hints, points, explained mistakes. Export it as a web page for your students. |
 | 📱 **In your pocket too** | The Android app has its own interface: play, analyse, review, open a PGN a friend sent you. A guided tour at first launch, tablets and landscape included. |
+| 🤝 **Together** | The same study on your screen and a friend’s, a student’s or your coach’s, over the Internet, with no account and end-to-end encryption. |
 | 🎲 **Room for fun** | Eight opponents from beginner to master with a coach that warns about blunders, typical mates, “which opening?”, “guess the Elo”, board challenges and a game of the day. |
 | 🔒 **Your data stays with you** | A SQLite database in your home folder, automatic backups, PGN in and out. Nothing goes online unless you ask. |
 
@@ -183,7 +184,7 @@ Install the Debian package from a terminal: double-clicking leads nowhere, as De
 
 - **Studies** — notation with section titles, diagrams, tags, books (EPUB, HTML, PDF) turned into studies.
 - **Coach mode** — *Write the question…* on a move: a prompt, two hints, points at stake, other accepted answers. The student sees the question, each missed try or hint costs a point, and a wrong move is explained by the study’s variation and its refutation. Questions are written in ChessBase format and export to an interactive HTML page.
-- **Training** — rated puzzles by theme or opening (free Lichess database, your own blunders, mates taken from your library), spaced-repetition cards, puzzle rush, mental calculation (visualisation, find the plan, judge a position, tactic or quiet move), **pawn structures of your choice**, an advantage to convert or a draw to hold against the engine, pawn mini-games, a *20-minute session* ready every day, theoretical endgames, repertoire review, Stoyko exercise, Woodpecker method.
+- **Training** — rated puzzles by theme or opening (ten thousand included, the full Lichess database to download, your own mistakes, mates taken from your library), spaced-repetition cards, puzzle rush, mental calculation (visualisation, find the plan, judge a position, tactic or quiet move), **pawn structures of your choice**, an advantage to convert or a draw to hold against the engine, pawn mini-games, a *20-minute session* ready every day, theoretical endgames, repertoire review, Stoyko exercise, Woodpecker method.
 - **Play** — against eight named opponents from beginner to master or at a chosen rating, with a coach and hints, or against a “human” opponent that can imitate a player from your library; two players with a clock; variants (Crazyhouse, King of the Hill, Three-check, Atomic); engine tournaments with Elo, error margin and LOS; club tournaments (Swiss or round robin) with their web page; simultaneous exhibitions; board overlay for OBS.
 - **Beyond the screen** — DGT, Chessnut and Millennium electronic boards (written from their public protocols, not yet tried on a real board), ICCF correspondence games, extensions you write yourself.
 </details>
@@ -191,7 +192,7 @@ Install the Debian package from a terminal: double-clicking leads nowhere, as De
 <details>
 <summary><b>Comfort</b></summary>
 
-- ChessBase-style (ribbon and tabs), En Croissant-style (sidebar) or custom interface; resizable board; list or inline notation; thirteen sound sets (and your own MP3s); light or dark theme; adjustable interface size; English, French, Spanish, German, Italian, Portuguese and Dutch; **Ctrl K** for the command palette.
+- ChessBase-style (ribbon and tabs), En Croissant-style (sidebar) or custom interface; resizable board; list or inline notation; thirteen sound sets (and your own MP3s); light or dark theme; adjustable interface size; English, French, Spanish, German, Italian, Portuguese and Dutch, with the main screens in Russian, Ukrainian, Turkish, Greek, Uzbek and Chinese; **Ctrl K** for the command palette.
 - **Portable version**: the app and your databases on a USB stick.
 - Starts in about half a second; the interface uses only 1.5 % of a core while the engine is thinking.
 </details>

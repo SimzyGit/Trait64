@@ -123,6 +123,18 @@ TDialog {
                             ? qsTr("%1 position(s) de vos parties où vous aviez mieux. Une faute refaite repasse en tête.").arg(root.state.mine)
                             : qsTr("Trait64 relit les parties de vos profils Lichess et Chess.com, et vous redonne à jouer les positions où vous vous êtes trompé.")
                     }
+                    // Où elles se commettent : un clic ne donne que celles-là.
+                    Flow {
+                        Layout.fillWidth: true; spacing: 6
+                        Repeater {
+                            model: (root.state.mistakes || []).filter(m => root.themes.some(t => t.tag === m.tag)).slice(0, 8)
+                            TChip {
+                                required property var modelData
+                                checkable: false; text: root.themeLabel(modelData.tag) + " · " + modelData.count
+                                onClicked: { root.backend.startPuzzle(modelData.tag, "mine"); if (root.backend.puzzles.active) root.close() }
+                            }
+                        }
+                    }
                     Flow {
                         Layout.fillWidth: true; spacing: 8
                         TButton {
@@ -133,6 +145,9 @@ TDialog {
                         TButton {
                             objectName: "reviewMistakes"; text: qsTr("Relire mes dernières parties"); enabled: !root.state.harvesting
                             onClicked: root.backend.practiseMistakes(true)
+                        }
+                        TButton {
+                            text: qsTr("Exporter en PGN…"); visible: (root.state.mine || 0) > 0; onClicked: mistakesFile.open()
                         }
                         TCheckBox {
                             objectName: "reviewNewGames"; text: qsTr("Relire les nouvelles après chaque synchronisation")
@@ -343,6 +358,10 @@ TDialog {
             Label { visible: root.backend.content.status !== ""; text: root.backend.content.status; Layout.fillWidth: true; wrapMode: Text.WordWrap }
             Label { visible: root.backend.busy; text: root.backend.taskStatus; Layout.fillWidth: true; wrapMode: Text.WordWrap }
         }
+    }
+    Native.FileDialog {
+        id: mistakesFile; title: qsTr("Exporter en PGN…"); fileMode: Native.FileDialog.SaveFile; defaultSuffix: "pgn"
+        nameFilters: ["PGN (*.pgn)"]; onAccepted: root.backend.exportMistakes(selectedFile.toString())
     }
     Native.FileDialog {
         id: puzzleFile; title: qsTr("Base de puzzles Lichess")

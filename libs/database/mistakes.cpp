@@ -215,4 +215,51 @@ QVariantMap Database::puzzleOrigin(qint64 puzzle) const {
     return {{"game", q.value(0)},  {"ply", q.value(1)},   {"played", q.value(2)}, {"white", q.value(3)},
             {"black", q.value(4)}, {"date", q.value(5)}, {"times", q.value(6)}};
 }
+QVariantList Database::mistakeThemes() const {
+    QSqlQuery q(db_);
+    q.setForwardOnly(true);
+    q.prepare("SELECT themes,EXISTS(SELECT 1 FROM puzzle_attempts a WHERE a.puzzle=p.id AND a.success=1) FROM puzzles p WHERE "
+              "source='mine'");
+    run(q);
+    QMap<QString, QPair<int, int>> tally;
+    while (q.next())
+        for (const auto &tag : q.value(0).toString().split(' ', Qt::SkipEmptyParts)) {
+            auto &entry = tally[tag];
+            ++entry.first;
+            entry.second += !q.value(1).toBool();
+        }
+    QVariantList rows;
+    for (auto it = tally.cbegin(); it != tally.cend(); ++it)
+        rows << QVariantMap{{"tag", it.key()}, {"count", it->first}, {"left", it->second}};
+    std::stable_sort(rows.begin(), rows.end(),
+                     [](const QVariant &a, const QVariant &b) { return a.toMap()["count"].toInt() > b.toMap()["count"].toInt(); });
+    return rows;
+}
+
+QByteArray Database::mistakesPgn() const {
+    QSqlQuery q(db_);
+    q.setForwardOnly(true);
+    q.prepare("SELECT p.fen,p.solution,o.played,g.white,g.black,g.date,g.event FROM puzzles p LEFT JOIN puzzle_origins o ON "
+              "o.puzzle=p.id LEFT JOIN games g ON g.id=o.game WHERE p.source='mine' ORDER BY p.popularity DESC,p.id DESC");
+    run(q);
+    QByteArray pgn;
+    while (q.next()) {
+        try {
+            Game game(q.value(0).toString().toStdString());
+            int node = 0;
+            for (const auto &uci : q.value(1).toString().split(' ', Qt::SkipEmptyParts))
+                node = game.play(node, uci.toStdString());
+            const char *tags[] = {"White", "Black", "Date", "Event"};
+            for (int i = 0; i < 4; ++i)
+                if (const auto text = q.value(3 + i).toString(); !text.isEmpty())
+                    game.tags[tags[i]] = text.toStdString();
+            if (const auto played = q.value(2).toString(); !played.isEmpty())
+                game.nodes[0].comment = "? " + played.toStdString();
+            pgn += QByteArray::fromStdString(game.pgn()) + '\n';
+        } catch (const std::exception &) {
+            // Un puzzle importé de travers ne doit pas emporter les autres.
+        }
+    }
+    return pgn;
+}
 } // namespace t64

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "upcoming.h"
+#include <QDateTime>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -46,5 +47,30 @@ QVariantList upcomingTournaments(const QByteArray &answer, const QDate &today) {
         return a.toMap()["from"].toDate() < b.toMap()["from"].toDate();
     });
     return rows;
+}
+QByteArray tournamentEvent(const QVariantMap &tournament) {
+    // Les virgules, points-virgules et barres se protègent ; une ligne ne dépasse pas 75 octets.
+    const auto line = [](const char *key, QString text) {
+        text.replace('\\', "\\\\").replace(',', "\\,").replace(';', "\\;").replace('\n', ' ').replace('\r', ' ');
+        QByteArray out, row = QByteArray(key) + ':';
+        for (const auto c : text.toUcs4()) {
+            const auto bytes = QString::fromUcs4(reinterpret_cast<const char32_t *>(&c), 1).toUtf8();
+            if (row.size() + bytes.size() > 73) {
+                out += row + "\r\n";
+                row = " ";
+            }
+            row += bytes;
+        }
+        return out + row + "\r\n";
+    };
+    const auto day = [&](const char *key, int more) { return tournament[key].toDate().addDays(more).toString("yyyyMMdd").toLatin1(); };
+    return "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Trait64//FR\r\nBEGIN:VEVENT\r\n" +
+           line("UID", "fide-" + tournament["id"].toString() + "@trait64") +
+           "DTSTAMP:" + QDateTime::currentDateTimeUtc().toString("yyyyMMdd'T'HHmmss'Z'").toLatin1() + "\r\n" +
+           "DTSTART;VALUE=DATE:" + day("from", 0) + "\r\nDTEND;VALUE=DATE:" + day("to", 1) + "\r\n" + // le jour de fin est exclu
+           line("SUMMARY", tournament["name"].toString()) + line("LOCATION", tournament["city"].toString()) +
+           "URL:https://ratings.fide.com/tournament_information.phtml?event=" + tournament["id"].toString().toLatin1() + "\r\n" +
+           "BEGIN:VALARM\r\nACTION:DISPLAY\r\n" + line("DESCRIPTION", tournament["name"].toString()) +
+           "TRIGGER:-P7D\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
 }
 } // namespace t64

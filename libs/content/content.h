@@ -9,6 +9,7 @@
 #include <QObject>
 #include <QPointer>
 #include <QTemporaryDir>
+#include <QTimer>
 #include <QVariantList>
 #include <atomic>
 #include <memory>
@@ -25,6 +26,8 @@ class Content : public QObject {
   public:
     explicit Content(const QString &root, QObject *parent = nullptr);
     ~Content() override;
+    // Les essais y branchent un serveur local.
+    void setNetwork(std::unique_ptr<QNetworkAccessManager> network) { network_ = std::move(network); retryPause_ = 20; }
     QVariantList catalog() const;
     bool busy() const { return busy_; }
     QString status() const { return status_; }
@@ -57,6 +60,7 @@ class Content : public QObject {
     void ready(const QString &path, const QVariantMap &entry);
     void aboutToRemove(const QString &path);
 
+
   private:
     QString root_, status_;
     QVariantList entries_;
@@ -66,7 +70,15 @@ class Content : public QObject {
     int redirects_ = 0;
     QStringList pending_; // adresses restantes d'un contenu en plusieurs parties
     QElapsedTimer progressTimer_;
-    QNetworkAccessManager network_;
+    std::unique_ptr<QNetworkAccessManager> network_ = std::make_unique<QNetworkAccessManager>();
+    // Une coupure ne perd rien : on reprend où l'on en était.
+    QTimer retry_;
+    QByteArray validator_;    // ETag ou date du fichier : on ne recolle pas deux versions
+    qint64 partStart_ = 0;    // où commence la partie en cours dans son fichier
+    qint64 lastReceived_ = 0; // le compteur au dernier essai, pour voir s'il avance
+    int tries_ = 0;
+    int retryPause_ = 2000;
+    QUrl origin_; // l'adresse du catalogue, avant redirection
     QPointer<QNetworkReply> reply_;
     std::unique_ptr<QTemporaryDir> temporary_;
     std::unique_ptr<QFile> file_;
@@ -77,6 +89,7 @@ class Content : public QObject {
     QString receiptPath(const QString &id) const;
     QString importedVersion(const QString &id) const;
     void request(const QUrl &url);
+    bool retryLater(const QUrl &url);
     void fail(const QString &reason);
 };
 } // namespace t64

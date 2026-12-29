@@ -4,6 +4,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Dialogs as Native
 
 TDialog {
     id: root
@@ -70,8 +71,18 @@ TDialog {
                                    row.modelData.team ? qsTr("Par équipes") : ""].filter(Boolean).join(" · ")
                         }
                     }
+                    TButton {
+                        text: qsTr("Agenda"); flat: true; Accessible.name: qsTr("Ajouter ce tournoi à l’agenda")
+                        onClicked: { calendar.tournament = row.modelData; calendar.open() }
+                    }
                 }
             }
         }
+    }
+    Native.FileDialog {
+        id: calendar; property var tournament: ({})
+        title: qsTr("Ajouter ce tournoi à l’agenda"); fileMode: Native.FileDialog.SaveFile; defaultSuffix: "ics"
+        nameFilters: [qsTr("Agenda (*.ics)")]
+        onAccepted: root.backend.saveTournament(tournament, selectedFile.toString())
     }
 }

@@ -638,6 +638,12 @@ int main(int argc, char **argv) {
                               faults.puzzleOrigin(id)["times"].toInt() == 2 && faults.puzzleOrigin(id)["white"] == "B" &&
                               faults.nextPuzzle(1500, 150, {}, "mine")["id"].toLongLong() == id,
                           "The same blunder made again brings its exercise back");
+                    const auto kinds = faults.mistakeThemes();
+                    const auto exported = t64::parsePgn(faults.mistakesPgn().toStdString());
+                    check(!kinds.isEmpty() && kinds[0].toMap()["count"] == 1 && kinds[0].toMap()["left"] == 1 && exported.size() == 1 &&
+                              exported[0].nodes.size() == 2 && exported[0].nodes[0].comment.contains("Nf6") &&
+                              exported[0].tags.at("White") == "B",
+                          "The mistakes are counted by theme and leave as PGN");
                 }
                 {
                     // Le bilan par structure : gagnant avec les Blancs dans la Française d'échange,

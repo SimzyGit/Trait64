@@ -22,7 +22,7 @@ TECHNICAL = {"reason", "known", "title", "ok", "PNG", "Smoke: save/load mismatch
 # tr(...) en C++ et qsTr(...) en QML : ce sont les deux portes de la traduction.
 SOURCES = {
     "app/*.cpp": (
-        r'\btr\("((?:[^"\\]|\\.)*)"\)',
+        r'\btr\("((?:[^"\\]|\\.)*)"\s*[,)]',
         # Le texte d'une exception part tel quel vers l'affichage, qui le traduit.
         r'runtime_error\("((?:[^"\\]|\\.)*)"\)',
         r'require\([^;]*?,\s*"((?:[^"\\]|\\.)*)"\s*\)',

@@ -2,6 +2,16 @@
 
 ## À venir
 
+- **Android, corrigé** : aucune base ni aucun moteur ne se téléchargeait. Il manquait à l'APK les bibliothèques de chiffrement (OpenSSL) : toute connexion https échouait, comptes Lichess et Chess.com compris.
+- **Téléchargements** : une connexion coupée reprend où elle en était ; la place libre est vérifiée avant de commencer.
+- **Vos propres fautes** : les parties de vos profils Lichess et Chess.com sont relues, et les positions où vous vous êtes trompé reviennent en exercices ; une faute refaite repasse en tête. Résumé par type, export PGN.
+- **Dix mille puzzles inclus**, tirés de la base libre de Lichess ; la base complète se télécharge d'un clic.
+- **Structures de pions dans le bilan du profil et la préparation** : points forts et faibles sur près de trente terrains, corrigés de l'Elo des adversaires ; ce qu'il faut viser et éviter contre un joueur donné.
+- **Dossier de livres** : vos PDF et EPUB se parcourent comme vos études, avec la page où vous en êtes.
+- **Livres scannés** : une page qui n'est qu'une image se lit avec Tesseract, s'il est installé.
+- **Analyser à plusieurs** par Internet : la même étude chez chacun, sans compte, chiffrée de bout en bout.
+- **Tournois à venir** déclarés à la FIDE, par pays, à ajouter à l'agenda.
+- **Six langues de plus** : russe, ukrainien, turc, grec, ouzbek, chinois. Les écrans principaux sont traduits ; le reste s'affiche en anglais.
 - **Livres** : *Livre à côté de l'échiquier* lit PDF, EPUB et pages web sans rien installer ; un clic sur un diagramme le pose sur l'échiquier, un clic sur les coups les joue ; mode exercices ; *capture d'écran* de n'importe quel diagramme.
 - **Leçons** : 50 parties commentées par Capablanca et Tarrasch, où l'on cherche les coups qui comptent, et un parcours de 36 finales à lire puis à jouer contre le moteur.
 - **Échiquier partagé** : un code QR, et l'autre joue contre vous, propose son coup ou suit l'échiquier dans le navigateur de son téléphone, sur le même réseau, sans compte ni serveur.

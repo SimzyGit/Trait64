@@ -126,7 +126,6 @@ ApplicationWindow {
                 {name: "ribbonTogether", text: qsTr("Analyser à plusieurs…"), icon: "sync", run: function() { togetherDialog.open() }},
                 {name: "ribbonNearby", text: qsTr("Échiquier partagé…"), icon: "qr", run: function() { nearbyDialog.open() }},
                 {name: "ribbonOverlay", text: qsTr("Incrustation pour le direct…"), icon: "live", run: function() { overlayDialog.open() }},
-                {text: qsTr("Extensions…"), icon: "tools", run: function() { extensionsDialog.open() }},
                 {text: qsTr("Ouvrir sur un téléphone (QR)…"), icon: "qr", run: function() { positionQr.open() }},
                 {text: qsTr("Exporter le diagramme…"), icon: "image", run: function() { diagramDialog.open() }}]},
             {title: qsTr("Fenêtres"), items: [
@@ -145,6 +144,7 @@ ApplicationWindow {
                 {name: "ribbonPrepare", text: qsTr("Préparer un joueur…"), icon: "preparation", large: true, run: function() { opponentPrep.open() }},
                 {text: qsTr("Dossier de la position…"), icon: "report", run: function() { openingReportDialog.open() }},
                 {text: qsTr("Préparation par position…"), icon: "position", run: function() { preparationDialog.open() }},
+                {name: "ribbonUpcoming", text: qsTr("Tournois à venir…"), icon: "trophy", run: function() { upcomingDialog.open() }},
                 {text: qsTr("Mes répertoires…"), icon: "studies", run: function() { repertoiresDialog.open() }}]},
             {title: qsTr("Référence"), items: [
                 {name: "ribbonReference", text: qsTr("Base de référence…"), icon: "reference", large: true, run: function() { referenceBase.open() }},
@@ -251,7 +251,8 @@ ApplicationWindow {
                 {text: qsTr("Raccourcis clavier…"), icon: "keyboard", run: function() { shortcutsDialog.open() }},
                 {text: qsTr("Rechercher une commande…"), icon: "search", run: function() { commands.open() }}]},
             {title: qsTr("Version"), items: [
-                {text: qsTr("Mises à jour…"), icon: "update", large: true, run: function() { updatesDialog.open() }}]}]}
+                {text: qsTr("Mises à jour…"), icon: "update", large: true, run: function() { updatesDialog.open() }},
+                {text: qsTr("Extensions…"), icon: "tools", run: function() { extensionsDialog.open() }}]}]}
     ]
     palette.window: bg; palette.windowText: fg; palette.base: panel; palette.text: fg
     palette.button: panel; palette.buttonText: fg; palette.mid: line
@@ -1384,6 +1385,11 @@ ColumnLayout {width:analysisViewport.availableWidth;height:Math.max(analysisView
                                      implicitWidth:22*win.uiScale;implicitHeight:22*win.uiScale;Accessible.name:qsTr("Fermer l’étude");onClicked:controller.closeTab(studyTab.index)}
                             Accessible.role:Accessible.PageTab;Accessible.name:studyTab.modelData.title;Accessible.selected:studyTab.modelData.active
                         }
+                    }
+                    TButton {
+                        objectName:"togetherBadge";visible:!!controller.together.on;flat:true;icon.source:"qrc:/assets/icons/sync.svg"
+                        text:(controller.together.others||[]).length?qsTr("Avec %1").arg(controller.together.others.join(", ")):qsTr("Partagé")
+                        onClicked:togetherDialog.open()
                     }
                     // Parcourir la base ou le recueil depuis l'analyse : la partie
                     // voisine de la liste de la bibliothèque remplace celle-ci, sans

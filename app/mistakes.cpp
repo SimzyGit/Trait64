@@ -4,6 +4,7 @@
 #include "controller.h"
 #include "puzzles.h"
 #include <QFile>
+#include <QSaveFile>
 #include <QTemporaryDir>
 #include <QtConcurrentRun>
 
@@ -16,6 +17,8 @@ QStringList Controller::ownNames() const {
     return names;
 }
 
+static constexpr int packVersion = 1;
+
 void Controller::initMistakes() {
     // Un bilan de profil finit une partie toutes les quelques secondes : on relève par lots.
     mistakeTimer_.setSingleShot(true);
@@ -26,6 +29,8 @@ void Controller::initMistakes() {
     });
     connect(&mistakeWorker_, &QFutureWatcher<QVariantMap>::finished, this, [this] {
         const auto r = mistakeWorker_.result();
+        if (r.contains("pack"))
+            settings_.setValue("puzzlePack", packVersion);
         if (const auto error = r["error"].toString(); !error.isEmpty()) {
             if (mistakesAnnounced_)
                 emit message(error, true);
@@ -45,14 +50,13 @@ void Controller::initMistakes() {
 }
 
 void Controller::installPuzzlePack() {
-    constexpr int packVersion = 1;
+    // Noté une fois le lot en place : une fermeture en cours de route le fait reprendre.
     if (settings_.value("puzzlePack").toInt() >= packVersion)
         return;
     if (mistakeWorker_.isRunning()) {
         QTimer::singleShot(1000, this, &Controller::installPuzzlePack);
         return;
     }
-    settings_.setValue("puzzlePack", packVersion);
     mistakeWorker_.setFuture(QtConcurrent::run([path = db_->path()] {
         QVariantMap out;
         try {
@@ -121,6 +125,20 @@ void Controller::practiseMistakes(bool review) {
                                 : tr("Vos dernières parties sont déjà toutes relues."));
         }
         harvestMistakes(!review);
+    } catch (const std::exception &e) {
+        fail(e);
+    }
+}
+
+void Controller::exportMistakes(const QString &url) {
+    try {
+        const auto path = localPath(url);
+        db_->validateOutputPath(path);
+        const auto bytes = db_->mistakesPgn();
+        QSaveFile output(path);
+        if (!output.open(QIODevice::WriteOnly) || output.write(bytes) != bytes.size() || !output.commit())
+            throw std::runtime_error(output.errorString().toStdString());
+        emit message(tr("Vos fautes sont exportées en PGN."));
     } catch (const std::exception &e) {
         fail(e);
     }
