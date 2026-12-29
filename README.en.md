@@ -30,7 +30,7 @@ No account, no cloud, no ads, no telemetry.
 
 |  |  |
 | --- | --- |
-| 🗂️ **A real game database** | PGN import of hundreds of thousands of games, resumable if interrupted. Also reads **ChessBase** databases directly (`.cbh`, ChessBase 18 `.2cbh`, `.cbv` and `.cbz` archives) and **SCID** (`.si4`, `.si5`). Broadcast tournaments, TWIC and the Lichess elite database download in one click. |
+| 🗂️ **A real game database** | PGN import of hundreds of thousands of games, resumable if interrupted; sorting over a million games takes a fraction of a second. Also reads **ChessBase** databases directly (`.cbh`, ChessBase 18 `.2cbh`, `.cbv` and `.cbz` archives) and **SCID** (`.si4`, `.si5`). Broadcast tournaments, TWIC and the Lichess elite database download in one click. |
 | 🔍 **Professional search** | Player, opening, rating, date, exact position, pawn structure, piece manoeuvre, endgame reached, CQL queries. |
 | 📈 **Analysis that explains** | Stockfish or any UCI engine, multiple lines, win/draw/loss odds. The game review gives your accuracy per phase and explains every mistake. |
 | 🎯 **Your preparation, checked** | Your repertoires and your games live in the same place: Trait64 shows where you leave your preparation, and what it costs you. Before a game, a one-page sheet sums up your opponent and your plan, down to the pawn structures to aim for against them. |
@@ -217,6 +217,18 @@ No. Only the features that are online by nature need it: syncing your accounts, 
 <summary><b>Where is my data? Can I take it with me?</b></summary>
 
 In a SQLite database in your home folder, backed up automatically. Everything exports to PGN: if Trait64 no longer suits you one day, your games remain readable everywhere.
+</details>
+
+<details>
+<summary><b>Trait64 does not start, what can I do?</b></summary>
+
+A window says what is wrong (full disk, unreadable library, already running) and offers a way out. After a crash at startup, open it again: it then does without the graphics card. If that does not help, attach `journal.txt` from the data folder (on Linux, `~/.local/share/Trait64/Trait64/`) to an [issue](https://github.com/SimzyGit/Trait64/issues/new/choose).
+</details>
+
+<details>
+<summary><b>Why does an import take time?</b></summary>
+
+Trait64 does more than copy the games: it files every position, so that the opening tree and searches answer at once afterwards. This is done once and for all. You can pause the import, or postpone the arranging step that ends it.
 </details>
 
 <details>

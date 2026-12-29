@@ -1,6 +1,6 @@
-# Trait64 — état du projet au 23 décembre 2026
+# Trait64 — état du projet au 29 décembre 2026
 
-> **Version 1.13 · C++23 / Qt6/QML · SQLite · Linux, Windows, macOS et Android · AGPL-3.0-or-later**
+> **Version 1.14 · C++23 / Qt6/QML · SQLite · Linux, Windows, macOS et Android · AGPL-3.0-or-later**
 
 Ce document présente **le code fusionné dans `main` et les versions réellement publiées**. Le détail des changements est dans le [journal](CHANGELOG.md), ce qui reste à faire dans la [feuille de route](ROADMAP.md), les mesures dans [PERFORMANCE.md](PERFORMANCE.md). L'interface, le moteur et les données restent utilisables localement, sans compte ni connexion obligatoire.
 
@@ -30,7 +30,9 @@ Les versions précédentes sont dans les [notes de version](RELEASE-NOTES.md).
 
 ## Mesures de référence
 
-Un million de parties de maîtres réelles : import en 85 minutes sur deux cœurs, 7,5 Go, intégrité vérifiée ; page de parties en 3 ms, position du 30ᵉ coup en 1 ms. Le dossier de la position de départ demande 6 à 17 s la première fois, puis reste en base. Deux, cinq et dix millions ne sont pas mesurés.
+Un million de parties de maîtres réelles : import en 85 minutes sur deux cœurs (avant la 1.14.1), 7,5 Go, intégrité vérifiée ; page de parties en 3 ms, position du 30ᵉ coup en 1 ms. Le dossier de la position de départ demande quelques secondes la première fois, puis reste en base.
+
+Depuis la 1.14.1, sur 1,3 million de parties : tri par Elo ou tournoi en 0,2 s, finales en 0,25 s ; import dans une base de 455 000 parties à 812 parties/s au lieu de 440. Au-delà, rien n'est mesuré. Détail dans [PERFORMANCE.md](PERFORMANCE.md).
 
 ## Limites connues
 

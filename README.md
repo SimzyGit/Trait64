@@ -30,7 +30,7 @@ Sans compte, sans cloud, sans publicité, sans télémétrie.
 
 |  |  |
 | --- | --- |
-| 🗂️ **Une vraie base de parties** | Import PGN de centaines de milliers de parties, reprenable s’il est interrompu. Lit aussi directement les bases **ChessBase** (`.cbh`, `.2cbh` de ChessBase 18, archives `.cbv` et `.cbz`) et **SCID** (`.si4`, `.si5`). Les tournois retransmis, TWIC et la base élite de Lichess se téléchargent d’un clic. |
+| 🗂️ **Une vraie base de parties** | Import PGN de centaines de milliers de parties, reprenable s’il est interrompu ; trier plus d’un million de parties prend une fraction de seconde. Lit aussi directement les bases **ChessBase** (`.cbh`, `.2cbh` de ChessBase 18, archives `.cbv` et `.cbz`) et **SCID** (`.si4`, `.si5`). Les tournois retransmis, TWIC et la base élite de Lichess se téléchargent d’un clic. |
 | 🔍 **Une recherche de pro** | Joueur, ouverture, Elo, date, position exacte, structure de pions, manœuvre d’une pièce, finale atteinte, requêtes CQL. |
 | 📈 **L’analyse expliquée** | Stockfish ou tout moteur UCI, plusieurs lignes, probabilités gain/nulle/perte. Le bilan de partie donne votre précision par phase et explique chaque faute. |
 | 🎯 **Votre préparation, vérifiée** | Vos répertoires et vos parties sont au même endroit : Trait64 vous montre où vous quittez votre préparation, et ce que ça vous coûte. Avant une partie, une fiche d’une page résume l’adversaire et votre plan, jusqu’aux structures de pions à viser contre lui. |
@@ -219,6 +219,18 @@ Non. Seules les fonctions qui parlent d’Internet par nature en ont besoin : sy
 <summary><b>Où sont mes données ? Puis-je partir avec ?</b></summary>
 
 Dans une base SQLite de votre dossier personnel, sauvegardée automatiquement. Tout s’exporte en PGN : le jour où Trait64 ne vous convient plus, vos parties restent lisibles partout.
+</details>
+
+<details>
+<summary><b>Trait64 ne démarre pas, que faire ?</b></summary>
+
+Une fenêtre dit ce qui bloque (disque plein, bibliothèque illisible, logiciel déjà ouvert) et propose une solution. Après un arrêt brutal au lancement, rouvrez-le : il se passe alors de la carte graphique. Si rien n’y fait, joignez le fichier `journal.txt` du dossier des données (sous Linux, `~/.local/share/Trait64/Trait64/`) à une [demande](https://github.com/SimzyGit/Trait64/issues/new/choose).
+</details>
+
+<details>
+<summary><b>Pourquoi un import prend-il du temps ?</b></summary>
+
+Trait64 ne copie pas seulement les parties : il range chaque position pour que l’arbre d’ouvertures et les recherches répondent ensuite tout de suite. C’est fait une fois pour toutes. Vous pouvez mettre l’import en pause, ou remettre à plus tard le classement qui le termine.
 </details>
 
 <details>

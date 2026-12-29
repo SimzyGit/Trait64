@@ -6,6 +6,8 @@ Ouvrir **Bibliothèque → Imports reprenables**, puis choisir le PGN. Les nouve
 
 La vérification SHA-256 précède la lecture et l’indexation. Les lots de 20 000 parties, leurs liens de source et le point de reprise sont validés ensemble. **Mettre en pause** conserve les lots validés ; le lot incomplet est annulé. Au redémarrage, le gestionnaire permet de reprendre la tâche. Il ne lance pas d’import automatiquement.
 
+**Classement des positions.** À la fin, et tous les quelque 250 000 parties au plus (moins si la mémoire est petite), Trait64 range d’un coup les positions importées. D’ici là, les parties sont dans les listes, pas encore dans la recherche par position ni l’arbre d’ouvertures. **Plus tard** remet ce travail au prochain lancement ; une coupure ne perd rien, il reprend où il en était.
+
 **Retrouver le PGN** accepte un autre chemin uniquement si l’empreinte est identique. Un fichier modifié est refusé. Ne pas modifier le PGN pendant son import. Une partie invalide bloque l’import au dernier lot validé ; corriger le fichier nécessite un nouvel import, les doublons exacts étant ignorés. **Retirer de cette liste** supprime seulement le point de reprise, jamais les parties.
 
 L’import classique **+ Importer** reste disponible : l’interruption annule toute cette opération. Les archives T64 et fichiers EPD/FEN gardent leur fonctionnement actuel.

@@ -5,7 +5,7 @@ Monolithe modulaire de bureau, sans serveur. Les mises à jour et le catalogue d
 | Module | Rôle |
 |---|---|
 | `libs/core` | C++ standard sans Qt : FEN, règles classiques/Chess960, arbre, PGN et lecture en flux, EPD, fusion, perft |
-| `libs/database` | Qt SQL : SQLite schéma 7, transactions, index, statistiques joueurs/entraînements, sauvegarde ; archive expérimentale |
+| `libs/database` | Qt SQL : SQLite schéma 20, transactions, index, statistiques joueurs/entraînements, sauvegarde ; archive expérimentale |
 | `libs/engine` | QProcess : UCI asynchrone, options, annulation sérialisée, MultiPV et résultats terminés |
 | `libs/content` | Qt Network/Concurrent et libarchive : catalogue embarqué, téléchargement, vérification et extraction protégée |
 | `libs/updates` | Qt Network : Releases GitHub, canaux, SHA-256, téléchargement borné et installation |
@@ -30,6 +30,8 @@ Les modèles QML sont des QVariantList reconstruites. La pagination borne l’af
 Le schéma 3 garde une table de compteurs, des comptes par joueur, une arête unique par partie/position/coup et les statistiques d’ouvertures agrégées. Des déclencheurs SQL les maintiennent dans la même transaction que les écritures. La corbeille et la restauration retirent/rétablissent les contributions ; les répétitions ne gonflent pas les comptes. FTS5 avec tokenizer trigramme indexe les métadonnées, avec repli LIKE si le SQLite de la distribution ne le fournit pas. Les recherches par position/matériel partent de leurs index plutôt que de parcourir les parties.
 
 La comparaison UCI possède 2 à 4 processus indépendants. Les sorties sont bornées par le parseur UCI, validées comme coups légaux et associées à la FEN. Navigation : effacement immédiat des anciennes lignes, stop, temporisation de 180 ms puis dernière position demandée. Notifications QML au maximum toutes les 50 ms. Les profils sont plafonnés à 1 Gio de hash total, les threads répartis avec au moins un thread par moteur.
+
+Un import reprenable dépose positions et signatures dans des tables d’attente (`incoming.cpp`), puis les verse triées dans les index : chaque page n’est écrite qu’une fois. Les statistiques d’ouverture comptent à tout instant exactement les lignes déjà versées, et une coupure reprend à la clé suivante. Noms (FTS5) et comptes de joueurs entrent par lot. L’index `games_facts` (`facts.cpp`) garde la fiche des parties sans leur PGN ; tris, bilans et dossiers de position s’en servent. Une bibliothèque plus ancienne le reçoit en arrière-plan, et ce travail cède la place à toute écriture.
 
 La vérification de mises à jour ne démarre pas en mode test. Le téléchargement est asynchrone et les redirections contrôlées. La sauvegarde précédant l’installation et le remplacement final restent synchrones ; sur une très grosse base, cette dernière phase peut immobiliser temporairement l’interface. Les sauvegardes périodiques utilisent, elles, un worker avec une connexion SQLite distincte.
 

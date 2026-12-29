@@ -12,7 +12,7 @@ body:
     id: install
     attributes:
       label: Installation
-      options: [AppImage, Paquet .deb, Windows (archive .zip), macOS (image .dmg), Compilé depuis les sources]
+      options: [AppImage, Paquet .deb, Flatpak ou Snap, Windows (archive .zip), macOS (image .dmg), Android (.apk), Compilé depuis les sources]
     validations: {required: true}
   - type: input
     id: system
@@ -35,4 +35,4 @@ body:
     id: extra
     attributes:
       label: PGN, capture d'écran ou journal
-      description: Joignez si possible un petit PGN qui reproduit le problème. Retirez toute donnée personnelle.
+      description: Joignez si possible un petit PGN qui reproduit le problème. Si Trait64 se ferme ou ne démarre pas, joignez `journal.txt` et `journal-precedent.txt`, dans le dossier des données (sous Linux, ~/.local/share/Trait64/Trait64/). Retirez toute donnée personnelle.
