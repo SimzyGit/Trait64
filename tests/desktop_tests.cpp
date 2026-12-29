@@ -186,6 +186,11 @@ int main(int argc, char **argv) {
             });
             gesture("fusionner", [&] { c.mergeBases("Tout", ids, true); });
             gesture("supprimer la fusion", [&] { c.removeBase(c.sources().last().toMap()["id"].toLongLong()); });
+            gesture("sauvegarder", [&] {
+                c.automaticBackup(true);
+                (void)QTest::qWaitFor([&] { return !c.backups().isEmpty(); }, 600000);
+            });
+            gesture("restaurer", [&] { c.restoreBackup(c.backups().value(0).toMap()["file"].toString()); });
             if (const auto pgn = app.arguments().value(at + 2); !pgn.isEmpty())
                 gesture("importer", [&] { c.importFile(pgn); });
             return 0;

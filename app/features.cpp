@@ -582,16 +582,38 @@ bool Controller::replaceLibrary(const QString &staged) {
         return true;
     };
     // Plus aucune lecture en cours : Windows refuse de déplacer un fichier ouvert.
+    for (const auto &stop : {cancelSearch_, cancelPreparation_, cancelPositionGames_, cancelReport_, cancelRepertoireRead_})
+        if (stop)
+            stop->store(true);
+    backupStop_->store(true);
+    searchWorker_.waitForFinished();
+    preparationWorker_.waitForFinished();
+    positionGamesWorker_.waitForFinished();
+    reportWorker_.waitForFinished();
+    repertoireReader_.waitForFinished();
+    basePlayers_.waitForFinished();
     endgameWorker_.waitForFinished();
     statisticsWorker_.waitForFinished();
     classifier_.waitForFinished();
+    terrainStop_->store(true);
+    styleWorker_.waitForFinished();
+    mistakeWorker_.waitForFinished();
+    backupWorker_.waitForFinished();
+    backupStop_->store(false);
+    analysisQueue_.shutdown();
     db_.reset();
-    const bool replaced = move(target, aside) && move(staged, target);
-    if (!replaced && QFileInfo::exists(aside))
-        move(aside, target);
+    bool replaced = move(target, aside) && move(staged, target);
+    if (replaced)
+        adoptLibrary(target);
+    // L'ancienne ne s'efface qu'une fois la nouvelle ouverte.
+    if (!db_) {
+        replaced = false;
+        if (QFileInfo::exists(aside))
+            move(aside, target);
+        adoptLibrary(target);
+    }
     for (const char *suffix : parts)
         QFile::remove((replaced ? aside : staged) + suffix);
-    adoptLibrary(target);
     if (!replaced)
         emit message(tr("Remplacement impossible : la bibliothèque d’avant est conservée."), true);
     return replaced;
@@ -1103,7 +1125,7 @@ QVariantMap Controller::explainReview(int index, bool alternative) const {
         const auto facts = t64::explainLine(
             t64::checkedBoard(row["fen"].toString().toStdString(), row["variant960"].toBool()), moves);
         const QStringList names{tr("pion"), tr("cavalier"), tr("fou"), tr("tour"), tr("dame"), tr("roi"), ""};
-        const auto motifName = [this](t64::TacticalKind kind) {
+        const auto motifName = [](t64::TacticalKind kind) {
             switch (kind) {
             case t64::TacticalKind::Fork:
                 return tr("Fourchette / attaque multiple");

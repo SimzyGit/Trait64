@@ -261,7 +261,7 @@ void Controller::restoreBackup(const QString &file) {
             for (const char *suffix : {"", "-wal", "-shm"})
                 QFile::remove(staged + suffix);
             t64::copyFile(file, staged, canceled.get());
-            require(t64::Database(staged).integrity() == "ok",
+            require(t64::Database(staged).integrity(canceled, true) == "ok",
                     "Cette sauvegarde est endommagée : rien n’a été changé.");
         });
     } catch (const std::exception &e) {

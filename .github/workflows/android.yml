@@ -53,7 +53,7 @@ jobs:
           cache: true
       - name: Qt PDF
         run: |
-          curl -sSLfo qtpdf.7z "$QTPDF_URL"
+          curl --retry 6 --retry-all-errors --retry-delay 10 -sSLfo qtpdf.7z "$QTPDF_URL"
           echo "$QTPDF_SHA256  qtpdf.7z" | sha256sum -c -
           7z x -y -oqtpdf qtpdf.7z > /dev/null
           root=$(dirname "$(dirname "$(find qtpdf -name 'libQt6Pdf_arm64-v8a.so' | head -1)")")
@@ -70,16 +70,16 @@ jobs:
       - name: OpenSSL pour Android
         run: |
           mkdir openssl-android
-          curl -sSLf -o openssl-android/libcrypto_3.so "$OPENSSL_URL/libcrypto_3.so" -o openssl-android/libssl_3.so "$OPENSSL_URL/libssl_3.so"
+          curl --retry 6 --retry-all-errors --retry-delay 10 -sSLf -o openssl-android/libcrypto_3.so "$OPENSSL_URL/libcrypto_3.so" -o openssl-android/libssl_3.so "$OPENSSL_URL/libssl_3.so"
           echo "$CRYPTO_SHA256  openssl-android/libcrypto_3.so" | sha256sum -c -
           echo "$SSL_SHA256  openssl-android/libssl_3.so" | sha256sum -c -
       - name: Stockfish pour Android
         run: |
-          curl -sSLfo stockfish.tar "$STOCKFISH_URL"
+          curl --retry 6 --retry-all-errors --retry-delay 10 -sSLfo stockfish.tar "$STOCKFISH_URL"
           echo "$STOCKFISH_SHA256  stockfish.tar" | sha256sum -c -
           tar xf stockfish.tar stockfish/stockfish-android-armv8
           mv stockfish/stockfish-android-armv8 libstockfish.so
-          curl -sSLfo libfairystockfish.so "$FAIRY_URL"
+          curl --retry 6 --retry-all-errors --retry-delay 10 -sSLfo libfairystockfish.so "$FAIRY_URL"
           echo "$FAIRY_SHA256  libfairystockfish.so" | sha256sum -c -
       - name: Construction
         run: |

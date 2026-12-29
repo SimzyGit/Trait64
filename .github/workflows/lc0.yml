@@ -37,9 +37,9 @@ jobs:
       - name: Réseaux
         run: |
           mkdir nets && cd nets
-          curl -fsSLO "https://storage.lczero.org/files/networks-contrib/$NET"
+          curl --retry 6 --retry-all-errors --retry-delay 10 -fsSLO "https://storage.lczero.org/files/networks-contrib/$NET"
           for level in 1100 1300 1500 1700 1900; do
-            curl -fsSLO "https://github.com/CSSLab/maia-chess/releases/download/v1.0/maia-$level.pb.gz"
+            curl --retry 6 --retry-all-errors --retry-delay 10 -fsSLO "https://github.com/CSSLab/maia-chess/releases/download/v1.0/maia-$level.pb.gz"
           done
           ls -l
       - name: Archives

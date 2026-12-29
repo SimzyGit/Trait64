@@ -1701,7 +1701,7 @@ void Controller::importSourceFile(const QString &url, const QVariantMap &source)
                           {"license", tr("Licence non renseignée (fichier local)")}};
             importer_.setFuture(QtConcurrent::run([databasePath = db_->path(), path, converted,
                                                    canceled = cancelTask_, progress = taskProgress_, origin,
-                                                   online, croissant, scidBase, chessBase, packed, foreign] {
+                                                   online, scidBase, chessBase, packed, foreign] {
                 ImportResult r;
                 r.operation = origin.isEmpty() ? "import" : online ? "online" : "source";
                 auto cleanup = qScopeGuard([&] { QFile::remove(converted); });
@@ -1857,9 +1857,9 @@ void Controller::openBackup(const QString &url) {
         const auto path = localPath(url);
         require(QFileInfo::exists(path), "Bibliothèque introuvable.");
         // Une grande base se relit en minutes, et une ancienne s'y met à niveau.
-        runLibraryTask("open", [path](t64::Database &, ImportResult &r) {
+        runLibraryTask("open", [path, canceled = cancelTask_](t64::Database &, ImportResult &r) {
             r.detail = path;
-            require(t64::Database(path).integrity() == "ok", "Cette bibliothèque est endommagée.");
+            require(t64::Database(path).integrity(canceled, true) == "ok", "Cette bibliothèque est endommagée.");
         });
     } catch (const std::exception &e) {
         fail(e);

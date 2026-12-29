@@ -24,6 +24,9 @@
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
+#ifdef Q_OS_UNIX
+#include <fcntl.h>
+#endif
 #ifdef Q_OS_LINUX
 #include <linux/fs.h>
 #include <sys/ioctl.h>
@@ -1471,7 +1474,16 @@ void Database::validateOutputPath(const QString &path) const {
 void copyFile(const QString &from, const QString &to, const std::atomic_bool *canceled) {
     QFile in(from);
     QSaveFile out(to);
-    check(in.open(QIODevice::ReadOnly), in.errorString());
+#ifdef Q_OS_UNIX
+    // Une base en service : la refermer ici rendrait les verrous que SQLite y tient (ils sont
+    // au processus, pas au descripteur), et un autre outil pourrait effacer son journal.
+    // Ce descripteur reste donc ouvert jusqu'à la fin du programme.
+    if (QFileInfo::exists(from + "-shm")) {
+        const int handle = ::open(QFile::encodeName(from).constData(), O_RDONLY | O_CLOEXEC);
+        check(handle >= 0 && in.open(handle, QIODevice::ReadOnly, QFileDevice::DontCloseHandle), "Lecture de la bibliothèque impossible.");
+    }
+#endif
+    check(in.isOpen() || in.open(QIODevice::ReadOnly), in.errorString());
     check(out.open(QIODevice::WriteOnly), out.errorString());
 #ifdef Q_OS_LINUX
     // Btrfs et XFS partagent les blocs : la copie est immédiate et n'occupe rien de plus.
@@ -1587,10 +1599,10 @@ std::pair<qint64, qint64> Database::compact() {
     checkpoint.exec("PRAGMA wal_checkpoint(TRUNCATE)");
     return {before, size()};
 }
-QString Database::integrity(const std::shared_ptr<std::atomic_bool> &canceled) const {
+QString Database::integrity(const std::shared_ptr<std::atomic_bool> &canceled, bool quick) const {
     const QueryCancellation cancellation(db_, canceled);
     QSqlQuery q(db_);
-    if (!q.exec("PRAGMA integrity_check"))
+    if (!q.exec(quick ? "PRAGMA quick_check" : "PRAGMA integrity_check"))
         throw std::runtime_error(q.lastError().text().toStdString());
     QStringList out;
     while (q.next())

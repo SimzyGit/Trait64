@@ -110,6 +110,6 @@ QVariantMap Database::salvage(const QString &source, const QString &target,
     }
     Database fixed(target);
     const int games = fixed.rebuildIndexes(progress);
-    return {{"games", games}, {"rows", rows}, {"lost", lost}, {"integrity", fixed.integrity()}};
+    return {{"games", games}, {"rows", rows}, {"lost", lost}, {"integrity", fixed.integrity({}, true)}};
 }
 } // namespace t64

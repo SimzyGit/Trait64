@@ -1031,7 +1031,7 @@ int main(int argc, char **argv) {
             db.addCard("after", QString::fromStdString(chess::constants::STARTPOS), "e2e4");
             check(db.cards().size() == 2 && backup.cards().size() == 1, "The library stays writable after a cancelled copy");
             backup.updateStatistics(); // sur la copie : trois parties ne valent aucun index
-            check(!backup.needsStatistics() && backup.integrity() == "ok", "Statistics leave the library sound");
+            check(!backup.needsStatistics() && backup.integrity() == "ok" && backup.integrity({}, true) == "ok", "Statistics leave the library sound");
         }
         const auto archive = dir.path() + "/test.t64";
         const auto first = QByteArray::fromStdString(games[0].pgn());

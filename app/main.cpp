@@ -188,7 +188,7 @@ static int openTrait64(Application &app, const QString &data, bool smoke, const 
         const int sweep = 150 + pages * step + (analyse ? 6000 : 0) + (importing ? 8000 : 0);
         for (int i = 0; i < pages; ++i)
             QTimer::singleShot(150 + i * step, &app, [window, i] { window->setProperty("page", i); });
-        QTimer::singleShot(sweep, &app, [window, &controller] {
+        QTimer::singleShot(sweep, &app, [window] {
             const int page = qEnvironmentVariableIsSet("T64_SCREENSHOT_PAGE")
                                  ? qEnvironmentVariableIntValue("T64_SCREENSHOT_PAGE")
                                  : 2;

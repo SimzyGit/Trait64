@@ -280,7 +280,9 @@ class Database {
     bool needsStatistics() const;
     void updateStatistics();
     void reloadStatistics(); // celles qu'une autre connexion vient d'écrire
-    QString integrity(const std::shared_ptr<std::atomic_bool> &canceled = {}) const;
+    // Rapide : la structure du fichier seule, sans recouper chaque index avec sa table — vingt fois
+    // plus court sur une grande base, et assez pour une copie.
+    QString integrity(const std::shared_ptr<std::atomic_bool> &canceled = {}, bool quick = false) const;
     // Puzzle bank: insert ignores references already present; returns the number added.
     int addPuzzles(const std::vector<Puzzle> &puzzles);
     // An unsolved puzzle near `rating` (± spread), optionally of a theme and a source.
