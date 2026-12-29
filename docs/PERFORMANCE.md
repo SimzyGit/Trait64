@@ -14,6 +14,11 @@ prises sur les tables (`Database::updateStatistics`, 0,04 s ici, faites en arri�
 | Arbre d'un adversaire, position de départ | 1 230 ms | < 30 ms |
 | Tableau d'un tournoi | 560 ms | 168 ms |
 
+Sur la même bibliothèque, le plus long gel de la fenêtre pendant les gestes courants (changer de page,
+ouvrir les bases, chercher, trier, préparer, fusionner, sauvegarder, restaurer) est de 91 ms :
+`desktop_tests --library-walk <dossier>`. Une sauvegarde prend 5 s ; une restauration 107 s, contre
+286 s quand elle recoupait chaque index au lieu de la seule structure du fichier.
+
 Le bilan d'une finale (0,4 à 0,5 s) se calcule hors de la fenêtre et se garde en mémoire. Les tris de
 toute la bibliothèque (Elo, tournoi, résultat : 0,6 à 1 s) restent des parcours complets, en
 arrière-plan et annulables : un index de plus par colonne ralentirait chaque import.

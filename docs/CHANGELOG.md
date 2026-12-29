@@ -20,6 +20,7 @@
 **Très grandes bases**
 
 - Fiche d'un joueur, bilans, préparation, tableau de tournoi : de plusieurs secondes à quelques centièmes sur 780 000 parties. SQLite n'avait aucune mesure de ses tables et relisait toute la base ; elles sont prises après chaque gros import, en moins d'une seconde.
+- Restaurer six gigaoctets : moins de deux minutes au lieu de cinq.
 - Le bilan d'une finale, demandé à chaque coup, se calcule hors de la fenêtre et se garde en mémoire.
 - Sauvegarder (y compris avant une mise à jour), restaurer, ouvrir, réparer, comparer deux bases, chercher les doublons, ranger par ouverture et exporter en Polyglot ou `.t64` ne figent plus la fenêtre.
 
