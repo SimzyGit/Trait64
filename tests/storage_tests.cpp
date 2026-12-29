@@ -13,6 +13,7 @@
 #include "cbz.h"
 #include "repertoirescan.h"
 #include "scid.h"
+#include "writing.h"
 #include <QDate>
 #include <QBuffer>
 #include <QCoreApplication>
@@ -2870,6 +2871,87 @@ int main(int argc, char **argv) {
                     break;
                 check(stop < 39, "Arranging ends");
             }
+        }
+        // Un dossier de position n'est pas gardé tant qu'il lui manque des parties en attente.
+        {
+            const auto pgn = dir.filePath("report-waiting.pgn"), path = dir.filePath("report-waiting.sqlite");
+            {
+                QFile file(pgn);
+                check(file.open(QIODevice::WriteOnly), "Report import file");
+                for (int i = 0; i < 5600; ++i)
+                    file.write(QString("[White \"W%1\"]\n[Black \"B%2\"]\n[Result \"1-0\"]\n\n1. e4 e5 1-0\n\n")
+                                   .arg(i / 7)
+                                   .arg(i)
+                                   .toUtf8());
+            }
+            const QString start = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+            const auto cached = [&] {
+                int count = -1;
+                {
+                    auto raw = QSqlDatabase::addDatabase("QSQLITE", "report-cache");
+                    raw.setDatabaseName(path);
+                    raw.open();
+                    QSqlQuery q("SELECT COUNT(*) FROM report_cache", raw);
+                    if (q.next())
+                        count = q.value(0).toInt();
+                }
+                QSqlDatabase::removeDatabase("report-cache");
+                return count;
+            };
+            t64::Database db(path);
+            db.runImportJob(db.createImportJob(pgn), [](const t64::ImportProgress &p) { return !p.arranging; });
+            // Coupé au milieu des positions : une partie des lignes est là, le reste attend.
+            int step = 0;
+            while (db.incomingGames() && db.openingReport(start)["total"].toInt() < 5000 && step < 100)
+                db.arrange([&, left = ++step](qint64, qint64) mutable { return --left > 0; }, 800);
+            check(db.arrange({}), "The waiting games are arranged");
+            check(db.openingReport(start)["total"].toInt() == 5600, "No partial report outlives the arranging");
+            check(cached() == 1, "A complete report is kept");
+            // L'index des fiches ne change aucun résultat, et cède la place à qui veut écrire.
+            const auto answers = [&] {
+                QVariantList all;
+                for (const char *sort : {"", "date", "players", "elo", "length", "white", "result", "eco", "event",
+                                         "site", "round", "whiteElo", "blackElo"})
+                    for (const bool reverse : {false, true}) {
+                        QVariantMap filters{{"sort", sort}, {"reverse", reverse}, {"limit", 40}};
+                        all << QVariant(db.search({}, {}, false, {}, false, filters));
+                        filters["cursor"] = all.last().toList().last();
+                        all << QVariant(db.search({}, "1-0", false, {}, false, filters));
+                        filters.remove("cursor");
+                        filters["offset"] = 25;
+                        all << QVariant(db.search({}, {}, false, start, false, filters));
+                        filters["pawnStructure"] = true;
+                        all << QVariant(db.search("W12", {}, false, start, false, filters));
+                    }
+                all << QVariant(db.search({}, {}, false, {}, false, {{"summary", true}}));
+                all << QVariant(db.search({}, {}, false, {}, false, {{"summary", true}, {"white", "W1"}}));
+                all << QVariant(db.positionStatistics(start)) << db.plans(start.toStdString(), 50);
+                all << QVariant(db.positionStatistics(start, {{"player", "B7"}}));
+                all << QVariant(db.similarPositions(start.toStdString(), 20, 50));
+                return all;
+            };
+            check(db.hasFacts(), "A new library has the facts index");
+            const auto with = answers();
+            {
+                auto raw = QSqlDatabase::addDatabase("QSQLITE", "facts-drop");
+                raw.setDatabaseName(path);
+                raw.open();
+                QSqlQuery q(raw);
+                check(q.exec("DROP INDEX games_facts"), "Removing the facts index");
+            }
+            QSqlDatabase::removeDatabase("facts-drop");
+            check(!db.hasFacts() && answers() == with, "The facts index changes no result");
+            const auto canceled = std::make_shared<std::atomic_bool>(true);
+            check(!db.prepareFacts(canceled) && !db.hasFacts(), "Preparing the facts can be cancelled");
+            canceled->store(false);
+            const auto connection = QSqlDatabase::database(QSqlDatabase::connectionNames().constFirst());
+            if (t64::QueryCancellation::sameLibrary(connection)) {
+                ++t64::writersWaiting;
+                const bool yielded = !db.prepareFacts(canceled);
+                --t64::writersWaiting;
+                check(yielded && !db.hasFacts(), "Preparing the facts gives way to a writer");
+            }
+            check(db.prepareFacts(canceled) && db.hasFacts() && answers() == with, "The facts index comes back");
         }
         // Deux connexions qui enregistrent en même temps attendent leur tour, sans refus.
         {

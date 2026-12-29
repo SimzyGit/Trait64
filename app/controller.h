@@ -1325,6 +1325,7 @@ class Controller : public QObject {
     std::shared_ptr<std::atomic_bool> closing_ = std::make_shared<std::atomic_bool>(false);
     // Les positions qu'un import interrompu a laissées en attente (voir Database::arrange).
     void arrangeLeftovers();
+    QString libraryTask_; // celle que runLibraryTask fait tourner, vide sinon
     std::unique_ptr<t64::Updater> updater_;
     QTimer backupTimer_;
     QFutureWatcher<QString> backupWorker_;

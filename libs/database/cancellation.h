@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
+#include "writing.h"
 #include <QSqlDatabase>
 #include <QSqlDriver>
 #include <QSqlQuery>
@@ -14,7 +15,9 @@ namespace t64 {
 // Only the shared atomic flag is written from the GUI thread.
 class QueryCancellation {
   public:
-    QueryCancellation(const QSqlDatabase &db, const std::shared_ptr<std::atomic_bool> &canceled) {
+    // `yields` : s'interrompt aussi dès qu'une autre connexion attend d'écrire.
+    QueryCancellation(const QSqlDatabase &db, const std::shared_ptr<std::atomic_bool> &canceled,
+                      bool yields = false) {
         if (!canceled)
             return;
         require(!canceled->load(), "Recherche annulée.");
@@ -33,9 +36,11 @@ class QueryCancellation {
         if (!sameLibrary(db))
             return;
         handle_ = handle;
-        sqlite3_progress_handler(
-            handle_, 1000, [](void *flag) { return static_cast<std::atomic_bool *>(flag)->load() ? 1 : 0; },
-            canceled.get());
+        const auto stops = [](void *flag) { return static_cast<std::atomic_bool *>(flag)->load() ? 1 : 0; };
+        const auto stopsOrYields = [](void *flag) {
+            return static_cast<std::atomic_bool *>(flag)->load() || writersWaiting > 0 ? 1 : 0;
+        };
+        sqlite3_progress_handler(handle_, 1000, yields ? +stopsOrYields : +stops, canceled.get());
     }
     ~QueryCancellation() {
         if (handle_)

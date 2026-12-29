@@ -342,6 +342,7 @@ Controller::Controller(const QString &path, QObject *parent)
         // this watcher's future. Capture the completed result before notifying it.
         const auto r = importer_.result();
         busy_ = false;
+        libraryTask_.clear();
         resumableImport_ = false;
         verifying_ = false;
         taskPoll_.stop();
@@ -446,8 +447,12 @@ Controller::Controller(const QString &path, QObject *parent)
             classifyQuietly(false);
             refreshFollowed();
         }
-        if (r.operation == "arrange" && r.error.isEmpty())
+        if (r.operation == "arrange" && r.error.isEmpty()) {
             classifyQuietly(false);
+            // Interrompu par une écriture, l'index des fiches se retente un peu plus tard.
+            if (!cancelTask_->load())
+                QTimer::singleShot(30000, this, &Controller::arrangeLeftovers);
+        }
         refreshLibrary();
         // Un dossier de recueils s'importe fichier par fichier : c'est la fin de l'un
         // qui lance le suivant, la base n'en supportant qu'un à la fois.

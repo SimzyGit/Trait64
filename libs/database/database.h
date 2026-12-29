@@ -107,6 +107,10 @@ class Database {
     // `progress` l'arrête : la suite reprendra où elle en est, à l'appel suivant.
     bool arrange(const std::function<bool(qint64 done, qint64 total)> &progress = {}, int piece = 100000);
     qint64 incomingGames() const;
+    // L'index des fiches (facts.cpp), qui dispense de relire les PGN pour trier ou compter. Une
+    // bibliothèque d'avant la 1.14.1 le reçoit en tâche de fond ; faux si quelqu'un devait écrire.
+    bool hasFacts() const;
+    bool prepareFacts(const std::shared_ptr<std::atomic_bool> &canceled);
     QVariantList importJobs() const;
     QVariantMap importJob(qint64 id) const;
     void forgetImportJob(qint64 id);
@@ -496,6 +500,9 @@ class Database {
     // Voir incoming.cpp : un import dépose ses positions au lieu de les ranger une à une.
     bool incoming_ = false;
     void createIncomingTables();
+    void createSmallFacts();
+    QString facts() const;
+    static bool onlyFacts(const QString &text);
     static qint64 incomingLimit();
     bool arrangeInterrupted() const;
     mutable int importing_ = 0; // ImportCache en cours : le premier règle, le dernier rétablit
@@ -532,6 +539,7 @@ class Database {
     void indexGame(const Prepared &game, qint64 id, bool existing);
     void retireOpeningStats(qint64 id);
     void creditOpeningStats(qint64 id);
+    qint64 changeMark() const;
     bool collectPositionMatches(const QString &fen, const std::shared_ptr<std::atomic_bool> &canceled) const;
     // Aucun index ne répond à « ces pièces sur ces cases » : les parties sont rejouées
     // toutes, une fois par motif, et la liste est gardée tant que la base ne change pas.

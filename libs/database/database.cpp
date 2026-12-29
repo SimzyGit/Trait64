@@ -170,6 +170,7 @@ Database::Database(const QString &path) : connection_(QUuid::createUuid().toStri
         upgradeV20(v);
         createPuzzleTables();
         createIncomingTables();
+        createSmallFacts();
         // Ce que révèle chaque partie passée au moteur (voir t64::SideFindings). Une table
         // ajoutée sans changer de version : une version antérieure de Trait64 l'ignore, et
         // un bilan qui ne l'a pas remplie se lit « à repasser au moteur ».
@@ -739,7 +740,13 @@ QVariantList Database::search(const QString &query, const QString &result, bool 
                 any << "(" + parts.join(" AND ") + ")";
             }
         any.removeDuplicates();
-        statement += " AND g.id IN(SELECT game_id FROM game_material WHERE " + any.join(" OR ") + ")";
+        // Quelques milliers de matériels différents pour des millions de lignes : on saute de
+        // l'un à l'autre dans l'index, et l'on ne lit que les parties de ceux qui conviennent.
+        statement += " AND g.id IN(SELECT game_id FROM game_material WHERE material IN(WITH RECURSIVE "
+                     "each(material) AS (SELECT MIN(material) FROM game_material UNION ALL SELECT (SELECT "
+                     "MIN(m.material) FROM game_material m WHERE m.material>each.material) FROM each WHERE "
+                     "each.material IS NOT NULL) SELECT material FROM each WHERE " +
+                     any.join(" OR ") + "))";
     }
     if (!filters.value("material").toString().isEmpty()) {
         statement += " AND g.id IN(SELECT game_id FROM game_material WHERE material=?)";
@@ -775,7 +782,11 @@ QVariantList Database::search(const QString &query, const QString &result, bool 
             field.ascending = !field.ascending;
     // Le bilan de la sélection entière : parties par année, par résultat et par tranche
     // d'Elo moyen (de cent en cent, 0 si l'un des deux manque), sans ordre ni limite.
+    // Par date et par ouverture, un index donne déjà l'ordre.
+    const bool light = !fullText && !sparsePosition && sort != "date" && sort != "eco" && hasFacts();
     if (filters.value("summary").toBool()) {
+        if (light && onlyFacts(statement.mid(columns.size())))
+            statement.replace(columns.size(), QString("FROM games g").size(), "FROM games g" + facts());
         statement = "SELECT substr(g.date,1,4),g.result,CASE WHEN g.white_elo>0 AND g.black_elo>0 THEN "
                     "(g.white_elo+g.black_elo)/200*100 ELSE 0 END,COUNT(*) " +
                     statement.mid(columns.size()) + " GROUP BY 1,2,3";
@@ -843,10 +854,14 @@ QVariantList Database::search(const QString &query, const QString &result, bool 
     } else {
         statement += orderedLimit;
         args << limit;
-    }
-    if (cursor.isEmpty() && filters.value("offset").toInt() > 0) {
-        statement += " OFFSET ?";
-        args << filters["offset"].toInt();
+        if (cursor.isEmpty() && filters.value("offset").toInt() > 0) {
+            statement += " OFFSET ?";
+            args << filters["offset"].toInt();
+        }
+        // Les fiches suffisent à choisir la page ; seules ses parties sont lues en entier.
+        if (const auto chosen = statement.mid(columns.size()); light && onlyFacts(chosen))
+            statement = columns + "FROM games g WHERE g.id IN(SELECT g.id FROM games g" + facts() +
+                        chosen.mid(QString("FROM games g").size()) + ") ORDER BY " + ordering.join(',');
     }
     QSqlQuery q(db_);
     q.prepare(statement);
@@ -1171,6 +1186,7 @@ QVariantMap Database::openingReport(const QString &fen, int models,
                 return report;
         }
     }
+    const auto before = changeMark();
     auto report = computeOpeningReport(key, models, canceled);
     // En dessous de quelques milliers de lignes, le calcul est plus rapide que la lecture.
     if (report["total"].toLongLong() >= 5000) {
@@ -1181,11 +1197,19 @@ QVariantMap Database::openingReport(const QString &fen, int models,
         // le dossier doit s'afficher tout de suite ; il sera gardé la fois suivante.
         QSqlQuery store(db_);
         store.exec("PRAGMA busy_timeout=0");
-        store.prepare("INSERT OR REPLACE INTO report_cache(key,models,payload) VALUES(?,?,?)");
-        store.addBindValue(key);
-        store.addBindValue(models);
-        store.addBindValue(payload);
-        store.exec();
+        // Ni un dossier calculé avant une écriture, ni un dossier auquel manquent les parties
+        // dont les positions attendent d'être rangées : rien ne viendrait plus les corriger.
+        if (store.exec("BEGIN IMMEDIATE")) {
+            if (changeMark() == before) {
+                store.prepare("INSERT OR REPLACE INTO report_cache(key,models,payload) SELECT ?,?,? WHERE NOT "
+                              "EXISTS(SELECT 1 FROM incoming_games)");
+                store.addBindValue(key);
+                store.addBindValue(models);
+                store.addBindValue(payload);
+                store.exec();
+            }
+            store.exec("COMMIT");
+        }
         store.exec("PRAGMA busy_timeout=5000");
     }
     return report;
@@ -1225,7 +1249,7 @@ QVariantMap Database::computeOpeningReport(qint64 key, int models,
     QSqlQuery q(db_);
     q.setForwardOnly(true);
     q.prepare("SELECT p.uci,p.san,g.id,g.white_elo,g.black_elo,g.result,g.date FROM positions p"
-              " JOIN games g ON g.id=p.game_id WHERE p.key=? AND g.deleted=0");
+              " JOIN games g" + facts() + " ON g.id=p.game_id WHERE p.key=? AND g.deleted=0");
     q.addBindValue(key);
     run(q);
     while (q.next()) {
@@ -1319,9 +1343,10 @@ QVariantList Database::positionStatistics(const QString &fen, const QVariantMap 
     check(colour == "white" || colour == "black" || colour == "both", "Couleur invalide.");
     QString statement =
         "SELECT DISTINCT p.game_id,p.uci,p.san,g.result,g.white_elo,g.black_elo,g.date "
-        "FROM positions p JOIN games g ON g.id=p.game_id WHERE p.key=? AND p.uci<>'' AND g.deleted=0";
+        "FROM positions p JOIN games g%1 ON g.id=p.game_id WHERE p.key=? AND p.uci<>'' AND g.deleted=0";
     QVariantList args{hashKey(fen.toStdString())};
     const auto player = filters["player"].toString().trimmed();
+    statement = statement.arg(player.isEmpty() ? facts() : QString()); // les noms n'y sont pas
     if (!player.isEmpty()) {
         // Sans casse : un pseudo Lichess se tape rarement avec ses majuscules. La requête
         // part de l'index des positions, la comparaison ne coûte rien.

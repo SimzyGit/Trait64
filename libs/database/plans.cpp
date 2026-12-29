@@ -6,16 +6,41 @@
 // ressemblance mesurée case par case.
 #include "cancellation.h"
 #include "database.h"
+#include "hardware.h"
 #include <QHash>
+#include <QScopeGuard>
 #include <QSet>
 #include <QSqlError>
 #include <QSqlQuery>
 #include <algorithm>
 #include <cstring>
 #include <stdexcept>
+#include <thread>
 
 namespace t64 {
 namespace {
+// Rejouer quelques centaines de parties prend une seconde ou deux sur un cœur : on se les
+// partage. `each` ne touche que l'élément qu'on lui donne, et ne lève rien.
+void shareOut(size_t count, const std::shared_ptr<std::atomic_bool> &canceled,
+              const std::function<void(size_t)> &each) {
+    std::atomic_size_t next{0};
+    const auto work = [&] {
+        for (size_t at = next++; at < count && !(canceled && canceled->load()); at = next++)
+            each(at);
+    };
+    {
+        std::vector<std::thread> others;
+        const auto join = qScopeGuard([&] {
+            for (auto &other : others)
+                other.join();
+        });
+        for (int i = 1; i < recommendedImportWorkers() && size_t(i) < count; ++i)
+            others.emplace_back(work);
+        work();
+    }
+    if (canceled && canceled->load())
+        throw std::runtime_error("Recherche annulée.");
+}
 // Une pièce et sa case d'arrivée (« Fd3 » s'écrit « Bd3 » ici, la notation choisie se
 // fait à l'affichage) ; un roque tel quel. Vide pour un coup de pion.
 QString pieceTarget(const std::string &san) {
@@ -38,9 +63,9 @@ QVariantMap Database::plans(const std::string &fen, int limit,
     const qint64 structure = pawnsKey(fen);
     QSqlQuery q(db_);
     q.setForwardOnly(true);
-    q.prepare("SELECT g.id,g.pgn,g.result,g.white_elo+g.black_elo FROM games g WHERE g.deleted=0 AND g.id IN("
-              "SELECT game_id FROM game_signatures WHERE pawns=?) ORDER BY g.white_elo+g.black_elo DESC,g.id "
-              "DESC LIMIT ?");
+    q.prepare("SELECT id,pgn,result,white_elo+black_elo FROM games WHERE id IN(SELECT g.id FROM games g" + facts() +
+              " WHERE g.deleted=0 AND g.id IN(SELECT game_id FROM game_signatures WHERE pawns=?) ORDER BY "
+              "g.white_elo+g.black_elo DESC,g.id DESC LIMIT ?) ORDER BY white_elo+black_elo DESC,id DESC");
     q.addBindValue(structure);
     q.addBindValue(limit);
     if (!q.exec())
@@ -53,16 +78,25 @@ QVariantMap Database::plans(const std::string &fen, int limit,
         bool rupture = false;
     };
     std::array<QHash<QString, Tally>, 2> sides;
-    int games = 0;
-    while (q.next()) {
-        if (canceled && canceled->load())
-            throw std::runtime_error("Recherche annulée.");
+    struct Found {
+        qint64 id;
+        std::string pgn;
+        QString result;
+        int elo;
         std::vector<Game> parsed;
+    };
+    std::vector<Found> found;
+    while (q.next())
+        found.push_back({q.value(0).toLongLong(), q.value(1).toString().toStdString(), q.value(2).toString(),
+                         q.value(3).toInt(), {}});
+    shareOut(found.size(), canceled, [&](size_t at) {
         try {
-            parsed = parsePgn(q.value(1).toString().toStdString());
+            found[at].parsed = parsePgn(found[at].pgn);
         } catch (const std::exception &) {
-            continue;
         }
+    });
+    int games = 0;
+    for (const auto &[id, pgn, result, elo, parsed] : found) {
         if (parsed.size() != 1)
             continue;
         const auto &game = parsed.front();
@@ -73,9 +107,6 @@ QVariantMap Database::plans(const std::string &fen, int limit,
         if (at == line.size())
             continue;
         ++games;
-        const auto result = q.value(2).toString();
-        const qint64 id = q.value(0).toLongLong();
-        const int elo = q.value(3).toInt();
         std::array<QSet<QString>, 2> seen;
         // Les coups qui suivent, tant que la structure tient ; le coup de pion qui la change
         // est la rupture, et l'exploration de cette partie s'arrête là.
@@ -158,29 +189,39 @@ QVariantList Database::similarPositions(const std::string &fen, int limit, int c
     const bool whiteToMove = fen.find(" b ") == std::string::npos;
     QSqlQuery q(db_);
     q.setForwardOnly(true);
-    q.prepare("SELECT g.id,g.pgn,g.white,g.black,g.result,g.date,g.white_elo,g.black_elo FROM games g WHERE "
-              "g.deleted=0 AND g.id IN(SELECT game_id FROM game_material WHERE material=?) ORDER BY "
-              "g.white_elo+g.black_elo DESC,g.id DESC LIMIT ?");
+    q.prepare("SELECT id,pgn,white,black,result,date,white_elo,black_elo FROM games WHERE id IN(SELECT g.id FROM "
+              "games g" + facts() + " WHERE g.deleted=0 AND g.id IN(SELECT game_id FROM game_material WHERE "
+              "material=?) ORDER BY g.white_elo+g.black_elo DESC,g.id DESC LIMIT ?) ORDER BY "
+              "white_elo+black_elo DESC,id DESC");
     q.addBindValue(code);
     q.addBindValue(std::max(candidates, 1));
     if (!q.exec())
         throw std::runtime_error(q.lastError().text().toStdString());
     struct Hit {
-        int distance;
+        std::string pgn;
         QVariantMap row;
+        int distance = -1;
     };
     std::vector<Hit> hits;
-    while (q.next()) {
-        if (canceled && canceled->load())
-            throw std::runtime_error("Recherche annulée.");
+    while (q.next())
+        hits.push_back({q.value(1).toString().toStdString(),
+                        {{"id", q.value(0)},
+                         {"white", q.value(2)},
+                         {"black", q.value(3)},
+                         {"result", q.value(4)},
+                         {"date", q.value(5)},
+                         {"whiteElo", q.value(6)},
+                         {"blackElo", q.value(7)}}});
+    shareOut(hits.size(), canceled, [&](size_t at) {
+        auto &hit = hits[at];
         std::vector<Game> parsed;
         try {
-            parsed = parsePgn(q.value(1).toString().toStdString());
+            parsed = parsePgn(hit.pgn);
         } catch (const std::exception &) {
-            continue;
+            return;
         }
         if (parsed.size() != 1)
-            continue;
+            return;
         const auto &game = parsed.front();
         int best = 13, bestNode = -1;
         for (const int n : game.mainline()) {
@@ -198,19 +239,13 @@ QVariantList Database::similarPositions(const std::string &fen, int limit, int c
                 best = distance, bestNode = n;
         }
         if (bestNode < 0)
-            continue;
-        hits.push_back({best,
-                        {{"id", q.value(0)},
-                         {"node", bestNode},
-                         {"fen", QString::fromStdString(game.nodes[bestNode].fen)},
-                         {"distance", best},
-                         {"white", q.value(2)},
-                         {"black", q.value(3)},
-                         {"result", q.value(4)},
-                         {"date", q.value(5)},
-                         {"whiteElo", q.value(6)},
-                         {"blackElo", q.value(7)}}});
-    }
+            return;
+        hit.distance = best;
+        hit.row["node"] = bestNode;
+        hit.row["fen"] = QString::fromStdString(game.nodes[bestNode].fen);
+        hit.row["distance"] = best;
+    });
+    std::erase_if(hits, [](const Hit &hit) { return hit.distance < 0; });
     // Les plus proches d'abord ; à égalité, l'ordre de la requête (les mieux classées).
     std::stable_sort(hits.begin(), hits.end(),
                      [](const Hit &a, const Hit &b) { return a.distance < b.distance; });

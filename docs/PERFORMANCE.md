@@ -43,7 +43,27 @@ Dans une base vide, 10 000 parties : 1 075 → 1 203 parties/s. L'écart vient d
 - les lots comptent 20 000 parties : une coupure en fait relire autant au plus.
 
 Les index obtenus sont identiques, ligne à ligne, à ceux d'un import partie par partie ; `storage_tests`
-coupe aussi le rangement à chaque étape. Au-delà de 500 000 parties, rien n'a été mesuré.
+coupe aussi le rangement à chaque étape. Dans une base de 1,3 million de parties
+(11 Go), 18 000 parties plus courtes : 464 → 537 parties/s depuis que les joueurs se comptent aussi par lot.
+
+## Chercher et trier dans 1,3 million de parties — 29 décembre 2026
+
+Lire l'Elo ou la date d'une partie obligeait SQLite à relire sa ligne, PGN compris. L'index `games_facts`
+(`libs/database/facts.cpp`) ne garde que ces fiches, rangées par numéro : 180 octets par partie. Même
+bibliothèque de 11 Go, déjà en mémoire, 4 cœurs :
+
+| | Avant | Après |
+|---|---:|---:|
+| Tri par Elo, tournoi, lieu, ronde, longueur | 1,5 à 1,6 s | 0,22 à 0,24 s |
+| Finales de tours | 1,6 s | 0,25 s |
+| Bilan de toute la bibliothèque | 2,9 s | 1,5 s |
+| Positions semblables | 2,6 à 3,0 s | 0,8 à 1,1 s |
+| Plans d'une structure | 0,39 à 0,45 s | 0,11 à 0,12 s |
+| Dossier de la position de départ, la première fois | 4,5 s | 3,4 s |
+| Même structure de pions | 0,03 s | 0,03 s |
+
+Les positions semblables et les plans rejouent leurs parties sur plusieurs cœurs. La bibliothèque est
+fabriquée en répétant 65 096 parties réelles, noms, dates et positions décalés.
 
 ## Faut-il un autre langage ? — 29 décembre 2026
 

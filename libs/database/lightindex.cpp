@@ -289,18 +289,19 @@ void Database::collectReplayMatches(const QString &key, const char *table,
         run(insert);
     }
 }
+// Change dès que la base est écrite, par cette connexion ou par une autre.
+qint64 Database::changeMark() const {
+    QSqlQuery q(db_);
+    qint64 mark = 0;
+    for (const char *probe : {"SELECT total_changes()", "PRAGMA data_version"})
+        if (q.exec(probe) && q.next())
+            mark = mark * 1000003 + q.value(0).toLongLong();
+    return mark;
+}
 bool Database::collectPositionMatches(const QString &fen,
                                       const std::shared_ptr<std::atomic_bool> &canceled) const {
-    const auto state = [this] {
-        QSqlQuery q(db_);
-        qint64 mark = 0;
-        for (const char *probe : {"SELECT total_changes()", "PRAGMA data_version"})
-            if (q.exec(probe) && q.next())
-                mark = mark * 1000003 + q.value(0).toLongLong();
-        return mark;
-    };
     const auto key = hashKey(fen.toStdString());
-    if (lateValid_ && lateKey_ == key && lateState_ == state())
+    if (lateValid_ && lateKey_ == key && lateState_ == changeMark())
         return lateSparse_;
     lateValid_ = false;
     sql("CREATE TEMP TABLE IF NOT EXISTS scan_hits(game_id INTEGER PRIMARY KEY)");
@@ -352,7 +353,7 @@ bool Database::collectPositionMatches(const QString &fen,
             run(fill);
         }
     lateKey_ = key;
-    lateState_ = state();
+    lateState_ = changeMark();
     lateValid_ = true;
     return lateSparse_;
 }

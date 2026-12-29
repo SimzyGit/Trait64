@@ -483,6 +483,7 @@ void Controller::runLibraryTask(const QString &operation,
     try {
         need(!busy_, "Attendez la fin du traitement.");
         busy_ = true;
+        libraryTask_ = operation;
         cancelTask_->store(false);
         taskProgress_->store(0);
         taskPoll_.start();

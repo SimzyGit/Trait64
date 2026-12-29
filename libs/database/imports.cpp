@@ -242,25 +242,28 @@ QVariantMap Database::runImportJob(qint64 id, const std::function<bool(const Imp
             return count.value(0).toLongLong();
         };
         // FTS5 referme son index à chaque requête qui peut échouer, donc à chaque partie : un
-        // sixième du temps. Le déclencheur s'efface le temps du lot, dans la même transaction,
-        // et les parties nouvelles y entrent toutes ensemble.
+        // sixième du temps. Et compter chaque joueur à chaque partie déplace sa ligne dans le
+        // classement. Ces deux déclencheurs s'effacent le temps du lot, dans la même
+        // transaction, et les parties nouvelles y entrent toutes ensemble.
         const auto single = [&](const QString &text) {
             QSqlQuery q(db_);
             require(q.exec(text), q.lastError().text());
             return q.next() ? q.value(0) : QVariant();
         };
-        const auto names =
-            fts_ ? single("SELECT sql FROM sqlite_schema WHERE type='trigger' AND name='fts_insert'").toString()
-                 : QString();
+        const auto trigger = [&](const char *name) {
+            return single(QString("SELECT sql FROM sqlite_schema WHERE type='trigger' AND name='%1'").arg(name))
+                .toString();
+        };
+        const auto names = fts_ ? trigger("fts_insert") : QString(), totals = trigger("game_totals_insert");
         qint64 lastGame = 0;
         auto begin = [&] {
             if (!transaction) {
                 sql("BEGIN IMMEDIATE");
                 transaction = true;
-                if (!names.isEmpty()) {
-                    lastGame = single("SELECT MAX(id) FROM games").toLongLong();
+                lastGame = single("SELECT MAX(id) FROM games").toLongLong();
+                if (!names.isEmpty())
                     sql("DROP TRIGGER fts_insert");
-                }
+                sql("DROP TRIGGER IF EXISTS game_totals_insert");
                 batchBefore = gameCount();
                 batchAdded = p.added;
             }
@@ -273,6 +276,18 @@ QVariantMap Database::runImportJob(qint64 id, const std::function<bool(const Imp
                             "id,white,black,event,eco,collection,date FROM games WHERE id>%1 ORDER BY id")
                         .arg(lastGame));
                 sql(names);
+            }
+            if (!totals.isEmpty()) {
+                const auto fresh = QString(" FROM games WHERE id>%1 AND deleted=0").arg(lastGame);
+                sql("UPDATE library_counts SET games=games+n,favorites=favorites+f,whiteWins=whiteWins+w,"
+                    "draws=draws+d,blackWins=blackWins+b FROM (SELECT COUNT(*) n,SUM(favorite=1) f,"
+                    "SUM(result='1-0') w,SUM(result='1/2-1/2') d,SUM(result='0-1') b" +
+                    fresh + ") WHERE id=1 AND n>0");
+                sql("INSERT INTO player_counts(name,games) SELECT name,COUNT(*) FROM (SELECT COALESCE(white,'') "
+                    "name" +
+                    fresh + " UNION ALL SELECT COALESCE(black,'')" + fresh +
+                    ") WHERE true GROUP BY name ON CONFLICT(name) DO UPDATE SET games=games+excluded.games");
+                sql(totals);
             }
             p.added = batchAdded + gameCount() - batchBefore;
             QSqlQuery q(db_);

@@ -11,8 +11,7 @@ Ce qui reste à faire, du plus utile au moins urgent. Ce qui est livré se lit d
 
 ## À améliorer
 
-- [ ] Très grandes bases : mesurer l'import à 5 et 10 millions de parties (un million est qualifié).
-- [ ] Recherche par structure de pions plus rapide sur une grosse bibliothèque.
+- [ ] Très grandes bases : mesurer l'import à 5 et 10 millions de parties (1,3 million est qualifié).
 - [ ] Questions d'entraînement natives des bases `.2cbh`.
 - [ ] Lecture automatique d'une feuille de partie manuscrite : peu fiable aujourd'hui, la saisie assistée à côté de la photo la remplace.
 - [ ] Livres scannés sur téléphone : la lecture demande Tesseract, installé sur l'ordinateur.

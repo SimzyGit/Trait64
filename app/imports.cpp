@@ -37,12 +37,14 @@ QString Controller::taskStatus() const {
         if (const auto &p = importView_->progress; p.arranging && p.toArrange > 0)
             return tr("Classement des positions · %1 %").arg(100 * p.arranged / p.toArrange);
     }
+    if (libraryTask_ == "arrange")
+        return tr("Préparation des tris et des recherches…");
     return QString("Traitement en cours · %1 parties lues").arg(taskProgress());
 }
 
 void Controller::arrangeLeftovers() {
     try {
-        if (!db_->incomingGames())
+        if (!db_->incomingGames() && db_->hasFacts())
             return;
         if (busy_) {
             QTimer::singleShot(30000, this, &Controller::arrangeLeftovers);
@@ -52,13 +54,14 @@ void Controller::arrangeLeftovers() {
         return;
     }
     runLibraryTask("arrange", [view = importView_, canceled = cancelTask_](t64::Database &db, ImportResult &) {
-        db.arrange([&](qint64 done, qint64 total) {
-            std::lock_guard guard(view->mutex);
-            view->progress.arranging = true;
-            view->progress.arranged = done;
-            view->progress.toArrange = total;
-            return !canceled->load();
-        });
+        if (db.arrange([&](qint64 done, qint64 total) {
+                std::lock_guard guard(view->mutex);
+                view->progress.arranging = true;
+                view->progress.arranged = done;
+                view->progress.toArrange = total;
+                return !canceled->load();
+            }))
+            db.prepareFacts(canceled);
     });
 }
 

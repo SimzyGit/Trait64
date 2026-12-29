@@ -3972,5 +3972,6 @@
   "Il manque des fichiers d’affichage : réinstallez Trait64.": "Display files are missing: reinstall Trait64.",
   "Avant une réparation": "Before a repair",
   "Classement des positions · %1 %": "Sorting positions · %1 %",
-  "Classement des positions : %1 parties sur %2. La recherche par position les trouvera ensuite.": "Sorting positions: %1 of %2 games. Position search will find them afterwards."
+  "Classement des positions : %1 parties sur %2. La recherche par position les trouvera ensuite.": "Sorting positions: %1 of %2 games. Position search will find them afterwards.",
+  "Préparation des tris et des recherches…": "Preparing sorting and searches…"
 }
