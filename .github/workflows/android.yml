@@ -156,7 +156,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
-      IMAGE: system-images;android-30;google_apis;x86_64
+      IMAGE: system-images;android-34;google_apis;x86_64
       ANDROID_AVD_HOME: ${{ github.workspace }}/avd
     steps:
       - uses: actions/download-artifact@v7
@@ -179,7 +179,8 @@ jobs:
           "$adb" shell getprop ro.product.cpu.abilist
           "$adb" install Trait64-*.apk
           "$adb" logcat -c
-          "$adb" shell am start -n io.github.simzygit.trait64/org.qtproject.qt.android.bindings.QtActivity --es applicationArguments --check-download
+          "$adb" shell setprop debug.trait64.essai oui
+          "$adb" shell am start -n io.github.simzygit.trait64/org.qtproject.qt.android.bindings.QtActivity
           for _ in $(seq 50); do
             sleep 5
             "$adb" logcat -d > journal.txt

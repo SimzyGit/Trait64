@@ -2,6 +2,9 @@
 #include "controller.h"
 #include "portable.h"
 #include "local_network.h"
+#ifdef Q_OS_ANDROID
+#include <sys/system_properties.h>
+#endif
 #include <QDebug>
 #include <QDir>
 #include <QElapsedTimer>
@@ -101,7 +104,13 @@ int main(int argc, char *argv[]) {
         if (!smoke)
             controller.startBackgroundServices();
         // L'essai de l'APK sur un appareil simulé : une petite base du catalogue, de bout en bout.
-        if (app.arguments().contains("--check-download")) {
+        // Android n'accepte d'arguments qu'en débogage : l'essai se demande par une propriété système.
+        bool checkDownload = app.arguments().contains("--check-download");
+#ifdef Q_OS_ANDROID
+        char property[PROP_VALUE_MAX] = {};
+        checkDownload = __system_property_get("debug.trait64.essai", property) > 0;
+#endif
+        if (checkDownload) {
             auto *content = controller.content();
             QObject::connect(content, &t64::Content::ready, &app,
                              [] { qInfo("essai du téléchargement : réussi"); });
