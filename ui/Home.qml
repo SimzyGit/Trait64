@@ -96,6 +96,8 @@ ScrollView {
                     TButton {text:qsTr("S’entraîner");accent:today.due>0;Layout.fillWidth:true;onClicked:root.showTraining()}
                     TButton {text:qsTr("Mes répertoires");Layout.fillWidth:true;onClicked:root.showRepertoires()}
                 }
+                TButton {objectName:"homeMistakes";visible:(root.backend.puzzles.mine||0)>0;enabled:!root.backend.busy
+                    text:qsTr("S’exercer sur mes fautes");Layout.fillWidth:true;onClicked:root.backend.startPuzzle("","mine")}
             }
             // Les dernières parties, avec leur résultat.
             Card {

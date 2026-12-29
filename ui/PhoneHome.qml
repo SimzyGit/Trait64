@@ -29,6 +29,11 @@ PhonePage {
         onClicked: root.shell.daily()
     }
     PhoneTile {
+        objectName: "mobileMistakes"; visible: ((root.backend.puzzles || {}).mine || 0) > 0
+        Layout.fillWidth: true; wide: true; glyph: "training"; title: qsTr("Vos propres fautes")
+        detail: qsTr("S’exercer sur mes fautes"); onClicked: root.backend.startPuzzle("", "mine")
+    }
+    PhoneTile {
         Layout.fillWidth: true; wide: true; visible: root.backend.state.title !== undefined && (root.backend.state.canBack || root.backend.state.canForward)
         glyph: "resume"; title: root.backend.state.playing ? qsTr("Reprendre la partie") : qsTr("Reprendre l’étude"); detail: root.backend.state.title || ""
         onClicked: root.shell.page = 2
