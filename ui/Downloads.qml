@@ -48,7 +48,7 @@ ColumnLayout {width:downloadsViewport.availableWidth;height:Math.max(downloadsVi
             delegate: Rectangle {
                 required property var modelData
                 width: list.width; height: column.implicitHeight + 24
-                color: root.palette.alternateBase; radius: 2
+                color: root.palette.alternateBase; radius: 4
                 ColumnLayout {
                     id: column; anchors.left: parent.left; anchors.right: parent.right; anchors.top: parent.top; anchors.margins: 12
                     spacing: 6
@@ -127,7 +127,7 @@ ColumnLayout {width:downloadsViewport.availableWidth;height:Math.max(downloadsVi
                 required property var modelData
                 width: history.width
                 Label {text: (modelData.title || qsTr("Import PGN local")) + " · " + modelData.date; font.bold: true}
-                Label {text: qsTr("%1 partie(s) lue(s), %2 nouvelle(s).").arg(modelData.processed).arg(modelData.added); font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
+                Label {text: controller.counted(qsTr("%1 partie(s) lue(s), %2 nouvelle(s).").arg(modelData.processed).arg(modelData.added)); font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
                 Label {text: modelData.file; Layout.fillWidth: true; wrapMode: Text.WrapAnywhere; font.pixelSize:Math.round(10*controller.preferences.fontScale*controller.preferences.uiScale)}
                 Label {text: modelData.sha256 ? "SHA-256 : " + modelData.sha256 : qsTr("Empreinte non enregistrée pour cet import local."); Layout.fillWidth: true; wrapMode: Text.WrapAnywhere; font.pixelSize:Math.round(10*controller.preferences.fontScale*controller.preferences.uiScale)}
             }

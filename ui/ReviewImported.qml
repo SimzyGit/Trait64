@@ -20,7 +20,7 @@ ColumnLayout {
 
     Label {
         Layout.fillWidth: true; wrapMode: Text.WordWrap; font.bold: true
-        text: qsTr("%1 nouvelle(s) partie(s) à passer en revue").arg(root.count)
+        text: controller.counted(qsTr("%1 nouvelle(s) partie(s) à passer en revue").arg(root.count))
     }
     Label {
         Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText

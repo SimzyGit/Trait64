@@ -1,0 +1,122 @@
+# Noms d'ouvertures : anglais, français, espagnol, allemand, italien, portugais, néerlandais.
+# « = » : un nom entier ou un segment. « + » : un mot final, « %1 » prend ce qui précède.
+# « ~ » : un qualificatif, placé dans « %1 ».
+=	Sicilian Defense	Défense sicilienne	Defensa siciliana	Sizilianische Verteidigung	Difesa siciliana	Defesa siciliana	Siciliaanse verdediging
+=	Ruy Lopez	Partie espagnole	Apertura española	Spanische Partie	Partita spagnola	Abertura espanhola	Spaanse partij
+=	French Defense	Défense française	Defensa francesa	Französische Verteidigung	Difesa francese	Defesa francesa	Franse verdediging
+=	Italian Game	Partie italienne	Apertura italiana	Italienische Partie	Partita italiana	Abertura italiana	Italiaanse partij
+=	Queen's Gambit	Gambit dame	Gambito de dama	Damengambit	Gambetto di donna	Gambito da dama	Damegambiet
+=	Queen's Gambit Declined	Gambit dame refusé	Gambito de dama rehusado	Abgelehntes Damengambit	Gambetto di donna rifiutato	Gambito da dama recusado	Geweigerd damegambiet
+=	Queen's Gambit Accepted	Gambit dame accepté	Gambito de dama aceptado	Angenommenes Damengambit	Gambetto di donna accettato	Gambito da dama aceito	Aangenomen damegambiet
+=	King's Gambit	Gambit roi	Gambito de rey	Königsgambit	Gambetto di re	Gambito do rei	Koningsgambiet
+=	King's Gambit Accepted	Gambit roi accepté	Gambito de rey aceptado	Angenommenes Königsgambit	Gambetto di re accettato	Gambito do rei aceito	Aangenomen koningsgambiet
+=	King's Gambit Declined	Gambit roi refusé	Gambito de rey rehusado	Abgelehntes Königsgambit	Gambetto di re rifiutato	Gambito do rei recusado	Geweigerd koningsgambiet
+=	English Opening	Ouverture anglaise	Apertura inglesa	Englische Eröffnung	Apertura inglese	Abertura inglesa	Engelse opening
+=	English Defense	Défense anglaise	Defensa inglesa	Englische Verteidigung	Difesa inglese	Defesa inglesa	Engelse verdediging
+=	King's Indian Defense	Défense est-indienne	Defensa india de rey	Königsindische Verteidigung	Difesa est-indiana	Defesa índia do rei	Konings-Indische verdediging
+=	King's Indian Attack	Attaque est-indienne	Ataque indio de rey	Königsindischer Angriff	Attacco est-indiano	Ataque índio do rei	Konings-Indische aanval
+=	Queen's Indian Defense	Défense ouest-indienne	Defensa india de dama	Damenindische Verteidigung	Difesa ovest-indiana	Defesa índia da dama	Dame-Indische verdediging
+=	Nimzo-Indian Defense	Défense nimzo-indienne	Defensa nimzoindia	Nimzowitsch-Indische Verteidigung	Difesa nimzo-indiana	Defesa nimzo-índia	Nimzo-Indische verdediging
+=	Bogo-Indian Defense	Défense bogo-indienne	Defensa bogoindia	Bogoljubow-Indische Verteidigung	Difesa bogo-indiana	Defesa bogo-índia	Bogo-Indische verdediging
+=	Old Indian Defense	Vieille défense indienne	Defensa india antigua	Altindische Verteidigung	Difesa vecchio-indiana	Defesa índia antiga	Oud-Indische verdediging
+=	Indian Defense	Défense indienne	Defensa india	Indische Verteidigung	Difesa indiana	Defesa índia	Indische verdediging
+=	Caro-Kann Defense	Défense Caro-Kann	Defensa Caro-Kann	Caro-Kann-Verteidigung	Difesa Caro-Kann	Defesa Caro-Kann	Caro-Kann-verdediging
+=	Dutch Defense	Défense hollandaise	Defensa holandesa	Holländische Verteidigung	Difesa olandese	Defesa holandesa	Hollandse verdediging
+=	Semi-Slav Defense	Défense semi-slave	Defensa semieslava	Halbslawische Verteidigung	Difesa semi-slava	Defesa semi-eslava	Half-Slavische verdediging
+=	Slav Defense	Défense slave	Defensa eslava	Slawische Verteidigung	Difesa slava	Defesa eslava	Slavische verdediging
+=	Scandinavian Defense	Défense scandinave	Defensa escandinava	Skandinavische Verteidigung	Difesa scandinava	Defesa escandinava	Scandinavische verdediging
+=	Petrov's Defense	Défense russe (Petrov)	Defensa Petrov	Russische Verteidigung	Difesa russa (Petrov)	Defesa Petrov	Russische verdediging
+=	Scotch Game	Partie écossaise	Apertura escocesa	Schottische Partie	Partita scozzese	Abertura escocesa	Schotse partij
+=	Scotch Gambit	Gambit écossais	Gambito escocés	Schottisches Gambit	Gambetto scozzese	Gambito escocês	Schots gambiet
+=	Vienna Game	Partie viennoise	Apertura vienesa	Wiener Partie	Partita viennese	Abertura vienense	Weense partij
+=	Vienna Gambit	Gambit viennois	Gambito vienés	Wiener Gambit	Gambetto viennese	Gambito vienense	Weens gambiet
+=	Bishop's Opening	Ouverture du fou	Apertura del alfil	Läuferspiel	Apertura d'alfiere	Abertura do bispo	Loperopening
+=	Four Knights Game	Partie des quatre cavaliers	Apertura de los cuatro caballos	Vierspringerspiel	Partita dei quattro cavalli	Abertura dos quatro cavalos	Vierpaardenspel
+=	Three Knights Opening	Partie des trois cavaliers	Apertura de los tres caballos	Dreispringerspiel	Partita dei tre cavalli	Abertura dos três cavalos	Driepaardenspel
+=	King's Pawn Game	Partie du pion roi	Apertura de peón de rey	Königsbauernspiel	Partita di re	Abertura do peão do rei	Koningspionspel
+=	King's Pawn Opening	Partie du pion roi	Apertura de peón de rey	Königsbauernspiel	Partita di re	Abertura do peão do rei	Koningspionspel
+=	Queen's Pawn Game	Partie du pion dame	Apertura de peón de dama	Damenbauernspiel	Partita di donna	Abertura do peão da dama	Damepionspel
+=	King's Knight Opening	Partie du cavalier roi	Apertura del caballo de rey	Königsspringerspiel	Apertura del cavallo di re	Abertura do cavalo do rei	Koningspaardopening
+=	Center Game	Partie du centre	Apertura del centro	Mittelgambit	Partita del centro	Abertura do centro	Middengambiet
+=	Modern Defense	Défense moderne	Defensa moderna	Moderne Verteidigung	Difesa moderna	Defesa moderna	Moderne verdediging
+=	Catalan Opening	Ouverture catalane	Apertura catalana	Katalanische Eröffnung	Apertura catalana	Abertura catalã	Catalaanse opening
+=	Hungarian Opening	Ouverture hongroise	Apertura húngara	Ungarische Eröffnung	Apertura ungherese	Abertura húngara	Hongaarse opening
+=	Polish Opening	Ouverture polonaise	Apertura polaca	Polnische Eröffnung	Apertura polacca	Abertura polonesa	Poolse opening
+=	Polish Defense	Défense polonaise	Defensa polaca	Polnische Verteidigung	Difesa polacca	Defesa polonesa	Poolse verdediging
+=	Portuguese Opening	Ouverture portugaise	Apertura portuguesa	Portugiesische Eröffnung	Apertura portoghese	Abertura portuguesa	Portugese opening
+=	Czech Defense	Défense tchèque	Defensa checa	Tschechische Verteidigung	Difesa ceca	Defesa tcheca	Tsjechische verdediging
+=	Mexican Defense	Défense mexicaine	Defensa mexicana	Mexikanische Verteidigung	Difesa messicana	Defesa mexicana	Mexicaanse verdediging
+=	London System	Système de Londres	Sistema Londres	Londoner System	Sistema Londra	Sistema Londres	Londen-systeem
+=	Danish Gambit	Gambit danois	Gambito danés	Nordisches Gambit	Gambetto danese	Gambito dinamarquês	Deens gambiet
+=	Danish Gambit Accepted	Gambit danois accepté	Gambito danés aceptado	Angenommenes Nordisches Gambit	Gambetto danese accettato	Gambito dinamarquês aceito	Aangenomen Deens gambiet
+=	Latvian Gambit	Gambit letton	Gambito letón	Lettisches Gambit	Gambetto lettone	Gambito letão	Lets gambiet
+=	Latvian Gambit Accepted	Gambit letton accepté	Gambito letón aceptado	Angenommenes Lettisches Gambit	Gambetto lettone accettato	Gambito letão aceito	Aangenomen Lets gambiet
+=	Elephant Gambit	Gambit de l'éléphant	Gambito elefante	Mittelgambit im Nachzuge	Gambetto elefante	Gambito elefante	Olifantgambiet
+=	Lion Defense	Défense du lion	Defensa del león	Löwen-Verteidigung	Difesa del leone	Defesa do leão	Leeuwverdediging
+=	Rat Defense	Défense du rat	Defensa de la rata	Ratten-Verteidigung	Difesa del ratto	Defesa do rato	Ratverdediging
+=	Kangaroo Defense	Défense du kangourou	Defensa canguro	Känguru-Verteidigung	Difesa canguro	Defesa canguru	Kangoeroeverdediging
+=	Two Knights Defense	Défense des deux cavaliers	Defensa de los dos caballos	Zweispringerspiel	Difesa dei due cavalli	Defesa dos dois cavalos	Tweepaardenspel
+=	Main Line	Ligne principale	Línea principal	Hauptvariante	Linea principale	Linha principal	Hoofdvariant
+=	Closed	Fermée	Cerrada	Geschlossen	Chiusa	Fechada	Gesloten
+=	Open	Ouverte	Abierta	Offen	Aperta	Aberta	Open
+=	Accepted	Accepté	Aceptado	Angenommen	Accettato	Aceito	Aangenomen
+=	Declined	Refusé	Rehusado	Abgelehnt	Rifiutato	Recusado	Geweigerd
+=	Dragon Variation	Variante du dragon	Variante del dragón	Drachenvariante	Variante del dragone	Variante do dragão	Drakenvariant
+=	Accelerated Dragon	Dragon accéléré	Dragón acelerado	Beschleunigter Drache	Dragone accelerato	Dragão acelerado	Versnelde draak
+=	Exchange Variation	Variante d'échange	Variante del cambio	Abtauschvariante	Variante di cambio	Variante das trocas	Ruilvariant
+=	Advance Variation	Variante d'avance	Variante del avance	Vorstoßvariante	Variante di spinta	Variante do avanço	Doorschuifvariant
+=	Berlin Defense	Défense berlinoise	Defensa berlinesa	Berliner Verteidigung	Difesa berlinese	Defesa berlinense	Berlijnse verdediging
+=	Four Pawns Attack	Attaque des quatre pions	Ataque de los cuatro peones	Vierbauernangriff	Attacco dei quattro pedoni	Ataque dos quatro peões	Vierpionnenaanval
+=	Poisoned Pawn Variation	Variante du pion empoisonné	Variante del peón envenenado	Bauernraubvariante	Variante del pedone avvelenato	Variante do peão envenenado	Vergiftigde-pionvariant
+=	Minority Attack	Attaque de minorité	Ataque de minorías	Minoritätsangriff	Attacco di minoranza	Ataque de minoria	Minderheidsaanval
+=	Stonewall Variation	Stonewall	Stonewall	Stonewall-Variante	Stonewall	Stonewall	Stonewall
+=	Giuoco Piano	Giuoco Piano	Giuoco Piano	Giuoco Piano	Giuoco Piano	Giuoco Piano	Giuoco Piano
+=	Fool's Mate	Mat du lion	Mate del loco	Narrenmatt	Matto dell'imbecille	Mate do louco	Gekkenmat
++	Variation	variante %1	variante %1	%1-Variante	variante %1	variante %1	%1-variant
++	Variations	variantes %1	variantes %1	%1-Varianten	varianti %1	variantes %1	%1-varianten
++	Defense	défense %1	defensa %1	%1-Verteidigung	difesa %1	defesa %1	%1-verdediging
++	Attack	attaque %1	ataque %1	%1-Angriff	attacco %1	ataque %1	%1-aanval
++	Opening	ouverture %1	apertura %1	%1-Eröffnung	apertura %1	abertura %1	%1-opening
++	Game	partie %1	partida %1	%1-Partie	partita %1	partida %1	%1-partij
++	Gambit	gambit %1	gambito %1	%1-Gambit	gambetto %1	gambito %1	%1-gambiet
++	Gambit Accepted	gambit %1 accepté	gambito %1 aceptado	angenommenes %1-Gambit	gambetto %1 accettato	gambito %1 aceito	aangenomen %1-gambiet
++	Gambit Declined	gambit %1 refusé	gambito %1 rehusado	abgelehntes %1-Gambit	gambetto %1 rifiutato	gambito %1 recusado	geweigerd %1-gambiet
++	Countergambit	contre-gambit %1	contragambito %1	%1-Gegengambit	controgambetto %1	contragambito %1	%1-tegengambiet
++	Counterattack	contre-attaque %1	contraataque %1	%1-Gegenangriff	contrattacco %1	contra-ataque %1	%1-tegenaanval
++	System	système %1	sistema %1	%1-System	sistema %1	sistema %1	%1-systeem
++	Line	ligne %1	línea %1	%1-Linie	linea %1	linha %1	%1-lijn
++	Formation	formation %1	formación %1	%1-Aufbau	formazione %1	formação %1	%1-opstelling
++	Trap	piège %1	trampa %1	%1-Falle	trappola %1	armadilha %1	%1-val
++	Bind	étau %1	bloqueo %1	%1-Aufbau	bind %1	bind %1	%1-greep
+~	Classical	classique	clásica	klassische	classica	clássica	klassieke
+~	Modern	moderne	moderna	moderne	moderna	moderna	moderne
+~	Normal	normale	normal	normale	normale	normal	normale
+~	Symmetrical	symétrique	simétrica	symmetrische	simmetrica	simétrica	symmetrische
+~	Closed	fermée	cerrada	geschlossene	chiusa	fechada	gesloten
+~	Open	ouverte	abierta	offene	aperta	aberta	open
+~	Accelerated	accélérée	acelerada	beschleunigte	accelerata	acelerada	versnelde
+~	Hungarian	hongroise	húngara	ungarische	ungherese	húngara	Hongaarse
+~	Italian	italienne	italiana	italienische	italiana	italiana	Italiaanse
+~	Spanish	espagnole	española	spanische	spagnola	espanhola	Spaanse
+~	French	française	francesa	französische	francese	francesa	Franse
+~	English	anglaise	inglesa	englische	inglese	inglesa	Engelse
+~	Dutch	hollandaise	holandesa	holländische	olandese	holandesa	Hollandse
+~	Russian	russe	rusa	russische	russa	russa	Russische
+~	Polish	polonaise	polaca	polnische	polacca	polonesa	Poolse
+~	Czech	tchèque	checa	tschechische	ceca	tcheca	Tsjechische
+~	Slav	slave	eslava	slawische	slava	eslava	Slavische
+~	Swedish	suédoise	sueca	schwedische	svedese	sueca	Zweedse
+~	American	américaine	americana	amerikanische	americana	americana	Amerikaanse
+~	Yugoslav	yougoslave	yugoslava	jugoslawische	jugoslava	iugoslava	Joegoslavische
+~	Bulgarian	bulgare	búlgara	bulgarische	bulgara	búlgara	Bulgaarse
+~	Romanian	roumaine	rumana	rumänische	romena	romena	Roemeense
+~	Indian	indienne	india	indische	indiana	índia	Indische
+~	Scandinavian	scandinave	escandinava	skandinavische	scandinava	escandinava	Scandinavische
+~	Sicilian	sicilienne	siciliana	sizilianische	siciliana	siciliana	Siciliaanse
+~	Orthodox	orthodoxe	ortodoxa	orthodoxe	ortodossa	ortodoxa	orthodoxe
+~	Fianchetto	du fianchetto	del fianchetto	Fianchetto	di fianchetto	do fianchetto	fianchetto
+~	Two Knights	des deux cavaliers	de los dos caballos	Zweispringer	dei due cavalli	dos dois cavalos	tweepaarden
+~	Three Knights	des trois cavaliers	de los tres caballos	Dreispringer	dei tre cavalli	dos três cavalos	driepaarden
+~	Four Knights	des quatre cavaliers	de los cuatro caballos	Vierspringer	dei quattro cavalli	dos quatro cavalos	vierpaarden
+~	King's	du roi	del rey	Königs	di re	do rei	konings
+~	Queen's	de la dame	de la dama	Damen	di donna	da dama	dame

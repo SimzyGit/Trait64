@@ -42,7 +42,7 @@ int Controller::runNightAnalysis() {
         if (!ids.isEmpty())
             settings_.setValue("nightAnalysisLastId", ids.last());
         settings_.setValue("nightAnalysisDate", QDate::currentDate().toString(Qt::ISODate));
-        emit message(tr("Analyse de nuit : %n partie(s) ajoutée(s) à la file.", nullptr, int(ids.size())));
+        emit message(counted(tr("Analyse de nuit : %n partie(s) ajoutée(s) à la file.", nullptr, int(ids.size()))));
         return int(ids.size());
     } catch (const std::exception &e) {
         fail(e);
@@ -77,7 +77,7 @@ void Controller::enqueueLibrary(int milliseconds, int profile, int maxGames) {
             analysisQueue_.enqueue(QString::fromStdString(db_->load(row.toMap()["id"].toLongLong()).pgn()),
                                    config, false);
         emit message(
-            tr("%1 partie(s) ajoutée(s) à la file d’analyse (lignes principales).").arg(rows.size()));
+            counted(tr("%1 partie(s) ajoutée(s) à la file d’analyse (lignes principales).").arg(rows.size())));
     } catch (const std::exception &e) {
         fail(e);
     }
@@ -105,8 +105,8 @@ void Controller::reviewImported(int depth, int profile) {
             throw std::runtime_error("Choisissez un moteur UCI dans les paramètres.");
         const auto ids = db_->recentGamesToReview(importedGames_, wanted);
         if (ids.isEmpty()) {
-            emit message(tr("Ces %1 partie(s) ont déjà été passées en revue au moins aussi loin.")
-                             .arg(importedGames_));
+            emit message(counted(tr("Ces %1 partie(s) ont déjà été passées en revue au moins aussi loin.")
+                             .arg(importedGames_)));
             return;
         }
         for (const auto &value : ids) {
@@ -114,7 +114,7 @@ void Controller::reviewImported(int depth, int profile) {
             analysisQueue_.enqueue(QString::fromStdString(db_->load(id).pgn()), config, false, id);
         }
         emit message(
-            tr("%1 partie(s) ajoutée(s) à la file de bilan, profondeur %2.").arg(ids.size()).arg(wanted));
+            counted(tr("%1 partie(s) ajoutée(s) à la file de bilan, profondeur %2.").arg(ids.size()).arg(wanted)));
     } catch (const std::exception &e) {
         fail(e);
     }
@@ -146,9 +146,9 @@ void Controller::reviewNames(const QStringList &names, int depth, int enginePres
             const auto id = value.toLongLong();
             analysisQueue_.enqueue(QString::fromStdString(db_->load(id).pgn()), config, false, id);
         }
-        emit message(tr("%1 partie(s) de ce profil ajoutée(s) à la file de bilan, profondeur %2.")
+        emit message(counted(tr("%1 partie(s) de ce profil ajoutée(s) à la file de bilan, profondeur %2.")
                          .arg(ids.size())
-                         .arg(wanted));
+                         .arg(wanted)));
     } catch (const std::exception &e) {
         fail(e);
     }
@@ -156,9 +156,9 @@ void Controller::reviewNames(const QStringList &names, int depth, int enginePres
 void Controller::exportPolyglot(const QString &url, int minGames) {
     try {
         runLibraryTask("library", [path = localPath(url), minGames](t64::Database &db, ImportResult &r) {
-            r.detail = tr("Livre Polyglot écrit : %1 coup(s) joués au moins %2 fois.")
+            r.detail = counted(tr("Livre Polyglot écrit : %1 coup(s) joué(s) au moins %2 fois.")
                            .arg(db.exportPolyglot(path, minGames))
-                           .arg(minGames);
+                           .arg(minGames));
         });
     } catch (const std::exception &e) {
         fail(e);
@@ -179,10 +179,10 @@ void Controller::findNovelty() {
         const int ply = result["ply"].toInt();
         const auto number = QString::number(ply / 2 + 1) + (ply % 2 == 0 ? ". " : "… ");
         navigate(result["node"].toInt());
-        emit message(tr("Nouveauté : %1%2 — position atteinte dans %3 partie(s)%4.")
+        emit message(counted(tr("Nouveauté : %1%2 — position atteinte dans %3 partie(s)%4.")
                          .arg(number, result["san"].toString())
                          .arg(result["reached"].toLongLong())
-                         .arg(known.isEmpty() ? QString() : ", suites connues : " + known.join(", ")));
+                         .arg(known.isEmpty() ? QString() : ", suites connues : " + known.join(", "))));
     } catch (const std::exception &e) {
         fail(e);
     }

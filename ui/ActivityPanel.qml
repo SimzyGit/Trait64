@@ -24,7 +24,7 @@ ColumnLayout {
     function dayText(index) {
         const day = new Date(report.first + "T12:00:00")
         day.setDate(day.getDate() + index)
-        return day.toLocaleDateString(Qt.locale(prefs.language === "auto" ? "" : prefs.language), Locale.LongFormat) + " · " + qsTr("%1 exercice(s)").arg(report.days[index])
+        return day.toLocaleDateString(Qt.locale(prefs.language === "auto" ? "" : prefs.language), Locale.LongFormat) + " · " + controller.counted(qsTr("%1 exercice(s)").arg(report.days[index]))
     }
     onWeeksChanged: if (visible) Qt.callLater(refresh)
     onVisibleChanged: if (visible) Qt.callLater(refresh)
@@ -58,7 +58,7 @@ ColumnLayout {
     Label {
         Layout.fillWidth: true; elide: Text.ElideRight; color: root.prefs.muted
         text: root.picked >= 0 ? root.dayText(root.picked)
-             : root.report.total ? qsTr("%1 exercice(s) · série de %2 jour(s)").arg(root.report.total).arg(root.report.streak)
+             : root.report.total ? controller.counted(qsTr("%1 exercice(s) · série de %2 jour(s)").arg(root.report.total).arg(root.report.streak))
                                  : qsTr("Un puzzle, une révision, une partie : chaque jour actif se colore.")
     }
     GridLayout {

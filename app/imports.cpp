@@ -95,9 +95,9 @@ QVariantList Controller::receivedArchives() const {
     return found.mid(0, 4);
 }
 QString Controller::skippedNote(int skipped) const {
-    return skipped > 0 ? " " + tr("%1 partie(s) de variantes non prises en charge (Crazyhouse, Atomic…) ou "
+    return skipped > 0 ? " " + counted(tr("%1 partie(s) de variantes non prises en charge (Crazyhouse, Atomic…) ou "
                                   "illisibles mises de côté.")
-                                   .arg(skipped)
+                                   .arg(skipped))
                        : QString();
 }
 // Un import est allé au bout : le PGN tiré d'une archive s'efface, et une base du catalogue

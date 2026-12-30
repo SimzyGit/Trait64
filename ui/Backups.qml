@@ -33,7 +33,7 @@ TDialog {
                 RowLayout {anchors.fill:parent;anchors.margins:10
                     ColumnLayout {Layout.fillWidth:true;spacing:2
                         Label {text:modelData.date+" · "+root.kindText(modelData.kind);font.bold:true}
-                        Label {opacity:.7;text:(modelData.games>=0?qsTr("%1 partie(s)").arg(modelData.games):qsTr("illisible"))+" · "+root.sizeText(modelData.size)}
+                        Label {opacity:.7;text:(modelData.games>=0?controller.counted(qsTr("%1 partie(s)").arg(modelData.games)):qsTr("illisible"))+" · "+root.sizeText(modelData.size)}
                     }
                     TButton {objectName:"delete"+index;text:qsTr("Supprimer");enabled:!root.backend.busy;onClicked:{root.chosen=modelData;erase.open()}}
                     TButton {objectName:"restore"+index;text:qsTr("Restaurer");enabled:modelData.games>=0&&!root.backend.busy;onClicked:{root.chosen=modelData;confirm.open()}}
@@ -49,7 +49,7 @@ TDialog {
         // Largeur fixée par le dialogue : un texte qui s'enroule sur sa propre largeur
         // ferait boucler le calcul de taille.
         ColumnLayout {anchors.fill:parent
-        Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;text:qsTr("La bibliothèque sera remplacée par celle du %1 (%2 partie(s)). La bibliothèque actuelle est sauvegardée d’abord et restera dans cette liste.").arg(root.chosen.date||"").arg(root.chosen.games||0)}
+        Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;text:controller.counted(qsTr("La bibliothèque sera remplacée par celle du %1 (%2 partie(s)). La bibliothèque actuelle est sauvegardée d’abord et restera dans cette liste.").arg(root.chosen.date||"").arg(root.chosen.games||0))}
         }
         onAccepted:{root.backend.restoreBackup(root.chosen.file);root.refresh()}
     }

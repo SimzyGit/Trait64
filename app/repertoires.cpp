@@ -315,7 +315,7 @@ void Controller::buildRepertoireFromGames(int profileIndex, bool white, int plie
                     tr("Pas assez de parties avec cette couleur pour bâtir un répertoire.").toStdString());
             RepertoireResult result;
             result.selected = db.createRepertoire(name, white, game, progress);
-            result.message = tr("Répertoire « %1 » créé : %n coup(s).", nullptr, added).arg(name);
+            result.message = counted(tr("Répertoire « %1 » créé : %n coup(s).", nullptr, added).arg(name));
             return result;
         });
     } catch (const std::exception &e) {

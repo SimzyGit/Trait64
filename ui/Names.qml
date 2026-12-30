@@ -21,7 +21,7 @@ TDialog {
             Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;opacity:.75
                 text:root.state.running?qsTr("Recherche des écritures voisines…")
                     :root.state.error?root.state.error
-                    :(root.state.groups||[]).length?qsTr("%1 nom(s) écrits de plusieurs façons. Choisissez l’écriture à garder : les autres seront réécrites dans les parties et leur PGN.").arg(root.state.groups.length)
+                    :(root.state.groups||[]).length?controller.counted(qsTr("%1 nom(s) écrit(s) de plusieurs façons. Choisissez l’écriture à garder : les autres seront réécrites dans les parties et leur PGN.").arg(root.state.groups.length))
                     :qsTr("Aucun nom écrit de plusieurs façons.")}
         }
         ListView {
@@ -42,7 +42,7 @@ TDialog {
                             required property var modelData;required property int index
                             ButtonGroup.group:choice
                             checked:index===0
-                            text:qsTr("%1 · %2 partie(s)").arg(modelData.name).arg(modelData.games)
+                            text:controller.counted(qsTr("%1 · %2 partie(s)").arg(modelData.name).arg(modelData.games))
                             onToggled:if(checked){group.kept=modelData.name;keptField.text=modelData.name}
                         }
                     }

@@ -40,6 +40,7 @@ ApplicationWindow {
     property color panel: controller.preferences.panel
     property color raised: controller.preferences.raised
     property color line: controller.preferences.line
+    property color edge: controller.preferences.edge
     property color fg: controller.preferences.foreground
     property color muted: controller.preferences.muted
     property color accent: controller.preferences.accentColor
@@ -112,8 +113,8 @@ ApplicationWindow {
                 {text: qsTr("Copier le PGN"), icon: "copy", run: function() { controller.copyText("pgn") }},
                 {text: qsTr("Charger une FEN…"), icon: "paste", run: function() { fenDialog.open() }}]},
             {title: qsTr("Édition"), items: [
-                {text: qsTr("Annuler", "modification"), icon: "undo", on: function() { return controller.state.canUndo }, run: function() { controller.undo() }},
-                {text: qsTr("Rétablir"), icon: "redo", on: function() { return controller.state.canRedo }, run: function() { controller.redo() }},
+                {text: qsTr("Annuler", "modification"), icon: "undo", quick: true, on: function() { return controller.state.canUndo }, run: function() { controller.undo() }},
+                {text: qsTr("Rétablir"), icon: "redo", quick: true, on: function() { return controller.state.canRedo }, run: function() { controller.redo() }},
                 {text: qsTr("Marque-pages…"), icon: "tag", hint: qsTr("Ctrl+D marque la position affichée"), run: function() { bookmarksDialog.open() }},
                 {text: qsTr("Éditer la position…"), icon: "board", run: function() { positionEditor.open() }}]},
             {title: qsTr("Partie"), items: [
@@ -128,7 +129,7 @@ ApplicationWindow {
                 {name: "ribbonOverlay", text: qsTr("Incrustation pour le direct…"), icon: "live", run: function() { overlayDialog.open() }},
                 {text: qsTr("Ouvrir sur un téléphone (QR)…"), icon: "qr", run: function() { positionQr.open() }},
                 {text: qsTr("Exporter le diagramme…"), icon: "image", run: function() { diagramDialog.open() }}]},
-            {title: qsTr("Fenêtres"), items: [
+            {title: qsTr("Fenêtres"), wide: true, items: [
                 {text: win.nav[0], icon: "database", large: true, run: function() { win.page = 0 }},
                 {text: win.nav[1], icon: "library", large: true, run: function() { win.page = 1 }},
                 {text: win.nav[2], icon: "board", large: true, run: function() { win.page = 2 }}]}]},
@@ -459,9 +460,9 @@ ApplicationWindow {
                                             Label {objectName:"endgameOdds";width:parent.width;padding:6;wrapMode:Text.WordWrap;color:win.muted
                                                 readonly property var odds:controller.state.endgame||({})
                                                 visible:(odds.games||0)>0
-                                                text:qsTr("Ce matériel dans la bibliothèque : %1 partie(s) · Blancs %2 % · nulles %3 % · Noirs %4 %").arg(odds.games||0)
+                                                text:controller.counted(qsTr("Ce matériel dans la bibliothèque : %1 partie(s) · Blancs %2 % · nulles %3 % · Noirs %4 %").arg(odds.games||0)
                                                     .arg(Math.round(100*(odds.white||0)/Math.max(1,odds.games||0))).arg(Math.round(100*(odds.draws||0)/Math.max(1,odds.games||0)))
-                                                    .arg(Math.round(100*(odds.black||0)/Math.max(1,odds.games||0)))}
+                                                    .arg(Math.round(100*(odds.black||0)/Math.max(1,odds.games||0))))}
                                             // Les clés stratégiques de la position.
                                             Label {objectName:"positionThemes";width:parent.width;leftPadding:6;rightPadding:6;bottomPadding:6;wrapMode:Text.WordWrap;color:win.muted
                                                 readonly property var keys:controller.state.themes||[]
@@ -491,7 +492,7 @@ ApplicationWindow {
                                             required property var modelData
                                             readonly property real total:modelData.white+modelData.draw+modelData.black
                                             width:miniExplorer.width;padding:3;onClicked:controller.move(modelData.uci)
-                                            Accessible.name:modelData.san+", "+modelData.count+qsTr(" partie(s)")
+                                            Accessible.name:modelData.san+", "+controller.counted(modelData.count+qsTr(" partie(s)"))
                                             contentItem:RowLayout {spacing:8
                                                 Label {text:modelData.san;Layout.preferredWidth:58;font.weight:Font.DemiBold}
                                                 Label {text:modelData.count;Layout.preferredWidth:58;horizontalAlignment:Text.AlignRight}
@@ -525,7 +526,7 @@ ApplicationWindow {
                         font.pixelSize:Math.round(11*win.textScale)
                         text:gamesPanel.found.running&&gamesPanel.rows.length===0?qsTr("Recherche des parties…")
                             :gamesPanel.rows.length>=400?qsTr("Au moins 400 parties passées par cette position")
-                            :qsTr("%1 partie(s) passée(s) par cette position").arg(gamesPanel.rows.length)}
+                            :controller.counted(qsTr("%1 partie(s) passée(s) par cette position").arg(gamesPanel.rows.length))}
                     BusyIndicator {running:!!gamesPanel.found.running;visible:running;implicitWidth:18;implicitHeight:18}
                 }
                 ListView {
@@ -646,7 +647,7 @@ ApplicationWindow {
                                                     ToolTip.visible:hovered;ToolTip.delay:300;ToolTip.text:modelData[2]
                                                     contentItem:Label {id:symbol;text:parent.modelData[1];horizontalAlignment:Text.AlignHCenter;verticalAlignment:Text.AlignVCenter
                                                         font.weight:Font.DemiBold;color:parent.on?win.fg:win.muted}
-                                                    background:Rectangle {radius:3;color:parent.on?Qt.rgba(win.accent.r,win.accent.g,win.accent.b,.2):parent.hovered?win.raised:"transparent"
+                                                    background:Rectangle {radius:4;color:parent.on?Qt.rgba(win.accent.r,win.accent.g,win.accent.b,.2):parent.hovered?win.raised:"transparent"
                                                         border.color:parent.on?win.accent:win.line;opacity:parent.enabled?1:.4}
                                                     onClicked:controller.setNag(nag)}}
                                             Rectangle {width:1;height:Math.round(20*win.textScale);color:win.line;anchors.verticalCenter:parent.verticalCenter}
@@ -754,7 +755,7 @@ ApplicationWindow {
                                         opacity:modelData.fen===controller.engineFen?1:.4
                                         // L'évaluation en pastille, claire si les Blancs sont mieux, sombre sinon, comme
                                         // sur Lichess : le signe se lit avant le chiffre.
-                                        Rectangle {Layout.preferredWidth:Math.round(56*win.textScale);Layout.preferredHeight:Math.round(20*win.textScale);radius:3
+                                        Rectangle {Layout.preferredWidth:Math.round(56*win.textScale);Layout.preferredHeight:Math.round(20*win.textScale);radius:4
                                             readonly property bool black:String(modelData.eval).indexOf("-")===0||String(modelData.eval).indexOf("#-")===0
                                             color:black?"#2a2926":"#f4f1ea";border.color:win.line
                                             Label {anchors.centerIn:parent;text:modelData.eval;font.weight:Font.DemiBold;color:parent.black?"#f4f1ea":"#2a2926"
@@ -1052,14 +1053,17 @@ ApplicationWindow {
         Layout.fillWidth: true
         tabs: win.ribbonTabs
         minimized: !!controller.preferences.ribbonMinimized
-        // Déplié, le ruban mesure 114 px à l'échelle 1 : au-delà d'un sixième de la
-        // hauteur, l'échiquier y perdrait trop.
-        autoCollapse: 114 * win.textScale > win.height * .16
+        // Au-delà d'un sixième de la hauteur, l'échiquier y perdrait trop.
+        autoCollapse: (slim ? 64 : 114) * win.textScale > win.height * .16
+        // Les commandes de la page ouverte ; l'onglet reste libre ensuite.
+        readonly property var tabOfPage: ({0: 2, 1: 2, 2: 3, 3: 2, 4: 5, 5: 1, 6: 2, 7: 1, 8: 3, 9: 1})
+        Connections {target: win; function onPageChanged() {if (ribbon.slim) ribbon.current = ribbon.tabOfPage[win.page] ?? 1}}
+        Component.onCompleted: if (slim) current = tabOfPage[win.page] ?? 1
         onMinimizedChanged: if (minimized !== !!controller.preferences.ribbonMinimized) controller.setPreference("ribbonMinimized", minimized)
     }
     TrainingSession {
         id: session; objectName: "trainingSession"; Layout.fillWidth: true
-        onFinished: minutes => controller.message(qsTr("Séance terminée : %1 minute(s) de travail.").arg(minutes), false)
+        onFinished: minutes => controller.message(controller.counted(qsTr("Séance terminée : %1 minute(s) de travail.").arg(minutes)), false)
     }
     RowLayout {
         Layout.fillWidth: true; Layout.fillHeight: true; spacing: 0
@@ -1150,6 +1154,8 @@ ApplicationWindow {
             }
         StackLayout {
             id: pages
+            onCurrentIndexChanged: if (!controller.preferences.reduceMotion) pageFade.restart()
+            NumberAnimation {id: pageFade; target: pages; property: "opacity"; from: .4; to: 1; duration: 120; easing.type: Easing.OutCubic}
             Layout.fillWidth: true; Layout.fillHeight: true; currentIndex: win.page
             // Une marge franche autour des pages : à 6 px, le contenu collait au filet de la
             // barre latérale et la fenêtre paraissait trop pleine.
@@ -1288,7 +1294,7 @@ ApplicationWindow {
                             delegate:Rectangle {required property var modelData;required property int index
                                 // Des lignes de 24 pixels sans état de survol : on ne savait pas
                                 // laquelle on visait avant de cliquer.
-                                width:libraryList.width;height:24*win.textScale
+                                width:libraryList.width;height:controller.preferences.rowHeight*win.textScale
                                 // La partie choisie pour l'aperçu reste marquée : sans cela, rien ne
                                 // reliait l'aperçu à sa ligne.
                                 readonly property bool picked:libraryPreview.gameId===modelData.id
@@ -1313,7 +1319,7 @@ ApplicationWindow {
                                     // les Noirs, grise pour la nulle : la colonne se lit sans les chiffres.
                                     Item {Layout.preferredWidth:libraryList.columns.result;Layout.maximumWidth:libraryList.columns.result;Layout.minimumWidth:0;Layout.fillHeight:true
                                         readonly property string r:modelData.result||"*"
-                                        Rectangle {anchors.verticalCenter:parent.verticalCenter;width:Math.min(parent.width,44*win.textScale);height:18*win.textScale;radius:3
+                                        Rectangle {anchors.verticalCenter:parent.verticalCenter;width:Math.min(parent.width,44*win.textScale);height:18*win.textScale;radius:4
                                             color:parent.r==="1-0"?"#f4f1ea":parent.r==="0-1"?"#2b2925":parent.r==="1/2-1/2"?"#a19c91":"transparent"
                                             border.color:parent.r==="*"?"transparent":win.line
                                             Label {anchors.centerIn:parent;text:parent.parent.r==="1/2-1/2"?"½-½":parent.parent.r
@@ -1355,7 +1361,14 @@ ApplicationWindow {
                         Layout.preferredWidth:room;Layout.minimumWidth:room;Layout.maximumWidth:room
                         Layout.leftMargin:shown?0:-parent.spacing
                         Layout.fillHeight:true
-                        GamePreview {id:libraryPreview;objectName:"libraryPreview";width:parent.width;visible:parent.shown
+                        GamePreview {id:libraryPreview;objectName:"libraryPreview"
+                            // La première de la liste tant qu'on n'a rien choisi : un panneau vide ne sert à rien.
+                            function settle(){if(shown&&!controller.games.some(g=>g.id===gameId))gameId=controller.games.length?controller.games[0].id:0}
+                            readonly property bool shown:parent.shown&&win.page===1
+                            readonly property var games:controller.games
+                            onGamesChanged:settle();onShownChanged:settle()
+                            game:controller.games.find(g=>g.id===gameId)||({})
+                            width:parent.width;visible:parent.shown
                             backend:controller;boardSide:Math.round(260*win.textScale)}
                     }
                 }
@@ -1379,7 +1392,7 @@ ColumnLayout {width:analysisViewport.availableWidth;height:Math.max(analysisView
                         // lisaient comme deux commandes et non comme une étude ouverte.
                         delegate:Rectangle {id:studyTab;required property var modelData;required property int index
                             width:Math.min(240*win.textScale,Math.max(110*win.textScale,tabTitle.implicitWidth+tabClose.width+20*win.uiScale));height:28*win.uiScale
-                            radius:3;color:modelData.active?win.panel:tabArea.containsMouse?win.raised:"transparent"
+                            radius:4;color:modelData.active?win.panel:tabArea.containsMouse?win.raised:"transparent"
                             border.color:modelData.active?win.line:"transparent"
                             Rectangle {visible:studyTab.modelData.active;anchors.left:parent.left;anchors.right:parent.right;anchors.bottom:parent.bottom;anchors.margins:1;height:2;color:win.accent}
                             MouseArea {id:tabArea;anchors.fill:parent;hoverEnabled:true;onClicked:controller.switchTab(studyTab.index)}
@@ -1468,7 +1481,7 @@ objectName:"analysisSplit"
                         // indices déjà donnés et les points encore à prendre.
                         Rectangle {objectName:"coachAlert";visible:!!win.coachWarning
                             Layout.fillWidth:true;Layout.leftMargin:Math.max(0,(parent.width-chessboard.width)/2);Layout.rightMargin:Layout.leftMargin
-                            implicitHeight:alertRow.implicitHeight+12;radius:6;color:Qt.rgba(.75,.3,.2,.16);border.color:"#b3402f"
+                            implicitHeight:alertRow.implicitHeight+12;radius:8;color:Qt.rgba(.75,.3,.2,.16);border.color:"#b3402f"
                             RowLayout {id:alertRow;anchors.fill:parent;anchors.margins:6;spacing:8
                                 Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;text:win.coachWarning?qsTr("%1 perd gros : attention à %2.").arg(win.coachWarning.move).arg(win.coachWarning.reply):""}
                                 TButton {objectName:"coachTakeBack";accent:true;text:qsTr("Reprendre");onClicked:{win.coachWarning=null;controller.takeBack()}}
@@ -1486,13 +1499,16 @@ objectName:"analysisSplit"
                                 Label {color:win.muted;text:qsTr("Points à prendre : %1 · essais restants : %2").arg(controller.state.coach.points||0).arg(controller.state.coach.tries||0)}
                             }
                         }
-                        RowLayout {Layout.fillWidth:true;Layout.leftMargin:Math.max(0,(parent.width-chessboard.width)/2);Layout.rightMargin:Layout.leftMargin
+                        // Ces rangées suivent la largeur de l’échiquier sans la renvoyer à la colonne qui
+                        // le mesure : autrement les deux se recalculaient l’un l’autre sans se poser.
+                        Item {Layout.fillWidth:true;implicitHeight:children[0].implicitHeight
+                        RowLayout {anchors.horizontalCenter:parent.horizontalCenter;width:Math.min(parent.width,chessboard.width)
                             BoardPortrait {objectName:"portraitTop";backend:controller;white:!!controller.state.flipped;side:Math.round(32*controller.preferences.uiScale)}
-                            Rectangle {Layout.preferredWidth:10;Layout.preferredHeight:10;Layout.alignment:Qt.AlignVCenter;radius:2;color:controller.state.flipped?"#ffffff":"#1d2125";border.color:"#1d2125"}
+                            Rectangle {Layout.preferredWidth:10;Layout.preferredHeight:10;Layout.alignment:Qt.AlignVCenter;radius:4;color:controller.state.flipped?"#ffffff":"#1d2125";border.color:"#1d2125"}
                             Label {Layout.fillWidth:true;elide:Text.ElideRight;text:controller.state.flipped?controller.state.whiteName:controller.state.blackName;font.weight:Font.DemiBold}
                             Label {objectName:"takenTop";text:win.takenLine(!!controller.state.flipped);color:win.muted;font.pixelSize:Math.round(13*controller.preferences.fontScale*controller.preferences.uiScale)}
                             Label {text:controller.state.clockRunning?(controller.state.flipped?controller.state.whiteClock:controller.state.blackClock):((controller.state.flipped?controller.state.tags.WhiteElo:controller.state.tags.BlackElo)||"");color:win.muted}
-                        }
+                        }}
                         Item {
                             id:boardArea
                             Layout.fillWidth:true;Layout.fillHeight:true;Layout.minimumHeight:200
@@ -1517,7 +1533,7 @@ objectName:"analysisSplit"
                                     Repeater {model:3
                                         Rectangle {required property int index
                                             anchors.centerIn:parent;anchors.verticalCenterOffset:2+index
-                                            width:boardArea.side+4*(index+1);height:width;radius:6+3*index
+                                            width:boardArea.side+4*(index+1);height:width;radius:8+3*index
                                             color:"#000000";opacity:(win.light?.07:.22)/(index+1)}}
                                     // La poignée de Lichess : tirer le coin agrandit ou réduit l'échiquier.
                                     // Au-delà de la place disponible, la colonne de l'échiquier s'élargit
@@ -1561,14 +1577,17 @@ objectName:"analysisSplit"
                                 }
                             }
                         }
-                        RowLayout {Layout.fillWidth:true;Layout.leftMargin:Math.max(0,(parent.width-chessboard.width)/2);Layout.rightMargin:Layout.leftMargin
+                        Item {Layout.fillWidth:true;implicitHeight:children[0].implicitHeight
+                        RowLayout {anchors.horizontalCenter:parent.horizontalCenter;width:Math.min(parent.width,chessboard.width)
                             BoardPortrait {objectName:"portraitBottom";backend:controller;white:!controller.state.flipped;side:Math.round(32*controller.preferences.uiScale)}
-                            Rectangle {Layout.preferredWidth:10;Layout.preferredHeight:10;Layout.alignment:Qt.AlignVCenter;radius:2;color:controller.state.flipped?"#1d2125":"#ffffff";border.color:"#1d2125"}
+                            Rectangle {Layout.preferredWidth:10;Layout.preferredHeight:10;Layout.alignment:Qt.AlignVCenter;radius:4;color:controller.state.flipped?"#1d2125":"#ffffff";border.color:"#1d2125"}
                             Label {Layout.fillWidth:true;elide:Text.ElideRight;text:controller.state.flipped?controller.state.blackName:controller.state.whiteName;font.weight:Font.DemiBold}
                             Label {objectName:"takenBottom";text:win.takenLine(!controller.state.flipped);color:win.muted;font.pixelSize:Math.round(13*controller.preferences.fontScale*controller.preferences.uiScale)}
                             Label {text:controller.state.clockRunning?(controller.state.flipped?controller.state.blackClock:controller.state.whiteClock):((controller.state.flipped?controller.state.tags.BlackElo:controller.state.tags.WhiteElo)||"");color:win.muted}
-                        }
-                        RowLayout {Layout.fillWidth:true;spacing:6;Layout.leftMargin:Math.max(0,(parent.width-Math.max(chessboard.width,476))/2);Layout.rightMargin:Layout.leftMargin
+                        }}
+                        Item {Layout.fillWidth:true;implicitHeight:children[0].implicitHeight
+                        RowLayout {id:boardTools;readonly property bool roomy:width>=620*controller.preferences.uiScale;spacing:6
+                            anchors.horizontalCenter:parent.horizontalCenter;width:Math.min(parent.width,Math.max(chessboard.width,476))
                             TButton {text:"|◀";glyph:"nav-first";implicitWidth:38;padding:4;enabled:controller.state.canBack&&!controller.state.training;onClicked:controller.step(-2);Accessible.name:qsTr("Début de la partie");ToolTip.visible:hovered||visualFocus;ToolTip.text:qsTr("Début")}
                             TButton {text:"◀";glyph:"nav-back";implicitWidth:38;padding:4;enabled:controller.state.canBack&&!controller.state.training;onClicked:controller.step(-1);Accessible.name:qsTr("Coup précédent");ToolTip.visible:hovered||visualFocus;ToolTip.text:qsTr("Coup précédent")}
                             TButton {text:"▶";glyph:"nav-forward";implicitWidth:38;padding:4;enabled:controller.state.canForward&&!controller.state.training;onClicked:controller.step(1);Accessible.name:qsTr("Coup suivant");ToolTip.visible:hovered||visualFocus;ToolTip.text:qsTr("Coup suivant")}
@@ -1588,7 +1607,7 @@ objectName:"analysisSplit"
                                 ToolTip.text:matches.length===0?qsTr("Aucun coup légal ne s’écrit ainsi"):matches.length===1?qsTr("Entrée : %1").arg(matches[0].san)
                                             :matches.slice(0,8).map(function(m){return m.san}).join(" · ")+(matches.length>8?" …":"")}
                             Item {Layout.fillWidth:true}
-                            TButton {id:positionActions;objectName:"positionActions";text:analysisSplit.width>1000?qsTr("Position  ⋯"):"⋯";implicitWidth:analysisSplit.width>1000?110:38;visible:!controller.state.training;onClicked:positionMenu.open();Accessible.name:qsTr("Outils de la position")
+                            TButton {id:positionActions;objectName:"positionActions";text:boardTools.roomy?qsTr("Position  ⋯"):"⋯";visible:!controller.state.training;onClicked:positionMenu.open();Accessible.name:qsTr("Outils de la position")
                                 Menu {id:positionMenu;y:-height
                                     MenuItem {text:qsTr("Éditer la position");onTriggered:positionEditor.open()}
                                     MenuItem {text:qsTr("Copier la FEN");onTriggered:controller.copyText("fen")}
@@ -1602,9 +1621,9 @@ objectName:"analysisSplit"
                             Label {objectName:"ruleElo";visible:controller.state.ruleElo>0;text:qsTr("Adversaire : %1 Elo").arg(controller.state.ruleElo||0);color:win.muted}
                             TButton {objectName:"playHint";text:qsTr("Indice");visible:controller.state.playing;onClicked:controller.askHint()
                                 ToolTip.visible:hovered;ToolTip.text:qsTr("Montre la pièce à jouer.")}
-                            TButton {objectName:"takeBackButton";text:qsTr("Reprendre");visible:controller.state.playing&&analysisSplit.width>1000;enabled:controller.state.canBack;onClicked:controller.takeBack()}
-                            TButton {text:controller.state.playing?qsTr("Arrêter"):qsTr("Jouer");visible:!controller.state.training&&analysisSplit.width>1000;onClicked:controller.state.playing?controller.stopPlaying():playDialog.open()}
-                        }
+                            TButton {objectName:"takeBackButton";text:qsTr("Reprendre");visible:controller.state.playing&&boardTools.roomy;enabled:controller.state.canBack;onClicked:controller.takeBack()}
+                            TButton {text:controller.state.playing?qsTr("Arrêter"):qsTr("Jouer");visible:!controller.state.training&&boardTools.roomy;onClicked:controller.state.playing?controller.stopPlaying():playDialog.open()}
+                        }}
                         // L'état et la réfutation d'un bilan partagent une bande de hauteur fixe :
                         // la note, ajoutée sous l'échiquier, le faisait rétrécir à chaque erreur.
                         Item {
@@ -1630,7 +1649,7 @@ objectName:"analysisSplit"
                                         Accessible.name:modelData.san;Accessible.selected:chosen
                                         contentItem:Label {id:forkText;text:modelData.san;horizontalAlignment:Text.AlignHCenter;verticalAlignment:Text.AlignVCenter
                                             font.weight:parent.chosen?Font.DemiBold:Font.Normal;color:parent.chosen?win.fg:win.muted}
-                                        background:Rectangle {radius:3;color:parent.chosen?Qt.rgba(win.accent.r,win.accent.g,win.accent.b,.18):"transparent"
+                                        background:Rectangle {radius:4;color:parent.chosen?Qt.rgba(win.accent.r,win.accent.g,win.accent.b,.18):"transparent"
                                             border.color:parent.chosen?win.accent:win.line}
                                         onClicked:controller.navigate(modelData.id)}}
                                 Label {text:"↑ ↓  →";color:win.muted;anchors.verticalCenter:parent.verticalCenter
@@ -1660,43 +1679,58 @@ objectName:"analysisSplit"
 }
 
             // OPENINGS
-            ScrollView {id:openingsViewport;contentWidth:availableWidth;clip:true;ScrollBar.horizontal.policy:ScrollBar.AlwaysOff
-ColumnLayout {width:openingsViewport.availableWidth;height:Math.max(openingsViewport.availableHeight,implicitHeight);
-                Layout.margins:0;spacing:20
-                Label {text:qsTr("Les suites jouées dans votre bibliothèque, depuis la position actuelle de l’échiquier.");color:win.muted;wrapMode:Text.WordWrap;Layout.fillWidth:true}
-                Flow {Layout.fillWidth:true;spacing:8
-                    TButton {objectName:"openingReport";text:qsTr("Dossier de la position");accent:true;onClicked:openingReportDialog.open()
-                        ToolTip.visible:hovered;ToolTip.text:qsTr("Les coups joués ici, leur score, le même découpage par force des joueurs, et les parties les mieux classées qui y sont passées.")}
-                    TButton {text:qsTr("←  Reculer");enabled:controller.state.canBack;onClicked:controller.step(-1)} TButton {text:qsTr("Position initiale");onClicked:controller.step(-2)} TButton {text:qsTr("Voir l’échiquier");onClicked:win.page=2} Item {Layout.fillWidth:true} TButton {text:qsTr("Préparer");onClicked:preparationDialog.open()} TButton {text:qsTr("Mes répertoires");objectName:"showRepertoires";onClicked:repertoiresDialog.open()} TButton {text:qsTr("Créer une carte depuis ici");onClicked:cardDialog.open()}}
-                // Le nom de l'ouverture d'abord, en clair ; la FEN reste dessous, plus discrète,
-                // pour qui veut la copier.
-                Label {objectName:"openingsName";visible:!!controller.state.opening;text:controller.state.opening||"";font.weight:Font.DemiBold;elide:Text.ElideRight;Layout.fillWidth:true}
-                TextEdit {objectName:"openingsFen";text:controller.state.fen;readOnly:true;selectByMouse:true;color:win.muted;selectionColor:win.accent;font.family:"monospace";opacity:.8
-                    font.pixelSize:Math.round(10*controller.preferences.fontScale*controller.preferences.uiScale);Layout.fillWidth:true;wrapMode:TextEdit.NoWrap;clip:true}
-                Rectangle {Layout.fillWidth:true;implicitHeight:1;color:win.line}
-                // En-têtes alignés sur les colonnes des lignes, en petites capitales comme le troisième.
-                RowLayout {Layout.fillWidth:true;Layout.leftMargin:8;Layout.rightMargin:8;spacing:12;Label {text:qsTr("Coup");Layout.preferredWidth:76;color:win.muted;font.capitalization:Font.AllUppercase;font.letterSpacing:.4;font.pixelSize:Math.round(10*controller.preferences.fontScale*controller.preferences.uiScale)} Label {text:qsTr("Parties");Layout.preferredWidth:66;color:win.muted;font.capitalization:Font.AllUppercase;font.letterSpacing:.4;font.pixelSize:Math.round(10*controller.preferences.fontScale*controller.preferences.uiScale)} Label {text:qsTr("BLANCS / NULLES / NOIRS (RÉSULTATS TERMINÉS)");color:win.muted;font.pixelSize:Math.round(10*controller.preferences.fontScale*controller.preferences.uiScale);Layout.fillWidth:true}}
-                // Une ligne par coup, serrées comme un tableau : à 62 px et espacées de 10, trois
-                // suites remplissaient déjà l'écran.
-                ListView {id:openingList;Layout.minimumHeight:160;Layout.fillWidth:true;Layout.fillHeight:true;clip:true;spacing:2;model:controller.openingsModel
-                    delegate:Rectangle {
-                        required property var modelData
-                        width:openingList.width;height:40*win.uiScale;radius:4;color:win.panel;border.color:win.line
-                        RowLayout {anchors.fill:parent;anchors.leftMargin:8;anchors.rightMargin:8;spacing:12
-                            TButton {text:modelData.san;Layout.preferredWidth:76;onClicked:controller.move(modelData.uci)}
-                            Label {text:modelData.count;Layout.preferredWidth:66;font.weight:Font.DemiBold}
-                            ResultBar {Layout.fillWidth:true;Layout.preferredHeight:22;white:modelData.white;draw:modelData.draw;black:modelData.black;line:win.line;fontSize:Math.round(11*win.textScale)}
-                            TButton {text:qsTr("Jouer  →");onClicked:controller.move(modelData.uci)}
+            RowLayout {spacing:20*win.uiScale
+                // Position et suites se lisent ensemble : l'échiquier joue le coup choisi à droite.
+                ColumnLayout {
+                    id:openingSide
+                    readonly property real side:Math.min(pages.width*.42,pages.height-150*win.textScale,560*win.uiScale)
+                    visible:pages.width>760*win.textScale;Layout.fillHeight:true;Layout.fillWidth:false;Layout.preferredWidth:side;spacing:8
+                    Loader {active:win.page===3&&openingSide.visible;Layout.preferredWidth:openingSide.side;Layout.preferredHeight:openingSide.side
+                        sourceComponent:Board {objectName:"openingsBoard";backend:controller;flipped:!!controller.state.flipped;coordinates:!!controller.preferences.coordinates}}
+                    Label {objectName:"openingsName";text:controller.state.opening||qsTr("Position hors des ouvertures nommées");font.weight:Font.DemiBold;font.pixelSize:Math.round(15*win.textScale)
+                        color:controller.state.opening?win.fg:win.muted;wrapMode:Text.WordWrap;Layout.fillWidth:true}
+                    RowLayout {spacing:4
+                        TButton {glyph:"nav-first";text:"|◀";flat:true;enabled:controller.state.canBack;onClicked:controller.step(-2);Accessible.name:qsTr("Position initiale")}
+                        TButton {glyph:"nav-back";text:"◀";flat:true;enabled:controller.state.canBack;onClicked:controller.step(-1);Accessible.name:qsTr("Coup précédent")}
+                        TButton {glyph:"nav-forward";text:"▶";flat:true;enabled:controller.state.canForward;onClicked:controller.step(1);Accessible.name:qsTr("Coup suivant")}
+                        Item {Layout.fillWidth:true}
+                        TButton {objectName:"openingsCopyFen";text:qsTr("Copier la FEN");flat:true;onClicked:controller.copyText("fen")}
+                        TButton {text:qsTr("Analyser");flat:true;onClicked:win.page=2}
+                    }
+                    Item {Layout.fillHeight:true}
+                }
+                ColumnLayout {Layout.fillWidth:true;Layout.fillHeight:true;spacing:10
+                    Flow {Layout.fillWidth:true;spacing:8
+                        TButton {objectName:"openingReport";text:qsTr("Dossier de la position");accent:true;onClicked:openingReportDialog.open()
+                            ToolTip.visible:hovered;ToolTip.text:qsTr("Les coups joués ici, leur score, le même découpage par force des joueurs, et les parties les mieux classées qui y sont passées.")}
+                        TButton {text:qsTr("Préparer");onClicked:preparationDialog.open()} TButton {text:qsTr("Mes répertoires");objectName:"showRepertoires";onClicked:repertoiresDialog.open()} TButton {text:qsTr("Créer une carte depuis ici");onClicked:cardDialog.open()}}
+                    // En-têtes alignés sur les colonnes des lignes.
+                    RowLayout {Layout.fillWidth:true;Layout.leftMargin:12;Layout.rightMargin:12;spacing:12
+                        Label {text:qsTr("Coup");Layout.preferredWidth:64*win.textScale;color:win.muted;font.pixelSize:Math.round(11*win.textScale)}
+                        Label {text:qsTr("Parties");Layout.preferredWidth:64*win.textScale;horizontalAlignment:Text.AlignRight;color:win.muted;font.pixelSize:Math.round(11*win.textScale)}
+                        Label {text:qsTr("Blancs / nulles / Noirs");Layout.fillWidth:true;elide:Text.ElideRight;color:win.muted;font.pixelSize:Math.round(11*win.textScale)}
+                    }
+                    ListView {id:openingList;objectName:"openingList";Layout.fillWidth:true;Layout.fillHeight:true;clip:true;spacing:4;model:controller.openingsModel;ScrollBar.vertical:ScrollBar {}
+                        delegate:Rectangle {
+                            required property var modelData
+                            width:openingList.width;height:(controller.preferences.rowHeight+8)*win.textScale;radius:4;color:rowOver.hovered?win.raised:win.panel;border.color:win.edge
+                            Accessible.role:Accessible.Button;Accessible.name:controller.counted(qsTr("%1, %2 partie(s)").arg(modelData.san).arg(modelData.count));Accessible.onPressAction:controller.move(modelData.uci)
+                            HoverHandler {id:rowOver;cursorShape:Qt.PointingHandCursor}
+                            TapHandler {onTapped:controller.move(modelData.uci)}
+                            RowLayout {anchors.fill:parent;anchors.leftMargin:12;anchors.rightMargin:12;spacing:12
+                                Label {text:modelData.san;Layout.preferredWidth:64*win.textScale;font.weight:Font.DemiBold;font.pixelSize:Math.round(13*win.textScale)}
+                                Label {text:Number(modelData.count).toLocaleString(Qt.locale(),"f",0);Layout.preferredWidth:64*win.textScale;horizontalAlignment:Text.AlignRight;color:win.muted}
+                                ResultBar {Layout.fillWidth:true;Layout.preferredHeight:18*win.textScale;white:modelData.white;draw:modelData.draw;black:modelData.black;line:win.line;fontSize:Math.round(11*win.textScale)}
+                            }
+                        }
+                        EmptyState {anchors.centerIn:parent;visible:controller.openings.length===0;icon:"qrc:/assets/icons/openings.svg";muted:win.muted
+                            title:qsTr("Aucune partie ne continue depuis cette position.")
+                            TButton {text:qsTr("Importer un PGN");onClicked:importDialog.open()}
                         }
                     }
-                    EmptyState {anchors.centerIn:parent;visible:controller.openings.length===0;icon:"qrc:/assets/icons/openings.svg";muted:win.muted
-                        title:qsTr("Aucune partie ne continue depuis cette position.")
-                        TButton {text:qsTr("Importer un PGN");onClicked:importDialog.open()}
-                    }
+                    Label {text:qsTr("Chaque partie compte une fois par coup. Les parties inachevées sont comptées mais exclues de la barre de résultats.");wrapMode:Text.WordWrap;Layout.fillWidth:true;font.pixelSize:Math.round(11*win.textScale);color:win.muted}
                 }
-                Label {text:qsTr("Chaque partie compte une fois par coup. Les parties inachevées sont comptées mais exclues de la barre de résultats.");wrapMode:Text.WordWrap;Layout.fillWidth:true;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale);color:win.muted}
             }
-}
 
             // TRAINING
             ScrollView {id:trainingViewport;contentWidth:availableWidth;clip:true;ScrollBar.horizontal.policy:ScrollBar.AlwaysOff
@@ -1709,7 +1743,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
                 }
                 Row {Layout.fillWidth:true;spacing:16
                     Repeater {model:[{title:"À réviser",key:"due"},{title:"Révisions effectuées",key:"reviews"},{title:"Réussites",key:"successes"}]
-                        delegate:Rectangle {required property var modelData;width:(parent.width-32)/3;height:74*win.textScale;radius:6;color:win.panel;border.color:win.line
+                        delegate:Rectangle {required property var modelData;width:(parent.width-32)/3;height:74*win.textScale;radius:8;color:win.panel;border.color:win.edge
                             ColumnLayout {anchors.fill:parent;anchors.margins:14;spacing:2;Label {text:win.systemText(modelData.title);Layout.fillWidth:true;wrapMode:Text.WordWrap;color:win.muted;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)} Label {text:controller.stats[modelData.key]||0;font.family:controller.preferences.fontFamily;font.pixelSize:Math.round(30*controller.preferences.fontScale*controller.preferences.uiScale);font.weight:Font.Normal}}
                         }
                     }
@@ -1743,7 +1777,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
                     }
                     Repeater {model:parent.items.length
                         delegate:Rectangle {required property int index;readonly property var item:parent.items[index]||({})
-                            Layout.fillWidth:true;implicitHeight:planRow.implicitHeight+12;radius:4;color:win.panel;border.color:win.line
+                            Layout.fillWidth:true;implicitHeight:planRow.implicitHeight+12;radius:4;color:win.panel;border.color:win.edge
                             RowLayout {id:planRow;anchors.fill:parent;anchors.leftMargin:10;anchors.rightMargin:6;spacing:10
                                 Label {text:(index+1)+".";color:win.muted}
                                 Label {text:item.title||"";font.weight:Font.DemiBold}
@@ -1755,19 +1789,19 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
                 }
                 Label {text:qsTr("Mes cartes");font.pixelSize:Math.round(13*controller.preferences.fontScale*controller.preferences.uiScale);font.weight:Font.DemiBold;Layout.topMargin:4}
                 ListView {id:trainingList;Layout.minimumHeight:180;Layout.fillWidth:true;Layout.fillHeight:true;clip:true;spacing:8;model:controller.cards;ScrollBar.vertical:ScrollBar {}
-                    delegate:Rectangle {required property var modelData;width:trainingList.width;height:64*win.textScale;radius:6;color:win.panel;border.color:win.line
+                    delegate:Rectangle {required property var modelData;width:trainingList.width;height:64*win.textScale;radius:8;color:win.panel;border.color:win.edge
                         RowLayout {anchors.fill:parent;anchors.margins:16;spacing:16
-                            Label {text:"◎";font.pixelSize:Math.round(28*controller.preferences.fontScale*controller.preferences.uiScale);color:win.accent}
+                            Label {text:"◎";font.pixelSize:Math.round(30*controller.preferences.fontScale*controller.preferences.uiScale);color:win.accent}
                             ColumnLayout {Layout.fillWidth:true;spacing:6
                                 Label {text:modelData.title;font.weight:Font.DemiBold;elide:Text.ElideRight;Layout.fillWidth:true}
-                                Label {text:qsTr("Révision : ")+modelData.due+" · "+modelData.reviews+qsTr(" passage(s) · intervalle ")+modelData.interval+qsTr(" j");color:win.muted;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
+                                Label {text:qsTr("Révision : ")+modelData.due+" · "+controller.counted(modelData.reviews+qsTr(" passage(s) · intervalle "))+modelData.interval+qsTr(" j");color:win.muted;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
                             }
                             TButton {text:qsTr("Réviser");accent:true;onClicked:controller.startCard(modelData.id)}
                             TButton {text:"×";Accessible.name:qsTr("Supprimer la carte");onClicked:{deleteCardDialog.cardId=modelData.id;deleteCardDialog.open()}}
                         }
                     }
                     ColumnLayout {anchors.centerIn:parent;width:parent.width-24;visible:controller.cards.length===0;spacing:16
-                        Label {text:qsTr("Vos variantes deviennent votre entraînement.");horizontalAlignment:Text.AlignHCenter;font.pixelSize:Math.round(17*controller.preferences.fontScale*controller.preferences.uiScale);Layout.alignment:Qt.AlignHCenter;Layout.fillWidth:true;wrapMode:Text.WordWrap}
+                        Label {text:qsTr("Vos variantes deviennent votre entraînement.");horizontalAlignment:Text.AlignHCenter;font.pixelSize:Math.round(18*controller.preferences.fontScale*controller.preferences.uiScale);Layout.alignment:Qt.AlignHCenter;Layout.fillWidth:true;wrapMode:Text.WordWrap}
                         Label {text:qsTr("Dans une étude, placez-vous avant les coups à apprendre,\npuis cliquez sur « Créer une carte ».");horizontalAlignment:Text.AlignHCenter;color:win.muted;Layout.alignment:Qt.AlignHCenter;Layout.fillWidth:true;wrapMode:Text.WordWrap}
                         TButton {text:qsTr("Ouvrir l’atelier");Layout.alignment:Qt.AlignHCenter;onClicked:win.page=2}
                     }
@@ -1780,7 +1814,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
                 ColumnLayout {width:toolsViewport.availableWidth;spacing:20
                     Label {text:qsTr("Importer, sauvegarder, vérifier. Gardez la main sur vos données.");color:win.muted;wrapMode:Text.WordWrap;Layout.fillWidth:true}
                     GridLayout {columns:toolsViewport.availableWidth>1000*win.textScale?2:1;columnSpacing:18;rowSpacing:18;Layout.fillWidth:true
-                        Rectangle {Layout.fillWidth:true;Layout.fillHeight:true;implicitHeight:children[0].implicitHeight+36;radius:6;color:win.panel;border.color:win.line
+                        Rectangle {Layout.fillWidth:true;Layout.fillHeight:true;implicitHeight:children[0].implicitHeight+36;radius:8;color:win.panel;border.color:win.edge
                             ColumnLayout {anchors.fill:parent;anchors.margins:18;spacing:8
                                 Label {text:qsTr("PGN & positions");font.pixelSize:Math.round(15*controller.preferences.fontScale*controller.preferences.uiScale);font.weight:Font.DemiBold}
                                 Label {text:qsTr("Ouvrir un fichier ou coller une partie et ses variantes.");wrapMode:Text.WordWrap;Layout.fillWidth:true;color:win.muted}
@@ -1788,7 +1822,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
                                 Flow {Layout.fillWidth:true;spacing:8;TButton {text:qsTr("Coller un PGN");onClicked:pgnDialog.open()} TButton {text:qsTr("Charger une FEN");onClicked:fenDialog.open()}}
                             }
                         }
-                        Rectangle {Layout.fillWidth:true;Layout.fillHeight:true;implicitHeight:children[0].implicitHeight+36;radius:6;color:win.panel;border.color:win.line
+                        Rectangle {Layout.fillWidth:true;Layout.fillHeight:true;implicitHeight:children[0].implicitHeight+36;radius:8;color:win.panel;border.color:win.edge
                             ColumnLayout {anchors.fill:parent;anchors.margins:18;spacing:8
                                 Label {text:qsTr("Sauvegarde complète");font.pixelSize:Math.round(15*controller.preferences.fontScale*controller.preferences.uiScale);font.weight:Font.DemiBold}
                                 Label {text:qsTr("Parties, favoris, collections et cartes dans un fichier SQLite.");wrapMode:Text.WordWrap;Layout.fillWidth:true;color:win.muted}
@@ -1796,7 +1830,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
                                 Flow {Layout.fillWidth:true;spacing:8;TButton {text:qsTr("Sauvegarder");onClicked:backupDialog.open()} TButton {objectName:"openBackups";text:qsTr("Restaurer…");onClicked:backupsDialog.open()} TButton {text:qsTr("Ouvrir une base");onClicked:openDatabaseDialog.open()}}
                             }
                         }
-                        Rectangle {Layout.fillWidth:true;Layout.fillHeight:true;implicitHeight:children[0].implicitHeight+36;radius:6;color:win.panel;border.color:win.line
+                        Rectangle {Layout.fillWidth:true;Layout.fillHeight:true;implicitHeight:children[0].implicitHeight+36;radius:8;color:win.panel;border.color:win.edge
                             ColumnLayout {anchors.fill:parent;anchors.margins:18;spacing:8
                                 Label {text:qsTr("Intégrité & diagnostic");font.pixelSize:Math.round(15*controller.preferences.fontScale*controller.preferences.uiScale);font.weight:Font.DemiBold}
                                 Label {text:qsTr("Vérifiez la bibliothèque et comptez les positions légales depuis l’échiquier.");wrapMode:Text.WordWrap;Layout.fillWidth:true;color:win.muted}
@@ -1804,7 +1838,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
                                 Flow {Layout.fillWidth:true;spacing:8;TButton {objectName:"exportDiagnostic";text:qsTr("Journal de diagnostic…");onClicked:diagnosticDialog.open()} TButton {text:qsTr("Vérifier la base");enabled:!controller.busy;onClicked:controller.verifyDatabase()} TButton {text:qsTr("Réindexer");enabled:!controller.busy;onClicked:controller.rebuildIndexes()} TButton {objectName:"repairDatabase";text:qsTr("Réparer la base");enabled:!controller.busy;ToolTip.visible:hovered;ToolTip.text:qsTr("Recopie ce qui se lit encore dans une base neuve. L’original est gardé dans les sauvegardes.");onClicked:controller.repairDatabase()}}
                             }
                         }
-                        Rectangle {Layout.fillWidth:true;Layout.fillHeight:true;implicitHeight:children[0].implicitHeight+36;radius:6;color:win.panel;border.color:win.line
+                        Rectangle {Layout.fillWidth:true;Layout.fillHeight:true;implicitHeight:children[0].implicitHeight+36;radius:8;color:win.panel;border.color:win.edge
                             ColumnLayout {anchors.fill:parent;anchors.margins:18;spacing:8
                                 Label {text:qsTr("Fichiers & exemples");font.pixelSize:Math.round(15*controller.preferences.fontScale*controller.preferences.uiScale);font.weight:Font.DemiBold}
                                 Label {text:qsTr("Accédez aux fichiers locaux ou chargez les études de découverte.");wrapMode:Text.WordWrap;Layout.fillWidth:true;color:win.muted}
@@ -1813,10 +1847,10 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
                             }
                         }
                     }
-                    Rectangle {Layout.fillWidth:true;implicitHeight:children[0].implicitHeight+36;radius:6;color:"transparent";border.color:win.line
+                    Rectangle {Layout.fillWidth:true;implicitHeight:children[0].implicitHeight+36;radius:8;color:win.panel;border.color:win.edge
                         ColumnLayout {anchors.fill:parent;anchors.margins:18;spacing:6
-                            Label {text:qsTr("Trait64 est un logiciel libre.");font.pixelSize:Math.round(14*controller.preferences.fontScale*controller.preferences.uiScale);font.weight:Font.DemiBold}
-                            Label {text:qsTr("C++23 · Qt6 · chess-library · moteurs UCI externes. Code sous AGPL-3.0-or-later.\nVersion bêta : les fonctions sont là, elles s'affinent encore. Gardez des sauvegardes de vos bases.");color:win.muted;wrapMode:Text.WordWrap;Layout.fillWidth:true;font.pixelSize:Math.round(12*controller.preferences.fontScale*controller.preferences.uiScale)}
+                            Label {text:qsTr("Trait64 est un logiciel libre.");font.pixelSize:Math.round(15*controller.preferences.fontScale*controller.preferences.uiScale);font.weight:Font.DemiBold}
+                            Label {text:qsTr("C++23 · Qt6 · chess-library · moteurs UCI externes. Code sous AGPL-3.0-or-later.");color:win.muted;wrapMode:Text.WordWrap;Layout.fillWidth:true;font.pixelSize:Math.round(12*controller.preferences.fontScale*controller.preferences.uiScale)}
                         }
                     }
                     Item {implicitHeight:20}
@@ -1875,7 +1909,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
     // fenêtre, et pendant les six secondes du message ni les flèches ni Ctrl+Z ne
     // répondaient plus. Un clic, sur le message ou ailleurs, l'écarte toujours.
     Popup {id:toast;objectName:"toast";parent:Overlay.overlay;property bool error:false;x:(parent.width-width)/2;y:Math.max(8,parent.height-height-34);width:Math.min(760,win.width-280);height:toastLabel.implicitHeight+topPadding+bottomPadding;padding:18;closePolicy:Popup.CloseOnPressOutside
-        background:Rectangle {color:toast.error?"#633c37":win.raised;border.color:toast.error?"#a86559":win.line;radius:2}
+        background:Rectangle {color:toast.error?"#633c37":win.raised;border.color:toast.error?"#a86559":win.line;radius:4}
         // Il se pose devant les boutons de navigation : au moins qu'un clic l'écarte, au
         // lieu d'obliger à attendre qu'il s'efface.
         contentItem:Label {id:toastLabel;wrapMode:Text.WordWrap;color:toast.error?"#ffffff":win.fg
@@ -2226,7 +2260,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
         ColumnLayout {width:parent.width;spacing:8
             Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;font.weight:Font.DemiBold;text:removeBaseDialog.base.title||""}
             Label {Layout.fillWidth:true;wrapMode:Text.WordWrap
-                text:qsTr("Ses %1 partie(s) vont à la corbeille de la bibliothèque, d’où vous pouvez les restaurer. Celles qu’une autre base contient aussi restent en place.").arg(removeBaseDialog.base.games||0)}
+                text:controller.counted(qsTr("À la corbeille : %1 partie(s) de la bibliothèque, d’où vous pouvez les restaurer. Celles qu’une autre base contient aussi restent en place.").arg(removeBaseDialog.base.games||0))}
             Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;color:win.muted;visible:/^(lichess|chesscom):/.test(removeBaseDialog.base.slug||"")
                 text:qsTr("Cette base est alimentée par un compte en ligne : retirez aussi le compte, sinon ses parties reviendront à la prochaine synchronisation.")}
         }
@@ -2250,7 +2284,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
                 ScrollBar.vertical:ScrollBar{}
                 delegate:RowLayout {required property var modelData;width:playerList.width
                     Label {text:modelData.name;Layout.fillWidth:true;elide:Text.ElideRight}
-                    Label {text:qsTr("%n partie(s)","",modelData.games);color:win.muted}
+                    Label {text:controller.counted(qsTr("%n partie(s)","",modelData.games));color:win.muted}
                     TButton {text:qsTr("Retirer");enabled:!controller.busy;onClicked:controller.excludeBasePlayer(removePlayerDialog.baseId,modelData.name)}}
                 EmptyState {anchors.centerIn:parent;visible:playerList.count===0;icon:"qrc:/assets/icons/search.svg";title:qsTr("Aucun joueur correspondant dans cette base.")}}
             Label {visible:removePlayerDialog.excluded.length>0;text:qsTr("Joueurs écartés");font.weight:Font.DemiBold}
@@ -2316,7 +2350,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
         onAccepted:controller.sendToLichessStudy(["unlisted","public","private"][lichessVisibility.currentIndex])
         ColumnLayout {anchors.fill:parent;spacing:8
             Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;opacity:.75
-                text:controller.studyNav.chapters?qsTr("%n chapitre(s) seront envoyés ; le lien de l’étude est copié à la fin.","",controller.studyNav.chapters.length):qsTr("La partie affichée sera envoyée ; le lien de l’étude est copié à la fin.")}
+                text:controller.studyNav.chapters?controller.counted(qsTr("%n chapitre(s) à envoyer ; le lien de l’étude est copié à la fin.","",controller.studyNav.chapters.length)):qsTr("La partie affichée sera envoyée ; le lien de l’étude est copié à la fin.")}
             Label {text:qsTr("Visibilité")}
             TComboBox {id:lichessVisibility;objectName:"lichessVisibility";Layout.fillWidth:true
                 model:[qsTr("Non répertoriée (lien seulement)"),qsTr("Publique"),qsTr("Privée")]}
@@ -2462,7 +2496,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
                 TComboBox {id:themeFilter;objectName:"themeFilter";Layout.fillWidth:true;model:[qsTr("Aucune")].concat(win.themeNames)}
                 Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;opacity:.7;visible:advancedDialog.themesPending>0
                     font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)
-                    text:qsTr("%1 partie(s) importée(s) avant cette version ne sont pas encore classées : Outils → Réindexer.").arg(advancedDialog.themesPending)}}
+                    text:controller.counted(qsTr("%1 partie(s) importée(s) avant cette version ne sont pas encore classées : Outils → Réindexer.").arg(advancedDialog.themesPending))}}
             Label {text:qsTr("Médaille")} TComboBox {id:medalFilter;objectName:"medalFilter";Layout.fillWidth:true;model:[qsTr("Aucune")].concat(win.medalNames)}
             Label {text:qsTr("Symbole d’annotation")} TComboBox {id:nagFilter;objectName:"nagFilter";Layout.fillWidth:true;model:[qsTr("Aucun"),"!!","!","!?","?!","?","??"]}
             TCheckBox {text:qsTr("Parties commentées seulement");font.pixelSize:Math.round(12*win.textScale);checked:advancedDialog.draft.annotated||false;Layout.columnSpan:2;onToggled:advancedDialog.draft.annotated=checked}
@@ -2664,7 +2698,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
             id:dockGhost
             readonly property point at:win.dockHandler?dockOverlay.mapFromItem(null,win.dockHandler.centroid.scenePosition.x,win.dockHandler.centroid.scenePosition.y):Qt.point(0,0)
             x:at.x-width/2;y:at.y-height/2
-            width:ghostLabel.implicitWidth+28;height:Math.round(30*win.uiScale);radius:6
+            width:ghostLabel.implicitWidth+28;height:Math.round(30*win.uiScale);radius:8
             color:win.raised;border.color:win.accent;border.width:2;opacity:.94
             Drag.active:win.dockDragging;Drag.keys:["t64panel"];Drag.hotSpot.x:width/2;Drag.hotSpot.y:height/2
             Label {id:ghostLabel;anchors.centerIn:parent;text:win.panelTitle(win.dockDragged);font.weight:Font.DemiBold;color:win.fg}

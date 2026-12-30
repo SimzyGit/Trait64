@@ -3354,11 +3354,14 @@ int main(int argc, char **argv) {
                 QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier, at);
                 QTest::qWait(30);
             }
-            for (const auto &pack : QStringList{"cburnett", "merida", "spatial", "pixel"}) {
+            for (const auto &pack : QStringList{"merida", "spatial", "pixel", "fantasy", "celtic", "chessnut", "rhosgfx",
+                                                "kiwen-suwi", "mpchess", "totoy", "papercut", "cburnett"}) {
                 for (QChar color : QString("wb"))
-                    for (QChar piece : QString("KQRBNP"))
-                        check(!QImage(":/assets/pieces/" + pack + "/" + color + piece + ".svg").isNull(),
-                              "Every piece SVG renders");
+                    for (QChar piece : QString("KQRBNP")) {
+                        QImageReader drawing(":/assets/pieces/" + pack + "/" + color + piece + ".svg");
+                        drawing.setScaledSize({96, 96});
+                        check(!drawing.read().isNull(), "Every piece SVG renders");
+                    }
                 c.setPreference("pieceStyle", pack);
                 QTest::qWait(10);
             }
@@ -3774,7 +3777,7 @@ int main(int argc, char **argv) {
                     const auto details = c.explainReview(0, false);
                     const auto why = details["why"].toString();
                     check(why.contains("en prise") && why.contains("cavalier en e5") &&
-                              why.contains("dxe5") && why.contains("point(s) de matériel"),
+                              why.contains("dxe5") && why.contains("de matériel"),
                           "The review says why: the knight was left en prise and the pawn takes it");
                     const auto first = details["steps"].toList().value(0).toMap();
                     check(first["facts"].toString().contains("Pièce en prise") &&

@@ -93,21 +93,21 @@ Item {
                 Label {
                     Layout.fillWidth: true; wrapMode: Text.WordWrap
                     font.pixelSize: Math.round(11 * root.uiZoom); opacity: .75
-                    text: qsTr("%1 partie(s) passée(s) en revue sur %2, %3 coup(s) mesuré(s), sous %4.")
+                    text: controller.counted(qsTr("%1 partie(s) passée(s) en revue sur %2, %3 coup(s) mesuré(s), sous %4.")
                               .arg(root.report.games || 0).arg(root.report.profileGames || root.report.games || 0)
-                              .arg(root.report.moves || 0).arg((root.report.accounts || []).join(", "))
+                              .arg(root.report.moves || 0).arg((root.report.accounts || []).join(", ")))
                 }
                 Label {
                     objectName: "skillPending"
                     Layout.fillWidth: true; wrapMode: Text.WordWrap; visible: root.pending > 0
                     font.pixelSize: Math.round(11 * root.uiZoom); color: root.backend.preferences.accentColor
-                    text: qsTr("Bilan en cours : %1 partie(s) encore dans la file d’analyse.").arg(root.pending)
+                    text: controller.counted(qsTr("Bilan en cours : %1 partie(s) encore dans la file d’analyse.").arg(root.pending))
                 }
 
                 // Note d'ensemble, et l'écart avec les mois précédents.
                 Rectangle {
                     Layout.fillWidth: true; implicitHeight: headline.implicitHeight + 20
-                    color: root.backend.preferences.panel; radius:6
+                    color: root.backend.preferences.panel; radius:8
                     RowLayout {
                         id: headline
                         anchors.fill: parent; anchors.margins: 10; spacing: 16
@@ -117,7 +117,7 @@ Item {
                                     font.pixelSize: Math.round(11 * root.uiZoom) }
                             Label {
                                 text: root.reading(root.report.all, " %")
-                                font.bold: true; font.pixelSize: Math.round(26 * root.uiZoom)
+                                font.bold: true; font.pixelSize: Math.round(24 * root.uiZoom)
                             }
                         }
                         ColumnLayout {
@@ -129,7 +129,7 @@ Item {
                                 readonly property real delta: root.report.trend || 0
                                 text: (delta >= 0 ? "+" : "−") + Math.abs(delta).toFixed(1) + " pt"
                                 color: delta >= 0 ? "#3f9a5c" : "#c05b4d"
-                                font.bold: true; font.pixelSize: Math.round(20 * root.uiZoom)
+                                font.bold: true; font.pixelSize: Math.round(18 * root.uiZoom)
                                 ToolTip.visible: hovered.hovered
                                 ToolTip.text: qsTr("Écart entre votre mois le plus récent et la moyenne de vos mois précédents.")
                                 HoverHandler { id: hovered }
@@ -143,7 +143,7 @@ Item {
                                     font.pixelSize: Math.round(11 * root.uiZoom) }
                             Label {
                                 text: parent.strength.elo ? "≈ " + parent.strength.elo + " ± " + parent.strength.spread : "—"
-                                font.bold: true; font.pixelSize: Math.round(20 * root.uiZoom)
+                                font.bold: true; font.pixelSize: Math.round(18 * root.uiZoom)
                                 ToolTip.visible: strengthHover.hovered
                                 ToolTip.text: parent.strength.elo
                                     ? qsTr("L’Elo qu’ont, dans votre bibliothèque, les joueurs aussi précis que vous (%1 camps de parties analysées). La marge est l’écart type autour de cette droite.").arg(parent.strength.samples)
@@ -159,11 +159,11 @@ Item {
                             Label {
                                 text: (root.report.tactics && root.report.tactics.solved > 0)
                                       ? root.report.tactics.recentSuccess + " %" : "—"
-                                font.bold: true; font.pixelSize: Math.round(20 * root.uiZoom)
+                                font.bold: true; font.pixelSize: Math.round(18 * root.uiZoom)
                                 ToolTip.visible: puzzles.hovered
                                 ToolTip.text: (root.report.tactics && root.report.tactics.solved > 0)
-                                    ? qsTr("Réussite sur vos 50 derniers exercices, %1 résolu(s) en tout.")
-                                          .arg(root.report.tactics.solved)
+                                    ? controller.counted(qsTr("Réussite sur vos 50 derniers exercices, %1 résolu(s) en tout.")
+                                          .arg(root.report.tactics.solved))
                                     : qsTr("Résolvez des exercices pour mesurer votre tactique.")
                                 HoverHandler { id: puzzles }
                             }
@@ -183,12 +183,12 @@ Item {
                         delegate: Rectangle {
                             required property int index; readonly property var modelData: phases.rows[index]
                             Layout.fillWidth: true; implicitHeight: 64
-                            color: root.backend.preferences.panel; radius:6
+                            color: root.backend.preferences.panel; radius:8
                             ColumnLayout {
                                 anchors.centerIn: parent; spacing: 2
                                 Label {
                                     text: root.reading(root.report[modelData.key], " %")
-                                    font.bold: true; font.pixelSize: Math.round(20 * root.uiZoom)
+                                    font.bold: true; font.pixelSize: Math.round(18 * root.uiZoom)
                                     Layout.alignment: Qt.AlignHCenter
                                 }
                                 Label {
@@ -218,7 +218,7 @@ Item {
                     Layout.fillWidth: true; wrapMode: Text.WordWrap; opacity: .75
                     font.pixelSize: Math.round(11 * root.uiZoom)
                     visible: (root.skills.pending || 0) > 0
-                    text: qsTr("%1 partie(s) passée(s) en revue avant cette version : relancez un bilan pour les compter ici.").arg(root.skills.pending || 0)
+                    text: controller.counted(qsTr("%1 partie(s) passée(s) en revue avant cette version : relancez un bilan pour les compter ici.").arg(root.skills.pending || 0))
                 }
                 GridLayout {
                     id: skillGrid
@@ -248,7 +248,7 @@ Item {
                             readonly property var theirs: root.rivals[modelData.key]
                             readonly property bool known: mine !== undefined && mine !== null
                             Layout.fillWidth: true; implicitHeight: domain.implicitHeight + 16
-                            color: root.backend.preferences.panel; radius: 6
+                            color: root.backend.preferences.panel; radius: 8
                             HoverHandler { id: domainHover }
                             ToolTip.visible: domainHover.hovered
                             ToolTip.text: modelData.help
@@ -263,9 +263,9 @@ Item {
                                 // Deux barres superposées : la vôtre, et un trait pour l'adversaire.
                                 Item {
                                     Layout.fillWidth: true; implicitHeight: 6; visible: known
-                                    Rectangle { anchors.fill: parent; radius: 3; color: palette.windowText; opacity: .12 }
+                                    Rectangle { anchors.fill: parent; radius: 4; color: palette.windowText; opacity: .12 }
                                     Rectangle {
-                                        width: parent.width * Math.max(0, Math.min(1, (mine || 0) / 100)); height: parent.height; radius: 3
+                                        width: parent.width * Math.max(0, Math.min(1, (mine || 0) / 100)); height: parent.height; radius: 4
                                         color: theirs === undefined || theirs === null || mine >= theirs ? "#3f9a5c" : "#c05b4d"
                                     }
                                     Rectangle {
@@ -290,7 +290,7 @@ Item {
                         readonly property var time: root.skills.time || ({})
                         readonly property bool known: time.pressureErrors !== undefined && time.calmErrors !== undefined
                         Layout.fillWidth: true; implicitHeight: timeColumn.implicitHeight + 16
-                        color: root.backend.preferences.panel; radius: 6
+                        color: root.backend.preferences.panel; radius: 8
                         HoverHandler { id: timeHover }
                         ToolTip.visible: timeHover.hovered
                         ToolTip.text: qsTr("Erreurs et gaffes pour cent coups joués avec moins de 10 % du temps initial (ou moins de 30 secondes), contre le reste de la partie. Lu dans les pendules [%clk] des parties en ligne.")
@@ -343,7 +343,7 @@ Item {
                         delegate: Rectangle {
                             required property int index; readonly property var modelData: faults.rows[index]
                             Layout.fillWidth: true; implicitHeight: 58
-                            color: root.backend.preferences.panel; radius:6
+                            color: root.backend.preferences.panel; radius:8
                             ColumnLayout {
                                 anchors.centerIn: parent; spacing: 2
                                 Label {
@@ -371,7 +371,7 @@ Item {
                 Rectangle {
                     Layout.fillWidth: true; Layout.preferredHeight: 150
                     visible: (root.report.history || []).length > 0
-                    color: root.backend.preferences.panel; radius:6
+                    color: root.backend.preferences.panel; radius:8
                     RowLayout {
                         anchors.fill: parent; anchors.margins: 10; spacing: 4
                         Repeater {
@@ -394,12 +394,12 @@ Item {
                                         height: Math.max(2, parent.height *
                                                 Math.max(0, Math.min(1, ((modelData.accuracy || 50) - 50) / 50)))
                                         color: root.backend.preferences.accentColor
-                                        radius: 2
+                                        radius: 4
                                     }
                                 }
                                 Label {
                                     text: root.month(modelData.period)
-                                    font.pixelSize: Math.round(9 * root.uiZoom); opacity: .7
+                                    font.pixelSize: Math.round(10 * root.uiZoom); opacity: .7
                                     Layout.alignment: Qt.AlignHCenter
                                     elide: Text.ElideRight; Layout.fillWidth: true
                                     horizontalAlignment: Text.AlignHCenter

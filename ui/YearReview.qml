@@ -20,7 +20,7 @@ TDialog {
     // En janvier, c'est l'année passée qu'on regarde.
     onOpened: { const now = new Date(); year = now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear(); refresh() }
     function refresh() { info = backend.yearReview(profileIndex, year) }
-    function opening(o) { return o && o.games ? o.eco + " " + o.name + " · " + qsTr("%1 % sur %2 partie(s)").arg(o.score).arg(o.games) : "—" }
+    function opening(o) { return o && o.games ? o.eco + " " + o.name + " · " + controller.counted(qsTr("%1 % sur %2 partie(s)").arg(o.score).arg(o.games)) : "—" }
     readonly property var facts: info.games ? [
         [qsTr("Jours d’échecs"), String(info.days)],
         [qsTr("Plus longue série de gains"), String(info.streak)],
@@ -55,7 +55,7 @@ TDialog {
                     Label { Layout.fillWidth: true; elide: Text.ElideRight; text: root.playerName; color: palette.placeholderText }
                     Label {
                         Layout.fillWidth: true; wrapMode: Text.WordWrap; font.weight: Font.DemiBold
-                        font.pixelSize: Math.round(26 * root.backend.preferences.fontScale * root.ui)
+                        font.pixelSize: Math.round(24 * root.backend.preferences.fontScale * root.ui)
                         text: root.info.games ? qsTr("%1 : %2 parties, %3 %").arg(root.year).arg(root.info.games).arg(root.info.score) : qsTr("Aucune partie en %1").arg(root.year)
                     }
                     ResultBar {

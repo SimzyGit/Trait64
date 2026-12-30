@@ -73,7 +73,7 @@ TDialog {
                     Rectangle {
                         required property var modelData
                         required property int index
-                        width:44;height:36;radius:6
+                        width:44;height:36;radius:8
                         objectName:"pocket"+modelData.piece
                         color:root.selected===-index-1&&pocket.white===root.game.whiteToMove?palette.highlight:palette.alternateBase
                         opacity:modelData.count>0?1:.35

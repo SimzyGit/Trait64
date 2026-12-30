@@ -42,7 +42,7 @@ TDialog {
             TTextField { id: address; visible: !!root.info.on; Layout.fillWidth: true; readOnly: true; selectByMouse: true; text: root.info.url || ""; horizontalAlignment: Text.AlignHCenter }
             Label {
                 visible: !!root.info.on; Layout.fillWidth: true; font.weight: Font.DemiBold; wrapMode: Text.WordWrap
-                text: root.guests.length ? qsTr("%1 personne(s) connectée(s)").arg(root.guests.length) : qsTr("En attente d’une connexion…")
+                text: root.guests.length ? controller.counted(qsTr("%1 personne(s) connectée(s)").arg(root.guests.length)) : qsTr("En attente d’une connexion…")
             }
             Repeater {
                 model: root.guests

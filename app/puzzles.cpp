@@ -488,9 +488,9 @@ void Controller::createMistakePuzzles() {
         const int added = db_->addPuzzles(rows);
         refreshPuzzleStats();
         publish();
-        emit message(tr("%1 puzzle(s) créé(s) depuis les erreurs, %2 déjà présent(s).")
+        emit message(counted(tr("%1 puzzle(s) créé(s) depuis les erreurs, %2 déjà présent(s).")
                          .arg(added)
-                         .arg(int(rows.size()) - added));
+                         .arg(int(rows.size()) - added)));
     } catch (const std::exception &e) {
         fail(e);
     }
@@ -668,7 +668,7 @@ QString Controller::widgetSnapshot() const {
         const auto fen = puzzle["fen"].toString(); // déjà au trait du joueur : l'import a joué le coup adverse
         const int streak = daily["streak"].toInt();
         QString caption = fen.isEmpty() ? tr("Importez des puzzles dans Trait64")
-                          : daily["done"].toBool() ? tr("Puzzle du jour fait · série de %n jour(s)", nullptr, streak)
+                          : daily["done"].toBool() ? counted(tr("Puzzle du jour fait · série de %n jour(s)", nullptr, streak))
                                                    : tr("Puzzle du jour · %1").arg(puzzle["rating"].toInt());
         return QStringList{fen, puzzle["rating"].toString(), QString::number(streak), caption, today.toString(Qt::ISODate)}
             .join('\n');

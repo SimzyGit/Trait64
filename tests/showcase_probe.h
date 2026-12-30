@@ -89,6 +89,17 @@ int showcaseProbe(const QString &directory, const QString &output) {
         std::cout << shot << " frames written\n";
         return 0;
     }
+    // T64_PAGES : chaque page de la fenêtre, dans l'ordre des onglets, pour les relire d'un œil.
+    if (qEnvironmentVariableIsSet("T64_PAGES")) {
+        if (const auto player = qEnvironmentVariable("T64_PLAYER"); !player.isEmpty())
+            c.inspectPlayer(player);
+        for (int page = 0; page < 10; ++page) {
+            window->setProperty("page", page);
+            QTest::qWait(1200);
+            grab(QString("page%1").arg(page));
+        }
+        return 0;
+    }
     window->setProperty("page", 1);
     grab("library");
     window->setProperty("page", 2);

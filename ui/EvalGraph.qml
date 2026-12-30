@@ -37,7 +37,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        radius:6
+        radius:8
         color: root.backend.preferences.panel
 
         Canvas {

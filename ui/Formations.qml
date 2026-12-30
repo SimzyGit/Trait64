@@ -43,7 +43,7 @@ TDialog {
     function search() { searching = true; backend.requestFormation(current, profileIndex) }
     function pick(index) { current = index; search() }
     function train(owner, guess) { backend.trainFormation(owner, guess); close() }
-    function record(row) { return row && row.games ? qsTr("%1 partie(s), %2 %").arg(row.games).arg(row.score) : qsTr("aucune partie") }
+    function record(row) { return row && row.games ? controller.counted(qsTr("%1 partie(s), %2 %").arg(row.games).arg(row.score)) : qsTr("aucune partie") }
     Connections {
         target: root.backend
         // Une réponse peut arriver après un changement de choix : seule la dernière compte.

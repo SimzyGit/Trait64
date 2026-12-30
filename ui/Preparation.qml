@@ -66,7 +66,7 @@ TButton {objectName:"calculatePreparation";text:qsTr("Calculer depuis l’échiq
                     id:body;anchors.left:parent.left;anchors.right:parent.right;anchors.top:parent.top;anchors.margins:12
                     RowLayout {
                         Label {text:modelData.san;font.bold:true;font.pixelSize:Math.round(18*controller.preferences.fontScale*controller.preferences.uiScale);Layout.preferredWidth:80}
-                        Label {text:modelData.count+qsTr(" partie(s)");Layout.fillWidth:true}
+                        Label {text:controller.counted(modelData.count+qsTr(" partie(s)"));Layout.fillWidth:true}
                         TButton {text:qsTr("Partie exemple");enabled:!root.backend.busy;onClicked:{root.backend.loadGame(modelData.example);root.close()}}
                         TButton {text:qsTr("Jouer la suite");enabled:!root.backend.busy && !root.backend.state.training;onClicked:{root.backend.playPreparedMove(modelData.uci);root.close()}}
                     }

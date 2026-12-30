@@ -21,7 +21,7 @@ TDialog {
             TTextField {id:filter;objectName:"tournamentFilter";Layout.fillWidth:true;placeholderText:qsTr("Nom du tournoi…");selectByMouse:true
                 onTextChanged:typing.restart()}
             Timer {id:typing;interval:250;onTriggered:root.backend.findTournaments(filter.text)}
-            Label {opacity:.7;text:root.backend.tournamentList.running?qsTr("Recherche…"):qsTr("%1 tournoi(s)").arg(root.rows.length)}
+            Label {opacity:.7;text:root.backend.tournamentList.running?qsTr("Recherche…"):controller.counted(qsTr("%1 tournoi(s)").arg(root.rows.length))}
         }
         // En-tête puis une ligne par tournoi.
         RowLayout {Layout.fillWidth:true;spacing:8

@@ -48,12 +48,12 @@ SpinBox {
         x: 1; y: 1
         implicitWidth: control.implicitHeight - 2
         implicitHeight: control.implicitHeight - 2
-        radius: 2
+        radius: 4
         color: pressed ? control.palette.mid : hovered && active ? control.palette.alternateBase : "transparent"
         Text {
             anchors.centerIn: parent
             text: parent.sign
-            font.pixelSize: Math.round(14 * controller.preferences.fontScale * control.unit)
+            font.pixelSize: Math.round(15 * controller.preferences.fontScale * control.unit)
             color: parent.active ? control.palette.buttonText : control.palette.placeholderText
             opacity: parent.active && control.enabled ? 1 : .45
         }

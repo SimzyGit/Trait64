@@ -198,7 +198,7 @@ https://stockfishchess.org/ et https://github.com/official-stockfish/Stockfish �
 
 ## Jeux de pièces SVG
 
-48 fichiers provenant de [lichess-org/lila](https://github.com/lichess-org/lila), révision `5ae58154b2be1033dcb0252173b4fff4bb02e73a`, réutilisés selon leurs licences propres :
+144 fichiers provenant de [lichess-org/lila](https://github.com/lichess-org/lila), révision `5ae58154b2be1033dcb0252173b4fff4bb02e73a`, et, pour les huit jeux ajoutés ensuite, révision `68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3`, réutilisés selon leurs licences propres :
 
 | Dossier | Auteur | Licence |
 |---|---|---|
@@ -206,8 +206,15 @@ https://stockfishchess.org/ et https://github.com/official-stockfish/Stockfish �
 | `assets/pieces/merida` | Armando Hernandez Marroquin | GPL-2.0-or-later |
 | `assets/pieces/spatial` | Maurizio Monge | MIT |
 | `assets/pieces/pixel` | therealqtpi | AGPL-3.0-or-later |
+| `assets/pieces/fantasy`, `assets/pieces/celtic` | Maurizio Monge | MIT |
+| `assets/pieces/chessnut` | Alexis Luengas | Apache-2.0 |
+| `assets/pieces/rhosgfx` | RhosGFX | CC0-1.0 |
+| `assets/pieces/mpchess` | Maxime Chupin | GPL-3.0-or-later |
+| `assets/pieces/kiwen-suwi` | neverRare | CC-BY-4.0 |
+| `assets/pieces/totoy` | Kosal Sen | CC-BY-4.0 |
+| `assets/pieces/papercut` | Nikolay Anzarov | CC-BY-4.0 |
 
-Notices amont conservées dans `assets/pieces/LICHESS-COPYING.md`. Textes des licences GPL-2.0, AGPL-3.0 et MIT-Monge inclus dans ce dossier et installés avec le logiciel. Les SVG ne sont pas modifiés. `assets/UPSTREAM.json` donne URL, taille et SHA-256 des ressources copiées. La présence d’autres noms dans la notice amont complète n’indique pas leur incorporation dans Trait64.
+Notices amont conservées dans `assets/pieces/LICHESS-COPYING.md`. Textes des licences GPL-2.0, AGPL-3.0, Apache-2.0 et MIT-Monge inclus dans ce dossier et installés avec le logiciel. Licence CC-BY-4.0 : https://creativecommons.org/licenses/by/4.0/legalcode. Les SVG ne sont pas modifiés. `assets/UPSTREAM.json` donne URL, taille et SHA-256 des ressources copiées. La présence d’autres noms dans la notice amont complète n’indique pas leur incorporation dans Trait64.
 
 ## Puzzles de Lichess
 

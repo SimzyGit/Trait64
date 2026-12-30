@@ -409,7 +409,7 @@ QVariantList Controller::ambiances() const {
                             {"light", a.board[0]},
                             {"dark", a.board[1]},
                             {"accent", a.accent},
-                            {"background", *a.background ? a.background : a.light ? "#e8ecf1" : "#1c1c1b"},
+                            {"background", *a.background ? a.background : a.light ? "#eeedea" : "#1c1c1b"},
                             {"day", a.light}};
     return rows;
 }

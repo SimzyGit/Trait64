@@ -53,7 +53,7 @@ TDialog {
             visible: root.current
             text: root.scan.error ? root.scan.error
                 : root.scan.running ? (root.scan.online ? qsTr("Position %1 sur %2 au plus, de la plus fréquente à la moins fréquente…").arg(root.scan.asked || 0).arg(root.scan.limit) : qsTr("Recherche…"))
-                : qsTr("%1 position(s) examinée(s).").arg(root.scan.asked || 0)
+                : controller.counted(qsTr("%1 position(s) examinée(s).").arg(root.scan.asked || 0))
         }
         TabBar {
             id: section; Layout.fillWidth: true

@@ -190,7 +190,7 @@ int explorerProbeMain(const QString &home) {
     QTest::qWait(300);
     shot(window, "7-retour");
     tree = named(window, "explorerEntries");
-    check(withText(tree, "3 partie(s)"), "Back on the explorer, the file that was read says so");
+    check(withText(tree, "3 parties"), "Back on the explorer, the file that was read says so");
 
     // 8. Créer un fichier par le dialogue : le nom tapé, Entrée, et il apparaît choisi.
     click(window, withText(tree, "Ouvertures")); // replie, et choisit le dossier comme cible

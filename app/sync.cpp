@@ -163,9 +163,9 @@ void Controller::syncNow() {
                 settings_.setValue("sync/last", QDateTime::currentMSecsSinceEpoch());
                 syncStatus_ =
                     r["applied"].toBool()
-                        ? tr("Synchronisé : %1 répertoire(s) et %2 recueil(s) reçus de l’autre appareil.")
+                        ? counted(tr("Synchronisé : %1 répertoire(s) et %2 recueil(s) reçus de l’autre appareil.")
                               .arg(r["repertoires"].toInt())
-                              .arg(r["studies"].toInt())
+                              .arg(r["studies"].toInt()))
                         : tr("Synchronisé : rien de nouveau à recevoir ; le paquet de cet appareil est "
                              "déposé.");
             }

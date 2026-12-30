@@ -82,7 +82,7 @@ TDialog {
                                 // Barre d'évaluation du moteur local, collée à gauche de l'échiquier.
                                 Rectangle {
                                     objectName:"liveEval"+index
-                                    width:Math.round(7*root.ui);height:parent.height;x:-width-3;radius:2;clip:true
+                                    width:Math.round(7*root.ui);height:parent.height;x:-width-3;radius:4;clip:true
                                     color:"#1d2125";border.color:root.palette.mid;opacity:evaluation?1:.35
                                     Rectangle {width:parent.width;anchors.bottom:parent.bottom;color:"#f4f6f8";height:parent.height*root.whiteShare(evaluation)
                                         Behavior on height {NumberAnimation {duration:180}}}

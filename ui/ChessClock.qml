@@ -63,7 +63,7 @@ TDialog {
         property int side: 0
         readonly property bool mine: root.turn === side
         readonly property bool fell: root.left[side] <= 0
-        Layout.fillWidth: true; Layout.fillHeight: true; radius: 14
+        Layout.fillWidth: true; Layout.fillHeight: true; radius: 12
         color: fell ? "#b3402f" : mine ? root.accent : root.appearance.raised
         rotation: side === 1 ? 180 : 0
         readonly property color ink: fell ? "#ffffff" : mine ? root.contrast(root.accent) : root.appearance.foreground
@@ -71,7 +71,7 @@ TDialog {
         Column {
             anchors.centerIn: parent; spacing: 4
             Label { id: time; objectName: "clockHalf" + half.side; anchors.horizontalCenter: parent.horizontalCenter; text: root.shown(root.left[half.side]); color: half.ink; font.weight: Font.DemiBold; font.pixelSize: Math.min(half.width / 4.2, half.height * .45) }
-            Label { anchors.horizontalCenter: parent.horizontalCenter; color: half.ink; opacity: .75; text: half.fell ? qsTr("Temps écoulé") : root.turn < 0 ? qsTr("Touchez votre côté après avoir joué") : qsTr("%1 coup(s)").arg(root.moves[half.side]) }
+            Label { anchors.horizontalCenter: parent.horizontalCenter; color: half.ink; opacity: .75; text: half.fell ? qsTr("Temps écoulé") : root.turn < 0 ? qsTr("Touchez votre côté après avoir joué") : controller.counted(qsTr("%1 coup(s)").arg(root.moves[half.side])) }
         }
         // À l'appui, pas au relâchement : c'est ainsi que se frappe une pendule.
         MouseArea { anchors.fill: parent; onPressed: root.press(half.side) }

@@ -2,6 +2,7 @@
 // Ce que vaut une position devant l'échiquier plutôt que devant le moteur : des parties
 // éclair jouées depuis elle, et les coups qui posent le plus de problèmes à l'adversaire.
 #include "controller.h"
+#include "opening_names.h"
 #include "move_notation.h"
 #include "playouts.h"
 #include "uci.h"
@@ -195,7 +196,7 @@ void Controller::comparePlayers(const QString &first, const QString &second) {
         auto common = duel_["openings"].toList();
         for (auto &each : common) {
             auto opening = each.toMap();
-            opening["name"] = ecoName(opening["eco"].toString());
+            opening["name"] = t64::openingName(ecoName(opening["eco"].toString()), translator_->language());
             each = opening;
         }
         duel_["openings"] = common;
@@ -216,7 +217,7 @@ QVariantMap Controller::yearReview(int profileIndex, int year) const {
         auto review = db_->yearReview(profileNames(profileIndex), year);
         for (const auto *key : {"whiteOpening", "blackOpening"}) {
             auto opening = review[key].toMap();
-            opening["name"] = ecoName(opening["eco"].toString());
+            opening["name"] = t64::openingName(ecoName(opening["eco"].toString()), translator_->language());
             review[key] = opening;
         }
         return review;

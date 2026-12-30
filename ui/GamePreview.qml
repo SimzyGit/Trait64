@@ -15,6 +15,8 @@ ColumnLayout {
     property var line: []
     property int step: 0
     property int boardSide: 260
+    // Sa ligne de la liste, pour les noms : facultative.
+    property var game: ({})
 
     spacing: 6
 
@@ -50,6 +52,27 @@ ColumnLayout {
         visible: root.line.length > 0
     }
 
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: 1
+        visible: root.line.length > 0 && !!root.game.white
+        Label {
+            Layout.fillWidth: true
+            elide: Text.ElideRight
+            font.weight: Font.DemiBold
+            color: root.p.foreground
+            text: (root.game.white || "") + " – " + (root.game.black || "")
+        }
+        Label {
+            Layout.fillWidth: true
+            elide: Text.ElideRight
+            color: root.p.muted
+            font.pixelSize: Math.round(11 * root.p.fontScale * root.p.uiScale)
+            text: [(root.game.result || "*").replace("1/2-1/2", "½-½"), root.game.eco, root.game.event,
+                   (root.game.date || "").replace(/[.?]+$/, "")].filter(t => t && t !== "?" && t !== "*").join(" · ")
+        }
+    }
+
     Label {
         Layout.fillWidth: true
         Layout.preferredHeight: root.boardSide
@@ -67,13 +90,13 @@ ColumnLayout {
         visible: root.line.length > 0
         spacing: 4
         TButton {
-            text: "|◀"; flat: true; enabled: root.step > 0
+            glyph: "nav-first"; text: "|◀"; flat: true; enabled: root.step > 0
             onClicked: root.go(0)
             ToolTip.visible: hovered; ToolTip.text: qsTr("Position initiale")
         }
         TButton {
             objectName: "previewBack"
-            text: "◀"; flat: true; enabled: root.step > 0
+            glyph: "nav-back"; text: "◀"; flat: true; enabled: root.step > 0
             onClicked: root.go(root.step - 1)
             ToolTip.visible: hovered; ToolTip.text: qsTr("Coup précédent")
         }
@@ -90,12 +113,12 @@ ColumnLayout {
         }
         TButton {
             objectName: "previewForward"
-            text: "▶"; flat: true; enabled: root.step < root.line.length - 1
+            glyph: "nav-forward"; text: "▶"; flat: true; enabled: root.step < root.line.length - 1
             onClicked: root.go(root.step + 1)
             ToolTip.visible: hovered; ToolTip.text: qsTr("Coup suivant")
         }
         TButton {
-            text: "▶|"; flat: true; enabled: root.step < root.line.length - 1
+            glyph: "nav-last"; text: "▶|"; flat: true; enabled: root.step < root.line.length - 1
             onClicked: root.go(root.line.length - 1)
             ToolTip.visible: hovered; ToolTip.text: qsTr("Dernière position")
         }

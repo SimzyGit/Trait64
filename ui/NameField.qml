@@ -40,7 +40,7 @@ TTextField {
         y: root.height + 2; width: root.width; padding: 2
         focus: false
         closePolicy: Popup.CloseOnPressOutsideParent
-        background: Rectangle { color: root.palette.base; border.color: root.palette.mid; radius: 3 }
+        background: Rectangle { color: root.palette.base; border.color: root.palette.mid; radius: 4 }
         contentItem: Column {
             Repeater {
                 model: root.found

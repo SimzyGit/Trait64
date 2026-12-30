@@ -16,7 +16,7 @@ CheckBox {
         implicitHeight: (control.touch ? 22 : 16) * control.unit
         x: control.leftPadding
         y: control.topPadding + (control.availableHeight - height) / 2
-        radius: 3
+        radius: 4
         readonly property bool on: control.checkState !== Qt.Unchecked
         color: on ? control.palette.highlight : control.palette.base
         border.width: control.visualFocus ? 2 : 1

@@ -41,7 +41,7 @@ TDialog {
                 width: page.availableWidth - 8; spacing: 6
                 Label {
                     objectName: "duelScore"; Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-                    font.pixelSize: Math.round(20 * root.backend.preferences.fontScale * root.backend.preferences.uiScale); font.weight: Font.DemiBold
+                    font.pixelSize: Math.round(18 * root.backend.preferences.fontScale * root.backend.preferences.uiScale); font.weight: Font.DemiBold
                     text: !root.ready ? "" : (root.info.meetings || []).length === 0 ? qsTr("Ils ne se sont jamais rencontrés dans vos parties")
                         : root.info.first.name + "  " + root.points(root.info.wins, root.info.draws) + " – " + root.points(root.info.losses, root.info.draws) + "  " + root.info.second.name
                 }

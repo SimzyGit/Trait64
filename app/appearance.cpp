@@ -194,6 +194,9 @@ QVariantMap Controller::preferences() const {
                           settings_.value("classicInterface").toBool() ? "croissant" : "chessbase"},
                          {"interfaceProfile", ""},
                          {"ribbonMinimized", false},
+                         // Le grand ruban sur trois rangées ; sinon une seule ligne de commandes.
+                         {"ribbonFull", false},
+                         {"density", "comfortable"},
                          {"figurines", false},
                          {"syncAtStartup", false},
                          {"highContrast", false},
@@ -279,9 +282,9 @@ QVariantMap Controller::preferences() const {
     defaults["fontFamilies"] = fonts;
     QColor bg(defaults["backgroundColor"].toString());
     if (!bg.isValid())
-        // Clair : le gris bleuté des logiciels de bureau, panneaux blancs dessus.
+        // Clair : un gris à peine chaud, panneaux blancs dessus.
         // Sombre : un graphite à peine teinté.
-        bg = QColor(defaults["lightTheme"].toBool() ? "#e8ecf1" : "#1c1c1b");
+        bg = QColor(defaults["lightTheme"].toBool() ? "#eeedea" : "#1c1c1b");
     auto linear = [](double x) { return x <= 0.04045 ? x / 12.92 : std::pow((x + 0.055) / 1.055, 2.4); };
     const double luminance =
         .2126 * linear(bg.redF()) + .7152 * linear(bg.greenF()) + .0722 * linear(bg.blueF());
@@ -304,14 +307,20 @@ QVariantMap Controller::preferences() const {
     };
     defaults["panel"] = light ? towardWhite(.92) : blend(.045);
     defaults["raised"] = blend(.085);
-    defaults["line"] = blend(.17);
-    defaults["foreground"] = light ? "#1b2330" : "#e8e4dc";
-    defaults["muted"] = light ? "#5a6575" : "#a29d93";
+    defaults["line"] = blend(light ? .13 : .17);
+    defaults["foreground"] = light ? "#20242a" : "#e8e4dc";
+    defaults["muted"] = light ? "#5f6368" : "#a29d93";
     if (defaults["highContrast"].toBool()) {
         defaults["foreground"] = light ? "#000000" : "#ffffff";
         defaults["muted"] = light ? "#202020" : "#eeeeee";
         defaults["line"] = light ? "#656565" : "#b0b0b0";
     }
+    // Le bord d'une carte posée sur le fond : sa couleur suffit à la détacher, sauf en
+    // contraste renforcé.
+    defaults["edge"] = defaults["highContrast"].toBool() ? defaults["line"] : QVariant("transparent");
+    const bool compact = defaults["density"] == "compact";
+    defaults["rowHeight"] = compact ? 22 : 28;
+    defaults["controlHeight"] = compact ? 26 : 30;
     // L'échiquier par défaut se met au thème : en sombre, des cases claires de papier
     // éclairaient l'écran à elles seules. Un échiquier choisi par l'utilisateur ne bouge pas.
     if (!light && !settings_.contains("boardLight") && !settings_.contains("boardDark")) {
@@ -519,10 +528,13 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
         } else if (key == "interfaceStyle") {
             if (!QStringList{"chessbase", "croissant", "custom"}.contains(value.toString()))
                 return;
+        } else if (key == "density") {
+            if (!QStringList{"comfortable", "compact"}.contains(value.toString()))
+                return;
         } else if (key == "language") {
             if (!QStringList{"auto", "fr", "en", "es", "de", "it", "pt", "nl", "ru", "uk", "tr", "el", "uz", "zh"}.contains(value.toString()))
                 return;
-        } else if (QStringList{"sidebarCompact", "ribbonMinimized", "figurines", "syncAtStartup", "followAtStartup", "highContrast", "reduceMotion",
+        } else if (QStringList{"sidebarCompact", "ribbonMinimized", "ribbonFull", "figurines", "syncAtStartup", "followAtStartup", "highContrast", "reduceMotion",
                                "lightTheme", "coordinates", "legalMoves", "lastMove", "engineArrows", "enginePaths", "boardPortraits", "portraitsOnline",
                                "showHanging", "showAttacks", "showXray", "smartReview", "assistedAnalysis", "sounds", "announceMoves", "wheelMoves",
                                "autoFlip", "blindfold", "autoBackup", "playCoach", "haptics", "softwareRendering", "reviewAfterGame", "reviewNewGames", "cloudEval", "variationArrows", "premove", "distinctColors"}
@@ -540,7 +552,8 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
                 clean = color.name();
             }
         } else if (key == "pieceStyle") {
-            if (!QStringList{"cburnett", "merida", "spatial", "pixel", "unicode", "custom"}.contains(
+            if (!QStringList{"cburnett", "merida", "spatial", "pixel", "unicode", "custom", "fantasy", "celtic",
+                             "chessnut", "rhosgfx", "kiwen-suwi", "mpchess", "totoy", "papercut"}.contains(
                     value.toString()))
                 return;
             if (value == "custom" && settings_.value("customPiecePath").toString().isEmpty())
@@ -563,6 +576,8 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
         if (key == "language") {
             translator_->setLanguage(clean.toString());
             refreshNotation();
+            detectOpening();
+            emit changed();
         }
         if (key == "figurines" || key == "showHanging" || key == "showAttacks" || key == "assistedAnalysis") {
             refresh();
@@ -645,7 +660,7 @@ void Controller::retranslateUi(QObject *window) {
 }
 void Controller::resetAppearance() {
     for (const auto &key :
-         QStringList{"fontFamily", "fontScale", "uiScale", "sidebarCompact", "interfaceStyle", "interfaceProfile", "ribbonMinimized", "highContrast", "reduceMotion",
+         QStringList{"fontFamily", "fontScale", "uiScale", "sidebarCompact", "interfaceStyle", "interfaceProfile", "ribbonMinimized", "ribbonFull", "density", "highContrast", "reduceMotion",
                      "analysisPanelRatio", "dockLayout", "lightTheme", "pieceStyle", "boardLight",
                      "boardDark", "boardHighlight", "backgroundColor", "accentColor", "coordinates",
                      "legalMoves", "lastMove", "engineArrows", "enginePaths", "boardPortraits"})

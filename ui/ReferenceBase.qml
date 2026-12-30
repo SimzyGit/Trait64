@@ -56,7 +56,7 @@ TDialog {
         Label {
             objectName: "ffeStatus"; Layout.fillWidth: true; wrapMode: Text.WordWrap
             visible: text !== ""
-            text: (root.ref.ffeTours > 0 ? qsTr("%1 tournoi(s) terminé(s) déjà dans la base.").arg(root.ref.ffeTours) : "")
+            text: (root.ref.ffeTours > 0 ? controller.counted(qsTr("%1 tournoi(s) terminé(s) déjà dans la base.").arg(root.ref.ffeTours)) : "")
                   + (root.ref.ffeStatus ? (root.ref.ffeTours > 0 ? " · " : "") + root.ref.ffeStatus : "")
         }
         TButton {

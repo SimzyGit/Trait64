@@ -151,7 +151,7 @@ void Controller::followedCounted(const QVariantList &counted) {
             if (count["name"] != row["name"] || count["site"] != row["site"] || count["since"] != row["since"])
                 continue;
             if (count["fresh"].toInt() > row["fresh"].toInt())
-                news << tr("%1 : %2 nouvelle(s) partie(s)").arg(row["name"].toString()).arg(count["fresh"].toInt());
+                news << t64::counted(tr("%1 : %2 nouvelle(s) partie(s)").arg(row["name"].toString()).arg(count["fresh"].toInt()));
             if (count["fresh"] != row["fresh"]) {
                 row["fresh"] = count["fresh"];
                 row["spellings"] = count["spellings"];

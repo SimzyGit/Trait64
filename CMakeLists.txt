@@ -160,7 +160,7 @@ if(T64_BUILD_GUI)
     app/stoyko.cpp app/diagram_reader.cpp app/book_reader.cpp app/opponent.cpp app/reference.cpp
     app/sync.cpp app/rows_model.cpp app/voice_input.cpp app/voice.cpp app/club.cpp
     app/reading.cpp app/comfort.cpp app/lessons.cpp app/entrants.cpp app/nearby.cpp
-    app/practice.cpp app/league.cpp app/portraits.cpp app/terrains.cpp app/mistakes.cpp app/upcoming.cpp app/together.cpp
+    app/practice.cpp app/league.cpp app/portraits.cpp app/opening_names.cpp app/terrains.cpp app/mistakes.cpp app/upcoming.cpp app/together.cpp
     app/screen_capture.cpp)
   set_target_properties(t64app PROPERTIES POSITION_INDEPENDENT_CODE ON)
   target_include_directories(t64app PUBLIC app)

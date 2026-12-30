@@ -502,5 +502,581 @@
     "sha256": "43abe23ee2bce78b99ba1977429c7ddfe36b4f7f0dd41b37b5e2f341ca86607c",
     "bytes": 97594,
     "note": "converti en WAV mono 16 bits, 44,1 kHz"
+  },
+  {
+    "path": "assets/pieces/fantasy/wK.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/fantasy/wK.svg",
+    "sha256": "d806f0d0a94bc1f8d71089a1a12370cea46806dd0dd6d758b04817b831c6ecd2",
+    "bytes": 8063
+  },
+  {
+    "path": "assets/pieces/fantasy/wQ.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/fantasy/wQ.svg",
+    "sha256": "ac53d7b2106532f7c3090531575cf39d5a3315530061be4390f245f6f19f05e4",
+    "bytes": 8277
+  },
+  {
+    "path": "assets/pieces/fantasy/wR.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/fantasy/wR.svg",
+    "sha256": "e4934c4d25d24c7dd2b9e6df4e546c5efbbba09a7d63cb4c72cbc2ae36f32384",
+    "bytes": 4908
+  },
+  {
+    "path": "assets/pieces/fantasy/wB.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/fantasy/wB.svg",
+    "sha256": "3042d9f3359402759d13c5c23bd66129e7cbc63233a9d108312047de63cec904",
+    "bytes": 6936
+  },
+  {
+    "path": "assets/pieces/fantasy/wN.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/fantasy/wN.svg",
+    "sha256": "bb532c0c19727613fe3385d556c99815f5ef5ba4cb75cc07e3e4554ae50e9d0e",
+    "bytes": 5315
+  },
+  {
+    "path": "assets/pieces/fantasy/wP.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/fantasy/wP.svg",
+    "sha256": "07105c9aa3fdf172cc51480521ae3401fbfc33cfaab780ffc332d43859d963e6",
+    "bytes": 2475
+  },
+  {
+    "path": "assets/pieces/fantasy/bK.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/fantasy/bK.svg",
+    "sha256": "023b003765e5c812007d02fb92b7d72eaafd535075d2ffeb209dc4a841f9524a",
+    "bytes": 8069
+  },
+  {
+    "path": "assets/pieces/fantasy/bQ.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/fantasy/bQ.svg",
+    "sha256": "6c667a1b37d6dec21b2b72238991fbb87b936c5048cdd481e6dc43b2bbd422e5",
+    "bytes": 8280
+  },
+  {
+    "path": "assets/pieces/fantasy/bR.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/fantasy/bR.svg",
+    "sha256": "236d1fa4d39bd5563ecbde3453ac80d0b0266a570a7f7644b8ba7902380c14f1",
+    "bytes": 4911
+  },
+  {
+    "path": "assets/pieces/fantasy/bB.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/fantasy/bB.svg",
+    "sha256": "6e7e079b8c73b066537a6ce2623a14b65d1d625a408af8f42f5cffe3ea798e63",
+    "bytes": 6942
+  },
+  {
+    "path": "assets/pieces/fantasy/bN.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/fantasy/bN.svg",
+    "sha256": "aa8eb58d10722fca992dff04985d16165a7b8cf8a3a231c426dc7685a6981040",
+    "bytes": 5318
+  },
+  {
+    "path": "assets/pieces/fantasy/bP.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/fantasy/bP.svg",
+    "sha256": "09b98781c32a4933533a3dfd3fa7ce20618f36827b3d649f69ac32dd7b82469c",
+    "bytes": 2478
+  },
+  {
+    "path": "assets/pieces/celtic/wK.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/celtic/wK.svg",
+    "sha256": "8f8ddf272134dcbae8e50831e22bada71d01719378c7fa83e5f0d981dcd62b91",
+    "bytes": 2206
+  },
+  {
+    "path": "assets/pieces/celtic/wQ.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/celtic/wQ.svg",
+    "sha256": "9750aea417a338541776362c098bad01f53a8ffbf45a48cb77fd9586026eff79",
+    "bytes": 2570
+  },
+  {
+    "path": "assets/pieces/celtic/wR.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/celtic/wR.svg",
+    "sha256": "0c4fe9b03ad21bfb6b9b8b7bc731fe66c3f4db155284edec2fd739d1c1da8659",
+    "bytes": 1839
+  },
+  {
+    "path": "assets/pieces/celtic/wB.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/celtic/wB.svg",
+    "sha256": "b467f2849185de0924a69a4e0c1b49d70410302af7638024671fe27856e301a2",
+    "bytes": 2177
+  },
+  {
+    "path": "assets/pieces/celtic/wN.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/celtic/wN.svg",
+    "sha256": "5bb16b24efc7f3958835269572a57c9fbbea920d0b7273fe87857e743a98eac7",
+    "bytes": 2518
+  },
+  {
+    "path": "assets/pieces/celtic/wP.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/celtic/wP.svg",
+    "sha256": "191c0d283ffd7292c2494142a56204d32bc26447a0df37e33962fa5f3f674c5b",
+    "bytes": 1799
+  },
+  {
+    "path": "assets/pieces/celtic/bK.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/celtic/bK.svg",
+    "sha256": "6169f0454f87277725f0a2c89b14a45aad4a09585e717df2fc6af82318bce5ee",
+    "bytes": 2209
+  },
+  {
+    "path": "assets/pieces/celtic/bQ.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/celtic/bQ.svg",
+    "sha256": "d54b68ea845b70692280ca634ad8066d6723d3db49a3c32892f76bcf22cdccd3",
+    "bytes": 2573
+  },
+  {
+    "path": "assets/pieces/celtic/bR.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/celtic/bR.svg",
+    "sha256": "426bc22db33c7fc1851558045a72577e3400e8179c69812b514106ba5be3d9e7",
+    "bytes": 1842
+  },
+  {
+    "path": "assets/pieces/celtic/bB.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/celtic/bB.svg",
+    "sha256": "7cdb3c9500f55b4834cfef5cc33f5bafe11ac870d62ede3b3f0fcf48c6bd9397",
+    "bytes": 2180
+  },
+  {
+    "path": "assets/pieces/celtic/bN.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/celtic/bN.svg",
+    "sha256": "b82f388cb50401a32066b37dfb378f68079f079419ad7a9c850bcf3a5471b440",
+    "bytes": 2521
+  },
+  {
+    "path": "assets/pieces/celtic/bP.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/celtic/bP.svg",
+    "sha256": "6deef22c5c1ad21338cafbcce42b58202b48cbefc8b3c921e017d578c311cbcb",
+    "bytes": 2157
+  },
+  {
+    "path": "assets/pieces/chessnut/wK.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/chessnut/wK.svg",
+    "sha256": "f64f2d088fe96a10fa77104cd1a42339e5495f56d6dcfda491298decbda7b2fa",
+    "bytes": 3740
+  },
+  {
+    "path": "assets/pieces/chessnut/wQ.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/chessnut/wQ.svg",
+    "sha256": "2d20b17499c7c268ca87f3c4038a3b1335e0a087010037b0d854f2f7f84aa254",
+    "bytes": 2110
+  },
+  {
+    "path": "assets/pieces/chessnut/wR.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/chessnut/wR.svg",
+    "sha256": "57d662b9b905a603e1cf28e36d61576dfd1a50695b23724c7189cd0f15736f03",
+    "bytes": 2235
+  },
+  {
+    "path": "assets/pieces/chessnut/wB.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/chessnut/wB.svg",
+    "sha256": "ec62a67ea0212ec75e151ff673b2ef27e33e1732665839148dfdd27c357ab096",
+    "bytes": 3719
+  },
+  {
+    "path": "assets/pieces/chessnut/wN.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/chessnut/wN.svg",
+    "sha256": "f0fac07e481f7b31d1b074e458908f8fcad9ee4abdc76d84c274b8c4f438e388",
+    "bytes": 881
+  },
+  {
+    "path": "assets/pieces/chessnut/wP.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/chessnut/wP.svg",
+    "sha256": "81cde9f22edf3f750a282335a6d1367f011642d5a9bb8a94c6c6859ab1b326ea",
+    "bytes": 658
+  },
+  {
+    "path": "assets/pieces/chessnut/bK.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/chessnut/bK.svg",
+    "sha256": "9e3c0ec404aec41dfabea96a204712c3feae80a456496ec0398499a1a77e642f",
+    "bytes": 2309
+  },
+  {
+    "path": "assets/pieces/chessnut/bQ.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/chessnut/bQ.svg",
+    "sha256": "cf47f78c1ad9a99163e942f70365f8dd2b6d911011a5d8298be3d0596ad924a2",
+    "bytes": 5090
+  },
+  {
+    "path": "assets/pieces/chessnut/bR.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/chessnut/bR.svg",
+    "sha256": "b588445132bd2295989b94b058d6ed91605b5dffbb5b4533a2f782848cae1684",
+    "bytes": 2051
+  },
+  {
+    "path": "assets/pieces/chessnut/bB.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/chessnut/bB.svg",
+    "sha256": "933697379921e0a36f17a6863f5324e7f05fa73b243dab3d94e5ce8c37d064c2",
+    "bytes": 3490
+  },
+  {
+    "path": "assets/pieces/chessnut/bN.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/chessnut/bN.svg",
+    "sha256": "8842b49915174de6d224273f9dffd2a84f65dc5fc2b67c83441cfbe1b423d008",
+    "bytes": 921
+  },
+  {
+    "path": "assets/pieces/chessnut/bP.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/chessnut/bP.svg",
+    "sha256": "22da60dfa9fc6bfb54b1ee369dc9e3555e567e43eaea0fccad2e0211259ff0aa",
+    "bytes": 764
+  },
+  {
+    "path": "assets/pieces/rhosgfx/wK.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/rhosgfx/wK.svg",
+    "sha256": "7c669f5fe1d59d480d4edaabf5354340dfb4aab298cad699ca42e9848525c3d8",
+    "bytes": 1573
+  },
+  {
+    "path": "assets/pieces/rhosgfx/wQ.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/rhosgfx/wQ.svg",
+    "sha256": "aff8bfda174d092a7e6535b1fe65bd5e67019e338ad4c4c4c64ad4624c90839b",
+    "bytes": 1909
+  },
+  {
+    "path": "assets/pieces/rhosgfx/wR.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/rhosgfx/wR.svg",
+    "sha256": "55fe7f6cb0aa2df8c89a5ce3ec3b7696abb0b7535fa7d7c8c4493af729d7e557",
+    "bytes": 1431
+  },
+  {
+    "path": "assets/pieces/rhosgfx/wB.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/rhosgfx/wB.svg",
+    "sha256": "a421f3893411853a22f549b055befcbf533c9bb09931945f97cf76b814140bda",
+    "bytes": 1802
+  },
+  {
+    "path": "assets/pieces/rhosgfx/wN.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/rhosgfx/wN.svg",
+    "sha256": "3167d995a48f7b8cf2f09fc1bb682653311d55470b01e79fd32efc227faeb9a1",
+    "bytes": 1844
+  },
+  {
+    "path": "assets/pieces/rhosgfx/wP.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/rhosgfx/wP.svg",
+    "sha256": "6966a81c1551423e24cddb5a08e047d040c51521b890edc7c2ef9977bb3ad710",
+    "bytes": 1315
+  },
+  {
+    "path": "assets/pieces/rhosgfx/bK.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/rhosgfx/bK.svg",
+    "sha256": "f793700444c85a7bd2882f58e9bbb6100245116b26272ce103e79a6a745fa76c",
+    "bytes": 1573
+  },
+  {
+    "path": "assets/pieces/rhosgfx/bQ.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/rhosgfx/bQ.svg",
+    "sha256": "9ce603348bd7cc11fdef55656370694b126e2ae9947435baa17d7565c5f50329",
+    "bytes": 1909
+  },
+  {
+    "path": "assets/pieces/rhosgfx/bR.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/rhosgfx/bR.svg",
+    "sha256": "3364c8b6b98c30a1dd7db07cc6184a162e2b0d67cdc037d7d02a684d60404021",
+    "bytes": 1398
+  },
+  {
+    "path": "assets/pieces/rhosgfx/bB.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/rhosgfx/bB.svg",
+    "sha256": "67370d6187fe9dacec1c04509a4e49277a2b2b35eda62d54db334158839dc2cf",
+    "bytes": 1769
+  },
+  {
+    "path": "assets/pieces/rhosgfx/bN.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/rhosgfx/bN.svg",
+    "sha256": "36448201d9f17b14bfdd4d8ee52bd8e4da38e4b9b3e433a7f44426d75c3892a3",
+    "bytes": 1911
+  },
+  {
+    "path": "assets/pieces/rhosgfx/bP.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/rhosgfx/bP.svg",
+    "sha256": "a604ea6015f5285c60534b775cd611872bc4ab640f92b088426c320c05d3df53",
+    "bytes": 1315
+  },
+  {
+    "path": "assets/pieces/kiwen-suwi/wK.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/kiwen-suwi/wK.svg",
+    "sha256": "0bb6894836a48dc21c9e575d45ab500909aaaa2efc621b4a68627adac81b6685",
+    "bytes": 1554
+  },
+  {
+    "path": "assets/pieces/kiwen-suwi/wQ.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/kiwen-suwi/wQ.svg",
+    "sha256": "9dbad3df7264af71e16636385253a6ba1c5721f801cefaf7c2bb35cf580d5d0d",
+    "bytes": 718
+  },
+  {
+    "path": "assets/pieces/kiwen-suwi/wR.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/kiwen-suwi/wR.svg",
+    "sha256": "8d747d9bfe756b1b7c155bba01692d9268ab5f0f7d899f2a49bc0d37608d390b",
+    "bytes": 684
+  },
+  {
+    "path": "assets/pieces/kiwen-suwi/wB.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/kiwen-suwi/wB.svg",
+    "sha256": "d0bf4b5b2c3ebeb37b3271b3d7e0013e4206b93745eff5cf9f39737b54547c02",
+    "bytes": 1413
+  },
+  {
+    "path": "assets/pieces/kiwen-suwi/wN.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/kiwen-suwi/wN.svg",
+    "sha256": "372c1997e5034225976c1ff9fbff039dea0f4d2bdd0550adaa4da1cf8d95f3a5",
+    "bytes": 1465
+  },
+  {
+    "path": "assets/pieces/kiwen-suwi/wP.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/kiwen-suwi/wP.svg",
+    "sha256": "d23c198383fe90a7b0ef9ff7dc821e44fb3040f3b0c6cbe2ca026fbd222efb67",
+    "bytes": 1015
+  },
+  {
+    "path": "assets/pieces/kiwen-suwi/bK.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/kiwen-suwi/bK.svg",
+    "sha256": "f6092ed35bc87efc2be916930fdbaa0427cd4e84fa8d3db14bb0b354c62afc1c",
+    "bytes": 804
+  },
+  {
+    "path": "assets/pieces/kiwen-suwi/bQ.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/kiwen-suwi/bQ.svg",
+    "sha256": "2c7a81e8e13a02c1ac099b823d9acfe6521d460a8e15808cd8b408dfc0272105",
+    "bytes": 432
+  },
+  {
+    "path": "assets/pieces/kiwen-suwi/bR.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/kiwen-suwi/bR.svg",
+    "sha256": "12484a758700c9f336910897e78d6f14b616d2c6448df865b785644a758c2572",
+    "bytes": 449
+  },
+  {
+    "path": "assets/pieces/kiwen-suwi/bB.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/kiwen-suwi/bB.svg",
+    "sha256": "ca22afb0acde4ee2d9dd0431f900a55a34acd559bd4eadc9cb70fbe589f5c86c",
+    "bytes": 971
+  },
+  {
+    "path": "assets/pieces/kiwen-suwi/bN.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/kiwen-suwi/bN.svg",
+    "sha256": "38bc96e9518af6503fdfbd14e34cc74214a17c7acb8b5046b429cb119f805cd7",
+    "bytes": 831
+  },
+  {
+    "path": "assets/pieces/kiwen-suwi/bP.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/kiwen-suwi/bP.svg",
+    "sha256": "9d9f5f9d25957b469013c1ca7972dce877d5496960ee0225d32eb8f2931939fc",
+    "bytes": 484
+  },
+  {
+    "path": "assets/pieces/mpchess/wK.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/mpchess/wK.svg",
+    "sha256": "b9daea1c15d832c85fcc9b30a1b074b4644711053d49b3056752c53d7ff0b37c",
+    "bytes": 1172
+  },
+  {
+    "path": "assets/pieces/mpchess/wQ.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/mpchess/wQ.svg",
+    "sha256": "f7954e0f514faecf46674ad9657a486c15760a466dcf7d429bdeca437837bd92",
+    "bytes": 1370
+  },
+  {
+    "path": "assets/pieces/mpchess/wR.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/mpchess/wR.svg",
+    "sha256": "889e094b9fa1ff3b058434401247f600367eda8656aaeb5fa07e4aa9bf2e5368",
+    "bytes": 1222
+  },
+  {
+    "path": "assets/pieces/mpchess/wB.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/mpchess/wB.svg",
+    "sha256": "42d8b0f1e6615052023617a3b6b6d60fc40172cc79d2e1b8a2610b28ed8c180b",
+    "bytes": 753
+  },
+  {
+    "path": "assets/pieces/mpchess/wN.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/mpchess/wN.svg",
+    "sha256": "699d5567223b140922e592380209515da1e4b19aefde01b979153a4000a0a984",
+    "bytes": 815
+  },
+  {
+    "path": "assets/pieces/mpchess/wP.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/mpchess/wP.svg",
+    "sha256": "c95c4b57cbd20cd198d7f488c021b4cc29221e96ee7b6092f680d6e11111c36c",
+    "bytes": 741
+  },
+  {
+    "path": "assets/pieces/mpchess/bK.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/mpchess/bK.svg",
+    "sha256": "9a3a3bfbcc185be5ffcd25b4cfc6a1f361856a77152f44f7b4e5b7e962085636",
+    "bytes": 1167
+  },
+  {
+    "path": "assets/pieces/mpchess/bQ.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/mpchess/bQ.svg",
+    "sha256": "c59a82672f2562cc2da7c32ab6bf8ef47aca6a79f2aa61f589a8c6bf7270eb3c",
+    "bytes": 1293
+  },
+  {
+    "path": "assets/pieces/mpchess/bR.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/mpchess/bR.svg",
+    "sha256": "c9f9eeb8af73ca6baaaf9a529957a4c767c93c7149cd4d8d45215d0dd39bf7b0",
+    "bytes": 1230
+  },
+  {
+    "path": "assets/pieces/mpchess/bB.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/mpchess/bB.svg",
+    "sha256": "b4dfae44a58000acbb39a95dc618a74080f2b1c2b401dd8ccb129a49536965e3",
+    "bytes": 987
+  },
+  {
+    "path": "assets/pieces/mpchess/bN.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/mpchess/bN.svg",
+    "sha256": "86b7ed041767241632005b0876de769de67249eff9e43956cfb2660a0acdd0bb",
+    "bytes": 1119
+  },
+  {
+    "path": "assets/pieces/mpchess/bP.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/mpchess/bP.svg",
+    "sha256": "3744cc43f5517bf5f211eddf7ce8159b8021f5247fc617ce15dd4bc6c473f2e7",
+    "bytes": 743
+  },
+  {
+    "path": "assets/pieces/totoy/wK.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/totoy/wK.svg",
+    "sha256": "e21edea44cef116fc0646f37c272e55ef621975a27bb702f24389a9e5c7fde98",
+    "bytes": 1920
+  },
+  {
+    "path": "assets/pieces/totoy/wQ.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/totoy/wQ.svg",
+    "sha256": "440bcebba3273e35b98eef9eb9abdb09b0e8be801edf45d90ac27cdf782257f6",
+    "bytes": 1608
+  },
+  {
+    "path": "assets/pieces/totoy/wR.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/totoy/wR.svg",
+    "sha256": "3bad24c6e5a4fe02eba4d93e4f787bd79b305585a2ad653d4c2006e8b8ec63af",
+    "bytes": 2180
+  },
+  {
+    "path": "assets/pieces/totoy/wB.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/totoy/wB.svg",
+    "sha256": "db4cab761cc85b4eb0a4815e275f7f87859b18149da8427f1863d7a9d327d03e",
+    "bytes": 3197
+  },
+  {
+    "path": "assets/pieces/totoy/wN.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/totoy/wN.svg",
+    "sha256": "fb385275468f66d25ebc351a2c143faeb7574df8cdd0a823cbe718c6c768e828",
+    "bytes": 1941
+  },
+  {
+    "path": "assets/pieces/totoy/wP.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/totoy/wP.svg",
+    "sha256": "6fe28c0bbf289f74f1b27711eaf8c7f78c9b77d96f7869845c4968e7e02ddf8c",
+    "bytes": 1932
+  },
+  {
+    "path": "assets/pieces/totoy/bK.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/totoy/bK.svg",
+    "sha256": "8d9c7d1af97169ad4bd43b578151e99323ec5c373b7708142f4705f4946d4f31",
+    "bytes": 1923
+  },
+  {
+    "path": "assets/pieces/totoy/bQ.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/totoy/bQ.svg",
+    "sha256": "278012078d7ee8ff817abef67670edf50687f5eb5c560a69f2fd6874fda91bf6",
+    "bytes": 1611
+  },
+  {
+    "path": "assets/pieces/totoy/bR.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/totoy/bR.svg",
+    "sha256": "2630a297ba2799ea91e4a0940f2a23b3ece9836a8939ba00ed9556a5555dba78",
+    "bytes": 2183
+  },
+  {
+    "path": "assets/pieces/totoy/bB.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/totoy/bB.svg",
+    "sha256": "2b4ce73ecc28afbdd47042febd15ed437d14348a0c780f8c2bb5900c10e8dcf9",
+    "bytes": 3200
+  },
+  {
+    "path": "assets/pieces/totoy/bN.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/totoy/bN.svg",
+    "sha256": "e0454f3ca5578d3e62a8ab171331a52149972ee0343adb29346500f3ecf3ac85",
+    "bytes": 1944
+  },
+  {
+    "path": "assets/pieces/totoy/bP.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/totoy/bP.svg",
+    "sha256": "fce0ea1f442ead70789073cd688787d90e93862d0c090adbec87a57ba39a87ad",
+    "bytes": 1935
+  },
+  {
+    "path": "assets/pieces/papercut/wK.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/papercut/wK.svg",
+    "sha256": "5cb28c4273f0693e08fe682014a8eaf0068139268c8fe8d48433a8f543433cb7",
+    "bytes": 4650
+  },
+  {
+    "path": "assets/pieces/papercut/wQ.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/papercut/wQ.svg",
+    "sha256": "887dd2c8f81b145e353833010a8f5217f14cc434f6eaa250b9e8e920febce873",
+    "bytes": 3465
+  },
+  {
+    "path": "assets/pieces/papercut/wR.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/papercut/wR.svg",
+    "sha256": "17043f51e12e64459c4c375c5c670d3058ba84648a81d9be1e7400d53d6be257",
+    "bytes": 2560
+  },
+  {
+    "path": "assets/pieces/papercut/wB.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/papercut/wB.svg",
+    "sha256": "5f860f752f42a0191ec95e211764178333bd6b7196a20b78b36141c71fc6e375",
+    "bytes": 2744
+  },
+  {
+    "path": "assets/pieces/papercut/wN.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/papercut/wN.svg",
+    "sha256": "8efd1d429b69853e6cfac3925daef9016ac4e7feb1de09f3393e818297d0b5f5",
+    "bytes": 2519
+  },
+  {
+    "path": "assets/pieces/papercut/wP.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/papercut/wP.svg",
+    "sha256": "81ede4fb846b3eff1c431aee0711883f71637b27299a7d7ef3696a28a3a9453f",
+    "bytes": 2323
+  },
+  {
+    "path": "assets/pieces/papercut/bK.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/papercut/bK.svg",
+    "sha256": "ddad6bf1619581886171fabf4f6dbb058e7a8d0c686f740364819ad09f7c88f7",
+    "bytes": 4636
+  },
+  {
+    "path": "assets/pieces/papercut/bQ.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/papercut/bQ.svg",
+    "sha256": "0d15e35f468171111d694133011bd4d22ae3e70ecfa3791c466d6d3f0766e509",
+    "bytes": 3460
+  },
+  {
+    "path": "assets/pieces/papercut/bR.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/papercut/bR.svg",
+    "sha256": "4606eb309856f3bbca84db69fd0252da13b0f83da3fe55963e512747e546b1d6",
+    "bytes": 2662
+  },
+  {
+    "path": "assets/pieces/papercut/bB.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/papercut/bB.svg",
+    "sha256": "4f7815101fb8e4a821fa608a58077777674afe418714596e415c2b09c33ba37c",
+    "bytes": 2817
+  },
+  {
+    "path": "assets/pieces/papercut/bN.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/papercut/bN.svg",
+    "sha256": "d432bfd091c598e53b5dbaab5532abd8414db5d2a0a627983ade9b5cdad95e4d",
+    "bytes": 2667
+  },
+  {
+    "path": "assets/pieces/papercut/bP.svg",
+    "url": "https://raw.githubusercontent.com/lichess-org/lila/68f7c8e5d009e515e4e4ae766ace36bdc97d0ee3/public/piece/papercut/bP.svg",
+    "sha256": "75554fbf823367b5155090b0759e494f2eb39a05235a3ab8cc99eb8ce90f3295",
+    "bytes": 2362
   }
 ]

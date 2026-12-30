@@ -51,7 +51,7 @@ TDialog {
                         Label {
                             Layout.fillWidth: true; elide: Text.ElideRight; color: palette.placeholderText
                             text: [row.modelData.elo || "", row.modelData.federation, row.modelData.club,
-                                   row.modelData.games ? qsTr("%1 partie(s) chez vous").arg(row.modelData.games) : ""].filter(Boolean).join(" · ")
+                                   row.modelData.games ? controller.counted(qsTr("%1 partie(s) chez vous").arg(row.modelData.games)) : ""].filter(Boolean).join(" · ")
                         }
                     }
                     TButton { text: qsTr("Préparer"); enabled: !root.backend.busy; onClicked: { root.close(); root.chosen(row.modelData) } }

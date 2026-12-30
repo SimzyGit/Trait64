@@ -42,7 +42,7 @@ Item {
             // Le centre : qui contrôle la case, et combien de fois.
             Rectangle {
                 visible: mark.info.kind === "centre"; anchors.right: parent.right; anchors.bottom: parent.bottom
-                width: count.implicitWidth + 6; height: count.implicitHeight + 1; radius: 2
+                width: count.implicitWidth + 6; height: count.implicitHeight + 1; radius: 4
                 color: mark.info.white > mark.info.black ? root.tints.white : mark.info.black > mark.info.white ? root.tints.black : "#5d6670"
                 Label { id: count; anchors.centerIn: parent; text: mark.info.white + "–" + mark.info.black; color: "#ffffff"; font.pixelSize: Math.max(8, root.cell * .19); font.weight: Font.DemiBold }
             }

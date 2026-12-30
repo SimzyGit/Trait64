@@ -33,7 +33,7 @@ TDialog {
         Label {
             objectName: "noveltyStatus"; Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText
             text: root.found.running ? qsTr("Lecture des dernières parties…") : root.found.error ? root.backend.uiText(root.found.error)
-                : root.rows.length ? qsTr("%1 nouveauté(s). Un point signale celles qui passent par vos répertoires.").arg(root.rows.length)
+                : root.rows.length ? controller.counted(qsTr("%1 nouveauté(s). Un point signale celles qui passent par vos répertoires.").arg(root.rows.length))
                 : qsTr("Rien de nouveau : importez les parties de la semaine, ou baissez l’Elo.")
         }
         RowLayout {

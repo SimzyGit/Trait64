@@ -19,6 +19,9 @@ Rectangle {
     property bool peek: false
     readonly property bool collapsed: minimized || (autoCollapse && !peek)
     readonly property var prefs: controller.preferences
+    // Par défaut, une seule ligne : les grandes commandes avec leur nom, celles de « quick »
+    // en icône, le reste de chaque groupe dans un menu à son titre.
+    readonly property bool slim: !prefs.ribbonFull
     readonly property real scale: prefs.uiScale
     readonly property real textScale: prefs.fontScale * prefs.uiScale
     color: prefs.panel
@@ -125,7 +128,7 @@ Rectangle {
             ToolTip.visible: hovered
             ToolTip.text: Accessible.name + "  (Ctrl+F1)"
             contentItem: Label { text: ribbon.minimized ? "⌄" : "⌃"; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter; color: ribbon.prefs.muted }
-            background: Rectangle { radius: 3; color: parent.hovered ? ribbon.prefs.raised : "transparent" }
+            background: Rectangle { radius: 4; color: parent.hovered ? ribbon.prefs.raised : "transparent" }
             onClicked: ribbon.minimized = !ribbon.minimized
         }
     }
@@ -136,8 +139,8 @@ Rectangle {
         visible: !ribbon.collapsed
         anchors.top: tabRow.bottom
         width: parent.width
-        height: Math.round(88 * ribbon.textScale)
-        contentWidth: groupRow.width
+        height: Math.round((ribbon.slim ? 38 : 88) * ribbon.textScale)
+        contentWidth: ribbon.slim ? slimRow.width : groupRow.width
         contentHeight: height
         clip: true
         interactive: contentWidth > width
@@ -145,11 +148,130 @@ Rectangle {
         boundsBehavior: Flickable.StopAtBounds
         ScrollBar.horizontal: ScrollBar { policy: body.interactive ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff; height: 4 }
         Row {
+            id: slimRow
+            visible: ribbon.slim
+            height: body.height
+            leftPadding: 6
+            Repeater {
+                model: ribbon.slim ? (ribbon.tabs[ribbon.current] || {groups: []}).groups.filter(g => !g.wide) : []
+                Row {
+                    id: slimGroup
+                    required property var modelData
+                    required property int index
+                    readonly property var plain: modelData.items.filter(i => i.large || i.quick)
+                    readonly property var folded: modelData.items.filter(i => !i.large && !i.quick)
+                    height: slimRow.height
+                    spacing: 2
+                    Item {
+                        visible: slimGroup.index > 0
+                        width: 13; height: parent.height
+                        Rectangle { anchors.centerIn: parent; width: 1; height: parent.height * .5; color: ribbon.prefs.line }
+                    }
+                    component SlimButton: AbstractButton {
+                        id: slimButton
+                        property string glyph
+                        property bool ticked: false
+                        property bool wordless: false
+                        property bool arrow: false
+                        anchors.verticalCenter: parent.verticalCenter
+                        height: Math.round(28 * ribbon.scale)
+                        hoverEnabled: true
+                        focusPolicy: Qt.TabFocus
+                        opacity: enabled ? 1 : .4
+                        leftPadding: 8 * ribbon.scale; rightPadding: leftPadding
+                        ToolTip.delay: 400
+                        ToolTip.visible: hovered && ToolTip.text !== "" && Window.window !== null
+                        background: Rectangle {
+                            radius: 4
+                            readonly property color accent: ribbon.prefs.accentColor
+                            color: slimButton.pressed ? Qt.rgba(accent.r, accent.g, accent.b, .24)
+                                 : slimButton.ticked ? Qt.rgba(accent.r, accent.g, accent.b, .16)
+                                 : slimButton.hovered ? ribbon.prefs.raised : "transparent"
+                            border.width: slimButton.visualFocus ? 2 : 0
+                            border.color: accent
+                            Behavior on color { enabled: !ribbon.prefs.reduceMotion; ColorAnimation { duration: 90 } }
+                        }
+                        contentItem: Row {
+                            spacing: 6
+                            T64Icon {
+                                visible: slimButton.glyph !== ""
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: Math.round(16 * ribbon.scale); height: width
+                                source: slimButton.glyph ? "qrc:/assets/icons/" + slimButton.glyph + ".svg" : ""
+                                color: ribbon.prefs.accentColor
+                            }
+                            Label {
+                                visible: !slimButton.wordless
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: slimButton.text
+                                color: slimButton.arrow ? ribbon.prefs.muted : ribbon.prefs.foreground
+                                font.pixelSize: Math.round(12 * ribbon.textScale)
+                            }
+                            Label {
+                                visible: slimButton.arrow
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "▾"; color: ribbon.prefs.muted
+                                font.pixelSize: Math.round(10 * ribbon.textScale)
+                            }
+                        }
+                    }
+                    Repeater {
+                        model: slimGroup.plain
+                        SlimButton {
+                            required property var modelData
+                            objectName: modelData.name || ""
+                            text: modelData.text
+                            glyph: modelData.icon
+                            wordless: !!modelData.quick
+                            enabled: modelData.on ? !!modelData.on() : true
+                            ticked: modelData.checked ? !!modelData.checked() : false
+                            Accessible.role: modelData.checked ? Accessible.CheckBox : Accessible.Button
+                            Accessible.name: modelData.text
+                            Accessible.checked: ticked
+                            ToolTip.text: modelData.hint || (wordless ? modelData.text : "")
+                            onClicked: ribbon.run(modelData)
+                        }
+                    }
+                    SlimButton {
+                        id: foldedButton
+                        visible: slimGroup.folded.length > 0
+                        text: slimGroup.modelData.title
+                        arrow: true
+                        Accessible.role: Accessible.ButtonMenu
+                        Accessible.name: text
+                        onClicked: foldedMenu.popup(foldedButton, 0, foldedButton.height + 2)
+                        Menu {
+                            id: foldedMenu
+                            width: Math.round(300 * ribbon.textScale)
+                            Instantiator {
+                                model: slimGroup.folded
+                                delegate: MenuItem {
+                                    required property var modelData
+                                    objectName: modelData.name || ""
+                                    text: modelData.text
+                                    enabled: modelData.on ? !!modelData.on() : true
+                                    checkable: !!modelData.checked
+                                    checked: modelData.checked ? !!modelData.checked() : false
+                                    icon.source: modelData.checked ? "" : "qrc:/assets/icons/" + modelData.icon + ".svg"
+                                    icon.width: 16; icon.height: 16
+                                    icon.color: ribbon.prefs.accentColor
+                                    onTriggered: ribbon.run(modelData)
+                                }
+                                onObjectAdded: (index, object) => foldedMenu.insertItem(index, object)
+                                onObjectRemoved: (index, object) => foldedMenu.removeItem(object)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Row {
             id: groupRow
+            visible: !ribbon.slim
             height: body.height
             leftPadding: 4
             Repeater {
-                model: (ribbon.tabs[ribbon.current] || {groups: []}).groups
+                model: ribbon.slim ? [] : (ribbon.tabs[ribbon.current] || {groups: []}).groups
                 Item {
                     id: group
                     required property var modelData
@@ -191,7 +313,7 @@ Rectangle {
                                         ToolTip.text: modelData.hint || ""
                                         opacity: enabled ? 1 : .4
                                         background: Rectangle {
-                                            radius: 3
+                                            radius: 4
                                             readonly property color accent: ribbon.prefs.accentColor
                                             color: command.pressed ? Qt.rgba(accent.r, accent.g, accent.b, .28)
                                                  : command.ticked ? Qt.rgba(accent.r, accent.g, accent.b, .16)

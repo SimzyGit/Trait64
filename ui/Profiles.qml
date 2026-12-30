@@ -45,7 +45,7 @@ ColumnLayout {
             required property int index
             Layout.fillWidth: true
             implicitHeight: body.implicitHeight + 16
-            color: palette.base; border.color: palette.mid; radius: 3
+            color: palette.base; border.color: palette.mid; radius: 4
 
             ColumnLayout {
                 id: body
@@ -266,7 +266,7 @@ ColumnLayout {
                         model: suggestions.names
                         delegate: TButton {
                             required property var modelData
-                            text: qsTr("%1 (%n partie(s))", "", modelData.games).arg(modelData.name)
+                            text: controller.counted(qsTr("%1 (%n partie(s))", "", modelData.games).arg(modelData.name))
                             onClicked: root.backend.setProfileAliases(editor.index, aliasFlow.aliases.concat([modelData.name]))
                         }
                     }

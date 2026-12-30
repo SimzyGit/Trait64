@@ -1,12 +1,37 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Coup anticipé, offre de nulle, analyse effacée puis rendue, noms proposés, onglets masqués.
 #include "controller.h"
+#include "counted.h"
+#include "opening_names.h"
 #include <QSignalSpy>
 #include <QTest>
 
 void check(bool ok, const char *message);
 
+// Un nombre et son nom s'accordent, et une ouverture se lit dans la langue choisie.
+static void wordingChecks() {
+    using t64::Counting;
+    const auto says = [](const char *text, Counting counting, const char *expected) {
+        const auto got = t64::counted(QString::fromUtf8(text), counting);
+        check(got == QString::fromUtf8(expected), qPrintable("« " + got + " » is well agreed"));
+    };
+    says("0 partie(s) trouvée(s)", Counting::ZeroIsOne, "0 partie trouvée");
+    says("1 partie(s) trouvée(s) · 3 nulle(s)", Counting::ZeroIsOne, "1 partie trouvée · 3 nulles");
+    says("1 001 partie(s)", Counting::ZeroIsOne, "1 001 parties");
+    says("0 game(s), 1 loss(es), 2 loss(es)", Counting::Plain, "0 games, 1 loss, 2 losses");
+    says("1 partita/e, 2 partita/e", Counting::Plain, "1 partita, 2 partite");
+    says("1 posição(ões), 2 posição(ões)", Counting::ZeroIsOne, "1 posição, 2 posições");
+    says("1 Zug/Züge, 4 Zug/Züge, 1 Partie(n)", Counting::Germanic, "1 Zug, 4 Züge, 1 Partie");
+    says("Résultat (blanc) 1/2", Counting::ZeroIsOne, "Résultat (blanc) 1/2");
+    check(t64::openingName("Sicilian Defense: Najdorf Variation, English Attack", "fr") ==
+              QString::fromUtf8("Défense sicilienne : variante Najdorf, attaque anglaise"),
+          "Opening names read in French");
+    check(t64::openingName("Sicilian Defense: Najdorf Variation", "en") == "Sicilian Defense: Najdorf Variation",
+          "English names stay as they are");
+}
+
 void comfortChecks(Controller &c) {
+    wordingChecks();
     const auto until = [](const std::function<bool()> &ready) { return QTest::qWaitFor(ready, 15000); };
     const auto turn = [&c] { return c.state()["fen"].toString().section(' ', 1, 1); };
     if (qEnvironmentVariableIsSet("T64_STOCKFISH")) {
@@ -61,4 +86,11 @@ void comfortChecks(Controller &c) {
     c.setPreference("hiddenTabs", QVariantList{2, 9, 5, 5, 40});
     check(c.preferences()["hiddenTabs"].toList() == QVariantList{5}, "Home and analysis cannot be hidden");
     c.setPreference("hiddenTabs", QVariantList());
+    const auto row = c.preferences()["rowHeight"].toInt();
+    c.setPreference("density", "compact");
+    check(c.preferences()["rowHeight"].toInt() < row, "The compact density tightens the lists");
+    c.setPreference("density", "n'importe quoi");
+    check(c.preferences()["density"] == "compact" || c.preferences()["density"] == "comfortable",
+          "An unknown density is refused");
+    c.setPreference("density", "comfortable");
 }

@@ -40,6 +40,11 @@ TDialog {
                 TSpinBox {objectName:"uiScaleControl";from:90;to:125;stepSize:5;value:Math.round(root.backend.preferences.uiScale*100);textFromValue:function(v){return v+" %"};onValueModified:root.backend.setPreference("uiScale",value/100)}
             }
             TCheckBox {objectName:"figurineNotation";text:qsTr("Notation figurine (♘ ♗ ♖ ♕ ♔)");checked:root.backend.preferences.figurines;onToggled:root.backend.setPreference("figurines",checked)}
+            RowLayout {spacing:8
+                Label {text:qsTr("Densité")}
+                TComboBox {objectName:"densityControl";translateOptions:false;model:[qsTr("Confortable"),qsTr("Compacte")];currentIndex:root.backend.preferences.density==="compact"?1:0
+                    onActivated:root.backend.setPreference("density",currentIndex===1?"compact":"comfortable")}
+            }
             TCheckBox {text:qsTr("Contraste renforcé");checked:root.backend.preferences.highContrast;onToggled:root.backend.setPreference("highContrast",checked)}
             RowLayout {spacing:8
                 Label {text:qsTr("Plateau incliné (3D)")}
@@ -49,11 +54,11 @@ TDialog {
             TButton {text:qsTr("Rétablir la largeur des panneaux");onClicked:root.backend.setPreference("analysisPanelRatio",.58)}
             Label {text:qsTr("Jeu de pièces");font.bold:true}
             Flow {Layout.fillWidth:true;spacing:8
-                Repeater {model:[{key:"cburnett",label:"Classique"},{key:"merida",label:"Merida"},{key:"spatial",label:"Spatial"},{key:"pixel",label:"Pixel"},{key:"unicode",label:"Unicode"}]
+                Repeater {model:[{key:"cburnett",label:"Classique"},{key:"merida",label:"Merida"},{key:"spatial",label:"Spatial"},{key:"pixel",label:"Pixel"},{key:"chessnut",label:"Chessnut"},{key:"fantasy",label:"Fantasy"},{key:"celtic",label:"Celtic"},{key:"mpchess",label:"MPChess"},{key:"rhosgfx",label:"RhosGFX"},{key:"kiwen-suwi",label:"Kiwen-suwi"},{key:"totoy",label:"Totoy"},{key:"papercut",label:"Papercut"},{key:"unicode",label:"Unicode"}]
                     delegate:Button {
                         required property var modelData
                         width:Math.max(122,122*root.backend.preferences.fontScale);height:Math.max(106,106*root.backend.preferences.fontScale)
-                        background:Rectangle {color:root.backend.preferences.panel;radius:2;border.width:root.backend.preferences.pieceStyle===modelData.key?2:1;border.color:root.backend.preferences.pieceStyle===modelData.key?root.backend.preferences.accentColor:root.backend.preferences.line}
+                        background:Rectangle {color:root.backend.preferences.panel;radius:4;border.width:root.backend.preferences.pieceStyle===modelData.key?2:1;border.color:root.backend.preferences.pieceStyle===modelData.key?root.backend.preferences.accentColor:root.backend.preferences.line}
                         contentItem:ColumnLayout {
                             Rectangle {Layout.alignment:Qt.AlignHCenter;Layout.preferredWidth:96;Layout.preferredHeight:52;color:root.backend.preferences.boardLight;radius:1
                                 Row {anchors.centerIn:parent;Piece {code:"wN";pieceStyle:modelData.key;width:45;height:49} Piece {code:"bQ";pieceStyle:modelData.key;width:45;height:49}}
@@ -111,7 +116,7 @@ TDialog {
                         Label {text:root.systemText(modelData.label);Layout.preferredWidth:180}
                         TTextField {Layout.fillWidth:true;text:root.backend.preferences[modelData.key]||root.backend.preferences.background;onEditingFinished:root.backend.setPreference(modelData.key,text);selectByMouse:true;maximumLength:7}
                         Button {Layout.preferredWidth:46;implicitHeight:32
-                            background:Rectangle {color:root.backend.preferences[modelData.key]||root.backend.preferences.background;radius:5;border.color:root.backend.preferences.foreground}
+                            background:Rectangle {color:root.backend.preferences[modelData.key]||root.backend.preferences.background;radius:4;border.color:root.backend.preferences.foreground}
                             onClicked:{picker.key=modelData.key;picker.selectedColor=root.backend.preferences[modelData.key]||root.backend.preferences.background;picker.open()}
                             Accessible.name:qsTr("Choisir ")+modelData.label
                         }

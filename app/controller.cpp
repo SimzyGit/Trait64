@@ -264,7 +264,7 @@ Controller::Controller(const QString &path, QObject *parent)
         if (classified < 0)
             emit message(tr("Classement des ouvertures impossible."), true);
         else
-            emit message(classified ? tr("%1 partie(s) classée(s) par ouverture.").arg(classified)
+            emit message(classified ? counted(tr("%1 partie(s) classée(s) par ouverture.").arg(classified))
                                     : tr("Toutes les parties portent déjà un code d’ouverture."));
     });
     connect(&engine_, &t64::Uci::optionsChanged, this, &Controller::engineChanged);
@@ -331,7 +331,7 @@ Controller::Controller(const QString &path, QObject *parent)
             emit message(result.value(1), true);
             return;
         }
-        emit message(tr("%1 chapitre(s) lu(s) dans « %2 » : import en étude.").arg(result.value(2), result.value(1)));
+        emit message(counted(tr("%1 chapitre(s) lu(s) dans « %2 » : import en étude.").arg(result.value(2), result.value(1))));
         importLabeled(QUrl::fromLocalFile(result.value(0)).toString(), result.value(1), true);
     });
     connect(&basePlayers_, &QFutureWatcher<QVariantList>::finished, this, [this] {
@@ -398,10 +398,10 @@ Controller::Controller(const QString &path, QObject *parent)
                 emit message(tr("Sauvegarde restaurée. La bibliothèque remplacée est gardée dans la liste des sauvegardes."));
                 return;
             }
-            emit message(tr("Bibliothèque réparée : %1 partie(s) récupérée(s), %2 ligne(s) illisible(s). "
+            emit message(counted(tr("Bibliothèque réparée : %1 partie(s) récupérée(s), %2 ligne(s) illisible(s). "
                             "L’original est gardé dans les sauvegardes.")
                              .arg(r.count)
-                             .arg(r.duplicates),
+                             .arg(r.duplicates)),
                          r.duplicates > 0);
             return;
         }
@@ -414,7 +414,7 @@ Controller::Controller(const QString &path, QObject *parent)
             publish();
             emit message(
                 r.error.isEmpty()
-                    ? tr("%1 puzzle(s) ajouté(s), %2 déjà présent(s).").arg(r.count).arg(r.duplicates)
+                    ? counted(tr("%1 puzzle(s) ajouté(s), %2 déjà présent(s).").arg(r.count).arg(r.duplicates))
                     : r.error,
                 !r.error.isEmpty());
             return;
@@ -466,19 +466,19 @@ Controller::Controller(const QString &path, QObject *parent)
         else if (r.operation == "library")
             emit message(r.detail);
         else if (r.operation == "reindex")
-            emit message(tr("Index reconstruits pour %1 partie(s).").arg(r.count));
+            emit message(counted(tr("Index reconstruits pour %1 partie(s).").arg(r.count)));
         else if (r.operation == "combine") {
             const int same = r.job["duplicates"].toInt();
-            emit message(tr("Base « %1 » créée : %2 partie(s). Les bases d’origine sont intactes.")
+            emit message(counted(tr("Base « %1 » créée : %2 partie(s). Les bases d’origine sont intactes.")
                              .arg(r.job["title"].toString())
-                             .arg(r.job["games"].toLongLong()) +
-                         (same ? " " + tr("%1 exemplaire(s) en double laissé(s) de côté.").arg(same) : QString()));
+                             .arg(r.job["games"].toLongLong())) +
+                         (same ? " " + counted(tr("%1 exemplaire(s) en double laissé(s) de côté.").arg(same)) : QString()));
             emit basesMerged(r.job["id"].toLongLong());
         } else if (r.operation == "merge")
-            emit message(r.count ? tr("%1 doublon(s) fusionné(s) dans %2 partie(s), annotations comprises ; "
+            emit message(r.count ? counted(tr("%1 doublon(s) fusionné(s) dans %2 partie(s), annotations comprises ; "
                                       "ils sont dans la corbeille.")
                                        .arg(r.count)
-                                       .arg(r.duplicates)
+                                       .arg(r.duplicates))
                                  : tr("Aucun doublon à fusionner."));
         else if (r.operation == "resumable")
             emit message(tr("Import %1 : %2 parties validées, dont %3 nouvelles.")
@@ -491,7 +491,7 @@ Controller::Controller(const QString &path, QObject *parent)
                                 : " " + tr("Reprenez-le depuis « Imports PGN reprenables ».")));
         else
             emit message(
-                tr("%1 partie(s) importée(s), %2 doublon(s) ignoré(s).").arg(r.count).arg(r.duplicates) +
+                counted(tr("%1 partie(s) importée(s), %2 doublon(s) ignoré(s).").arg(r.count).arg(r.duplicates)) +
                 skippedNote(r.skipped));
     });
     QFile session(sessionPath_);
@@ -1578,7 +1578,7 @@ void Controller::removeStudyCollection(qint64 source) {
             setStudyImage("c" + QString::number(source), {});
         refreshLibrary();
         emit message(
-            tr("Recueil retiré : %n partie(s) mise(s) à la corbeille de la bibliothèque.", nullptr, trashed));
+            counted(tr("Recueil retiré : %n partie(s) mise(s) à la corbeille de la bibliothèque.", nullptr, trashed)));
     } catch (const std::exception &e) {
         fail(e);
     }
@@ -1589,7 +1589,7 @@ void Controller::removeBase(qint64 source) {
         return;
     }
     runLibraryTask("library", [source](t64::Database &db, ImportResult &r) {
-        r.detail = tr("Base supprimée : %n partie(s) mise(s) à la corbeille.", nullptr, db.removeSource(source));
+        r.detail = counted(tr("Base supprimée : %n partie(s) mise(s) à la corbeille.", nullptr, db.removeSource(source)));
     });
 }
 void Controller::requestBasePlayers(qint64 source, const QString &filter) {
@@ -1622,9 +1622,9 @@ void Controller::excludeBasePlayer(qint64 source, const QString &name) {
         return;
     }
     runLibraryTask("library", [source, name](t64::Database &db, ImportResult &r) {
-        r.detail = tr("%1 : %n partie(s) retirée(s) de la base. Ses parties seront ignorées aux prochains "
+        r.detail = counted(tr("%1 : %n partie(s) retirée(s) de la base. Ses parties seront ignorées aux prochains "
                       "imports.", nullptr, db.excludePlayer(source, name))
-                       .arg(name.simplified());
+                       .arg(name.simplified()));
     });
 }
 void Controller::includeBasePlayer(qint64 source, const QString &name) {
@@ -1778,7 +1778,7 @@ void Controller::importSourceFile(const QString &url, const QVariantMap &source)
             auto games = t64::parseEpd(f.readAll().toStdString());
             int count = db_->importGames(games);
             refreshLibrary();
-            emit message(tr("%1 position(s) EPD importée(s).").arg(count));
+            emit message(counted(tr("%1 position(s) EPD importée(s).").arg(count)));
         } else if (path.endsWith(".fen", Qt::CaseInsensitive))
             setFen(QString::fromUtf8(f.readAll()));
         else
@@ -2022,7 +2022,7 @@ void Controller::move(const QString &uci) {
             if (answer == answers.end() && questionTries_ < 3 && uci != "0000") {
                 const auto why = questionMistake(uci);
                 emit message(tr("Ce n’est pas ce coup.") + (why.isEmpty() ? "" : " " + why) + " " +
-                             tr("Encore %n essai(s).", nullptr, 3 - questionTries_));
+                             counted(tr("Encore %n essai(s).", nullptr, 3 - questionTries_)));
                 refresh();
                 return;
             }
@@ -2076,7 +2076,7 @@ void Controller::move(const QString &uci) {
             refresh();
             if (trainingComplete_)
                 emit message(
-                    tr("Partie terminée : %1 coup(s) trouvé(s) sur %2.").arg(guessFound_).arg(guessAsked_));
+                    counted(tr("Partie terminée : %1 coup(s) trouvé(s) sur %2.").arg(guessFound_).arg(guessAsked_)));
             else if (!found)
                 emit message(tr("Le coup de la partie était %1.").arg(played));
             return;
@@ -2118,9 +2118,9 @@ void Controller::move(const QString &uci) {
                         marks << QVariantMap{
                             {"from", reply.left(2)}, {"to", reply.mid(2, 2)}, {"color", "#e08a2b"}};
                         note = mated ? tr("%1 ? %2 donne mat.").arg(moveText(copy.nodes[tried].san), answer)
-                                     : tr("%1 ? %2 gagne %3 point(s) de matériel.")
+                                     : counted(tr("%1 ? %2 gagne %3 point(s) de matériel.")
                                            .arg(moveText(copy.nodes[tried].san), answer)
-                                           .arg(gain);
+                                           .arg(gain));
                     } else
                         note = tr("%1 n’est pas puni tout de suite, mais la solution est plus forte.")
                                    .arg(moveText(copy.nodes[tried].san));
@@ -2458,7 +2458,7 @@ void Controller::groupLibraryByOpening() {
         for (const auto &label : labels)
             families.insert(label.toString());
         runLibraryTask("library", [labels, families = families.size()](t64::Database &db, ImportResult &r) {
-            r.detail = tr("%1 partie(s) rangée(s) en %2 ouverture(s).").arg(db.groupByOpening(labels)).arg(families);
+            r.detail = counted(tr("%1 partie(s) rangée(s) en %2 ouverture(s).").arg(db.groupByOpening(labels)).arg(families));
         });
     } catch (const std::exception &e) {
         fail(e);
@@ -3025,7 +3025,7 @@ void Controller::nextLessonChapter() {
         lessonAdvancing_ = false;
         lesson_.clear();
         refresh();
-        emit message(tr("Leçon terminée : %1 coup(s) trouvé(s) sur %2.").arg(found).arg(asked));
+        emit message(counted(tr("Leçon terminée : %1 coup(s) trouvé(s) sur %2.").arg(found).arg(asked)));
     } catch (const std::exception &e) {
         lessonAdvancing_ = false;
         lesson_.clear();
@@ -3175,10 +3175,10 @@ void Controller::advanceQuestions() {
     if (trainingComplete_)
         keepLessonScore();
     if (trainingComplete_)
-        emit message(tr("Questions terminées : %1 point(s) sur %2 (%3 %).")
+        emit message(counted(tr("Questions terminées : %1 point(s) sur %2 (%3 %).")
                          .arg(guessFound_)
                          .arg(guessAsked_)
-                         .arg(guessAsked_ ? guessFound_ * 100 / guessAsked_ : 0));
+                         .arg(guessAsked_ ? guessFound_ * 100 / guessAsked_ : 0)));
 }
 // La page HTML d'une étude, dans la langue de l'interface : elle part chez des élèves.
 std::string Controller::studyPage(const t64::Game &game) const {
@@ -3194,7 +3194,7 @@ std::string Controller::studyPage(const t64::Game &game) const {
         {"Score : %1 / %2", tr("Score : %1 / %2")}, {"Bonne réponse.", tr("Bonne réponse.")},
         {"L’étude continue par %1.", tr("L’étude continue par %1.")},
         {"Réfutation : %1.", tr("Réfutation : %1.")}, {"Ce n’est pas ce coup.", tr("Ce n’est pas ce coup.")},
-        {"Encore %1 essai(s).", tr("Encore %1 essai(s).")},
+        {"Encore %1 essai(s).", counted(tr("Encore %1 essai(s)."))},
         {"Le coup à trouver était %1.", tr("Le coup à trouver était %1.")},
         {"La pièce à jouer est en %1.", tr("La pièce à jouer est en %1.")},
         {"Réponse : %1.", tr("Réponse : %1.")},

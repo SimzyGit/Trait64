@@ -50,7 +50,7 @@ void Controller::saveSimul() {
         for (const auto &game : games)
             db_->save(game, 0, tr("Simultanée du %1").arg(QLocale().toString(QDate::currentDate(), QLocale::ShortFormat)));
         refreshLibrary();
-        emit message(tr("%1 partie(s) enregistrée(s) dans la bibliothèque.").arg(games.size()));
+        emit message(counted(tr("%1 partie(s) enregistrée(s) dans la bibliothèque.").arg(games.size())));
     } catch (const std::exception &e) {
         fail(e);
     }
@@ -251,8 +251,8 @@ void Controller::exportClubSite(int index, const QString &folderUrl) {
                   tr("Classement").toHtmlEscaped() + "</h2>" + table + rounds + "</html>\n");
         if (!pgn.isEmpty())
             writeText(site.filePath("parties.pgn"), pgn);
-        emit message(tr("Site du tournoi écrit dans « %1 » : %2 page(s) de partie. Déposez ce dossier chez votre hébergeur.")
-                         .arg(QDir::toNativeSeparators(site.path())).arg(pages));
+        emit message(counted(tr("Site du tournoi écrit dans « %1 » : %2 page(s) de partie. Déposez ce dossier chez votre hébergeur.")
+                         .arg(QDir::toNativeSeparators(site.path())).arg(pages)));
     } catch (const std::exception &e) {
         fail(e);
     }

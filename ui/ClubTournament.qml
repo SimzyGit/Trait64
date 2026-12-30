@@ -187,7 +187,7 @@ TDialog {
                         width: ListView.view.width; spacing: 8; height: 26 * root.ui
                         Label { text: modelData.rank; Layout.preferredWidth: 28 * root.ui }
                         Label { text: modelData.team; Layout.fillWidth: true; elide: Text.ElideRight }
-                        Label { text: qsTr("%n joueur(s)", "", modelData.players); opacity: .7 }
+                        Label { text: controller.counted(qsTr("%n joueur(s)", "", modelData.players)); opacity: .7 }
                         Label { text: root.scoreText(modelData.score); Layout.preferredWidth: 56 * root.ui; horizontalAlignment: Text.AlignRight; font.bold: true }
                     }
                 }

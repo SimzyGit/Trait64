@@ -103,7 +103,7 @@ TDialog {
         Label {
             objectName: "wheelLine"; Layout.fillWidth: true; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter
             text: root.sectors.length === 0 ? qsTr("Ce répertoire n’a pas encore de coups.")
-                : root.shown.line ? root.movesOf(root.shown.line) + " · " + qsTr("%1 ligne(s)").arg(root.shown.lines) + (root.shown.due > 0 ? " · " + qsTr("%1 % à revoir").arg(Math.round(root.shown.due * 100)) : "")
+                : root.shown.line ? root.movesOf(root.shown.line) + " · " + controller.counted(qsTr("%1 ligne(s)").arg(root.shown.lines)) + (root.shown.due > 0 ? " · " + qsTr("%1 % à revoir").arg(Math.round(root.shown.due * 100)) : "")
                 : qsTr("Touchez un secteur pour vous en approcher, le centre pour reculer.")
         }
         TButton {

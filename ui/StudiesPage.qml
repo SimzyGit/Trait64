@@ -319,8 +319,8 @@ ColumnLayout {
                                 // Un recueil se compte en parties, un répertoire en positions :
                                 // ce ne sont pas les mêmes objets.
                                 text: (studyRow.isCollection
-                                      ? qsTr("Recueil · %1 partie(s)").arg(modelData.games || 0)
-                                      : qsTr("%1 position(s)").arg(modelData.positions || 0)
+                                      ? controller.counted(qsTr("Recueil · %1 partie(s)").arg(modelData.games || 0))
+                                      : controller.counted(qsTr("%1 position(s)").arg(modelData.positions || 0))
                                         + ((modelData.reviews || 0) > 0
                                            ? qsTr(" · %1 % de réussite")
                                              .arg(Math.round(100 * (modelData.successes || 0) / modelData.reviews))
@@ -525,10 +525,10 @@ ColumnLayout {
                     Layout.fillWidth: true
                     color: root.preferences.muted
                     wrapMode: Text.WordWrap
-                    text: qsTr("%1 chapitre(s) · cliquez-en un pour le parcourir à côté, "
+                    text: controller.counted(qsTr("%1 chapitre(s) · cliquez-en un pour le parcourir à côté, "
                                + "double-cliquez pour l’ouvrir dans Analyse. "
                                + "Un titre « Partie / Chapitre » range le chapitre dans une partie.")
-                            .arg(collectionPane.games.length)
+                            .arg(collectionPane.games.length))
                 }
                 // Les chapitres se gèrent ici : ajout, titre, ordre et retrait.
                 Flow {
@@ -698,7 +698,7 @@ ColumnLayout {
                     wrapMode: Text.WordWrap
                     color: root.preferences.muted
                     text: (root.detail.white ? qsTr("Préparé pour les Blancs") : qsTr("Préparé pour les Noirs"))
-                          + qsTr(" · %1 position(s)").arg(root.detail.positions || 0)
+                          + controller.counted(qsTr(" · %1 position(s)").arg(root.detail.positions || 0))
                           + ((root.detail.due || 0) > 0
                              ? qsTr(" · %1 à réviser aujourd’hui").arg(root.detail.due) : "")
                 }

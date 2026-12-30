@@ -17,7 +17,7 @@ ColumnLayout {
         model: root.lines
         Rectangle {
             required property var modelData
-            Layout.fillWidth: true; implicitHeight: row.implicitHeight + 8; radius: 2
+            Layout.fillWidth: true; implicitHeight: row.implicitHeight + 8; radius: 4
             color: lineHover.hovered ? Qt.rgba(palette.highlight.r, palette.highlight.g, palette.highlight.b, .15) : "transparent"
             HoverHandler { id: lineHover; cursorShape: Qt.PointingHandCursor }
             TapHandler { onTapped: { root.backend.loadGameAtPly(modelData.example, modelData.ply); root.opened() } }
@@ -25,10 +25,10 @@ ColumnLayout {
             ToolTip.text: qsTr("Ouvrir une partie de cette ligne, à son dernier coup")
             RowLayout {
                 id: row; anchors.fill: parent; anchors.leftMargin: 18; anchors.rightMargin: 4; spacing: 10
-                Rectangle { width: 10; height: 10; radius: 5; border.width: 1; border.color: palette.mid
+                Rectangle { width: 10; height: 10; radius: 4; border.width: 1; border.color: palette.mid
                             color: modelData.white ? "#f4f1ea" : "#3b3a36" }
                 Label { text: modelData.text; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize: 12 }
-                Label { text: qsTr("%1 partie(s) · %2 %").arg(modelData.games).arg(modelData.share)
+                Label { text: controller.counted(qsTr("%1 partie(s) · %2 %").arg(modelData.games).arg(modelData.share))
                         color: palette.placeholderText; font.pixelSize: 11; Layout.preferredWidth: 120
                         horizontalAlignment: Text.AlignRight
                         ToolTip.visible: shareHover.hovered; ToolTip.text: qsTr("Part des parties jouées avec cette couleur dans l’ouverture")

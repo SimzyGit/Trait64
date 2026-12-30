@@ -13,7 +13,7 @@ TextArea {
     selectionColor: Qt.rgba(palette.highlight.r, palette.highlight.g, palette.highlight.b, .35)
     selectedTextColor: palette.text
     background: Rectangle {
-        radius: 3
+        radius: 4
         color: control.palette.base
         border.width: control.activeFocus ? 2 : 1
         border.color: control.activeFocus ? control.palette.highlight : control.palette.mid

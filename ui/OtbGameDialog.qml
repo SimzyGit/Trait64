@@ -92,7 +92,7 @@ TDialog {
             }
             Label {
                 Layout.fillWidth: true; visible: root.saved > 0 && root.error === ""; color: palette.placeholderText
-                text: qsTr("%n partie(s) enregistrée(s). Saisissez la suivante, ou fermez.", "", root.saved)
+                text: controller.counted(qsTr("%n partie(s) enregistrée(s). Saisissez la suivante, ou fermez.", "", root.saved))
             }
             RowLayout {
                 Layout.fillWidth: true; spacing: 8

@@ -190,7 +190,7 @@ Item {
                         font.bold: layoutButton.current; color: layoutButton.current ? root.foreground : root.muted
                     }
                     background: Rectangle {
-                        radius: 3; color: layoutButton.current || layoutButton.hovered ? root.raised : "transparent"
+                        radius: 4; color: layoutButton.current || layoutButton.hovered ? root.raised : "transparent"
                         border.width: layoutButton.current || layoutButton.visualFocus ? 1 : 0; border.color: root.accent
                     }
                     onClicked: root.backend.setPreference("notebookLayout", layoutButton.flow ? "flow" : "table")
@@ -222,7 +222,7 @@ Item {
                     ToolTip.visible: hovered; ToolTip.text: qsTr("Position initiale")
                     contentItem: Label { text: "⏮"; color: root.muted; font.pixelSize: 12 * root.textScale }
                     background: Rectangle {
-                        radius: 3; color: flowStart.active || flowStart.hovered ? root.raised : "transparent"
+                        radius: 4; color: flowStart.active || flowStart.hovered ? root.raised : "transparent"
                         border.width: flowStart.active || flowStart.visualFocus ? 2 : 0; border.color: root.accent
                     }
                     onClicked: root.backend.navigate(0)
@@ -272,7 +272,7 @@ Item {
                         Twin { node: fm.token.id }
                     }
                     background: Rectangle {
-                        radius: 3
+                        radius: 4
                         color: fm.active ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, .2) : fm.hovered ? root.raised : "transparent"
                         border.width: fm.visualFocus ? 2 : 0
                         border.color: root.accent
@@ -379,7 +379,7 @@ Item {
                     background: Rectangle {
                         color: !!row.modelData.initial && root.backend.state.node === 0 ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, .2) : initialButton.hovered ? root.raised : "transparent"
                         border.width: initialButton.visualFocus ? 1 : 0
-                        border.color: root.accent; radius: 3
+                        border.color: root.accent; radius: 4
                     }
                     onClicked: root.backend.navigate(0)
                 }
@@ -441,7 +441,7 @@ Item {
                             Twin { id: twin; anchors.verticalCenter: parent.verticalCenter; node: cell.move.id || 0 }
                         }
                         background: Rectangle {
-                            radius: 3
+                            radius: 4
                             // Le coup courant se lit à son fond teinté d'accent, comme une
                             // ligne choisie ; le cadre épais est gardé pour le focus clavier.
                             color: cell.active ? Qt.rgba(root.accent.r, root.accent.g, root.accent.b, .2) : cell.hovered ? root.raised : "transparent"

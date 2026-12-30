@@ -96,7 +96,7 @@ TDialog {
         ColumnLayout {
             Layout.fillWidth: true; Layout.fillHeight: true; spacing: 8
             RowLayout {
-                Label { objectName: "simulScore"; text: qsTr("%1 sur %2 partie(s) finie(s), %3 en tout").arg(root.points(root.simul.score.points)).arg(root.simul.score.finished).arg(root.simul.score.total); font.weight: Font.DemiBold; Layout.fillWidth: true; elide: Text.ElideRight }
+                Label { objectName: "simulScore"; text: controller.counted(qsTr("%1 sur %2 partie(s) finie(s), %3 en tout").arg(root.points(root.simul.score.points)).arg(root.simul.score.finished).arg(root.simul.score.total)); font.weight: Font.DemiBold; Layout.fillWidth: true; elide: Text.ElideRight }
                 TButton { text: qsTr("Enregistrer les parties"); onClicked: root.backend.saveSimul() }
                 TButton { objectName: "simulStop"; text: stop.sure ? qsTr("Vraiment terminer ?") : qsTr("Terminer"); id: stop; property bool sure: false
                     onClicked: { if (!sure) { sure = true; return } sure = false; root.simul.stop() } onActiveFocusChanged: if (!activeFocus) sure = false }

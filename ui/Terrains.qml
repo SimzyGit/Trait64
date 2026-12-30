@@ -59,7 +59,7 @@ Item {
         Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.alignment: Qt.AlignTop
         implicitHeight: lines.implicitHeight + 20
         color: root.p.panel; border.color: root.p.line; radius: 4
-        Rectangle { width: 3; height: parent.height; color: card.accent; radius: 2 }
+        Rectangle { width: 3; height: parent.height; color: card.accent; radius: 4 }
         ColumnLayout {
             id: lines
             anchors { left: parent.left; right: parent.right; top: parent.top; margins: 10; leftMargin: 14 }
@@ -78,9 +78,9 @@ Item {
                         Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: root.label(line.row) }
                         Label {
                             Layout.fillWidth: true; wrapMode: Text.WordWrap; color: root.p.muted; font.pixelSize: Math.round(11 * root.ui)
-                            text: qsTr("%1 % en %2 partie(s) · %3 pts").arg(line.row.score).arg(line.row.games).arg(root.signed(line.row.gap))
+                            text: controller.counted(qsTr("%1 % en %2 partie(s) · %3 pts").arg(line.row.score).arg(line.row.games).arg(root.signed(line.row.gap)))
                                   + ((line.row.openings || []).length ? " · " + line.row.openings.join(", ") : "")
-                                  + (line.row.mine && line.row.mine.games ? "\n" + qsTr("Vous : %1 % en %2 partie(s)").arg(line.row.mine.score).arg(line.row.mine.games) : "")
+                                  + (line.row.mine && line.row.mine.games ? "\n" + controller.counted(qsTr("Vous : %1 % en %2 partie(s)").arg(line.row.mine.score).arg(line.row.mine.games)) : "")
                         }
                     }
                     TButton { visible: line.row.index < 16; text: qsTr("Travailler"); onClicked: root.train(line.row.index) }
@@ -106,9 +106,9 @@ Item {
             width: view.availableWidth - 8; spacing: 12
             Label {
                 objectName: "terrainHeadline"; Layout.fillWidth: true; wrapMode: Text.WordWrap; color: root.p.muted
-                text: qsTr("%1 partie(s) lue(s), score %2 %.").arg(root.report.games || 0).arg(root.report.score || 0) + " "
+                text: controller.counted(qsTr("%1 partie(s) lue(s), score %2 %.").arg(root.report.games || 0).arg(root.report.score || 0)) + " "
                       + qsTr("L’écart, en points de pourcentage, tient compte de l’Elo des adversaires ; en gris, trop peu de parties pour conclure.")
-                      + (root.report.unread > 0 ? " " + qsTr("%1 partie(s) restent à classer.").arg(root.report.unread) : "")
+                      + (root.report.unread > 0 ? " " + controller.counted(qsTr("%1 partie(s) reste(nt) à classer.").arg(root.report.unread)) : "")
             }
             GridLayout {
                 Layout.fillWidth: true; columns: view.availableWidth < 560 ? 1 : 2; columnSpacing: 12; rowSpacing: 12
@@ -146,7 +146,7 @@ Item {
                                     Rectangle {
                                         readonly property real part: Math.min(1, Math.abs(entry.row.gap || 0) / 40) * parent.width / 2
                                         x: entry.row.gap < 0 ? parent.width / 2 - part : parent.width / 2
-                                        y: 2; width: part; height: parent.height - 4; radius: 2; color: root.tint(entry.row)
+                                        y: 2; width: part; height: parent.height - 4; radius: 4; color: root.tint(entry.row)
                                     }
                                 }
                                 Label { Layout.preferredWidth: 34 * root.ui; horizontalAlignment: Text.AlignRight; text: root.signed(entry.row.gap || 0); color: root.tint(entry.row) }

@@ -112,7 +112,7 @@ ColumnLayout {
               ? qsTr("Le camp au trait %1").arg(root.verdict(root.report.verdict || ""))
                 + (root.report.dtm !== undefined && root.report.dtm !== null ? qsTr(" · mat en %1 demi-coups").arg(root.report.dtm) : "")
                 + (root.report.local ? qsTr(" · tables de l’ordinateur") : "")
-              : (root.report.name ? root.report.name + " · " : "") + qsTr("%1 partie(s)").arg(root.total)
+              : (root.report.name ? root.report.name + " · " : "") + controller.counted(qsTr("%1 partie(s)").arg(root.total))
     }
 
     ListView {
@@ -142,7 +142,7 @@ ColumnLayout {
             onClicked: root.backend.move(modelData.uci)
             Accessible.name: root.chessdb ? modelData.san + ", " + modelData.eval : root.cloud ? modelData.eval + ", " + modelData.line
                              : root.tables ? modelData.san + ", " + root.verdict(modelData.verdict || "")
-                                         : modelData.san + ", " + modelData.count + qsTr(" partie(s)")
+                                         : modelData.san + ", " + controller.counted(modelData.count + qsTr(" partie(s)"))
             contentItem: RowLayout {
                 spacing: 8
                 Label {text: root.cloud ? row.modelData.eval : row.modelData.san; Layout.preferredWidth: root.s(52); font.weight: Font.DemiBold}

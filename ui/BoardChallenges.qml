@@ -76,7 +76,7 @@ TDialog {
             queens = queens.indexOf(at) >= 0 ? queens.filter(q => q !== at) : queens.length < 8 ? queens.concat([at]) : queens
             const good = queens.length === 8 && !queens.some(q => clash(q))
             if (good) record("queens", 1)
-            note = good ? qsTr("Bravo : une des 92 solutions !") : qsTr("%1 dame(s) sur 8").arg(queens.length)
+            note = good ? qsTr("Bravo : une des 92 solutions !") : controller.counted(qsTr("%1 dame(s) sur 8").arg(queens.length))
             return
         }
         const here = path.length ? path[path.length - 1] : -1
@@ -93,7 +93,7 @@ TDialog {
         if (guarded[at]) { note = qsTr("Cette case est gardée."); return }
         path = path.concat([at])
         note = at === goal ? (path.length - 1 === shortest ? qsTr("Arrivé en %1 coups, le plus court !").arg(shortest) : qsTr("Arrivé en %1 coups ; %2 suffisaient.").arg(path.length - 1).arg(shortest))
-                           : qsTr("%1 coup(s)").arg(path.length - 1)
+                           : controller.counted(qsTr("%1 coup(s)").arg(path.length - 1))
         if (at === goal && path.length - 1 === shortest) record("race", (best.race || 0) + 1)
     }
     ColumnLayout {
@@ -143,7 +143,7 @@ TDialog {
             TButton { text: root.kind === 2 ? qsTr("Autre parcours") : qsTr("Recommencer"); onClicked: root.reset() }
             TButton { visible: root.kind === 0; enabled: root.path.length > 0; text: qsTr("Reculer"); onClicked: { root.path = root.path.slice(0, -1); root.note = qsTr("%1 cases sur 64").arg(root.path.length) } }
             Item { Layout.fillWidth: true }
-            Label { color: root.appearance.muted; text: root.kind === 0 && root.best.tour ? qsTr("Record : %1").arg(root.best.tour) : root.kind === 1 && root.best.queens ? qsTr("Réussi") : root.kind === 2 && root.best.race ? qsTr("%1 réussie(s)").arg(root.best.race) : "" }
+            Label { color: root.appearance.muted; text: root.kind === 0 && root.best.tour ? qsTr("Record : %1").arg(root.best.tour) : root.kind === 1 && root.best.queens ? qsTr("Réussi") : root.kind === 2 && root.best.race ? controller.counted(qsTr("%1 réussie(s)").arg(root.best.race)) : "" }
         }
     }
 }

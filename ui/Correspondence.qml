@@ -32,7 +32,7 @@ TDialog {
         }
         // La réponse prête : le coup joué au bout de la partie ouverte. Rien ne part sans ce bouton.
         Rectangle {
-            visible: !!root.reply.san; Layout.fillWidth: true; radius: 6; color: root.p.raised; implicitHeight: answer.implicitHeight + 20
+            visible: !!root.reply.san; Layout.fillWidth: true; radius: 8; color: root.p.raised; implicitHeight: answer.implicitHeight + 20
             ColumnLayout {
                 id: answer; anchors.fill: parent; anchors.margins: 10; spacing: 8
                 Label {Layout.fillWidth: true; wrapMode: Text.WordWrap; font.bold: true; text: qsTr("Votre coup contre %1 : %2").arg(root.reply.opponent || "").arg(root.reply.text || "")}

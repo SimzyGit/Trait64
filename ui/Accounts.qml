@@ -37,7 +37,7 @@ TDialog {
             // le téléchargement des parties du compte ; il reste sur cette machine.
             Rectangle {
                 Layout.fillWidth: true; implicitHeight: tokenBox.implicitHeight + 20
-                color: palette.base; border.color: palette.mid; radius: 6
+                color: palette.base; border.color: palette.mid; radius: 8
                 ColumnLayout {
                     id: tokenBox; anchors.fill: parent; anchors.margins: 10; spacing: 8
                     // Relus quand la liste des comptes change, où le jeton s'annonce aussi.
@@ -98,7 +98,7 @@ TDialog {
                     required property var modelData
                     required property int index
                     Layout.fillWidth: true; implicitHeight: row.implicitHeight + 16
-                    color: palette.base; border.color: palette.mid; radius: 3
+                    color: palette.base; border.color: palette.mid; radius: 4
                     ColumnLayout {
                         id: row; anchors.fill: parent; anchors.margins: 8; spacing: 8
                         RowLayout {
@@ -108,7 +108,7 @@ TDialog {
                                 Layout.fillWidth: true; spacing: 2
                                 Label { text: modelData.user; font.pixelSize: 15; elide: Text.ElideRight; Layout.fillWidth: true }
                                 Label {
-                                    text: modelData.syncing ? qsTr("synchronisation…") : root.since(modelData.lastSync) + " · " + qsTr("%1 partie(s) importée(s)").arg(modelData.games || 0)
+                                    text: modelData.syncing ? qsTr("synchronisation…") : root.since(modelData.lastSync) + " · " + controller.counted(qsTr("%1 partie(s) importée(s)").arg(modelData.games || 0))
                                     color: palette.placeholderText; Layout.fillWidth: true; elide: Text.ElideRight
                                 }
                             }

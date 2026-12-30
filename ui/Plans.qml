@@ -33,7 +33,7 @@ TDialog {
                     Label {text:modelData.text;font.weight:Font.DemiBold;Layout.preferredWidth:64*root.ui}
                     Label {text:modelData.rupture?qsTr("rupture"):"";color:"#c0392b";Layout.preferredWidth:64*root.ui;font.pixelSize:Math.round(11*root.ui)}
                     Item {Layout.fillWidth:true;Layout.preferredHeight:10*root.ui
-                        Rectangle {height:parent.height;radius:2;color:root.backend.preferences.accentColor;opacity:.75
+                        Rectangle {height:parent.height;radius:4;color:root.backend.preferences.accentColor;opacity:.75
                             width:parent.width*modelData.share/100}
                     }
                     Label {text:qsTr("%1 % · score %2 %").arg(modelData.share).arg(modelData.score);opacity:.75;Layout.preferredWidth:120*root.ui;horizontalAlignment:Text.AlignRight}
@@ -49,7 +49,7 @@ TDialog {
                 :root.plans.error?root.backend.uiText(root.plans.error)
                 :(root.plans.games||0)===0?qsTr("Aucune partie de la bibliothèque n’a eu cette structure de pions.")
                 :!(root.plans.white||[]).length&&!(root.plans.black||[]).length?qsTr("Les parties de la bibliothèque qui ont eu cette structure s’y arrêtent : aucun coup ne l’a suivie.")
-                :qsTr("%1 partie(s) de la bibliothèque ont eu cette structure de pions (les mieux classées d’abord). Chaque manœuvre compte une fois par partie, tant que la structure tient ; la rupture est la poussée de pion qui la change.").arg(root.plans.games)}
+                :controller.counted(qsTr("%1 partie(s) de la bibliothèque ont eu cette structure de pions (les mieux classées d’abord). Chaque manœuvre compte une fois par partie, tant que la structure tient ; la rupture est la poussée de pion qui la change.").arg(root.plans.games))}
         RowLayout {Layout.fillWidth:true;Layout.fillHeight:true;spacing:16
             Side {objectName:"plansWhite";heading:qsTr("Blancs");rows:root.plans.white||[]}
             Side {objectName:"plansBlack";heading:qsTr("Noirs");rows:root.plans.black||[]}

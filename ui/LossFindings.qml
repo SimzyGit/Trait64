@@ -82,7 +82,7 @@ ColumnLayout {
     Label { visible: root.wasted.length > 0; text: qsTr("Avantages gâchés"); font.bold: true; Layout.topMargin: 6 }
     Label {
         visible: root.wasted.length > 0; Layout.fillWidth: true; wrapMode: Text.WordWrap
-        text: qsTr("%1 partie(s) où vous aviez une position gagnante sans la gagner. Rejouez-la contre le moteur, à la dernière position encore gagnante.").arg(root.wasted.length)
+        text: controller.counted(qsTr("%1 partie(s) où vous aviez une position gagnante sans la gagner. Rejouez-la contre le moteur, à la dernière position encore gagnante.").arg(root.wasted.length))
     }
     Flow {
         objectName: "wastedWins"

@@ -7,6 +7,7 @@
 #include "accuracy.h"
 #include "book.h"
 #include "controller.h"
+#include "opening_names.h"
 #include "crosstable.h"
 #include "rating.h"
 #include <QtConcurrent>
@@ -668,7 +669,7 @@ QVariantMap Controller::personalStats(int profileIndex) const {
         QVariantList openings;
         for (const auto &row : stats["openings"].toList()) {
             auto opening = row.toMap();
-            opening["name"] = ecoName(opening["eco"].toString());
+            opening["name"] = t64::openingName(ecoName(opening["eco"].toString()), translator_->language());
             openings << opening;
         }
         stats["openings"] = openings;

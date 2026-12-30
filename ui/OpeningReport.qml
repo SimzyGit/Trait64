@@ -144,11 +144,11 @@ TDialog {
         Label {
             Layout.fillWidth: true
             visible: root.total > 0
-            text: qsTr("%1 partie(s) · Blancs %2 · nulles %3 · Noirs %4")
+            text: controller.counted(qsTr("%1 partie(s) · Blancs %2 · nulles %3 · Noirs %4")
                     .arg(root.total)
                     .arg(root.percent(root.report.whiteWins))
                     .arg(root.percent(root.report.draws))
-                    .arg(root.percent(root.report.blackWins))
+                    .arg(root.percent(root.report.blackWins)))
             color: root.p.muted
         }
 

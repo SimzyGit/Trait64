@@ -48,11 +48,11 @@ TDialog {
             Slider { id: guess; objectName: "eloGuess"; Layout.fillWidth: true; from: 600; to: 2900; stepSize: 50; value: 1700; enabled: !root.answered; Accessible.name: qsTr("Elo") }
             Label {
                 visible: root.answered; Layout.fillWidth: true; wrapMode: Text.WordWrap
-                text: qsTr("Elo moyen : %1 · écart de %2 · %3 point(s)").arg(root.game.elo || 0).arg(root.gap).arg(root.score()) + "\n" + (root.game.white || "?") + " – " + (root.game.black || "?") + " · " + [root.game.event, root.game.date].filter(Boolean).join(", ")
+                text: controller.counted(qsTr("Elo moyen : %1 · écart de %2 · %3 point(s)").arg(root.game.elo || 0).arg(root.gap).arg(root.score())) + "\n" + (root.game.white || "?") + " – " + (root.game.black || "?") + " · " + [root.game.event, root.game.date].filter(Boolean).join(", ")
             }
             RowLayout {
                 Layout.fillWidth: true; spacing: 8
-                Label { Layout.fillWidth: true; color: root.appearance.muted; text: root.rounds ? qsTr("Moyenne : %1 point(s)").arg(Math.round(root.points / root.rounds)) : "" }
+                Label { Layout.fillWidth: true; color: root.appearance.muted; text: root.rounds ? controller.counted(qsTr("Moyenne : %1 point(s)").arg(Math.round(root.points / root.rounds))) : "" }
                 TButton { visible: root.answered; text: qsTr("Ouvrir la partie"); onClicked: { root.close(); root.openGame(root.game.id) } }
                 TButton { objectName: "eloAnswer"; accent: true; text: root.answered ? qsTr("Suivante") : qsTr("Valider"); onClicked: if (root.answered) root.next(); else { root.answered = true; root.points += root.score(); ++root.rounds } }
             }

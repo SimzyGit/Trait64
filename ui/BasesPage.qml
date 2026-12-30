@@ -114,13 +114,15 @@ Item {
             Layout.fillHeight: true
             Layout.preferredWidth: Math.round(190 * root.textScale)
             color: root.prefs.panel
-            border.color: root.prefs.line
+            border.color: root.prefs.edge
             ListView {
                 id: categoryList
                 objectName: "baseCategories"
                 anchors.fill: parent
-                anchors.margins: 4
+                anchors.margins: 6
                 clip: true
+                spacing: 1
+                topMargin: 0
                 model: root.categories
                 ScrollBar.vertical: ScrollBar {}
                 delegate: ItemDelegate {
@@ -141,7 +143,7 @@ Item {
                         Label { text: root.count(entry.modelData.key); color: root.prefs.muted }
                     }
                     background: Rectangle {
-                        radius: 3
+                        radius: 4
                         readonly property color accent: root.prefs.accentColor
                         color: entry.active ? Qt.rgba(accent.r, accent.g, accent.b, .16)
                              : entry.hovered ? Qt.rgba(accent.r, accent.g, accent.b, .07) : "transparent"
@@ -167,7 +169,7 @@ Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 color: root.prefs.panel
-                border.color: root.prefs.line
+                border.color: root.prefs.edge
                 GridView {
                     id: grid
                     objectName: "basesGrid"
@@ -319,7 +321,7 @@ Item {
                 Layout.fillWidth: true
                 implicitHeight: info.implicitHeight + 12
                 color: root.prefs.panel
-                border.color: root.prefs.line
+                border.color: root.prefs.edge
                 RowLayout {
                     id: info
                     anchors.fill: parent
@@ -334,8 +336,8 @@ Item {
                             : root.selected ? root.selected.title + "  ·  " + root.gamesText(root.selected.games)
                                               + ((root.selected.tags || []).length ? "  ·  #" + root.selected.tags.join("  #") : "")
                                               + (root.selected.license ? "  ·  " + root.selected.license : "")
-                                            : qsTr("%1 base(s), %L2 parties").arg(backend.sources.length)
-                                              .arg(backend.sources.reduce(function(n, b) { return n + Number(b.games || 0) }, 0))
+                                            : controller.counted(qsTr("%1 base(s), %L2 parties").arg(backend.sources.length)
+                                              .arg(backend.sources.reduce(function(n, b) { return n + Number(b.games || 0) }, 0)))
                     }
                     TButton { objectName: "openSelectedBase"; text: root.several ? qsTr("Ouvrir ensemble") : qsTr("Ouvrir"); accent: true; enabled: !!root.selected
                               onClicked: root.several ? root.openBases(root.picked) : root.openBase(root.selectedId) }

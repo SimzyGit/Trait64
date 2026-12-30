@@ -12,9 +12,9 @@ QtObject {
     readonly property var weak: (p.themes || []).filter(t => t.attempts >= 5 && t.success < 70).sort((x, y) => x.success - y.success)[0]
     readonly property var items: {
         const list = [], daily = p.daily || {}, stocked = (p.total || 0) > 0
-        if (stocked) list.push({title: qsTr("Puzzle du jour"), detail: daily.done ? qsTr("fait · série de %1 jour(s)").arg(daily.streak || 0) : qsTr("série en cours : %1 jour(s)").arg(daily.streak || 0), run: () => backend.startDailyPuzzle()})
-        if (due > 0) list.push({title: qsTr("Réviser vos cartes"), detail: qsTr("%1 carte(s) à revoir aujourd’hui").arg(due), run: () => backend.nextDueCard()})
-        if ((p.mine || 0) > 0) list.push({title: qsTr("Vos erreurs"), detail: qsTr("%1 puzzle(s) tirés de vos parties").arg(p.mine), run: () => backend.startPuzzle("", "mine")})
+        if (stocked) list.push({title: qsTr("Puzzle du jour"), detail: daily.done ? controller.counted(qsTr("fait · série de %1 jour(s)").arg(daily.streak || 0)) : controller.counted(qsTr("série en cours : %1 jour(s)").arg(daily.streak || 0)), run: () => backend.startDailyPuzzle()})
+        if (due > 0) list.push({title: qsTr("Réviser vos cartes"), detail: controller.counted(qsTr("%1 carte(s) à revoir aujourd’hui").arg(due)), run: () => backend.nextDueCard()})
+        if ((p.mine || 0) > 0) list.push({title: qsTr("Vos erreurs"), detail: controller.counted(qsTr("%1 puzzle(s) tiré(s) de vos parties").arg(p.mine)), run: () => backend.startPuzzle("", "mine")})
         if (weak) list.push({title: qsTr("Votre point faible"), detail: qsTr("%1 : %2 % de réussite").arg(themeLabel(weak.tag)).arg(weak.success), run: () => backend.startPuzzle(weak.tag, "")})
         else if (stocked) list.push({title: qsTr("Puzzles variés"), detail: qsTr("pour situer vos points faibles"), run: () => backend.startPuzzle("", "")})
         list.push({title: qsTr("Calcul"), detail: qsTr("vérifier une variante sans bouger les pièces (exercice de Stoyko)"), run: () => tool("stoyko")})

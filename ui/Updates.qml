@@ -35,7 +35,7 @@ TDialog {
             // Les messages du module de mise à jour sont écrits en français, comme ceux du
             // contrôleur : on les traduit à l’affichage, seul endroit où ils passent tous.
             Label {text:root.info.message?root.app.uiText(root.info.message):qsTr("Les fonctions d’échecs restent utilisables hors ligne.");wrapMode:Text.WordWrap;Layout.fillWidth:true}
-            Label {visible:root.info.available;text:qsTr("Nouvelle version : ")+root.info.version;font.bold:true;font.pixelSize:Math.round(20*controller.preferences.fontScale*controller.preferences.uiScale)}
+            Label {visible:root.info.available;text:qsTr("Nouvelle version : ")+root.info.version;font.bold:true;font.pixelSize:Math.round(18*controller.preferences.fontScale*controller.preferences.uiScale)}
             TextArea {visible:root.info.available;Layout.fillWidth:true;Layout.preferredHeight:160;readOnly:true;wrapMode:TextEdit.Wrap;text:root.info.notes;textFormat:TextEdit.PlainText;selectByMouse:true}
             ProgressBar {visible:root.info.status==="downloading";Layout.fillWidth:true;value:root.info.progress}
             Label {visible:root.info.available;text:qsTr("Installation : ")+root.info.kind+qsTr(" · sauvegarde automatique des données avant remplacement.");Layout.fillWidth:true;wrapMode:Text.WordWrap;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}

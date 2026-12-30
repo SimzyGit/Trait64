@@ -42,7 +42,7 @@ void Controller::initPreparation() {
             preparation_["error"] = result.error;
             preparation_["status"] =
                 result.error.isEmpty()
-                    ? tr("%1 suite(s) observée(s) dans les parties sélectionnées.").arg(result.rows.size())
+                    ? counted(tr("%1 suite(s) observée(s) dans les parties sélectionnées.").arg(result.rows.size()))
                     : tr("Statistiques indisponibles.");
             emit preparationChanged();
         }

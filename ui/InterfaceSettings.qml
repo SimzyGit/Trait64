@@ -83,6 +83,14 @@ ColumnLayout {
         }
     }
     // Le profil personnalisé : choisi, composé, enregistré.
+    TCheckBox {
+        objectName: "ribbonFull"
+        visible: !!root.prefs.showRibbon
+        text: qsTr("Grand ruban sur trois rangées")
+        checked: !!root.prefs.ribbonFull
+        onToggled: controller.setPreference("ribbonFull", checked)
+    }
+
     ColumnLayout {
         visible: root.style === "custom"
         Layout.fillWidth: true

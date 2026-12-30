@@ -30,10 +30,10 @@ void Controller::initLibrarySearch() {
                                        // Ce compteur est le seul texte de la page
                                        // restait en français quand l'interface est en
                                        // anglais : il passe par la traduction.
-                                       ? tr("Page %1 · %2 partie(s)%3")
+                                       ? counted(tr("Page %1 · %2 partie(s)%3")
                                              .arg(libraryPage())
                                              .arg(games_.size())
-                                             .arg(libraryHasNext_ ? tr(" · suite disponible") : QString())
+                                             .arg(libraryHasNext_ ? tr(" · suite disponible") : QString()))
                                        : tr("Recherche impossible.");
             emit libraryChanged();
             emit searchChanged();
@@ -174,7 +174,7 @@ void Controller::unifyNames(const QString &field, const QStringList &spellings, 
         watcher->deleteLater();
         const auto [changed, error] = watcher->result();
         if (error.isEmpty())
-            emit message(tr("%1 partie(s) corrigée(s) : « %2 ».").arg(changed).arg(kept.trimmed()));
+            emit message(counted(tr("%1 partie(s) corrigée(s) : « %2 ».").arg(changed).arg(kept.trimmed())));
         else
             emit message(error, true);
         namesRead_ = 0;

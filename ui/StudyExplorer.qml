@@ -287,7 +287,7 @@ ColumnLayout {
                     font.pixelSize: root.s(11)
                     text: entry.modelData.pages ? qsTr("page %1 sur %2").arg(entry.modelData.page).arg(entry.modelData.pages)
                           : !entry.modelData.readable ? qsTr("non lu")
-                          : entry.imported ? qsTr("%1 partie(s)").arg(entry.modelData.games || 0)
+                          : entry.imported ? controller.counted(qsTr("%1 partie(s)").arg(entry.modelData.games || 0))
                           : root.size(entry.modelData.size)
                 }
                 Row {
@@ -337,7 +337,7 @@ ColumnLayout {
         Layout.margins: 6
         visible: !!root.selected
         implicitHeight: card.implicitHeight + root.s(16)
-        radius: 6
+        radius: 8
         color: root.p.raised
         border.color: root.p.line
         ColumnLayout {
@@ -363,9 +363,9 @@ ColumnLayout {
                         ? qsTr("Format non lu — exportez-le en PGN depuis le logiciel qui l’a produit.")
                       : root.books ? qsTr("%1 · modifié le %2").arg(root.size(root.selected.size)).arg(root.selected.modified)
                       : Number(root.selected.sourceId) > 0
-                        ? qsTr("%1 partie(s) dans la base · %2 · modifié le %3")
+                        ? controller.counted(qsTr("%1 partie(s) dans la base · %2 · modifié le %3")
                               .arg(root.selected.games || 0).arg(root.size(root.selected.size))
-                              .arg(root.selected.modified)
+                              .arg(root.selected.modified))
                         : qsTr("Pas encore lu · %1 · modifié le %2").arg(root.size(root.selected.size))
                               .arg(root.selected.modified)
             }

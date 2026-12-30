@@ -63,7 +63,7 @@ TDialog {
             Layout.fillWidth:true;spacing:12
             Label {
                 objectName:"coordinateTarget";Layout.fillWidth:true
-                text:root.running?root.target:(root.score+root.errors>0?qsTr("%1 case(s) trouvée(s), %2 erreur(s)").arg(root.score).arg(root.errors):qsTr("Cliquez la case demandée, le plus vite possible."))
+                text:root.running?root.target:(root.score+root.errors>0?controller.counted(qsTr("%1 case(s) trouvée(s), %2 erreur(s)").arg(root.score).arg(root.errors)):qsTr("Cliquez la case demandée, le plus vite possible."))
                 font.pixelSize:root.running?34:15;font.weight:root.running?Font.Bold:Font.Normal;wrapMode:Text.WordWrap
             }
             Label {visible:root.running;text:root.remaining+" s · "+root.score;font.pixelSize:18;color:root.appearance.muted}

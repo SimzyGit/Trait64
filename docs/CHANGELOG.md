@@ -2,6 +2,15 @@
 
 ## À venir
 
+**Une interface plus calme**
+
+- **Ruban sur une ligne** : les commandes de la page ouverte, le reste dans de petits menus. Le grand ruban revient d'une case dans *Paramètres → Interface*.
+- **Ouvertures** : l'échiquier à côté de l'arbre. **Parties** : la première partie est déjà en aperçu. **Joueurs** : une fiche avec portrait, courbe d'Elo et résultats.
+- **Noms d'ouvertures** en français, espagnol, allemand, italien, portugais et néerlandais.
+- Moins de cadres, des gris plus chauds, des tailles de texte unifiées, de courtes animations. **Densité** confortable ou compacte (*Apparence*).
+- **Huit jeux de pièces de plus** : Fantasy, Celtic, Chessnut, RhosGFX, MPChess, Kiwen-suwi, Totoy et Papercut.
+- « 1 partie », « 2 parties » : les nombres s'accordent partout.
+
 **Vers les autres logiciels**
 
 - **Trait64 écrit des bases SCID (`.si4`) et ChessBase (`.cbh`)** : variantes, commentaires, symboles, cases et flèches compris. *Base → Exporter cette base…*, puis le type de fichier. Les parties de Chess960 n'y entrent pas : leur nombre est dit. Les `.cbh` n'ont pas pu être ouverts dans ChessBase lui-même, faute de licence.

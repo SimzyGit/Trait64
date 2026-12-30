@@ -54,7 +54,7 @@ ScrollView {
                         }
                         Label {
                             text: root.scoreText(card.modelData.score) + "/" + card.modelData.games
-                            font.pixelSize: Math.round(22 * root.backend.preferences.fontScale * root.ui); font.weight: Font.Bold
+                            font.pixelSize: Math.round(24 * root.backend.preferences.fontScale * root.ui); font.weight: Font.Bold
                             ToolTip.visible: scoreHover.hovered
                             ToolTip.text: qsTr("%1 gains, %2 nulles, %3 pertes").arg(card.modelData.wins).arg(card.modelData.draws).arg(card.modelData.losses)
                             HoverHandler { id: scoreHover }

@@ -250,7 +250,7 @@ void Controller::identifyOpponentCountries(int profileIndex) {
         nextChesscomCountry();
         return;
     }
-    emit message(tr("Recherche du pays de %n adversaire(s)…", nullptr, int(lichess.size() + countryQueue_.size())));
+    emit message(counted(tr("Recherche du pays de %n adversaire(s)…", nullptr, int(lichess.size() + countryQueue_.size()))));
     QNetworkRequest request(QUrl("https://lichess.org/api/users"));
     request.setRawHeader("User-Agent", "Trait64 (https://github.com/SimzyGit/Trait64)");
     request.setHeader(QNetworkRequest::ContentTypeHeader, "text/plain");
@@ -281,7 +281,7 @@ void Controller::nextChesscomCountry() {
         } catch (const std::exception &e) {
             fail(e);
         }
-        emit message(tr("Pays trouvé pour %n adversaire(s).", nullptr, known));
+        emit message(counted(tr("Pays trouvé pour %n adversaire(s).", nullptr, known)));
         countriesFound_.clear();
         emit libraryChanged();
         return;
@@ -439,12 +439,12 @@ void Controller::exportOpponentPdf(const QString &url) {
             QString html = "<h1>" + esc(tr("Préparation : %1").arg(name)) + "</h1>";
             html +=
                 "<p>" +
-                esc(tr("%1 partie(s) · avec les Blancs : %2 (score %3 %) · avec les Noirs : %4 (score %5 %)")
+                esc(counted(tr("%1 partie(s) · avec les Blancs : %2 (score %3 %) · avec les Noirs : %4 (score %5 %)")
                         .arg(opponent_["games"].toInt())
                         .arg(opponent_["whiteGames"].toInt())
                         .arg(opponent_["whiteScore"].toInt())
                         .arg(opponent_["blackGames"].toInt())
-                        .arg(opponent_["blackScore"].toInt())) +
+                        .arg(opponent_["blackScore"].toInt()))) +
                 "</p>";
             // Ses lignes régulières, chacune avec le diagramme de la position où elle mène.
             const auto evolution = db_->playerRepertoire(names, 8, 6);
@@ -456,7 +456,7 @@ void Controller::exportOpponentPdf(const QString &url) {
                     const auto line = row.toMap();
                     html +=
                         "<p><b>" + esc(line["line"].toString()) + "</b> — " +
-                        esc(tr("%1 partie(s) · %2 %").arg(line["games"].toInt()).arg(line["score"].toInt())) +
+                        esc(counted(tr("%1 partie(s) · %2 %").arg(line["games"].toInt()).arg(line["score"].toInt()))) +
                         "</p>";
                     t64::Game g;
                     int node = 0;
@@ -479,10 +479,10 @@ void Controller::exportOpponentPdf(const QString &url) {
                     const auto w = row.toMap();
                     html +=
                         "<li>" +
-                        esc(tr("%1 avec les %2 : %3 partie(s), %4 %")
+                        esc(counted(tr("%1 avec les %2 : %3 partie(s), %4 %")
                                 .arg(w["eco"].toString(), w["white"].toBool() ? tr("Blancs") : tr("Noirs"))
                                 .arg(w["games"].toInt())
-                                .arg(w["score"].toInt())) +
+                                .arg(w["score"].toInt()))) +
                         "</li>";
                 }
                 html += "</ul>";
@@ -497,10 +497,10 @@ void Controller::exportOpponentPdf(const QString &url) {
                 for (const auto &value : rows) {
                     const auto row = value.toMap();
                     html += "<li>" +
-                            esc(tr("%1 : %2 partie(s), %3 %")
+                            esc(counted(tr("%1 : %2 partie(s), %3 %")
                                     .arg(terrainLabel(row))
                                     .arg(row["games"].toInt())
-                                    .arg(row["score"].toInt())) +
+                                    .arg(row["score"].toInt()))) +
                             "</li>";
                 }
                 html += "</ul>";
@@ -544,9 +544,9 @@ QString Controller::matchSheet(bool white, qint64 repertoire, const QString &rem
     }
     QString html = "<h1>" + esc(opponent_["name"].toString()) + (elo > 0 ? " <small>(" + QString::number(elo) + ")</small>" : "") +
                    "</h1><p>" + esc(white ? tr("Vous avez les Blancs") : tr("Vous avez les Noirs")) + " · " +
-                   esc(tr("%1 partie(s) de lui, score %2 % avec cette couleur")
+                   esc(counted(tr("%1 partie(s) de lui, score %2 % avec cette couleur")
                            .arg(opponent_[white ? "blackGames" : "whiteGames"].toInt())
-                           .arg(opponent_[white ? "blackScore" : "whiteScore"].toInt())) + "</p>";
+                           .arg(opponent_[white ? "blackScore" : "whiteScore"].toInt()))) + "</p>";
     try {
         QStringList met;
         for (const auto &game : db_->boardGames(mine))
@@ -585,7 +585,7 @@ QString Controller::matchSheet(bool white, qint64 repertoire, const QString &rem
             }
             html += "<td width='33%' valign='top'>" + diagram(QString::fromStdString(game.nodes[size_t(node)].fen), 21) + "<b>" +
                     esc(row["line"].toString()) + "</b><br>" +
-                    esc(tr("%1 partie(s) · %2 %").arg(row["games"].toInt()).arg(row["score"].toInt())) +
+                    esc(counted(tr("%1 partie(s) · %2 %").arg(row["games"].toInt()).arg(row["score"].toInt()))) +
                     (repertoire > 0 ? "<br>" + esc(answer.isEmpty() ? tr("Rien de prévu dans votre répertoire")
                                                                     : tr("Prévu : %1").arg(answer))
                                     : QString()) +
@@ -595,7 +595,7 @@ QString Controller::matchSheet(bool white, qint64 repertoire, const QString &rem
         QStringList weak;
         for (const auto &value : db_->opponentWeaknesses(names))
             if (const auto row = value.toMap(); row["white"].toBool() != white && weak.size() < 3)
-                weak << tr("%1 : %2 % en %3 partie(s)").arg(row["eco"].toString()).arg(row["score"].toInt()).arg(row["games"].toInt());
+                weak << counted(tr("%1 : %2 % en %3 partie(s)").arg(row["eco"].toString()).arg(row["score"].toInt()).arg(row["games"].toInt()));
         if (!weak.isEmpty())
             html += "<p><b>" + esc(tr("Où il marque peu")) + "</b> : " + esc(weak.join(" ; ")) + "</p>";
         // Les structures : déjà classées si l'onglet a été ouvert, sinon quelques centaines de parties.

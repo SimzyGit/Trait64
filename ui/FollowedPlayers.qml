@@ -56,7 +56,7 @@ TDialog {
                     }
                     TButton {
                         accent: true; visible: row.modelData.fresh > 0
-                        text: qsTr("%1 nouvelle(s)").arg(row.modelData.fresh)
+                        text: controller.counted(qsTr("%1 nouvelle(s)").arg(row.modelData.fresh))
                         onClicked: {root.gamesRequested(row.modelData); root.backend.followedSeen(row.index); root.close()}
                     }
                     Label {visible: !(row.modelData.fresh > 0); color: root.p.muted; text: qsTr("Rien de nouveau")}

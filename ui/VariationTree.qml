@@ -61,7 +61,7 @@ TDialog {
                 required property var modelData
                 objectName: "treeNode" + modelData.id
                 x: modelData.x * root.cellWidth + 4; y: modelData.y * root.cellHeight + 4
-                width: root.cellWidth - 10; height: root.cellHeight - 8; radius: 6
+                width: root.cellWidth - 10; height: root.cellHeight - 8; radius: 8
                 color: modelData.current ? palette.highlight : modelData.y === 0 ? palette.button : palette.alternateBase
                 border.color: palette.mid
                 Label {

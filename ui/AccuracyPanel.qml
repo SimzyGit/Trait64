@@ -75,7 +75,7 @@ ColumnLayout {
                     }
                     Label {
                         text: root.reading(card.modelData.key, "all"); color: card.modelData.ink
-                        font.pixelSize: Math.round(28 * root.uiZoom); font.weight: Font.Bold
+                        font.pixelSize: Math.round(30 * root.uiZoom); font.weight: Font.Bold
                     }
                     Flow {
                         Layout.fillWidth: true; spacing: 10
@@ -104,7 +104,7 @@ ColumnLayout {
     Rectangle {
         Layout.fillWidth: true
         implicitHeight: table.implicitHeight + 16
-        color: root.backend.preferences.panel; radius:6
+        color: root.backend.preferences.panel; radius:8
         ColumnLayout {
             id: table
             anchors.fill: parent; anchors.margins: 8; spacing: 4
@@ -145,7 +145,7 @@ ColumnLayout {
                             font.bold: modelData.key === "all"
                             HoverHandler { id: cell }
                             ToolTip.visible: cell.hovered && root.moves(line.side, modelData.key) > 0
-                            ToolTip.text: qsTr("%1 coup(s) mesuré(s)").arg(root.moves(line.side, modelData.key))
+                            ToolTip.text: controller.counted(qsTr("%1 coup(s) mesuré(s)").arg(root.moves(line.side, modelData.key)))
                         }
                     }
                 }

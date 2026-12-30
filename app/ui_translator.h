@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
+#include "counted.h"
 #include <QCoreApplication>
 #include <QFile>
 #include <QJsonDocument>
@@ -44,6 +45,7 @@ public:
         const auto code = resolve(language);
         QWriteLocker lock(&lock_);
         language_ = code;
+        currentCounting = countingOf(code);
         other_ = code == "en" || code == "fr" ? QJsonObject() : load(code);
     }
     bool isEmpty() const override { return false; }

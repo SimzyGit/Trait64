@@ -47,7 +47,7 @@ TDialog {
                 Layout.fillHeight: true; spacing: 6
                 Label {
                     objectName: "lessonProgress"; Layout.fillWidth: true; color: palette.placeholderText; elide: Text.ElideRight
-                    text: qsTr("%1 leçon(s) faite(s) sur %2").arg(root.learned).arg(root.rows.length)
+                    text: controller.counted(qsTr("%1 leçon(s) faite(s) sur %2").arg(root.learned).arg(root.rows.length))
                 }
                 ListView {
                     id: list; objectName: "lessonList"

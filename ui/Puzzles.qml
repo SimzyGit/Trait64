@@ -112,7 +112,7 @@ TDialog {
             }
             Rectangle {
                 Layout.fillWidth: true; implicitHeight: own.implicitHeight + 24
-                color: palette.alternateBase; radius: 2; border.color: palette.mid
+                color: palette.alternateBase; radius: 4; border.color: palette.mid
                 ColumnLayout {
                     id: own; anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12 }
                     spacing: 8
@@ -120,7 +120,7 @@ TDialog {
                     Label {
                         Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText
                         text: (root.state.mine || 0) > 0
-                            ? qsTr("%1 position(s) de vos parties où vous aviez mieux. Une faute refaite repasse en tête.").arg(root.state.mine)
+                            ? controller.counted(qsTr("%1 position(s) de vos parties où vous aviez mieux. Une faute refaite repasse en tête.").arg(root.state.mine))
                             : qsTr("Trait64 relit les parties de vos profils Lichess et Chess.com, et vous redonne à jouer les positions où vous vous êtes trompé.")
                     }
                     // Où elles se commettent : un clic ne donne que celles-là.
@@ -166,7 +166,7 @@ TDialog {
                         Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText
                         text: (root.daily.done ? (root.daily.success ? qsTr("Résolu aujourd’hui.") : qsTr("Manqué aujourd’hui : revenez demain."))
                                                : qsTr("Le même pour tout le monde, un nouveau chaque jour."))
-                              + " " + qsTr("Série : %1 jour(s) · record %2").arg(root.daily.streak || 0).arg(root.daily.best || 0)
+                              + " " + controller.counted(qsTr("Série : %1 jour(s) · record %2").arg(root.daily.streak || 0).arg(root.daily.best || 0))
                     }
                 }
                 TButton {

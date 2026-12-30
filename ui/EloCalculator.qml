@@ -109,7 +109,7 @@ TDialog {
                 }
                 Label { text: elo.value > 0 ? qsTr("Nouvel Elo : %1 (K = %2)").arg(root.forecast.rating).arg(root.forecast.k) : qsTr("Sans Elo, la FIDE en calcule un après cinq parties classées.") ; Layout.fillWidth: true; wrapMode: Text.WordWrap }
                 Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText
-                    text: qsTr("%1 point(s) sur %2 ; %3 attendus sur l’ensemble.").arg(root.scoreText(root.forecast.score)).arg(root.forecast.finished).arg(root.forecast.expected.toLocaleString(Qt.locale(), "f", 1)) }
+                    text: controller.counted(qsTr("%1 point(s) sur %2 ; %3 attendu(s) sur l’ensemble.").arg(root.scoreText(root.forecast.score)).arg(root.forecast.finished).arg(root.forecast.expected.toLocaleString(Qt.locale(), "f", 1))) }
                 Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; visible: root.forecast.performance > 0
                     text: qsTr("Performance %1, adversaires à %2 de moyenne").arg(root.forecast.performance).arg(root.forecast.average) }
                 Label { text: qsTr("Normes"); font.weight: Font.DemiBold; Layout.topMargin: 12 }
@@ -129,7 +129,7 @@ TDialog {
                             Layout.fillWidth: true; wrapMode: Text.WordWrap
                             color: norm.modelData.achieved ? "#3fa35a" : palette.text
                             text: norm.modelData.title + " · " + (norm.modelData.achieved ? qsTr("norme réalisée") : norm.modelData.needed < 0 ? qsTr("hors de portée")
-                                : norm.modelData.needed === 0 ? qsTr("score suffisant") : qsTr("encore %1 point(s) à prendre").arg(root.scoreText(norm.modelData.needed)))
+                                : norm.modelData.needed === 0 ? qsTr("score suffisant") : controller.counted(qsTr("encore %1 point(s) à prendre").arg(root.scoreText(norm.modelData.needed))))
                         }
                         Label { visible: norm.missing.length > 0 && norm.modelData.needed >= 0; Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText
                             text: qsTr("Il manque : %1").arg(norm.missing.join(", ")) }

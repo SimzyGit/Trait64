@@ -29,7 +29,7 @@ TDialog {
                 Layout.fillWidth:true;spacing:8
                 Label {text:row.label;Layout.preferredWidth:92*root.ui;horizontalAlignment:Text.AlignRight;opacity:.75}
                 Item {Layout.fillWidth:true;Layout.preferredHeight:14*root.ui
-                    Rectangle {height:parent.height;radius:2;color:root.backend.preferences.accentColor
+                    Rectangle {height:parent.height;radius:4;color:root.backend.preferences.accentColor
                         width:Math.max(2,parent.width*row.count/bars.most)}
                 }
                 Label {text:row.count;Layout.preferredWidth:64*root.ui;opacity:.75}
@@ -42,8 +42,8 @@ TDialog {
             width:parent.width;spacing:16
             Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;opacity:.75
                 text:root.summary.running?qsTr("Calcul…"):root.summary.error?root.backend.uiText(root.summary.error)
-                    :qsTr("%1 partie(s) dans la sélection · Elo moyen %2").arg(root.summary.total||0)
-                        .arg(root.summary.averageElo?"≈ "+root.summary.averageElo:qsTr("inconnu"))}
+                    :controller.counted(qsTr("%1 partie(s) dans la sélection · Elo moyen %2").arg(root.summary.total||0)
+                        .arg(root.summary.averageElo?"≈ "+root.summary.averageElo:qsTr("inconnu")))}
             // Les résultats en une barre partagée, des Blancs aux Noirs.
             ColumnLayout {Layout.fillWidth:true;spacing:4;visible:(root.summary.total||0)>0
                 Label {text:qsTr("Résultats");font.weight:Font.DemiBold}
@@ -62,7 +62,7 @@ TDialog {
             Bars {objectName:"yearBars";heading:qsTr("Parties par année");rows:root.summary.years||[]}
             Bars {objectName:"eloBars";heading:qsTr("Elo moyen des deux joueurs");rows:root.summary.elo||[]}
             Label {visible:(root.summary.unknownElo||0)>0;opacity:.6;Layout.fillWidth:true;wrapMode:Text.WordWrap
-                text:qsTr("%1 partie(s) sans Elo pour l’un des joueurs.").arg(root.summary.unknownElo||0)}
+                text:controller.counted(qsTr("%1 partie(s) sans Elo pour l’un des joueurs.").arg(root.summary.unknownElo||0))}
         }
     }
 }

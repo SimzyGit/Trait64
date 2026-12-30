@@ -1013,6 +1013,8 @@ class Controller : public QObject {
     Q_INVOKABLE QString syzygyStatus(const QString &folder) const;
     Q_INVOKABLE QString moveLabel(const QString &san) const { return moveText(san.toStdString()); }
     Q_INVOKABLE QString uiText(const QString &text) const { return translator_->display(text); }
+    // « 5 partie(s) » → « 5 parties » (app/counted.h).
+    Q_INVOKABLE static QString counted(const QString &text) { return t64::counted(text); }
     // Le guide de l'utilisateur, en Markdown, dans la langue de l'interface.
     Q_INVOKABLE QString userGuide() const;
     // Vrai une seule fois, au tout premier lancement : l'interface propose alors le guide.

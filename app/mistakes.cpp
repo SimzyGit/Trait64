@@ -38,7 +38,7 @@ void Controller::initMistakes() {
             puzzleOpenings_.clear();
             refreshPuzzleStats();
             if (r["found"].toInt() > 0)
-                emit message(tr("%n exercice(s) de plus, tiré(s) de vos propres parties.", nullptr, r["found"].toInt()));
+                emit message(counted(tr("%n exercice(s) de plus, tiré(s) de vos propres parties.", nullptr, r["found"].toInt())));
         } else if (mistakesAnnounced_ && r.contains("games"))
             emit message(tr("Aucune nouvelle faute à travailler dans vos bilans."));
         mistakesAnnounced_ = false;
@@ -120,8 +120,8 @@ void Controller::practiseMistakes(bool review) {
             throw std::runtime_error("Créez d’abord votre profil (page Profils) avec votre compte Lichess ou Chess.com.");
         if (review) {
             const int queued = queueRecentReviews(30);
-            emit message(queued ? tr("%n partie(s) relue(s) en arrière-plan : vos fautes arriveront ici une à une.",
-                                     nullptr, queued)
+            emit message(queued ? counted(tr("%n partie(s) relue(s) en arrière-plan : vos fautes arriveront ici une à une.",
+                                     nullptr, queued))
                                 : tr("Vos dernières parties sont déjà toutes relues."));
         }
         harvestMistakes(!review);

@@ -17,7 +17,7 @@ ApplicationWindow {
         property bool main: false
         padding: 10; leftPadding: 16; rightPadding: 16
         contentItem: Text { text: choice.text; color: choice.main ? "#171b21" : "#e8eaed"; font.pixelSize: 14; font.weight: Font.Medium; horizontalAlignment: Text.AlignHCenter }
-        background: Rectangle { radius: 6; color: choice.main ? "#d9a94e" : "#2b3038"; opacity: choice.down ? .8 : 1; border.width: choice.activeFocus ? 2 : 0; border.color: "#e8eaed" }
+        background: Rectangle { radius: 8; color: choice.main ? "#d9a94e" : "#2b3038"; opacity: choice.down ? .8 : 1; border.width: choice.activeFocus ? 2 : 0; border.color: "#e8eaed" }
     }
     ColumnLayout {
         id: body
@@ -36,7 +36,7 @@ ApplicationWindow {
         TextArea {
             Layout.fillWidth: true; visible: text.length > 0 && !root.space; text: root.startup.detail; readOnly: true; selectByMouse: true
             wrapMode: Text.Wrap; color: "#c3c8d0"; font.pixelSize: 12; padding: 10
-            background: Rectangle { color: "#14161a"; radius: 6 }
+            background: Rectangle { color: "#14161a"; radius: 8 }
         }
         Flow {
             Layout.fillWidth: true; spacing: 8

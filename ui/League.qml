@@ -42,7 +42,7 @@ TDialog {
                 anchors { left: parent.left; right: parent.right; verticalCenter: parent.verticalCenter; margins: 14 }
                 spacing: 8
                 Label {
-                    objectName: "leagueNext"; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.weight: Font.DemiBold; font.pixelSize: Math.round(16 * root.ui)
+                    objectName: "leagueNext"; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.weight: Font.DemiBold; font.pixelSize: Math.round(15 * root.ui)
                     text: root.finished ? qsTr("La saison est finie : %1e sur %2.").arg(root.table.findIndex(p => p.me) + 1).arg(root.table.length)
                                         : root.rival ? qsTr("Ronde %1 sur %2 : %3 (%4)").arg(root.league.round + 1).arg(root.league.rounds).arg(root.rival.name).arg(Math.round(root.rival.elo)) : ""
                 }
@@ -66,7 +66,7 @@ TDialog {
                 required property var modelData
                 required property int index
                 width: ListView.view.width; height: 34 * root.ui
-                color: modelData.me ? Qt.alpha(root.prefs.accentColor, .16) : "transparent"; radius: 6
+                color: modelData.me ? Qt.alpha(root.prefs.accentColor, .16) : "transparent"; radius: 8
                 // Un filet de couleur dit qui monte et qui descend.
                 Rectangle { width: 3; height: parent.height - 8; y: 4; radius: 1; color: parent.index < 2 ? "#3f9a5a" : parent.index >= root.table.length - 2 ? "#c9483a" : "transparent" }
                 RowLayout {

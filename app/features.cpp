@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "accuracy.h"
 #include "controller.h"
+#include "opening_names.h"
 #include "diagram_reader.h"
 #include "explanation.h"
 #include "gif.h"
@@ -628,13 +629,13 @@ void Controller::compareLibrary(const QString &url) {
             for (const auto &row : diff["players"].toList())
                 names << QString("%1 (%2)").arg(row.toMap()["name"].toString()).arg(row.toMap()["games"].toInt());
             r.detail =
-                tr("%1 : %2 partie(s), dont %3 déjà dans votre bibliothèque. %4 partie(s) n’existent qu’ici, "
+                counted(tr("%1 : %2 partie(s), dont %3 déjà dans votre bibliothèque. %4 partie(s) seulement ici, "
                    "%5 que là-bas.")
                     .arg(QFileInfo(path).fileName())
                     .arg(diff["theirs"].toLongLong())
                     .arg(diff["common"].toLongLong())
                     .arg(diff["onlyMine"].toLongLong())
-                    .arg(diff["onlyTheirs"].toLongLong()) +
+                    .arg(diff["onlyTheirs"].toLongLong())) +
                 (names.isEmpty()
                      ? QString()
                      : "\n" + tr("Les plus présents parmi celles qui manquent ici : %1.").arg(names.join(", ")));
@@ -1250,7 +1251,7 @@ QVariantMap Controller::explainReview(int index, bool alternative) const {
             }
             if (verdict.material > 0)
                 why +=
-                    " " + tr("Écart entre les deux suites : %1 point(s) de matériel.").arg(verdict.material);
+                    " " + counted(tr("Écart entre les deux suites : %1 point(s) de matériel.").arg(verdict.material));
             QStringList motifs;
             for (const auto kind : verdict.motifs)
                 motifs << motifName(kind);
@@ -1414,7 +1415,7 @@ void Controller::createMistakeCards() {
             ++count;
         }
         refreshLibrary();
-        emit message(tr("%1 carte(s) créée(s) depuis les erreurs analysées.").arg(count));
+        emit message(counted(tr("%1 carte(s) créée(s) depuis les erreurs analysées.").arg(count)));
     } catch (const std::exception &e) {
         fail(e);
     }
@@ -1606,7 +1607,7 @@ void Controller::detectOpening() {
     for (int n = node_;; n = game_.nodes[n].parent) {
         auto it = names.constFind(qs(t64::positionKey(game_.nodes[n].fen)));
         if (it != names.cend()) {
-            state_["opening"] = it->first + " · " + it->second;
+            state_["opening"] = it->first + " · " + t64::openingName(it->second, translator_->language());
             state_["openingEco"] = it->first;
             state_["openingName"] = it->second;
             break;
@@ -1631,10 +1632,10 @@ void Controller::exportPlayerPdf(const QString &url) {
             doc.setDefaultFont(QFont("DejaVu Sans", 10));
             const auto e = [](const QVariant &v) { return v.toString().toHtmlEscaped(); };
             QString html = "<h1>" + e(p["name"]) + "</h1><p>" +
-                           tr("%1 partie(s) · Elo récent : %2 · score %3 %")
+                           counted(tr("%1 partie(s) · Elo récent : %2 · score %3 %")
                                .arg(p["games"].toInt())
                                .arg(e(p["elo"]))
-                               .arg(qRound(p["score"].toDouble())) +
+                               .arg(qRound(p["score"].toDouble()))) +
                            "</p>";
             const auto rep = p["repertoire"].toMap();
             const auto table = [&](const QString &title, const QVariantList &rows) {
@@ -2049,8 +2050,22 @@ QByteArray Controller::diagramSvg() const {
                             .arg(-box[0])
                             .arg(-box[1]) +
                         piece_svg.mid(root.capturedEnd(0), end - root.capturedEnd(0)) + "</g>";
-            // Pieces may define gradients or clip paths: keep their ids unique in the diagram.
+            // Dégradés, masques et classes de style : des noms propres à chaque pièce, sinon la
+            // dernière dessinée donnerait ses couleurs aux autres.
             const auto prefix = QString("p%1-").arg(pieceIndex++);
+            static const QRegularExpression sheet("<style[^>]*>.*?</style>", QRegularExpression::DotMatchesEverythingOption),
+                selector("\\.([A-Za-z_][\\w-]*)(?=[^{}]*\\{)"), classes("\\bclass=\"([^\"]+)\"");
+            if (const auto style = sheet.match(piece_svg); style.hasMatch()) {
+                auto rules = style.captured();
+                rules.replace(selector, "." + prefix + "\\1");
+                piece_svg.replace(style.capturedStart(), style.capturedLength(), rules);
+                QList<QRegularExpressionMatch> named;
+                for (auto all = classes.globalMatch(piece_svg); all.hasNext();)
+                    named.prepend(all.next());
+                for (const auto &found : std::as_const(named))
+                    piece_svg.replace(found.capturedStart(), found.capturedLength(),
+                                      "class=\"" + prefix + found.captured(1).simplified().replace(' ', " " + prefix) + "\"");
+            }
             piece_svg.replace(QRegularExpression("\\bid=\"([^\"]+)\""), "id=\"" + prefix + "\\1\"");
             piece_svg.replace(QRegularExpression("url\\(#([^)]+)\\)"), "url(#" + prefix + "\\1)");
             piece_svg.replace(QRegularExpression("href=\"#([^\"]+)\""), "href=\"#" + prefix + "\\1\"");
@@ -2556,8 +2571,8 @@ void Controller::mergeShownGames() {
         refresh();
         writeSession();
         emit message(
-            tr("%1 partie(s) fusionnée(s) en une étude.").arg(int(games.size()) - skipped) +
-            (skipped ? " " + tr("%1 partie(s) partant d’une autre position laissée(s) de côté.").arg(skipped)
+            counted(tr("%1 partie(s) fusionnée(s) en une étude.").arg(int(games.size()) - skipped)) +
+            (skipped ? " " + counted(tr("%1 partie(s) partant d’une autre position laissée(s) de côté.").arg(skipped))
                      : QString()));
     } catch (const std::exception &e) {
         fail(e);
@@ -2669,8 +2684,8 @@ void Controller::finishEndgame(bool won, bool drawn) {
     if (key.startsWith("course:"))
         emit lessonsChanged();
     QTimer::singleShot(0, this, [this, success, wantWin, won, moves, limit, mini] {
-        emit message(mini ? (success ? tr("Mini-jeu gagné en %1 coup(s).").arg(moves) : tr("Mini-jeu perdu : réessayez."))
-                     : success ? (wantWin ? tr("Finale réussie : mat en %1 coup(s).").arg(moves)
+        emit message(mini ? (success ? counted(tr("Mini-jeu gagné en %1 coup(s).").arg(moves)) : tr("Mini-jeu perdu : réessayez."))
+                     : success ? (wantWin ? counted(tr("Finale réussie : mat en %1 coup(s).").arg(moves))
                                         : tr("Finale réussie : la nulle est tenue."))
                      : wantWin && won ? tr("Mat en %1 coups : il fallait y arriver en %2 au plus.").arg(moves).arg(limit)
                                       : tr("Finale manquée : réessayez."),

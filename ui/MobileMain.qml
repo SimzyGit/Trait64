@@ -151,7 +151,7 @@ ApplicationWindow {
             TButton { objectName: "phoneSearch"; flat: true; implicitWidth: 46; implicitHeight: 50; glyph: "search"; text: qsTr("Rechercher une fonction"); onClicked: searchDialog.open() }
             TButton { objectName: "phoneSettings"; flat: true; implicitWidth: 46; implicitHeight: 50; glyph: "settings"; text: qsTr("Paramètres"); onClicked: settingsDialog.open() }
         }
-        TrainingSession { id: session; anchors.top: bar.bottom; width: parent.width; onFinished: minutes => win.notify(qsTr("Séance terminée : %1 minute(s) de travail.").arg(minutes)) }
+        TrainingSession { id: session; anchors.top: bar.bottom; width: parent.width; onFinished: minutes => win.notify(controller.counted(qsTr("Séance terminée : %1 minute(s) de travail.").arg(minutes))) }
     }
 
     StackLayout {

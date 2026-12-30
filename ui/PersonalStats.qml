@@ -42,7 +42,7 @@ ScrollView {
     contentWidth: availableWidth; clip: true
     ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
     ColumnLayout {
-        width: root.availableWidth; spacing: 12
+        x: 10; width: root.availableWidth - 10; spacing: 12
         Label {
             visible: !root.stats.ready || ((root.stats.cadences || []).length === 0)
             Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText
@@ -71,7 +71,7 @@ ScrollView {
                             spacing: 8
                             Label {
                                 text: cadenceCard.modelData.rating > 0 ? cadenceCard.modelData.rating : "—"
-                                font.pixelSize: Math.round(26 * root.backend.preferences.fontScale * root.backend.preferences.uiScale)
+                                font.pixelSize: Math.round(24 * root.backend.preferences.fontScale * root.backend.preferences.uiScale)
                                 font.weight: Font.Bold
                             }
                             // Dernier classement face à la moyenne des vingt dernières parties : ▲ en progrès.
@@ -115,17 +115,17 @@ ScrollView {
                 Layout.fillWidth: true; spacing: 2
                 Label {
                     Layout.fillWidth: true; wrapMode: Text.WordWrap
-                    text: qsTr("%1 : record %2 (%3), plancher %4, meilleure série %5 victoire(s)")
+                    text: controller.counted(qsTr("%1 : record %2 (%3), plancher %4, meilleure série %5 victoire(s)")
                               .arg(root.names[modelData.cadence] || modelData.cadence).arg(modelData.peak)
-                              .arg((modelData.peakDate || "").substring(0, 10)).arg(modelData.low).arg(modelData.bestStreak)
+                              .arg((modelData.peakDate || "").substring(0, 10)).arg(modelData.low).arg(modelData.bestStreak))
                 }
                 RatingHistory { Layout.fillWidth: true; points: modelData.history || []; visible: (modelData.history || []).length > 1 }
                 Label {
                     readonly property var sites: modelData.sites || ({})
                     visible: sites.lichess > 0 && sites.chesscom > 0
                     Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText
-                    text: qsTr("Lichess %1 · Chess.com %2 : écart de %3 point(s), mesuré sur vos vingt dernières parties de chaque site.")
-                              .arg(sites.lichess).arg(sites.chesscom).arg(Math.abs(sites.lichess - sites.chesscom))
+                    text: controller.counted(qsTr("Lichess %1 · Chess.com %2 : écart de %3 point(s), mesuré sur vos vingt dernières parties de chaque site.")
+                              .arg(sites.lichess).arg(sites.chesscom).arg(Math.abs(sites.lichess - sites.chesscom)))
                 }
             }
         }
@@ -152,12 +152,12 @@ ScrollView {
                     width: 16; height: 64
                     Rectangle {
                         anchors.bottom: parent.bottom; anchors.bottomMargin: 14; width: parent.width
-                        height: modelData.games ? Math.max(3, 46 * modelData.games / habitHours.most) : 2; radius: 2
+                        height: modelData.games ? Math.max(3, 46 * modelData.games / habitHours.most) : 2; radius: 4
                         color: !modelData.games ? palette.mid : modelData.score >= 55 ? "#3f9a5c" : modelData.score <= 45 ? "#c05b4d" : "#c9a43a"
                         opacity: modelData.games ? .9 : .3
                         HoverHandler { id: hourHover }
                         ToolTip.visible: hourHover.hovered && modelData.games > 0
-                        ToolTip.text: qsTr("%1 h : %2 partie(s), %3 %").arg(index).arg(modelData.games).arg(modelData.score)
+                        ToolTip.text: controller.counted(qsTr("%1 h : %2 partie(s), %3 %").arg(index).arg(modelData.games).arg(modelData.score))
                     }
                     Label { anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter
                             visible: index % 3 === 0; text: index; font.pixelSize: 10; color: palette.placeholderText }
@@ -205,9 +205,9 @@ ScrollView {
                                                         : qsTr("Plus fort de %1 à %2").arg(gapRow.modelData.from).arg(gapRow.modelData.from + 100)
                     }
                     Rectangle {
-                        Layout.preferredWidth: 160; Layout.preferredHeight: 10; radius: 3; color: palette.mid
+                        Layout.preferredWidth: 160; Layout.preferredHeight: 10; radius: 4; color: palette.mid
                         Rectangle {
-                            height: parent.height; radius: 3; width: parent.width * gapRow.modelData.score / 100
+                            height: parent.height; radius: 4; width: parent.width * gapRow.modelData.score / 100
                             color: gapRow.modelData.score >= gapRow.modelData.expected ? "#3f9a5c" : "#c05b4d"
                         }
                         // Le trait : le score attendu.
@@ -215,7 +215,7 @@ ScrollView {
                     }
                     Label {
                         Layout.fillWidth: true; elide: Text.ElideRight
-                        text: qsTr("%1 % (attendu %2 %) · %3 partie(s)").arg(gapRow.modelData.score).arg(gapRow.modelData.expected).arg(gapRow.modelData.games)
+                        text: controller.counted(qsTr("%1 % (attendu %2 %) · %3 partie(s)").arg(gapRow.modelData.score).arg(gapRow.modelData.expected).arg(gapRow.modelData.games))
                     }
                 }
             }
@@ -226,8 +226,8 @@ ScrollView {
             readonly property var win: (root.stats.habits || {}).afterWin || ({})
             visible: (loss.games || 0) >= 3
             Layout.fillWidth: true; wrapMode: Text.WordWrap
-            text: qsTr("Juste après une défaite : %1 % sur %2 partie(s) ; après une victoire : %3 %. Un écart net invite à faire une pause après une défaite.")
-                      .arg(loss.score).arg(loss.games).arg(win.score === undefined ? "—" : win.score)
+            text: controller.counted(qsTr("Juste après une défaite : %1 % sur %2 partie(s) ; après une victoire : %3 %. Un écart net invite à faire une pause après une défaite.")
+                      .arg(loss.score).arg(loss.games).arg(win.score === undefined ? "—" : win.score))
         }
         // La pendule : où part le temps selon la phase, combien de parties finissent en
         // zeitnot ou perdues au temps, et les longues réflexions. Lu dans les [%clk].
@@ -246,7 +246,7 @@ ScrollView {
                 readonly property var names: ({bullet: qsTr("Bullet"), blitz: qsTr("Blitz"), rapid: qsTr("Rapide"), classical: qsTr("Lente")})
                 Layout.fillWidth: true; spacing: 12
                 Label { text: names[modelData.cadence]; font.weight: Font.DemiBold; Layout.preferredWidth: 70 }
-                Label { text: qsTr("%1 partie(s)").arg(modelData.games); Layout.preferredWidth: 90; color: palette.placeholderText }
+                Label { text: controller.counted(qsTr("%1 partie(s)").arg(modelData.games)); Layout.preferredWidth: 90; color: palette.placeholderText }
                 Label {
                     Layout.preferredWidth: 130
                     text: modelData.perMove.map(v => v === null || v === undefined ? "—" : v.toLocaleString(Qt.locale(), "f", 1) + " s").join(" · ")
@@ -267,9 +267,9 @@ ScrollView {
                 Label {
                     Layout.fillWidth: true; wrapMode: Text.WordWrap
                     color: modelData.zeitnot >= 40 || modelData.flaggedShare >= 25 ? "#c05b4d" : palette.windowText
-                    text: qsTr("zeitnot dans %1 % des parties · %2 perdue(s) au temps (%3 % des défaites) · %4 longue(s) réflexion(s) par partie, la plus longue %5 s")
+                    text: controller.counted(qsTr("zeitnot dans %1 % des parties · %2 perdue(s) au temps (%3 % des défaites) · %4 longue(s) réflexion(s) par partie, la plus longue %5 s")
                               .arg(modelData.zeitnot).arg(modelData.flagged).arg(modelData.flaggedShare)
-                              .arg(modelData.longThinks.toLocaleString(Qt.locale(), "f", 1)).arg(modelData.longest)
+                              .arg(modelData.longThinks.toLocaleString(Qt.locale(), "f", 1)).arg(modelData.longest))
                 }
             }
         }
@@ -295,7 +295,7 @@ ScrollView {
                 Label { required property var modelData
                         leftPadding: 10; rightPadding: 10; topPadding: 4; bottomPadding: 4
                         background: Rectangle { radius: height / 2; color: palette.alternateBase; border.color: palette.mid }
-                        text: qsTr("%1 · %2 partie(s) · %3 %").arg(modelData.title).arg(modelData.games).arg(modelData.score) }
+                        text: controller.counted(qsTr("%1 · %2 partie(s) · %3 %").arg(modelData.title).arg(modelData.games).arg(modelData.score)) }
             }
         }
         Repeater {
@@ -305,7 +305,7 @@ ScrollView {
                 Layout.fillWidth: true; spacing: 12
                 Label { text: modelData.title; color: "#b8860b"; font.weight: Font.Bold; Layout.preferredWidth: 40 }
                 Label { text: modelData.name; elide: Text.ElideRight; Layout.preferredWidth: 180 }
-                Label { text: qsTr("%1 partie(s)").arg(modelData.games); Layout.preferredWidth: 90; color: palette.placeholderText }
+                Label { text: controller.counted(qsTr("%1 partie(s)").arg(modelData.games)); Layout.preferredWidth: 90; color: palette.placeholderText }
                 ProgressBar { from: 0; to: 100; value: modelData.score; Layout.fillWidth: true }
                 Label { text: modelData.score + " %"; Layout.preferredWidth: 50; horizontalAlignment: Text.AlignRight }
             }
@@ -332,8 +332,8 @@ ScrollView {
                 required property var modelData
                 Layout.fillWidth: true; spacing: 12
                 Label { text: root.backend.countryName(modelData.country); elide: Text.ElideRight; Layout.preferredWidth: 180 }
-                Label { text: qsTr("%n joueur(s)", "", modelData.players); Layout.preferredWidth: 90 }
-                Label { text: qsTr("%1 partie(s)").arg(modelData.games); Layout.preferredWidth: 90; color: palette.placeholderText }
+                Label { text: controller.counted(qsTr("%n joueur(s)", "", modelData.players)); Layout.preferredWidth: 90 }
+                Label { text: controller.counted(qsTr("%1 partie(s)").arg(modelData.games)); Layout.preferredWidth: 90; color: palette.placeholderText }
                 ProgressBar { from: 0; to: 100; value: modelData.score; Layout.fillWidth: true }
                 Label { text: modelData.score + " %"; Layout.preferredWidth: 50; horizontalAlignment: Text.AlignRight }
             }
@@ -350,11 +350,11 @@ ScrollView {
                     width: 22; height: 70
                     Rectangle {
                         anchors.bottom: parent.bottom; anchors.bottomMargin: 14; width: parent.width
-                        height: Math.max(2, 52 * modelData.games / parent.parent.most); radius: 2
+                        height: Math.max(2, 52 * modelData.games / parent.parent.most); radius: 4
                         color: modelData.games > 0 ? palette.highlight : palette.mid; opacity: modelData.games > 0 ? .8 : .3
                         ToolTip.visible: barHover.hovered
-                        ToolTip.text: modelData.weeksAgo === 0 ? qsTr("Cette semaine : %1 partie(s)").arg(modelData.games)
-                                                               : qsTr("Il y a %1 semaine(s) : %2 partie(s)").arg(modelData.weeksAgo).arg(modelData.games)
+                        ToolTip.text: modelData.weeksAgo === 0 ? controller.counted(qsTr("Cette semaine : %1 partie(s)").arg(modelData.games))
+                                                               : controller.counted(qsTr("Il y a %1 semaine(s) : %2 partie(s)").arg(modelData.weeksAgo).arg(modelData.games))
                         HoverHandler { id: barHover }
                     }
                     Label { anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter
@@ -426,7 +426,7 @@ ScrollView {
                             ToolTip.visible: nameHover.hovered && truncated; ToolTip.text: text
                             HoverHandler { id: nameHover } }
                     Label { text: modelData.name ? modelData.eco : ""; color: palette.placeholderText; Layout.preferredWidth: 34 }
-                    Label { text: qsTr("%1 partie(s)").arg(modelData.games); Layout.preferredWidth: 90; color: palette.placeholderText }
+                    Label { text: controller.counted(qsTr("%1 partie(s)").arg(modelData.games)); Layout.preferredWidth: 90; color: palette.placeholderText }
                     ProgressBar { from: 0; to: 100; value: modelData.score; Layout.fillWidth: true }
                     Label { text: modelData.score + " %"; Layout.preferredWidth: 50; horizontalAlignment: Text.AlignRight }
                     Label {

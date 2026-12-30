@@ -177,7 +177,7 @@ Item {
                             visible: here; x: here ? root.mark.box.x * sheet.width - 3 : 0; y: here ? root.mark.box.y * sheet.height - 3 : 0
                             width: here ? root.mark.box.width * sheet.width + 6 : 0; height: here ? root.mark.box.height * sheet.height + 6 : 0
                             color: Qt.rgba(root.p.accentColor.r || .3, root.p.accentColor.g || .5, root.p.accentColor.b || .9, .14)
-                            border.color: root.p.accentColor; border.width: 2; radius: 3
+                            border.color: root.p.accentColor; border.width: 2; radius: 4
                         }
                         Rectangle {
                             visible: !!root.cover && root.cover.page === sheet.index
@@ -195,7 +195,7 @@ Item {
                         id: body; objectName: "readerText"
                         width: text.width - 12; readOnly: true; wrapMode: TextEdit.Wrap; textFormat: TextEdit.RichText
                         color: root.p.foreground; selectByMouse: !root.p.touch; selectionColor: root.p.accentColor
-                        font.pixelSize: Math.round(14 * root.p.fontScale * root.p.uiScale * root.zoom)
+                        font.pixelSize: Math.round(15 * root.p.fontScale * root.p.uiScale * root.zoom)
                         text: root.opened && !root.pdf ? root.reader.html(root.page) : ""
                         onLinkActivated: link => {
                             // L'image suit le doigt ; le texte qui vient après donne sa solution.

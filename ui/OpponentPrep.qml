@@ -72,10 +72,10 @@ TDialog {
                 : root.info.status === "searching" ? qsTr("Recherche du joueur…")
                 : root.info.status === "error" ? (root.info.error || "")
                 : root.info.status === "empty" ? qsTr("Aucune partie de %1 dans la bibliothèque.").arg(root.info.name)
-                : root.ready ? qsTr("%1 · %2 partie(s) · Blancs : %3 (score %4) · Noirs : %5 (score %6)")
+                : root.ready ? controller.counted(qsTr("%1 · %2 partie(s) · Blancs : %3 (score %4) · Noirs : %5 (score %6)")
                                    .arg(root.info.name).arg(root.info.games).arg(root.info.whiteGames)
                                    .arg(root.scoreText(root.info.whiteScore)).arg(root.info.blackGames)
-                                   .arg(root.scoreText(root.info.blackScore))
+                                   .arg(root.scoreText(root.info.blackScore)))
                 : site.currentIndex === 2
                   ? qsTr("La FIDE ne publie pas de parties : son nom officiel sert à retrouver ses parties dans votre bibliothèque, diffusions comprises (Base → Mettre à jour la base de référence).")
                   : qsTr("Ses parties arrivent dans la base « Préparation : <nom> » ; préparer de nouveau ne télécharge que les nouvelles.")
@@ -112,8 +112,8 @@ TDialog {
                 }
                 Label {
                     Layout.fillWidth: true; color: palette.placeholderText
-                    text: qsTr("%1 partie(s) ici · %2").arg(root.tree.games || 0)
-                          .arg(root.tree.hisTurn ? qsTr("à lui de jouer") : qsTr("à son adversaire de jouer"))
+                    text: controller.counted(qsTr("%1 partie(s) ici · %2").arg(root.tree.games || 0)
+                          .arg(root.tree.hisTurn ? qsTr("à lui de jouer") : qsTr("à son adversaire de jouer")))
                 }
                 ListView {
                     id: treeList; objectName: "opponentTree"
@@ -129,7 +129,7 @@ TDialog {
                         RowLayout {
                             anchors.fill: parent; anchors.leftMargin: 8; anchors.rightMargin: 8; spacing: 10
                             Label { text: modelData.san; font.weight: Font.DemiBold; Layout.preferredWidth: 70 }
-                            Label { text: qsTr("%1 partie(s) · %2 %").arg(modelData.games).arg(modelData.share); Layout.preferredWidth: 130; color: palette.placeholderText }
+                            Label { text: controller.counted(qsTr("%1 partie(s) · %2 %").arg(modelData.games).arg(modelData.share)); Layout.preferredWidth: 130; color: palette.placeholderText }
                             ProgressBar { from: 0; to: 100; value: Math.max(0, modelData.score); Layout.fillWidth: true }
                             Label { text: root.scoreText(modelData.score); Layout.preferredWidth: 50; horizontalAlignment: Text.AlignRight }
                             Label { text: modelData.last || ""; Layout.preferredWidth: 90; color: palette.placeholderText; horizontalAlignment: Text.AlignRight }
@@ -180,8 +180,8 @@ TDialog {
                         width: weak.width; spacing: 2
                         Label {
                             Layout.fillWidth: true
-                            text: (weak.openEco === modelData.eco ? "▾ " : "▸ ") + qsTr("%1 avec les %2 : %3 partie(s), %4 %").arg(modelData.eco)
-                                  .arg(modelData.white ? qsTr("Blancs") : qsTr("Noirs")).arg(modelData.games).arg(modelData.score)
+                            text: (weak.openEco === modelData.eco ? "▾ " : "▸ ") + controller.counted(qsTr("%1 avec les %2 : %3 partie(s), %4 %").arg(modelData.eco)
+                                  .arg(modelData.white ? qsTr("Blancs") : qsTr("Noirs")).arg(modelData.games).arg(modelData.score))
                             HoverHandler { cursorShape: Qt.PointingHandCursor }
                             TapHandler { onTapped: weak.openEco = weak.openEco === modelData.eco ? "" : modelData.eco }
                         }

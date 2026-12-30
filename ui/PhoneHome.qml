@@ -25,7 +25,7 @@ PhonePage {
         objectName: "mobileDaily"
         Layout.fillWidth: true; wide: true; accent: !root.daily.done; glyph: root.daily.done ? "check" : "puzzle"
         title: root.daily.done ? qsTr("Puzzle du jour résolu") : qsTr("Puzzle du jour")
-        detail: root.daily.streak > 0 ? qsTr("Série de %1 jour(s)").arg(root.daily.streak) : qsTr("Deux minutes pour s’y mettre.")
+        detail: root.daily.streak > 0 ? controller.counted(qsTr("Série de %1 jour(s)").arg(root.daily.streak)) : qsTr("Deux minutes pour s’y mettre.")
         onClicked: root.shell.daily()
     }
     PhoneTile {

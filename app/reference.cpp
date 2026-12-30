@@ -87,9 +87,9 @@ void Controller::updateReference() {
 void Controller::nextReferenceRound() {
     if (!referenceQueue_.isEmpty()) {
         const auto id = referenceQueue_.takeFirst();
-        referenceStatus_ = tr("Diffusions : %1 ronde(s) lue(s), %2 restante(s)…")
+        referenceStatus_ = counted(tr("Diffusions : %1 ronde(s) lue(s), %2 restante(s)…")
                                .arg(referenceDone_.size())
-                               .arg(referenceQueue_.size() + 1);
+                               .arg(referenceQueue_.size() + 1));
         emit referenceChanged();
         referenceFeed_->pgn(id);
         return;
@@ -128,10 +128,10 @@ void Controller::finishReference() {
         settings_.setValue("reference/last", QDateTime::currentMSecsSinceEpoch());
         QFile::remove(file);
         referenceRunning_ = false;
-        referenceStatus_ = tr("%1 ronde(s) de diffusions ajoutée(s).").arg(rounds.size());
+        referenceStatus_ = counted(tr("%1 ronde(s) de diffusions ajoutée(s).").arg(rounds.size()));
         emit referenceChanged();
     });
-    referenceStatus_ = tr("Import de %1 ronde(s)…").arg(rounds.size());
+    referenceStatus_ = counted(tr("Import de %1 ronde(s)…").arg(rounds.size()));
     emit referenceChanged();
     importSourceFile(file, {{"id", "reference:broadcasts"},
                             {"title", tr("Référence — diffusions Lichess")},
@@ -231,7 +231,7 @@ void Controller::nextFfeStep() {
     }
     if (!ffeQueue_.isEmpty()) {
         const auto id = ffeQueue_.takeFirst();
-        ffeStatus_ = tr("Tournois français : %1 lu(s), %2 restant(s)…").arg(ffeDone_.size()).arg(ffeQueue_.size() + 1);
+        ffeStatus_ = counted(tr("Tournois français : %1 lu(s), %2 restant(s)…").arg(ffeDone_.size()).arg(ffeQueue_.size() + 1));
         emit referenceChanged();
         ffeFeed_->tourPgn(id);
         return;
@@ -262,9 +262,9 @@ void Controller::nextFfeStep() {
         known.removeDuplicates();
         settings_.setValue("ffe/tours", known);
         QFile::remove(file);
-        finishFfe(tr("%1 tournoi(s) français ajouté(s) à la base FFE.").arg(tours));
+        finishFfe(counted(tr("%1 tournoi(s) français ajouté(s) à la base FFE.").arg(tours)));
     });
-    ffeStatus_ = tr("Import de %1 tournoi(s)…").arg(tours);
+    ffeStatus_ = counted(tr("Import de %1 tournoi(s)…").arg(tours));
     emit referenceChanged();
     importSourceFile(file, {{"id", "reference:ffe"},
                             {"title", tr("FFE — tournois français")},

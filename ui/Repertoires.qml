@@ -130,7 +130,7 @@ ColumnLayout {width:repertoiresViewport.availableWidth;height:Math.max(repertoir
                         required property var modelData;width:gaps.width;height:72;color:root.palette.alternateBase
                         RowLayout {anchors.fill:parent;anchors.margins:10
                             ColumnLayout {Layout.fillWidth:true
-                                Label {text:modelData.san+" · "+modelData.count+qsTr(" partie(s) dans la base")+(modelData.chance>0?" · "+qsTr("%1 % des parties sortent par là").arg(modelData.chance>=0.001?Math.round(modelData.chance*1000)/10:"< 0,1"):"");font.bold:true}
+                                Label {text:modelData.san+" · "+controller.counted(modelData.count+qsTr(" partie(s) dans la base"))+(modelData.chance>0?" · "+qsTr("%1 % des parties sortent par là").arg(modelData.chance>=0.001?Math.round(modelData.chance*1000)/10:"< 0,1"):"");font.bold:true}
                                 Label {text:modelData.fen;Layout.fillWidth:true;elide:Text.ElideMiddle;font.pixelSize:Math.round(10*controller.preferences.fontScale*controller.preferences.uiScale)}
                             }
                             TButton {text:qsTr("Préparer");enabled:root.editable;onClicked:{root.backend.openRepertoirePosition(root.selectedId,modelData.fen);root.close()}}
@@ -176,7 +176,7 @@ ColumnLayout {width:repertoiresViewport.availableWidth;height:Math.max(repertoir
             }
             Label {
                 Layout.fillWidth:true;wrapMode:Text.WordWrap;visible:!!compareDialog.outcome.ready
-                text:qsTr("%1 position(s) communes, %2 propres au premier, %3 propres au second. Ci-dessous, les positions communes où les coups préparés diffèrent (200 au plus).").arg(compareDialog.outcome.shared||0).arg(compareDialog.outcome.onlyFirst||0).arg(compareDialog.outcome.onlySecond||0)
+                text:controller.counted(qsTr("%1 position(s) commune(s), %2 propre(s) au premier, %3 propre(s) au second. Ci-dessous, les positions communes où les coups préparés diffèrent (200 au plus).").arg(compareDialog.outcome.shared||0).arg(compareDialog.outcome.onlyFirst||0).arg(compareDialog.outcome.onlySecond||0))
             }
             ListView {
                 id:differences;objectName:"compareDifferences";Layout.fillWidth:true;Layout.fillHeight:true;clip:true;spacing:6;model:compareDialog.outcome.differences||[]

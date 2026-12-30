@@ -30,7 +30,7 @@ ScrollView {
         // contenu, elles laissaient des trous inégaux dans la grille.
         Layout.fillWidth:true;Layout.fillHeight:true
         implicitHeight:body.implicitHeight+2*root.gap
-        radius:6;color:root.p.panel;border.color:root.p.line
+        radius:8;color:root.p.panel;border.color:root.p.line
         ColumnLayout {
             id:body;anchors.left:parent.left;anchors.right:parent.right;anchors.top:parent.top;anchors.margins:root.gap;spacing:10
             Label {text:card.heading;font.weight:Font.DemiBold;visible:text.length>0}
@@ -43,7 +43,7 @@ ScrollView {
             Layout.fillWidth:true;spacing:12
             ColumnLayout {
                 Layout.fillWidth:true;spacing:0
-                Label {text:"Trait64";font.pixelSize:Math.round(22*root.p.fontScale*root.p.uiScale);font.weight:Font.DemiBold}
+                Label {text:"Trait64";font.pixelSize:Math.round(24*root.p.fontScale*root.p.uiScale);font.weight:Font.DemiBold}
                 Label {Layout.fillWidth:true;elide:Text.ElideRight;color:root.p.muted;font.pixelSize:Math.round(12*root.p.fontScale*root.p.uiScale)
                     text:qsTr("Vos parties, votre analyse, votre progression — sur votre machine.")}
             }
@@ -88,7 +88,7 @@ ScrollView {
                 readonly property int done:root.backend.stats.todayReviews||0
                 readonly property int goal:Math.max(1,root.p.dailyGoal||10)
                 Label {Layout.fillWidth:true;wrapMode:Text.WordWrap
-                    text:today.due>0?qsTr("%1 carte(s) à réviser.").arg(today.due):qsTr("Aucune carte à réviser : tout est à jour.")}
+                    text:today.due>0?controller.counted(qsTr("%1 carte(s) à réviser.").arg(today.due)):qsTr("Aucune carte à réviser : tout est à jour.")}
                 ProgressBar {Layout.fillWidth:true;from:0;to:today.goal;value:Math.min(today.done,today.goal)}
                 Label {Layout.fillWidth:true;color:root.p.muted;font.pixelSize:Math.round(11*root.p.fontScale*root.p.uiScale)
                     text:qsTr("Objectif du jour : %1 sur %2").arg(today.done).arg(today.goal)}
@@ -121,7 +121,7 @@ ScrollView {
             Card {
                 objectName:"homeLibraryCard";heading:qsTr("Bibliothèque")
                 Label {Layout.fillWidth:true;wrapMode:Text.WordWrap
-                    text:((root.backend.stats.games||0)===1?qsTr("Une partie"):qsTr("%1 parties").arg(root.backend.stats.games||0))+" · "+qsTr("%1 favorite(s)").arg(root.backend.stats.favorites||0)}
+                    text:((root.backend.stats.games||0)===1?qsTr("Une partie"):qsTr("%1 parties").arg(root.backend.stats.games||0))+" · "+controller.counted(qsTr("%1 favorite(s)").arg(root.backend.stats.favorites||0))}
                 Repeater {model:root.backend.onlineAccounts
                     delegate:RowLayout {required property var modelData;Layout.fillWidth:true
                         Label {Layout.fillWidth:true;elide:Text.ElideRight

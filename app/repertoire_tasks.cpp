@@ -243,7 +243,7 @@ void Controller::importRepertoire(qint64 id, const QString &url, bool white) {
             }
             RepertoireResult result;
             result.selected = target;
-            result.message = tr("%1 partie(s) ajoutée(s), avec variantes et transpositions.").arg(count);
+            result.message = counted(tr("%1 partie(s) ajoutée(s), avec variantes et transpositions.").arg(count));
             return result;
         });
     } catch (const std::exception &e) {
@@ -324,7 +324,7 @@ void Controller::importRepertoireFolder(const QString &url, bool white) {
                 }
             }
             require(created > 0, "Aucun fichier de ce dossier n’a pu être lu comme répertoire.");
-            result.message = tr("%1 répertoire(s) créé(s), %2 partie(s) lue(s).").arg(created).arg(games);
+            result.message = counted(tr("%1 répertoire(s) créé(s), %2 partie(s) lue(s).").arg(created).arg(games));
             if (!refused.isEmpty())
                 result.message += tr(" Laissés de côté : %1.").arg(refused.join(", "));
             return result;
@@ -496,7 +496,7 @@ qint64 Controller::addStudyChapter(qint64 source, const QString &title, const QS
         }
         syncStudyFile(source);
         refreshLibrary();
-        emit message(tr("%n chapitre(s) ajouté(s).", nullptr, int(added.size())));
+        emit message(counted(tr("%n chapitre(s) ajouté(s).", nullptr, int(added.size()))));
         return first;
     } catch (const std::exception &e) {
         fail(e);
@@ -1154,7 +1154,7 @@ void Controller::importStudyFolder(const QString &url) {
         require(!pendingStudies_.isEmpty(), "Aucun fichier de parties dans ce dossier, ni dans ses "
                                             "sous-dossiers (PGN, au besoin compressé).");
         pendingStudies_.sort();
-        emit message(tr("%1 recueil(s) à lire…").arg(pendingStudies_.size()));
+        emit message(counted(tr("%1 recueil(s) à lire…").arg(pendingStudies_.size())));
         nextPendingStudy();
     } catch (const std::exception &e) {
         fail(e);

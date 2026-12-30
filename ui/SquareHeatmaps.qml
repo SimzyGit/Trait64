@@ -88,7 +88,7 @@ ColumnLayout {
                   : qsTr("Case de votre roi quand la partie s’est finie sur un mat."))
                   + "\n\n" + (root.total === 0 ? qsTr("Rien de relevé avec cette couleur.")
                                                : qsTr("Les plus touchées : %1.").arg(root.hottest))
-                  + "\n" + qsTr("%1 partie(s) passée(s) au moteur ; un nouveau bilan ajoute les plus anciennes.").arg(root.side.games || 0)
+                  + "\n" + controller.counted(qsTr("%1 partie(s) passée(s) au moteur ; un nouveau bilan ajoute les plus anciennes.").arg(root.side.games || 0))
         }
     }
 }

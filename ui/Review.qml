@@ -61,7 +61,7 @@ ColumnLayout {width:reviewViewport.availableWidth;height:Math.max(reviewViewport
                     Label {text:(index+1)+".";Layout.preferredWidth:34;horizontalAlignment:Text.AlignRight;opacity:.6}
                     MoveQuality {preferences:root.backend.preferences;quality:reviewRow.quality;side:10;Layout.preferredWidth:10}
                     Label {text:reviewRow.modelData.move;font.bold:true;Layout.preferredWidth:80;elide:Text.ElideRight}
-                    Rectangle {Layout.preferredWidth:58;Layout.preferredHeight:20;radius:3
+                    Rectangle {Layout.preferredWidth:58;Layout.preferredHeight:20;radius:4
                         readonly property bool black:String(reviewRow.modelData.eval).indexOf("-")===0||String(reviewRow.modelData.eval).indexOf("#-")===0
                         color:black?"#2a2926":"#f4f1ea";border.color:root.backend.preferences.line
                         Label {anchors.centerIn:parent;text:reviewRow.modelData.eval;font.weight:Font.DemiBold;color:parent.black?"#f4f1ea":"#2a2926";font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}}
@@ -97,7 +97,7 @@ TButton {objectName:"explainReviewButton";text:qsTr("Comprendre ce coup");enable
             Rectangle {
                 Layout.fillWidth:true;visible:explanation.details.available&&!!explanation.details.why
                 readonly property color accent:controller.preferences.accentColor
-                implicitHeight:whyText.implicitHeight+16;radius:6;color:Qt.rgba(accent.r,accent.g,accent.b,.12);border.color:accent;border.width:1
+                implicitHeight:whyText.implicitHeight+16;radius:8;color:Qt.rgba(accent.r,accent.g,accent.b,.12);border.color:accent;border.width:1
                 Label {id:whyText;objectName:"reviewWhy";anchors.fill:parent;anchors.margins:8;wrapMode:Text.WordWrap;text:explanation.details.why||""}
             }
             TComboBox {id:choice;objectName:"reviewLineChoice";Layout.fillWidth:true;model:["Coup joué et réponse moteur", "Proposition moteur avant le coup"]}

@@ -54,10 +54,12 @@ struct Template {
 const std::vector<Template> &templates() {
     static const std::vector<Template> all = [] {
         std::vector<Template> out;
-        for (const auto &set : QDir(":/assets/pieces").entryList(QDir::Dirs))
+        // Les dessins que les livres impriment ; les jeux de fantaisie prêteraient leurs
+        // formes à de mauvaises pièces.
+        for (const char *set : {"cburnett", "merida", "spatial", "pixel"})
             for (const char *code :
                  {"wP", "wN", "wB", "wR", "wQ", "wK", "bP", "bN", "bB", "bR", "bQ", "bK"}) {
-                QImageReader reader(":/assets/pieces/" + set + "/" + code + ".svg");
+                QImageReader reader(QString(":/assets/pieces/") + set + "/" + code + ".svg");
                 reader.setScaledSize(QSize(96, 96));
                 const auto image = reader.read().convertToFormat(QImage::Format_ARGB32);
                 if (image.isNull())

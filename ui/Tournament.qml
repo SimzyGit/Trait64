@@ -62,8 +62,8 @@ TDialog {
             }
             Label {
                 color: palette.placeholderText; Layout.fillWidth: true; wrapMode: Text.WordWrap
-                text: root.pairs > 0 ? qsTr("%1 partie(s), environ %2 min au maximum.").arg(root.pairs * games.value)
-                                          .arg(Math.ceil(root.pairs * games.value * maxPlies.value * moveTime.value / 60000))
+                text: root.pairs > 0 ? controller.counted(qsTr("%1 partie(s), environ %2 min au maximum.").arg(root.pairs * games.value)
+                                          .arg(Math.ceil(root.pairs * games.value * maxPlies.value * moveTime.value / 60000)))
                                      : qsTr("Sélectionnez au moins deux profils.")
             }
             RowLayout {

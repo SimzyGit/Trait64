@@ -43,7 +43,7 @@ TDialog {
         Label {
             Layout.fillWidth: true; wrapMode: Text.WordWrap; color: root.info.error ? "#b3261e" : palette.placeholderText
             text: root.info.error || (root.info.running ? qsTr("Lecture de la liste…")
-                : qsTr("%1 tournoi(s) déclaré(s) à la FIDE. Les organisateurs les déclarent souvent quelques semaines avant : revenez-y.").arg(root.rows.length))
+                : controller.counted(qsTr("%1 tournoi(s) déclaré(s) à la FIDE. Les organisateurs les déclarent souvent quelques semaines avant : revenez-y.").arg(root.rows.length)))
         }
         BusyIndicator { Layout.alignment: Qt.AlignHCenter; visible: running; running: !!root.info.running }
         ListView {

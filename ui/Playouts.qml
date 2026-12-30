@@ -48,7 +48,7 @@ TDialog {
                     RowLayout {
                         Layout.fillWidth: true
                         Label { text: row.modelData.san; font.weight: Font.DemiBold; Layout.fillWidth: true }
-                        Label { text: qsTr("%1 % sur %2 partie(s)").arg(row.modelData.score).arg(row.modelData.games) }
+                        Label { text: controller.counted(qsTr("%1 % sur %2 partie(s)").arg(row.modelData.score).arg(row.modelData.games)) }
                     }
                     Label { Layout.fillWidth: true; elide: Text.ElideRight; color: palette.placeholderText; text: row.modelData.line }
                 }

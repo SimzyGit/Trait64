@@ -41,10 +41,10 @@ ColumnLayout {width:compareenginesViewport.availableWidth;height:Math.max(compar
             visible: (s.engines || 0) >= 2
             Layout.fillWidth: true; wrapMode: Text.WordWrap; font.bold: true
             text: (s.agree === s.engines ? qsTr("Les %1 moteurs s’accordent sur %2.").arg(s.engines).arg(s.move)
-                                         : qsTr("%1 moteur(s) sur %2 choisissent %3 ; les autres : %4.").arg(s.agree).arg(s.engines).arg(s.move)
-                                               .arg((s.others || []).map(o => o.move + " (" + o.engines.join(", ") + ")").join(", ")))
+                                         : controller.counted(qsTr("%1 moteur(s) sur %2 choisissent %3 ; les autres : %4.").arg(s.agree).arg(s.engines).arg(s.move)
+                                               .arg((s.others || []).map(o => o.move + " (" + o.engines.join(", ") + ")").join(", "))))
                   + " " + (s.mate ? qsTr("Un moteur au moins voit un mat.")
-                                  : qsTr("Écart d’évaluation : %1 pion(s).").arg(Number(s.spread || 0).toLocaleString(Qt.locale(controller.preferences.language==="auto"?"":controller.preferences.language), "f", 2)))
+                                  : controller.counted(qsTr("Écart d’évaluation : %1 pion(s).").arg(Number(s.spread || 0).toLocaleString(Qt.locale(controller.preferences.language==="auto"?"":controller.preferences.language), "f", 2))))
         }
         // Quand ils ne jugent pas la position de la même façon, on dit qui pense quoi : c'est là
         // qu'il faut regarder soi-même, ou les laisser chercher plus longtemps.

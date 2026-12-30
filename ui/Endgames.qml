@@ -52,7 +52,7 @@ TDialog {
     property var results:({})
     onAboutToShow:results=backend.endgameResults()
     function openAt(index){open();tabs.currentIndex=index}
-    function tally(key){const r=results[key];return r&&r.tries?qsTr("%1 réussite(s) sur %2").arg(r.wins||0).arg(r.tries):""}
+    function tally(key){const r=results[key];return r&&r.tries?controller.counted(qsTr("%1 réussite(s) sur %2").arg(r.wins||0).arg(r.tries)):""}
     function search(kind,theme){searching=true;backend.requestDrill(kind,theme,strengths[strength.currentIndex])}
     Connections {target:root.backend;function onDrillReady(drill){if(!root.searching)return;root.searching=false;if(drill.fen)root.close()}}
     function start(index){
@@ -130,7 +130,7 @@ TDialog {
                 objectName:"endgame"+index;width:list.width-10;name:modelData.name
                 detail:(modelData.white?qsTr("Vous avez les Blancs"):qsTr("Vous avez les Noirs"))+" · "
                        +(modelData.goal==="win"?(modelData.moves>0?qsTr("mat en %1 coups au plus").arg(modelData.moves):qsTr("à gagner")):qsTr("à tenir nulle"))
-                       +(r.tries?" · "+qsTr("%1 réussite(s) sur %2").arg(r.wins||0).arg(r.tries)+(r.best?" · "+qsTr("record : %1 coups").arg(r.best):""):"")
+                       +(r.tries?" · "+controller.counted(qsTr("%1 réussite(s) sur %2").arg(r.wins||0).arg(r.tries))+(r.best?" · "+qsTr("record : %1 coups").arg(r.best):""):"")
                 onChosen:root.start(index)
             }
         }
