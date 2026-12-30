@@ -177,15 +177,15 @@ bool Database::arrange(const std::function<bool(qint64, qint64)> &progress, int 
         if (!resumed) {
             sql("DROP TABLE IF EXISTS temp.slice_signatures");
             sql(QString("CREATE TEMP TABLE slice_signatures(pawns INTEGER,material INTEGER,late INTEGER,game_id "
-                        "INTEGER,PRIMARY KEY(pawns,material,late,game_id)) WITHOUT ROWID"));
+                        "INTEGER,PRIMARY KEY(pawns,material,game_id)) WITHOUT ROWID"));
             ask("INSERT INTO temp.slice_signatures SELECT pawns,material,late,game_id FROM incoming_signatures "
-                  "WHERE game_id<=? ORDER BY 1,2,3,4",
+                  "WHERE game_id<=? ORDER BY 1,2,4",
                   {upto});
             // Rejouées après une coupure, les signatures déjà versées sont ignorées.
             if (!pieces("slice_signatures", "pawns", firstKey, 0.4, 0.1, games, [&](qint64 from, qint64 to) {
                     ask("INSERT OR IGNORE INTO game_signatures(game_id,pawns,material,late) SELECT "
                           "s.game_id,s.pawns,s.material,s.late FROM temp.slice_signatures" +
-                              waiting + "s.pawns BETWEEN ? AND ? ORDER BY s.pawns,s.material,s.late",
+                              waiting + "s.pawns BETWEEN ? AND ? ORDER BY s.pawns,s.material,s.game_id",
                           {from, to});
                 })) {
                 commit();

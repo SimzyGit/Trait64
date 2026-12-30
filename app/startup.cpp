@@ -80,11 +80,14 @@ QFileInfoList automaticCopies(const QString &data) {
 Startup::Startup(const QString &data) : data_(data), lock_(data + "/trait64.lock") {
     connect(&server_, &QLocalServer::newConnection, this, [this] {
         while (auto *client = server_.nextPendingConnection()) {
-            connect(client, &QLocalSocket::disconnected, client, &QObject::deleteLater);
+            connect(client, &QLocalSocket::disconnected, client, [this, client] {
+                // Tout est arrivé : une seconde fenêtre dit ce qu'elle voulait ouvrir et s'en va.
+                if (show_)
+                    show_(QString::fromUtf8(client->readAll().left(4096)));
+                client->deleteLater();
+            });
             client->write("ici");
             client->flush();
-            if (show_)
-                show_();
         }
     });
 }
@@ -96,11 +99,12 @@ QString Startup::serverName() const {
     const auto digest = QCryptographicHash::hash(QDir(data_).canonicalPath().toUtf8(), QCryptographicHash::Sha256);
     return "trait64-" + QString::fromLatin1(digest.toHex().left(16));
 }
-bool Startup::acquire(bool successor) {
+bool Startup::acquire(bool successor, const QString &target) {
 #ifdef Q_OS_ANDROID
     // Une seule instance d'office ; et le verrou d'une application tuée en arrière-plan
     // bloquerait le lancement suivant, son numéro étant réutilisé hors de notre vue.
     Q_UNUSED(successor)
+    Q_UNUSED(target)
     openJournal(data_);
     return true;
 #else
@@ -111,8 +115,13 @@ bool Startup::acquire(bool successor) {
         if (!successor) {
             QLocalSocket other;
             other.connectToServer(serverName());
-            if (other.waitForConnected(500) && other.waitForReadyRead(2000))
+            if (other.waitForConnected(500) && other.waitForReadyRead(2000)) {
+                other.write(target.toUtf8());
+                other.disconnectFromServer();
+                if (other.state() != QLocalSocket::UnconnectedState)
+                    other.waitForDisconnected(2000);
                 return false;
+            }
         }
         if (!lock_.tryLock(successor ? 15000 : 6000) && lock_.error() == QLockFile::LockFailedError) {
             kind_ = "running";

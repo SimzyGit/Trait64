@@ -60,7 +60,7 @@ GridLayout {
         fen: root.quiz.fen || ""
         marks: {
             const out = {}
-            if (root.checked) for (const s in root.truth) if (root.placed[s] !== root.truth[s]) out[s] = "#c62828"
+            if (root.checked) for (const s in root.truth) if (root.placed[s] !== root.truth[s]) out[s] = controller.preferences.bad
             return out
         }
     }

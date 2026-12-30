@@ -31,12 +31,12 @@ TDialog {
 ColumnLayout {width:downloadsViewport.availableWidth;height:Math.max(downloadsViewport.availableHeight,implicitHeight);
         spacing: 10
         Flow {Layout.fillWidth:true;spacing:8
-            TComboBox { id: category; objectName:"contentCategory"; model: ["Moteurs", "Grandes bases", "Bases par année", "Champions du monde", "Championnes du monde", "Histoire", "Ouvertures", "Problèmes", "Historique des imports"]; width:Math.min(parent.width,245*controller.preferences.fontScale*controller.preferences.uiScale) }
-            TTextField { id: search; width:Math.min(parent.width,260*controller.preferences.fontScale*controller.preferences.uiScale); placeholderText: qsTr("Chercher dans le catalogue…"); visible: !root.historyShown }
+            TComboBox { id: category; objectName:"contentCategory"; model: ["Moteurs", "Grandes bases", "Bases par année", "Champions du monde", "Championnes du monde", "Histoire", "Ouvertures", "Problèmes", "Historique des imports"]; width:Math.min(parent.width,245*controller.preferences.textScale) }
+            TTextField { id: search; width:Math.min(parent.width,260*controller.preferences.textScale); placeholderText: qsTr("Chercher dans le catalogue…"); visible: !root.historyShown }
             TButton {text: qsTr("Profils moteurs"); onClicked: {root.close(); root.configureEngines()} }
         }
         Label {
-            Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)
+            Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize:Math.round(11*controller.preferences.textScale)
             text: qsTr("Téléchargements à la demande. Les moteurs sont vérifiés avant installation et ne démarrent pas automatiquement. Les bases importées sont utilisables hors ligne.")
         }
         ListView {
@@ -55,12 +55,12 @@ ColumnLayout {width:downloadsViewport.availableWidth;height:Math.max(downloadsVi
                     RowLayout {
                         Layout.fillWidth: true
                         Label { text: modelData.title + (modelData.kind === "engine" ? " " + modelData.version : ""); font.bold: true; Layout.fillWidth: true }
-                        Label {text: root.sizeText(modelData.bytes || modelData.downloadedBytes, modelData.approxBytes || 0); font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
+                        Label {text: root.sizeText(modelData.bytes || modelData.downloadedBytes, modelData.approxBytes || 0); font.pixelSize:Math.round(11*controller.preferences.textScale)}
                     }
-                    Label {text: modelData.description; wrapMode: Text.WordWrap; Layout.fillWidth: true; font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
-                    Label {text: modelData.license; wrapMode: Text.WordWrap; Layout.fillWidth: true; font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale); opacity: .75}
+                    Label {text: modelData.description; wrapMode: Text.WordWrap; Layout.fillWidth: true; font.pixelSize:Math.round(11*controller.preferences.textScale)}
+                    Label {text: modelData.license; wrapMode: Text.WordWrap; Layout.fillWidth: true; font.pixelSize:Math.round(11*controller.preferences.textScale); opacity: .75}
                     Label {
-                        Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)
+                        Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize:Math.round(11*controller.preferences.textScale)
                         visible: modelData.kind !== "external"
                         text: modelData.kind === "engine" ? (modelData.compatible ? qsTr("SHA-256 épinglé au catalogue · ") + (modelData.installed ? qsTr("Version installée : ") + modelData.installedVersion : qsTr("Non installé")) : qsTr("Binaire incompatible avec ce système ; glibc ≥ ") + modelData.minGlibc + " requise.")
                               : (root.imported(modelData.id) >= 0 ? root.imported(modelData.id) + qsTr(" parties dans cette base locale.") : qsTr("Pas encore importée.")) + qsTr(" Empreinte enregistrée à réception ; le fournisseur ne publie pas de SHA-256.")
@@ -127,16 +127,16 @@ ColumnLayout {width:downloadsViewport.availableWidth;height:Math.max(downloadsVi
                 required property var modelData
                 width: history.width
                 Label {text: (modelData.title || qsTr("Import PGN local")) + " · " + modelData.date; font.bold: true}
-                Label {text: controller.counted(qsTr("%1 partie(s) lue(s), %2 nouvelle(s).").arg(modelData.processed).arg(modelData.added)); font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
-                Label {text: modelData.file; Layout.fillWidth: true; wrapMode: Text.WrapAnywhere; font.pixelSize:Math.round(10*controller.preferences.fontScale*controller.preferences.uiScale)}
-                Label {text: modelData.sha256 ? "SHA-256 : " + modelData.sha256 : qsTr("Empreinte non enregistrée pour cet import local."); Layout.fillWidth: true; wrapMode: Text.WrapAnywhere; font.pixelSize:Math.round(10*controller.preferences.fontScale*controller.preferences.uiScale)}
+                Label {text: controller.counted(qsTr("%1 partie(s) lue(s), %2 nouvelle(s).").arg(modelData.processed).arg(modelData.added)); font.pixelSize:Math.round(11*controller.preferences.textScale)}
+                Label {text: modelData.file; Layout.fillWidth: true; wrapMode: Text.WrapAnywhere; font.pixelSize:Math.round(10*controller.preferences.textScale)}
+                Label {text: modelData.sha256 ? "SHA-256 : " + modelData.sha256 : qsTr("Empreinte non enregistrée pour cet import local."); Layout.fillWidth: true; wrapMode: Text.WrapAnywhere; font.pixelSize:Math.round(10*controller.preferences.textScale)}
             }
             EmptyState {anchors.centerIn: parent; visible: history.count === 0; icon: "qrc:/assets/icons/file.svg"; title: qsTr("Aucun import PGN enregistré depuis cette version.")}
         }
         ProgressBar {Layout.fillWidth: true; visible: root.manager.busy; from: 0; to: Math.max(1,root.manager.total); value: root.manager.received; indeterminate: root.manager.total <= 0 || root.manager.received >= root.manager.total}
         RowLayout {
             Layout.fillWidth: true
-            Label {text: root.backend.busy ? qsTr("Import : ") + root.backend.taskProgress + qsTr(" parties traitées…") : root.manager.status; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
+            Label {text: root.backend.busy ? qsTr("Import : ") + root.backend.taskProgress + qsTr(" parties traitées…") : root.manager.status; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize:Math.round(11*controller.preferences.textScale)}
             TButton {text: root.backend.resumableImport ? qsTr("Mettre en pause") : qsTr("Annuler"); visible: root.manager.busy || root.backend.busy; onClicked: root.manager.busy ? root.manager.cancel() : root.backend.cancelTask()}
         }
     }

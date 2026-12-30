@@ -44,7 +44,7 @@ Window {
         Rectangle {
             anchors.horizontalCenter: parent.horizontalCenter; y: 24; radius: 8; color: "#e0202020"
             width: hint.implicitWidth + 32; height: hint.implicitHeight + 20
-            Label { id: hint; anchors.centerIn: parent; color: "white"; font.pixelSize: 15
+            Label { id: hint; anchors.centerIn: parent; color: "white"; font.pixelSize: Math.round(15 * controller.preferences.textScale)
                 text: root.missed ? qsTr("Pas d’échiquier lisible ici : tracez un cadre autour, ou Échap pour fermer.")
                                   : qsTr("Cliquez sur un échiquier, ou tracez un cadre autour. Échap pour fermer.") }
         }

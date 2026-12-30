@@ -65,7 +65,7 @@ TDialog {
                 }
                 Label {
                     objectName: "togetherState"; Layout.fillWidth: true; wrapMode: Text.WordWrap; textFormat: Text.PlainText; font.weight: Font.DemiBold
-                    color: root.info.error ? "#b3261e" : palette.text
+                    color: root.info.error ? controller.preferences.bad : palette.text
                     text: root.info.error || (!root.info.linked ? qsTr("Connexion au relais…")
                         : (root.info.others || []).length ? qsTr("Avec %1").arg(root.info.others.join(", ")) : qsTr("En attente de l’autre…"))
                 }

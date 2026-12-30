@@ -24,7 +24,7 @@ Canvas {
         values.forEach((v, i) => i ? ctx.lineTo(x(i), y(v)) : ctx.moveTo(x(i), y(v)))
         ctx.stroke()
         const top = values.indexOf(high)
-        ctx.fillStyle = "#3f9a5c"
+        ctx.fillStyle = controller.preferences.good
         ctx.beginPath(); ctx.arc(x(top), y(high), 4, 0, 2 * Math.PI); ctx.fill()
         ctx.fillStyle = palette.placeholderText; ctx.font = "10px sans-serif"
         ctx.fillText(points[0].month, 2, height - 2)

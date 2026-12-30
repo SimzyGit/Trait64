@@ -55,7 +55,7 @@ int Version::compare(const Version &o) const {
     return pre.size() == o.pre.size() ? 0 : (pre.size() > o.pre.size() ? 1 : -1);
 }
 Packaging packagingFor(const QString &os, const QString &arch, bool appImage, bool systemPath,
-                       const QString &debianRelease) {
+                       const QString &debianRelease, const QString &installedPackage) {
     // Windows et macOS reçoivent bien un paquet : Trait64 ne sait pas l'installer, mais
     // il peut dire qu'une version est parue et la poser sur le disque. Les en écarter
     // laissait croire qu'aucune mise à jour n'existait pour eux.
@@ -75,10 +75,15 @@ Packaging packagingFor(const QString &os, const QString &arch, bool appImage, bo
         return {appImage || !systemPath ? "AppImage" : "deb", {}};
     if (appImage || !systemPath)
         return {"AppImage", arm ? "-linux-aarch64.AppImage" : "-linux-x86_64.AppImage"};
-    // Les .deb publiés visent Debian 12 et 13 nommément : ailleurs, mieux vaut ne rien
-    // proposer que d'installer un paquet bâti pour une autre bibliothèque C.
+    // Celui de nos paquets qui est en place se remplace par sa suite. À défaut, la version
+    // de Debian le désigne. Ailleurs (Ubuntu avec un ancien paquet, AUR…), rien à installer
+    // sans risque, mais la version s'annonce, avec sa page : se taire laissait croire
+    // qu'il n'y avait jamais de mise à jour.
     const auto major = debianRelease.trimmed().section('.', 0, 0);
-    return {"deb", major == "12" || major == "13" ? "_debian" + major + (arm ? "_arm64.deb" : "_amd64.deb") : QString()};
+    const auto package = QStringList{"debian12", "debian13"}.contains(installedPackage) ? installedPackage : "debian" + major;
+    if (package == "debian12" || package == "debian13")
+        return {"deb", "_" + package + (arm ? "_arm64.deb" : "_amd64.deb")};
+    return {"page", arm ? "-linux-aarch64.AppImage" : "-linux-x86_64.AppImage"};
 }
 Release selectRelease(const QJsonArray &rows, const QString &current, const QString &channel,
                       const QString &suffix, const QStringList &ignored) {

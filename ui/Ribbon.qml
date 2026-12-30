@@ -18,15 +18,20 @@ Rectangle {
     // montre le temps d'une commande.
     property bool autoCollapse: false
     property bool peek: false
-    readonly property bool collapsed: minimized || (autoCollapse && !peek)
+    // Sans la rangée d'onglets : les seules commandes de la page, entre ce qu'on pose à
+    // gauche (retour, titre) et à droite (menu, recherche).
+    property bool tabless: false
+    default property alias leading: leadingRow.data
+    property alias trailing: trailingRow.data
+    readonly property bool collapsed: !tabless && (minimized || (autoCollapse && !peek))
     readonly property var prefs: controller.preferences
     // Par défaut, une seule ligne : les grandes commandes avec leur nom, celles de « quick »
     // en icône, le reste de chaque groupe dans un menu à son titre.
-    readonly property bool slim: !prefs.ribbonFull
+    readonly property bool slim: tabless || !prefs.ribbonFull
     readonly property real scale: prefs.uiScale
-    readonly property real textScale: prefs.fontScale * prefs.uiScale
+    readonly property real textScale: prefs.textScale
     color: prefs.panel
-    implicitHeight: tabRow.height + (collapsed ? 0 : body.height)
+    implicitHeight: (tabless ? 0 : tabRow.height) + (collapsed ? 0 : body.height)
     Accessible.role: Accessible.ToolBar
     Accessible.name: qsTr("Ruban")
     Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: ribbon.prefs.line }
@@ -55,6 +60,7 @@ Rectangle {
 
     Rectangle {
         id: tabRow
+        visible: !ribbon.tabless
         width: parent.width
         height: Math.round(26 * ribbon.textScale)
         color: ribbon.prefs.background
@@ -134,12 +140,15 @@ Rectangle {
         }
     }
 
+    Row { id: leadingRow; visible: ribbon.tabless; height: body.height; leftPadding: 8; rightPadding: 6; spacing: 2 }
+    Row { id: trailingRow; visible: ribbon.tabless; height: body.height; anchors.right: parent.right; leftPadding: 6; rightPadding: 8; spacing: 2 }
     Flickable {
         id: body
         objectName: "ribbonBody"
         visible: !ribbon.collapsed
-        anchors.top: tabRow.bottom
-        width: parent.width
+        y: ribbon.tabless ? 0 : tabRow.height
+        x: ribbon.tabless ? leadingRow.width : 0
+        width: parent.width - x - (ribbon.tabless ? trailingRow.width : 0)
         height: Math.round((ribbon.slim ? 38 : 88) * ribbon.textScale)
         contentWidth: ribbon.slim ? slimRow.width : groupRow.width
         contentHeight: height

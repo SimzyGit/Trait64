@@ -32,7 +32,7 @@ TDialog {
             NameField { id: second; objectName: "duelSecond"; backend: root.backend; field: "player"; Layout.fillWidth: true; placeholderText: qsTr("Second joueur"); onAccepted: root.compare() }
             TButton { objectName: "duelRun"; accent: true; text: qsTr("Comparer"); enabled: !root.info.running && !!first.text.trim() && !!second.text.trim(); onClicked: root.compare() }
         }
-        Label { visible: !!root.info.error; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: root.info.error ? root.backend.uiText(root.info.error) : ""; color: "#b3261e" }
+        Label { visible: !!root.info.error; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: root.info.error ? root.backend.uiText(root.info.error) : ""; color: controller.preferences.bad }
         BusyIndicator { visible: !!root.info.running; running: visible; Layout.alignment: Qt.AlignHCenter }
         ScrollView {
             id: page
@@ -41,7 +41,7 @@ TDialog {
                 width: page.availableWidth - 8; spacing: 6
                 Label {
                     objectName: "duelScore"; Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-                    font.pixelSize: Math.round(18 * root.backend.preferences.fontScale * root.backend.preferences.uiScale); font.weight: Font.DemiBold
+                    font.pixelSize: Math.round(18 * root.backend.preferences.textScale); font.weight: Font.DemiBold
                     text: !root.ready ? "" : (root.info.meetings || []).length === 0 ? qsTr("Ils ne se sont jamais rencontrés dans vos parties")
                         : root.info.first.name + "  " + root.points(root.info.wins, root.info.draws) + " – " + root.points(root.info.losses, root.info.draws) + "  " + root.info.second.name
                 }

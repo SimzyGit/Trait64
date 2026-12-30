@@ -17,12 +17,16 @@ class Tournament : public QObject {
     Q_PROPERTY(QString status READ status NOTIFY changed)
     Q_PROPERTY(int played READ played NOTIFY changed)
     Q_PROPERTY(int total READ total NOTIFY changed)
+    Q_PROPERTY(double sprtProgress READ sprtProgress NOTIFY changed)
   public:
     struct Settings {
         int gamesPerPairing = 2; // rounded up to an even number so colours alternate
         int moveTime = 200;      // milliseconds per move
         int maxPlies = 300;      // longer games are adjudicated as draws
         QStringList openings;    // UCI move sequences, e.g. "e2e4 c7c5"
+        // Test SPRT : le premier moteur gagne-t-il au moins `sprtElo` points ? Le match s'arrête
+        // dès que la réponse est sûre à 95 %, au lieu d'un nombre de parties fixé d'avance.
+        int sprtElo = 0;
     };
     explicit Tournament(QObject *parent = nullptr);
     ~Tournament() override;
@@ -34,13 +38,19 @@ class Tournament : public QObject {
     static int eloMargin(int wins, int draws, int losses);
     // Probabilité d'être réellement plus fort (LOS), d'après les seules parties décisives.
     static double likelihoodOfSuperiority(int wins, int losses);
+    // Log-rapport de vraisemblance entre « +elo » et « 0 » : à ±2,94 (5 % d'erreur de chaque
+    // côté), le test conclut. Approximation normale, comme fastchess et Cute Chess.
+    static double sprt(int wins, int draws, int losses, double elo);
+    static constexpr double sprtBound = 2.944439;
     void start(const QVariantList &profiles, const Settings &settings);
     Q_INVOKABLE void stop();
     QVariantList standings() const;
     bool running() const { return running_; }
     QString status() const { return status_; }
     int played() const { return played_; }
-    int total() const { return int(schedule_.size()); }
+    int total() const { return settings_.sprtElo > 0 ? 0 : int(schedule_.size()); } // 0 : fin inconnue
+    // Où en est le test, de -1 (rejeté) à 1 (confirmé).
+    double sprtProgress() const { return sprt_ / sprtBound; }
   signals:
     void changed();
     void gameFinished(const QString &pgn);
@@ -70,6 +80,7 @@ class Tournament : public QObject {
     QStringList moves_, san_;
     QString startFen_;
     int played_ = 0, current_ = -1;
+    double sprt_ = 0;
     bool running_ = false, inGame_ = false;
     QString status_, date_;
     QTimer watchdog_;

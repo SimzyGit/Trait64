@@ -1,5 +1,54 @@
 # Changements
 
+## Version 1.16.0 — en préparation
+
+**Mises à jour**
+
+- **Linux** : une nouvelle version n'était pas proposée à qui avait installé le `.deb` sous Ubuntu, Mint ou Voyager, ni quand le premier essai tombait sans réseau. Elle l'est maintenant pour l'AppImage, le `.deb` et les autres installations ; quand Trait64 ne sait pas se remplacer, il ouvre la page de la version.
+- **Windows et macOS** se mettent aussi à jour d'eux-mêmes.
+- La fenêtre des mises à jour ne montre que les nouveautés de la version proposée, et son bouton ne sort plus de l'écran.
+
+**Une navigation plus simple**
+
+- **Une barre à gauche, une ligne de commandes en haut.** Les styles ChessBase et En Croissant restent dans *Paramètres → Interface*.
+- **Page précédente, page suivante** : ‹ et ›, ou *Alt + ←* et *Alt + →*.
+- **Entraînement** et **Outils** ont leur page, rangée par ce qu'on veut travailler. Les pages vides proposent le premier geste.
+- **Accueil à composer** : chaque carte se cache et se déplace.
+- **Thèmes à partager** dans un petit fichier, et une **police pour la dyslexie** (*Apparence*).
+- **Position finale au survol** d'une partie, dans la bibliothèque, les tournois et les performances.
+
+**Analyser**
+
+- **Survoler une ligne du moteur** montre la position où mène chaque coup.
+- **Limiter le moteur à quelques coups** (clic droit sur une ligne, ou menu du moteur).
+- **Analyse profonde** : le moteur construit seul l'arbre des suites qui comptent. Elle se met en pause, se reprend, et reste après la fermeture.
+- **Moteur d'un autre ordinateur** par SSH : il calcule, celui-ci affiche.
+- **Test SPRT** entre deux moteurs : le match s'arrête dès que la réponse est sûre à 95 %.
+
+**Ouvertures et répertoire**
+
+- **Me proposer un répertoire** : à chaque position, le coup qui marque le plus entre joueurs de votre niveau parmi ceux que le moteur approuve.
+- **Ce qu'un humain jouerait** : les réponses probables à votre niveau que votre répertoire ne prévoit pas, d'après un réseau Maia ou vos bases.
+- **Avis du moteur** à côté de chaque coup de l'arbre.
+- **Survoler une pièce** de la page Ouvertures montre où elle va, en vert si cela réussit mieux que la moyenne, en rouge sinon.
+- **Trois arbres côte à côte** : ce que vous jouez, ce que joue votre adversaire et ce que jouent les joueurs de 2400 et plus, dans la même position.
+- **Étude rédigée** : depuis le dossier d'une position, une étude commentée avec les coups qui comptent, leurs résultats, les plans et les parties à revoir.
+- **Cartes Anki** : un répertoire s'exporte en cartes, position devant, coup derrière.
+
+**S'entraîner**
+
+- **Vos fautes par cause** : le temps, le calcul, l'ouverture ou la finale, avec l'exercice qui va avec (*Puzzles → Vos propres fautes*).
+- **Calcul de tête à votre mesure** : trois réponses justes de suite, un cran plus dur ; deux erreurs, un cran plus facile.
+
+**Au quotidien**
+
+- **Sans fenêtre** : `trait64 import`, `trait64 export` et `trait64 analyse`, pour un terminal ou une tâche planifiée.
+- **Ouvrir un PGN depuis le gestionnaire de fichiers**, et les liens `trait64://`.
+
+**Plus léger**
+
+- Une bibliothèque neuve prend environ **13 % de place en moins**. *Base → Compacter* y fait passer une bibliothèque existante.
+
 ## Version 1.15.0 — décembre 2026
 
 **Une interface plus calme**

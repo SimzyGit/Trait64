@@ -106,7 +106,7 @@ TDialog {
                             Label { text: modelData.site === "lichess" ? "Lichess" : "Chess.com"; font.bold: true; Layout.preferredWidth: 80 }
                             ColumnLayout {
                                 Layout.fillWidth: true; spacing: 2
-                                Label { text: modelData.user; font.pixelSize: 15; elide: Text.ElideRight; Layout.fillWidth: true }
+                                Label { text: modelData.user; font.pixelSize: Math.round(15 * controller.preferences.textScale); elide: Text.ElideRight; Layout.fillWidth: true }
                                 Label {
                                     text: modelData.syncing ? qsTr("synchronisation…") : root.since(modelData.lastSync) + " · " + controller.counted(qsTr("%1 partie(s) importée(s)").arg(modelData.games || 0))
                                     color: palette.placeholderText; Layout.fillWidth: true; elide: Text.ElideRight

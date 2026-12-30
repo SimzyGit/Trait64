@@ -21,19 +21,47 @@ ScrollView {
     signal showAccounts()
     signal showActivity()
     contentWidth:availableWidth;clip:true;ScrollBar.horizontal.policy:ScrollBar.AlwaysOff
+    // L'accueil se compose : chaque carte se cache et se déplace, l'ordre est gardé.
+    property bool composing:false
+    readonly property var cards:["today","recent","library","goals","dayGame","activity","prepare"]
+    readonly property var order:{
+        const kept=(p.homeOrder||[]).filter(k=>cards.includes(k))
+        return kept.concat(cards.filter(k=>!kept.includes(k)))
+    }
+    readonly property var hidden:p.homeHidden||[]
+    readonly property var shownCards:order.filter(k=>composing||!hidden.includes(k)&&(k!=="dayGame"||dayGame.fens.length>1))
+    function toggleCard(key){backend.setPreference("homeHidden",hidden.includes(key)?hidden.filter(k=>k!==key):hidden.concat(key))}
+    function moveCard(key,step){
+        const next=order.slice(),from=next.indexOf(key),to=from+step
+        if(to<0||to>=next.length)return
+        next.splice(from,1);next.splice(to,0,key)
+        backend.setPreference("homeOrder",next)
+    }
     // Une carte : un titre et son contenu, sur le fond des panneaux.
     component Card: Rectangle {
         id:card
         property string heading
+        property string key // vide : la carte ne se déplace pas
+        readonly property int place:root.shownCards.indexOf(key)
+        readonly property bool off:key!==""&&root.hidden.includes(key)
         default property alias content:body.data
         // Les cartes d'une même rangée prennent la même hauteur : à la hauteur de leur
         // contenu, elles laissaient des trous inégaux dans la grille.
         Layout.fillWidth:true;Layout.fillHeight:true
         implicitHeight:body.implicitHeight+2*root.gap
+        visible:key===""||place>=0
+        Layout.row:key===""||place<0?-1:Math.floor(place/cardGrid.columns)
+        Layout.column:key===""||place<0?-1:place%cardGrid.columns
         radius:8;color:root.p.panel;border.color:root.p.line
         ColumnLayout {
             id:body;anchors.left:parent.left;anchors.right:parent.right;anchors.top:parent.top;anchors.margins:root.gap;spacing:10
-            Label {text:card.heading;font.weight:Font.DemiBold;visible:text.length>0}
+            RowLayout {
+                Layout.fillWidth:true;spacing:4
+                Label {text:card.heading;font.weight:Font.DemiBold;visible:text.length>0;Layout.fillWidth:true;elide:Text.ElideRight;opacity:card.off?.5:1}
+                TButton {visible:root.composing&&card.key!=="";flat:true;text:"↑";enabled:card.place>0;Accessible.name:qsTr("Avancer");onClicked:root.moveCard(card.key,-1)}
+                TButton {visible:root.composing&&card.key!=="";flat:true;text:"↓";enabled:card.place<root.cards.length-1;Accessible.name:qsTr("Reculer");onClicked:root.moveCard(card.key,1)}
+                TButton {visible:root.composing&&card.key!=="";text:card.off?qsTr("Montrer"):qsTr("Cacher");onClicked:root.toggleCard(card.key)}
+            }
         }
     }
     function resultText(result){return result==="1/2-1/2"?"½-½":(result||"*")}
@@ -43,11 +71,12 @@ ScrollView {
             Layout.fillWidth:true;spacing:12
             ColumnLayout {
                 Layout.fillWidth:true;spacing:0
-                Label {text:"Trait64";font.pixelSize:Math.round(24*root.p.fontScale*root.p.uiScale);font.weight:Font.DemiBold}
-                Label {Layout.fillWidth:true;elide:Text.ElideRight;color:root.p.muted;font.pixelSize:Math.round(12*root.p.fontScale*root.p.uiScale)
+                Label {text:"Trait64";font.pixelSize:Math.round(24*root.p.textScale);font.weight:Font.DemiBold}
+                Label {Layout.fillWidth:true;elide:Text.ElideRight;color:root.p.muted;font.pixelSize:Math.round(12*root.p.textScale)
                     text:qsTr("Vos parties, votre analyse, votre progression — sur votre machine.")}
             }
-            TButton {text:qsTr("Nouvelle étude");accent:true;onClicked:root.newStudy()}
+            TButton {objectName:"composeHome";flat:!root.composing;accent:root.composing;text:root.composing?qsTr("Terminé"):qsTr("Composer l’accueil");onClicked:root.composing=!root.composing}
+            TButton {text:qsTr("Nouvelle étude");accent:!root.composing;onClicked:root.newStudy()}
             TButton {text:qsTr("Importer un PGN");onClicked:root.importStudy()}
         }
         // L'étude en cours à gauche, les quatre cartes à droite deux par deux ; une seule
@@ -79,18 +108,19 @@ ScrollView {
                 TButton {text:qsTr("Reprendre l’analyse");accent:true;Layout.fillWidth:true;onClicked:root.resumeStudy()}
             }
             GridLayout {
+            id:cardGrid
             Layout.fillWidth:true;Layout.alignment:Qt.AlignTop;columnSpacing:root.gap;rowSpacing:root.gap
             columns:root.availableWidth>=700*root.p.uiScale?2:1
             // Ce qui attend aujourd'hui : révisions, objectif du jour, puzzles.
             Card {
-                id:today;objectName:"homeTodayCard";heading:qsTr("Aujourd’hui")
+                id:today;objectName:"homeTodayCard";key:"today";heading:qsTr("Aujourd’hui")
                 readonly property int due:root.backend.stats.due||0
                 readonly property int done:root.backend.stats.todayReviews||0
                 readonly property int goal:Math.max(1,root.p.dailyGoal||10)
                 Label {Layout.fillWidth:true;wrapMode:Text.WordWrap
                     text:today.due>0?controller.counted(qsTr("%1 carte(s) à réviser.").arg(today.due)):qsTr("Aucune carte à réviser : tout est à jour.")}
                 ProgressBar {Layout.fillWidth:true;from:0;to:today.goal;value:Math.min(today.done,today.goal)}
-                Label {Layout.fillWidth:true;color:root.p.muted;font.pixelSize:Math.round(11*root.p.fontScale*root.p.uiScale)
+                Label {Layout.fillWidth:true;color:root.p.muted;font.pixelSize:Math.round(11*root.p.textScale)
                     text:qsTr("Objectif du jour : %1 sur %2").arg(today.done).arg(today.goal)}
                 RowLayout {Layout.fillWidth:true
                     TButton {text:qsTr("S’entraîner");accent:today.due>0;Layout.fillWidth:true;onClicked:root.showTraining()}
@@ -101,7 +131,7 @@ ScrollView {
             }
             // Les dernières parties, avec leur résultat.
             Card {
-                objectName:"homeRecentCard";heading:qsTr("Dernières parties")
+                objectName:"homeRecentCard";key:"recent";heading:qsTr("Dernières parties")
                 Label {visible:root.backend.games.length===0;text:qsTr("Importez vos parties pour commencer.");color:root.p.muted;wrapMode:Text.WordWrap;Layout.fillWidth:true}
                 Repeater {model:Math.min(5,root.backend.games.length)
                     delegate:ItemDelegate {required property int index;property var game:root.backend.games[index]||({})
@@ -119,14 +149,14 @@ ScrollView {
             }
             // La bibliothèque en chiffres et les comptes en ligne.
             Card {
-                objectName:"homeLibraryCard";heading:qsTr("Bibliothèque")
+                objectName:"homeLibraryCard";key:"library";heading:qsTr("Bibliothèque")
                 Label {Layout.fillWidth:true;wrapMode:Text.WordWrap
                     text:((root.backend.stats.games||0)===1?qsTr("Une partie"):qsTr("%1 parties").arg(root.backend.stats.games||0))+" · "+controller.counted(qsTr("%1 favorite(s)").arg(root.backend.stats.favorites||0))}
                 Repeater {model:root.backend.onlineAccounts
                     delegate:RowLayout {required property var modelData;Layout.fillWidth:true
                         Label {Layout.fillWidth:true;elide:Text.ElideRight
                             text:(modelData.site==="lichess"?"Lichess":"Chess.com")+" · "+modelData.user}
-                        Label {color:root.p.muted;font.pixelSize:Math.round(11*root.p.fontScale*root.p.uiScale)
+                        Label {color:root.p.muted;font.pixelSize:Math.round(11*root.p.textScale)
                             text:modelData.syncing?qsTr("synchronisation…"):modelData.lastSync>0?new Date(modelData.lastSync).toLocaleDateString(Qt.locale(controller.preferences.language==="auto"?"":controller.preferences.language),Locale.ShortFormat):qsTr("jamais")}
                     }
                 }
@@ -138,7 +168,7 @@ ScrollView {
             }
             // Objectifs de progression : une cible par semaine, les huit dernières en pastilles.
             Card {
-                id:goals;objectName:"homeGoalsCard";heading:qsTr("Objectifs")
+                id:goals;objectName:"homeGoalsCard";key:"goals";heading:qsTr("Objectifs")
                 property var report:[]
                 function refresh(){report=root.backend.profiles.length?root.backend.goalReport():[]}
                 Component.onCompleted:refresh()
@@ -158,14 +188,14 @@ ScrollView {
                     text:qsTr("Fixez-vous une cible par semaine : moins de gaffes, plus d’exercices, moins de zeitnot…")}
                 Repeater {model:goals.report
                     delegate:ColumnLayout {required property var modelData;readonly property var entry:modelData;Layout.fillWidth:true;spacing:6
-                        Label {visible:goals.report.length>1;text:entry.profile;color:root.p.muted;font.pixelSize:Math.round(11*root.p.fontScale*root.p.uiScale)}
+                        Label {visible:goals.report.length>1;text:entry.profile;color:root.p.muted;font.pixelSize:Math.round(11*root.p.textScale)}
                         Repeater {model:entry.goals
                             delegate:RowLayout {id:goalRow;required property var modelData;Layout.fillWidth:true;spacing:8
                                 readonly property var now:modelData.values[modelData.values.length-1]
                                 ColumnLayout {Layout.fillWidth:true;spacing:2
                                     Label {Layout.fillWidth:true;elide:Text.ElideRight
                                         text:goals.metrics[modelData.metric].label+" : "+goals.shown(modelData.target,modelData.metric)}
-                                    Label {Layout.fillWidth:true;elide:Text.ElideRight;color:root.p.muted;font.pixelSize:Math.round(11*root.p.fontScale*root.p.uiScale)
+                                    Label {Layout.fillWidth:true;elide:Text.ElideRight;color:root.p.muted;font.pixelSize:Math.round(11*root.p.textScale)
                                         text:qsTr("Cette semaine : %1").arg(goals.shown(goalRow.now,modelData.metric))+(modelData.streak>1?" · "+qsTr("%1 semaines de suite").arg(modelData.streak):"")}
                                 }
                                 // Les huit semaines, la plus récente à droite : vert atteint, rouge manqué.
@@ -174,7 +204,7 @@ ScrollView {
                                         Rectangle {required property int index
                                             readonly property var value:modelData.values[index]
                                             width:9*root.p.uiScale;height:width;radius:width/2
-                                            color:value===undefined||value===null?root.p.line:modelData.met[index]?"#3f9a5c":"#c05b4d"
+                                            color:value===undefined||value===null?root.p.line:modelData.met[index]?controller.preferences.good:controller.preferences.bad
                                             opacity:index===modelData.met.length-1?1:.75
                                             HoverHandler {id:weekHover}
                                             ToolTip.visible:weekHover.hovered;ToolTip.text:goals.shown(value,modelData.metric)}}
@@ -197,16 +227,16 @@ ScrollView {
             }
             // La partie du jour, tirée de la bibliothèque : la même jusqu'à minuit.
             Card {
-                objectName:"homeDayGameCard";heading:qsTr("La partie du jour");visible:dayGame.fens.length>1
+                objectName:"homeDayGameCard";key:"dayGame";heading:qsTr("La partie du jour")
                 DayGame {id:dayGame;Layout.fillWidth:true;backend:root.backend;side:Math.round(150*root.p.uiScale);onOpened:root.resumeStudy()}
             }
             Card {
-                objectName:"homeActivityCard";heading:qsTr("Mon activité")
+                objectName:"homeActivityCard";key:"activity";heading:qsTr("Mon activité")
                 ActivityPanel {Layout.fillWidth:true;backend:root.backend;steps:false}
                 TButton {text:qsTr("Mes étapes");Layout.fillWidth:true;onClicked:root.showActivity()}
             }
             Card {
-                objectName:"homePrepareCard";heading:qsTr("Préparer")
+                objectName:"homePrepareCard";key:"prepare";heading:qsTr("Préparer")
                 Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;color:root.p.muted
                     text:qsTr("Ce qu’un adversaire joue dans une position, d’après votre bibliothèque et les parties en ligne.")}
                 TButton {text:qsTr("Préparer une position");Layout.fillWidth:true;onClicked:root.showPreparation()}

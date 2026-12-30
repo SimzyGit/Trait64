@@ -30,8 +30,8 @@ GridLayout {
         fen: root.quiz.fen || ""; flipped: !!root.quiz.flipped
         interactive: root.ready && !root.answered
         arrow: root.answered ? root.answer : ""
-        marks: root.from ? ({[root.from]: "#2e7d32"}) : root.answered && root.picked !== "-" && !root.found
-               ? ({[root.picked.substring(0, 2)]: "#c62828", [root.picked.substring(2, 4)]: "#c62828"}) : ({})
+        marks: root.from ? ({[root.from]: controller.preferences.good}) : root.answered && root.picked !== "-" && !root.found
+               ? ({[root.picked.substring(0, 2)]: controller.preferences.bad, [root.picked.substring(2, 4)]: controller.preferences.bad}) : ({})
         onSquareClicked: square => {
             const index = "abcdefgh".indexOf(square[0]) + 8 * (8 - Number(square[1]))
             if ((cells[index] || "")[0] === (root.black ? "w" : "b")) root.from = square
@@ -43,7 +43,7 @@ GridLayout {
         Label { font.bold: true; text: root.black ? qsTr("Vous avez les Noirs, et c’est à vous.") : qsTr("Vous avez les Blancs, et c’est à vous.") }
         Label { visible: !root.answered; Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText; text: qsTr("Quelle est la menace ? Touchez la pièce adverse, puis la case où elle ira.") }
         ProgressBar { Layout.fillWidth: true; value: Math.max(0, root.remaining / 12); visible: root.ready && !root.answered }
-        Label { objectName: "threatVerdict"; visible: root.answered; font.bold: true; color: root.found ? "#2e7d32" : "#c62828"; text: root.found ? qsTr("Juste !") : root.picked === "-" ? qsTr("Trop tard.") : qsTr("Non.") }
+        Label { objectName: "threatVerdict"; visible: root.answered; font.bold: true; color: root.found ? controller.preferences.good : controller.preferences.bad; text: root.found ? qsTr("Juste !") : root.picked === "-" ? qsTr("Trop tard.") : qsTr("Non.") }
         Label { visible: root.answered; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: qsTr("La menace : %1").arg(root.quiz.line || "") }
     }
 }

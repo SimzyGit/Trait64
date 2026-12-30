@@ -88,7 +88,7 @@ TDialog {
             }
             Label {
                 Layout.fillWidth: true; wrapMode: Text.WordWrap; visible: root.error !== ""
-                color: "#c0392b"; text: root.error
+                color: controller.preferences.bad; text: root.error
             }
             Label {
                 Layout.fillWidth: true; visible: root.saved > 0 && root.error === ""; color: palette.placeholderText

@@ -132,7 +132,58 @@ QVariantMap Database::harvestMistakes(const QStringList &names, int budget) {
             throw;
         }
     }
+    labelCauses();
     return {{"games", int(todo.size())}, {"found", found}, {"again", again}};
+}
+
+void Database::labelCauses() {
+    struct Mistake {
+        qint64 id;
+        QString cause;
+    };
+    std::vector<Mistake> labelled;
+    QSqlQuery q(db_);
+    q.setForwardOnly(true);
+    q.prepare("SELECT p.id,p.themes,o.ply,g.pgn FROM puzzles p JOIN puzzle_origins o ON o.puzzle=p.id JOIN games g ON "
+              "g.id=o.game WHERE p.source='mine' AND p.themes NOT LIKE '%cause%' LIMIT 1000");
+    run(q);
+    while (q.next()) {
+        const auto themes = q.value(1).toString();
+        QString cause = themes.contains("opening") ? "causeOpening" : themes.contains("endgame") ? "causeEndgame" : "causeCalculation";
+        try {
+            // Le temps passe avant le reste : sous un dixième de la pendule, on ne calcule plus.
+            const auto games = parsePgn(q.value(3).toString().toStdString());
+            const auto line = games.empty() ? std::vector<int>{} : games.front().mainline();
+            const size_t at = size_t(q.value(2).toInt()) + 1;
+            if (at < line.size()) {
+                const auto clock = [&](size_t i) { return clockSeconds(games.front().nodes[size_t(line[i])].comment); };
+                const double left = clock(at), start = clock(at % 2 ? 1 : 2);
+                if (left >= 0 && start > 0 && left < start / 10)
+                    cause = "causeTime";
+            }
+        } catch (const std::exception &) {
+            // Une partie illisible n'a pas de pendule.
+        }
+        labelled.push_back({q.value(0).toLongLong(), cause});
+    }
+    q.finish();
+    if (labelled.empty())
+        return;
+    lockFor("causes");
+    try {
+        QSqlQuery write(db_);
+        write.prepare("UPDATE puzzles SET themes=themes||' '||? WHERE id=?");
+        for (const auto &[id, cause] : labelled) {
+            write.bindValue(0, cause);
+            write.bindValue(1, id);
+            run(write);
+        }
+        sql("RELEASE causes");
+    } catch (...) {
+        sql("ROLLBACK TO causes");
+        sql("RELEASE causes");
+        throw;
+    }
 }
 
 std::pair<int, int> Database::harvestGame(qint64 job, qint64 game, bool white) {

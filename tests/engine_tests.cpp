@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "comparison.h"
+#include "deepening.h"
+#include "desk.h"
 #include "game.h"
 #include "tournament.h"
 #include "uci.h"
@@ -8,6 +10,7 @@
 #include <QEventLoop>
 #include <QFile>
 #include <QFileInfo>
+#include <QJsonArray>
 #include <QSignalSpy>
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -166,6 +169,12 @@ int main(int argc, char **argv) {
                       t64::Tournament::likelihoodOfSuperiority(0, 0) == .5 &&
                       t64::Tournament::likelihoodOfSuperiority(3, 3) == .5,
                   "LOS comes from the decisive games only");
+            // Référence : 60 % sur 400 parties confirme +20 Elo, l'égalité le rejette, vingt parties ne disent rien.
+            check(t64::Tournament::sprt(140, 200, 60, 20) > t64::Tournament::sprtBound &&
+                      t64::Tournament::sprt(400, 1200, 400, 20) < -t64::Tournament::sprtBound &&
+                      std::abs(t64::Tournament::sprt(6, 10, 4, 20)) < t64::Tournament::sprtBound &&
+                      t64::Tournament::sprt(1, 0, 0, 20) == 0,
+                  "SPRT concludes when the evidence is there, not before");
             {
                 // La synthèse de plusieurs moteurs : le coup le plus choisi, l'accord,
                 // l'écart des évaluations en pions.
@@ -261,6 +270,44 @@ int main(int argc, char **argv) {
                 logging.shutdown();
                 check(QFileInfo(dir.path() + "/<empty>").isDir(), "Debug filename guard remains untouched");
             }
+        }
+        {
+            // Limité à deux coups, le moteur ne parle que d'eux.
+            t64::EngineDesk desk(path, 1, 16, 4);
+            QSet<QString> firsts;
+            for (const auto &line : desk.search(start, 8, 1000, {"a2a4", "h2h4"}))
+                firsts << line.toMap()["uci"].toString().section(' ', 0, 0);
+            check(firsts == QSet<QString>{"a2a4", "h2h4"}, "searchmoves restricts the first moves");
+            check(desk.search(start, 6, 1000).size() == 4, "Without a restriction every move is back");
+            const auto [move, share] = t64::EngineDesk::parsePolicy(
+                "info string e2e4  (322 ) N:       0 (+ 0) (P: 11.85%) (WL:  -.-----) (D: -.---)");
+            check(move == "e2e4" && std::abs(share - .1185) < 1e-9 &&
+                      t64::EngineDesk::parsePolicy("info string node  (20) N: 1 (P: 100%)").first.isEmpty(),
+                  "lc0 move statistics are read as probabilities");
+            bool missing = false;
+            try {
+                t64::EngineDesk("/nulle/part", 1, 16, 1).search(start, 4, 200);
+            } catch (const std::exception &) {
+                missing = true;
+            }
+            check(missing, "A missing engine is reported at once");
+        }
+        {
+            // L'analyse profonde s'arrête à sa limite, s'enregistre et se reprend.
+            t64::Deepening deep;
+            deep.begin(start, false);
+            deep.run(path, 1, 16, 3, 100, 12);
+            check(waitFor([&] { return !deep.running(); }, 20000) && deep.studied() >= 12 && deep.deepest() >= 2,
+                  "Deep analysis builds a tree up to its limit");
+            const auto &nodes = deep.nodes();
+            const auto best = deep.ranked(0);
+            check(best.size() == 3 && nodes[0].score == nodes[size_t(best[0])].score, "The best child's score reaches the root");
+            t64::Deepening again;
+            check(again.restore(deep.saved()) && again.studied() == deep.studied() && again.nodes().size() == nodes.size(),
+                  "Deep analysis survives a restart");
+            again.run(path, 1, 16, 3, 100, deep.studied() + 3);
+            check(waitFor([&] { return !again.running(); }, 20000) && again.studied() > deep.studied(), "And goes on from there");
+            check(!again.restore(QJsonObject{{"nodes", QJsonArray{QJsonArray{1, 2}}}}) && again.nodes().empty(), "A damaged file is refused");
         }
         for (const auto &bad : QStringList{"score cp abc", "score cp 2147483648", "score bananas 10",
                                            "score mate -2147483648", "depth 5", "score cp 1 multipv abc"})

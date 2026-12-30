@@ -9,7 +9,7 @@ PhonePage {
     required property var backend
     required property var shell
     readonly property var prefs: backend.preferences
-    readonly property real unit: prefs.fontScale * prefs.uiScale
+    readonly property real unit: prefs.textScale
     // Un prénom retient mieux qu'un nombre ; l'Elo reste écrit dessous.
     readonly property var rivals: [
         {name: "Lina", elo: 800, line: qsTr("découvre le jeu")}, {name: "Marius", elo: 1100, line: qsTr("joue au café")},

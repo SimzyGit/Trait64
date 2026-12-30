@@ -26,7 +26,7 @@ struct Packaging {
     QString kind, suffix;
 };
 Packaging packagingFor(const QString &os, const QString &arch, bool appImage, bool systemPath,
-                       const QString &debianRelease);
+                       const QString &debianRelease, const QString &installedPackage = {});
 Release selectRelease(const QJsonArray &releases, const QString &current, const QString &channel,
                       const QString &suffix, const QStringList &ignored = {});
 bool trustedUpdateUrl(const QUrl &url);

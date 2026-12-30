@@ -32,9 +32,9 @@ ColumnLayout {width:reviewViewport.availableWidth;height:Math.max(reviewViewport
         }
         ProgressBar {Layout.fillWidth:true;from:0;to:Math.max(1,root.backend.reviewState.total);value:root.backend.reviewState.done}
         Label {objectName:"reviewReachedDepth";visible:root.backend.reviewState.reachedDepth!==undefined;color:palette.placeholderText
-               font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)
+               font.pixelSize:Math.round(11*controller.preferences.textScale)
                text:qsTr("Profondeur atteinte : %1 en moyenne").arg(root.backend.reviewState.reachedDepth)}
-        Label {text:root.backend.reviewState.error||qsTr("Évaluations du point de vue des Blancs. Cliquez le graphe ou un coup pour revoir la position.");wrapMode:Text.WordWrap;Layout.fillWidth:true;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
+        Label {text:root.backend.reviewState.error||qsTr("Évaluations du point de vue des Blancs. Cliquez le graphe ou un coup pour revoir la position.");wrapMode:Text.WordWrap;Layout.fillWidth:true;font.pixelSize:Math.round(11*controller.preferences.textScale)}
         EvalGraph {id:reviewGraph;Layout.fillWidth:true;Layout.preferredHeight:155;backend:root.backend}
         // Les moments clés, à portée de clic : les tournants d'abord, le détail ensuite.
         Flow {objectName:"keyMoments";Layout.fillWidth:true;Layout.preferredWidth:1;spacing:6;visible:reviewGraph.keyMoments.length>0
@@ -52,9 +52,9 @@ ColumnLayout {width:reviewViewport.availableWidth;height:Math.max(reviewViewport
             currentIndex:-1
             // Une ligne par coup : le point du verdict, le coup, l'évaluation en pastille,
             // puis le verdict dans sa couleur et la perte.
-            delegate:ItemDelegate {id:reviewRow;required property var modelData;required property int index;width:rows.width;implicitHeight:30*controller.preferences.fontScale*controller.preferences.uiScale;highlighted:ListView.isCurrentItem
+            delegate:ItemDelegate {id:reviewRow;required property var modelData;required property int index;width:rows.width;implicitHeight:30*controller.preferences.textScale;highlighted:ListView.isCurrentItem
                 readonly property string quality:root.backend.reviewQuality[modelData.node]||""
-                readonly property var tints:({blunder:"#cf3d3d",mistake:"#e08b2e",inaccuracy:"#b8901a",good:"#3fa35a",mate:"#8b5cf6"})
+                readonly property var tints:({blunder:controller.preferences.bad,mistake:"#e08b2e",inaccuracy:"#b8901a",good:controller.preferences.good,mate:"#8b5cf6"})
                 Accessible.name:(index+1)+". "+modelData.move+" "+modelData.eval+" "+root.backend.uiText(modelData.label)
                 onClicked:{rows.currentIndex=index;root.backend.navigate(modelData.node)}
                 contentItem:RowLayout {spacing:10
@@ -64,7 +64,7 @@ ColumnLayout {width:reviewViewport.availableWidth;height:Math.max(reviewViewport
                     Rectangle {Layout.preferredWidth:58;Layout.preferredHeight:20;radius:4
                         readonly property bool black:String(reviewRow.modelData.eval).indexOf("-")===0||String(reviewRow.modelData.eval).indexOf("#-")===0
                         color:black?"#2a2926":"#f4f1ea";border.color:root.backend.preferences.line
-                        Label {anchors.centerIn:parent;text:reviewRow.modelData.eval;font.weight:Font.DemiBold;color:parent.black?"#f4f1ea":"#2a2926";font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}}
+                        Label {anchors.centerIn:parent;text:reviewRow.modelData.eval;font.weight:Font.DemiBold;color:parent.black?"#f4f1ea":"#2a2926";font.pixelSize:Math.round(11*controller.preferences.textScale)}}
                     Label {text:root.backend.uiText(reviewRow.modelData.label);color:reviewRow.tints[reviewRow.quality]||palette.text;Layout.fillWidth:true;elide:Text.ElideRight}
                     Label {visible:reviewRow.modelData.lossKnown;text:"−"+reviewRow.modelData.loss+" cp";opacity:.6}
                 }
@@ -80,7 +80,7 @@ TButton {objectName:"explainReviewButton";text:qsTr("Comprendre ce coup");enable
             TButton {text:qsTr("Créer des exercices des erreurs");enabled:!root.backend.reviewState.running&&root.backend.review.length>0;onClicked:root.backend.createMistakeCards()}
             TButton {objectName:"mistakePuzzles";text:qsTr("Créer des puzzles des erreurs");enabled:!root.backend.reviewState.running&&root.backend.review.length>0;onClicked:root.backend.createMistakePuzzles()}
         }
-        Label {text:qsTr("Seuils indicatifs : 50 / 100 / 250 centipions. Les résultats dépendent du moteur et du temps accordé ; les exercices suivent sa variante principale.");wrapMode:Text.WordWrap;Layout.fillWidth:true;opacity:.7;font.pixelSize:Math.round(10*controller.preferences.fontScale*controller.preferences.uiScale)}
+        Label {text:qsTr("Seuils indicatifs : 50 / 100 / 250 centipions. Les résultats dépendent du moteur et du temps accordé ; les exercices suivent sa variante principale.");wrapMode:Text.WordWrap;Layout.fillWidth:true;opacity:.7;font.pixelSize:Math.round(10*controller.preferences.textScale)}
     }
 }
     TDialog {
@@ -101,8 +101,8 @@ TButton {objectName:"explainReviewButton";text:qsTr("Comprendre ce coup");enable
                 Label {id:whyText;objectName:"reviewWhy";anchors.fill:parent;anchors.margins:8;wrapMode:Text.WordWrap;text:explanation.details.why||""}
             }
             TComboBox {id:choice;objectName:"reviewLineChoice";Layout.fillWidth:true;model:["Coup joué et réponse moteur", "Proposition moteur avant le coup"]}
-            Label {Layout.fillWidth:true;visible:explanation.details.available;text:explanation.details.available?explanation.details.engine+" · "+explanation.details.milliseconds+qsTr(" ms par position · profondeur ")+explanation.details.depth:"";wrapMode:Text.WordWrap;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
-            Label {Layout.fillWidth:true;visible:explanation.details.available;text:explanation.details.available?qsTr("Matériel (Blancs − Noirs) : ")+explanation.details.initialMaterial+" → "+explanation.details.finalMaterial+qsTr(". Pion = 1, cavalier/fou = 3, tour = 5, dame = 9. Ce compte ne mesure pas la qualité de la position."):"";wrapMode:Text.WordWrap;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
+            Label {Layout.fillWidth:true;visible:explanation.details.available;text:explanation.details.available?explanation.details.engine+" · "+explanation.details.milliseconds+qsTr(" ms par position · profondeur ")+explanation.details.depth:"";wrapMode:Text.WordWrap;font.pixelSize:Math.round(11*controller.preferences.textScale)}
+            Label {Layout.fillWidth:true;visible:explanation.details.available;text:explanation.details.available?qsTr("Matériel (Blancs − Noirs) : ")+explanation.details.initialMaterial+" → "+explanation.details.finalMaterial+qsTr(". Pion = 1, cavalier/fou = 3, tour = 5, dame = 9. Ce compte ne mesure pas la qualité de la position."):"";wrapMode:Text.WordWrap;font.pixelSize:Math.round(11*controller.preferences.textScale)}
             ListView {
                 id:factList;objectName:"reviewFacts";Layout.fillWidth:true;Layout.fillHeight:true;Layout.minimumHeight:170;clip:true;spacing:8
                 model:explanation.details.steps||[];ScrollBar.vertical:ScrollBar{}
@@ -112,7 +112,7 @@ TButton {objectName:"explainReviewButton";text:qsTr("Comprendre ce coup");enable
                     Label {width:parent.width;text:modelData.facts;wrapMode:Text.WordWrap}
                 }
             }
-            Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale);text:qsTr("Motifs observés, sans garantie de gain forcé. Dans la copie : flèches vertes = attaques, flèches rouges = prises adverses, marques jaunes = alignements de clouage/enfilade. La suite du moteur peut évoluer ; les répétitions antérieures au diagramme ne sont pas reproduites.")+(explanation.details.truncated?qsTr(" Suite limitée aux 128 premiers demi-coups."):"")}
+            Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;font.pixelSize:Math.round(11*controller.preferences.textScale);text:qsTr("Motifs observés, sans garantie de gain forcé. Dans la copie : flèches vertes = attaques, flèches rouges = prises adverses, marques jaunes = alignements de clouage/enfilade. La suite du moteur peut évoluer ; les répétitions antérieures au diagramme ne sont pas reproduites.")+(explanation.details.truncated?qsTr(" Suite limitée aux 128 premiers demi-coups."):"")}
             TButton {objectName:"openReviewLineButton";text:qsTr("Ouvrir la suite dans une nouvelle étude");enabled:explanation.details.available&&!root.backend.reviewState.running;onClicked:{if(root.backend.openReviewLine(explanation.rowIndex,choice.currentIndex===1)){explanation.close();root.close()}}}
         }
         }

@@ -16,8 +16,8 @@ ScrollView {
     readonly property var profile: backend.profiles[profileIndex] || ({})
     readonly property real ui: backend.preferences.uiScale
     readonly property real textUnit: ui * backend.preferences.fontScale
-    readonly property color good: "#3fa35a"
-    readonly property color bad: "#cf3d3d"
+    readonly property color good: controller.preferences.good
+    readonly property color bad: controller.preferences.bad
     readonly property var periodNames: ({"12m": qsTr("12 derniers mois"), "6m": qsTr("6 derniers mois"), "3m": qsTr("3 derniers mois"),
         "1m": qsTr("Dernier mois"), event: qsTr("Dernier tournoi"), last10: qsTr("10 dernières parties"), last25: qsTr("25 dernières parties"),
         last50: qsTr("50 dernières parties"), all: qsTr("Toutes les parties")})
@@ -57,8 +57,7 @@ ScrollView {
                 required property var modelData
                 Layout.fillWidth: true; implicitHeight: 28 * root.ui; padding: 0
                 onClicked: root.backend.loadGame(modelData.id)
-                ToolTip.visible: hovered; ToolTip.delay: 350
-                ToolTip.text: modelData.event + " · " + modelData.date
+                GamePeek { gameId: win.modelData.id; hovered: win.hovered; text: win.modelData.event + " · " + win.modelData.date }
                 contentItem: RowLayout {
                     spacing: 8
                     Label { text: win.modelData.opponent; Layout.fillWidth: true; elide: Text.ElideRight }

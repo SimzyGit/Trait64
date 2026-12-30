@@ -15,7 +15,7 @@ ColumnLayout {
         text: root.backend.engineOptions.length === 0
               ? qsTr("Démarrez le moteur pour lire ses options.")
               : qsTr("Appliquez les changements avec « Démarrer / appliquer », puis mémorisez le profil. La limitation de force est réservée au jeu.")
-        font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)
+        font.pixelSize:Math.round(11*controller.preferences.textScale)
     }
     Repeater {
         model: root.backend.engineOptions

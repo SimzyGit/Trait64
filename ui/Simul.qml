@@ -50,7 +50,7 @@ TDialog {
         }
         Item { visible: kind.currentIndex === 0; Layout.fillHeight: true }
         RowLayout {
-            Label { id: error; color: "#cf3d3d"; Layout.fillWidth: true; wrapMode: Text.WordWrap }
+            Label { id: error; color: controller.preferences.bad; Layout.fillWidth: true; wrapMode: Text.WordWrap }
             TButton {
                 objectName: "simulStart"; text: qsTr("Commencer"); accent: true
                 onClicked: {
@@ -75,7 +75,7 @@ TDialog {
                 Layout.preferredWidth: root.width < 620 ? Math.min(root.availableWidth, root.availableHeight * .5) : Math.min(440 * root.ui, root.availableHeight - 120 * root.ui); Layout.preferredHeight: Layout.preferredWidth
                 fen: root.table.fen || ""; lastMove: root.table.last || ""; flipped: root.table.masterWhite === false
                 interactive: !!root.table.waiting
-                marks: { const all = {}; root.targets.forEach(uci => all[uci.substring(2, 4)] = "#5a9c6a"); if (root.from) all[root.from] = "#2e7d32"; return all }
+                marks: { const all = {}; root.targets.forEach(uci => all[uci.substring(2, 4)] = "#5a9c6a"); if (root.from) all[root.from] = controller.preferences.good; return all }
                 onSquareClicked: square => root.click(square)
             }
             RowLayout {

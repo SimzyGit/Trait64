@@ -25,7 +25,7 @@ TDialog {
     ColumnLayout {
         anchors.fill: parent; spacing: 8
         Label {
-            Layout.fillWidth: true; wrapMode: Text.WordWrap; color: root.info.error ? "#b3261e" : palette.placeholderText
+            Layout.fillWidth: true; wrapMode: Text.WordWrap; color: root.info.error ? controller.preferences.bad : palette.placeholderText
             text: root.info.error || (root.info.running ? qsTr("Lecture de la liste…")
                 : root.info.title ? root.info.title
                 : qsTr("Sur la page du tournoi chez Chess-Results, choisissez la liste de départ puis « Exporter vers Excel » : ouvrez ici ce fichier."))

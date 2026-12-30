@@ -41,7 +41,7 @@ TDialog {
         }
         return qsTr("Bon coup, confirmé.")
     }
-    readonly property var tints: ({seen: "#3f8f5a", good: "#3f8f5a", worry: "#b26a00", overrated: "#c0392b", missed: "#c0392b"})
+    readonly property var tints: ({seen: "#3f8f5a", good: "#3f8f5a", worry: controller.preferences.caution, overrated: controller.preferences.bad, missed: controller.preferences.bad})
     ColumnLayout {
         anchors.fill: parent; spacing: 10
         Label {

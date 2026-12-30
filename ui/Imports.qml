@@ -57,7 +57,7 @@ TButton {objectName:"newResumableImport"; text:qsTr("Choisir un PGN"); enabled:!
             Label {text:root.task.arranging ? qsTr("Classement des positions : %1 parties sur %2. La recherche par position les trouvera ensuite.").arg(root.task.arranged).arg(root.task.toArrange) : root.task.verifying ? qsTr("Vérification du fichier…") : qsTr("Import : ") + root.task.processed + qsTr(" parties lues · ") + root.task.committed + qsTr(" validées"); Layout.fillWidth:true; wrapMode:Text.WordWrap}
             ProgressBar {Layout.fillWidth:true; from:0; to:Math.max(1, (root.task.arranging ? root.task.toArrange : root.task.total) || 0); value:(root.task.arranging ? root.task.arranged : root.task.bytes) || 0}
             Label {
-                Layout.fillWidth:true; wrapMode:Text.WordWrap; font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)
+                Layout.fillWidth:true; wrapMode:Text.WordWrap; font.pixelSize:Math.round(11*controller.preferences.textScale)
                 visible:!root.task.arranging
                 text:root.size(root.task.bytes || 0) + " / " + root.size(root.task.total || 0) +
                      (!root.task.verifying && root.task.rate > 0 ? " · " + root.size(root.task.rate) + qsTr("/s · environ ") + Math.ceil(root.task.remaining / 60) + qsTr(" min restantes") : "")
@@ -74,7 +74,7 @@ TButton {objectName:"newResumableImport"; text:qsTr("Choisir un PGN"); enabled:!
                 ColumnLayout {
                     id:body; anchors.left:parent.left; anchors.right:parent.right; anchors.top:parent.top; anchors.margins:12; spacing:6
                     Label {text:modelData.title || modelData.file; font.bold:true; Layout.fillWidth:true; elide:Text.ElideMiddle}
-                    Label {text:modelData.file; Layout.fillWidth:true; elide:Text.ElideMiddle; font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
+                    Label {text:modelData.file; Layout.fillWidth:true; elide:Text.ElideMiddle; font.pixelSize:Math.round(11*controller.preferences.textScale)}
                     Label {text:root.statusText(modelData.status)+" · "+modelData.processed+qsTr(" parties validées · ")+modelData.added+qsTr(" nouvelles"); Layout.fillWidth:true; wrapMode:Text.WordWrap}
                     Label {text:modelData.error; visible:text.length>0; Layout.fillWidth:true; wrapMode:Text.WordWrap}
                     Flow {Layout.fillWidth:true;spacing:8
@@ -87,7 +87,7 @@ TButton {text:qsTr("Reprendre"); visible:modelData.status!=="completed"; enabled
             EmptyState {anchors.centerIn:parent; visible:jobs.count===0; icon:"qrc:/assets/icons/import.svg"; title:qsTr("Aucun import enregistré")
                 hint:qsTr("Les imports interrompus s’affichent ici et reprennent là où ils s’étaient arrêtés.")}
         }
-        Label {text:qsTr("Retirer un import de cette liste conserve toutes ses parties dans la bibliothèque. L’import classique reste disponible pour une annulation intégrale."); Layout.fillWidth:true; wrapMode:Text.WordWrap; font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
+        Label {text:qsTr("Retirer un import de cette liste conserve toutes ses parties dans la bibliothèque. L’import classique reste disponible pour une annulation intégrale."); Layout.fillWidth:true; wrapMode:Text.WordWrap; font.pixelSize:Math.round(11*controller.preferences.textScale)}
     }
 }
     Native.FileDialog {

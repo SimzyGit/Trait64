@@ -126,7 +126,7 @@ TDialog {
                         Accessible.role: Accessible.Button; Accessible.name: "abcdefgh"[index % 8] + (8 - (index >> 3))
                         Rectangle { anchors.fill: parent; visible: tile.visit >= 0 && !tile.here; color: root.accent; opacity: .55 }
                         Label { anchors.centerIn: parent; visible: tile.visit >= 0 && !tile.here; text: tile.visit + 1; color: "#ffffff"; font.pixelSize: grid.cell * .34 }
-                        Rectangle { anchors.fill: parent; visible: tile.queen && root.clash(tile.index); color: "#c9483a"; opacity: .7 }
+                        Rectangle { anchors.fill: parent; visible: tile.queen && root.clash(tile.index); color: controller.preferences.bad; opacity: .7 }
                         Piece {
                             anchors.fill: parent; anchors.margins: grid.cell * .05
                             code: tile.here ? "wN" : tile.queen ? "wQ" : root.guards[tile.index] || ""

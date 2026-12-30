@@ -124,6 +124,14 @@ TDialog {
                     }
                 }
             }
+            Flow {Layout.fillWidth:true;spacing:8
+                TButton {objectName:"exportTheme";text:qsTr("Partager mon thème…");onClicked:themeOut.open()}
+                TButton {objectName:"importTheme";text:qsTr("Ouvrir un thème…");onClicked:themeIn.open()}
+                TButton {readonly property bool on:root.backend.preferences.fontFamily==="OpenDyslexic";objectName:"dyslexia";text:qsTr("Police pour la dyslexie");accent:on;visible:root.backend.preferences.fontFamilies.indexOf("OpenDyslexic")>=0
+                    Accessible.role:Accessible.CheckBox;Accessible.checked:on;onClicked:root.backend.setPreference("fontFamily",on?"IBM Plex Sans":"OpenDyslexic")}
+            }
+            Native.FileDialog {id:themeOut;title:qsTr("Partager mon thème");fileMode:Native.FileDialog.SaveFile;defaultSuffix:"json";nameFilters:[qsTr("Thème Trait64")+" (*.json)"];onAccepted:root.backend.exportTheme(selectedFile.toString())}
+            Native.FileDialog {id:themeIn;title:qsTr("Ouvrir un thème");nameFilters:[qsTr("Thème Trait64")+" (*.json)"];onAccepted:root.backend.importTheme(selectedFile.toString())}
             Flow {Layout.fillWidth:true;spacing:12
                 TCheckBox {text:qsTr("Thème clair");checked:root.backend.preferences.lightTheme;onToggled:{root.backend.setPreference("lightTheme",checked);root.backend.setPreference("backgroundColor","")}}
                 TCheckBox {text:qsTr("Coordonnées");checked:root.backend.preferences.coordinates;onToggled:root.backend.setPreference("coordinates",checked)}
@@ -194,7 +202,7 @@ TDialog {
             Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;color:root.backend.preferences.muted
                 text:qsTr("Les sons standard de Lichess et ceux de Chess.com ne sont pas libres : Trait64 ne peut pas les fournir. Choisissez le dossier où vous les avez, par exemple celui de l’extension Lichess Tools.")}
             TButton {text:qsTr("Rétablir l’apparence par défaut");onClicked:root.backend.resetAppearance()}
-            Label {text:qsTr("Pièces : C. M. L. Burnett et A. Hernandez Marroquin (GPL-2.0+), Maurizio Monge (MIT), therealqtpi (AGPL-3.0+). Sons Lichess : Enigmahack (AGPL-3.0+), sons PyChess et XBoard : leurs auteurs (GPL-3.0+). Les choix sont enregistrés automatiquement.");wrapMode:Text.WordWrap;Layout.fillWidth:true;font.pixelSize:Math.round(10*controller.preferences.fontScale*controller.preferences.uiScale);opacity:.7}
+            Label {text:qsTr("Pièces : C. M. L. Burnett et A. Hernandez Marroquin (GPL-2.0+), Maurizio Monge (MIT), therealqtpi (AGPL-3.0+). Sons Lichess : Enigmahack (AGPL-3.0+), sons PyChess et XBoard : leurs auteurs (GPL-3.0+). Les choix sont enregistrés automatiquement.");wrapMode:Text.WordWrap;Layout.fillWidth:true;font.pixelSize:Math.round(10*controller.preferences.textScale);opacity:.7}
         }
     }
 }

@@ -51,7 +51,7 @@ TDialog {
                     contentItem:ColumnLayout {spacing:1
                         Label {text:modelData.tour;elide:Text.ElideRight;Layout.fillWidth:true;font.weight:Font.DemiBold}
                         Label {text:(modelData.ongoing?"● "+qsTr("En cours")+" · ":"")+modelData.round;elide:Text.ElideRight;Layout.fillWidth:true;opacity:.7
-                               color:modelData.ongoing?"#c0392b":root.palette.text}
+                               color:modelData.ongoing?controller.preferences.bad:root.palette.text}
                     }
                     onClicked:root.backend.liveOpenRound(modelData)
                 }

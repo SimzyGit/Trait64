@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "updater.h"
+#include "install.h"
 #include <QCoreApplication>
 #include <QDateTime>
 #include <QDir>
@@ -13,16 +14,22 @@ static const QString repo = "SimzyGit/Trait64";
 static const QString api = "https://api.github.com/repos/" + repo;
 Updater::Updater(const QString &path, QObject *parent, QNetworkAccessManager *network)
     : QObject(parent), network_(network ? network : new QNetworkAccessManager(this)), dataPath_(path) {
-    token_ = qEnvironmentVariable("T64_GITHUB_TOKEN");
     const auto appImage = qEnvironmentVariable("APPIMAGE");
     const auto executable = QCoreApplication::applicationFilePath();
-    target_ = !appImage.isEmpty()                ? QFileInfo(appImage).absoluteFilePath()
-              : executable == "/usr/bin/trait64" ? executable
-                                                 : QDir::homePath() + "/.local/bin/trait64";
+    const auto home = QDir::homePath() + "/.local/bin/trait64";
+    // Le fichier lui-même, pas le raccourci qui y mène : c'est lui qu'on remplace.
+    const auto image = QFileInfo(appImage).canonicalFilePath();
+    target_ = !appImage.isEmpty() ? (image.isEmpty() ? QFileInfo(appImage).absoluteFilePath() : image) : executable;
     QString debianRelease;
     QFile debian("/etc/debian_version");
     if (debian.open(QIODevice::ReadOnly))
         debianRelease = QString::fromLatin1(debian.readAll());
+    // Posé par nos paquets : sous Ubuntu, Mint ou Voyager, /etc/debian_version ne dit pas
+    // lequel des deux est installé.
+    QString installedPackage;
+    QFile tag("/usr/share/trait64/package");
+    if (tag.open(QIODevice::ReadOnly))
+        installedPackage = QString::fromLatin1(tag.read(32)).trimmed();
     const QString os =
 #if defined(Q_OS_WIN)
         "windows";
@@ -35,38 +42,37 @@ Updater::Updater(const QString &path, QObject *parent, QNetworkAccessManager *ne
 #endif
     const bool sandboxed = qEnvironmentVariableIsSet("FLATPAK_ID") || qEnvironmentVariableIsSet("SNAP");
     const auto packaging = packagingFor(sandboxed ? QStringLiteral("store") : os, QSysInfo::currentCpuArchitecture(), !appImage.isEmpty(),
-                                        executable == "/usr/bin/trait64", debianRelease);
+                                        executable == "/usr/bin/trait64", debianRelease, installedPackage);
     kind_ = packaging.kind;
     suffix_ = packaging.suffix;
-    if (kind_ != "AppImage" && kind_ != "deb")
+    // Un dossier protégé, ou un programme compilé ailleurs : on annonce la version sans rien remplacer.
+    if (kind_ == "AppImage" &&
+        (appImage.isEmpty() ? executable != home : !QFileInfo(QFileInfo(target_).absolutePath()).isWritable()))
+        kind_ = "page";
+    // Windows : le dossier du programme. macOS : l'application, hors de l'emplacement en
+    // lecture seule où le système lance ce qui vient d'être téléchargé.
+    if (kind_ == "manual" && os == "windows" && QFileInfo(QCoreApplication::applicationDirPath()).isWritable()) {
+        kind_ = "folder";
+        target_ = QCoreApplication::applicationDirPath();
+    }
+    if (const int end = executable.indexOf(".app/Contents/MacOS/"); kind_ == "manual" && os == "macos" && end > 0) {
+        const auto bundle = executable.left(end + 4);
+        if (QFileInfo(QFileInfo(bundle).absolutePath()).isWritable()) {
+            kind_ = "bundle";
+            target_ = bundle;
+        }
+    }
+    if (kind_ == "manual" || kind_ == "page" || kind_ == "store")
         target_.clear();
-    connect(&auth_, &QProcess::finished, this, [this](int code, QProcess::ExitStatus) {
-        if (status_ != "authenticating")
-            return;
-        if (code != 0) {
-            fail("Connexion GitHub CLI indisponible. Connectez gh à github.com ou renseignez un jeton de "
-                 "session.");
-            return;
-        }
-        token_ = QString::fromUtf8(auth_.readAllStandardOutput()).trimmed();
-        if (token_.isEmpty()) {
-            fail("GitHub CLI n’a pas fourni de jeton.");
-            return;
-        }
-        status_ = "checking";
-        emit changed();
-        fetchPage();
-    });
-    connect(&auth_, &QProcess::errorOccurred, this, [this](QProcess::ProcessError) {
-        if (status_ == "authenticating")
-            fail(
-                "GitHub CLI est introuvable. Installez gh et connectez-le, ou utilisez un jeton de session.");
-    });
     connect(&installer_, &QProcess::finished, this, [this](int code, QProcess::ExitStatus exit) {
         if (status_ != "installing")
             return;
         if (code != 0 || exit != QProcess::NormalExit) {
             fail("Installation refusée ou interrompue. La sauvegarde reste disponible : " + backup_);
+            return;
+        }
+        if (kind_ == "folder" && !QFileInfo::exists(stagedProgram())) {
+            fail("Fichier de mise à jour incomplet : installation annulée.");
             return;
         }
         status_ = "installed";
@@ -75,22 +81,17 @@ Updater::Updater(const QString &path, QObject *parent, QNetworkAccessManager *ne
     });
     connect(&installer_, &QProcess::errorOccurred, this, [this](QProcess::ProcessError) {
         if (status_ == "installing")
-            fail("Impossible de lancer l’installateur système (pkexec / apt-get).");
+            fail("Impossible de lancer l’installateur du système.");
     });
 }
 Updater::~Updater() {
     ++epoch_;
     // QProcess destruction can emit signals after our QString members have been destroyed.
-    disconnect(&auth_, nullptr, this, nullptr);
     disconnect(&installer_, nullptr, this, nullptr);
     if (reply_) {
         disconnect(reply_, nullptr, this, nullptr);
         reply_->abort();
         reply_->deleteLater();
-    }
-    if (auth_.state() != QProcess::NotRunning) {
-        auth_.kill();
-        auth_.waitForFinished(1000);
     }
 }
 QString Updater::channel() const {
@@ -106,21 +107,20 @@ QString Updater::channel() const {
     return settings_.value("updates/channel", natural).toString();
 }
 bool Updater::busy() const {
-    return QStringList{"checking", "authenticating", "downloading", "installing"}.contains(status_);
+    return QStringList{"checking", "downloading", "installing"}.contains(status_);
 }
 QVariantMap Updater::state() const {
     return {{"status", status_},
             {"message", message_},
             {"busy", busy()},
             {"version", candidate_.version},
+            {"page", candidate_.valid() ? "https://github.com/" + repo + "/releases/tag/" + candidate_.version : QString()},
             {"current", QCoreApplication::applicationVersion()},
             {"notes", candidate_.notes},
             {"available", candidate_.valid()},
             {"progress", candidate_.size ? double(received_) / candidate_.size : 0.},
             {"channel", channel()},
             {"automatic", settings_.value("updates/automatic", true)},
-            {"githubCli", settings_.value("updates/githubCli", false)},
-            {"authenticated", !token_.isEmpty()},
             {"lastChecked", settings_.value("updates/lastChecked")},
             {"kind", kind_},
             // Vide là où aucun paquet n'est publié pour la machine. Trait64 n'installe
@@ -133,22 +133,6 @@ void Updater::setAutomatic(bool v) {
     settings_.setValue("updates/automatic", v);
     emit changed();
 }
-void Updater::useGithubCli(bool v) {
-    if (busy())
-        return;
-    settings_.setValue("updates/githubCli", v);
-    if (!v)
-        token_ = qEnvironmentVariable("T64_GITHUB_TOKEN");
-    emit changed();
-}
-void Updater::setSessionToken(const QString &v) {
-    if (busy())
-        return;
-    if (v.contains('\n') || v.contains('\r'))
-        return;
-    token_ = v.trimmed();
-    emit changed();
-}
 void Updater::setChannel(const QString &c) {
     if (busy() || !QStringList{"stable", "beta", "development"}.contains(c))
         return;
@@ -159,6 +143,7 @@ void Updater::setChannel(const QString &c) {
     emit changed();
 }
 void Updater::startAutomaticCheck(int firstDelay, int interval) {
+    retriesLeft_ = 3;
     if (settings_.value("updates/automatic", true).toBool())
         QTimer::singleShot(firstDelay, this, [this] { check(false); });
     // Une fois au démarrage ne suffit pas : un logiciel d'échecs reste ouvert des jours,
@@ -175,19 +160,27 @@ void Updater::startAutomaticCheck(int firstDelay, int interval) {
     again->start();
 }
 void Updater::fail(const QString &msg) {
+    const bool checking = status_ == "checking";
     status_ = "error";
     message_ = msg;
     download_.reset();
     emit changed();
+    // Au démarrage de la session, le réseau arrive souvent après Trait64 : sans nouvel
+    // essai, la version n'était annoncée que six heures plus tard.
+    if (checking && !manual_ && retriesLeft_ > 0) {
+        --retriesLeft_;
+        QTimer::singleShot(retryDelay, this, [this] {
+            if (status_ == "error" && settings_.value("updates/automatic", true).toBool())
+                check(false);
+        });
+    }
 }
 void Updater::check(bool manual) {
-    if (busy() || status_ == "installed" || auth_.state() != QProcess::NotRunning)
+    if (busy() || status_ == "installed")
         return;
     if (!manual && settings_.value("updates/snooze").toDateTime() > QDateTime::currentDateTimeUtc())
         return;
     candidate_ = {};
-    releases_ = {};
-    page_ = 1;
     manual_ = manual;
     ++epoch_;
     message_.clear();
@@ -202,24 +195,13 @@ void Updater::check(bool manual) {
         fail("Pas de paquet compatible avec cette distribution ou cette architecture.");
         return;
     }
-    if (token_.isEmpty() && settings_.value("updates/githubCli", false).toBool()) {
-        status_ = "authenticating";
-        auth_.start("gh", {"auth", "token", "--hostname", "github.com"});
-        const auto e = epoch_;
-        QTimer::singleShot(10000, this, [this, e] {
-            if (e == epoch_ && status_ == "authenticating") {
-                auth_.kill();
-                fail("Délai de connexion GitHub dépassé.");
-            }
-        });
-    } else {
-        status_ = "checking";
-        fetchPage();
-    }
+    status_ = "checking";
+    fetchReleases();
     emit changed();
 }
-void Updater::fetchPage() {
-    request(QUrl(api + "/releases?per_page=100&page=" + QString::number(page_)), false);
+void Updater::fetchReleases() {
+    // Les plus récentes suffisent : les versions sont rangées de la plus neuve à la plus ancienne.
+    request(QUrl(api + "/releases?per_page=30"), false);
 }
 void Updater::request(const QUrl &url, bool binary, int redirects) {
     if (!trustedUpdateUrl(url) || redirects > 8) {
@@ -231,11 +213,8 @@ void Updater::request(const QUrl &url, bool binary, int redirects) {
     req.setTransferTimeout(binary ? 120000 : 15000);
     req.setRawHeader("User-Agent", "Trait64-Updater");
     req.setRawHeader("Accept", binary ? "application/octet-stream" : "application/vnd.github+json");
-    if (url.host() == "api.github.com") {
+    if (url.host() == "api.github.com")
         req.setRawHeader("X-GitHub-Api-Version", "2022-11-28");
-        if (!token_.isEmpty())
-            req.setRawHeader("Authorization", "Bearer " + token_.toUtf8());
-    }
     auto *reply = network_->get(req);
     reply_ = reply;
     const auto e = epoch_;
@@ -280,14 +259,8 @@ void Updater::request(const QUrl &url, bool binary, int redirects) {
             request(target, binary, redirects + 1);
             return;
         }
-        if (code == 401 || code == 404) {
-            fail("Dépôt privé : activez votre connexion GitHub CLI ou fournissez un jeton ayant accès en "
-                 "lecture au dépôt Trait64.");
-            return;
-        }
         if (code == 403 || code == 429) {
-            fail("GitHub a refusé la requête ou sa limite est atteinte. Réessayez plus tard et vérifiez "
-                 "votre accès au dépôt.");
+            fail("GitHub limite le nombre de demandes par heure. Réessayez plus tard.");
             return;
         }
         if (code != 200 || reply->error() != QNetworkReply::NoError) {
@@ -319,24 +292,14 @@ void Updater::fetched(const QByteArray &body) {
         fail("Réponse de versions GitHub invalide.");
         return;
     }
-    const auto rows = json.array();
-    for (auto r : rows)
-        releases_.append(r);
-    if (rows.size() == 100) {
-        if (++page_ > 10) {
-            fail("Trop de versions à parcourir. Vérification interrompue sans installation.");
-            return;
-        }
-        fetchPage();
-        return;
-    }
-    candidate_ = selectRelease(releases_, QCoreApplication::applicationVersion(), channel(), suffix_,
+    retriesLeft_ = 3;
+    candidate_ = selectRelease(json.array(), QCoreApplication::applicationVersion(), channel(), suffix_,
                                manual_ ? QStringList()
                                        : settings_.value("updates/ignored/" + channel()).toStringList());
     settings_.setValue("updates/lastChecked", QDateTime::currentDateTimeUtc().toString(Qt::ISODate));
     status_ = candidate_.valid() ? "available" : "current";
     message_ = candidate_.valid() ? "Une nouvelle version est disponible."
-                                  : "Aucune version plus récente compatible sur ce canal.";
+                                  : "Trait64 est à jour.";
     emit changed();
     if (candidate_.valid())
         emit offered();
@@ -366,14 +329,13 @@ void Updater::cancel() {
     ++epoch_;
     if (reply_)
         reply_->abort();
-    auth_.kill();
     download_.reset();
     status_ = "idle";
     message_ = "Opération annulée.";
     emit changed();
 }
 void Updater::downloadAndInstall() {
-    if (busy() || !candidate_.valid() || status_ == "installed")
+    if (busy() || !candidate_.valid() || status_ == "installed" || kind_ == "page")
         return;
     QDir dir(dataPath_ + "/updates");
     if (!dir.mkpath(".")) {
@@ -419,6 +381,22 @@ void Updater::install() {
             emit changed();
             return;
         }
+        if (kind_ == "folder" || kind_ == "bundle") {
+            status_ = "installing";
+            message_ = "Installation en cours. Les données ont été sauvegardées.";
+            emit changed();
+            if (kind_ == "bundle") {
+                installer_.start("/bin/sh", {"-c", macInstallScript(), "sh", downloadPath_, target_});
+                return;
+            }
+            const auto staging = dataPath_ + "/updates/new";
+            QDir(staging).removeRecursively();
+            QDir().mkpath(staging);
+            // tar est livré avec Windows 10 et lit les archives zip.
+            installer_.start(qEnvironmentVariable("SystemRoot", "C:/Windows") + "/System32/tar.exe",
+                             {"-xf", QDir::toNativeSeparators(downloadPath_), "-C", QDir::toNativeSeparators(staging)});
+            return;
+        }
         QProcess inspect;
         inspect.start("/usr/bin/dpkg-deb", {"--field", downloadPath_, "Package", "Version", "Architecture"});
         if (!inspect.waitForFinished(5000) || inspect.exitCode() != 0)
@@ -436,12 +414,17 @@ void Updater::install() {
         fail(QString::fromUtf8(e.what()));
     }
 }
+QString Updater::stagedProgram() const { return dataPath_ + "/updates/new/Trait64/trait64.exe"; }
 void Updater::restart() {
-    if (status_ != "installed")
+    if (status_ != "installed" || target_.isEmpty())
         return;
     QProcess next;
-    next.setProgram(target_);
-    next.setArguments({"--wait-for-unlock"});
+    next.setProgram(kind_ == "bundle" ? "/usr/bin/open" : kind_ == "folder" ? stagedProgram() : target_);
+    // Un programme ouvert ne peut pas se remplacer sous Windows : la nouvelle version, lancée
+    // depuis son dossier d'attente, prend la place de l'ancienne puis repart.
+    next.setArguments(kind_ == "bundle"   ? QStringList{"-n", target_, "--args", "--wait-for-unlock"}
+                      : kind_ == "folder" ? QStringList{"--install-over", target_}
+                                          : QStringList{"--wait-for-unlock"});
     auto env = QProcessEnvironment::systemEnvironment();
     for (const auto &key : QStringList{"APPIMAGE", "APPDIR", "LD_LIBRARY_PATH", "QT_PLUGIN_PATH",
                                        "QML2_IMPORT_PATH", "QML_IMPORT_PATH"})

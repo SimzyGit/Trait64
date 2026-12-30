@@ -28,18 +28,6 @@ void need(bool ok, const char *why) {
 constexpr int candidates = 5;     // coups examinés
 constexpr double nearlyBest = .5; // perte admise, en pions, pour rester un bon coup
 
-// La suite écrite comme dans un livre : « 12…Cf6 13.e5 ».
-QString numbered(const QString &fen, const QStringList &sans, int notation, int most) {
-    int number = fen.section(' ', 5, 5).toInt();
-    bool white = fen.section(' ', 1, 1) == "w";
-    QStringList out;
-    for (int i = 0; i < sans.size() && i < most; ++i, white = !white) {
-        const auto san = t64::displaySan(sans[i].toStdString(), notation);
-        out << (white ? QString("%1.%2").arg(number).arg(san) : i == 0 ? QString("%1…%2").arg(number).arg(san) : san);
-        number += !white;
-    }
-    return out.join(' ');
-}
 } // namespace
 
 void Controller::startPlayouts(int games) {
@@ -67,7 +55,7 @@ void Controller::startPlayouts(int games) {
                                          {"san", t64::displaySan(move.san.toStdString(), frenchNotation())},
                                          {"games", move.games},
                                          {"score", int(std::lround(own * 100 / move.games))},
-                                         {"line", numbered(fen, move.sample, frenchNotation(), 12)}};
+                                         {"line", t64::numberedLine(fen, move.sample, frenchNotation(), 12)}};
                 }
             std::stable_sort(moves.begin(), moves.end(), [](const QVariant &a, const QVariant &b) {
                 return a.toMap()["games"].toInt() > b.toMap()["games"].toInt();
@@ -82,7 +70,7 @@ void Controller::startPlayouts(int games) {
             for (const auto &game : run.games())
                 games << QVariantMap{{"result", game.result},
                                      {"length", (game.uci.size() + 1) / 2},
-                                     {"line", numbered(fen, game.san, frenchNotation(), 10)}};
+                                     {"line", t64::numberedLine(fen, game.san, frenchNotation(), 10)}};
             playouts_["games"] = games;
             emit playoutsChanged();
         });
@@ -335,7 +323,7 @@ QVariantMap Controller::intuitionQuiz() const {
                     {"flipped", board.sideToMove() == chess::Color::BLACK},
                     {"choices", choices},
                     {"answer", QString::fromStdString(chess::uci::moveToUci(right))},
-                    {"line", numbered(puzzle["fen"].toString(), sans, frenchNotation(), 20)}};
+                    {"line", t64::numberedLine(puzzle["fen"].toString(), sans, frenchNotation(), 20)}};
         }
     } catch (const std::exception &) {
     }
@@ -366,7 +354,7 @@ QVariantMap Controller::threatQuiz() const {
                     // On regarde l'échiquier du côté de celui qui doit se défendre.
                     {"flipped", board.sideToMove() == chess::Color::WHITE},
                     {"answer", QString::fromStdString(chess::uci::moveToUci(threat))},
-                    {"line", numbered(puzzle["fen"].toString(), sans, frenchNotation(), 20)}};
+                    {"line", t64::numberedLine(puzzle["fen"].toString(), sans, frenchNotation(), 20)}};
         }
     } catch (const std::exception &) {
     }

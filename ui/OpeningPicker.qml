@@ -38,7 +38,7 @@ ColumnLayout {
             onClicked: root.chosen = modelData
             contentItem: Column {
                 Label {width: parent.width; elide: Text.ElideRight; text: modelData.eco + " · " + modelData.name}
-                Label {width: parent.width; elide: Text.ElideRight; text: modelData.moves; color: root.p.muted; font.pixelSize: Math.round(11 * root.p.fontScale * root.p.uiScale)}
+                Label {width: parent.width; elide: Text.ElideRight; text: modelData.moves; color: root.p.muted; font.pixelSize: Math.round(11 * root.p.textScale)}
             }
         }
     }

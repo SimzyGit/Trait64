@@ -763,7 +763,7 @@ QStringList Controller::bookOpenings(int count, int plies) {
     return lines;
 }
 void Controller::startTournament(const QVariantList &indices, int gamesPerPairing, int moveTime, int maxPlies,
-                                 bool bookOpenings) {
+                                 bool bookOpenings, int sprtElo) {
     try {
         need(!trainingActive() && !busy(), "Terminez l’entraînement ou le traitement en cours.");
         need(!tournament_.running(), "Un tournoi est déjà en cours.");
@@ -778,11 +778,12 @@ void Controller::startTournament(const QVariantList &indices, int gamesPerPairin
                 seen.insert(index);
             }
         }
-        t64::Tournament::Settings options{gamesPerPairing, moveTime, maxPlies, {}};
+        t64::Tournament::Settings options{gamesPerPairing, moveTime, maxPlies, {}, sprtElo};
+        need(!sprtElo || profiles.size() == 2, "Le test SPRT compare exactement deux moteurs.");
         if (bookOpenings) {
             need(book_.isOpen(), "Indiquez d’abord un livre d’ouvertures dans Paramètres.");
             const int pairs = int(profiles.size() * (profiles.size() - 1) / 2);
-            options.openings = this->bookOpenings(std::max(1, pairs * std::max(1, gamesPerPairing / 2)), 8);
+            options.openings = this->bookOpenings(sprtElo ? 200 : std::max(1, pairs * std::max(1, gamesPerPairing / 2)), 8);
             need(!options.openings.isEmpty(), "Le livre ne contient pas la position initiale.");
         }
         comparison_.stop();

@@ -252,7 +252,7 @@ Item {
                 var stops=paths[p].squares.map(s=>{var d=root.displayIndex(s);return {x:(d%8+.5)*root.cell,y:(Math.floor(d/8)+.5)*root.cell}})
                 var shift=(p%3-1)*root.cell*.09,end=stops[stops.length-1],prior=stops[stops.length-2],turn=Math.atan2(end.y-prior.y,end.x-prior.x),tip=root.cell*.26
                 ctx.save();ctx.translate(shift,shift)
-                ctx.strokeStyle=ctx.fillStyle=paths[p].white?"#3d7fc4":"#c2703a";ctx.globalAlpha=stops.length>2?.8:.4;ctx.lineWidth=root.cell*(stops.length>2?.09:.06);ctx.lineCap=ctx.lineJoin="round"
+                ctx.strokeStyle=ctx.fillStyle=paths[p].color?String(paths[p].color):paths[p].white?"#3d7fc4":"#c2703a";ctx.globalAlpha=stops.length>2?.8:.4;ctx.lineWidth=root.cell*(stops.length>2?.09:.06);ctx.lineCap=ctx.lineJoin="round"
                 ctx.beginPath();ctx.moveTo(stops[0].x,stops[0].y)
                 for(var st=1;st<stops.length-1;st++)ctx.lineTo(stops[st].x,stops[st].y)
                 ctx.lineTo(end.x-tip*.45*Math.cos(turn),end.y-tip*.45*Math.sin(turn));ctx.stroke()

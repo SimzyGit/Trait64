@@ -5,7 +5,7 @@ import QtQuick.Controls
 TabButton {
     id: control
     implicitHeight: Math.max((touch?40:26)*controller.preferences.uiScale,contentItem.implicitHeight+10)
-    font.pixelSize: Math.round((touch?14:12)*controller.preferences.fontScale*controller.preferences.uiScale)
+    font.pixelSize: Math.round((touch?14:12)*controller.preferences.textScale)
     readonly property bool touch: !!controller.preferences.touch
     hoverEnabled: true
     Accessible.name: text // posé ici : un lecteur d’écran peut arriver après la fenêtre

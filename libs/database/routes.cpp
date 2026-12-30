@@ -136,9 +136,39 @@ QVariantMap Database::pieceRoutes(const std::string &fen, int limit,
                                   {"squares", squares}, {"share", share},
                                   {"score", score}};
     }
+    // Chaque pièce à part, pions compris : ses premières destinations, et si elles réussissent
+    // mieux ou moins bien que la position elle-même.
+    double total = 0;
+    for (const auto &one : found)
+        if (one.trips)
+            total += one.points;
+    QVariantMap each;
+    for (int square = 0; square < 64 && games >= 3; ++square) {
+        const auto piece = board.at(chess::Square(square));
+        if (piece == chess::Piece::NONE)
+            continue;
+        const bool white = piece.color() == chess::Color::WHITE;
+        const double usual = 100 * (white ? total : games - total) / games;
+        QVariantList list;
+        for (const auto &[to, stage] : pieces[size_t(square)].next) {
+            const double score = 100 * (white ? stage.points : stage.games - stage.points) / stage.games;
+            if (stage.games < 3 || 100 * stage.games < 3 * games)
+                continue;
+            list << QVariantMap{{"white", white},
+                                {"to", name(to)},
+                                {"share", qRound(100. * stage.games / games)},
+                                {"score", qRound(score)},
+                                {"trend", score > usual + 4 ? 1 : score < usual - 4 ? -1 : 0}};
+        }
+        std::ranges::stable_sort(list, [](const QVariant &a, const QVariant &b) {
+            return a.toMap()["share"].toInt() > b.toMap()["share"].toInt();
+        });
+        if (!list.isEmpty())
+            each[name(square)] = list.mid(0, 6);
+    }
     std::ranges::stable_sort(routes, [](const QVariant &a, const QVariant &b) {
         return a.toMap()["share"].toInt() > b.toMap()["share"].toInt();
     });
-    return {{"games", games}, {"routes", routes}};
+    return {{"games", games}, {"routes", routes}, {"pieces", each}};
 }
 } // namespace t64

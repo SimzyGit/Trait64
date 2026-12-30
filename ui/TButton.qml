@@ -18,7 +18,7 @@ Button {
     Behavior on scale {enabled:!controller.preferences.reduceMotion;NumberAnimation {duration:80;easing.type:Easing.OutCubic}}
     padding: 4*controller.preferences.uiScale
     hoverEnabled: true
-    font.pixelSize: Math.round((touch ? 14 : 12)*controller.preferences.fontScale*controller.preferences.uiScale)
+    font.pixelSize: Math.round((touch ? 14 : 12)*controller.preferences.textScale)
     font.weight: control.accent ? Font.DemiBold : Font.Normal
     // Une icône du jeu de Trait64 à la place du texte : les flèches en caractères
     // dépendaient de la police et se chevauchaient à certaines tailles.

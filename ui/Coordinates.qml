@@ -66,7 +66,7 @@ TDialog {
                 text:root.running?root.target:(root.score+root.errors>0?controller.counted(qsTr("%1 case(s) trouvée(s), %2 erreur(s)").arg(root.score).arg(root.errors)):qsTr("Cliquez la case demandée, le plus vite possible."))
                 font.pixelSize:root.running?34:15;font.weight:root.running?Font.Bold:Font.Normal;wrapMode:Text.WordWrap
             }
-            Label {visible:root.running;text:root.remaining+" s · "+root.score;font.pixelSize:18;color:root.appearance.muted}
+            Label {visible:root.running;text:root.remaining+" s · "+root.score;font.pixelSize: Math.round(18 * controller.preferences.textScale);color:root.appearance.muted}
         }
         Item {
             Layout.fillWidth:true;Layout.fillHeight:true
@@ -79,7 +79,7 @@ TDialog {
                         required property int index
                         readonly property string name:root.squareName(index)
                         width:grid.cell;height:grid.cell
-                        color:root.missed===name?"#c9483a":((Math.floor(index/8)+index%8)%2===0?root.appearance.boardLight:root.appearance.boardDark)
+                        color:root.missed===name?controller.preferences.bad:((Math.floor(index/8)+index%8)%2===0?root.appearance.boardLight:root.appearance.boardDark)
                         Accessible.role:Accessible.Button;Accessible.name:root.running?qsTr("Case de l’échiquier"):name
                         // Hors série, les noms sont là pour se repérer avant de commencer.
                         Rectangle {anchors.fill:parent;visible:!root.running;color:root.running?"transparent":root.heat(parent.name)}

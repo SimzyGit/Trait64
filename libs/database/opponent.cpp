@@ -179,6 +179,41 @@ int Database::recentRating(const QStringList &names, int games) const {
     return q.next() ? int(std::lround(q.value(0).toDouble())) : 0;
 }
 
+QVariantList Database::filteredTree(const QString &fen, const TreeFilter &filter) const {
+    QString where = " WHERE p.key=? AND p.uci<>'' AND g.deleted=0";
+    const bool byPlayer = !filter.names.isEmpty();
+    if (byPlayer) {
+        const auto one = [&](const char *column) {
+            return QString("g.%1 COLLATE NOCASE IN (%2)").arg(column, marks(filter.names.size()));
+        };
+        where += " AND (" + (filter.side > 0   ? one("white")
+                             : filter.side < 0 ? one("black")
+                                               : one("white") + " OR " + one("black")) + ")";
+    }
+    if (filter.eloMin > 0 || filter.eloMax > 0)
+        where += " AND g.white_elo>0 AND g.black_elo>0 AND (g.white_elo+g.black_elo)/2 BETWEEN ? AND ?";
+    QSqlQuery q(db_);
+    q.setForwardOnly(true);
+    q.prepare(QString("SELECT uci,MIN(san),COUNT(*),SUM(result='1-0'),SUM(result='1/2-1/2'),SUM(result='0-1') FROM "
+                      "(SELECT p.uci,p.san,g.result FROM ") +
+              (byPlayer ? "games g CROSS JOIN positions p ON p.game_id=g.id" : "positions p CROSS JOIN games g ON g.id=p.game_id") +
+              where + " LIMIT ?) GROUP BY uci ORDER BY 3 DESC");
+    q.addBindValue(hashKey(fen.toStdString()));
+    for (int i = 0; i < (filter.side || !byPlayer ? 1 : 2); ++i)
+        for (const auto &name : filter.names)
+            q.addBindValue(name);
+    if (filter.eloMin > 0 || filter.eloMax > 0) {
+        q.addBindValue(filter.eloMin);
+        q.addBindValue(filter.eloMax > 0 ? filter.eloMax : 4000);
+    }
+    q.addBindValue(filter.sample);
+    need(q.exec(), q.lastError().text());
+    QVariantList moves;
+    while (q.next())
+        moves << QVariantMap{{"uci", q.value(0)},   {"san", q.value(1)},  {"count", q.value(2)},
+                             {"white", q.value(3)}, {"draw", q.value(4)}, {"black", q.value(5)}};
+    return moves;
+}
 QVariantMap Database::opponentTree(const QStringList &names, bool white, const QStringList &path) const {
     Game game;
     int node = 0;

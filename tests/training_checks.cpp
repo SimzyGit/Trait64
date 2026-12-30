@@ -3,6 +3,7 @@
 // calculateur Elo : le contrôleur, puis chaque fenêtre ouverte dans l'application.
 #include "controller.h"
 #include "simul.h"
+#include <QTemporaryDir>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -425,6 +426,27 @@ void discover(Controller &c) {
     check(c.preferences()["themeMode"].toString() == "manual", "Choosing a theme stops the follow-up");
     c.setPreference("themeMode", "nimporte");
     check(c.preferences()["themeMode"].toString() == "manual", "An unknown theme mode is refused");
+    // Un thème se partage par fichier, et un fichier quelconque ne change rien.
+    QTemporaryDir folder;
+    const auto data = folder.path();
+    c.setPreference("accentColor", "#123456");
+    c.setPreference("backgroundColor", "#101418");
+    c.exportTheme(QUrl::fromLocalFile(data + "/theme.json").toString());
+    c.resetAppearance();
+    check(c.preferences()["accentColor"] != "#123456", "Appearance is back to default");
+    c.importTheme(QUrl::fromLocalFile(data + "/theme.json").toString());
+    check(c.preferences()["accentColor"] == "#123456" && c.preferences()["backgroundColor"] == "#101418", "A shared theme is applied");
+    {
+        QFile other(data + "/autre.json");
+        check(other.open(QIODevice::WriteOnly) && other.write("{\"accentColor\":\"red\"}") > 0, "Foreign file");
+    }
+    c.importTheme(QUrl::fromLocalFile(data + "/autre.json").toString());
+    check(c.preferences()["accentColor"] == "#123456", "A foreign file is not a theme");
+    // Les liens montrent une position ; un lien inconnu ne touche à rien.
+    c.openTarget("trait64://fen/rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR_b_KQkq_-_0_1");
+    check(c.state()["fen"] == "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1", "A trait64 link opens a position");
+    c.openTarget("trait64://effacer/1");
+    check(c.state()["fen"] == "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1", "An unknown link does nothing");
     c.resetAppearance();
     check(c.sanOf("4k3/8/8/8/8/8/8/R3K2R w KQ - 0 1", "e1g1") == "O-O" && c.sanOf("4k3/8/8/8/8/8/8/R3K3 w - - 0 1", "a1b3").isEmpty(),
           "A move is written in notation only when legal");

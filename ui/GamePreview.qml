@@ -67,7 +67,7 @@ ColumnLayout {
             Layout.fillWidth: true
             elide: Text.ElideRight
             color: root.p.muted
-            font.pixelSize: Math.round(11 * root.p.fontScale * root.p.uiScale)
+            font.pixelSize: Math.round(11 * root.p.textScale)
             text: [(root.game.result || "*").replace("1/2-1/2", "½-½"), root.game.eco, root.game.event,
                    (root.game.date || "").replace(/[.?]+$/, "")].filter(t => t && t !== "?" && t !== "*").join(" · ")
         }

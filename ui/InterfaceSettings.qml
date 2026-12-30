@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Le style de l'interface : ChessBase (ruban et onglets), En Croissant (barre latérale et
+// Le style de l'interface : Trait64 (barre latérale et commandes de la page), ChessBase (ruban et onglets), En Croissant (barre latérale et
 // menus) ou un profil personnalisé — barres, page de démarrage, disposition des panneaux
 // et thème, enregistrés sous un nom.
 import QtQuick
@@ -10,7 +10,7 @@ ColumnLayout {
     id: root
     required property var win
     readonly property var prefs: controller.preferences
-    readonly property string style: prefs.interfaceStyle || "chessbase"
+    readonly property string style: prefs.interfaceStyle || "trait64"
     readonly property var profiles: prefs.interfaceProfiles || []
     spacing: 10
     // Le brouillon du profil : les cases partent de ce qui est affiché maintenant.
@@ -26,7 +26,8 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: 8
         Repeater {
-            model: [{key: "chessbase", title: qsTr("ChessBase"), text: qsTr("Ruban de commandes, fenêtres en onglets, fenêtre des bases au démarrage.")},
+            model: [{key: "trait64", title: qsTr("Trait64"), text: qsTr("Barre latérale repliable, et en haut les commandes de la page ouverte.")},
+                    {key: "chessbase", title: qsTr("ChessBase"), text: qsTr("Ruban de commandes, fenêtres en onglets, fenêtre des bases au démarrage.")},
                     {key: "croissant", title: qsTr("En Croissant"), text: qsTr("Barre latérale à gauche, barre de menus, accueil au démarrage.")},
                     {key: "custom", title: qsTr("Personnalisé"), text: qsTr("Vos barres, vos panneaux, votre thème, enregistrés en profils.")}]
             AbstractButton {
@@ -34,7 +35,7 @@ ColumnLayout {
                 required property var modelData
                 readonly property bool active: root.style === modelData.key
                 objectName: "style_" + modelData.key
-                width: Math.min(210 * root.prefs.uiScale, (root.width - 16) / 3)
+                width: Math.min(210 * root.prefs.uiScale, (root.width - 24) / (root.width > 760 * root.prefs.uiScale ? 4 : 2))
                 height: cardText.implicitHeight + 20
                 hoverEnabled: true
                 Accessible.role: Accessible.RadioButton
@@ -53,7 +54,7 @@ ColumnLayout {
                     spacing: 3
                     Label { text: card.modelData.title; font.weight: Font.DemiBold; color: root.prefs.foreground }
                     Label { width: card.width - 20; text: card.modelData.text; wrapMode: Text.WordWrap; color: root.prefs.muted
-                            font.pixelSize: Math.round(11 * root.prefs.fontScale * root.prefs.uiScale) }
+                            font.pixelSize: Math.round(11 * root.prefs.textScale) }
                 }
                 onClicked: {
                     if (modelData.key === "custom") {

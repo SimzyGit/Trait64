@@ -30,7 +30,7 @@ GridLayout {
     }
     ColumnLayout {
         Layout.fillWidth: true; Layout.alignment: Qt.AlignTop; spacing: 10; visible: root.ready
-        Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize: 17; text: root.host.moveText(root.quiz) }
+        Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize: Math.round(17 * controller.preferences.textScale); text: root.host.moveText(root.quiz) }
         Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; font.bold: true
                 text: root.quiz.flipped ? qsTr("Après ces coups, trouvez le meilleur coup des Noirs.") : qsTr("Après ces coups, trouvez le meilleur coup des Blancs.") }
         RowLayout {
@@ -39,10 +39,10 @@ GridLayout {
             TButton { objectName: "stepsCheck"; text: qsTr("Vérifier"); accent: true; enabled: typed.text.trim() !== ""; onClicked: root.check(false) }
             TButton { text: qsTr("Voir la solution"); onClicked: root.check(true) }
         }
-        Label { visible: root.unread; Layout.fillWidth: true; wrapMode: Text.WordWrap; color: "#c62828"; text: qsTr("Ce coup ne se joue pas dans la position d’arrivée, ou plusieurs pièces le peuvent.") }
+        Label { visible: root.unread; Layout.fillWidth: true; wrapMode: Text.WordWrap; color: controller.preferences.bad; text: qsTr("Ce coup ne se joue pas dans la position d’arrivée, ou plusieurs pièces le peuvent.") }
         Label {
             visible: root.answered; objectName: "stepsVerdict"; Layout.fillWidth: true; wrapMode: Text.WordWrap
-            color: root.correct ? "#2e7d32" : "#c62828"
+            color: root.correct ? controller.preferences.good : controller.preferences.bad
             text: (root.correct ? qsTr("Juste !") : qsTr("Non.")) + " " + qsTr("La suite : %1").arg(root.quiz.line || "")
         }
     }

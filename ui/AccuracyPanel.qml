@@ -18,7 +18,7 @@ ColumnLayout {
         {key: "all", label: qsTr("Partie")}
     ]
     // « scale » appartient au type de base : un nom à soi évite de l'écraser.
-    readonly property real uiZoom: controller.preferences.fontScale * controller.preferences.uiScale
+    readonly property real uiZoom: controller.preferences.textScale
     visible: !!(scores.white && scores.white.allMoves > 0)
     spacing: 4
 
@@ -34,10 +34,10 @@ ColumnLayout {
 
     // Le décompte des coups par verdict, pour chaque camp, à la manière de Chess.com.
     readonly property var kinds: [
-        {key: "good", one: qsTr("bon coup"), many: qsTr("bons coups"), tint: "#3fa35a"},
+        {key: "good", one: qsTr("bon coup"), many: qsTr("bons coups"), tint: controller.preferences.good},
         {key: "inaccuracy", one: qsTr("imprécision"), many: qsTr("imprécisions"), tint: "#e2bb3a"},
         {key: "mistake", one: qsTr("erreur"), many: qsTr("erreurs"), tint: "#e08b2e"},
-        {key: "blunder", one: qsTr("gaffe"), many: qsTr("gaffes"), tint: "#cf3d3d"}
+        {key: "blunder", one: qsTr("gaffe"), many: qsTr("gaffes"), tint: controller.preferences.bad}
     ]
     readonly property var counts: {
         const out = {white: {}, black: {}}

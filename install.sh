@@ -120,11 +120,11 @@ cat > "${app_dir}/trait64.desktop" <<DESKTOP
 Type=Application
 Name=Trait64
 Comment=Bases de parties, analyse, préparation et entraînement aux échecs
-Exec=${launcher} %F
+Exec=${launcher} %U
 Icon=trait64
 Terminal=false
 Categories=Game;BoardGame;
-MimeType=application/x-chess-pgn;
+MimeType=application/vnd.chess-pgn;application/x-chess-pgn;x-scheme-handler/trait64;
 DESKTOP
 command -v update-desktop-database >/dev/null && update-desktop-database "${app_dir}" >/dev/null 2>&1 || true
 echo

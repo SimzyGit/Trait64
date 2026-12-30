@@ -39,7 +39,7 @@ GridLayout {
         Layout.fillWidth: true; Layout.alignment: Qt.AlignTop; spacing: 10
         Label { visible: root.ready; text: root.quiz.title || ""; font.bold: true; elide: Text.ElideRight; Layout.fillWidth: true }
         Label {
-            visible: root.ply > 0; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize: 17
+            visible: root.ply > 0; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize: Math.round(17 * controller.preferences.textScale)
             text: { const from = Math.max(0, root.ply - 6 - root.ply % 2), out = []; for (let i = from; i < root.ply; ++i) out.push(root.numbered(i)); return out.join(" ") }
         }
         TButton { visible: root.ready && !root.asking && !root.answered; objectName: "followNext"; text: qsTr("Coup suivant"); accent: true; onClicked: root.advance() }
@@ -61,7 +61,7 @@ GridLayout {
         Label {
             visible: root.picked !== ""; Layout.fillWidth: true; wrapMode: Text.WordWrap
             readonly property bool correct: (root.picked === "-" ? "" : root.picked) === root.question.answer
-            color: correct ? "#2e7d32" : "#c62828"
+            color: correct ? controller.preferences.good : controller.preferences.bad
             text: (correct ? qsTr("Juste !") : qsTr("Non.")) + " " + qsTr("En %1 : %2.").arg(root.question.square || "").arg(root.host.pieceName(root.question.answer))
         }
     }

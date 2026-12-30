@@ -43,7 +43,7 @@ GridLayout {
         }
         Label {
             objectName: "judgeVerdict"; visible: root.answered; Layout.fillWidth: true; wrapMode: Text.WordWrap
-            color: root.distance === 0 ? "#2e7d32" : root.distance === 1 ? "#b26a00" : "#c62828"
+            color: root.distance === 0 ? controller.preferences.good : root.distance === 1 ? controller.preferences.caution : controller.preferences.bad
             text: root.distance === 0 ? qsTr("Juste !") : root.distance === 1 ? qsTr("Presque : la bonne réponse est juste à côté.") : qsTr("Non.")
         }
         Label { visible: root.answered; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: qsTr("Le moteur : %1 — %2").arg(root.quiz.eval || "").arg(root.quiz.line || "") }

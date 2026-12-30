@@ -54,6 +54,15 @@ TDialog {
                 TSpinBox { id: moveTime; objectName: "tournamentMoveTime"; from: 100; to: 5000; stepSize: 100; value: 300; editable: true }
                 Label { text: qsTr("Nulle adjugée après (demi-coups)") }
                 TSpinBox { id: maxPlies; from: 40; to: 600; stepSize: 20; value: 300; editable: true }
+                Label { text: qsTr("Test SPRT") }
+                TComboBox {
+                    id: sprt; objectName: "tournamentSprt"; Layout.fillWidth: true
+                    enabled: root.selected.length === 2
+                    readonly property int elo: enabled ? [0, 5, 10, 20, 50][currentIndex] : 0
+                    model: [qsTr("Aucun : nombre de parties fixé")].concat([5, 10, 20, 50].map(n => qsTr("Gagne-t-il %1 Elo ?").arg(n)))
+                    ToolTip.visible: hovered; ToolTip.delay: 500
+                    ToolTip.text: qsTr("Avec deux moteurs : le match s’arrête dès que la réponse est sûre à 95 %, que le premier choisi soit plus fort ou non.")
+                }
                 TCheckBox {
                     id: useBook; Layout.columnSpan: 2
                     text: qsTr("Ouvertures tirées du livre Polyglot")
@@ -62,7 +71,7 @@ TDialog {
             }
             Label {
                 color: palette.placeholderText; Layout.fillWidth: true; wrapMode: Text.WordWrap
-                text: root.pairs > 0 ? controller.counted(qsTr("%1 partie(s), environ %2 min au maximum.").arg(root.pairs * games.value)
+                text: sprt.elo ? qsTr("Le match dure aussi longtemps qu’il le faut : de quelques dizaines de parties pour un grand écart à des milliers pour un petit.") : root.pairs > 0 ? controller.counted(qsTr("%1 partie(s), environ %2 min au maximum.").arg(root.pairs * games.value)
                                           .arg(Math.ceil(root.pairs * games.value * maxPlies.value * moveTime.value / 60000)))
                                      : qsTr("Sélectionnez au moins deux profils.")
             }
@@ -70,7 +79,7 @@ TDialog {
                 TButton {
                     objectName: "startTournament"; text: qsTr("Lancer le tournoi"); accent: true
                     enabled: !root.tournament.running && root.selected.length >= 2 && root.selected.length <= 8
-                    onClicked: root.backend.startTournament(root.selected, games.value, moveTime.value, maxPlies.value, useBook.checked)
+                    onClicked: root.backend.startTournament(root.selected, games.value, moveTime.value, maxPlies.value, useBook.checked, sprt.elo)
                 }
                 TButton { text: qsTr("Arrêter"); enabled: root.tournament.running; onClicked: root.tournament.stop() }
             }
@@ -78,6 +87,13 @@ TDialog {
             ProgressBar {
                 Layout.fillWidth: true; visible: root.tournament.total > 0
                 from: 0; to: Math.max(1, root.tournament.total); value: root.tournament.played
+            }
+            RowLayout {
+                visible: root.tournament.running && root.tournament.total === 0 && root.tournament.played > 0
+                Layout.fillWidth: true; spacing: 8
+                Label { text: qsTr("Rejeté"); color: controller.preferences.bad }
+                ProgressBar { Layout.fillWidth: true; from: -1; to: 1; value: root.tournament.sprtProgress; Accessible.name: qsTr("Test SPRT") }
+                Label { text: qsTr("Confirmé"); color: controller.preferences.good }
             }
             GridLayout {
                 Layout.fillWidth: true; columns: 8; columnSpacing: 12; rowSpacing: 6

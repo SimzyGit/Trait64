@@ -37,7 +37,7 @@ if(T64_SANITIZERS AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
   add_link_options(-fsanitize=address,undefined)
 endif()
 find_package(Threads REQUIRED)
-add_library(t64core libs/core/game.cpp libs/core/drills.cpp libs/core/formats.cpp libs/core/parallel.cpp libs/core/explanation.cpp libs/core/html_export.cpp libs/core/training.cpp libs/core/structure.cpp libs/core/tactics.cpp libs/core/matepatterns.cpp libs/core/polyglot.cpp libs/core/ctg.cpp libs/core/treebooks.cpp libs/core/eboard.cpp libs/core/accuracy.cpp libs/core/findings.cpp libs/core/book.cpp libs/core/hardware.cpp libs/core/moveorder.cpp libs/core/qr.cpp libs/core/themes.cpp libs/core/cql.cpp libs/core/fsrs.cpp libs/core/styles.cpp libs/core/endings.cpp libs/core/voice.cpp libs/core/gif.cpp libs/core/video.cpp libs/core/league.cpp libs/core/pairing.cpp libs/core/rating.cpp libs/core/formations.cpp libs/core/terrains.cpp libs/core/scoresheet.cpp libs/core/variant.cpp libs/core/style.cpp)
+add_library(t64core libs/core/game.cpp libs/core/drills.cpp libs/core/formats.cpp libs/core/parallel.cpp libs/core/explanation.cpp libs/core/html_export.cpp libs/core/training.cpp libs/core/structure.cpp libs/core/tactics.cpp libs/core/matepatterns.cpp libs/core/polyglot.cpp libs/core/ctg.cpp libs/core/treebooks.cpp libs/core/eboard.cpp libs/core/accuracy.cpp libs/core/findings.cpp libs/core/book.cpp libs/core/hardware.cpp libs/core/moveorder.cpp libs/core/qr.cpp libs/core/themes.cpp libs/core/cql.cpp libs/core/fsrs.cpp libs/core/styles.cpp libs/core/endings.cpp libs/core/voice.cpp libs/core/gif.cpp libs/core/video.cpp libs/core/league.cpp libs/core/pairing.cpp libs/core/rating.cpp libs/core/formations.cpp libs/core/terrains.cpp libs/core/scoresheet.cpp libs/core/variant.cpp libs/core/style.cpp libs/core/anki.cpp)
 # Nayuki's QR Code generator (MIT), for the links a phone reads off the screen.
 add_library(qrcodegen STATIC third_party/qrcodegen/qrcodegen.cpp)
 target_include_directories(qrcodegen SYSTEM PUBLIC third_party/qrcodegen)
@@ -86,6 +86,11 @@ if(T64_BUILD_GUI)
       # test qui a laissé le banc de base planter pendant toute une migration de schéma.
       add_test(NAME database_benchmark_safety COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_database_benchmark.py $<TARGET_FILE:database_benchmark>)
       set_tests_properties(database_benchmark_safety PROPERTIES TIMEOUT 300)
+      # Des temps ne se comparent qu'entre programmes optimisés de la même façon.
+      if(CMAKE_BUILD_TYPE STREQUAL "Release")
+        add_test(NAME speed COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_speed.py $<TARGET_FILE:database_benchmark>)
+        set_tests_properties(speed PROPERTIES TIMEOUT 300 RUN_SERIAL TRUE)
+      endif()
       # Une phrase sans traduction retombe sur le français : l'interface anglaise se met
       # à parler français par endroits, et cela ne se voit qu'à l'usage.
       add_test(NAME translations COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_translations.py)
@@ -96,7 +101,7 @@ if(T64_BUILD_GUI)
       set_tests_properties(uninstall PROPERTIES TIMEOUT 120)
     endif()
   endif()
-  add_library(t64engine libs/engine/uci.cpp libs/engine/comparison.cpp libs/engine/tournament.cpp libs/engine/playouts.cpp
+  add_library(t64engine libs/engine/uci.cpp libs/engine/comparison.cpp libs/engine/tournament.cpp libs/engine/playouts.cpp libs/engine/deepening.cpp libs/engine/desk.cpp
                         libs/engine/discovery.cpp)
   target_link_libraries(t64engine PUBLIC t64core Qt6::Core)
   target_compile_options(t64engine PRIVATE ${T64_SHADOW_WARNING})
@@ -105,7 +110,7 @@ if(T64_BUILD_GUI)
   target_include_directories(t64analysis PUBLIC libs/analysis)
   target_link_libraries(t64analysis PUBLIC t64storage t64engine Qt6::Core)
   target_compile_options(t64analysis PRIVATE ${T64_SHADOW_WARNING})
-  add_library(t64updates libs/updates/releases.cpp libs/updates/updater.cpp libs/updates/signature.cpp
+  add_library(t64updates libs/updates/releases.cpp libs/updates/install.cpp libs/updates/updater.cpp libs/updates/signature.cpp
               third_party/tweetnacl/tweetnacl.c)
   target_include_directories(t64updates PUBLIC libs/updates PRIVATE third_party/tweetnacl)
   target_link_libraries(t64updates PUBLIC Qt6::Core Qt6::Network)
@@ -160,9 +165,12 @@ if(T64_BUILD_GUI)
     app/stoyko.cpp app/diagram_reader.cpp app/book_reader.cpp app/opponent.cpp app/reference.cpp
     app/sync.cpp app/rows_model.cpp app/voice_input.cpp app/voice.cpp app/club.cpp
     app/reading.cpp app/comfort.cpp app/lessons.cpp app/childhood.cpp app/entrants.cpp app/nearby.cpp
-    app/practice.cpp app/league.cpp app/portraits.cpp app/opening_names.cpp app/terrains.cpp app/mistakes.cpp app/upcoming.cpp app/together.cpp
+    app/headless.cpp app/links.cpp app/deepening.cpp app/repertoire_ideas.cpp
+    app/opening_study.cpp app/remote_engine.cpp app/practice.cpp app/league.cpp app/portraits.cpp app/opening_names.cpp app/terrains.cpp app/mistakes.cpp app/upcoming.cpp app/together.cpp
     app/screen_capture.cpp)
   set_target_properties(t64app PROPERTIES POSITION_INDEPENDENT_CODE ON)
+  # controller.h et ce qu'il inclut se lisaient soixante-dix fois : une seule suffit.
+  target_precompile_headers(t64app PRIVATE app/controller.h <QtConcurrentRun>)
   target_include_directories(t64app PUBLIC app)
   # Le décodeur MP3 des sons personnels (domaine public, CC0).
   target_include_directories(t64app SYSTEM PRIVATE third_party/minimp3)
@@ -239,8 +247,8 @@ if(T64_BUILD_GUI)
   elseif(WIN32)
     target_sources(trait64 PRIVATE assets/trait64.rc)
   endif()
-  file(GLOB_RECURSE T64_ASSETS CONFIGURE_DEPENDS assets/sounds/*.wav assets/guide/*.md assets/icons/*.svg assets/app/*.png assets/flags/*.png assets/pieces/*.svg assets/openings/*.tsv assets/names/*.txt assets/names/*.tsv assets/lessons/*.json assets/content/* assets/fonts/*.ttf)
-  set(T64_QML ui/Spoken.js ui/StartupProblem.qml ui/Terrains.qml ui/EndingReport.qml ui/OnlinePlay.qml ui/Upcoming.qml ui/Together.qml ui/MoveNotebook.qml ui/TDialog.qml ui/TComboBox.qml ui/TTextField.qml ui/TTextArea.qml ui/TCheckBox.qml ui/TRadio.qml ui/TSpinBox.qml ui/T64Sidebar.qml ui/T64Icon.qml ui/AnalysisQueue.qml ui/Preparation.qml ui/Repertoires.qml ui/Imports.qml ui/Downloads.qml ui/EngineOptions.qml ui/Home.qml ui/TTabButton.qml ui/Main.qml ui/Board.qml ui/TButton.qml ui/Piece.qml ui/Appearance.qml ui/PositionEditor.qml ui/Review.qml ui/Players.qml ui/Updates.qml ui/CompareEngines.qml ui/Tournament.qml ui/Puzzles.qml ui/Accounts.qml ui/ReviewImported.qml ui/AccuracyPanel.qml ui/Profiles.qml ui/SkillDashboard.qml ui/EvalBar.qml ui/EvalGraph.qml ui/SkillReport.qml ui/ProfilePage.qml ui/StudiesPage.qml ui/StudyCover.qml ui/PlayerName.qml ui/Avatar.qml ui/MoveQuality.qml ui/OpeningReport.qml ui/GamePreview.qml ui/StudyExplorer.qml ui/OnlineExplorer.qml ui/Coordinates.qml ui/Endgames.qml ui/Shortcuts.qml ui/Backups.qml ui/Guide.qml ui/TChip.qml ui/Crosstable.qml ui/Names.qml ui/Live.qml ui/MiniBoard.qml ui/TextZoom.qml ui/TournamentFinder.qml ui/LibraryCharts.qml ui/PositionQr.qml ui/Stoyko.qml ui/Plans.qml ui/Similar.qml ui/PanelWindow.qml ui/DockStack.qml ui/DockColumn.qml ui/TagsDialog.qml ui/OpponentPrep.qml ui/ReferenceBase.qml ui/PersonalStats.qml ui/TournamentLog.qml ui/ClubTournament.qml ui/MindTraining.qml ui/MindMemory.qml ui/MindDefence.qml ui/MindFollow.qml ui/MindSteps.qml ui/MindJudge.qml ui/BoardXray.qml ui/OwnAnalysis.qml ui/Simul.qml ui/StreamOverlay.qml ui/MatchSheet.qml ui/Novelties.qml ui/Scoresheet.qml ui/Portable.qml ui/MindCalm.qml ui/Formations.qml ui/TrainingSession.qml ui/Performances.qml ui/EloCalculator.qml ui/RepertoireScan.qml ui/OpeningPicker.qml ui/FollowedPlayers.qml ui/Bookmarks.qml ui/ElectronicBoard.qml ui/Correspondence.qml ui/Extensions.qml ui/Variants.qml ui/VariationTree.qml ui/SyncDialog.qml ui/Ribbon.qml ui/BasesPage.qml ui/MergeBases.qml ui/InterfaceSettings.qml ui/LazyDialog.qml ui/LazyPage.qml ui/EmptyState.qml ui/QuestionEditor.qml ui/LossFindings.qml ui/SquareHeatmaps.qml ui/RatingHistory.qml ui/OpeningLines.qml ui/OtbGameDialog.qml ui/ResultBar.qml ui/MobileMain.qml ui/PhoneTile.qml ui/PhoneTabs.qml ui/PhoneTools.qml ui/PhonePage.qml ui/PhoneHome.qml ui/PhonePlay.qml ui/PhoneBoard.qml ui/PhoneLibrary.qml ui/PhoneSettings.qml ui/AmbiancePicker.qml ui/TrainingStatus.qml ui/DayPlan.qml ui/QuickTour.qml ui/ChessClock.qml ui/OpeningQuiz.qml ui/GuessElo.qml ui/MatePatterns.qml ui/BoardChallenges.qml ui/ActivityPanel.qml ui/Activity.qml ui/DayGame.qml ui/GameSummary.qml ui/BookReader.qml ui/ScreenCapture.qml ui/NameField.qml ui/TabsMenu.qml ui/Lessons.qml ui/Entrants.qml ui/OpeningWheel.qml ui/Nearby.qml ui/Playouts.qml ui/Practical.qml ui/ComparePlayers.qml ui/YearReview.qml ui/MindIntuition.qml ui/MindThreat.qml ui/MindBlunder.qml ui/League.qml ui/BoardPortrait.qml)
+  file(GLOB_RECURSE T64_ASSETS CONFIGURE_DEPENDS assets/sounds/*.wav assets/guide/*.md assets/icons/*.svg assets/app/*.png assets/flags/*.png assets/pieces/*.svg assets/openings/*.tsv assets/names/*.txt assets/names/*.tsv assets/lessons/*.json assets/content/* assets/fonts/*.ttf assets/fonts/*.otf)
+  set(T64_QML ui/Spoken.js ui/StartupProblem.qml ui/Terrains.qml ui/EndingReport.qml ui/OnlinePlay.qml ui/Upcoming.qml ui/Together.qml ui/MoveNotebook.qml ui/TDialog.qml ui/TComboBox.qml ui/TTextField.qml ui/TTextArea.qml ui/TCheckBox.qml ui/TRadio.qml ui/TSpinBox.qml ui/T64Sidebar.qml ui/T64Icon.qml ui/AnalysisQueue.qml ui/Preparation.qml ui/Repertoires.qml ui/Imports.qml ui/Downloads.qml ui/EngineOptions.qml ui/Home.qml ui/TTabButton.qml ui/Main.qml ui/Board.qml ui/TButton.qml ui/Piece.qml ui/Appearance.qml ui/PositionEditor.qml ui/Review.qml ui/Players.qml ui/Updates.qml ui/CompareEngines.qml ui/Tournament.qml ui/Puzzles.qml ui/Accounts.qml ui/ReviewImported.qml ui/AccuracyPanel.qml ui/Profiles.qml ui/SkillDashboard.qml ui/EvalBar.qml ui/EvalGraph.qml ui/SkillReport.qml ui/ProfilePage.qml ui/StudiesPage.qml ui/StudyCover.qml ui/PlayerName.qml ui/Avatar.qml ui/MoveQuality.qml ui/OpeningReport.qml ui/GamePreview.qml ui/StudyExplorer.qml ui/OnlineExplorer.qml ui/Coordinates.qml ui/Endgames.qml ui/Shortcuts.qml ui/Backups.qml ui/Guide.qml ui/TChip.qml ui/Crosstable.qml ui/Names.qml ui/Live.qml ui/MiniBoard.qml ui/TextZoom.qml ui/TournamentFinder.qml ui/LibraryCharts.qml ui/PositionQr.qml ui/Stoyko.qml ui/Plans.qml ui/Similar.qml ui/PanelWindow.qml ui/DockStack.qml ui/DockColumn.qml ui/TagsDialog.qml ui/OpponentPrep.qml ui/ReferenceBase.qml ui/PersonalStats.qml ui/TournamentLog.qml ui/ClubTournament.qml ui/MindTraining.qml ui/MindMemory.qml ui/MindDefence.qml ui/MindFollow.qml ui/MindSteps.qml ui/MindJudge.qml ui/BoardXray.qml ui/OwnAnalysis.qml ui/Simul.qml ui/StreamOverlay.qml ui/MatchSheet.qml ui/Novelties.qml ui/Scoresheet.qml ui/Portable.qml ui/MindCalm.qml ui/Formations.qml ui/TrainingSession.qml ui/Performances.qml ui/EloCalculator.qml ui/RepertoireScan.qml ui/OpeningPicker.qml ui/FollowedPlayers.qml ui/Bookmarks.qml ui/ElectronicBoard.qml ui/Correspondence.qml ui/Extensions.qml ui/Variants.qml ui/VariationTree.qml ui/SyncDialog.qml ui/Ribbon.qml ui/BasesPage.qml ui/MergeBases.qml ui/InterfaceSettings.qml ui/LazyDialog.qml ui/LazyPage.qml ui/EmptyState.qml ui/QuestionEditor.qml ui/LossFindings.qml ui/SquareHeatmaps.qml ui/RatingHistory.qml ui/OpeningLines.qml ui/OtbGameDialog.qml ui/ResultBar.qml ui/MobileMain.qml ui/PhoneTile.qml ui/PhoneTabs.qml ui/PhoneTools.qml ui/PhonePage.qml ui/PhoneHome.qml ui/PhonePlay.qml ui/PhoneBoard.qml ui/PhoneLibrary.qml ui/PhoneSettings.qml ui/AmbiancePicker.qml ui/TrainingStatus.qml ui/DayPlan.qml ui/QuickTour.qml ui/ChessClock.qml ui/OpeningQuiz.qml ui/GuessElo.qml ui/MatePatterns.qml ui/BoardChallenges.qml ui/ActivityPanel.qml ui/Activity.qml ui/DayGame.qml ui/GameSummary.qml ui/BookReader.qml ui/ScreenCapture.qml ui/NameField.qml ui/TabsMenu.qml ui/Lessons.qml ui/Entrants.qml ui/OpeningWheel.qml ui/Nearby.qml ui/Playouts.qml ui/Practical.qml ui/ComparePlayers.qml ui/YearReview.qml ui/MindIntuition.qml ui/MindThreat.qml ui/MindBlunder.qml ui/League.qml ui/BoardPortrait.qml ui/TrainingPage.qml ui/ToolsPage.qml ui/HistoryButtons.qml ui/CommandsMenu.qml ui/LinePreview.qml ui/MovePicker.qml ui/DeepAnalysis.qml ui/GamePeek.qml ui/SideTrees.qml ui/RemoteEngine.qml ui/SettingsDialog.qml ui/PlayDialog.qml ui/AdvancedSearch.qml)
   # Les QML sont compilés avec l'application : le premier lancement n'a plus à le faire.
   function(t64_add_ui target)
     qt_add_qml_module(${target} URI Trait64 VERSION 1.0 RESOURCE_PREFIX / NO_RESOURCE_TARGET_PATH
@@ -307,6 +315,11 @@ if(T64_BUILD_GUI)
     target_link_libraries(storage_tests PRIVATE t64storage Qt6::Test SQLite::SQLite3)
     target_compile_definitions(storage_tests PRIVATE T64_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/tests")
     add_test(NAME storage COMMAND storage_tests)
+    add_executable(damaged_tests tests/damaged_tests.cpp)
+    target_link_libraries(damaged_tests PRIVATE t64storage)
+    target_compile_definitions(damaged_tests PRIVATE T64_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/tests")
+    add_test(NAME damaged_files COMMAND damaged_tests)
+    set_tests_properties(damaged_files PROPERTIES TIMEOUT 300)
     # Près d’une minute sur les machines Windows de GitHub : 52 à 56 s mesurées.
     set_tests_properties(storage PROPERTIES TIMEOUT 180)
     add_executable(repertoire_tests tests/repertoire_tests.cpp)
@@ -327,6 +340,8 @@ if(T64_BUILD_GUI)
     set_tests_properties(engine PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 60)
     add_test(NAME desktop_smoke COMMAND trait64 --smoke-test)
     if(Python3_EXECUTABLE AND UNIX AND NOT APPLE)
+      add_test(NAME headless COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_headless.py $<TARGET_FILE:trait64>)
+      set_tests_properties(headless PROPERTIES TIMEOUT 120)
       add_test(NAME startup COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_startup.py $<TARGET_FILE:trait64>)
     endif()
     set_tests_properties(desktop_smoke PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software" TIMEOUT 20)
@@ -337,6 +352,10 @@ if(T64_BUILD_GUI)
     qt_add_executable(desktop_tests tests/desktop_tests.cpp tests/workshop_checks.cpp tests/training_checks.cpp tests/reading_checks.cpp tests/comfort_checks.cpp tests/lesson_checks.cpp)
     target_compile_definitions(desktop_tests PRIVATE T64_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/tests")
     target_link_libraries(desktop_tests PRIVATE t64app Qt6::Test)
+    if(NOT MSVC)
+        # Une seule fonction de cinq mille lignes : l'optimiser prenait des minutes pour rien.
+        set_source_files_properties(tests/desktop_tests.cpp PROPERTIES COMPILE_OPTIONS "-O0")
+    endif()
     t64_add_ui(desktop_tests)
     add_test(NAME move_notebook COMMAND desktop_tests --move-notebook)
     # La notation d'une longue partie se reconstruit à chaque coup : sous ASan/UBSan,
@@ -381,6 +400,11 @@ if(T64_BUILD_GUI)
   # MACOSX_BUNDLE ; RUNTIME reste la destination sur les autres systèmes.
   install(TARGETS trait64 RUNTIME DESTINATION bin BUNDLE DESTINATION . LIBRARY DESTINATION lib)
   install(FILES assets/trait64.desktop DESTINATION share/applications)
+  # « debian12 » ou « debian13 » : la mise à jour reprend le même paquet, y compris sous Ubuntu.
+  if(T64_PACKAGE_TAG)
+    file(WRITE "${CMAKE_BINARY_DIR}/package" "${T64_PACKAGE_TAG}\n")
+    install(FILES "${CMAKE_BINARY_DIR}/package" DESTINATION share/trait64)
+  endif()
   install(FILES assets/trait64.svg DESTINATION share/icons/hicolor/scalable/apps)
   install(DIRECTORY assets/pieces/ DESTINATION share/doc/trait64/pieces FILES_MATCHING PATTERN "*.txt" PATTERN "*.md")
   install(FILES assets/openings/README.upstream.md assets/openings/LICENSE-CC0.txt DESTINATION share/doc/trait64/openings)

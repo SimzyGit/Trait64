@@ -34,8 +34,18 @@ TDialog {
     readonly property bool started:drill?drill.ready:!!quiz.fen
     // Un mode par son fichier, pour la séance du jour.
     function openMode(page){open();choose(modes.findIndex(m=>m.page===page))}
-    function choose(index){mode=index;score=0;asked=0;quiz={};picked="";if(drill)drill.quiz={};next()}
-    function judged(success){asked++;score+=Number(success)} // un demi-point pour une réponse voisine
+    function choose(index){mode=index;score=0;asked=0;run=0;level=Math.min(level,Math.max(1,modes[index].levels.length));quiz={};picked="";if(drill)drill.quiz={};next()}
+    // Trois réponses justes de suite : un cran plus dur. Deux fausses : un cran plus facile.
+    property bool adapts:true
+    property int run:0
+    function judged(success){
+        asked++;score+=Number(success) // un demi-point pour une réponse voisine
+        run=Number(success)===1?Math.max(0,run)+1:Number(success)===0?Math.min(0,run)-1:0
+        const step=run>=3?1:run<=-2?-1:0
+        if(!step)return
+        run=0
+        if(adapts)level=Math.max(1,Math.min(Math.max(1,modes[mode].levels.length),level+step))
+    }
     title:qsTr("Calcul de tête")
     anchors.centerIn:parent;modal:true;standardButtons:Dialog.Close
     width:Math.min(840,parent.width-32);height:Math.min(640,parent.height-32)
@@ -77,6 +87,8 @@ TDialog {
             Item {Layout.fillWidth:true}
             TComboBox {visible:model.length>0;objectName:"mindLevel";Layout.fillWidth:true;Layout.preferredWidth:170;Layout.maximumWidth:170;model:root.modes[root.mode].levels
                 currentIndex:root.level-1;onActivated:{root.level=currentIndex+1;root.next()}}
+            TCheckBox {objectName:"mindAdapts";visible:root.modes[root.mode].levels.length>0;text:qsTr("S’adapte");checked:root.adapts;onToggled:root.adapts=checked
+                ToolTip.visible:hovered;ToolTip.text:qsTr("Trois réponses justes de suite : un cran plus difficile. Deux erreurs : un cran plus facile.")}
             Label {text:qsTr("%1 / %2").arg(root.score%1?Math.floor(root.score)+"½":root.score).arg(root.asked);font.bold:true}
         }
         Label {
@@ -99,7 +111,7 @@ TDialog {
             ColumnLayout {
                 Layout.fillWidth:true;Layout.fillHeight:true;spacing:10
                 // Visualisation
-                Label {visible:root.mode===0;Layout.fillWidth:true;wrapMode:Text.WordWrap;font.pixelSize:17;text:root.moveText(root.quiz)}
+                Label {visible:root.mode===0;Layout.fillWidth:true;wrapMode:Text.WordWrap;font.pixelSize: Math.round(17 * controller.preferences.textScale);text:root.moveText(root.quiz)}
                 Label {visible:root.mode===0;Layout.fillWidth:true;wrapMode:Text.WordWrap;font.bold:true
                        text:qsTr("Après ces coups, qu’y a-t-il en %1 ?").arg(root.quiz.square||"")}
                 GridLayout {
@@ -130,7 +142,7 @@ TDialog {
                 }
                 Label {
                     objectName:"mindVerdict";visible:root.picked!=="";Layout.fillWidth:true;wrapMode:Text.WordWrap
-                    color:String(root.quiz.answer)===root.picked?"#2e7d32":"#c62828"
+                    color:String(root.quiz.answer)===root.picked?controller.preferences.good:controller.preferences.bad
                     text:(String(root.quiz.answer)===root.picked?qsTr("Juste !"):qsTr("Non."))+" "
                          +(root.mode===0?qsTr("En %1 : %2.").arg(root.quiz.square).arg(root.pieceName(root.quiz.answer))
                                         :qsTr("La suite : %1").arg(root.quiz.line||""))

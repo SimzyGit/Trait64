@@ -39,7 +39,7 @@ GridLayout {
                 onClicked: root.answer(modelData.uci)
             }
         }
-        Label { objectName: "intuitionVerdict"; visible: root.answered; font.bold: true; color: root.found ? "#2e7d32" : "#c62828"; text: root.found ? qsTr("Juste !") : root.picked === "-" ? qsTr("Trop tard.") : qsTr("Non.") }
+        Label { objectName: "intuitionVerdict"; visible: root.answered; font.bold: true; color: root.found ? controller.preferences.good : controller.preferences.bad; text: root.found ? qsTr("Juste !") : root.picked === "-" ? qsTr("Trop tard.") : qsTr("Non.") }
         Label { visible: root.answered; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: root.quiz.line || "" }
     }
 }

@@ -16,7 +16,7 @@ Item {
     readonly property bool side: width > height * 1.1
     readonly property bool gaming: !!state.playing || !!state.clockRunning
     readonly property bool erred: !!state.training && !!(state.mistake || {}).move
-    readonly property real unit: prefs.fontScale * prefs.uiScale
+    readonly property real unit: prefs.textScale
     property var hint: ({})
     // Des mesures explicites : des colonnes imbriquées se renvoyaient leur taille, et
     // l'échiquier s'affichait décalé tant que la fenêtre n'avait pas la sienne.

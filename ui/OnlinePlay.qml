@@ -14,7 +14,7 @@ TDialog {
     readonly property bool inGame: phase === "playing"
     readonly property bool board: inGame || phase === "over"
     readonly property var p: backend.preferences
-    readonly property real ui: p.fontScale * p.uiScale
+    readonly property real ui: p.textScale
     readonly property bool narrow: width < 640
     property bool ready: false
     property string from: ""
@@ -258,7 +258,7 @@ TDialog {
     // Sous les réglages : chercher, attendre, ou lire pourquoi cela n'a pas marché.
     footer: ColumnLayout {
         spacing: 0
-        Label { Layout.fillWidth: true; Layout.margins: 12; Layout.bottomMargin: 0; visible: !!root.game.error; wrapMode: Text.WordWrap; color: root.p.dark ? "#d98a7c" : "#b04a3a"; text: root.game.error || "" }
+        Label { Layout.fillWidth: true; Layout.margins: 12; Layout.bottomMargin: 0; visible: !!root.game.error; wrapMode: Text.WordWrap; color: root.p.dark ? "#d98a7c" : controller.preferences.bad; text: root.game.error || "" }
         RowLayout {
             Layout.fillWidth: true; Layout.margins: 12; spacing: 8; visible: !root.inGame
             BusyIndicator { running: root.phase === "waiting"; visible: running; implicitWidth: 28; implicitHeight: 28 }

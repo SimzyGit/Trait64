@@ -112,7 +112,7 @@ Item {
             visible: !root.ready
             text: qsTr("Analysez la partie pour voir la courbe.")
             color: root.backend.preferences.muted
-            font.pixelSize: Math.round(11 * root.backend.preferences.fontScale * root.backend.preferences.uiScale)
+            font.pixelSize: Math.round(11 * root.backend.preferences.textScale)
         }
 
         MouseArea {

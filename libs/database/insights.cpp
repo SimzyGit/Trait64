@@ -954,6 +954,10 @@ int Database::rebuildIndexes(const std::function<bool(int)> &progress) {
     ids.finish();
     lockFor("rebuild");
     try {
+        // Tout sera réécrit : partir de tables vides efface aussi ce qu'un défaut y aurait laissé.
+        if (light_)
+            for (const char *table : {"game_signatures", "game_material"})
+                sql(QString("DELETE FROM ") + table);
         int count = 0;
         for (auto id : list) {
             if (progress && !progress(count))

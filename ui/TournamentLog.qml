@@ -67,7 +67,7 @@ ScrollView {
                                 visible: card.modelData.change !== 0
                                 Layout.alignment: Qt.AlignRight
                                 text: (card.modelData.change > 0 ? "▲ +" : "▼ ") + card.modelData.change.toLocaleString(Qt.locale(), "f", 1)
-                                color: card.modelData.change > 0 ? "#3fa35a" : "#cf3d3d"
+                                color: card.modelData.change > 0 ? controller.preferences.good : controller.preferences.bad
                                 ToolTip.visible: changeHover.hovered
                                 ToolTip.text: qsTr("Variation Elo estimée à partir de votre Elo de %1 (K = %2) ; la fédération peut appliquer un autre coefficient.")
                                               .arg(card.modelData.elo).arg(card.modelData.elo >= 2400 ? 10 : 20)
@@ -83,6 +83,7 @@ ScrollView {
                             required property var modelData
                             Layout.fillWidth: true; implicitHeight: 26 * root.ui
                             onClicked: root.backend.loadGame(modelData.id)
+                            GamePeek { gameId: round.modelData.id; hovered: round.hovered }
                             contentItem: RowLayout {
                                 spacing: 8
                                 Label { text: round.modelData.round ? qsTr("R%1").arg(round.modelData.round) : "·"; Layout.preferredWidth: 40 * root.ui; color: palette.placeholderText }
@@ -92,7 +93,7 @@ ScrollView {
                                 Label {
                                     text: root.points(round.modelData.points); Layout.preferredWidth: 24 * root.ui; horizontalAlignment: Text.AlignRight
                                     font.weight: Font.DemiBold
-                                    color: round.modelData.points === 1 ? "#3fa35a" : round.modelData.points === 0 ? "#cf3d3d" : palette.text
+                                    color: round.modelData.points === 1 ? controller.preferences.good : round.modelData.points === 0 ? controller.preferences.bad : palette.text
                                 }
                             }
                         }

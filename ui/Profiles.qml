@@ -11,7 +11,7 @@ ColumnLayout {
     id: root
     required property var backend
     // « scale » appartient au type de base : un nom à soi évite de l'écraser.
-    readonly property real uiZoom: controller.preferences.fontScale * controller.preferences.uiScale
+    readonly property real uiZoom: controller.preferences.textScale
     spacing: 10
 
     // Un « ? » signale un classement que la dernière liste consultée n'a pas confirmé :

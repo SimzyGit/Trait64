@@ -195,7 +195,7 @@ Item {
                         id: body; objectName: "readerText"
                         width: text.width - 12; readOnly: true; wrapMode: TextEdit.Wrap; textFormat: TextEdit.RichText
                         color: root.p.foreground; selectByMouse: !root.p.touch; selectionColor: root.p.accentColor
-                        font.pixelSize: Math.round(15 * root.p.fontScale * root.p.uiScale * root.zoom)
+                        font.pixelSize: Math.round(15 * root.p.textScale * root.zoom)
                         text: root.opened && !root.pdf ? root.reader.html(root.page) : ""
                         onLinkActivated: link => {
                             // L'image suit le doigt ; le texte qui vient après donne sa solution.

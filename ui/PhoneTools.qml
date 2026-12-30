@@ -10,7 +10,7 @@ ColumnLayout {
     readonly property var prefs: controller.preferences
     visible: tools.length > 0
     spacing: 10
-    Label { visible: !!root.heading; Layout.fillWidth: true; Layout.topMargin: 6; wrapMode: Text.WordWrap; text: root.heading; font.weight: Font.DemiBold; font.pixelSize: Math.round(17 * root.prefs.fontScale * root.prefs.uiScale) }
+    Label { visible: !!root.heading; Layout.fillWidth: true; Layout.topMargin: 6; wrapMode: Text.WordWrap; text: root.heading; font.weight: Font.DemiBold; font.pixelSize: Math.round(17 * root.prefs.textScale) }
     GridLayout {
         Layout.fillWidth: true
         columns: Math.max(2, Math.min(root.tools.length === 4 ? 4 : 6, Math.floor(root.width / (root.tools.length === 4 ? 150 : 210)))); columnSpacing: 10; rowSpacing: 10

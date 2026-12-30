@@ -105,7 +105,7 @@ TDialog {
                     objectName: "calculatorChange"
                     text: elo.value > 0 ? root.signed(root.forecast.change) : "—"
                     font.pixelSize: Math.round(30 * root.ui * root.backend.preferences.fontScale); font.weight: Font.DemiBold
-                    color: root.forecast.change > 0 ? "#3fa35a" : root.forecast.change < 0 ? "#cf3d3d" : palette.text
+                    color: root.forecast.change > 0 ? controller.preferences.good : root.forecast.change < 0 ? controller.preferences.bad : palette.text
                 }
                 Label { text: elo.value > 0 ? qsTr("Nouvel Elo : %1 (K = %2)").arg(root.forecast.rating).arg(root.forecast.k) : qsTr("Sans Elo, la FIDE en calcule un après cinq parties classées.") ; Layout.fillWidth: true; wrapMode: Text.WordWrap }
                 Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText
@@ -127,7 +127,7 @@ TDialog {
                         Layout.fillWidth: true; spacing: 0; Layout.bottomMargin: 6
                         Label {
                             Layout.fillWidth: true; wrapMode: Text.WordWrap
-                            color: norm.modelData.achieved ? "#3fa35a" : palette.text
+                            color: norm.modelData.achieved ? controller.preferences.good : palette.text
                             text: norm.modelData.title + " · " + (norm.modelData.achieved ? qsTr("norme réalisée") : norm.modelData.needed < 0 ? qsTr("hors de portée")
                                 : norm.modelData.needed === 0 ? qsTr("score suffisant") : controller.counted(qsTr("encore %1 point(s) à prendre").arg(root.scoreText(norm.modelData.needed))))
                         }

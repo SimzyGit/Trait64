@@ -7,7 +7,7 @@ Trait64 ne cherche pas à reproduire un logiciel existant à l’identique : son
 | Logiciel libre / code source ouvert | ✅ AGPL-3.0+ | ❌ Propriétaire | ✅ GPLv2 | ✅ Open source |
 | Gratuit | ✅ | ❌ | ✅ | ✅ |
 | Linux | ✅ Cible principale | ❌ Natif Windows | ✅ | ✅ |
-| Windows / macOS | ✅ Publiés à chaque version (`.zip`, `.dmg`) ; mise à jour automatique sous Linux seulement | ✅ Windows | ✅ | ✅ |
+| Windows / macOS | ✅ Publiés à chaque version (`.zip`, `.dmg`), mise à jour automatique | ✅ Windows | ✅ | ✅ |
 | Fonctionnement local hors ligne | ✅ | ✅ | ✅ | ✅ |
 | Compte obligatoire pour les fonctions locales | ❌ | ❌ | ❌ | ❌ |
 | Gestion de bases de parties | ✅ SQLite | ✅ Très avancée | ✅ Très avancée | ✅ |

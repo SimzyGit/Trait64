@@ -138,6 +138,13 @@ def verify_assets(assets, manifest):
             raise ValueError(f"Remote checksum or size mismatch: {asset['name']}")
 
 
+def release_notes(text, version):
+    """The section of this version only. Every release used to carry the whole history: the
+    list Trait64 downloads to look for updates grew towards the size it refuses to read."""
+    section = re.search(rf"^## {re.escape(version)}\b.*?(?=^## |\Z)", text, re.M | re.S)
+    return section.group(0).strip() if section else text.split("\n## ", 1)[0].strip()
+
+
 def publish(api, directory, version, commit, notes, signer=None):
     manifest = package_manifest(directory, version)
     if not re.fullmatch(r"[0-9a-f]{40}", commit):
@@ -309,7 +316,8 @@ def main():
     try:
         release = publish(api, args.directory, args.version, os.environ["GITHUB_SHA"],
                           "Trait64 " + args.version + "\n\n" +
-                          Path("docs/RELEASE-NOTES.md").read_text(encoding="utf-8"), signer)
+                          release_notes(Path("docs/RELEASE-NOTES.md").read_text(encoding="utf-8"), args.version),
+                          signer)
     finally:
         signer.close()
     print("Published verified release:", release["html_url"])

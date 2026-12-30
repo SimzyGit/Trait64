@@ -11,7 +11,7 @@ Window {
     required property var backend
     required property string panel
     readonly property var prefs: backend.preferences
-    readonly property real textScale: prefs.fontScale * prefs.uiScale
+    readonly property real textScale: prefs.textScale
     width: panel === "graph" ? 720 : 560
     height: panel === "graph" ? 260 : panel === "board" ? 600 : 640
     color: prefs.background

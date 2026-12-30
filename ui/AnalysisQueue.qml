@@ -41,7 +41,7 @@ ColumnLayout {width:analysisqueueViewport.availableWidth;height:Math.max(analysi
             TButton { objectName: "nightNow"; text: qsTr("Lancer maintenant"); onClicked: root.backend.runNightAnalysis() }
         }
         Label {
-            Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText; font.pixelSize: 11
+            Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText; font.pixelSize: Math.round(11 * controller.preferences.textScale)
             text: qsTr("Les parties de vos profils arrivées depuis la dernière fois (toutes, sans profil), une seconde par position. Trait64 doit rester ouvert.")
         }
         Label { text: qsTr("Ajouter une copie de l’étude ouverte à la file"); font.bold: true }
@@ -84,7 +84,7 @@ TButton { text: qsTr("Pause"); enabled: root.job.status === "running" || root.jo
             TButton { text: qsTr("Retirer"); enabled: root.selectedId > 0 && root.job.status !== "running"; onClicked: { removeDialog.jobId = root.selectedId; removeDialog.open() } }
         }
         Label {
-            Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)
+            Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize:Math.round(11*controller.preferences.textScale)
             text: root.job.error || (root.job.identity && root.job.identity.name
                 ? root.job.identity.name + " · MultiPV " + root.job.config.multiPV + " · " + root.job.config.milliseconds + qsTr(" ms / position") +
                   (root.job.identity.cacheable ? qsTr(" · Cache actif") : qsTr(" · Cache désactivé : ressources externes non identifiées"))
@@ -116,7 +116,7 @@ TButton { text: "←"; enabled: (root.queue.state.offset || 0) > 0; onClicked: r
             TButton { text: qsTr("Ouvrir une copie"); enabled: (root.job.done || 0) > 0 && !root.backend.state.training; onClicked: { root.queue.openStudy(root.selectedId); root.close() } }
             TButton { text: qsTr("Exporter PGN"); enabled: (root.job.done || 0) > 0; onClicked: { exportDialog.jobId = root.selectedId; exportDialog.open() } }
         }
-        Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize:Math.round(10*controller.preferences.fontScale*controller.preferences.uiScale); opacity: .75
+        Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize:Math.round(10*controller.preferences.textScale); opacity: .75
             text: qsTr("Les résultats sont sauvegardés à chaque position. Après une interruption, utilisez Reprendre. WDL : estimation du moteur, vue des Blancs ; ce n’est pas une prédiction de votre résultat.") }
     }
 }

@@ -30,7 +30,7 @@ GridLayout {
         marks: {
             const out = {}
             if (root.quiz.square) out[root.quiz.square] = "#1565c0"
-            for (const s of root.picked) out[s] = root.answered && !root.quiz.answer.includes(s) ? "#c62828" : "#2e7d32"
+            for (const s of root.picked) out[s] = root.answered && !root.quiz.answer.includes(s) ? controller.preferences.bad : controller.preferences.good
             if (root.answered) for (const s of root.quiz.answer) if (!root.picked.includes(s)) out[s] = "#ef6c00"
             return out
         }
@@ -42,7 +42,7 @@ GridLayout {
         TButton { visible: root.ready && !root.answered; objectName: "defenceCheck"; text: qsTr("Vérifier"); accent: true; onClicked: root.check() }
         Label {
             visible: root.answered; objectName: "defenceVerdict"; Layout.fillWidth: true; wrapMode: Text.WordWrap
-            color: root.correct ? "#2e7d32" : "#c62828"
+            color: root.correct ? controller.preferences.good : controller.preferences.bad
             text: root.correct ? qsTr("Juste !") : qsTr("Il fallait : %1. En orange, les oubliées ; en rouge, les pièces de trop.").arg((root.quiz.answer || []).join(", "))
         }
     }

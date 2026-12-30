@@ -40,7 +40,7 @@ ColumnLayout {width:preparationViewport.availableWidth;height:Math.max(preparati
                 TButton {objectName:"fetchOpponent";text:root.fetching?qsTr("Téléchargement…"):qsTr("Récupérer les parties de ce pseudo")
                     enabled:!root.backend.busy&&/^[A-Za-z0-9_-]{2,30}$/.test(player.text.trim())
                     onClicked:{root.fetching=true;root.backend.importOnline(onlineSite.currentIndex===0?"lichess":"chesscom",player.text.trim(),1000)}}
-                Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;opacity:.7;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)
+                Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;opacity:.7;font.pixelSize:Math.round(11*controller.preferences.textScale)
                     text:qsTr("Ses 1 000 dernières parties, ajoutées à la bibliothèque ; le calcul suit.")}
             }
             Label {text:qsTr("Cadence")}
@@ -52,7 +52,7 @@ ColumnLayout {width:preparationViewport.availableWidth;height:Math.max(preparati
             Label {text:qsTr("Elo moyen des deux joueurs")}
             RowLayout {TSpinBox {id:minElo;from:0;to:4000;stepSize:100;editable:true} Label {text:qsTr("à")} TSpinBox {id:maxElo;from:0;to:4000;stepSize:100;editable:true}}
         }
-        Label {text:qsTr("Une borne Elo active exclut les parties où l’un des Elo manque ; une période active exclut les années inconnues. Aucun Elo n’est estimé.");Layout.fillWidth:true;wrapMode:Text.WordWrap;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
+        Label {text:qsTr("Une borne Elo active exclut les parties où l’un des Elo manque ; une période active exclut les années inconnues. Aucun Elo n’est estimé.");Layout.fillWidth:true;wrapMode:Text.WordWrap;font.pixelSize:Math.round(11*controller.preferences.textScale)}
         Flow {Layout.fillWidth:true;spacing:8
 TButton {objectName:"calculatePreparation";text:qsTr("Calculer depuis l’échiquier");enabled:!root.backend.busy;onClicked:root.calculate()}
             TButton {text:qsTr("Annuler");visible:!!root.preparationData.running;onClicked:root.backend.cancelPreparation()}
@@ -60,7 +60,7 @@ TButton {objectName:"calculatePreparation";text:qsTr("Calculer depuis l’échiq
             Label {text:root.preparationData.status||qsTr("Choisissez les filtres puis calculez les statistiques.");Layout.fillWidth:true;wrapMode:Text.WordWrap}
         }
         Label {text:root.preparationData.error||"";visible:text.length>0;Layout.fillWidth:true;wrapMode:Text.WordWrap}
-        Label {text:root.preparationData.fen||root.backend.state.fen;Layout.fillWidth:true;elide:Text.ElideMiddle;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
+        Label {text:root.preparationData.fen||root.backend.state.fen;Layout.fillWidth:true;elide:Text.ElideMiddle;font.pixelSize:Math.round(11*controller.preferences.textScale)}
         ListView {
             id:lines;objectName:"preparationResults";Layout.fillWidth:true;Layout.fillHeight:true;Layout.minimumHeight:170;clip:true;spacing:8
             model:root.preparationData.rows||[];ScrollBar.vertical:ScrollBar {}
@@ -69,18 +69,18 @@ TButton {objectName:"calculatePreparation";text:qsTr("Calculer depuis l’échiq
                 ColumnLayout {
                     id:body;anchors.left:parent.left;anchors.right:parent.right;anchors.top:parent.top;anchors.margins:12
                     RowLayout {
-                        Label {text:modelData.san;font.bold:true;font.pixelSize:Math.round(18*controller.preferences.fontScale*controller.preferences.uiScale);Layout.preferredWidth:80}
+                        Label {text:modelData.san;font.bold:true;font.pixelSize:Math.round(18*controller.preferences.textScale);Layout.preferredWidth:80}
                         Label {text:controller.counted(modelData.count+qsTr(" partie(s)"));Layout.fillWidth:true}
                         TButton {text:qsTr("Partie exemple");enabled:!root.backend.busy;onClicked:{root.backend.loadGame(modelData.example);root.close()}}
                         TButton {text:qsTr("Jouer la suite");enabled:!root.backend.busy && !root.backend.state.training;onClicked:{root.backend.playPreparedMove(modelData.uci);root.close()}}
                     }
                     Label {text:qsTr("Blancs gagnent : ")+modelData.white+qsTr(" · Nulles : ")+modelData.draw+qsTr(" · Noirs gagnent : ")+modelData.black+qsTr(" · Inachevées : ")+(modelData.count-modelData.white-modelData.draw-modelData.black);Layout.fillWidth:true;wrapMode:Text.WordWrap}
-                    Label {text:qsTr("Elo moyen : ")+(modelData.rated>0?Math.round(modelData.averageElo)+" ("+modelData.rated+qsTr(" parties renseignées)"):qsTr("non renseigné"))+qsTr(" · Dernière année connue : ")+(modelData.lastYear||qsTr("non renseignée"));Layout.fillWidth:true;wrapMode:Text.WordWrap;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
+                    Label {text:qsTr("Elo moyen : ")+(modelData.rated>0?Math.round(modelData.averageElo)+" ("+modelData.rated+qsTr(" parties renseignées)"):qsTr("non renseigné"))+qsTr(" · Dernière année connue : ")+(modelData.lastYear||qsTr("non renseignée"));Layout.fillWidth:true;wrapMode:Text.WordWrap;font.pixelSize:Math.round(11*controller.preferences.textScale)}
                 }
             }
             EmptyState {anchors.centerIn:parent;visible:lines.count===0 && !root.preparationData.running;icon:"qrc:/assets/icons/preparation.svg";title:qsTr("Aucune suite affichée.")}
         }
-        Label {text:qsTr("Une partie compte une fois par coup, quel que soit l’ordre des coups ou les répétitions. Ces fréquences décrivent la base sélectionnée ; elles ne prouvent ni la qualité d’un coup ni sa nouveauté théorique.");Layout.fillWidth:true;wrapMode:Text.WordWrap;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
+        Label {text:qsTr("Une partie compte une fois par coup, quel que soit l’ordre des coups ou les répétitions. Ces fréquences décrivent la base sélectionnée ; elles ne prouvent ni la qualité d’un coup ni sa nouveauté théorique.");Layout.fillWidth:true;wrapMode:Text.WordWrap;font.pixelSize:Math.round(11*controller.preferences.textScale)}
     }
 }
     Native.FileDialog {id:exportCsv;title:qsTr("Exporter la préparation");fileMode:Native.FileDialog.SaveFile;defaultSuffix:"csv";nameFilters:["CSV (*.csv)"];onAccepted:root.backend.exportPreparation(selectedFile.toString())}

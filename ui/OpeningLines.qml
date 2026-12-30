@@ -27,15 +27,15 @@ ColumnLayout {
                 id: row; anchors.fill: parent; anchors.leftMargin: 18; anchors.rightMargin: 4; spacing: 10
                 Rectangle { width: 10; height: 10; radius: 4; border.width: 1; border.color: palette.mid
                             color: modelData.white ? "#f4f1ea" : "#3b3a36" }
-                Label { text: modelData.text; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize: 12 }
+                Label { text: modelData.text; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize: Math.round(12 * controller.preferences.textScale) }
                 Label { text: controller.counted(qsTr("%1 partie(s) · %2 %").arg(modelData.games).arg(modelData.share))
-                        color: palette.placeholderText; font.pixelSize: 11; Layout.preferredWidth: 120
+                        color: palette.placeholderText; font.pixelSize: Math.round(11 * controller.preferences.textScale); Layout.preferredWidth: 120
                         horizontalAlignment: Text.AlignRight
                         ToolTip.visible: shareHover.hovered; ToolTip.text: qsTr("Part des parties jouées avec cette couleur dans l’ouverture")
                         HoverHandler { id: shareHover } }
                 ProgressBar { from: 0; to: 100; value: Math.max(0, modelData.score); Layout.preferredWidth: 80 }
                 Label { text: modelData.score < 0 ? "—" : modelData.score + " %"; Layout.preferredWidth: 44
-                        horizontalAlignment: Text.AlignRight; font.pixelSize: 12 }
+                        horizontalAlignment: Text.AlignRight; font.pixelSize: Math.round(12 * controller.preferences.textScale) }
             }
         }
     }

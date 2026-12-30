@@ -8,7 +8,7 @@ import QtQuick.Layouts
 TDialog {
     id: root
     required property var backend
-    readonly property real textScale: backend.preferences.fontScale * backend.preferences.uiScale
+    readonly property real textScale: backend.preferences.textScale
     property var chosen: []
     title: qsTr("Fusionner des bases")
     width: Math.min(560 * Math.max(1, textScale), parent.width - 32)

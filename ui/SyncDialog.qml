@@ -32,7 +32,7 @@ TDialog {
             TTextField { id: user; objectName: "syncUser"; Layout.fillWidth: true; Layout.preferredWidth: 1; placeholderText: qsTr("Identifiant"); text: root.sync.user || ""; inputMethodHints: Qt.ImhNoAutoUppercase }
             TTextField { id: password; objectName: "syncPassword"; Layout.fillWidth: true; Layout.preferredWidth: 1; echoMode: TextInput.Password; placeholderText: root.sync.remote ? qsTr("Mot de passe enregistré") : qsTr("Mot de passe") }
         }
-        Label { visible: root.server && address.text.trim().indexOf("ftp://") === 0; Layout.fillWidth: true; wrapMode: Text.WordWrap; color: "#b26a00"; text: qsTr("En ftp://, votre mot de passe voyage en clair. Préférez ftps:// si le serveur le permet.") }
+        Label { visible: root.server && address.text.trim().indexOf("ftp://") === 0; Layout.fillWidth: true; wrapMode: Text.WordWrap; color: controller.preferences.caution; text: qsTr("En ftp://, votre mot de passe voyage en clair. Préférez ftps:// si le serveur le permet.") }
         RowLayout {
             visible: !root.server; Layout.fillWidth: true; spacing: 8
             Label { Layout.fillWidth: true; elide: Text.ElideMiddle; text: root.folder || qsTr("Aucun dossier choisi") }

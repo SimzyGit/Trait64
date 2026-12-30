@@ -108,7 +108,7 @@ TDialog {
                     }
                 }
                 // La colline du Roi de la colline : d4, e4, d5, e5.
-                Rectangle {visible:root.game.variant==="kingofthehill";color:"transparent";border.color:"#2f7d5b";border.width:3
+                Rectangle {visible:root.game.variant==="kingofthehill";color:"transparent";border.color:controller.preferences.good;border.width:3
                     x:board.width*3/8;y:board.height*3/8;width:board.width/4;height:width}
                 Rectangle {
                     visible:root.promotionTo>=0;anchors.centerIn:parent;width:4*56+20;height:76;radius:8;color:palette.window;border.color:palette.mid
@@ -148,7 +148,7 @@ TDialog {
                       qsTr("Une prise fait exploser toutes les pièces autour de la case, sauf les pions. Faire sauter le roi adverse gagne.")][variantBox.currentIndex]
             }
             Label {
-                visible:opponentBox.currentIndex===1&&!root.game.enginePath;Layout.fillWidth:true;wrapMode:Text.WordWrap;color:"#c0392b"
+                visible:opponentBox.currentIndex===1&&!root.game.enginePath;Layout.fillWidth:true;wrapMode:Text.WordWrap;color:controller.preferences.bad
                 text:qsTr("Fairy-Stockfish est introuvable : installez-le depuis « Moteurs et bases à télécharger », ou choisissez son exécutable.")
             }
             Flow {
@@ -173,7 +173,7 @@ TDialog {
                 }
             }
             Label {
-                objectName:"variantStatus";visible:!!root.game.active;Layout.fillWidth:true;wrapMode:Text.WordWrap;font.pixelSize:16
+                objectName:"variantStatus";visible:!!root.game.active;Layout.fillWidth:true;wrapMode:Text.WordWrap;font.pixelSize: Math.round(16 * controller.preferences.textScale)
                 text:root.game.result?root.game.result+" — "+root.game.reason
                      :root.game.thinking?qsTr("Fairy-Stockfish réfléchit…")
                      :root.game.whiteToMove?qsTr("Trait aux blancs"):qsTr("Trait aux noirs")

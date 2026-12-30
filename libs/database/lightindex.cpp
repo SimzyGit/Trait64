@@ -39,7 +39,33 @@
 namespace t64 {
 namespace {
 const char *const samePositions = "(key,uci) IN(SELECT key,uci FROM positions WHERE game_id=%1 AND uci<>'')";
+// Rangées par structure de pions, l'ordre où on les cherche : la table est son propre index.
+// Une bibliothèque d'avant 1.16 les garde par partie, avec un index à côté presque aussi gros ;
+// les mêmes requêtes servent les deux, et « Compacter » fait passer de l'un à l'autre.
+const char *const signatureTable =
+    "CREATE TABLE %1(pawns INTEGER NOT NULL,material INTEGER NOT NULL,game_id INTEGER NOT NULL,late INTEGER NOT "
+    "NULL,PRIMARY KEY(pawns,material,game_id)) WITHOUT ROWID";
 } // namespace
+
+void Database::packSignatures() {
+    QSqlQuery old(db_);
+    if (!old.exec("SELECT 1 FROM sqlite_schema WHERE name='game_signatures_pawns'") || !old.next())
+        return;
+    old.finish();
+    lockFor("pack");
+    try {
+        sql(QString(signatureTable).arg("packed_signatures"));
+        sql("INSERT INTO packed_signatures(pawns,material,game_id,late) SELECT pawns,material,game_id,late FROM "
+            "game_signatures ORDER BY 1,2,3");
+        sql("DROP TABLE game_signatures");
+        sql("ALTER TABLE packed_signatures RENAME TO game_signatures");
+        sql("RELEASE pack");
+    } catch (...) {
+        sql("ROLLBACK TO pack");
+        sql("RELEASE pack");
+        throw;
+    }
+}
 
 // Dix compteurs de quatre bits, rois exclus : le matériel tient dans un entier court,
 // se compare sans chaîne et reste lisible à qui voudrait le décoder.
@@ -100,22 +126,36 @@ void Database::creditOpeningStats(qint64 id) {
     run(q);
 }
 
+// Signatures et matériel sont rangés par valeur, pas par partie : on retrouve les lignes à
+// retirer en rejouant l'ancien PGN. À appeler tant qu'il est encore en base.
+void Database::forgetSignatures(const Prepared &game, qint64 id) {
+    auto &read = statement("SELECT pgn FROM games WHERE id=?");
+    read.bindValue(0, id);
+    run(read);
+    const auto pgn = read.next() ? read.value(0).toString() : QString();
+    read.finish();
+    const auto old = pgn == game.pgn ? Prepared() : prepareRecord(pgn.toStdString(), [](const Game &) { return false; });
+    const auto &was = pgn == game.pgn ? game : old;
+    auto &sign = statement("DELETE FROM game_signatures WHERE pawns=? AND material=? AND game_id=?");
+    for (const auto &[signature, late] : was.signatures) {
+        sign.bindValue(0, signature.first);
+        sign.bindValue(1, signature.second);
+        sign.bindValue(2, id);
+        run(sign);
+    }
+    auto &owned = statement("DELETE FROM game_material WHERE material=? AND game_id=?");
+    for (const auto material : was.materials) {
+        owned.bindValue(0, material);
+        owned.bindValue(1, id);
+        run(owned);
+    }
+}
+
 void Database::indexGame(const Prepared &game, qint64 id, bool existing) {
     if (existing) {
-        // Le matériel se retire d'après les signatures, tant qu'elles sont encore là :
-        // sa table est rangée par matériel, pas par partie.
-        auto &material =
-            statement("DELETE FROM game_material WHERE game_id=? AND material IN(SELECT material "
-                      "FROM game_signatures WHERE game_id=?)");
-        material.bindValue(0, id);
-        material.bindValue(1, id);
-        run(material);
-        for (const char *text : {"DELETE FROM game_signatures WHERE game_id=?",
-                                 "DELETE FROM variation_positions WHERE game_id=?"}) {
-            auto &erase = statement(text);
-            erase.bindValue(0, id);
-            run(erase);
-        }
+        auto &erase = statement("DELETE FROM variation_positions WHERE game_id=?");
+        erase.bindValue(0, id);
+        run(erase);
     }
     static const QString addPosition = "INSERT INTO positions(game_id,ply,key,uci,san) VALUES(?,?,?,?,?)";
     static const QString keepPosition =
@@ -138,7 +178,7 @@ void Database::indexGame(const Prepared &game, qint64 id, bool existing) {
         side.bindValue(2, key);
         run(side);
     }
-    static const QString addSignature = "INSERT INTO game_signatures(game_id,pawns,material,late) VALUES(?,?,?,?)";
+    static const QString addSignature = "INSERT OR REPLACE INTO game_signatures(game_id,pawns,material,late) VALUES(?,?,?,?)";
     static const QString keepSignature =
         "INSERT INTO incoming_signatures(game_id,pawns,material,late) VALUES(?,?,?,?)";
     auto &sign = statement(incoming_ ? keepSignature : addSignature);
@@ -154,7 +194,7 @@ void Database::indexGame(const Prepared &game, qint64 id, bool existing) {
     themes.bindValue(0, id);
     themes.bindValue(1, game.themes);
     run(themes);
-    static const QString addMaterial = "INSERT INTO game_material(material,game_id) VALUES(?,?)";
+    static const QString addMaterial = "INSERT OR IGNORE INTO game_material(material,game_id) VALUES(?,?)";
     auto &owned = statement(addMaterial);
     for (const auto material : game.materials) {
         owned.bindValue(0, material);
@@ -432,9 +472,7 @@ void Database::upgradeV12(int originalVersion) {
         // Deux tables : les couples (pions, matériel) de chaque partie, et à part le
         // matériel seul, rangé par matériel — une douzaine de lignes par partie au lieu
         // d'un troisième index sur toutes les signatures.
-        sql("CREATE TABLE game_signatures(game_id INTEGER NOT NULL REFERENCES games(id) ON DELETE CASCADE,"
-            "pawns INTEGER NOT NULL,material INTEGER NOT NULL,late INTEGER NOT NULL,PRIMARY "
-            "KEY(game_id,pawns,material)) WITHOUT ROWID");
+        sql(QString(signatureTable).arg("game_signatures"));
         sql("CREATE TABLE game_material(material INTEGER NOT NULL,game_id INTEGER NOT NULL REFERENCES "
             "games(id) "
             "ON DELETE CASCADE,PRIMARY KEY(material,game_id)) WITHOUT ROWID");
@@ -454,13 +492,12 @@ void Database::upgradeV12(int originalVersion) {
         // dans une variante dont l'ancien index ne dit pas la profondeur — dans le doute,
         // elle sera rejouée plutôt qu'oubliée.
         sql(QString(
-                "INSERT INTO game_signatures SELECT a.game_id,a.pawns,m.code,MAX(COALESCE((SELECT MAX(p.ply) "
+                "INSERT INTO game_signatures(game_id,pawns,material,late) SELECT a.game_id,a.pawns,m.code,MAX(COALESCE((SELECT MAX(p.ply) "
                 "FROM positions p WHERE p.key=a.key AND p.game_id=a.game_id)>=%1,1)) FROM all_positions a "
                 "JOIN material_codes m ON m.text=a.material GROUP BY a.game_id,a.pawns,m.code")
                 .arg(indexedPlies));
         sql("INSERT OR IGNORE INTO game_material SELECT material,game_id FROM game_signatures");
         sql("DROP TABLE material_codes");
-        sql("CREATE INDEX game_signatures_pawns ON game_signatures(pawns,material,late)");
         // Des variantes, seules les positions absentes de la ligne principale méritent
         // leur propre ligne : les autres se retrouvent déjà par la partie.
         sql("CREATE TABLE variation_positions(game_id INTEGER NOT NULL REFERENCES games(id) ON DELETE "

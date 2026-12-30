@@ -8,7 +8,7 @@ TDialog {
     required property var backend
     required property var shell
     readonly property var prefs: backend.preferences
-    readonly property real unit: prefs.fontScale * prefs.uiScale
+    readonly property real unit: prefs.textScale
     title: qsTr("Paramètres"); modal: true; anchors.centerIn: parent; standardButtons: Dialog.Close
     width: Math.min(640, parent.width - 32); height: parent.height - 32
     component Heading: Label { Layout.fillWidth: true; Layout.topMargin: 12; font.weight: Font.DemiBold; font.pixelSize: Math.round(17 * root.unit); wrapMode: Text.WordWrap }

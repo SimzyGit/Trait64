@@ -28,7 +28,7 @@ TDialog {
     ColumnLayout {
         anchors.fill:parent;spacing:8
         Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;text:qsTr("Cliquez « Changer » puis pressez la combinaison voulue. Échap renonce.")}
-        Label {objectName:"shortcutProblem";Layout.fillWidth:true;wrapMode:Text.WordWrap;visible:root.problem!=="";text:root.problem;color:"#c9483a"}
+        Label {objectName:"shortcutProblem";Layout.fillWidth:true;wrapMode:Text.WordWrap;visible:root.problem!=="";text:root.problem;color:controller.preferences.bad}
         ListView {
             id:list;Layout.fillWidth:true;Layout.fillHeight:true;clip:true;spacing:4;model:root.actions
             ScrollBar.vertical:ScrollBar {}

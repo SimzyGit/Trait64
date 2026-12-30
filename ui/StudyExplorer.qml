@@ -31,7 +31,7 @@ ColumnLayout {
 
     spacing: 6
 
-    function s(base) { return Math.round(base * p.fontScale * p.uiScale) }
+    function s(base) { return Math.round(base * p.textScale) }
     function reload() {
         root.rows = root.folder === "" ? [] : root.books ? root.backend.bookTree(root.folder, root.expanded, search.text)
                   : root.backend.studyTree(root.folder, root.expanded, search.text)
@@ -310,7 +310,7 @@ ColumnLayout {
                                 anchors.centerIn: parent
                                 width: root.s(14); height: root.s(14)
                                 source: "qrc:/assets/icons/" + parent.modelData.icon + ".svg"
-                                color: parent.modelData.what === "trash" && parent.hovered ? "#cf3d3d"
+                                color: parent.modelData.what === "trash" && parent.hovered ? controller.preferences.bad
                                                                                            : root.p.foreground
                             }
                         }

@@ -32,7 +32,7 @@ TDialog {
                 ToolTip.text:qsTr("Ouvrir la partie la mieux classée où ce coup a été joué")
                 contentItem:RowLayout {spacing:8
                     Label {text:modelData.text;font.weight:Font.DemiBold;Layout.preferredWidth:64*root.ui}
-                    Label {text:modelData.rupture?qsTr("rupture"):"";color:"#c0392b";Layout.preferredWidth:64*root.ui;font.pixelSize:Math.round(11*root.ui)}
+                    Label {text:modelData.rupture?qsTr("rupture"):"";color:controller.preferences.bad;Layout.preferredWidth:64*root.ui;font.pixelSize:Math.round(11*root.ui)}
                     Item {Layout.fillWidth:true;Layout.preferredHeight:10*root.ui
                         Rectangle {height:parent.height;radius:4;color:root.backend.preferences.accentColor;opacity:.75
                             width:parent.width*modelData.share/100}

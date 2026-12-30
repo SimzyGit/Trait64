@@ -31,11 +31,11 @@ ColumnLayout {
              : category === "maybe-loss" ? qsTr("perd peut-être") : qsTr("inconnu")
     }
     function tone(category) {
-        return category.indexOf("win") >= 0 ? "#3fa66b" : category.indexOf("loss") >= 0 ? "#cf3d3d" : p.muted
+        return category.indexOf("win") >= 0 ? "#3fa66b" : category.indexOf("loss") >= 0 ? controller.preferences.bad : p.muted
     }
     spacing: 4
 
-    function s(base) { return Math.round(base * p.fontScale * p.uiScale) }
+    function s(base) { return Math.round(base * p.textScale) }
     function ask() {
         if (!root.active)
             return
@@ -198,7 +198,7 @@ ColumnLayout {
             horizontalAlignment: Text.AlignHCenter
             wrapMode: Text.Wrap
             visible: root.total === 0
-            color: root.report.error ? "#cf3d3d" : root.p.muted
+            color: root.report.error ? controller.preferences.bad : root.p.muted
             font.pixelSize: root.s(11)
             text: root.report.running ? root.source === "chessdb" ? qsTr("Interrogation de chessdb.cn…") : qsTr("Interrogation de Lichess…")
                   : root.report.error ? root.backend.uiText(root.report.error)

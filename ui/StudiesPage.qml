@@ -263,7 +263,7 @@ ColumnLayout {
                         ? (root.collection && Number(root.collection.id) === Number(modelData.id))
                         : (!root.collection && Number(modelData.id) === Number(root.selectedId))
                     width: list.width
-                    height: 46 * controller.preferences.fontScale * controller.preferences.uiScale
+                    height: 46 * controller.preferences.textScale
                     color: current ? Qt.rgba(root.preferences.accentColor.r, root.preferences.accentColor.g,
                                              root.preferences.accentColor.b, .18)
                          : rowHover.hovered ? Qt.rgba(root.preferences.accentColor.r,
@@ -314,8 +314,7 @@ ColumnLayout {
                                 Layout.fillWidth: true
                                 elide: Text.ElideRight
                                 color: root.preferences.muted
-                                font.pixelSize: Math.round(11 * controller.preferences.fontScale
-                                                           * controller.preferences.uiScale)
+                                font.pixelSize: Math.round(11 * controller.preferences.textScale)
                                 // Un recueil se compte en parties, un répertoire en positions :
                                 // ce ne sont pas les mêmes objets.
                                 text: (studyRow.isCollection
@@ -341,8 +340,7 @@ ColumnLayout {
                                 anchors.centerIn: parent
                                 text: modelData.due || 0
                                 color: "#ffffff"
-                                font.pixelSize: Math.round(11 * controller.preferences.fontScale
-                                                           * controller.preferences.uiScale)
+                                font.pixelSize: Math.round(11 * controller.preferences.textScale)
                                 font.weight: Font.DemiBold
                             }
                         }
@@ -419,10 +417,16 @@ ColumnLayout {
                 Layout.fillHeight: true
                 visible: !root.collection && root.selectedId <= 0
                 EmptyState {
+                    id: emptyStudies
                     anchors.centerIn: parent
                     icon: "qrc:/assets/icons/studies.svg"
                     muted: root.preferences.muted
-                    hint: qsTr("Choisissez une étude dans la liste.")
+                    readonly property bool none: root.studies.length === 0
+                    title: none ? qsTr("Vos études et vos répertoires, chapitre par chapitre.") : ""
+                    hint: none ? qsTr("Un répertoire à retenir, un cours, des parties commentées : une étude garde les coups, les variantes et vos notes, et se révise.")
+                               : qsTr("Choisissez une étude dans la liste.")
+                    TButton { objectName: "studiesEmptyNew"; visible: emptyStudies.none; accent: true; text: qsTr("Nouvelle étude"); enabled: root.editable; onClicked: { newStudyName.clear(); newStudyDialog.open() } }
+                    TButton { objectName: "studiesExample"; visible: emptyStudies.none; text: qsTr("Ouvrir un exemple"); enabled: root.editable; onClicked: root.backend.openExampleStudy() }
                 }
             }
 
@@ -500,8 +504,7 @@ ColumnLayout {
                     Label {
                         Layout.fillWidth: true
                         text: root.collection ? root.collection.name : ""
-                        font.pixelSize: Math.round(18 * controller.preferences.fontScale
-                                                   * controller.preferences.uiScale)
+                        font.pixelSize: Math.round(18 * controller.preferences.textScale)
                         font.weight: Font.DemiBold
                         elide: Text.ElideRight
                     }
@@ -601,7 +604,7 @@ ColumnLayout {
                         delegate: Rectangle {
                             required property var modelData
                             width: ListView.view.width
-                            height: 34 * controller.preferences.fontScale * controller.preferences.uiScale
+                            height: 34 * controller.preferences.textScale
                             color: !modelData.header && Number(modelData.id) === root.chapterId
                                    ? Qt.rgba(root.preferences.accentColor.r, root.preferences.accentColor.g,
                                              root.preferences.accentColor.b, .22)
@@ -688,8 +691,7 @@ ColumnLayout {
                         Layout.fillWidth: true
                         text: root.detail.name || ""
                         elide: Text.ElideRight
-                        font.pixelSize: Math.round(18 * controller.preferences.fontScale
-                                                   * controller.preferences.uiScale)
+                        font.pixelSize: Math.round(18 * controller.preferences.textScale)
                         font.weight: Font.DemiBold
                     }
                 }
@@ -748,8 +750,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
                     opacity: .7
-                    font.pixelSize: Math.round(10 * controller.preferences.fontScale
-                                               * controller.preferences.uiScale)
+                    font.pixelSize: Math.round(10 * controller.preferences.textScale)
                     text: qsTr("Une étude est un PGN : ce que vous exportez ici se relit dans En Croissant, Pawn Appétit ou n’importe quel logiciel d’échecs.")
                 }
             }
@@ -944,8 +945,8 @@ ColumnLayout {
         id: exportPgn
         title: qsTr("Exporter cette étude")
         fileMode: Native.FileDialog.SaveFile
-        defaultSuffix: "pgn"
-        nameFilters: ["PGN (*.pgn)"]
+        defaultSuffix: selectedNameFilter.index === 1 ? "txt" : "pgn"
+        nameFilters: ["PGN (*.pgn)", qsTr("Cartes Anki") + " (*.txt)"]
         onAccepted: root.backend.exportRepertoire(root.selectedId, selectedFile.toString())
     }
 

@@ -45,7 +45,7 @@ TDialog {
     onChosenChanged: load()
 
     // Les largeurs suivent la taille du texte choisie dans les préférences.
-    function w(base) { return Math.round(base * p.fontScale * p.uiScale) }
+    function w(base) { return Math.round(base * p.textScale) }
     function percent(part) {
         return root.total > 0 ? Math.round(100 * Number(part || 0) / root.total) + " %" : "—"
     }
@@ -73,7 +73,7 @@ TDialog {
             Label {
                 Layout.fillWidth: true
                 text: root.report.name || qsTr("Position hors des ouvertures nommées")
-                font.pixelSize: Math.round(15 * root.p.fontScale * root.p.uiScale)
+                font.pixelSize: Math.round(15 * root.p.textScale)
                 font.weight: Font.DemiBold
                 color: root.p.foreground
                 elide: Text.ElideRight
@@ -102,6 +102,14 @@ TDialog {
                 onActivated: root.load()
             }
             Item {Layout.fillWidth: true}
+            TButton {
+                objectName: "writeOpeningStudy"
+                text: qsTr("Rédiger l’étude")
+                enabled: root.total >= 10 && !root.report.running
+                onClicked: {root.close(); root.backend.writeOpeningStudy()}
+                ToolTip.visible: hovered
+                ToolTip.text: qsTr("Une étude commentée de cette position : les coups, leurs résultats, les plans et les parties à revoir.")
+            }
         }
 
         // Les filtres de Lichess, et seulement les siens : les parties de maîtres ne sont
@@ -151,7 +159,7 @@ TDialog {
             Layout.fillWidth: true
             visible: !!root.report.error
             text: root.backend.uiText(root.report.error || "")
-            color: "#cf3d3d"
+            color: controller.preferences.bad
             wrapMode: Text.WordWrap
         }
         Label {
@@ -296,7 +304,7 @@ TDialog {
                                 id: tick
                                 anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter
                                 height: root.w(15)
-                                font.pixelSize: Math.round(10 * root.p.fontScale * root.p.uiScale); color: root.p.muted
+                                font.pixelSize: Math.round(10 * root.p.textScale); color: root.p.muted
                                 text: parent.index === 0 || parent.index === years.count - 1 || (parent.modelData.year % 10 === 0 && parent.index > 3 && parent.index < years.count - 4) ? parent.modelData.year : ""
                             }
                         }
@@ -336,6 +344,7 @@ TDialog {
                         color: hover.hovered ? root.p.accent : root.p.foreground
                         elide: Text.ElideRight
                         HoverHandler {id: hover; cursorShape: Qt.PointingHandCursor}
+                        GamePeek {gameId: root.online ? 0 : modelData.id; hovered: hover.hovered}
                         TapHandler {
                             onTapped: {
                                 if (root.online)
@@ -358,7 +367,7 @@ TDialog {
                 visible: root.online
                 wrapMode: Text.WordWrap
                 color: root.p.muted
-                font.pixelSize: Math.round(11 * root.p.fontScale * root.p.uiScale)
+                font.pixelSize: Math.round(11 * root.p.textScale)
                 text: qsTr("Données de l’explorateur d’ouvertures de Lichess (CC0), interrogé en direct.")
             }
             Item {Layout.fillWidth: true; visible: !root.online}

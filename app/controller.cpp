@@ -295,6 +295,13 @@ Controller::Controller(const QString &path, QObject *parent)
             return;
         const auto first = lines.first().toMap();
         const auto fen = first["fen"].toString();
+        // Une recherche limitée à quelques coups ne dit rien du meilleur : elle se montre
+        // sans se mêler aux analyses gardées.
+        if (fen == searchMovesFen_ && !searchMoves_.isEmpty()) {
+            engineLines_ = lines;
+            emit engineChanged();
+            return;
+        }
         const auto cached = lineCache_.value(fen);
         const int depth = first["depth"].toInt();
         if (!cached.isEmpty() && cached.first().toMap()["depth"].toInt() > depth && cached.size() >= lines.size()) {
@@ -2569,6 +2576,7 @@ void Controller::forgetEngineLines() {
 void Controller::requestEngine() {
     if (trainingActive() || lichessPlay_.playing())
         return;
+    engine_.setSearchMoves(playing_ || threatActive() ? QStringList() : searchMoves());
     if (playing_) {
         auto b = game_.boardAt(node_);
         if ((b.sideToMove() == chess::Color::WHITE) != humanWhite_ && !playPersonaMove()) {
@@ -2593,7 +2601,7 @@ void Controller::requestEngine() {
             command = "position fen " + fen;
         }
         engineFen_ = fen;
-        if (const auto cached = lineCache_.value(fen); !cached.isEmpty())
+        if (const auto cached = lineCache_.value(fen); !cached.isEmpty() && searchMoves().isEmpty())
             engineLines_ = cached;
         requestCloud(fen);
         emit engineChanged();

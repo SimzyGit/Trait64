@@ -146,6 +146,17 @@ int uiLayoutProbe(const QString &directory) {
     // Classic desktop shell: a menu bar with every family of actions, then workspace tabs.
     auto *menus=window->findChild<QObject *>("mainMenuBar");
     check(menus&&menus->property("count").toInt()==8,"Layout: the classic menu bar keeps its eight menus");
+    // Le style d'origine : la barre latérale, et une seule ligne de commandes en haut. Chaque
+    // page parcourue se retrouve avec les flèches.
+    auto *bar=window->findChild<QQuickItem *>("ribbon");
+    check(bar&&bar->isVisible()&&bar->property("tabless").toBool()&&visualItem(window->contentItem(),"workspaceTabs")&&
+          bar->height()<60*c.preferences()["textScale"].toDouble(),"Layout: the default style is a sidebar and one command row");
+    window->setProperty("page",4);window->setProperty("page",6);QTest::qWait(30);
+    QMetaObject::invokeMethod(window,"travel",Q_ARG(QVariant,-1));
+    check(window->property("page").toInt()==4,"Layout: Alt+Left goes back to the previous page");
+    QMetaObject::invokeMethod(window,"travel",Q_ARG(QVariant,1));
+    check(window->property("page").toInt()==6,"Layout: Alt+Right goes forward again");
+    QMetaObject::invokeMethod(window,"applyStyle",Q_ARG(QVariant,"chessbase"));QTest::qWait(60);
     auto *ribbonTabs=visualItem(window->contentItem(),"ribbonTabs");
     check(ribbonTabs&&ribbonTabs->isVisible()&&ribbonTabs->property("count").toInt()==8,"Layout: the ribbon offers its eight tabs");
     // Chaque onglet du ruban s'ouvre sans avertissement QML.

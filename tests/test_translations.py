@@ -27,6 +27,7 @@ SOURCES = {
         r'runtime_error\("((?:[^"\\]|\\.)*)"\)',
         r'require\([^;]*?,\s*"((?:[^"\\]|\\.)*)"\s*\)',
     ),
+    "libs/updates/*.cpp": (r'\bfail\("((?:[^"\\]|\\.)*)"\)', r'message_ = "((?:[^"\\]|\\.)*)";', r'runtime_error\("((?:[^"\\]|\\.)*)"\)'),
     # qsTr("Annuler", "coup") : la clé devient « Annuler|coup ».
     "ui/*.qml": (r'qsTr\("((?:[^"\\]|\\.)*)"(?:\s*,\s*"([^"]*)")?\)',),
 }

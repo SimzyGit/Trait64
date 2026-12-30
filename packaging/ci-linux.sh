@@ -11,7 +11,7 @@ apt-get install -y --no-install-recommends ca-certificates git file curl python3
 # L'annonce des coups : la voix du système par speech-dispatcher.
 apt-get install -y --no-install-recommends qt6-speech-dev qt6-speech-speechd-plugin qt6-serialport-dev qt6-connectivity-dev qt6-pdf-dev
 if apt-cache show qt6-svg-plugins >/dev/null 2>&1; then apt-get install -y --no-install-recommends qt6-svg-plugins; fi
-cmake -S /source -B /build -G Ninja -DCMAKE_BUILD_TYPE=Release -DT64_BENCHMARKS=ON -DT64_RELEASE_VERSION="$trait64_version"
+cmake -S /source -B /build -G Ninja -DCMAKE_BUILD_TYPE=Release -DT64_BENCHMARKS=ON -DT64_RELEASE_VERSION="$trait64_version" -DT64_PACKAGE_TAG="debian$trait64_debian"
 cmake --build /build --parallel 2
 export T64_STOCKFISH=/usr/games/stockfish
 # Monté seulement quand on veut regarder le résultat : les tests écrivent alors une image
@@ -29,6 +29,7 @@ trait64_deb=(trait64_*_"${trait64_arch}".deb)
 [[ "${#trait64_deb[@]}" == 1 && -f "${trait64_deb[0]}" ]]
 apt-get install -y "./${trait64_deb[0]}"
 QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software trait64 --smoke-test
+[[ "$(cat /usr/share/trait64/package)" == "debian$trait64_debian" ]]
 install -m 0644 "${trait64_deb[0]}" "/packages/trait64_${trait64_version}_debian${trait64_debian}_${trait64_arch}.deb"
 if [[ "$trait64_debian" == 12 ]]; then
     bash /source/packaging/appimage.sh /build "$trait64_version"

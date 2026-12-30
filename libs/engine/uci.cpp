@@ -223,6 +223,13 @@ void Uci::start(const QString &fen, const QString &position, bool play, int mill
     } else if (state_ == Ready)
         beginSearch();
 }
+void Uci::setSearchMoves(const QStringList &moves) {
+    static const QRegularExpression coordinate("^[a-h][1-8][a-h][1-8][qrbn]?$");
+    searchMoves_.clear();
+    for (const auto &move : moves)
+        if (coordinate.match(move).hasMatch())
+            searchMoves_ << move;
+}
 void Uci::stop() {
     ++generation_;
     pending_ = false;
@@ -261,9 +268,12 @@ void Uci::beginSearch() {
     // creuse tant qu'on regarde la position, au lieu de s'arrêter à la profondeur 24
     // qu'une machine d'aujourd'hui atteint en quelques secondes pour ne plus rien faire.
     const auto ceiling = depth_ > 0 ? "depth " + QString::number(depth_) : QString();
-    command(!activePlay_                        ? (depth_ > 0 ? "go " + ceiling : QString("go infinite"))
-            : activeDepthCeiling_ && depth_ > 0 ? "go " + ceiling + " movetime " + QString::number(moveTime_)
-                                                : "go movetime " + QString::number(moveTime_));
+    const auto limit = nodes_ > 0     ? "nodes " + QString::number(nodes_)
+                       : !activePlay_ ? (depth_ > 0 ? ceiling : QString("infinite"))
+                       : activeDepthCeiling_ && depth_ > 0 ? ceiling + " movetime " + QString::number(moveTime_)
+                                                           : "movetime " + QString::number(moveTime_);
+    // « searchmoves » en dernier : il prend tout ce qui le suit.
+    command("go " + limit + (searchMoves_.isEmpty() ? QString() : " searchmoves " + searchMoves_.join(' ')));
     if (activePlay_)
         timeout_.start(moveTime_ + 10000);
     emit status(name_ + (activePlay_ ? " · réfléchit…" : " · analyse locale"));
@@ -399,6 +409,8 @@ void Uci::parse(const QString &line) {
         beginSearch();
         return;
     }
+    if (line.startsWith("info string ") && state_ == Searching)
+        emit note(line);
     if (!line.startsWith("info ") || state_ != Searching || !line.contains(" pv "))
         return;
     // Le rang seul, sans rien décoder : « multipv N » avant « pv ».

@@ -66,7 +66,7 @@ TDialog {
                 border.color: palette.mid
                 Label {
                     anchors.centerIn: parent; width: parent.width - 6; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
-                    text: modelData.text; font.pixelSize: 11; font.bold: modelData.y === 0
+                    text: modelData.text; font.pixelSize: Math.round(11 * controller.preferences.textScale); font.bold: modelData.y === 0
                     color: modelData.current ? palette.highlightedText : palette.windowText
                 }
                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.backend.navigate(modelData.id) }

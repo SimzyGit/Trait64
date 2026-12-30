@@ -25,12 +25,12 @@ GridLayout {
     ColumnLayout {
         Layout.fillWidth: true; Layout.alignment: Qt.AlignTop; spacing: 8
         Label {
-            Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize: 17; font.bold: true
+            Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize: Math.round(17 * controller.preferences.textScale); font.bold: true
             text: (root.black ? qsTr("Les Noirs ont joué %1") : qsTr("Les Blancs ont joué %1")).arg(root.quiz.san || "")
         }
         TButton { objectName: "blunderGood"; Layout.fillWidth: true; text: qsTr("Bon coup"); enabled: !root.answered; accent: root.answered && !root.quiz.blunder; onClicked: root.answer(0) }
         TButton { objectName: "blunderBad"; Layout.fillWidth: true; text: qsTr("Gaffe"); enabled: !root.answered; accent: root.answered && !!root.quiz.blunder; onClicked: root.answer(1) }
-        Label { objectName: "blunderVerdict"; visible: root.answered; font.bold: true; color: root.found ? "#2e7d32" : "#c62828"; text: root.found ? qsTr("Juste !") : qsTr("Non.") }
+        Label { objectName: "blunderVerdict"; visible: root.answered; font.bold: true; color: root.found ? controller.preferences.good : controller.preferences.bad; text: root.found ? qsTr("Juste !") : qsTr("Non.") }
         Label {
             visible: root.answered; Layout.fillWidth: true; wrapMode: Text.WordWrap
             text: root.quiz.blunder ? qsTr("Les chances de gain passent de %1 % à %2 %. Il fallait jouer %3.").arg(root.quiz.before).arg(root.quiz.after).arg(root.quiz.best || "")

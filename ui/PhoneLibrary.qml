@@ -9,7 +9,7 @@ ColumnLayout {
     required property var backend
     required property var shell
     readonly property var prefs: backend.preferences
-    readonly property real unit: prefs.fontScale * prefs.uiScale
+    readonly property real unit: prefs.textScale
     property string result: ""
     property bool favourites: false
     property bool here: false

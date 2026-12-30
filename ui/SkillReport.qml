@@ -20,7 +20,7 @@ Item {
     property var report: ({})
     property var wasted: []
     // « scale » appartient au type de base : un nom à soi évite de l'écraser.
-    readonly property real uiZoom: controller.preferences.fontScale * controller.preferences.uiScale
+    readonly property real uiZoom: controller.preferences.textScale
 
     readonly property var skills: report.skills || ({})
     readonly property var rivals: skills.opponents || ({})
@@ -128,7 +128,7 @@ Item {
                             Label {
                                 readonly property real delta: root.report.trend || 0
                                 text: (delta >= 0 ? "+" : "−") + Math.abs(delta).toFixed(1) + " pt"
-                                color: delta >= 0 ? "#3f9a5c" : "#c05b4d"
+                                color: delta >= 0 ? controller.preferences.good : controller.preferences.bad
                                 font.bold: true; font.pixelSize: Math.round(18 * root.uiZoom)
                                 ToolTip.visible: hovered.hovered
                                 ToolTip.text: qsTr("Écart entre votre mois le plus récent et la moyenne de vos mois précédents.")
@@ -266,7 +266,7 @@ Item {
                                     Rectangle { anchors.fill: parent; radius: 4; color: palette.windowText; opacity: .12 }
                                     Rectangle {
                                         width: parent.width * Math.max(0, Math.min(1, (mine || 0) / 100)); height: parent.height; radius: 4
-                                        color: theirs === undefined || theirs === null || mine >= theirs ? "#3f9a5c" : "#c05b4d"
+                                        color: theirs === undefined || theirs === null || mine >= theirs ? controller.preferences.good : controller.preferences.bad
                                     }
                                     Rectangle {
                                         visible: theirs !== undefined && theirs !== null
@@ -302,7 +302,7 @@ Item {
                                 text: timeCard.known ? timeCard.time.pressureErrors.toFixed(1) + " / " + timeCard.time.calmErrors.toFixed(1)
                                                           : qsTr("pas assez de données")
                                 font.bold: timeCard.known; font.pixelSize: Math.round((timeCard.known ? 20 : 11) * root.uiZoom)
-                                color: timeCard.known && timeCard.time.pressureErrors > 1.5 * timeCard.time.calmErrors ? "#c05b4d" : palette.windowText
+                                color: timeCard.known && timeCard.time.pressureErrors > 1.5 * timeCard.time.calmErrors ? controller.preferences.bad : palette.windowText
                             }
                             Label {
                                 visible: timeCard.known

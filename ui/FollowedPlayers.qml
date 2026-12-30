@@ -49,7 +49,7 @@ TDialog {
                         Label {Layout.fillWidth: true; elide: Text.ElideRight; font.bold: true; text: row.modelData.name}
                         Label {
                             Layout.fillWidth: true; elide: Text.ElideRight; color: root.p.muted
-                            font.pixelSize: Math.round(11 * root.p.fontScale * root.p.uiScale)
+                            font.pixelSize: Math.round(11 * root.p.textScale)
                             text: ({"lichess": "Lichess", "chesscom": "Chess.com"}[row.modelData.site] || qsTr("Bibliothèque"))
                                   + (row.modelData.checking ? qsTr(" · recherche…") : "")
                         }

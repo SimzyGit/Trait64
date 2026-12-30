@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "controller.h"
+#include "headless.h"
 #include "portable.h"
 #include "startup.h"
+#include "install.h"
 #include "local_network.h"
 #ifdef Q_OS_ANDROID
 #include <sys/system_properties.h>
@@ -16,6 +18,7 @@
 #include <QFont>
 #include <QFontDatabase>
 #include <QGuiApplication>
+#include <QFileOpenEvent>
 #include <QIcon>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
@@ -35,8 +38,14 @@ class Application : public QGuiApplication {
   public:
     using QGuiApplication::QGuiApplication;
     std::function<void(const QString &)> report;
+    std::function<void(const QString &)> opened;
     bool notify(QObject *receiver, QEvent *event) override {
         try {
+            if (event->type() == QEvent::FileOpen && opened) {
+                const auto *asked = static_cast<QFileOpenEvent *>(event);
+                opened(asked->file().isEmpty() ? asked->url().toString() : asked->file());
+                return true;
+            }
             return QGuiApplication::notify(receiver, event);
         } catch (const std::exception &e) {
             const auto text = QString::fromUtf8(e.what());
@@ -53,7 +62,7 @@ static int openTrait64(Application &app, const QString &data, bool smoke, const 
                        t64::Startup *startup) {
     Controller controller(data);
     app.report = [&controller](const QString &text) { emit controller.message(controller.uiText(text), true); };
-    const auto silence = qScopeGuard([&app] { app.report = nullptr; });
+    const auto silence = qScopeGuard([&app] { app.report = nullptr, app.opened = nullptr; });
     t64::LocalOnlyNetworkFactory localOnly; // doit survivre au moteur
     QQmlApplicationEngine engine;
     engine.setNetworkAccessManagerFactory(&localOnly);
@@ -89,10 +98,16 @@ static int openTrait64(Application &app, const QString &data, bool smoke, const 
                                     {"--wait-for-unlock"});
             app.quit();
         });
-        startup->onShow([window] {
+        startup->onShow([window, &controller](const QString &target) {
             window->show();
             window->raise();
             window->requestActivate();
+            controller.openTarget(target);
+        });
+        // macOS remet les liens et les fichiers par un évènement, les autres en argument.
+        app.opened = [&controller](const QString &target) { controller.openTarget(target); };
+        QTimer::singleShot(0, &controller, [&controller] {
+            controller.openTarget(Controller::targetOf(QCoreApplication::arguments()));
         });
         QTimer::singleShot(8000, &controller, [startup] { startup->settled(); });
         if (startup->crashes() > 0)
@@ -245,13 +260,32 @@ static int openTrait64(Application &app, const QString &data, bool smoke, const 
     return code;
 }
 
+// Les commandes sans fenêtre : ni écran, ni pilote graphique, ni verrou de fenêtre.
+static int headless(int argc, char *argv[]) {
+    QCoreApplication app(argc, argv);
+    QCoreApplication::setApplicationName("Trait64");
+    QCoreApplication::setOrganizationName("Trait64");
+    QCoreApplication::setApplicationVersion(T64_VERSION);
+    QString data = t64::portableData();
+    if (data.isEmpty())
+        data = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
+    else
+        t64::usePortableData(data);
+    QDir().mkpath(data);
+    return t64::runHeadless(app.arguments(), data);
+}
+
 int main(int argc, char *argv[]) {
     QElapsedTimer launch;
     launch.start();
+    if (argc > 1 && t64::isHeadless({QString(), QString::fromLocal8Bit(argv[1])}))
+        return headless(argc, argv);
     Application app(argc, argv);
     QCoreApplication::setApplicationName("Trait64");
     QCoreApplication::setOrganizationName("Trait64");
     QCoreApplication::setApplicationVersion(T64_VERSION);
+    if (t64::installOver(app.arguments()))
+        return 0;
     // Les deux sessions de bureau nomment l'icône autrement : Wayland ne la trouve que
     // par le nom du fichier .desktop et ignore setWindowIcon, X11 fait l'inverse. Sans
     // ces deux lignes, la fenêtre porte l'icône générique quoi qu'on installe. Flatpak et
@@ -272,6 +306,10 @@ int main(int argc, char *argv[]) {
     // lieu de la police par défaut de chacun.
     for (const char *weight : {"Regular", "Medium", "SemiBold", "Bold"})
         QFontDatabase::addApplicationFont(QString(":/assets/fonts/IBMPlexSans-%1.ttf").arg(weight));
+    // OpenDyslexic (OFL), au choix dans l'apparence : ses lettres alourdies par le bas se
+    // confondent moins.
+    for (const char *weight : {"Regular", "Bold"})
+        QFontDatabase::addApplicationFont(QString(":/assets/fonts/OpenDyslexic-%1.otf").arg(weight));
     // Les symboles d'annotation rares (⩲ ⩱ ⟳ ⨀…) manquent à la plupart des polices : un
     // extrait de Noto Sans Math (OFL) les fournit, en secours de chaque famille.
     QFontDatabase::addApplicationFont(":/assets/fonts/NotoSansMath-Symbols.ttf");
@@ -306,7 +344,7 @@ int main(int argc, char *argv[]) {
         }
     }
     t64::Startup startup(data);
-    while (!startup.acquire(app.arguments().contains("--wait-for-unlock"))) {
+    while (!startup.acquire(app.arguments().contains("--wait-for-unlock"), Controller::targetOf(app.arguments()))) {
         if (startup.kind() != "running")
             return 0; // la fenêtre déjà ouverte vient de passer devant
         if (!startup.explain({}))

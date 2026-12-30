@@ -68,14 +68,14 @@ Item {
                 text: "♗"
                 color: root.preferences.accentColor
                 font.family: "DejaVu Serif"
-                font.pixelSize:Math.round(30*controller.preferences.fontScale*controller.preferences.uiScale)
+                font.pixelSize:Math.round(30*controller.preferences.textScale)
                 Accessible.name: qsTr("Trait64")
             }
             Label {
                 visible: !root.collapsed
                 text: "Trait64"
                 color: root.preferences.foreground
-                font.pixelSize:Math.round(21*controller.preferences.fontScale*controller.preferences.uiScale)
+                font.pixelSize:Math.round(21*controller.preferences.textScale)
                 font.weight: Font.DemiBold
             }
         }
@@ -102,7 +102,7 @@ Item {
                     Layout.maximumWidth: navigation.width - Layout.leftMargin - Layout.rightMargin
                     objectName: modelData.page !== undefined ? "sectionNav" + modelData.page : "nav" + modelData.action
                     // 36 px : douze entrées de 44 px occupaient toute la hauteur d'un portable.
-                    implicitHeight: root.collapsed ? 34 * root.preferences.uiScale : Math.max(36 * root.preferences.uiScale, 22 * root.preferences.fontScale * root.preferences.uiScale + 12)
+                    implicitHeight: root.collapsed ? 34 * root.preferences.uiScale : Math.max(36 * root.preferences.uiScale, 22 * root.preferences.textScale + 12)
                     hoverEnabled: true
                     Accessible.name: modelData.text
                     Accessible.role: modelData.page !== undefined ? Accessible.PageTab : Accessible.Button
@@ -132,7 +132,7 @@ Item {
                             Layout.fillWidth: true
                             text: navButton.modelData.text
                             color: navButton.active ? root.preferences.foreground : root.preferences.muted
-                            font.pixelSize:Math.round(13*controller.preferences.fontScale*controller.preferences.uiScale)
+                            font.pixelSize:Math.round(13*controller.preferences.textScale)
                             font.weight: navButton.active ? Font.DemiBold : Font.Normal
                             elide: Text.ElideRight
                         }

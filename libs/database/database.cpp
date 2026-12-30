@@ -361,6 +361,7 @@ qint64 Database::write(const Prepared &game, qint64 id, const QString &collectio
         // anciennes positions sont là ; celles-ci partent avant la mise à jour, pour
         // que le déclencheur de changement de résultat n'ait plus rien à corriger.
         retireOpeningStats(id);
+        forgetSignatures(game, id);
         auto &waiting = statement("DELETE FROM incoming_games WHERE game_id=?");
         waiting.bindValue(0, id);
         run(waiting);
@@ -1705,6 +1706,8 @@ std::pair<qint64, qint64> Database::compact() {
     const auto room = QStorageInfo(file.absolutePath()).bytesAvailable();
     check(room < 0 || room > before * 2,
           "Place insuffisante sur le disque : compacter demande deux fois la taille de la bibliothèque.");
+    statements_.clear(); // des requêtes préparées sur la table qu'on remplace
+    packSignatures();
     sql("VACUUM");
     updateStatistics();
     QSqlQuery checkpoint(db_);

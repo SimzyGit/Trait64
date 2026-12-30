@@ -36,7 +36,7 @@ ColumnLayout {width:root.availableWidth;height:Math.max(root.availableHeight,imp
                 contentItem:Column {spacing:1
                     Label {width:parent.width;text:playerRow.modelData.name;elide:Text.ElideRight;font.weight:playerRow.current?Font.DemiBold:Font.Normal}
                     Label {width:parent.width;text:controller.counted(qsTr("%1 partie(s)").arg(playerRow.modelData.games));color:root.p.muted
-                           font.pixelSize:Math.round(11*root.p.fontScale*root.p.uiScale)}
+                           font.pixelSize:Math.round(11*root.p.textScale)}
                 }
                 background:Rectangle {radius:4
                     color:playerRow.current?Qt.rgba(root.p.accentColor.r,root.p.accentColor.g,root.p.accentColor.b,.16):playerRow.hovered?root.p.raised:"transparent"
@@ -48,7 +48,7 @@ ColumnLayout {width:root.availableWidth;height:Math.max(root.availableHeight,imp
                 // Sa carte : le visage, le nom, l'Elo et sa courbe, le bilan en une barre.
                 Label {visible:!root.profile.name;text:qsTr("Choisissez un nom dans la liste : sa fiche réunit ses scores avec chaque couleur, ses ouvertures, ses adversaires, son style et ses dernières parties.");wrapMode:Text.WordWrap;color:root.p.muted;x:20;width:Math.max(1,profileBody.width-20)}
                 Rectangle {id:playerCard;x:20;width:Math.max(1,profileBody.width-20);visible:!!root.profile.name;radius:8;color:root.p.panel;border.color:root.p.edge
-                    readonly property real k:root.p.fontScale*root.p.uiScale
+                    readonly property real k:root.p.textScale
                     height:cardBody.implicitHeight+32*k
                     ColumnLayout {id:cardBody;anchors.left:parent.left;anchors.right:parent.right;anchors.top:parent.top;anchors.margins:16*playerCard.k;spacing:14*playerCard.k
                         RowLayout {objectName:"playerPortrait";Layout.fillWidth:true;spacing:18*playerCard.k
@@ -82,15 +82,16 @@ ColumnLayout {width:root.availableWidth;height:Math.max(root.availableHeight,imp
                         if(points.length<2)return
                         var lo=1e9,hi=-1e9
                         for(var i=0;i<points.length;++i){lo=Math.min(lo,points[i].elo);hi=Math.max(hi,points[i].elo)}
-                        var span=Math.max(1,hi-lo),pad=14
+                        // Au moins cent points de haut : huit points d'écart ne sont pas une montagne.
+                        var span=Math.max(100,hi-lo),low=(lo+hi-span)/2,pad=14
                         ctx.strokeStyle=controller.preferences.accentColor||"#ef997a";ctx.lineWidth=2;ctx.beginPath()
                         for(var j=0;j<points.length;++j){
-                            var x=pad+(width-2*pad)*j/(points.length-1),y=pad+(height-2*pad)*(1-(points[j].elo-lo)/span)
+                            var x=pad+(width-2*pad)*j/(points.length-1),y=pad+(height-2*pad)*(1-(points[j].elo-low)/span)
                             j===0?ctx.moveTo(x,y):ctx.lineTo(x,y)
                         }
                         ctx.stroke()
                         ctx.fillStyle=palette.placeholderText;ctx.font="11px sans-serif"
-                        ctx.fillText(hi,2,11);ctx.fillText(lo,2,height-2)
+                        ctx.fillText(Math.round(low+span),2,11);ctx.fillText(Math.round(low),2,height-2)
                     }
                 }
                         }
@@ -117,7 +118,7 @@ ColumnLayout {width:root.availableWidth;height:Math.max(root.availableHeight,imp
                     readonly property var card:root.backend.fideCard.query===root.profile.name?root.backend.fideCard:({})
                     TButton {objectName:"playerFideLookup";text:parent.card.status==="searching"?qsTr("Recherche FIDE…"):qsTr("Classement FIDE officiel");flat:true
                         enabled:parent.card.status!=="searching";onClicked:root.backend.lookupFide(root.profile.name)}
-                    Label {visible:parent.card.status==="error";color:"#b5523b";width:parent.width;wrapMode:Text.WordWrap
+                    Label {visible:parent.card.status==="error";color:controller.preferences.bad;width:parent.width;wrapMode:Text.WordWrap
                         text:qsTr("FIDE injoignable : %1").arg(parent.card.error||"")}
                     Label {visible:parent.card.status==="ready"&&!(parent.card.players||[]).length;color:root.p.muted
                         text:qsTr("Aucun joueur FIDE de ce nom.")}
@@ -162,14 +163,14 @@ ColumnLayout {width:root.availableWidth;height:Math.max(root.availableHeight,imp
                         delegate:Rectangle {required property var modelData
                             readonly property var mine:playerSkills.skills[modelData.key]
                             readonly property var theirs:playerSkills.rivals[modelData.key]
-                            width:150*root.p.fontScale*root.p.uiScale;height:skillCell.implicitHeight+16;radius:8;color:root.p.panel
+                            width:150*root.p.textScale;height:skillCell.implicitHeight+16;radius:8;color:root.p.panel
                             Column {id:skillCell;x:8;y:8;width:parent.width-16;spacing:2
-                                Label {text:modelData.label;color:root.p.muted;font.pixelSize:Math.round(11*root.p.fontScale*root.p.uiScale)}
+                                Label {text:modelData.label;color:root.p.muted;font.pixelSize:Math.round(11*root.p.textScale)}
                                 Label {text:mine===undefined||mine===null?"—":mine.toFixed(1)+" %";font.bold:true
-                                       font.pixelSize:Math.round(18*root.p.fontScale*root.p.uiScale)
-                                       color:mine!==undefined&&mine!==null&&theirs!==undefined&&theirs!==null?(mine>=theirs?"#3f9a5c":"#c05b4d"):root.p.foreground}
+                                       font.pixelSize:Math.round(18*root.p.textScale)
+                                       color:mine!==undefined&&mine!==null&&theirs!==undefined&&theirs!==null?(mine>=theirs?controller.preferences.good:controller.preferences.bad):root.p.foreground}
                                 Label {visible:theirs!==undefined&&theirs!==null;text:qsTr("Adversaires : %1").arg((theirs||0).toFixed(1)+" %")
-                                       color:root.p.muted;font.pixelSize:Math.round(10*root.p.fontScale*root.p.uiScale)}
+                                       color:root.p.muted;font.pixelSize:Math.round(10*root.p.textScale)}
                             }
                         }
                     }
@@ -189,9 +190,9 @@ ColumnLayout {width:root.availableWidth;height:Math.max(root.availableHeight,imp
                         visible:rows.length>0
                         Label {text:modelData.title;font.bold:true}
                         Repeater {model:parent.rows
-                            delegate:Rectangle {required property var modelData;width:parent.width;height:Math.max(32,32*root.p.fontScale*root.p.uiScale);color:root.p.panel;radius:4
+                            delegate:Rectangle {required property var modelData;width:parent.width;height:Math.max(32,32*root.p.textScale);color:root.p.panel;radius:4
                                 RowLayout {anchors.fill:parent;anchors.leftMargin:10;anchors.rightMargin:10
-                                    Label {text:modelData.line;Layout.fillWidth:true;elide:Text.ElideRight;font.family:"monospace"}
+                                    Label {text:root.backend.moveLabel(modelData.line);Layout.fillWidth:true;elide:Text.ElideRight;font.family:"monospace"}
                                     Label {text:controller.counted(qsTr("%1 partie(s) · %2 %").arg(modelData.games).arg(modelData.score));color:root.p.muted}}}}
                     }
                 }
@@ -201,12 +202,12 @@ ColumnLayout {width:root.availableWidth;height:Math.max(root.availableHeight,imp
                     Label {text:qsTr("Évolution de ses choix");font.bold:true}
                     Repeater {model:parent.years
                         delegate:Label {required property var modelData;width:parent.width;elide:Text.ElideRight;color:root.p.muted
-                            text:modelData.year+" — "+qsTr("Blancs : %1").arg(modelData.white&&modelData.white.move?modelData.white.move+" ("+modelData.white.games+"/"+modelData.white.total+")":"—")
-                                 +" · "+qsTr("Noirs : %1").arg(modelData.black&&modelData.black.move?modelData.black.move+" ("+modelData.black.games+"/"+modelData.black.total+")":"—")}}
+                            text:modelData.year+" — "+qsTr("Blancs : %1").arg(modelData.white&&modelData.white.move?root.backend.moveLabel(modelData.white.move)+" ("+modelData.white.games+"/"+modelData.white.total+")":"—")
+                                 +" · "+qsTr("Noirs : %1").arg(modelData.black&&modelData.black.move?root.backend.moveLabel(modelData.black.move)+" ("+modelData.black.games+"/"+modelData.black.total+")":"—")}}
                 }
                 Label {text:qsTr("Ouvertures jouées");visible:!!root.profile.name;x:20;width:Math.max(1,profileBody.width-20);font.bold:true}
                 Repeater {model:root.profile.openings||[]
-                    delegate:Rectangle {required property var modelData;x:20;width:Math.max(1,profileBody.width-20);height:Math.max(40,40*root.p.fontScale*root.p.uiScale);color:root.p.panel;radius:4
+                    delegate:Rectangle {required property var modelData;x:20;width:Math.max(1,profileBody.width-20);height:Math.max(40,40*root.p.textScale);color:root.p.panel;radius:4
                         RowLayout {anchors.fill:parent;anchors.margins:10;Label {text:root.sideLabel(modelData);Layout.fillWidth:true;Layout.minimumWidth:0;elide:Text.ElideRight} Label {text:modelData.count+qsTr(" parties · ")+(modelData.finished?Math.round(100*modelData.points/modelData.finished)+" %":"—");color:root.p.muted}}
                     }
                 }
@@ -222,7 +223,7 @@ ColumnLayout {width:root.availableWidth;height:Math.max(root.availableHeight,imp
                             delegate:RowLayout {
                                 required property var modelData
                                 width:parent.width
-                                Label {text:modelData.line;Layout.fillWidth:true;Layout.minimumWidth:0;elide:Text.ElideRight}
+                                Label {text:root.backend.moveLabel(modelData.line);Layout.fillWidth:true;Layout.minimumWidth:0;elide:Text.ElideRight}
                                 Label {text:controller.counted(modelData.count+qsTr(" partie(s)"))+(modelData.score!==undefined?" · "+modelData.score+" %":"");color:palette.placeholderText}
                             }
                         }

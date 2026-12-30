@@ -631,6 +631,30 @@ int main(int argc, char **argv) {
                   "The tree follows a line and knows whose move it is");
             check(prep.recentRating(names) == 0, "A player without rated games has no recent rating");
             {
+                // L'arbre d'un groupe de joueurs : par nom et couleur, ou par force moyenne.
+                t64::Database groups(dir.filePath("groupes.sqlite"));
+                QString games;
+                for (int i = 0; i < 6; ++i)
+                    games += QString("[White \"%1\"]\n[Black \"%2\"]\n[WhiteElo \"%3\"]\n[BlackElo \"%3\"]\n[Round \"%4\"]\n"
+                                     "[Result \"1-0\"]\n\n1. %5 1-0\n\n")
+                                 .arg(i < 2 ? "Moi" : "Autre", i == 5 ? "Moi" : "Rival").arg(i < 3 ? 1500 : 2500).arg(i).arg(i < 4 ? "e4 e5" : "d4 d5");
+                groups.importGames(t64::parsePgn(games.toStdString()));
+                const auto start = QString::fromStdString(std::string(chess::constants::STARTPOS));
+                const auto counts = [&](t64::Database::TreeFilter filter) {
+                    QMap<QString, int> out;
+                    for (const auto &move : groups.filteredTree(start, filter))
+                        out[move.toMap()["uci"].toString()] = move.toMap()["count"].toInt();
+                    return out;
+                };
+                using Tree = QMap<QString, int>;
+                check(counts({}) == Tree{{"e2e4", 4}, {"d2d4", 2}}, "Without a filter, the tree counts every game");
+                check(counts({.names = {"moi"}, .side = 1}) == Tree{{"e2e4", 2}} && counts({.names = {"moi"}, .side = -1}) == Tree{{"d2d4", 1}} &&
+                          counts({.names = {"moi"}}) == Tree{{"e2e4", 2}, {"d2d4", 1}},
+                      "A player's tree follows the colour asked for");
+                check(counts({.eloMin = 2400}) == Tree{{"e2e4", 1}, {"d2d4", 2}} && counts({.eloMin = 1400, .eloMax = 1600}) == Tree{{"e2e4", 3}},
+                      "A tree can keep only players of a given strength");
+            }
+            {
                 t64::Database clocks(dir.filePath("clocks.sqlite"));
                 QString games;
                 for (int i = 0; i < 4; ++i)
@@ -697,6 +721,27 @@ int main(int argc, char **argv) {
                     check(own["solution"] == "g7g6" && own["fen"].toString().contains(" b ") &&
                               faults.puzzleOrigin(id)["played"] == "Nf6" && faults.puzzleOrigin(id)["white"] == "A",
                           "The exercise is the position before the blunder, and says where it comes from");
+                    check(own["themes"].toString().contains("cause"), "Every mistake has its cause");
+                    {
+                        // Le même coup, avec six secondes à la pendule : c'est le temps, pas l'ouverture.
+                        t64::Database hurry(dir.filePath("presse.sqlite"));
+                        hurry.importGames(t64::parsePgn("[White \"A\"]\n[Black \"Moi\"]\n[Result \"1-0\"]\n\n"
+                                                        "1.e4 {[%clk 0:03:00]} e5 {[%clk 0:03:00]} 2.Qh5 {[%clk 0:02:50]} Nc6 {[%clk 0:01:00]} "
+                                                        "3.Bc4 {[%clk 0:02:40]} Nf6 {[%clk 0:00:06]} 4.Qxf7# {[%clk 0:02:39]} 1-0\n"));
+                        const auto game = hurry.search({}).first().toMap()["id"].toLongLong();
+                        const auto played = hurry.load(game);
+                        const auto line = played.mainline();
+                        const auto job = hurry.createAnalysisJob(QString::fromStdString(played.pgn()), {{"depth", 14}}, false, int(line.size()), game);
+                        hurry.setAnalysisStatus(job, "running");
+                        for (size_t i = 0; i < line.size(); ++i)
+                            hurry.saveAnalysisResult(job, int(i), line[i], QString::fromStdString(played.nodes[size_t(line[i])].fen),
+                                                     {QVariantMap{{"rank", 1}, {"scoreType", "cp"}, {"cp", i < 6 ? 20 : 900},
+                                                                  {"uci", i == 5 ? "g7g6 h5f3" : ""}}});
+                        hurry.setAnalysisStatus(job, "completed");
+                        hurry.harvestMistakes({"Moi"});
+                        check(hurry.nextPuzzle(1500, 150, "causeTime", "mine")["solution"] == "g7g6",
+                              "A mistake made with no time left is put down to the clock");
+                    }
                     faults.recordPuzzle(id, true, 3, 1500);
                     check(faults.nextPuzzle(1500, 150, {}, "mine").isEmpty(), "Once solved, it rests");
                     review("B");
@@ -3018,6 +3063,48 @@ int main(int argc, char **argv) {
                 QSqlDatabase::removeDatabase("incoming-rows");
                 return all;
             };
+            // Une bibliothèque rangée par partie, comme avant 1.16, sert telle quelle ; « Compacter » la
+            // convertit. Réenregistrer une partie ne laisse rien de ses anciennes structures.
+            {
+                const auto old = dir.filePath("by-game.sqlite"), direct = dir.filePath("by-pawns.sqlite");
+                t64::Game first, second;
+                first.play(first.play(0, "e2e4"), "e7e5");
+                second.play(second.play(0, "d2d4"), "d7d5");
+                qint64 id = 0;
+                for (const auto &path : {old, direct}) {
+                    t64::Database db(path);
+                    id = db.save(first);
+                }
+                {
+                    auto raw = QSqlDatabase::addDatabase("QSQLITE", "by-game");
+                    raw.setDatabaseName(old);
+                    raw.open();
+                    QSqlQuery q(raw);
+                    for (const char *step :
+                         {"ALTER TABLE game_signatures RENAME TO packed",
+                          "CREATE TABLE game_signatures(game_id INTEGER NOT NULL REFERENCES games(id) ON DELETE CASCADE,"
+                          "pawns INTEGER NOT NULL,material INTEGER NOT NULL,late INTEGER NOT NULL,PRIMARY "
+                          "KEY(game_id,pawns,material)) WITHOUT ROWID",
+                          "INSERT INTO game_signatures(pawns,material,game_id,late) SELECT * FROM packed", "DROP TABLE packed",
+                          "CREATE INDEX game_signatures_pawns ON game_signatures(pawns,material,late)"})
+                        check(q.exec(step), step);
+                }
+                QSqlDatabase::removeDatabase("by-game");
+                for (const auto &path : {old, direct}) {
+                    t64::Database db(path);
+                    db.save(second, id);
+                    const auto with = [&](const t64::Game &game) {
+                        return db.search({}, {}, false, QString::fromStdString(game.nodes.back().fen), false,
+                                         {{"pawnStructure", true}}).size();
+                    };
+                    check(with(first) == 0 && with(second) == 1, "A corrected game leaves no old pawn structure");
+                    db.save(second, id);
+                    db.compact();
+                    check(with(second) == 1 && db.integrity() == "ok", "Compacting keeps the pawn structures");
+                }
+                check(rows(old, "game_signatures") == rows(direct, "game_signatures") && rows(old, "game_signatures").size() == 3,
+                      "Both layouts end up identical");
+            }
             const char *const lines[] = {"1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6", "1. d4 d5 2. c4 e6 3. Nc3 Nf6",
                                          "1. Nf3 Nf6 2. Ng1 Ng8 3. Nf3 Nf6 4. Ng1 Ng8 5. e4",
                                          "1. e4 c5 2. Nf3 d6 (2... Nc6 3. Bb5) 3. d4 cxd4"};

@@ -106,7 +106,7 @@ TDialog {
                         required property var modelData
                         spacing: 2
                         Label { text: modelData.label; color: palette.placeholderText }
-                        Label { text: String(modelData.value); font.pixelSize: 22; font.bold: true }
+                        Label { text: String(modelData.value); font.pixelSize: Math.round(22 * controller.preferences.textScale); font.bold: true }
                     }
                 }
             }
@@ -116,12 +116,46 @@ TDialog {
                 ColumnLayout {
                     id: own; anchors { left: parent.left; right: parent.right; top: parent.top; margins: 12 }
                     spacing: 8
+                    readonly property var causes: [
+                        {tag: "causeTime", label: qsTr("Le temps"), help: qsTr("Il vous restait moins d’un dixième de votre pendule.")},
+                        {tag: "causeCalculation", label: qsTr("Le calcul"), help: qsTr("En milieu de partie, avec du temps pour chercher.")},
+                        {tag: "causeOpening", label: qsTr("L’ouverture"), help: qsTr("Dans les premiers coups : à revoir dans votre répertoire.")},
+                        {tag: "causeEndgame", label: qsTr("La finale"), help: qsTr("Peu de pièces, et une technique à connaître.")}]
+                        .map(c => Object.assign({}, c, (root.state.mistakes || []).find(m => m.tag === c.tag) || {count: 0})).filter(c => c.count > 0)
                     Label { text: qsTr("Vos propres fautes"); font.bold: true }
                     Label {
                         Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText
                         text: (root.state.mine || 0) > 0
                             ? controller.counted(qsTr("%1 position(s) de vos parties où vous aviez mieux. Une faute refaite repasse en tête.").arg(root.state.mine))
                             : qsTr("Trait64 relit les parties de vos profils Lichess et Chess.com, et vous redonne à jouer les positions où vous vous êtes trompé.")
+                    }
+                    // Pourquoi elles arrivent, avec ce qu'il reste à réussir ; un clic lance l'exercice.
+                    RowLayout {
+                        objectName: "mistakeCauses"; Layout.fillWidth: true; spacing: 6; visible: own.causes.length > 0
+                        Repeater {
+                            model: own.causes
+                            Rectangle {
+                                id: causeCard
+                                required property var modelData
+                                Layout.fillWidth: true; Layout.preferredWidth: 1; implicitHeight: causeText.implicitHeight + 16
+                                radius: 6; color: causeArea.containsMouse || activeFocus ? palette.button : "transparent"; border.color: palette.mid
+                                activeFocusOnTab: true
+                                Accessible.role: Accessible.Button; Accessible.name: modelData.label + " " + modelData.count
+                                Accessible.onPressAction: practise()
+                                Keys.onReturnPressed: practise()
+                                Keys.onSpacePressed: practise()
+                                function practise() { root.backend.startPuzzle(modelData.tag, "mine"); if (root.backend.puzzles.active) root.close() }
+                                ColumnLayout {
+                                    id: causeText; anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 }
+                                    spacing: 2
+                                    Label { text: causeCard.modelData.label; elide: Text.ElideRight; Layout.fillWidth: true; color: palette.placeholderText }
+                                    Label { text: causeCard.modelData.count; font.bold: true }
+                                    Label { text: qsTr("%1 à revoir").arg(causeCard.modelData.left); elide: Text.ElideRight; Layout.fillWidth: true; color: palette.placeholderText }
+                                }
+                                MouseArea { id: causeArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: causeCard.practise() }
+                                ToolTip.visible: causeArea.containsMouse; ToolTip.text: modelData.help
+                            }
+                        }
                     }
                     // Où elles se commettent : un clic ne donne que celles-là.
                     Flow {

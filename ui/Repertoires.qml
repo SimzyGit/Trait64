@@ -32,7 +32,7 @@ TDialog {
 ColumnLayout {width:repertoiresViewport.availableWidth;height:Math.max(repertoiresViewport.availableHeight,implicitHeight);
          spacing:10
         GridLayout {
-            Layout.fillWidth:true;columns:root.width<620?2:9
+            Layout.fillWidth:true;columns:root.width<620?2:10
             TComboBox {
                 translateOptions:false; id: selector; objectName:"repertoireSelector"; Accessible.name:displayText||qsTr("Répertoires"); enabled:!root.backend.busy
                 Layout.fillWidth:true; Layout.columnSpan:root.width<620?2:1; textRole:"name"; valueRole:"id"; model:root.backend.repertoires
@@ -43,6 +43,7 @@ ColumnLayout {width:repertoiresViewport.availableWidth;height:Math.max(repertoir
             Connections {target:root.backend;function onRepertoiresChanged(){root.syncSelection()}}
             TButton {objectName:"createRepertoire";text:qsTr("Créer depuis l’étude");enabled:root.editable;onClicked:{createName.clear();createDialog.open()}}
             TButton {objectName:"repertoireFromGames";text:qsTr("Depuis mes parties…");enabled:root.editable;onClicked:fromGamesDialog.open()}
+            TButton {objectName:"suggestRepertoire";text:qsTr("Me proposer un répertoire…");enabled:root.editable;onClicked:suggestDialog.open()}
         }
         RowLayout {
             Layout.fillWidth:true
@@ -63,7 +64,7 @@ ColumnLayout {width:repertoiresViewport.availableWidth;height:Math.max(repertoir
             Layout.fillWidth:true; spacing:8; enabled:root.selectedId>0 && root.editable
             TButton {text:qsTr("Ajouter l’étude et ses variantes");onClicked:root.backend.addStudyToRepertoire(root.selectedId)}
             TButton {text:qsTr("Importer PGN");onClicked:{importPgn.repertoireId=root.selectedId;importPgn.open()}}
-            TButton {text:qsTr("Exporter PGN");onClicked:{exportPgn.repertoireId=root.selectedId;exportPgn.open()}}
+            TButton {text:qsTr("Exporter…");onClicked:{exportPgn.repertoireId=root.selectedId;exportPgn.open()}}
             TButton {objectName:"analyseRepertoire";text:qsTr("Analyser le répertoire");enabled:!!root.backend.analysisQueue.state.ready;onClicked:analysisDialog.open()}
             TButton {objectName:"compareRepertoires";text:qsTr("Comparer…");enabled:root.backend.repertoires.length>1;onClicked:compareDialog.open()}
             TButton {text:qsTr("Renommer");onClicked:{renameField.text=root.detail.name;renameDialog.open()}}
@@ -84,6 +85,7 @@ ColumnLayout {width:repertoiresViewport.availableWidth;height:Math.max(repertoir
             TTabButton {text:qsTr("Position actuelle")}
             TTabButton {text:qsTr("Réponses à préparer")}
             TTabButton {text:qsTr("Positions à retravailler")}
+            TTabButton {objectName:"humanGapsTab";text:qsTr("Ce qu’un humain jouerait")}
         }
         StackLayout {
             currentIndex:section.currentIndex;Layout.fillWidth:true;Layout.fillHeight:true
@@ -93,7 +95,7 @@ ColumnLayout {width:repertoiresViewport.availableWidth;height:Math.max(repertoir
                     TButton {text:qsTr("Reculer");enabled:root.editable && root.backend.state.canBack;onClicked:root.backend.step(-1)}
                     TButton {text:qsTr("Voir l’échiquier");onClicked:{root.close();root.backend.showAnalysis()}}
                 }
-                Label {text:root.backend.state.fen;Layout.fillWidth:true;elide:Text.ElideMiddle;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
+                Label {text:root.backend.state.fen;Layout.fillWidth:true;elide:Text.ElideMiddle;font.pixelSize:Math.round(11*controller.preferences.textScale)}
                 ListView {
                     id:moves;objectName:"repertoireMoves";Layout.fillWidth:true;Layout.fillHeight:true;Layout.minimumHeight:170;clip:true;spacing:8
                     model:root.detail.moves || [];ScrollBar.vertical:ScrollBar {}
@@ -131,7 +133,7 @@ ColumnLayout {width:repertoiresViewport.availableWidth;height:Math.max(repertoir
                         RowLayout {anchors.fill:parent;anchors.margins:10
                             ColumnLayout {Layout.fillWidth:true
                                 Label {text:modelData.san+" · "+controller.counted(modelData.count+qsTr(" partie(s) dans la base"))+(modelData.chance>0?" · "+qsTr("%1 % des parties sortent par là").arg(modelData.chance>=0.001?Math.round(modelData.chance*1000)/10:"< 0,1"):"");font.bold:true}
-                                Label {text:modelData.fen;Layout.fillWidth:true;elide:Text.ElideMiddle;font.pixelSize:Math.round(10*controller.preferences.fontScale*controller.preferences.uiScale)}
+                                Label {text:modelData.fen;Layout.fillWidth:true;elide:Text.ElideMiddle;font.pixelSize:Math.round(10*controller.preferences.textScale)}
                             }
                             TButton {text:qsTr("Préparer");enabled:root.editable;onClicked:{root.backend.openRepertoirePosition(root.selectedId,modelData.fen);root.close()}}
                         }
@@ -149,12 +151,39 @@ ColumnLayout {width:repertoiresViewport.availableWidth;height:Math.max(repertoir
                         RowLayout {anchors.fill:parent;anchors.margins:10
                             ColumnLayout {Layout.fillWidth:true
                                 Label {text:modelData.successes+qsTr(" réussites / ")+modelData.reviews+qsTr(" rappels · prochaine révision : ")+modelData.due}
-                                Label {text:modelData.fen;Layout.fillWidth:true;elide:Text.ElideMiddle;font.pixelSize:Math.round(10*controller.preferences.fontScale*controller.preferences.uiScale)}
+                                Label {text:modelData.fen;Layout.fillWidth:true;elide:Text.ElideMiddle;font.pixelSize:Math.round(10*controller.preferences.textScale)}
                             }
                             TButton {text:qsTr("Étudier");enabled:root.editable;onClicked:{root.backend.openRepertoirePosition(root.selectedId,modelData.fen);root.close()}}
                         }
                     }
                     Label {anchors.centerIn:parent;visible:weak.count===0 && !!root.detail.gapsLoaded;text:qsTr("Aucun rappel manqué enregistré.")}
+                }
+            }
+            ColumnLayout {
+                readonly property var found:Number(root.backend.humanGaps.repertoire)===Number(root.selectedId)?root.backend.humanGaps:({})
+                id:human
+                Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;text:qsTr("Les réponses que joueraient des adversaires de ce niveau et que votre répertoire ne prévoit pas, de la plus à la moins probable.")}
+                RowLayout {spacing:8
+                    Label {text:qsTr("Niveau des adversaires")}
+                    TSpinBox {id:humanElo;from:800;to:2600;stepSize:100;value:1500;editable:true;Accessible.name:qsTr("Niveau des adversaires")}
+                    TButton {objectName:"findHumanGaps";accent:true;text:qsTr("Chercher les trous");enabled:root.selectedId>0&&!root.backend.humanGaps.running;onClicked:root.backend.findHumanGaps(root.selectedId,humanElo.value)}
+                    BusyIndicator {running:!!human.found.running;visible:running;implicitWidth:20;implicitHeight:20}
+                    Label {Layout.fillWidth:true;elide:Text.ElideRight;color:palette.placeholderText;visible:human.found.rows!==undefined
+                        text:human.found.source?qsTr("D’après %1").arg(human.found.source):qsTr("D’après les parties de la bibliothèque ; un réseau Maia (Téléchargements) voit aussi les positions rares.")}
+                }
+                Label {visible:!!human.found.error;text:human.found.error||"";color:controller.preferences.bad;Layout.fillWidth:true;wrapMode:Text.WordWrap}
+                ListView {
+                    id:humanList;objectName:"humanGapsList";Layout.fillWidth:true;Layout.fillHeight:true;Layout.minimumHeight:170;clip:true;spacing:4;model:human.found.rows||[]
+                    ScrollBar.vertical:ScrollBar {}
+                    delegate:RowLayout {
+                        required property var modelData;width:humanList.width-12;spacing:10
+                        Label {text:(modelData.chance*100).toFixed(1)+" %";font.bold:true;horizontalAlignment:Text.AlignRight;Layout.preferredWidth:Math.round(54*controller.preferences.textScale)
+                            HoverHandler {id:chanceHover} ToolTip.visible:chanceHover.hovered;ToolTip.text:qsTr("Une partie sur %1 passera par là.").arg(Math.max(1,Math.round(1/modelData.chance)))}
+                        Label {text:modelData.line;Layout.fillWidth:true;elide:Text.ElideLeft}
+                        Label {text:qsTr("joué %1 % du temps").arg(Math.round(modelData.share*100));color:palette.placeholderText}
+                        TButton {text:qsTr("Préparer");enabled:root.editable;onClicked:{root.backend.openRepertoirePosition(root.selectedId,modelData.fen);root.close()}}
+                    }
+                    Label {anchors.centerIn:parent;visible:humanList.count===0&&human.found.rows!==undefined;text:qsTr("Aucun trou à ce niveau : tout ce qui est probable est préparé.")}
                 }
             }
         }
@@ -186,7 +215,7 @@ ColumnLayout {width:repertoiresViewport.availableWidth;height:Math.max(repertoir
                     RowLayout {anchors.fill:parent;anchors.margins:10
                         ColumnLayout {Layout.fillWidth:true
                             Label {Layout.fillWidth:true;elide:Text.ElideRight;font.bold:true;text:(modelData.first?qsTr("Ici : ")+modelData.first:qsTr("Ici : rien"))+"   ·   "+(modelData.second?qsTr("Là-bas : ")+modelData.second:qsTr("Là-bas : rien"))}
-                            Label {text:modelData.fen;Layout.fillWidth:true;elide:Text.ElideMiddle;font.pixelSize:Math.round(10*controller.preferences.fontScale*controller.preferences.uiScale)}
+                            Label {text:modelData.fen;Layout.fillWidth:true;elide:Text.ElideMiddle;font.pixelSize:Math.round(10*controller.preferences.textScale)}
                         }
                         TButton {text:qsTr("Voir");onClicked:{root.backend.openRepertoirePosition(root.selectedId,modelData.fen);compareDialog.close();root.close()}}
                     }
@@ -203,6 +232,27 @@ ColumnLayout {width:repertoiresViewport.availableWidth;height:Math.max(repertoir
             Label {text:qsTr("Toutes les variantes accessibles de l’étude sont ajoutées. Les transpositions partagent leurs réponses et leurs révisions.");Layout.fillWidth:true;wrapMode:Text.WordWrap}
         }
         onAccepted:root.backend.createRepertoire(createName.text,colour.currentIndex===0)
+    }
+    TDialog {
+        id:suggestDialog;objectName:"suggestDialog";title:qsTr("Me proposer un répertoire");anchors.centerIn:parent;modal:true;standardButtons:Dialog.Ok|Dialog.Cancel;width:Math.min(520,parent.width-32)
+        ColumnLayout {width:parent.width;spacing:10
+            Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;text:qsTr("À chaque position, le coup qui marque le plus entre joueurs de ce niveau, parmi ceux que le moteur approuve, et une réponse prête à chaque coup courant de l’adversaire. Le résultat est un répertoire ordinaire, que vous pouvez corriger.")}
+            TComboBox {id:suggestColour;model:[qsTr("Je prépare les Blancs"),qsTr("Je prépare les Noirs")];Layout.fillWidth:true}
+            RowLayout {spacing:8
+                Label {text:qsTr("Elo des parties, de")}
+                TSpinBox {id:suggestLow;from:0;to:2900;stepSize:100;value:1400;editable:true;Accessible.name:qsTr("Elo minimal")}
+                Label {text:qsTr("à")}
+                TSpinBox {id:suggestHigh;from:0;to:3000;stepSize:100;value:1900;editable:true;Accessible.name:qsTr("Elo maximal")}
+            }
+            RowLayout {spacing:8
+                Label {text:qsTr("Profondeur (demi-coups)")}
+                TSpinBox {id:suggestPlies;from:4;to:40;value:16}
+                Label {text:qsTr("Vu au moins")}
+                TSpinBox {id:suggestMin;from:2;to:1000;value:10;editable:true}
+            }
+            TCheckBox {id:suggestHere;text:qsTr("Partir de la position affichée");enabled:(root.backend.state.node||0)>0}
+        }
+        onAccepted:root.backend.suggestRepertoire({white:suggestColour.currentIndex===0,eloMin:suggestLow.value,eloMax:suggestHigh.value,plies:suggestPlies.value,minGames:suggestMin.value,here:suggestHere.checked&&suggestHere.enabled})
     }
     TDialog {
         id:fromGamesDialog;objectName:"repertoireFromGamesDialog";title:qsTr("Répertoire tiré de mes parties");anchors.centerIn:parent;modal:true;standardButtons:Dialog.Ok|Dialog.Cancel;width:Math.min(480,parent.width-32)
@@ -254,5 +304,5 @@ ColumnLayout {width:repertoiresViewport.availableWidth;height:Math.max(repertoir
         onAccepted:root.backend.analyseRepertoire(root.selectedId,[100,500,1000,2000,5000,10000][analysisBudget.currentIndex],analysisProfile.currentIndex-1)
     }
     Native.FileDialog {id:importPgn;property double repertoireId:0;title:qsTr("Ajouter un PGN au répertoire");nameFilters:["PGN (*.pgn *.PGN)"];onAccepted:root.backend.importRepertoire(repertoireId,selectedFile.toString())}
-    Native.FileDialog {id:exportPgn;property double repertoireId:0;title:qsTr("Exporter le répertoire");fileMode:Native.FileDialog.SaveFile;defaultSuffix:"pgn";nameFilters:["PGN (*.pgn)"];onAccepted:root.backend.exportRepertoire(repertoireId,selectedFile.toString())}
+    Native.FileDialog {id:exportPgn;property double repertoireId:0;title:qsTr("Exporter le répertoire");fileMode:Native.FileDialog.SaveFile;defaultSuffix:selectedNameFilter.index===1?"txt":"pgn";nameFilters:["PGN (*.pgn)",qsTr("Cartes Anki")+" (*.txt)"];onAccepted:root.backend.exportRepertoire(repertoireId,selectedFile.toString())}
 }

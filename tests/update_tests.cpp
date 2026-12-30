@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "updater.h"
 #include "signature.h"
+#include "install.h"
 extern "C" {
 #include "../third_party/tweetnacl/tweetnacl.h"
 }
@@ -133,8 +134,8 @@ int main(int argc, char **argv) {
     QTemporaryDir dir;
     QSettings::setDefaultFormat(QSettings::IniFormat);
     QSettings::setPath(QSettings::IniFormat, QSettings::UserScope, dir.path());
-    qunsetenv("T64_GITHUB_TOKEN");
-    qunsetenv("APPIMAGE");
+    // Sous Linux, l'essai se fait passer pour une AppImage posée dans un dossier à lui.
+    qputenv("APPIMAGE", QFile::encodeName(dir.path() + "/Trait64-essai.AppImage"));
     unsigned char testPublicKey[crypto_sign_PUBLICKEYBYTES];
     crypto_sign_keypair(testPublicKey, testSecretKey);
     const auto officialKey = t64::updatePublicKey();
@@ -248,8 +249,15 @@ int main(int argc, char **argv) {
                   "A system install on Debian 12 takes the Debian 12 package");
             check(p("linux", "x86_64", false, true, "13.1\n").suffix == "_debian13_amd64.deb",
                   "The release file is read past its minor number and its newline");
-            check(p("linux", "x86_64", false, true, "trixie/sid").suffix.isEmpty(),
-                  "A system install on another distribution is offered nothing rather than a foreign deb");
+            check(p("linux", "x86_64", false, true, "trixie/sid").kind == "page" &&
+                      p("linux", "x86_64", false, true).suffix == "-linux-x86_64.AppImage",
+                  "A system install on another distribution hears of the release without a foreign deb");
+            check(t64::packagingFor("linux", "x86_64", false, true, "trixie/sid", "debian13").suffix ==
+                          "_debian13_amd64.deb" &&
+                      t64::packagingFor("linux", "arm64", false, true, "13.1", "debian12").suffix ==
+                          "_debian12_arm64.deb" &&
+                      t64::packagingFor("linux", "x86_64", false, true, "trixie/sid", "autre").kind == "page",
+                  "On Ubuntu the package already installed is the one updated");
             check(p("linux", "arm64", true, false).suffix == "-linux-aarch64.AppImage" &&
                       p("linux", "arm64", false, true, "12").suffix == "_debian12_arm64.deb" &&
                       p("linux", "riscv64", true, false).suffix.isEmpty(),
@@ -259,6 +267,37 @@ int main(int argc, char **argv) {
                   "Flatpak and Snap leave updates to their store");
             check(p("linux", "x86_64", false, false).kind == "AppImage",
                   "An executable outside /usr/bin is treated as an AppImage install");
+        }
+        {
+            // Remplacement d'un dossier (Windows) : les données posées à côté restent.
+            const auto write = [&](const QString &name, const QByteArray &text) {
+                QDir().mkpath(QFileInfo(dir.path() + "/" + name).path());
+                QFile f(dir.path() + "/" + name);
+                check(f.open(QIODevice::WriteOnly) && f.write(text) == text.size(), "Write fixture");
+            };
+            const auto read = [&](const QString &name) {
+                QFile f(dir.path() + "/" + name);
+                return f.open(QIODevice::ReadOnly) ? f.readAll() : QByteArray("absent");
+            };
+            write("app/trait64.exe", "old");
+            write("app/plugins/a.dll", "old a");
+            write("app/Trait64-donnees/library.sqlite", "games");
+            write("new/trait64.exe", "new");
+            write("new/plugins/a.dll", "new a");
+            write("new/plugins/b.dll", "new b");
+            t64::swapFiles(dir.path() + "/new", dir.path() + "/app");
+            check(read("app/trait64.exe") == "new" && read("app/plugins/a.dll") == "new a" &&
+                      read("app/plugins/b.dll") == "new b" && read("app/Trait64-donnees/library.sqlite") == "games" &&
+                      read("app/.previous/trait64.exe") == "old",
+                  "Program files are replaced, portable data stays");
+            // Un fichier là où il faut un dossier : la copie échoue, tout revient.
+            write("bad/trait64.exe", "bad");
+            write("bad/doc/zz", "x");
+            write("app/doc", "y");
+            rejects([&] { t64::swapFiles(dir.path() + "/bad", dir.path() + "/app"); });
+            check(read("app/trait64.exe") == "new" && read("app/plugins/b.dll") == "new b",
+                  "A failed replacement puts everything back");
+            rejects([&] { t64::swapFiles(dir.path() + "/nowhere", dir.path() + "/app"); });
         }
         {
             // Toutes les versions publiées sont des préversions : avec « stable » par
@@ -285,7 +324,6 @@ int main(int argc, char **argv) {
         }
         Network network;
         t64::Updater updater(dir.path(), nullptr, &network);
-        updater.setSessionToken("test-only-token");
         QSignalSpy offers(&updater, &t64::Updater::offered);
         // La mise à jour automatique ne vise que les paquets publiés pour Linux x86_64.
         // Ailleurs — un Mac à puce Apple, par exemple — il n'y a rien à installer, et
@@ -304,15 +342,13 @@ int main(int argc, char **argv) {
             // Windows et macOS téléchargent et vérifient, puis s'arrêtent : y déployer le
             // fichier relève du système. Seul Linux installe lui-même, et lui seul passe
             // par la sauvegarde.
-            const bool installs = updater.state()["kind"].toString() != "manual";
+            const bool installs = updater.state()["kind"].toString() != "manual" && updater.state()["kind"].toString() != "page";
             network.responses << Response{
                 200, QJsonDocument(QJsonArray{release("v1.1.0", false, hash, suffix)}).toJson(), {}};
             updater.check();
             wait(updater);
             check(offers.size() == 1 && updater.state()["available"].toBool(),
                   "Real asynchronous check offers release");
-            check(network.requests[0].rawHeader("Authorization") == "Bearer test-only-token",
-                  "Private metadata authenticated");
             bool backed = false;
             updater.beforeInstall = [&]() -> QString {
                 backed = true;
@@ -332,7 +368,7 @@ int main(int argc, char **argv) {
             network.responses << Response{404, "{}", {}};
             updater.check();
             wait(updater);
-            check(updater.state()["status"] == "error", "Private 404 is not reported as up to date");
+            check(updater.state()["status"] == "error", "A missing page is not reported as up to date");
             network.responses << Response{200, "not json", {}};
             updater.check();
             wait(updater);
@@ -356,8 +392,6 @@ int main(int argc, char **argv) {
                            : (!backed && updater.state()["status"] == "installed"),
                   installs ? "Backup failure blocks installation"
                            : "Without self-installation the file is downloaded, verified and handed over");
-            check(network.requests.last().rawHeader("Authorization").isEmpty(),
-                  "Token never forwarded to asset host");
         }
         if (packaged) {
             // Le logiciel reste ouvert des jours : une version publiée entre-temps doit
@@ -380,55 +414,23 @@ int main(int argc, char **argv) {
                       quiet.requests.size() == 2,
                   "A version published while the software runs is offered without a restart");
             QTest::qWait(400);
+            {
+                // Sans réseau au démarrage, on réessaie sans attendre la vérification suivante.
+                Network late;
+                t64::Updater patient(longRun.path(), nullptr, &late);
+                patient.retryDelay = 20;
+                QSignalSpy found(&patient, &t64::Updater::offered);
+                late.responses << Response{500, {}, {}} << Response{500, {}, {}} << Response{200, fresh, {}};
+                patient.startAutomaticCheck(10, 3600 * 1000);
+                for (int i = 0; i < 300 && found.isEmpty(); ++i)
+                    QTest::qWait(10);
+                check(found.size() == 1 && late.requests.size() == 3, "A missed check is retried soon after");
+                check(patient.state()["page"].toString().endsWith("/releases/tag/v9.0.0-dev.1"), "The offer links to its page");
+            }
             check(quiet.requests.size() == 2 && proposed.size() == 1,
                   "An offer already on the table is not asked for again, nor made twice");
         }
-        QSettings persisted;
-        check(!persisted.allKeys().join(' ').contains("token", Qt::CaseInsensitive),
-              "Session token never persisted");
         check(t64::debianVersion("v0.3.0-beta.2") == "0.3.0~beta.2", "Debian prerelease ordering");
-        // La connexion par GitHub CLI se teste avec un faux « gh » : un script shell, et
-        // un PATH séparé par « : ». Les deux sont propres aux systèmes POSIX, donc ce
-        // scénario ne dit rien de Windows et n'y est pas joué.
-        // Ce scénario présuppose que la mise à jour ait quelque chose à installer : sans
-        // paquet pour la machine, check() renonce avant même de chercher à s'authentifier,
-        // et le faux « gh » ne démarre jamais. Le faux en question est par ailleurs un
-        // script shell lancé via un PATH séparé par « : », propres aux systèmes POSIX.
-#ifdef Q_OS_WIN
-        std::cout << "Skipping GitHub CLI shutdown checks: the fixture is a POSIX shell script\n";
-#else
-        if (!packaged) {
-            std::cout << "Skipping GitHub CLI shutdown checks: the updater has no package to install\n";
-        } else {
-            QTemporaryDir tools;
-            QFile fake(tools.path() + "/gh");
-            check(fake.open(QIODevice::WriteOnly), "Create isolated authentication fixture");
-            fake.write("#!/bin/sh\nprintf ready > \"$T64_FAKE_AUTH_READY\"\nexec /bin/sleep 30\n");
-            fake.close();
-            check(fake.setPermissions(QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner),
-                  "Make authentication fixture executable");
-            const auto oldPath = qgetenv("PATH");
-            const auto marker = tools.path() + "/ready";
-            qputenv("PATH", tools.path().toUtf8() + ':' + oldPath);
-            qputenv("T64_FAKE_AUTH_READY", marker.toUtf8());
-            auto closing = std::make_unique<t64::Updater>(dir.path());
-            closing->useGithubCli(true);
-            bool destroying = false, lateSignal = false;
-            QObject::connect(closing.get(), &t64::Updater::changed, &app, [&] {
-                if (destroying)
-                    lateSignal = true;
-            });
-            closing->check();
-            for (int i = 0; i < 100 && !QFile::exists(marker); ++i)
-                QTest::qWait(10);
-            check(QFile::exists(marker), "Authentication process is running before shutdown");
-            destroying = true;
-            closing.reset();
-            qputenv("PATH", oldPath);
-            qunsetenv("T64_FAKE_AUTH_READY");
-            check(!lateSignal, "Shutdown cannot call slots on partially destroyed updater members");
-        }
-#endif
         std::cout << checks << " update checks passed\n";
         return 0;
     } catch (const std::exception &e) {

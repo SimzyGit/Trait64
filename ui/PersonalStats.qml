@@ -71,7 +71,7 @@ ScrollView {
                             spacing: 8
                             Label {
                                 text: cadenceCard.modelData.rating > 0 ? cadenceCard.modelData.rating : "—"
-                                font.pixelSize: Math.round(24 * root.backend.preferences.fontScale * root.backend.preferences.uiScale)
+                                font.pixelSize: Math.round(24 * root.backend.preferences.textScale)
                                 font.weight: Font.Bold
                             }
                             // Dernier classement face à la moyenne des vingt dernières parties : ▲ en progrès.
@@ -79,7 +79,7 @@ ScrollView {
                                 visible: cadenceCard.trend !== 0
                                 Layout.alignment: Qt.AlignBottom; bottomPadding: 4
                                 text: (cadenceCard.trend > 0 ? "▲ " : "▼ ") + Math.abs(cadenceCard.trend)
-                                color: cadenceCard.trend > 0 ? "#3fa35a" : "#cf3d3d"
+                                color: cadenceCard.trend > 0 ? controller.preferences.good : controller.preferences.bad
                                 ToolTip.visible: trendHover.hovered
                                 ToolTip.text: qsTr("Moyenne récente : %1").arg(cadenceCard.modelData.recent)
                                 HoverHandler { id: trendHover }
@@ -153,14 +153,14 @@ ScrollView {
                     Rectangle {
                         anchors.bottom: parent.bottom; anchors.bottomMargin: 14; width: parent.width
                         height: modelData.games ? Math.max(3, 46 * modelData.games / habitHours.most) : 2; radius: 4
-                        color: !modelData.games ? palette.mid : modelData.score >= 55 ? "#3f9a5c" : modelData.score <= 45 ? "#c05b4d" : "#c9a43a"
+                        color: !modelData.games ? palette.mid : modelData.score >= 55 ? controller.preferences.good : modelData.score <= 45 ? controller.preferences.bad : controller.preferences.caution
                         opacity: modelData.games ? .9 : .3
                         HoverHandler { id: hourHover }
                         ToolTip.visible: hourHover.hovered && modelData.games > 0
                         ToolTip.text: controller.counted(qsTr("%1 h : %2 partie(s), %3 %").arg(index).arg(modelData.games).arg(modelData.score))
                     }
                     Label { anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter
-                            visible: index % 3 === 0; text: index; font.pixelSize: 10; color: palette.placeholderText }
+                            visible: index % 3 === 0; text: index; font.pixelSize: Math.round(10 * controller.preferences.textScale); color: palette.placeholderText }
                 }
             }
         }
@@ -208,7 +208,7 @@ ScrollView {
                         Layout.preferredWidth: 160; Layout.preferredHeight: 10; radius: 4; color: palette.mid
                         Rectangle {
                             height: parent.height; radius: 4; width: parent.width * gapRow.modelData.score / 100
-                            color: gapRow.modelData.score >= gapRow.modelData.expected ? "#3f9a5c" : "#c05b4d"
+                            color: gapRow.modelData.score >= gapRow.modelData.expected ? controller.preferences.good : controller.preferences.bad
                         }
                         // Le trait : le score attendu.
                         Rectangle { x: parent.width * gapRow.modelData.expected / 100 - 1; width: 2; height: 14; y: -2; color: palette.windowText }
@@ -266,7 +266,7 @@ ScrollView {
                 }
                 Label {
                     Layout.fillWidth: true; wrapMode: Text.WordWrap
-                    color: modelData.zeitnot >= 40 || modelData.flaggedShare >= 25 ? "#c05b4d" : palette.windowText
+                    color: modelData.zeitnot >= 40 || modelData.flaggedShare >= 25 ? controller.preferences.bad : palette.windowText
                     text: controller.counted(qsTr("zeitnot dans %1 % des parties · %2 perdue(s) au temps (%3 % des défaites) · %4 longue(s) réflexion(s) par partie, la plus longue %5 s")
                               .arg(modelData.zeitnot).arg(modelData.flagged).arg(modelData.flaggedShare)
                               .arg(modelData.longThinks.toLocaleString(Qt.locale(), "f", 1)).arg(modelData.longest))
@@ -303,7 +303,7 @@ ScrollView {
             RowLayout {
                 required property var modelData
                 Layout.fillWidth: true; spacing: 12
-                Label { text: modelData.title; color: "#b8860b"; font.weight: Font.Bold; Layout.preferredWidth: 40 }
+                Label { text: modelData.title; color: controller.preferences.caution; font.weight: Font.Bold; Layout.preferredWidth: 40 }
                 Label { text: modelData.name; elide: Text.ElideRight; Layout.preferredWidth: 180 }
                 Label { text: controller.counted(qsTr("%1 partie(s)").arg(modelData.games)); Layout.preferredWidth: 90; color: palette.placeholderText }
                 ProgressBar { from: 0; to: 100; value: modelData.score; Layout.fillWidth: true }
@@ -358,14 +358,14 @@ ScrollView {
                         HoverHandler { id: barHover }
                     }
                     Label { anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter
-                            text: modelData.games; font.pixelSize: 10; color: palette.placeholderText }
+                            text: modelData.games; font.pixelSize: Math.round(10 * controller.preferences.textScale); color: palette.placeholderText }
                 }
             }
         }
         Label { text: qsTr("Style de jeu"); font.weight: Font.DemiBold; visible: !!root.style.ready }
         Label {
             visible: !!root.style.ready; Layout.fillWidth: true; wrapMode: Text.WordWrap
-            color: palette.placeholderText; font.pixelSize: 11
+            color: palette.placeholderText; font.pixelSize: Math.round(11 * controller.preferences.textScale)
             text: qsTr("Mesuré dans vos %1 dernières parties, comparé à %2 parties de la bibliothèque.").arg(root.style.games || 0).arg(root.style.referenceGames || 0)
         }
         Repeater {
@@ -390,7 +390,7 @@ ScrollView {
                     required property var modelData
                     required property int index
                     Layout.row: index; Layout.column: 1; font.weight: Font.DemiBold
-                    color: modelData.value > modelData.reference * 1.15 ? "#2f7d5b" : modelData.value < modelData.reference * 0.85 ? "#b5523b" : palette.windowText
+                    color: modelData.value > modelData.reference * 1.15 ? controller.preferences.good : modelData.value < modelData.reference * 0.85 ? controller.preferences.bad : palette.windowText
                     text: modelData.value
                 }
             }
@@ -407,7 +407,7 @@ ScrollView {
         Label { text: qsTr("Performance par ouverture"); font.weight: Font.DemiBold; visible: (root.stats.openings || []).length > 0 }
         Label {
             visible: (root.stats.openings || []).length > 0; Layout.fillWidth: true; wrapMode: Text.WordWrap
-            color: palette.placeholderText; font.pixelSize: 11
+            color: palette.placeholderText; font.pixelSize: Math.round(11 * controller.preferences.textScale)
             text: qsTr("Cliquez sur une ouverture pour voir les lignes jouées, leur fréquence et votre score sur chacune.")
         }
         Repeater {

@@ -32,7 +32,7 @@ ColumnLayout {width:compareenginesViewport.availableWidth;height:Math.max(compar
             TButton {text:qsTr("Analyser la position");accent:true;enabled:root.selected.length>=2&&root.selected.length<=4;onClicked:root.backend.compareEngines(root.selected)}
             TButton {text:qsTr("Arrêter les moteurs");enabled:root.backend.comparison.running;onClicked:root.backend.comparison.stop()}
         }
-        Label {text:qsTr("La comparaison suit la navigation de l’échiquier. Ressources plafonnées : 1 Gio de hash au total et partage des processeurs disponibles.");Layout.fillWidth:true;wrapMode:Text.WordWrap;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale);opacity:0.7}
+        Label {text:qsTr("La comparaison suit la navigation de l’échiquier. Ressources plafonnées : 1 Gio de hash au total et partage des processeurs disponibles.");Layout.fillWidth:true;wrapMode:Text.WordWrap;font.pixelSize:Math.round(11*controller.preferences.textScale);opacity:0.7}
         // La synthèse : le coup que choisissent le plus de moteurs, et l'écart de leurs
         // évaluations. Un accord large sur un écart faible vaut plus qu'un moteur seul.
         Label {
@@ -76,15 +76,15 @@ ColumnLayout {width:compareenginesViewport.availableWidth;height:Math.max(compar
                             id: variations
                             spacing: 5
                             Label {text:card.modelData.name+" · "+card.modelData.threads+" thread(s) · "+card.modelData.hash+" Mio";font.bold:true;width:parent.width;elide:Text.ElideRight}
-                            Label {text:card.modelData.status;width:parent.width;wrapMode:Text.WordWrap;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
+                            Label {text:card.modelData.status;width:parent.width;wrapMode:Text.WordWrap;font.pixelSize:Math.round(11*controller.preferences.textScale)}
                             Repeater {model:card.modelData.lines
                                 RowLayout {
                                     required property int index
                                     required property var modelData
                                     width:variations.width
                                     Label {text:modelData.eval;Layout.preferredWidth:65;font.bold:true}
-                                    Label {text:"d="+modelData.depth+" · TB "+modelData.tbhits;Layout.preferredWidth:95;font.pixelSize:Math.round(10*controller.preferences.fontScale*controller.preferences.uiScale)}
-                                    Label {text:root.backend.moveLabel(modelData.san);Layout.fillWidth:true;wrapMode:Text.WordWrap;font.pixelSize:Math.round(12*controller.preferences.fontScale*controller.preferences.uiScale)}
+                                    Label {text:"d="+modelData.depth+" · TB "+modelData.tbhits;Layout.preferredWidth:95;font.pixelSize:Math.round(10*controller.preferences.textScale)}
+                                    Label {text:root.backend.moveLabel(modelData.san);Layout.fillWidth:true;wrapMode:Text.WordWrap;font.pixelSize:Math.round(12*controller.preferences.textScale)}
                                     TButton {text:qsTr("Insérer");enabled:modelData.uci.length>0;onClicked:root.backend.addComparisonLine(card.index,index)}
                                 }
                             }

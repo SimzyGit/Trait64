@@ -70,7 +70,7 @@ TDialog {
                 }
             }
             RowLayout {
-                Label { id: error; color: "#cf3d3d"; Layout.fillWidth: true; wrapMode: Text.WordWrap }
+                Label { id: error; color: controller.preferences.bad; Layout.fillWidth: true; wrapMode: Text.WordWrap }
                 TButton {
                     objectName: "createClubTournament"; text: qsTr("Créer et apparier la ronde 1"); accent: true
                     onClicked: {

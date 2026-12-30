@@ -43,6 +43,7 @@ class QNetworkAccessManager;
 class ElectronicBoard;
 namespace t64 {
 class Simul;
+class Deepening;
 class Playouts;
 }
 #include <QJsonObject>
@@ -202,6 +203,7 @@ class Controller : public QObject {
     // d'en avoir choisi une au préalable.
     // Un recueil : les parties du fichier restent séparées et parcourables, au lieu
     // d'être fondues dans un arbre de positions comme un répertoire.
+    Q_INVOKABLE void openExampleStudy(); // les parties de découverte, rangées comme une étude
     Q_INVOKABLE void importStudyCollection(const QString &url);
     Q_INVOKABLE void importStudyFolder(const QString &url);
     // Le recueil du fichier, importé au premier clic. 0 si l'import vient de commencer
@@ -459,7 +461,7 @@ class Controller : public QObject {
     t64::Tournament *tournament() { return &tournament_; }
     // Round-robin between saved engine profiles; finished games go to the library.
     Q_INVOKABLE void startTournament(const QVariantList &indices, int gamesPerPairing, int moveTime,
-                                     int maxPlies, bool bookOpenings);
+                                     int maxPlies, bool bookOpenings, int sprtElo = 0);
     t64::AnalysisQueue *analysisQueue() { return &analysisQueue_; }
     Q_INVOKABLE void enqueueAnalysis(bool variations = true, int milliseconds = 500, int profile = -1);
     // Every game matching the current library filters (main lines), up to `maxGames`.
@@ -556,8 +558,24 @@ class Controller : public QObject {
     // coup qui en sort (de votre camp ou de l'adversaire) et les coups prévus. Vide si
     // aucun répertoire ne commence comme elle. {name, white, ply, move, mine, expected, inside}
     Q_INVOKABLE QVariantMap repertoireExit() const;
-    // Un répertoire tiré de vos parties : votre coup le plus joué à chaque position, toutes
-    // les réponses adverses vues au moins `minGames` fois, jusqu'à `plies` demi-coups.
+    // Un répertoire proposé : à chaque position, le coup qui marque le plus à ce niveau
+    // (eloMin–eloMax) dans la bibliothèque parmi ceux que le moteur approuve, et les réponses
+    // adverses courantes. options : {white, eloMin, eloMax, plies, minGames, here}
+    Q_INVOKABLE void suggestRepertoire(const QVariantMap &options);
+    // Les arbres de plusieurs groupes de joueurs à la position affichée, côte à côte :
+    // sideTrees = {fen, running, columns: [{total, moves}]}, dans l'ordre demandé.
+    // Une colonne : {mine} ou {names}, {white: true|false}, {eloMin, eloMax}
+    QVariantMap sideTrees() const { return sideTrees_; }
+    Q_INVOKABLE void compareTrees(const QVariantList &columns);
+    // Une étude rédigée de la position affichée : ce qui se joue, ce que cela donne, où vont
+    // les pièces, quelles parties revoir. Elle s'ouvre dans un nouvel onglet.
+    Q_INVOKABLE void writeOpeningStudy();
+    // Un moteur d'un autre ordinateur, joint par SSH, ajouté aux profils de moteurs.
+    Q_INVOKABLE bool addRemoteEngine(const QString &host, const QString &command, int threads, int hash);
+    // Les réponses qu'un humain de ce niveau jouerait et que le répertoire ne prévoit pas,
+    // d'après Maia s'il est installé, sinon d'après les parties de la bibliothèque.
+    QVariantMap humanGaps() const { return humanGaps_; }
+    Q_INVOKABLE void findHumanGaps(qint64 repertoireId, int elo);
     Q_INVOKABLE void buildRepertoireFromGames(int profileIndex, bool white, int plies = 12, int minGames = 3);
     // Passe en revue les parties synchronisées de ce profil qui n'ont pas encore de
     // bilan, afin d'alimenter son tableau de bord.
@@ -596,6 +614,9 @@ class Controller : public QObject {
     Q_INVOKABLE QVariantList boardPresets() const;
     Q_INVOKABLE void applyBoardPreset(const QString &name);
     Q_INVOKABLE void resetAppearance();
+    // Les couleurs dans un petit fichier, à donner ou à reprendre : fond, accent, contraste et cases.
+    Q_INVOKABLE void exportTheme(const QString &url);
+    Q_INVOKABLE void importTheme(const QString &url);
     Q_INVOKABLE void importPieceSet(const QString &folder);
     void adoptLoneCustomPieceSet();
     Q_INVOKABLE void useCustomPieceSet(int index);
@@ -733,6 +754,22 @@ class Controller : public QObject {
     // Les coups presque aussi bons qui laissent à l'adversaire le moins de bonnes réponses.
     QVariantMap practical() const { return practical_; }
     Q_INVOKABLE void findPractical();
+    // L'analyse profonde de la position affichée : un arbre qui se construit seul, gardé
+    // d'une séance à l'autre. {fen, running, studied, depth, eval, rows}
+    QVariantMap deepAnalysis() const { return deep_; }
+    Q_INVOKABLE void startDeepAnalysis(int lines, double seconds, int positions);
+    Q_INVOKABLE void pauseDeepAnalysis();
+    Q_INVOKABLE void clearDeepAnalysis();
+    Q_INVOKABLE void insertDeepAnalysis();
+    // Ne laisser au moteur que ces premiers coups (UCI), pour la position affichée ; vide : tous.
+    QStringList searchMoves() const;
+    Q_INVOKABLE void limitAnalysis(const QStringList &moves);
+    Q_INVOKABLE QVariantList playableMoves() const; // {uci, san}, dans l'ordre alphabétique
+    // La position après les `count` premiers coups d'une suite UCI : {fen, uci}.
+    Q_INVOKABLE QVariantMap lineFen(const QString &fen, const QString &line, int count) const;
+    // Ce que le moteur pense de chaque coup de l'arbre : {fen, moves : {uci : {eval, depth}}}.
+    QVariantMap treeEvals() const { return treeEvals_; }
+    Q_INVOKABLE void requestTreeEvals();
     // Deux joueurs face à face : leurs parties, leurs scores, leurs ouvertures communes.
     QVariantMap duel() const { return duel_; }
     Q_INVOKABLE void comparePlayers(const QString &first, const QString &second);
@@ -766,6 +803,10 @@ class Controller : public QObject {
     Q_INVOKABLE QVariantList clubTeams(int index) const;              // classement par équipe
     Q_INVOKABLE QVariantList clubPlayerHistory(const QString &name) const; // la fiche d'un membre du club
     Q_INVOKABLE void importFile(const QString &url);
+    // Un fichier ou un lien trait64:// donné au lancement ; vide, il ne se passe rien. Un lien
+    // peut venir d'une page inconnue : il montre une position ou une partie, et n'écrit jamais.
+    void openTarget(const QString &target);
+    static QString targetOf(const QStringList &arguments);
     // Les archives de Lumbra's GigaBase arrivées dans le dossier Téléchargements.
     Q_INVOKABLE QVariantList receivedArchives() const;
     // Un livre (EPUB, PDF, HTML ou texte) devient une étude : un chapitre par chapitre
@@ -809,6 +850,11 @@ class Controller : public QObject {
     Q_PROPERTY(QVariantMap entrantList READ entrantList NOTIFY entrantsChanged)
     Q_PROPERTY(QVariantMap nearby READ nearby NOTIFY nearbyChanged)
     Q_PROPERTY(QVariantMap playouts READ playouts NOTIFY playoutsChanged)
+    Q_PROPERTY(QVariantMap deepAnalysis READ deepAnalysis NOTIFY deepAnalysisChanged)
+    Q_PROPERTY(QStringList searchMoves READ searchMoves NOTIFY engineChanged)
+    Q_PROPERTY(QVariantMap treeEvals READ treeEvals NOTIFY treeEvalsChanged)
+    Q_PROPERTY(QVariantMap humanGaps READ humanGaps NOTIFY humanGapsChanged)
+    Q_PROPERTY(QVariantMap sideTrees READ sideTrees NOTIFY sideTreesChanged)
     Q_PROPERTY(QVariantMap practical READ practical NOTIFY practicalChanged)
     Q_PROPERTY(QVariantMap duel READ duel NOTIFY duelChanged)
     QVariantMap opponent() const { return opponent_; }
@@ -1191,6 +1237,10 @@ class Controller : public QObject {
     void nearbyChanged();
     void playoutsChanged();
     void practicalChanged();
+    void deepAnalysisChanged();
+    void treeEvalsChanged();
+    void humanGapsChanged();
+    void sideTreesChanged();
     void duelChanged();
     void lessonsChanged();
     void referenceChanged();
@@ -1508,7 +1558,19 @@ class Controller : public QObject {
     void forgetNearbyAnswers();
     QByteArray pieceImage(const QString &name) const;
     static QString qrImage(const QString &text);
-    QVariantMap playouts_, practical_, duel_;
+    QVariantMap playouts_, practical_, duel_, deep_, treeEvals_, humanGaps_, sideTrees_;
+    quint64 sideTreesAsked_ = 0;
+    bool studyWriting_ = false;
+    t64::Deepening *deepening_ = nullptr;
+    QTimer deepRefresh_;
+    void showDeepening();
+    void saveDeepening() const;
+    QString deepeningFile() const { return dataPath_ + "/analyse-profonde.json"; }
+    QStringList searchMoves_;
+    QString searchMovesFen_;
+    t64::Uci *treeEngine_ = nullptr;
+    QString treeEnginePath_;
+    QHash<QString, QVariantMap> treeEvalCache_;
     t64::Playouts *playoutRunner_ = nullptr;
     t64::Game playoutGame(int index) const;
     void nextPractical();

@@ -51,6 +51,18 @@ double Tournament::likelihoodOfSuperiority(int wins, int losses) {
     return .5 * (1 + std::erf((wins - losses) / std::sqrt(2.0 * (wins + losses))));
 }
 
+double Tournament::sprt(int wins, int draws, int losses, double elo) {
+    const int games = wins + draws + losses;
+    if (games < 2)
+        return 0;
+    // Une demi-partie de chaque sorte : sans défaite au début, la variance serait nulle.
+    const double w = wins + .5, d = draws + .5, l = losses + .5, n = w + d + l;
+    const double mean = (w + d / 2) / n;
+    const double variance = (w * std::pow(1 - mean, 2) + d * std::pow(.5 - mean, 2) + l * mean * mean) / n;
+    const double wanted = 1 / (1 + std::pow(10, -elo / 400));
+    return n * (wanted - .5) * (2 * mean - wanted - .5) / (2 * variance);
+}
+
 void Tournament::start(const QVariantList &profiles, const Settings &settings) {
     if (profiles.size() < 2 || profiles.size() > 8)
         throw std::runtime_error("Sélectionnez entre deux et huit profils UCI.");
@@ -60,6 +72,8 @@ void Tournament::start(const QVariantList &profiles, const Settings &settings) {
     stop();
     settings_ = settings;
     settings_.gamesPerPairing = std::clamp(settings.gamesPerPairing + settings.gamesPerPairing % 2, 2, 100);
+    if (settings_.sprtElo > 0)
+        settings_.gamesPerPairing = 20000; // le test décide de la fin
     settings_.moveTime = std::clamp(settings.moveTime, 100, 10000);
     settings_.maxPlies = std::clamp(settings.maxPlies, 20, 1000);
     if (settings_.openings.isEmpty()) settings_.openings = defaultOpenings();
@@ -117,6 +131,7 @@ void Tournament::start(const QVariantList &profiles, const Settings &settings) {
                 schedule_.push_back({b, a, line});
             }
     played_ = 0;
+    sprt_ = 0;
     current_ = -1;
     date_ = QDate::currentDate().toString("yyyy.MM.dd");
     running_ = true;
@@ -234,6 +249,19 @@ void Tournament::finishGame(const QString &result, const QString &termination) {
     pgn += text.join(' ') + "\n\n";
     emit gameFinished(pgn);
     emit changed();
+    // On ne conclut qu'après une paire complète : les deux couleurs de la même ouverture.
+    if (settings_.sprtElo > 0 && played_ % 2 == 0) {
+        const auto &first = *players_[0];
+        const double ratio = sprt(first.wins, first.draws, first.losses, settings_.sprtElo);
+        if (std::abs(ratio) >= sprtBound) {
+            stop();
+            setStatus((ratio > 0 ? tr("SPRT : %1 est plus fort d’au moins %2 Elo, sûr à 95 % après %3 partie(s).")
+                                 : tr("SPRT : %1 ne gagne pas %2 Elo, sûr à 95 % après %3 partie(s)."))
+                          .arg(first.name).arg(settings_.sprtElo).arg(played_));
+            return;
+        }
+        sprt_ = ratio;
+    }
     if (running_) QTimer::singleShot(0, this, [this] { if (running_ && !inGame_) nextGame(); });
 }
 

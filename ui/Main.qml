@@ -25,13 +25,30 @@ ApplicationWindow {
         }
         Rectangle {
             anchors.fill: parent; visible: fileDrop.containsDrag; color: Qt.rgba(0, 0, 0, .35)
-            Label { anchors.centerIn: parent; text: qsTr("Déposer pour importer"); color: "white"; font.pixelSize: 22; font.bold: true }
+            Label { anchors.centerIn: parent; text: qsTr("Déposer pour importer"); color: "white"; font.pixelSize: Math.round(22 * controller.preferences.textScale); font.bold: true }
         }
     }
     Updates {id:updatesDialog;objectName:"updatesDialog";parent:Overlay.overlay;backend:controller.updater;app:controller}
     // Une version trouvée s'annonce d'elle-même : le seul bouton coloré en bas de fenêtre passait inaperçu.
     Connections {target:controller.updater;function onOffered(){if(!updatesDialog.opened)updatesDialog.open()}}
     property int page: 0
+    // Les pages parcourues, comme dans un navigateur : Alt+← et Alt+→, ou les boutons latéraux de la souris.
+    property var trail: []
+    property int trailAt: -1
+    property bool travelling: false
+    onPageChanged: {
+        if (travelling) return
+        trail = trail.slice(Math.max(0, trailAt - 48), trailAt + 1).concat(page)
+        trailAt = trail.length - 1
+    }
+    function travel(step) {
+        const to = trailAt + step
+        if (to < 0 || to >= trail.length) return
+        travelling = true
+        trailAt = to
+        page = trail[to]
+        travelling = false
+    }
     // Les tests inspectent chaque fenêtre secondaire sans passer par son bouton : elles y
     // sont créées d'emblée (voir LazyDialog).
     property bool preloadDialogs: Qt.application.organization === "Trait64Tests"
@@ -63,6 +80,7 @@ ApplicationWindow {
     property var coachWarning:null
     readonly property bool playingNow:!!controller.state.playing
     onPlayingNowChanged:if(!playingNow)coachWarning=null
+    LazyDialog {id:commandsMenu; CommandsMenu {objectName:"commandsMenu"; tabs:win.ribbonTabs; prefs:controller.preferences}}
     DayPlan {id:dayPlan;backend:controller;themeLabel:tag=>puzzlesDialog.themeLabel(tag)
         onTool:name=>({stoyko:stoykoDialog,mind:mindDialog,formations:formationsDialog,endgames:endgamesDialog})[name]?({stoyko:stoykoDialog,mind:mindDialog,formations:formationsDialog,endgames:endgamesDialog})[name].open():mindDialog.load().openMode("MindJudge.qml")}
     // Le handicap : la position de départ sans une pièce du camp du moteur (pion f,
@@ -190,6 +208,7 @@ ApplicationWindow {
             {title: qsTr("Analyse"), items: [
                 {name: "ribbonAnalysis", text: controller.state.analysis ? qsTr("Arrêter l’analyse") : qsTr("Analyser la position"), icon: controller.state.analysis ? "stop" : "engine", large: true,
                  on: function() { return !controller.state.training }, run: function() { controller.toggleAnalysis() }},
+                {name: "ribbonDeep", text: qsTr("Analyse profonde…"), icon: "openings", large: true, run: function() { deepDialog.open() }},
                 {text: qsTr("Analyses en arrière-plan…"), icon: "queue", large: true, run: function() { analysisQueueDialog.open() }}]},
             {title: qsTr("Moteurs"), items: [
                 {text: qsTr("Comparer plusieurs moteurs…"), icon: "compare", run: function() { compareDialog.open() }},
@@ -300,7 +319,7 @@ ApplicationWindow {
     // Lue une fois : liée aux préférences, elle recréerait tous les panneaux au moindre
     // réglage changé (la langue, une couleur), et chacun perdrait son défilement.
     property var dockLayout: dockDefault
-    Component.onCompleted: { dockLayout = parseDock(controller.preferences.dockLayout); page = controller.preferences.startPage || 0 }
+    Component.onCompleted: { dockLayout = parseDock(controller.preferences.dockLayout); page = controller.preferences.startPage || 0; trail = [page]; trailAt = 0 }
     property bool dockDragging: false
     property string dockDragged: ""
     property var dockHandler: null
@@ -449,7 +468,14 @@ ApplicationWindow {
                                     ListView {id:miniExplorer;anchors.fill:parent;anchors.margins:6;objectName:"openingTree";model:controller.openingsModel;clip:true;spacing:0
                                         // Une autre position, d'autres coups : on repart du haut, en-tête compris.
                                         readonly property string shownFen:controller.state.fen||""
-                                        onShownFenChanged:positionViewAtBeginning()
+                                        onShownFenChanged:{positionViewAtBeginning();Qt.callLater(askEngine)}
+                                        // L'avis du moteur sur chaque coup, si l'on y tient et tant qu'on regarde l'arbre.
+                                        readonly property bool judged:!!controller.preferences.treeEval&&!!controller.preferences.enginePath
+                                        readonly property var verdicts:controller.treeEvals.fen===shownFen?controller.treeEvals.moves||({}):({})
+                                        onJudgedChanged:askEngine()
+                                        onVisibleChanged:askEngine()
+                                        function askEngine(){if(visible)controller.requestTreeEvals()}
+                                        Component.onCompleted:askEngine()
                                         // Les parties qui passent par ici, les mieux classées d'abord : la
                                         // bibliothèque filtrée sur la position, triée par Elo.
                                         // En finale, le score de ce matériel dans la bibliothèque, quelle
@@ -457,7 +483,7 @@ ApplicationWindow {
                                         footer:Column {width:miniExplorer.width
                                             // Dans le pied et non centré sur la liste : dans un panneau bas,
                                             // le message recouvrait les liens qui suivent.
-                                            Label {width:parent.width;padding:8;wrapMode:Text.WordWrap;horizontalAlignment:Text.AlignHCenter;visible:controller.openings.length===0;text:win.pastOpeningIndex()?qsTr("L’arbre couvre les 20 premiers coups. Au-delà, la recherche de position retrouve les parties."):qsTr("Aucune suite dans votre base.");color:win.muted;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
+                                            Label {width:parent.width;padding:8;wrapMode:Text.WordWrap;horizontalAlignment:Text.AlignHCenter;visible:controller.openings.length===0;text:win.pastOpeningIndex()?qsTr("L’arbre couvre les 20 premiers coups. Au-delà, la recherche de position retrouve les parties."):qsTr("Aucune suite dans votre base.");color:win.muted;font.pixelSize:Math.round(11*controller.preferences.textScale)}
                                             Label {objectName:"endgameOdds";width:parent.width;padding:6;wrapMode:Text.WordWrap;color:win.muted
                                                 readonly property var odds:controller.state.endgame||({})
                                                 visible:(odds.games||0)>0
@@ -481,12 +507,16 @@ ApplicationWindow {
                                             TButton {objectName:"bestGamesHere";width:parent.width;flat:true;text:qsTr("Meilleures parties de cette position")+"  →";onClicked:win.bestGamesHere()}
                                             TButton {objectName:"plansHere";width:parent.width;flat:true;text:qsTr("Plans de cette structure")+"  →";onClicked:plansDialog.open()}
                                             TButton {objectName:"similarHere";width:parent.width;flat:true;text:qsTr("Positions semblables")+"  →";onClicked:similarDialog.open()}
+                                            TButton {objectName:"sideTreesHere";width:parent.width;flat:true;text:qsTr("Trois arbres côte à côte")+"  →";onClicked:sideTreesDialog.open()}
                                         }
                                         header:RowLayout {width:miniExplorer.width;spacing:8
-                                            Label {text:qsTr("Coup");Layout.preferredWidth:58;color:win.muted;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
-                                            Label {text:qsTr("Parties");Layout.preferredWidth:58;horizontalAlignment:Text.AlignRight;color:win.muted;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
-                                            Label {text:qsTr("Blancs · nulles · Noirs");Layout.fillWidth:true;Layout.minimumWidth:0;elide:Text.ElideRight;color:win.muted;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
-                                            Label {text:qsTr("Score");Layout.preferredWidth:44;horizontalAlignment:Text.AlignRight;color:win.muted;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
+                                            Label {text:qsTr("Coup");Layout.preferredWidth:58;color:win.muted;font.pixelSize:Math.round(11*controller.preferences.textScale)}
+                                            Label {text:qsTr("Parties");Layout.preferredWidth:58;horizontalAlignment:Text.AlignRight;color:win.muted;font.pixelSize:Math.round(11*controller.preferences.textScale)}
+                                            Label {text:qsTr("Blancs · nulles · Noirs");Layout.fillWidth:true;Layout.minimumWidth:0;elide:Text.ElideRight;color:win.muted;font.pixelSize:Math.round(11*controller.preferences.textScale)}
+                                            Label {text:qsTr("Score");Layout.preferredWidth:44;horizontalAlignment:Text.AlignRight;color:win.muted;font.pixelSize:Math.round(11*controller.preferences.textScale)}
+                                            TButton {objectName:"treeEval";visible:!!controller.preferences.enginePath;flat:true;Layout.preferredWidth:Math.round(58*win.textScale);font.pixelSize:Math.round(11*win.textScale)
+                                                text:qsTr("Moteur");accent:miniExplorer.judged;onClicked:controller.setPreference("treeEval",!controller.preferences.treeEval)
+                                                ToolTip.visible:hovered;ToolTip.text:qsTr("L’évaluation du moteur pour chaque coup de l’arbre, à côté de son score.")}
                                         }
                                         delegate:ItemDelegate {
                                             id:treeRow
@@ -499,6 +529,9 @@ ApplicationWindow {
                                                 Label {text:modelData.count;Layout.preferredWidth:58;horizontalAlignment:Text.AlignRight}
                                                 ResultBar {Layout.fillWidth:true;Layout.preferredHeight:implicitHeight;Layout.alignment:Qt.AlignVCenter;white:treeRow.modelData.white;draw:treeRow.modelData.draw;black:treeRow.modelData.black;line:win.line;fontSize:Math.round(10*win.textScale)}
                                                 Label {text:treeRow.total?Math.round(100*(treeRow.modelData.white+treeRow.modelData.draw/2)/treeRow.total)+" %":"—";Layout.preferredWidth:44;horizontalAlignment:Text.AlignRight;color:win.muted}
+                                                Label {visible:!!controller.preferences.enginePath;Layout.preferredWidth:Math.round(58*win.textScale);horizontalAlignment:Text.AlignRight
+                                                    readonly property var verdict:miniExplorer.judged?miniExplorer.verdicts[treeRow.modelData.uci]:undefined
+                                                    text:verdict?String(verdict.eval).replace(" ≈",""):""}
                                             }
                                         }
                                     }
@@ -602,7 +635,7 @@ ApplicationWindow {
                                         }
                                         Label {anchors.centerIn:parent;width:parent.width-24;horizontalAlignment:Text.AlignHCenter;wrapMode:Text.Wrap;visible:controller.bookMoves.length===0
                                             text:controller.preferences.bookPath?qsTr("Position absente du livre."):qsTr("Aucun livre d’ouvertures (.bin, .ctg, .abk ou .bkt) : indiquez-le dans Paramètres.")
-                                            color:win.muted;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
+                                            color:win.muted;font.pixelSize:Math.round(11*controller.preferences.textScale)}
                                     }
         }
     }
@@ -657,7 +690,7 @@ ApplicationWindow {
                                     TButton {text:"↑";enabled:controller.state.node>0;onClicked:controller.promote();ToolTip.visible:hovered||visualFocus;ToolTip.text:qsTr("Promouvoir en ligne principale")}
                                 }
                                 ScrollView {Layout.fillWidth:true;Layout.fillHeight:true;Layout.leftMargin:4;Layout.rightMargin:4;Layout.bottomMargin:4
-                                    TextArea {id:note;objectName:"positionNote";text:controller.state.comment;readOnly:controller.state.training;placeholderText:qsTr("Une idée, un plan, une question…");wrapMode:TextEdit.Wrap;font.pixelSize:Math.round(12*controller.preferences.fontScale*controller.preferences.uiScale);selectByMouse:true
+                                    TextArea {id:note;objectName:"positionNote";text:controller.state.comment;readOnly:controller.state.training;placeholderText:qsTr("Une idée, un plan, une question…");wrapMode:TextEdit.Wrap;font.pixelSize:Math.round(12*controller.preferences.textScale);selectByMouse:true
                                         onTextChanged:if(activeFocus&&text!==controller.state.comment)controller.setComment(text)
                                     }
                                 }
@@ -668,7 +701,7 @@ ApplicationWindow {
         Item {
                             ColumnLayout {anchors.fill:parent;anchors.margins:6;spacing:4;visible:controller.review.length>0
                                 RowLayout {Layout.fillWidth:true;spacing:6
-                                    Label {text:qsTr("Évaluations du point de vue des Blancs");elide:Text.ElideRight;Layout.fillWidth:true;color:win.muted;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
+                                    Label {text:qsTr("Évaluations du point de vue des Blancs");elide:Text.ElideRight;Layout.fillWidth:true;color:win.muted;font.pixelSize:Math.round(11*controller.preferences.textScale)}
                                     TButton {text:qsTr("Détails");flat:true;onClicked:reviewDialog.open();ToolTip.visible:hovered||visualFocus;ToolTip.text:qsTr("Ouvrir le bilan complet : précision par phase, fautes expliquées, exercices.")}
                                 }
                                 EvalGraph {Layout.fillWidth:true;Layout.fillHeight:true;backend:controller}
@@ -685,7 +718,7 @@ ApplicationWindow {
                                 // étroit : sur une seule rangée, les boutons le recouvraient.
                                 GridLayout {id:engineHeader;Layout.fillWidth:true;readonly property bool narrow:width<420*win.textScale;columnSpacing:6;rowSpacing:2
                                     columns:engineStatusLabel.implicitWidth+engineControls.implicitWidth+6>width?1:2
-                                    Label {id:engineStatusLabel;visible:text!=="";text:win.systemText(controller.engineStatus)+(controller.state.opening?" · "+controller.state.opening:"");elide:Text.ElideRight;Layout.fillWidth:true;color:win.muted;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
+                                    Label {id:engineStatusLabel;visible:text!=="";text:win.systemText(controller.engineStatus)+(controller.state.opening?" · "+controller.state.opening:"");elide:Text.ElideRight;Layout.fillWidth:true;color:win.muted;font.pixelSize:Math.round(11*controller.preferences.textScale)}
                                     RowLayout {id:engineControls;spacing:6;Layout.alignment:Qt.AlignRight
                                     // Sans moteur configuré, « Analyser » ne mène nulle part et rien
                                     // ne dit où en choisir un : premier mur venu pour qui découvre.
@@ -709,6 +742,9 @@ ApplicationWindow {
                                                    Repeater {model:[1,3,5,10,20,50,100]
                                                        MenuItem {required property int modelData;text:modelData===1?qsTr("1 ligne"):qsTr("%1 lignes").arg(modelData)
                                                            checkable:true;checked:controller.preferences.multiPV===modelData;onTriggered:controller.setEngineLines(modelData)}}
+                                                   MenuSeparator {}
+                                                   MenuItem {text:qsTr("Choisir les coups à étudier…");enabled:!controller.state.training&&!controller.state.playing;onTriggered:movePicker.open()}
+                                                   MenuItem {text:qsTr("Analyse profonde…");onTriggered:deepDialog.open()}
                                                    // Panneau étroit : le nuage et la menace quittent la rangée pour ce menu.
                                                    MenuSeparator {visible:engineHeader.narrow;height:visible?implicitHeight:0}
                                                    MenuItem {visible:engineHeader.narrow;height:visible?implicitHeight:0;text:qsTr("Nuage");checkable:true;checked:!!controller.preferences.cloudEval
@@ -733,6 +769,13 @@ ApplicationWindow {
                                     Label {text:"☁ "+(parent.c.eval||"");font.weight:Font.DemiBold;Layout.preferredWidth:Math.round(56*win.textScale);horizontalAlignment:Text.AlignHCenter}
                                     Label {text:parent.c.line||"";elide:Text.ElideRight;Layout.fillWidth:true}
                                     Label {text:qsTr("Lichess · d%1").arg(parent.c.depth||0);color:win.muted;font.pixelSize:Math.round(11*win.textScale)}
+                                }
+                                // L'analyse limitée à quelques coups : le dire, et pouvoir en sortir.
+                                RowLayout {objectName:"limitedAnalysis";Layout.fillWidth:true;spacing:6;visible:controller.searchMoves.length>0
+                                    Label {Layout.fillWidth:true;elide:Text.ElideRight;color:controller.preferences.caution;font.pixelSize:Math.round(11*win.textScale)
+                                        text:controller.counted(qsTr("Analyse limitée à %1 coup(s)").arg(controller.searchMoves.length))}
+                                    TButton {text:qsTr("Changer…");flat:true;onClicked:movePicker.open()}
+                                    TButton {objectName:"allMoves";text:qsTr("Tous les coups");flat:true;onClicked:controller.limitAnalysis([])}
                                 }
                                 // La difficulté : combien de coups gardent l'essentiel des chances du meilleur.
                                 Label {objectName:"positionDifficulty";Layout.fillWidth:true;elide:Text.ElideRight;color:kept===1?win.accent:win.muted;font.pixelSize:Math.round(11*win.textScale)
@@ -773,8 +816,14 @@ ApplicationWindow {
                                             HoverHandler {id:wdlHover}
                                             ToolTip.visible:wdlHover.hovered;ToolTip.delay:300
                                             ToolTip.text:qsTr("Blancs %1 % · nulle %2 % · Noirs %3 % (estimation du moteur)").arg(Math.round(w[0]/10)).arg(Math.round(w[1]/10)).arg(Math.round(w[2]/10))}
-                                        Label {text:controller.moveLabel(modelData.san);elide:Text.ElideRight;Layout.fillWidth:true}
-                                        Label {text:"d"+modelData.depth+" · "+Math.round(Number(modelData.nps)/1000)+" kN/s";color:win.muted;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
+                                        LinePreview {objectName:"engineLine"+index;text:controller.moveLabel(modelData.san);fen:modelData.fen;line:modelData.uci;Layout.fillWidth:true
+                                            TapHandler {acceptedButtons:Qt.RightButton;onTapped:lineMenu.popup()}
+                                            Menu {id:lineMenu
+                                                readonly property string first:String(modelData.uci||"").split(" ")[0]
+                                                MenuItem {text:qsTr("N’étudier que ce coup");onTriggered:controller.limitAnalysis([lineMenu.first])}
+                                                MenuItem {text:qsTr("Écarter ce coup");onTriggered:controller.limitAnalysis((controller.searchMoves.length?controller.searchMoves:controller.playableMoves().map(m=>m.uci)).filter(m=>m!==lineMenu.first))}
+                                                MenuItem {text:qsTr("Choisir les coups à étudier…");onTriggered:movePicker.open()}}}
+                                        Label {text:"d"+modelData.depth+" · "+Math.round(Number(modelData.nps)/1000)+" kN/s";color:win.muted;font.pixelSize:Math.round(11*controller.preferences.textScale)}
                                         TButton {text:"+";flat:true;implicitWidth:24;implicitHeight:22;onClicked:controller.addEngineLine(index);ToolTip.visible:hovered||visualFocus;ToolTip.text:qsTr("Ajouter cette ligne à l’étude")}
                                     }
                                 }
@@ -871,6 +920,7 @@ ApplicationWindow {
     // Classic desktop structure: menu bar, a slim row of workspace tabs, then dense panes.
     // Ce que l'interface montre, selon le style choisi (Paramètres → Interface).
     readonly property bool showRibbon: !!controller.preferences.showRibbon
+    readonly property bool showCommandBar: !!controller.preferences.showCommandBar
     readonly property bool showMenus: !!controller.preferences.showMenuBar
     readonly property bool showSidebar: !!controller.preferences.showSidebar
     readonly property bool showPageTabs: !!controller.preferences.showPageTabs
@@ -1051,15 +1101,28 @@ ApplicationWindow {
         anchors.fill: parent; spacing: 0
     Ribbon {
         id: ribbon; objectName: "ribbon"
-        visible: win.showRibbon
+        visible: win.showRibbon || win.showCommandBar
+        tabless: win.showCommandBar
         Layout.fillWidth: true
         tabs: win.ribbonTabs
+        HistoryButtons { anchors.verticalCenter: parent.verticalCenter; win: win }
+        Label {
+            anchors.verticalCenter: parent.verticalCenter
+            leftPadding: 6; rightPadding: 10
+            text: win.page === 2 && controller.state.title ? controller.state.title : win.nav[win.page] || ""
+            width: Math.min(implicitWidth, win.width * .22); elide: Text.ElideRight
+            font.weight: Font.DemiBold; font.pixelSize: Math.round(14 * win.textScale)
+        }
+        trailing: [
+            TButton {id: allCommands; objectName: "allCommandsButton"; anchors.verticalCenter: parent.verticalCenter; flat: true; text: qsTr("Menu") + "  ▾"; onClicked: commandsMenu.load().popup(allCommands, 0, height + 2)},
+            TButton {objectName: "commandBarPalette"; anchors.verticalCenter: parent.verticalCenter; flat: true; text: "Ctrl K"; Accessible.name: qsTr("Rechercher une commande"); onClicked: commands.open()}
+        ]
         minimized: !!controller.preferences.ribbonMinimized
         // Au-delà d'un sixième de la hauteur, l'échiquier y perdrait trop.
         autoCollapse: (slim ? 64 : 114) * win.textScale > win.height * .16
         // Les commandes de la page ouverte ; l'onglet reste libre ensuite.
         readonly property var tabOfPage: ({0: 2, 1: 2, 2: 3, 3: 2, 4: 5, 5: 1, 6: 2, 7: 1, 8: 3, 9: 1})
-        Connections {target: win; function onPageChanged() {if (ribbon.slim) ribbon.current = ribbon.tabOfPage[win.page] ?? 1}}
+        Connections {target: win; function onPageChanged() {if (ribbon.slim)  ribbon.current = ribbon.tabOfPage[win.page] ?? 1}}
         Component.onCompleted: if (slim) current = tabOfPage[win.page] ?? 1
         onMinimizedChanged: if (minimized !== !!controller.preferences.ribbonMinimized) controller.setPreference("ribbonMinimized", minimized)
     }
@@ -1085,6 +1148,7 @@ ApplicationWindow {
     ColumnLayout {
         Layout.fillWidth: true; Layout.fillHeight: true; spacing: 0
             Rectangle {
+                visible: !win.showCommandBar
                 Layout.fillWidth: true; implicitHeight: 34 * controller.preferences.uiScale; color: win.bg
                 Rectangle {anchors.bottom: parent.bottom; width: parent.width; height: 1; color: win.line}
                 RowLayout {
@@ -1150,6 +1214,7 @@ ApplicationWindow {
                             TapHandler { acceptedButtons: Qt.RightButton; onTapped: tabsMenu.popup() }
                         }
                     }
+                    HistoryButtons {win: win; Layout.alignment: Qt.AlignVCenter}
                     TButton {objectName: "commandPaletteButton"; text: "Ctrl K"; flat: true; Layout.alignment: Qt.AlignVCenter; Accessible.name: qsTr("Rechercher une commande"); onClicked: commands.open()}
                     TButton {id: appMenuButton; objectName: "appMenuButton"; text: "⚙"; flat: true; Layout.alignment: Qt.AlignVCenter; Accessible.name: qsTr("Apparence et langue"); onClicked: appearanceDialog.open()}
                 }
@@ -1304,6 +1369,7 @@ ApplicationWindow {
                                      :rowHover.hovered?Qt.rgba(win.accent.r,win.accent.g,win.accent.b,controller.preferences.highContrast?.3:.15)
                                                       :(index%2?win.bg:win.panel)
                                 HoverHandler {id:rowHover}
+                                GamePeek {gameId:modelData.id;hovered:rowHover.hovered&&libraryPreview.gameId!==modelData.id}
                                 Rectangle {anchors.bottom:parent.bottom;width:parent.width;height:1;color:win.line;opacity:.5}
                                 RowLayout {anchors.fill:parent;anchors.leftMargin:6;anchors.rightMargin:6;spacing:8
                                     // Mêmes contraintes que l'en-tête, colonne par colonne. Sans la
@@ -1431,7 +1497,7 @@ ColumnLayout {width:analysisViewport.availableWidth;height:Math.max(analysisView
                         TButton {objectName:"previousGame";text:"◀";glyph:"nav-back";flat:true;implicitWidth:26*win.textScale;implicitHeight:26*win.textScale
                                  enabled:controller.state.gameIndex!==0;onClicked:controller.stepGame(-1)
                                  Accessible.name:qsTr("Partie précédente");ToolTip.visible:hovered||visualFocus;ToolTip.text:qsTr("Partie précédente de la liste (Alt+←)")}
-                        Label {color:win.muted;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)
+                        Label {color:win.muted;font.pixelSize:Math.round(11*controller.preferences.textScale)
                                text:controller.state.gameIndex>=0?qsTr("%1 / %2").arg(controller.state.gameIndex+1).arg(controller.state.gameCount)
                                                                  :qsTr("hors liste")}
                         TButton {objectName:"nextGame";text:"▶";glyph:"nav-forward";flat:true;implicitWidth:26*win.textScale;implicitHeight:26*win.textScale
@@ -1508,7 +1574,7 @@ objectName:"analysisSplit"
                             BoardPortrait {objectName:"portraitTop";backend:controller;white:!!controller.state.flipped;side:Math.round(32*controller.preferences.uiScale)}
                             Rectangle {Layout.preferredWidth:10;Layout.preferredHeight:10;Layout.alignment:Qt.AlignVCenter;radius:4;color:controller.state.flipped?"#ffffff":"#1d2125";border.color:"#1d2125"}
                             Label {Layout.fillWidth:true;elide:Text.ElideRight;text:controller.state.flipped?controller.state.whiteName:controller.state.blackName;font.weight:Font.DemiBold}
-                            Label {objectName:"takenTop";text:win.takenLine(!!controller.state.flipped);color:win.muted;font.pixelSize:Math.round(13*controller.preferences.fontScale*controller.preferences.uiScale)}
+                            Label {objectName:"takenTop";text:win.takenLine(!!controller.state.flipped);color:win.muted;font.pixelSize:Math.round(13*controller.preferences.textScale)}
                             Label {text:controller.state.clockRunning?(controller.state.flipped?controller.state.whiteClock:controller.state.blackClock):((controller.state.flipped?controller.state.tags.WhiteElo:controller.state.tags.BlackElo)||"");color:win.muted}
                         }}
                         Item {
@@ -1584,7 +1650,7 @@ objectName:"analysisSplit"
                             BoardPortrait {objectName:"portraitBottom";backend:controller;white:!controller.state.flipped;side:Math.round(32*controller.preferences.uiScale)}
                             Rectangle {Layout.preferredWidth:10;Layout.preferredHeight:10;Layout.alignment:Qt.AlignVCenter;radius:4;color:controller.state.flipped?"#1d2125":"#ffffff";border.color:"#1d2125"}
                             Label {Layout.fillWidth:true;elide:Text.ElideRight;text:controller.state.flipped?controller.state.blackName:controller.state.whiteName;font.weight:Font.DemiBold}
-                            Label {objectName:"takenBottom";text:win.takenLine(!controller.state.flipped);color:win.muted;font.pixelSize:Math.round(13*controller.preferences.fontScale*controller.preferences.uiScale)}
+                            Label {objectName:"takenBottom";text:win.takenLine(!controller.state.flipped);color:win.muted;font.pixelSize:Math.round(13*controller.preferences.textScale)}
                             Label {text:controller.state.clockRunning?(controller.state.flipped?controller.state.blackClock:controller.state.whiteClock):((controller.state.flipped?controller.state.tags.BlackElo:controller.state.tags.WhiteElo)||"");color:win.muted}
                         }}
                         Item {Layout.fillWidth:true;implicitHeight:children[0].implicitHeight
@@ -1602,7 +1668,7 @@ objectName:"analysisSplit"
                             TTextField {id:moveEntry;objectName:"moveEntry";visible:!controller.state.training&&(boardPanel.width>=600||activeFocus);Layout.preferredWidth:84*controller.preferences.uiScale;Layout.preferredHeight:26*controller.preferences.uiScale
                                 placeholderText:qsTr("Coup…");selectByMouse:true;Accessible.name:qsTr("Taper un coup")
                                 readonly property var matches:text.length?controller.typedMoves(text):[]
-                                color:text.length&&!matches.length?"#c0392b":win.fg
+                                color:text.length&&!matches.length?controller.preferences.bad:win.fg
                                 onAccepted:{if(controller.playTyped(text))text=""}
                                 Keys.onEscapePressed:{text="";focus=false}
                                 ToolTip.visible:activeFocus&&text.length>0
@@ -1632,12 +1698,12 @@ objectName:"analysisSplit"
                             id:boardMessage
                             readonly property string note:(controller.state.mistake||{}).note||win.reviewSpot.note||""
                             Layout.fillWidth:true
-                            Layout.preferredHeight:Math.ceil(2.6*12*controller.preferences.fontScale*controller.preferences.uiScale)+4
+                            Layout.preferredHeight:Math.ceil(2.6*12*controller.preferences.textScale)+4
                             Label {objectName:"reviewNote";visible:boardMessage.note!=="";text:boardMessage.note
                                 anchors.fill:parent;anchors.leftMargin:8;anchors.rightMargin:8
                                 color:"#c0523f";wrapMode:Text.WordWrap;maximumLineCount:2;elide:Text.ElideRight
                                 horizontalAlignment:Text.AlignHCenter;verticalAlignment:Text.AlignVCenter
-                                font.pixelSize:Math.round(12*controller.preferences.fontScale*controller.preferences.uiScale)
+                                font.pixelSize:Math.round(12*controller.preferences.textScale)
                                 HoverHandler {id:noteHover}
                                 ToolTip.visible:noteHover.hovered&&truncated;ToolTip.text:text}
                             // Une bifurcation : les coups possibles, celui que → jouera en évidence
@@ -1655,12 +1721,12 @@ objectName:"analysisSplit"
                                             border.color:parent.chosen?win.accent:win.line}
                                         onClicked:controller.navigate(modelData.id)}}
                                 Label {text:"↑ ↓  →";color:win.muted;anchors.verticalCenter:parent.verticalCenter
-                                    font.pixelSize:Math.round(10*controller.preferences.fontScale*controller.preferences.uiScale)}
+                                    font.pixelSize:Math.round(10*controller.preferences.textScale)}
                             }
                             Label {visible:boardMessage.note===""&&(controller.state.fork||[]).length<2;anchors.centerIn:parent
                                 text:win.systemText(controller.state.clockResult||controller.state.status)+win.repertoireNoteText;color:win.accent
                                 width:Math.min(implicitWidth,parent.width-16);elide:Text.ElideRight
-                                font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
+                                font.pixelSize:Math.round(11*controller.preferences.textScale)}
                         }
                         DockColumn {
                             objectName:"bottomDock";dock:win;zone:"bottom"
@@ -1686,7 +1752,10 @@ objectName:"analysisSplit"
                 ColumnLayout {
                     id:openingSide
                     // Les trajets habituels suivent la position, tant que la case est cochée.
-                    readonly property var routes:showRoutes.checked&&controller.routes.fen===controller.state.fen?(controller.routes.routes||[]):[]
+                    readonly property var routes:showRoutes.checked&&controller.routes.fen===controller.state.fen?(pieceRoutes.length?pieceRoutes:controller.routes.routes||[]):[]
+                    property string square
+                    readonly property var pieceRoutes:((controller.routes.pieces||{})[square]||[]).map(r=>({white:r.white,squares:[square,r.to],share:r.share,score:r.score,
+                        color:r.trend>0?controller.preferences.good:r.trend<0?controller.preferences.bad:controller.preferences.muted}))
                     function follow() {if(showRoutes.checked&&win.page===3)controller.findRoutes()}
                     readonly property string fen:controller.state.fen||""
                     onFenChanged:routesDelay.restart()
@@ -1694,7 +1763,12 @@ objectName:"analysisSplit"
                     readonly property real side:Math.min(pages.width*.42,pages.height-150*win.textScale,560*win.uiScale)
                     visible:pages.width>760*win.textScale;Layout.fillHeight:true;Layout.fillWidth:false;Layout.preferredWidth:side;spacing:8
                     Loader {active:win.page===3&&openingSide.visible;Layout.preferredWidth:openingSide.side;Layout.preferredHeight:openingSide.side
-                        sourceComponent:Board {objectName:"openingsBoard";backend:controller;routes:openingSide.routes;flipped:!!controller.state.flipped;coordinates:!!controller.preferences.coordinates}}
+                        sourceComponent:Board {objectName:"openingsBoard";backend:controller;routes:openingSide.routes;flipped:!!controller.state.flipped;coordinates:!!controller.preferences.coordinates
+                            // Une pièce survolée : où elle va d'ici, en vert là où cela réussit mieux que d'habitude, en rouge sinon.
+                            HoverHandler {id:pieceHover;enabled:showRoutes.checked
+                                onPointChanged:{const at=Math.floor(point.position.x/parent.width*8)+8*Math.floor(point.position.y/parent.height*8)
+                                    openingSide.square=at>=0&&at<64?"abcdefgh"[parent.flipped?7-at%8:at%8]+(parent.flipped?1+Math.floor(at/8):8-Math.floor(at/8)):""}
+                                onHoveredChanged:if(!hovered)openingSide.square=""}}}
                     Label {objectName:"openingsName";text:controller.state.opening||qsTr("Position hors des ouvertures nommées");font.weight:Font.DemiBold;font.pixelSize:Math.round(15*win.textScale)
                         color:controller.state.opening?win.fg:win.muted;wrapMode:Text.WordWrap;Layout.fillWidth:true}
                     RowLayout {spacing:4
@@ -1706,10 +1780,10 @@ objectName:"analysisSplit"
                         TButton {text:qsTr("Analyser");flat:true;onClicked:win.page=2}
                     }
                     TCheckBox {id:showRoutes;objectName:"showRoutes";text:qsTr("Trajets habituels des pièces");Layout.fillWidth:true;onToggled:openingSide.follow()
-                        ToolTip.visible:hovered;ToolTip.text:qsTr("Où vont les pièces dans les dix coups suivants, d’après les parties les mieux classées passées par cette position.")}
+                        ToolTip.visible:hovered;ToolTip.text:qsTr("Où vont les pièces dans les dix coups suivants, d’après les parties les mieux classées passées par cette position. Survolez une pièce : vert, le trajet réussit mieux que la moyenne ; rouge, moins bien.")}
                     Label {objectName:"routesText";visible:showRoutes.checked;Layout.fillWidth:true;wrapMode:Text.WordWrap;maximumLineCount:4;elide:Text.ElideRight;color:win.muted;font.pixelSize:Math.round(11*win.textScale)
                         text:controller.routes.running?qsTr("Lecture des parties…"):controller.routes.error?controller.uiText(controller.routes.error):!openingSide.routes.length?qsTr("Trop peu de parties pour dégager un trajet.")
-                            :openingSide.routes.slice(0,6).map(r=>controller.moveLabel(r.piece)+r.squares.join("–")+" "+r.share+" %").join(" · ")}
+                            :openingSide.routes.slice(0,6).map(r=>(r.piece?controller.moveLabel(r.piece):"")+r.squares.join("–")+" "+r.share+" %"+(r.piece?"":qsTr(" (score %1 %)").arg(r.score))).join(" · ")}
                     Item {Layout.fillHeight:true}
                 }
                 ColumnLayout {Layout.fillWidth:true;Layout.fillHeight:true;spacing:10
@@ -1745,136 +1819,27 @@ objectName:"analysisSplit"
                 }
             }
 
-            // TRAINING
-            ScrollView {id:trainingViewport;contentWidth:availableWidth;clip:true;ScrollBar.horizontal.policy:ScrollBar.AlwaysOff
-ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingViewport.availableHeight,implicitHeight);
-                Layout.margins:0;spacing:20
-                ColumnLayout {Layout.fillWidth:true
-                    ColumnLayout {Layout.fillWidth:true;spacing:6;Label {text:qsTr("Vos propres lignes, avec des révisions espacées dans le temps.");Layout.fillWidth:true;wrapMode:Text.WordWrap;color:win.muted}}
-                    Item {Layout.fillWidth:true}
-                    TButton {text:qsTr("+  Créer une carte");accent:true;onClicked:cardDialog.open()}
-                }
-                Row {Layout.fillWidth:true;spacing:16
-                    Repeater {model:[{title:"À réviser",key:"due"},{title:"Révisions effectuées",key:"reviews"},{title:"Réussites",key:"successes"}]
-                        delegate:Rectangle {required property var modelData;width:(parent.width-32)/3;height:74*win.textScale;radius:8;color:win.panel;border.color:win.edge
-                            ColumnLayout {anchors.fill:parent;anchors.margins:14;spacing:2;Label {text:win.systemText(modelData.title);Layout.fillWidth:true;wrapMode:Text.WordWrap;color:win.muted;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)} Label {text:controller.stats[modelData.key]||0;font.family:controller.preferences.fontFamily;font.pixelSize:Math.round(30*controller.preferences.fontScale*controller.preferences.uiScale);font.weight:Font.Normal}}
-                        }
-                    }
-                }
-                Flow {Layout.fillWidth:true;spacing:8
-                    TButton {objectName:"openPuzzles";text:qsTr("Puzzles");onClicked:puzzlesDialog.open()}
-                    TButton {objectName:"openCoordinates";text:qsTr("Coordonnées");onClicked:coordinatesDialog.open()}
-                    TButton {objectName:"openLessons";text:qsTr("Leçons");onClicked:lessonsDialog.open()}
-                    TButton {objectName:"openEndgames";text:qsTr("Positions à jouer");onClicked:endgamesDialog.open()}
-                    TButton {objectName:"openMates";text:qsTr("Mats types");onClicked:matesDialog.open()}
-                    TButton {objectName:"openOpeningQuiz";text:qsTr("Quelle ouverture ?");onClicked:openingQuizDialog.open()}
-                    TButton {objectName:"openGuessElo";text:qsTr("Devinez l’Elo");onClicked:guessEloDialog.open()}
-                    TButton {objectName:"openChallenges";text:qsTr("Défis de l’échiquier");onClicked:challengesDialog.open()}
-                    TButton {objectName:"openActivity";text:qsTr("Mon activité");onClicked:activityDialog.open()}
-                    TButton {objectName:"openFormations";text:qsTr("Structures de pions");onClicked:formationsDialog.open()}
-                    TButton {text:qsTr("Réviser un répertoire");onClicked:repertoiresDialog.open()}
-                    TButton {text:qsTr("Réviser la prochaine carte");accent:true;enabled:(controller.stats.due||0)>0;onClicked:controller.nextDueCard()}
-                    Label {text:qsTr("Aujourd’hui : ")+(controller.stats.todayReviews||0)+" / "+controller.preferences.dailyGoal+qsTr(" · Cette semaine : ")+(controller.stats.weekReviews||0);color:win.muted;height:28*win.uiScale;verticalAlignment:Text.AlignVCenter;leftPadding:8*win.uiScale}
-                    Label {text:qsTr("Objectif");height:28*win.uiScale;verticalAlignment:Text.AlignVCenter;leftPadding:8*win.uiScale} TSpinBox {from:1;to:1000;value:controller.preferences.dailyGoal;onValueModified:controller.setPreference("dailyGoal",value)}
-                    Label {text:qsTr("Rappel visé");height:28*win.uiScale;verticalAlignment:Text.AlignVCenter;leftPadding:8*win.uiScale}
-                    TSpinBox {objectName:"recallTarget";from:70;to:97;value:controller.preferences.recallTarget;onValueModified:controller.setPreference("recallTarget",value)
-                        textFromValue:v=>v+" %";valueFromText:t=>parseInt(t)
-                        ToolTip.visible:hovered;ToolTip.text:qsTr("La chance de vous souvenir d’une carte au moment où elle revient. Plus haut : des révisions plus rapprochées.")}
-                }
-                ProgressBar {Layout.fillWidth:true;from:0;to:controller.preferences.dailyGoal;value:controller.stats.todayReviews||0}
-                // Le programme du jour, tiré de vos données : vos cartes dues, vos propres
-                // erreurs, votre thème tactique le plus faible, puis calcul et visualisation.
-                ColumnLayout {objectName:"trainingPlan";Layout.fillWidth:true;spacing:6
-                    readonly property var items:dayPlan.items
-                    RowLayout {
-                        Layout.fillWidth:true
-                        Label {text:qsTr("Programme du jour");font.pixelSize:Math.round(13*controller.preferences.fontScale*controller.preferences.uiScale);font.weight:Font.DemiBold;Layout.fillWidth:true}
-                        TButton {objectName:"startSession";text:qsTr("Séance de 20 minutes");accent:true;enabled:!session.running&&!controller.busy&&!controller.state.training
-                            onClicked:session.begin(dayPlan.session())}
-                    }
-                    Repeater {model:parent.items.length
-                        delegate:Rectangle {required property int index;readonly property var item:parent.items[index]||({})
-                            Layout.fillWidth:true;implicitHeight:planRow.implicitHeight+12;radius:4;color:win.panel;border.color:win.edge
-                            RowLayout {id:planRow;anchors.fill:parent;anchors.leftMargin:10;anchors.rightMargin:6;spacing:10
-                                Label {text:(index+1)+".";color:win.muted}
-                                Label {text:item.title||"";font.weight:Font.DemiBold}
-                                Label {text:item.detail||"";color:win.muted;elide:Text.ElideRight;Layout.fillWidth:true}
-                                TButton {text:qsTr("Commencer");enabled:!controller.busy&&!controller.state.training;onClicked:item.run()}
-                            }
-                        }
-                    }
-                }
-                Label {text:qsTr("Mes cartes");font.pixelSize:Math.round(13*controller.preferences.fontScale*controller.preferences.uiScale);font.weight:Font.DemiBold;Layout.topMargin:4}
-                ListView {id:trainingList;Layout.minimumHeight:180;Layout.fillWidth:true;Layout.fillHeight:true;clip:true;spacing:8;model:controller.cards;ScrollBar.vertical:ScrollBar {}
-                    delegate:Rectangle {required property var modelData;width:trainingList.width;height:64*win.textScale;radius:8;color:win.panel;border.color:win.edge
-                        RowLayout {anchors.fill:parent;anchors.margins:16;spacing:16
-                            Label {text:"◎";font.pixelSize:Math.round(30*controller.preferences.fontScale*controller.preferences.uiScale);color:win.accent}
-                            ColumnLayout {Layout.fillWidth:true;spacing:6
-                                Label {text:modelData.title;font.weight:Font.DemiBold;elide:Text.ElideRight;Layout.fillWidth:true}
-                                Label {text:qsTr("Révision : ")+modelData.due+" · "+controller.counted(modelData.reviews+qsTr(" passage(s) · intervalle "))+modelData.interval+qsTr(" j");color:win.muted;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
-                            }
-                            TButton {text:qsTr("Réviser");accent:true;onClicked:controller.startCard(modelData.id)}
-                            TButton {text:"×";Accessible.name:qsTr("Supprimer la carte");onClicked:{deleteCardDialog.cardId=modelData.id;deleteCardDialog.open()}}
-                        }
-                    }
-                    ColumnLayout {anchors.centerIn:parent;width:parent.width-24;visible:controller.cards.length===0;spacing:16
-                        Label {text:qsTr("Vos variantes deviennent votre entraînement.");horizontalAlignment:Text.AlignHCenter;font.pixelSize:Math.round(18*controller.preferences.fontScale*controller.preferences.uiScale);Layout.alignment:Qt.AlignHCenter;Layout.fillWidth:true;wrapMode:Text.WordWrap}
-                        Label {text:qsTr("Dans une étude, placez-vous avant les coups à apprendre,\npuis cliquez sur « Créer une carte ».");horizontalAlignment:Text.AlignHCenter;color:win.muted;Layout.alignment:Qt.AlignHCenter;Layout.fillWidth:true;wrapMode:Text.WordWrap}
-                        TButton {text:qsTr("Ouvrir l’atelier");Layout.alignment:Qt.AlignHCenter;onClicked:win.page=2}
-                    }
-                }
+            // Entraînement
+            TrainingPage {
+                backend: controller; plan: dayPlan; session: session; look: win
+                onOpen: name => ({puzzles: puzzlesDialog, coordinates: coordinatesDialog, lessons: lessonsDialog, endgames: endgamesDialog,
+                                  mates: matesDialog, openingQuiz: openingQuizDialog, guessElo: guessEloDialog, challenges: challengesDialog,
+                                  activity: activityDialog, formations: formationsDialog, repertoires: repertoiresDialog, mind: mindDialog,
+                                  stoyko: stoykoDialog, card: cardDialog})[name].open()
+                onBoardRequested: win.page = 2
+                onRemoveCard: id => { deleteCardDialog.cardId = id; deleteCardDialog.open() }
             }
-}
 
-            // TOOLS
-            ScrollView {id:toolsViewport;contentWidth:availableWidth;clip:true
-                ColumnLayout {width:toolsViewport.availableWidth;spacing:20
-                    Label {text:qsTr("Importer, sauvegarder, vérifier. Gardez la main sur vos données.");color:win.muted;wrapMode:Text.WordWrap;Layout.fillWidth:true}
-                    GridLayout {columns:toolsViewport.availableWidth>1000*win.textScale?2:1;columnSpacing:18;rowSpacing:18;Layout.fillWidth:true
-                        Rectangle {Layout.fillWidth:true;Layout.fillHeight:true;implicitHeight:children[0].implicitHeight+36;radius:8;color:win.panel;border.color:win.edge
-                            ColumnLayout {anchors.fill:parent;anchors.margins:18;spacing:8
-                                Label {text:qsTr("PGN & positions");font.pixelSize:Math.round(15*controller.preferences.fontScale*controller.preferences.uiScale);font.weight:Font.DemiBold}
-                                Label {text:qsTr("Ouvrir un fichier ou coller une partie et ses variantes.");wrapMode:Text.WordWrap;Layout.fillWidth:true;color:win.muted}
-                                Item {Layout.fillHeight:true}
-                                Flow {Layout.fillWidth:true;spacing:8;TButton {text:qsTr("Coller un PGN");onClicked:pgnDialog.open()} TButton {text:qsTr("Charger une FEN");onClicked:fenDialog.open()}}
-                            }
-                        }
-                        Rectangle {Layout.fillWidth:true;Layout.fillHeight:true;implicitHeight:children[0].implicitHeight+36;radius:8;color:win.panel;border.color:win.edge
-                            ColumnLayout {anchors.fill:parent;anchors.margins:18;spacing:8
-                                Label {text:qsTr("Sauvegarde complète");font.pixelSize:Math.round(15*controller.preferences.fontScale*controller.preferences.uiScale);font.weight:Font.DemiBold}
-                                Label {text:qsTr("Parties, favoris, collections et cartes dans un fichier SQLite.");wrapMode:Text.WordWrap;Layout.fillWidth:true;color:win.muted}
-                                Item {Layout.fillHeight:true}
-                                Flow {Layout.fillWidth:true;spacing:8;TButton {text:qsTr("Sauvegarder");onClicked:backupDialog.open()} TButton {objectName:"openBackups";text:qsTr("Restaurer…");onClicked:backupsDialog.open()} TButton {text:qsTr("Ouvrir une base");onClicked:openDatabaseDialog.open()}}
-                            }
-                        }
-                        Rectangle {Layout.fillWidth:true;Layout.fillHeight:true;implicitHeight:children[0].implicitHeight+36;radius:8;color:win.panel;border.color:win.edge
-                            ColumnLayout {anchors.fill:parent;anchors.margins:18;spacing:8
-                                Label {text:qsTr("Intégrité & diagnostic");font.pixelSize:Math.round(15*controller.preferences.fontScale*controller.preferences.uiScale);font.weight:Font.DemiBold}
-                                Label {text:qsTr("Vérifiez la bibliothèque et comptez les positions légales depuis l’échiquier.");wrapMode:Text.WordWrap;Layout.fillWidth:true;color:win.muted}
-                                Item {Layout.fillHeight:true}
-                                Flow {Layout.fillWidth:true;spacing:8;TButton {objectName:"exportDiagnostic";text:qsTr("Journal de diagnostic…");onClicked:diagnosticDialog.open()} TButton {text:qsTr("Vérifier la base");enabled:!controller.busy;onClicked:controller.verifyDatabase()} TButton {text:qsTr("Réindexer");enabled:!controller.busy;onClicked:controller.rebuildIndexes()} TButton {objectName:"repairDatabase";text:qsTr("Réparer la base");enabled:!controller.busy;ToolTip.visible:hovered;ToolTip.text:qsTr("Recopie ce qui se lit encore dans une base neuve. L’original est gardé dans les sauvegardes.");onClicked:controller.repairDatabase()}}
-                            }
-                        }
-                        Rectangle {Layout.fillWidth:true;Layout.fillHeight:true;implicitHeight:children[0].implicitHeight+36;radius:8;color:win.panel;border.color:win.edge
-                            ColumnLayout {anchors.fill:parent;anchors.margins:18;spacing:8
-                                Label {text:qsTr("Fichiers & exemples");font.pixelSize:Math.round(15*controller.preferences.fontScale*controller.preferences.uiScale);font.weight:Font.DemiBold}
-                                Label {text:qsTr("Accédez aux fichiers locaux ou chargez les études de découverte.");wrapMode:Text.WordWrap;Layout.fillWidth:true;color:win.muted}
-                                Item {Layout.fillHeight:true}
-                                Flow {Layout.fillWidth:true;spacing:8;TButton {text:qsTr("Dossier local");onClicked:controller.openDataFolder()} TButton {text:qsTr("Exemples");onClicked:controller.loadExamples()}}
-                            }
-                        }
-                    }
-                    Rectangle {Layout.fillWidth:true;implicitHeight:children[0].implicitHeight+36;radius:8;color:win.panel;border.color:win.edge
-                        ColumnLayout {anchors.fill:parent;anchors.margins:18;spacing:6
-                            Label {text:qsTr("Trait64 est un logiciel libre.");font.pixelSize:Math.round(15*controller.preferences.fontScale*controller.preferences.uiScale);font.weight:Font.DemiBold}
-                            Label {text:qsTr("C++23 · Qt6 · chess-library · moteurs UCI externes. Code sous AGPL-3.0-or-later.");color:win.muted;wrapMode:Text.WordWrap;Layout.fillWidth:true;font.pixelSize:Math.round(12*controller.preferences.fontScale*controller.preferences.uiScale)}
-                        }
-                    }
-                    Item {implicitHeight:20}
-                }
+            // Outils
+            ToolsPage {
+                backend: controller; look: win
+                onOpen: name => ({pgn: pgnDialog, fen: fenDialog, backup: backupDialog, backups: backupsDialog, database: openDatabaseDialog,
+                                  diagnostic: diagnosticDialog, compare: compareDialog, tournament: tournamentDialog, club: clubTournament,
+                                  elo: eloDialog, clock: clockDialog, sync: syncDialog, downloads: downloadsDialog, updates: updatesDialog,
+                                  imports: importsDialog, extensions: extensionsDialog})[name].open()
             }
             LazyPage {index:6;Players {backend:controller;Layout.margins:0;onShowFollowed:followedDialog.open();onPreparePlayer:function(name){preparationDialog.load().usePlayer(name)};onPrepareOpponent:function(name){opponentPrep.load().prepareName(name)};onImportOnline:accountsDialog.open()}}
-            LazyPage {index:7;ProfilePage {objectName:"profilePage";backend:controller;onCalculatorRequested:index=>{eloDialog.load().profileIndex=index;eloDialog.open()}}}
+            LazyPage {index:7;ProfilePage {objectName:"profilePage";backend:controller;onAccountsRequested:accountsDialog.open();onCalculatorRequested:index=>{eloDialog.load().profileIndex=index;eloDialog.open()}}}
             LazyPage {index:8;StudiesPage {objectName:"studiesPage";backend:controller;onOpenDetails:repertoiresDialog.open()}}
             LazyPage {index:9
                 Home {
@@ -1898,13 +1863,13 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
         height:Math.max(32,32*win.textScale);color:win.bg
         Rectangle {width:parent.width;height:1;color:win.line}
         RowLayout {anchors.fill:parent;anchors.leftMargin:22;anchors.rightMargin:22
-            Label {text:controller.repertoireTask.running?controller.repertoireTask.status+" · "+controller.repertoireTask.positions+" positions":controller.busy?"●  "+controller.taskStatus:controller.state.dirty?qsTr("●  Modifications · récupération de session automatique"):qsTr("●  Prêt");font.pixelSize:Math.round(10*controller.preferences.fontScale*controller.preferences.uiScale);color:win.muted;Layout.fillWidth:true;Layout.minimumWidth:0;elide:Text.ElideRight}
+            Label {text:controller.repertoireTask.running?controller.repertoireTask.status+" · "+controller.repertoireTask.positions+" positions":controller.busy?"●  "+controller.taskStatus:controller.state.dirty?qsTr("●  Modifications · récupération de session automatique"):qsTr("●  Prêt");font.pixelSize:Math.round(10*controller.preferences.textScale);color:win.muted;Layout.fillWidth:true;Layout.minimumWidth:0;elide:Text.ElideRight}
             TButton {visible:controller.busy;text:controller.resumableImport?qsTr("Mettre en pause"):qsTr("Interrompre");implicitHeight:Math.max(24,24*win.textScale);onClicked:controller.cancelTask()}
-            Label {text:controller.state.training?qsTr("Entraînement local"):qsTr("Ctrl S  Enregistrer   ·   F  Retourner   ·   ← →  Parcourir");font.pixelSize:Math.round(10*controller.preferences.fontScale*controller.preferences.uiScale);color:win.muted;visible:win.width>=1350*win.textScale}
+            Label {text:controller.state.training?qsTr("Entraînement local"):qsTr("Ctrl S  Enregistrer   ·   F  Retourner   ·   ← →  Parcourir");font.pixelSize:Math.round(10*controller.preferences.textScale);color:win.muted;visible:win.width>=1350*win.textScale}
             // Une version qui attend se voit ici, même après avoir fermé la proposition :
             // « plus tard » ne doit pas vouloir dire « introuvable ».
             TButton {objectName:"versionButton";accent:controller.updater.state.available&&controller.updater.state.status!=="installed"
-                     text:accent?qsTr("Mise à jour %1 disponible").arg(controller.updater.state.version):"Trait64 / "+controller.updater.state.current;flat:!accent;implicitHeight:Math.max(26,26*win.textScale);font.pixelSize:Math.round(10*controller.preferences.fontScale*controller.preferences.uiScale);onClicked:updatesDialog.open();ToolTip.visible:hovered||visualFocus;ToolTip.text:qsTr("Versions et mises à jour")}
+                     text:accent?qsTr("Mise à jour %1 disponible").arg(controller.updater.state.version):"Trait64 "+controller.updater.state.current;flat:!accent;implicitHeight:Math.max(26,26*win.textScale);font.pixelSize:Math.round(10*controller.preferences.textScale);onClicked:updatesDialog.open();ToolTip.visible:hovered||visualFocus;ToolTip.text:qsTr("Versions et mises à jour")}
         }
     }
 
@@ -1977,7 +1942,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
     Native.FileDialog {id:diagnosticDialog;title:qsTr("Enregistrer le journal de diagnostic");fileMode:Native.FileDialog.SaveFile;defaultSuffix:"txt";nameFilters:[qsTr("Texte (*.txt)")];onAccepted:controller.exportDiagnostic(selectedFile.toString())}
     Native.FileDialog {id:backupDialog;title:qsTr("Créer une sauvegarde complète");fileMode:Native.FileDialog.SaveFile;defaultSuffix:"sqlite";nameFilters:[qsTr("Bibliothèque Trait64 (*.sqlite)")];onAccepted:controller.backup(selectedFile.toString())}
     Native.FileDialog {id:openDatabaseDialog;title:qsTr("Ouvrir une bibliothèque Trait64");nameFilters:[qsTr("Bibliothèque Trait64 (*.sqlite)")];onAccepted:controller.openBackup(selectedFile.toString())}
-    Native.FileDialog {id:engineFileDialog;title:qsTr("Choisir l’exécutable Stockfish ou UCI");onAccepted:{controller.setPreference("enginePath",selectedFile.toString());enginePathField.text=controller.preferences.enginePath}}
+    Native.FileDialog {id:engineFileDialog;title:qsTr("Choisir l’exécutable Stockfish ou UCI");onAccepted:controller.setPreference("enginePath",selectedFile.toString())}
 
     TDialog {id:fenDialog;objectName:"fenDialog";title:qsTr("Charger une position FEN");anchors.centerIn:parent;width:Math.min(650,win.width-32);height:Math.min(340,win.height-32);modal:true;standardButtons:Dialog.Ok|Dialog.Cancel
         ScrollView {id:fenDialogViewport;anchors.fill:parent;contentWidth:availableWidth;clip:true;ScrollBar.horizontal.policy:ScrollBar.AlwaysOff
@@ -2010,112 +1975,13 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
         Label {text:qsTr("L’activité déjà enregistrée restera dans votre progression.");width:parent.width;wrapMode:Text.WordWrap}
         onAccepted:controller.deleteCard(cardId)
     }
-    LazyDialog {id:playDialog;TDialog {id:playDialog;objectName:"playDialog";title:qsTr("Partie locale");anchors.centerIn:parent;width:Math.min(620,win.width-32);height:Math.min(720,win.height-32);modal:true
-        readonly property var clockModes:["fischer","bronstein","delay"]
-        function currentClock(){return {minutes:clockMinutes.value,increment:clockIncrement.value,mode:clockModes[clockMode.currentIndex],periodMoves:periodMoves.value,periodMinutes:periodMoves.value?periodMinutes.value:0}}
-        function useClock(c){clockMinutes.value=c.minutes;clockIncrement.value=c.increment;clockMode.currentIndex=Math.max(0,clockModes.indexOf(c.mode));periodMoves.value=c.periodMoves;if(c.periodMoves)periodMinutes.value=c.periodMinutes}
-        function clockText(c){return c.minutes+(c.mode==="fischer"?"+":c.mode==="delay"?" d":" b")+c.increment+(c.periodMoves?" · "+c.periodMoves+" → +"+c.periodMinutes:"")}
-        // Le tirage se fait au départ, et vaut pour le handicap comme pour la couleur.
-        function whiteSide(){return playSide.currentIndex===2?Math.random()<.5:playSide.currentIndex===0}
-        // Les réglages défilent ; les boutons qui lancent la partie restent en vue.
-        footer:Pane {padding:12;topPadding:8;background:Rectangle {color:"transparent";Rectangle {width:parent.width;height:1;color:win.line;opacity:.7}}
-            contentItem:Flow {layoutDirection:Qt.RightToLeft;spacing:8
-                TButton {objectName:"startTimed";text:qsTr("Démarrer avec pendule");accent:true
-                onClicked:{if(!playOpening.apply())return
-                           var white=playDialog.whiteSide()
-                           if(!playOpening.chosen)win.applyOdds(opponent.currentIndex===1?odds.currentIndex:0,!white)
-                           controller.startTimedGame(clockMinutes.value,clockIncrement.value,opponent.currentIndex,white,playDialog.clockModes[clockMode.currentIndex],periodMoves.value,periodMinutes.value);playDialog.close()}}
-                TButton {text:qsTr("Moteur sans pendule");visible:opponent.currentIndex===1
-                onClicked:{if(!playOpening.apply())return
-                           var white=playDialog.whiteSide()
-                           if(!playOpening.chosen)win.applyOdds(odds.currentIndex,!white);controller.playComputer(white);playDialog.close()}}
-            }
-        }
-        ScrollView {id:playDialogViewport;anchors.fill:parent;contentWidth:availableWidth;clip:true;ScrollBar.horizontal.policy:ScrollBar.AlwaysOff
-        ColumnLayout {width:playDialogViewport.availableWidth;spacing:16
-            TComboBox {id:opponent;model:["Deux joueurs sur cet ordinateur","Contre le moteur UCI"];currentIndex:1;Layout.fillWidth:true}
-            GridLayout {columns:2;Layout.fillWidth:true;Label {text:qsTr("Minutes")} TSpinBox {id:clockMinutes;from:1;to:180;value:10;editable:true} Label {text:qsTr("Incrément (s)")} TSpinBox {id:clockIncrement;from:0;to:120;value:5;editable:true}}
-            // Les cadences gardées : un clic les remet, une croix les retire.
-            Flow {Layout.fillWidth:true;spacing:6
-                Repeater {model:controller.clocks
-                    TButton {id:savedClock;required property var modelData;required property int index;objectName:"savedClock"+index
-                        text:playDialog.clockText(modelData);onClicked:playDialog.useClock(modelData)
-                        TapHandler {acceptedButtons:Qt.RightButton;onTapped:controller.removeClock(savedClock.index)}
-                        ToolTip.visible:hovered;ToolTip.text:qsTr("Clic droit : oublier cette cadence")}}
-                TButton {objectName:"saveClock";flat:true;text:qsTr("Garder cette cadence");onClicked:controller.saveClock(playDialog.currentClock())}}
-            TComboBox {id:playSide;objectName:"playSide";model:["Je joue les Blancs","Je joue les Noirs",qsTr("Couleur au hasard")];Layout.fillWidth:true}
-            OpeningPicker {id:playOpening;objectName:"playOpening";backend:controller;Layout.fillWidth:true}
-            // La cadence : l'incrément classique, Bronstein ou le délai simple ; une période
-            // de temps en plus au n-ième coup pour les cadences longues.
-            GridLayout {columns:2;Layout.fillWidth:true;columnSpacing:10
-                Label {text:qsTr("Pendule")}
-                TComboBox {id:clockMode;objectName:"clockMode";Layout.fillWidth:true
-                    model:[qsTr("Incrément (Fischer)"),qsTr("Bronstein : le temps pris est rendu"),qsTr("Délai simple : le décompte attend")]}
-                Label {text:qsTr("Période")}
-                RowLayout {spacing:6
-                    TSpinBox {id:periodMoves;objectName:"periodMoves";from:0;to:100;value:0;editable:true}
-                    Label {text:qsTr("coups → +")}
-                    TSpinBox {id:periodMinutes;objectName:"periodMinutes";from:0;to:180;value:30;editable:true;enabled:periodMoves.value>0}
-                    Label {text:qsTr("min");color:win.muted}
-                }
-                Label {text:qsTr("Handicap");visible:opponent.currentIndex===1}
-                TComboBox {id:odds;objectName:"playOdds";visible:opponent.currentIndex===1;Layout.fillWidth:true
-                    model:[qsTr("Aucun"),qsTr("Le moteur joue sans le pion f"),qsTr("Le moteur joue sans un cavalier"),qsTr("Le moteur joue sans une tour"),qsTr("Le moteur joue sans la dame")]}
-            }
-            TCheckBox {objectName:"playBlind";Layout.fillWidth:true;Layout.preferredWidth:0;text:qsTr("Partie à l’aveugle");checked:controller.preferences.blindfold;onToggled:controller.setPreference("blindfold",checked)}
-            TCheckBox {objectName:"playAnnounce";Layout.fillWidth:true;Layout.preferredWidth:0;text:qsTr("Annoncer les coups du moteur à voix haute");checked:controller.preferences.announceMoves;onToggled:controller.setPreference("announceMoves",checked)}
-            // Des niveaux tout faits : la force limitée de Stockfish, à un rythme humain.
-            Flow {Layout.fillWidth:true;visible:opponent.currentIndex===1;spacing:6
-                Repeater {model:[{t:qsTr("Débutant"),e:800},{t:qsTr("Club"),e:1400},{t:qsTr("Confirmé"),e:1900},{t:qsTr("Expert"),e:2300},{t:qsTr("Maître"),e:2700},{t:qsTr("Maximum"),e:0}]
-                    TButton {required property var modelData;objectName:"playLevel"+modelData.e;text:modelData.e?modelData.t+" · "+modelData.e:modelData.t
-                        accent:controller.preferences.playElo===modelData.e
-                        onClicked:{controller.setPreference("playElo",modelData.e);limitElo.checked=modelData.e>0;if(modelData.e)playEloValue.value=modelData.e}}}}
-            RowLayout {Layout.fillWidth:true;visible:opponent.currentIndex===1;spacing:10
-                TCheckBox {id:limitElo;objectName:"limitElo";text:qsTr("Limiter la force à");checked:controller.preferences.playElo>0
-                    onToggled:controller.setPreference("playElo",checked?playEloValue.value:0)}
-                TSpinBox {id:playEloValue;objectName:"playElo";from:800;to:3200;stepSize:50;editable:true;enabled:limitElo.checked
-                    value:controller.preferences.playElo>0?controller.preferences.playElo:1500
-                    onValueModified:if(limitElo.checked)controller.setPreference("playElo",value)}
-                Label {text:qsTr("Elo");color:win.muted}
-            }
-            // Le style : la force bridée du moteur, ou un adversaire qui choisit parmi
-            // plusieurs coups et se trompe à la mesure de son niveau.
-            TComboBox {objectName:"playStyle";visible:opponent.currentIndex===1;Layout.fillWidth:true
-                model:[qsTr("Moteur bridé : la force Elo du moteur"),qsTr("Humain : il hésite et se trompe à la mesure du niveau")]
-                currentIndex:controller.preferences.playStyle==="human"?1:0
-                onActivated:controller.setPreference("playStyle",currentIndex?"human":"engine")}
-            // Une règle de plus : elle passe par l'adversaire « humain », qui choisit ses coups lui-même.
-            TComboBox {objectName:"playRule";visible:opponent.currentIndex===1;Layout.fillWidth:true
-                readonly property var rules:["","tiring","generous","attacker","trapper","defender"]
-                model:[qsTr("Sans règle spéciale"),qsTr("Il se fatigue : 50 Elo de moins à chaque coup"),qsTr("Beau joueur : vos bons coups l’affaiblissent"),qsTr("Attaquant : il vise votre roi, quitte à sacrifier"),qsTr("Piégeur : il tend des appâts"),qsTr("Défenseur : il échange et se met à l’abri")]
-                currentIndex:Math.max(0,rules.indexOf(controller.preferences.playRule))
-                onActivated:controller.setPreference("playRule",rules[currentIndex])}
-            TTextField {objectName:"playPersona";visible:opponent.currentIndex===1;Layout.fillWidth:true
-                placeholderText:qsTr("Imiter un joueur de la bibliothèque (facultatif)")
-                text:controller.preferences.playPersona
-                onEditingFinished:controller.setPreference("playPersona",text)
-                ToolTip.visible:hovered&&text.length===0;ToolTip.text:qsTr("Tant que la partie suit les siennes, le moteur joue les ouvertures de ce joueur, à la fréquence où il les joue.")}
-            RowLayout {Layout.fillWidth:true;visible:opponent.currentIndex===1&&controller.repertoires.length>0;spacing:8
-                Label {text:qsTr("Le moteur suit")}
-                TComboBox {objectName:"playRepertoire";Layout.fillWidth:true;translateOptions:false
-                    readonly property var choices:[{id:0,name:qsTr("aucun répertoire")}].concat(controller.repertoires)
-                    model:choices.map(r=>r.name)
-                    currentIndex:Math.max(0,choices.findIndex(r=>Number(r.id)===Number(controller.preferences.playRepertoire)))
-                    onActivated:controller.setPreference("playRepertoire",choices[currentIndex].id)
-                    ToolTip.visible:hovered;ToolTip.text:qsTr("Tant que la position s’y trouve, le moteur joue les coups de ce répertoire.")}
-            }
-            TCheckBox {objectName:"playCoach";visible:opponent.currentIndex===1;text:qsTr("Le coach me prévient des gaffes");checked:controller.preferences.playCoach;onToggled:controller.setPreference("playCoach",checked)}
-            TCheckBox {objectName:"reviewAfterGame";text:qsTr("Bilan de la partie à la fin");checked:controller.preferences.reviewAfterGame;onToggled:controller.setPreference("reviewAfterGame",checked)}
-            Label {text:qsTr("La partie démarre depuis la position de l’échiquier. Parcourir les coups arrête la pendule.");wrapMode:Text.WordWrap;Layout.fillWidth:true;color:win.muted;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
-        }
-        }
-    }}
+    LazyDialog {id:playDialog;PlayDialog {objectName:"playDialog";win:win}}
     LazyDialog {id:tagsDialog;TDialog {id:tagsDialog;objectName:"tagsDialog";title:qsTr("Informations sur la partie");anchors.centerIn:parent;width:Math.min(700,win.width-32);height:Math.min(740,win.height-32);modal:true;standardButtons:Dialog.Close
         ScrollView {id:tagsDialogViewport;anchors.fill:parent;contentWidth:availableWidth;clip:true;ScrollBar.horizontal.policy:ScrollBar.AlwaysOff
         GridLayout {width:tagsDialogViewport.availableWidth;columns:2;columnSpacing:16;rowSpacing:10
             Repeater {model:["White","Black","Event","Site","Date","Round","Result","ECO","WhiteElo","BlackElo","Annotator"]
                 delegate:ColumnLayout {required property string modelData;Layout.fillWidth:true;spacing:4
-                    Label {text:({White:qsTr("Blancs"),Black:qsTr("Noirs"),Event:qsTr("Événement"),Site:qsTr("Lieu"),Date:qsTr("Date (AAAA.MM.JJ)"),Round:qsTr("Ronde"),Result:qsTr("Résultat : 1-0 / 0-1 / 1/2-1/2 / *"),ECO:qsTr("Code ECO"),WhiteElo:qsTr("Elo Blancs"),BlackElo:qsTr("Elo Noirs"),Annotator:qsTr("Annotateur")})[modelData];font.pixelSize:Math.round(10*controller.preferences.fontScale*controller.preferences.uiScale);color:win.muted;wrapMode:Text.WordWrap;Layout.fillWidth:true}
+                    Label {text:({White:qsTr("Blancs"),Black:qsTr("Noirs"),Event:qsTr("Événement"),Site:qsTr("Lieu"),Date:qsTr("Date (AAAA.MM.JJ)"),Round:qsTr("Ronde"),Result:qsTr("Résultat : 1-0 / 0-1 / 1/2-1/2 / *"),ECO:qsTr("Code ECO"),WhiteElo:qsTr("Elo Blancs"),BlackElo:qsTr("Elo Noirs"),Annotator:qsTr("Annotateur")})[modelData];font.pixelSize:Math.round(10*controller.preferences.textScale);color:win.muted;wrapMode:Text.WordWrap;Layout.fillWidth:true}
                     RowLayout {
                         id:tagRow
                         Layout.fillWidth:true;spacing:6
@@ -2210,7 +2076,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
         ColumnLayout {anchors.fill:parent;spacing:8
             Label {text:qsTr("Étiquette");font.weight:Font.DemiBold}
             TTextField {id:labelField;objectName:"labelImportField";Layout.fillWidth:true;placeholderText:qsTr("Ex. Tournoi de Paris 2026, Cours de finales…")}
-            Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;opacity:.7;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)
+            Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;opacity:.7;font.pixelSize:Math.round(11*controller.preferences.textScale)
                 text:qsTr("Elle devient la collection de ces parties : la bibliothèque les retrouve par elle. Laissez-la vide pour importer sans étiquette.")}
             // Le libellé revient à la ligne : traduit ou en grand, il dépassait du dialogue.
             TCheckBox {id:studyKind;objectName:"labelImportStudy";Layout.fillWidth:true;text:qsTr("Ce sont des études ou des cours, pas des parties jouées")
@@ -2275,10 +2141,14 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
     LazyDialog {id:togetherDialog;Together {objectName:"togetherDialog";backend:controller}}
     LazyDialog {id:upcomingDialog;Upcoming {objectName:"upcomingTournaments";backend:controller}}
     LazyDialog {id:nearbyDialog;Nearby {objectName:"nearbyDialog";backend:controller}}
+    LazyDialog {id:movePicker;MovePicker {objectName:"movePicker";backend:controller}}
+    LazyDialog {id:deepDialog;DeepAnalysis {objectName:"deepDialog";backend:controller}}
     LazyDialog {id:playoutsDialog;Playouts {objectName:"playoutsDialog";backend:controller}}
     LazyDialog {id:practicalDialog;Practical {objectName:"practicalDialog";backend:controller}}
     LazyDialog {id:duelDialog;ComparePlayers {objectName:"duelDialog";backend:controller}}
     LazyDialog {id:plansDialog;Plans {objectName:"plansDialog";backend:controller}}
+    LazyDialog {id:sideTreesDialog;SideTrees {objectName:"sideTreesDialog";backend:controller}}
+    LazyDialog {id:remoteEngineDialog;RemoteEngine {objectName:"remoteEngineDialog";backend:controller}}
     LazyDialog {id:similarDialog;Similar {objectName:"similarDialog";backend:controller}}
     // La suppression d'une base, confirmée : son nom, son nombre de parties, ce qui part à
     // la corbeille et ce qui reste.
@@ -2407,147 +2277,19 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
         onAccepted:controller.newChess960(frcNumber.value)
     }
     LazyDialog {id:appearanceDialog;Appearance {objectName:"appearanceDialog";backend:controller}}
-    TDialog {id:settingsDialog;objectName:"settingsDialog";title:qsTr("Paramètres");anchors.centerIn:parent;width:700;height:Math.min(690,win.height-32);modal:true;standardButtons:Dialog.Close
-        ScrollView {id:settingsScroll;anchors.fill:parent;contentWidth:availableWidth;clip:true
-        ColumnLayout {width:settingsScroll.availableWidth;spacing:18
-            RowLayout {Layout.fillWidth:true;spacing:8
-                TButton {objectName:"settingsGuide";Layout.minimumWidth:implicitWidth;text:qsTr("Guide d’utilisation");accent:true;onClicked:{settingsDialog.close();guideDialog.load().openAt(0)}}
-                TButton {objectName:"settingsTour";Layout.minimumWidth:implicitWidth;text:qsTr("Revoir la visite");onClicked:{settingsDialog.close();tourDialog.open()}}
-                Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;color:win.muted;text:qsTr("Tout ce que fait Trait64, par chapitre.")}
-            }
-            Label {text:qsTr("Ambiance");font.weight:Font.DemiBold}
-            AmbiancePicker {Layout.fillWidth:true;backend:controller}
-            RowLayout {Layout.fillWidth:true;spacing:8
-                Label {text:qsTr("Thème")}
-                TComboBox {objectName:"themeMode";Layout.preferredWidth:240*win.textScale;translateOptions:false;readonly property var modes:["manual","system","evening"]
-                    model:[qsTr("Thème choisi"),qsTr("Comme l’appareil"),qsTr("Sombre le soir")]
-                    currentIndex:Math.max(0,modes.indexOf(controller.preferences.themeMode));onActivated:controller.setPreference("themeMode",modes[currentIndex])}
-            }
-            InterfaceSettings {win:win;Layout.fillWidth:true}
-            Label {text:qsTr("Moteur UCI local");font.pixelSize:Math.round(10*controller.preferences.fontScale*controller.preferences.uiScale);color:win.muted}
-            RowLayout {Layout.fillWidth:true;TTextField {id:enginePathField;Layout.fillWidth:true;text:controller.preferences.enginePath;placeholderText:"/usr/games/stockfish";onEditingFinished:controller.setPreference("enginePath",text)} TButton {objectName:"detectEngine";text:qsTr("Détecter");onClicked:{var found=controller.useDetectedEngine();if(found!=="")enginePathField.text=found}
-                         ToolTip.visible:hovered;ToolTip.text:qsTr("Cherche Stockfish et les autres moteurs dans les dossiers du système, dans Téléchargements et dans votre dossier personnel.")}
-                TButton {text:qsTr("Parcourir");onClicked:engineFileDialog.open()}}
-            TCheckBox {text:qsTr("Sauvegardes automatiques");checked:controller.preferences.autoBackup;onToggled:controller.setPreference("autoBackup",checked)}
-            TCheckBox {objectName:"softwareRendering";text:qsTr("Affichage sans la carte graphique");checked:controller.preferences.softwareRendering;onToggled:controller.setPreference("softwareRendering",checked)
-                ToolTip.visible:hovered;ToolTip.text:qsTr("Au prochain lancement. Plus lent, mais sûr : à essayer si Trait64 se ferme tout seul, clignote ou reste noir.")}
-            TButton {text:qsTr("Créer une sauvegarde automatique maintenant");onClicked:controller.automaticBackup()}
-            GridLayout {columns:settingsScroll.availableWidth>700*win.textScale?4:2;columnSpacing:14;rowSpacing:10;Layout.fillWidth:true
-                Label {text:qsTr("Fils de calcul");color:win.muted;ToolTip.visible:threadsHover.hovered;ToolTip.text:qsTr("Votre processeur offre %1 cœurs. Trait64 en laisse un libre pour que la machine reste fluide pendant l’analyse.").arg(controller.preferences.cpuCores);HoverHandler {id:threadsHover}}
-                TSpinBox {from:1;to:1024;value:controller.preferences.threads;onValueModified:controller.setPreference("threads",value)}
-                Label {text:qsTr("Mémoire (Mio)");color:win.muted;ToolTip.visible:hashHover.hovered;ToolTip.text:qsTr("Table de hachage du moteur. Votre machine dispose de %1 Mio.").arg(Math.round(controller.preferences.memoryMb));HoverHandler {id:hashHover}}
-                TSpinBox {from:16;to:262144;stepSize:64;value:controller.preferences.hash;onValueModified:controller.setPreference("hash",value)}
-                Label {text:qsTr("Variantes");color:win.muted} TSpinBox {objectName:"multiPV";from:1;to:100;editable:true;value:controller.preferences.multiPV;onValueModified:controller.setPreference("multiPV",value)}
-                Label {text:qsTr("Niveau de jeu");color:win.muted} TSpinBox {from:0;to:20;value:controller.preferences.skill;onValueModified:controller.setPreference("skill",value)}
-                Label {text:qsTr("Réflexion (ms)");color:win.muted} TSpinBox {from:100;to:10000;stepSize:100;value:controller.preferences.moveTime;onValueModified:controller.setPreference("moveTime",value)}
-            }
-            Label {text:qsTr("Le niveau concerne le jeu contre Stockfish. L’analyse utilise sa pleine force.\nLes réglages sont appliqués au démarrage du moteur.");color:win.muted;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale);wrapMode:Text.WordWrap;Layout.fillWidth:true}
-            RowLayout {Label {text:qsTr("Profondeur d’analyse");color:win.muted} TSpinBox {objectName:"analysisDepth";from:0;to:99;value:controller.preferences.analysisDepth;onValueModified:controller.setPreference("analysisDepth",value)
-                        // 0 : le moteur creuse tant qu'on regarde la position.
-                        // Le texte affiché est une liaison à part : le SpinBox de Qt 6.4 ne
-                        // recalcule pas son texte quand la langue change, et « no limit »
-                        // restait affiché en français.
-                        id:analysisDepthBox
-                        textFromValue:function(value){return value===0?qsTr("sans limite"):String(value)}
-                        contentItem:Label {text:analysisDepthBox.value===0?qsTr("sans limite"):String(analysisDepthBox.value);font:analysisDepthBox.font
-                            horizontalAlignment:Text.AlignHCenter;verticalAlignment:Text.AlignVCenter;color:win.fg}
-                        valueFromText:function(text){var n=parseInt(text);return isNaN(n)?0:n}
-                        ToolTip.visible:hovered;ToolTip.text:qsTr("Sans limite, le moteur approfondit tant que la position reste affichée. Une profondeur fixe l’arrête dès qu’elle est atteinte.")}}
-            RowLayout {Layout.fillWidth:true
-                TTextField {Layout.fillWidth:true;text:controller.preferences.syzygyPath;placeholderText:qsTr("Dossier des tablebases Syzygy locales (optionnel)");onEditingFinished:controller.setPreference("syzygyPath",text);selectByMouse:true}
-                TButton {text:qsTr("Parcourir");onClicked:syzygyFolder.open()}
-                Native.FolderDialog {id:syzygyFolder;title:qsTr("Dossier des tables Syzygy");onAccepted:controller.setPreference("syzygyPath",selectedFolder.toString())}
-            }
-            Label {objectName:"syzygyStatus";Layout.fillWidth:true;wrapMode:Text.WordWrap;color:win.muted;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale);text:(controller.syzygyDownload.running,controller.syzygyStatus(controller.preferences.syzygyPath))}
-            // Télécharger les tables : chaque fichier est vérifié par la somme qu'il porte, et
-            // un téléchargement interrompu reprend où il s'était arrêté.
-            RowLayout {Layout.fillWidth:true;visible:!controller.syzygyDownload.running
-                readonly property var pack:(controller.syzygyDownload.running,controller.preferences.syzygyPath,controller.syzygyPack("3-4-5"))
-                TButton {objectName:"syzygySmall";text:qsTr("Télécharger 3 à 5 pièces (939 Mio)");onClicked:controller.downloadSyzygy("3-4-5")}
-                TButton {text:qsTr("6 pièces (149 Gio)");onClicked:controller.downloadSyzygy("6")
-                         ToolTip.visible:hovered;ToolTip.text:qsTr("Plusieurs jours de téléchargement selon la connexion. Les 3 à 5 pièces suffisent à la plupart des finales.")}
-                Label {Layout.fillWidth:true;elide:Text.ElideMiddle;color:win.muted;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)
-                       text:qsTr("%1 Gio libres dans %2").arg((parent.pack.free/1073741824).toFixed(1)).arg(parent.pack.folder)}
-            }
-            RowLayout {Layout.fillWidth:true;visible:!!controller.syzygyDownload.running
-                ProgressBar {Layout.fillWidth:true;from:0;to:Math.max(1,controller.syzygyDownload.total||0);value:controller.syzygyDownload.done||0}
-                Label {color:win.muted;text:qsTr("%1 / %2 fichiers · %3 Mio reçus").arg(controller.syzygyDownload.done||0).arg(controller.syzygyDownload.total||0).arg(Math.round((controller.syzygyDownload.received||0)/1048576))}
-                TButton {text:qsTr("Interrompre");onClicked:controller.cancelSyzygyDownload()}
-            }
-            TTextField {objectName:"bookPathField";Layout.fillWidth:true;text:controller.preferences.bookPath;placeholderText:qsTr("Livre d’ouvertures Polyglot .bin, ChessBase .ctg, Arena .abk ou Shredder .bkt (optionnel)");onEditingFinished:controller.setPreference("bookPath",text);selectByMouse:true}
-            RowLayout {Layout.fillWidth:true
-                TTextField {id:profileName;Layout.fillWidth:true;placeholderText:qsTr("Nom du profil moteur")}
-                TButton {text:qsTr("Mémoriser");onClicked:controller.saveEngineProfile(profileName.text)}
-            }
-            RowLayout {Layout.fillWidth:true
-                TComboBox {translateOptions:false;id:profileBox;Layout.fillWidth:true;model:controller.preferences.engineProfiles;textRole:"name"}
-                TButton {text:qsTr("Charger");enabled:profileBox.currentIndex>=0;onClicked:controller.loadEngineProfile(profileBox.currentIndex)}
-                TButton {text:"×";enabled:profileBox.currentIndex>=0;onClicked:controller.removeEngineProfile(profileBox.currentIndex)}
-            }
-            RowLayout {TButton {text:qsTr("Démarrer / appliquer");accent:true;onClicked:controller.startEngine()} Label {text:win.systemText(controller.engineStatus);elide:Text.ElideRight;Layout.fillWidth:true;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale);color:win.muted}}
-            Rectangle {Layout.fillWidth:true;implicitHeight:1;color:win.line}
-            RowLayout {TCheckBox {text:qsTr("Thème clair");checked:controller.preferences.lightTheme;onToggled:controller.setPreference("lightTheme",checked)} TCheckBox {text:qsTr("Coordonnées de l’échiquier");checked:controller.preferences.coordinates;onToggled:controller.setPreference("coordinates",checked)}}
-            TButton {text:qsTr("Télécharger d’autres moteurs");onClicked:{settingsDialog.close();downloadsDialog.open()}}
-            EngineOptions {backend:controller}
-            Label {text:qsTr("Vos données : ")+controller.preferences.dataPath;wrapMode:Text.WordWrap;Layout.fillWidth:true;color:win.muted;font.pixelSize:Math.round(10*controller.preferences.fontScale*controller.preferences.uiScale)}
-        }
-    }
-    }
+    LazyDialog {id:settingsDialog;SettingsDialog {objectName:"settingsDialog";win:win
+        onChooseEngine:engineFileDialog.open();onRemoteEngine:remoteEngineDialog.open();onMoreEngines:downloadsDialog.open()
+        onGuide:guideDialog.load().openAt(0);onTour:tourDialog.open()}}
     LazyDialog {id:helpDialog;TDialog {id:helpDialog;objectName:"helpDialog";title:qsTr("Bienvenue dans Trait64");anchors.centerIn:parent;width:Math.min(760,win.width-32);height:Math.min(700,win.height-32);modal:true;standardButtons:Dialog.Close
         ScrollView {id:helpScroll;anchors.fill:parent;contentWidth:availableWidth;clip:true
         ColumnLayout {width:helpScroll.availableWidth;spacing:15
-            Label {objectName:"helpTitle";Layout.fillWidth:true;Layout.minimumWidth:0;wrapMode:Text.WordWrap;text:qsTr("Un atelier personnel pour vos échecs.");font.pixelSize:Math.round(21*controller.preferences.fontScale*controller.preferences.uiScale);font.weight:Font.DemiBold}
+            Label {objectName:"helpTitle";Layout.fillWidth:true;Layout.minimumWidth:0;wrapMode:Text.WordWrap;text:qsTr("Un atelier personnel pour vos échecs.");font.pixelSize:Math.round(21*controller.preferences.textScale);font.weight:Font.DemiBold}
             Label {text:qsTr("• Cliquez une pièce puis sa case, ou glissez-la.\n• Revenez dans une partie et jouez un autre coup pour créer une variante.\n• Clic droit glissé : flèche ; clic droit sur une case : cercle ;\n  double clic, gauche ou droit : effacer toutes les annotations.\n• Ctrl + molette au-dessus de l’échiquier : régler sa taille.\n• Flèches gauche/droite : coups ; haut/bas : variantes ; Espace : lecture automatique.\n• Clic droit sur un coup ou touche Suppr : le supprimer avec sa suite (Ctrl+Z pour annuler).\n• Enregistrez une étude pour l’ajouter à votre bibliothèque.\n• Importez un PGN pour alimenter l’explorateur d’ouvertures.\n• Créez des cartes à partir des lignes que vous souhaitez retenir.");wrapMode:Text.WordWrap;Layout.fillWidth:true;lineHeight:1.5}
             Label {text:qsTr("Ctrl N : nouvelle étude    ·    Ctrl O : importer\nCtrl S : enregistrer    ·    Ctrl K : commandes\n← / → : précédent / suivant    ·    F : retourner\nDébut / Fin : début / fin de la ligne");Layout.fillWidth:true;wrapMode:Text.WordWrap;color:win.muted;lineHeight:1.6}
-            Label {text:qsTr("Version %1. Les sauvegardes PGN et SQLite sont recommandées pour vos études importantes. Le format .t64 est expérimental.").arg(Qt.application.version);wrapMode:Text.WordWrap;Layout.fillWidth:true;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale);color:win.muted}
+            Label {text:qsTr("Version %1. Les sauvegardes PGN et SQLite sont recommandées pour vos études importantes. Le format .t64 est expérimental.").arg(Qt.application.version);wrapMode:Text.WordWrap;Layout.fillWidth:true;font.pixelSize:Math.round(11*controller.preferences.textScale);color:win.muted}
         }}
     }}
-    LazyDialog {id:advancedDialog;TDialog {id:advancedDialog;objectName:"advancedDialog";title:qsTr("Recherche avancée");anchors.centerIn:parent;width:Math.min(690,win.width-32);height:Math.min(760,win.height-32);modal:true;standardButtons:Dialog.Ok|Dialog.Cancel
-        property var draft:({})
-        property int themesPending:0
-        onOpened:{draft=Object.assign({},win.advanced);minElo.value=draft.minElo||0;maxElo.value=draft.maxElo||0;maxPlies.value=draft.maxPlies||0;sortBy.currentIndex=["updated","date","players","elo","length"].indexOf(draft.sort||"updated");colourFilter.currentIndex=Math.max(0,["","white","black"].indexOf(draft.colour||""));nagFilter.currentIndex=Math.max(0,[0,3,1,5,6,2,4].indexOf(draft.nag||0));medalFilter.currentIndex=draft.medal?Math.round(Math.log2(draft.medal))+1:0;endgameFilter.currentIndex=Math.max(0,endgameFilter.keys.indexOf(draft.endgame||""));themeFilter.currentIndex=win.themeKeys.indexOf(draft.theme||"")+1;themesPending=controller.gamesWithoutThemes()}
-        ScrollView {id:advancedScroll;anchors.fill:parent;contentWidth:availableWidth;clip:true
-        GridLayout {width:advancedScroll.availableWidth;columns:2;columnSpacing:12;rowSpacing:10
-            Repeater {id:fieldRepeater;property var rows:[{key:"player",label:qsTr("Joueur (selon la couleur ci-dessous)")},{key:"openingName",label:qsTr("Ouverture : Française, Najdorf… → ECO")},{key:"white",label:qsTr("Blancs")},{key:"black",label:qsTr("Noirs")},{key:"event",label:qsTr("Tournoi / événement")},{key:"eco",label:qsTr("Code ECO ou fragment")},{key:"ecoFrom",label:qsTr("ECO de (ex. B20)")},{key:"ecoTo",label:qsTr("ECO à (ex. B99)")},{key:"collection",label:qsTr("Collection personnelle")},{key:"material",label:qsTr("Matériel exact (ex. KRkrp)")},{key:"placement",label:qsTr("Pièces sur des cases (ex. Ke1 Pd4 pd5 ; majuscule = Blancs ; lent : rejoue toutes les parties)")},{key:"dateFrom",label:qsTr("À partir de (AAAA.MM.JJ)")},{key:"dateTo",label:qsTr("Jusqu’au (AAAA.MM.JJ)")},{key:"comment",label:qsTr("Texte dans les commentaires")},{key:"maneuver",label:qsTr("Manœuvre d’une pièce (ex. Cf3-d2-f1)")},{key:"cql",label:qsTr("Requête CQL (ex. « Ra8 kg8 mate » ; lent : rejoue chaque partie, variantes comprises)")}];model:rows.length
-                delegate:ColumnLayout {required property int index; readonly property var modelData: fieldRepeater.rows[index];Layout.fillWidth:true
-                    Label {text:modelData.label;wrapMode:Text.WordWrap;Layout.fillWidth:true;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
-                    TTextField {Layout.fillWidth:true;text:advancedDialog.draft[modelData.key]||"";onTextEdited:advancedDialog.draft[modelData.key]=text}
-                }
-            }
-            // Les champs sont en nombre impair : une case vide remet chaque libellé suivant en
-            // face de sa liste.
-            Item {Layout.fillWidth:true;visible:fieldRepeater.count%2===1}
-            // Un système se reconnaît à ses propres pièces, quoi que joue l'adversaire.
-            Label {text:qsTr("Système joué, quoi que fasse l’adversaire");wrapMode:Text.WordWrap;Layout.fillWidth:true} TComboBox {id:systemFilter;objectName:"systemFilter";Layout.fillWidth:true
-                readonly property var setups:["","Pd4 Pe3 Bf4 Nf3","Pd4 Pe3 Pf4 Bd3","Pd4 Pe3 Pc3 Bd3 Nf3","Pd3 Pe4 Pg3 Bg2 Nf3","Pc4 Pd4 Pg3 Bg2 Nf3","Pb3 Bb2 Pe3 Nf3","Pc4 Pe4 Nc3 -Pd4","Pc4 Pg3 Bg2 Nc3","pd6 pg6 bg7 nf6","pg6 bg7 pd6 pe7 -nf6","pd5 pe6 pf5 pc6","pa6 pb6 pd6 pe6","pd6 pe5 pc5 nf6","pc6 pd5 bf5 pe6"]
-                model:[qsTr("Aucun"),qsTr("Londres"),qsTr("Stonewall blanc"),qsTr("Colle"),qsTr("Attaque est-indienne"),qsTr("Catalane"),qsTr("Larsen–Nimzowitsch (b3)"),qsTr("Étau de Maróczy"),qsTr("Anglaise en fianchetto"),qsTr("Est-indienne"),qsTr("Moderne"),qsTr("Stonewall noir"),qsTr("Hérisson"),qsTr("Vieille Benoni"),qsTr("Slave, fou sorti")]
-                currentIndex:Math.max(0,setups.indexOf(advancedDialog.draft.placement||""))
-                onActivated:{var d=Object.assign({},advancedDialog.draft);d.placement=setups[currentIndex];advancedDialog.draft=d}}
-            Label {text:qsTr("Couleur du joueur")} TComboBox {id:colourFilter;Layout.fillWidth:true;model:[qsTr("Les deux couleurs"),qsTr("Blancs"),qsTr("Noirs")]}
-            // Les six symboles courants, dans l'ordre du plus fort au plus faible ; la valeur
-            // est le NAG du PGN ($3 pour !!).
-            Label {text:qsTr("Finale atteinte")} TComboBox {id:endgameFilter;objectName:"endgameFilter";Layout.fillWidth:true
-                readonly property var keys:["","pawns","knights","bishops","knightBishop","minor","rooks","rookMinor","rookMinorRook","doubleRooks","queens","queenRook"]
-                model:[qsTr("Aucune"),qsTr("Pions seuls"),qsTr("Cavalier contre cavalier"),qsTr("Fou contre fou"),qsTr("Cavalier contre fou"),qsTr("Pièces mineures"),
-                    qsTr("Tour contre tour"),qsTr("Tour contre pièce mineure"),qsTr("Tour et pièce mineure contre tour"),qsTr("Deux tours contre deux tours"),qsTr("Dame contre dame"),qsTr("Dame contre tour")]}
-            Label {text:qsTr("Clé stratégique")} ColumnLayout {Layout.fillWidth:true;spacing:2
-                TComboBox {id:themeFilter;objectName:"themeFilter";Layout.fillWidth:true;model:[qsTr("Aucune")].concat(win.themeNames)}
-                Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;opacity:.7;visible:advancedDialog.themesPending>0
-                    font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)
-                    text:controller.counted(qsTr("%1 partie(s) importée(s) avant cette version ne sont pas encore classées : Outils → Réindexer.").arg(advancedDialog.themesPending))}}
-            Label {text:qsTr("Médaille")} TComboBox {id:medalFilter;objectName:"medalFilter";Layout.fillWidth:true;model:[qsTr("Aucune")].concat(win.medalNames)}
-            Label {text:qsTr("Symbole d’annotation")} TComboBox {id:nagFilter;objectName:"nagFilter";Layout.fillWidth:true;model:[qsTr("Aucun"),"!!","!","!?","?!","?","??"]}
-            TCheckBox {text:qsTr("Parties commentées seulement");font.pixelSize:Math.round(12*win.textScale);checked:advancedDialog.draft.annotated||false;Layout.columnSpan:2;onToggled:advancedDialog.draft.annotated=checked}
-            Label {text:qsTr("Elo minimal des deux joueurs");wrapMode:Text.WordWrap;Layout.fillWidth:true} TSpinBox {id:minElo;from:0;to:3500;stepSize:100;editable:true}
-            Label {text:qsTr("Elo maximal (0 = sans limite)");wrapMode:Text.WordWrap;Layout.fillWidth:true} TSpinBox {id:maxElo;from:0;to:3500;stepSize:100;editable:true}
-            Label {text:qsTr("Demi-coups maximum (0 = tous)");wrapMode:Text.WordWrap;Layout.fillWidth:true} TSpinBox {id:maxPlies;from:0;to:2000;editable:true}
-            TCheckBox {text:qsTr("Correspondance exacte des champs texte");font.pixelSize:Math.round(12*win.textScale);checked:advancedDialog.draft.exactNames||false;Layout.columnSpan:2;onToggled:advancedDialog.draft.exactNames=checked}
-            Label {text:qsTr("Trier par")} TComboBox {id:sortBy;model:["Modification","Date","Joueurs","Elo","Longueur"]}
-            Label {text:qsTr("Le nom d’ouverture sélectionne les codes ECO du catalogue Lichess, pas une variante exacte. Pour celle-ci, utilisez la position de l’échiquier. Les filtres Elo excluent les classements inconnus. Le matériel est recherché dans toutes les variantes.");wrapMode:Text.WordWrap;Layout.fillWidth:true;Layout.columnSpan:2;font.pixelSize:Math.round(10*controller.preferences.fontScale*controller.preferences.uiScale);color:win.muted}
-            TButton {text:qsTr("Effacer les filtres");onClicked:{win.advanced={};win.applyAdvanced();advancedDialog.close()}}
-        }}
-        onAccepted:{draft.minElo=minElo.value;draft.maxElo=maxElo.value;draft.maxPlies=maxPlies.value;draft.colour=["","white","black"][colourFilter.currentIndex];draft.nag=[0,3,1,5,6,2,4][nagFilter.currentIndex];draft.medal=medalFilter.currentIndex>0?1<<(medalFilter.currentIndex-1):0;draft.endgame=endgameFilter.keys[endgameFilter.currentIndex];draft.theme=themeFilter.currentIndex>0?win.themeKeys[themeFilter.currentIndex-1]:"";if(sortBy.currentIndex>=0&&["updated","date","players","elo","length"][sortBy.currentIndex]!==(draft.sort||"updated")){draft.sort=["updated","date","players","elo","length"][sortBy.currentIndex];draft.reverse=false}win.advanced=Object.assign({},draft);win.applyAdvanced()}
-    }}
+    LazyDialog {id:advancedDialog;AdvancedSearch {objectName:"advancedDialog";win:win}}
     TDialog {id:commands;objectName:"commandsDialog";title:qsTr("Commandes rapides");anchors.centerIn:parent;width:Math.min(680,win.width-32);height:Math.min(620,win.height-32);modal:true;standardButtons:Dialog.Close
         readonly property var entries:[
             {title:qsTr("Nouvelle étude"),run:function(){controller.newGame()}},
@@ -2600,11 +2342,16 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
             {title:qsTr("Analyser à plusieurs"),run:function(){togetherDialog.open()}},
             {title:qsTr("Tournois à venir"),run:function(){upcomingDialog.open()}},
             {title:qsTr("Échiquier partagé"),run:function(){nearbyDialog.open()}},
+            {title:qsTr("Analyse profonde"),run:function(){deepDialog.open()}},
+            {title:qsTr("Limiter l’analyse à quelques coups"),run:function(){movePicker.open()}},
             {title:qsTr("Parties simulées"),run:function(){playoutsDialog.open()}},
             {title:qsTr("Coups pratiques"),run:function(){practicalDialog.open()}},
             {title:qsTr("Comparer deux joueurs"),run:function(){duelDialog.open()}},
             {title:qsTr("Plans de cette structure"),run:function(){plansDialog.open()}},
             {title:qsTr("Positions semblables"),run:function(){similarDialog.open()}},
+            {title:qsTr("Trois arbres côte à côte"),run:function(){sideTreesDialog.open()}},
+            {title:qsTr("Rédiger l’étude de cette position"),run:function(){controller.writeOpeningStudy()}},
+            {title:qsTr("Moteur d’un autre ordinateur"),run:function(){remoteEngineDialog.open()}},
             {title:qsTr("Apparence et langue"),run:function(){appearanceDialog.open()}},
             {title:qsTr("Raccourcis clavier"),run:function(){shortcutsDialog.open()}},
             {title:qsTr("Recherche avancée"),run:function(){advancedDialog.open()}},
@@ -2653,6 +2400,8 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
     Shortcut {sequence:win.keyFor("open");onActivated:importDialog.open()}
     Shortcut {sequence:win.keyFor("save");onActivated:controller.saveGame()}
     Shortcut {sequence:win.keyFor("commands");onActivated:commands.open()}
+    Shortcut {sequences:["Alt+Left"];onActivated:win.travel(-1)}
+    Shortcut {sequences:["Alt+Right"];onActivated:win.travel(1)}
     Shortcut {sequence:"Ctrl+F1";enabled:win.showRibbon;onActivated:ribbon.minimized=!ribbon.minimized}
     Shortcut {sequence:"Ctrl+D";enabled:win.page===2&&!controller.state.training;onActivated:controller.addBookmark()}
     Shortcut {sequence:"Ctrl+Backspace";enabled:controller.state.playing;onActivated:controller.takeBack()}

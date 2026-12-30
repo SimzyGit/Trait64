@@ -16,7 +16,7 @@ Dialog {
     palette.midlight:appearance.line;palette.shadow:appearance.line;palette.brightText:appearance.foreground
     function contrast(c){function linear(v){return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4)}return .2126*linear(c.r)+.7152*linear(c.g)+.0722*linear(c.b)>.179?"#171b21":"#ffffff"}
     font.family:controller.preferences.fontFamily
-    font.pixelSize:Math.round((appearance.touch?15:13)*controller.preferences.fontScale*controller.preferences.uiScale)
+    font.pixelSize:Math.round((appearance.touch?15:13)*controller.preferences.textScale)
     // Les boutons du bas à droite, à la taille des autres : ceux du thème Basic, en demi-
     // largeur et 40 px de haut, faisaient de « Fermer » le plus gros bouton de la fenêtre.
     footer:DialogButtonBox {
@@ -33,7 +33,7 @@ Dialog {
         text:control.title
         visible:text.length>0
         elide:Text.ElideRight
-        font.pixelSize:Math.round((control.appearance.touch?18:15)*controller.preferences.fontScale*controller.preferences.uiScale)
+        font.pixelSize:Math.round((control.appearance.touch?18:15)*controller.preferences.textScale)
         font.weight:Font.DemiBold
         color:control.palette.windowText
         leftPadding:16;rightPadding:16

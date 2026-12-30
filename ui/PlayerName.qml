@@ -24,8 +24,7 @@ RowLayout {
         id: flag
         visible: root.code.length > 0 && status === Image.Ready
         source: root.code.length > 0 ? "qrc:/assets/flags/" + root.code + ".png" : ""
-        Layout.preferredHeight: Math.round(root.pointSize * root.preferences.fontScale
-                                           * root.preferences.uiScale)
+        Layout.preferredHeight: Math.round(root.pointSize * root.preferences.textScale)
         Layout.preferredWidth: Math.round(Layout.preferredHeight * 4 / 3)
         Layout.alignment: Qt.AlignVCenter
         sourceSize.width: 32; sourceSize.height: 24
@@ -41,8 +40,7 @@ RowLayout {
         text: root.federation.toUpperCase()
         Layout.alignment: Qt.AlignVCenter
         color: root.preferences.muted
-        font.pixelSize: Math.round(root.pointSize * .78 * root.preferences.fontScale
-                                   * root.preferences.uiScale)
+        font.pixelSize: Math.round(root.pointSize * .78 * root.preferences.textScale)
         font.weight: Font.DemiBold
     }
 
@@ -51,8 +49,7 @@ RowLayout {
         text: root.title.toUpperCase()
         Layout.alignment: Qt.AlignVCenter
         color: root.titleColor
-        font.pixelSize: Math.round(root.pointSize * .85 * root.preferences.fontScale
-                                   * root.preferences.uiScale)
+        font.pixelSize: Math.round(root.pointSize * .85 * root.preferences.textScale)
         font.weight: Font.Bold
     }
 
@@ -62,7 +59,6 @@ RowLayout {
         text: root.playerName
         elide: Text.ElideRight
         font.weight: root.nameWeight
-        font.pixelSize: Math.round(root.pointSize * root.preferences.fontScale
-                                   * root.preferences.uiScale)
+        font.pixelSize: Math.round(root.pointSize * root.preferences.textScale)
     }
 }

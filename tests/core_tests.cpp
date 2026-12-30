@@ -2,6 +2,7 @@
 #include "drills.h"
 #include <random>
 #include "accuracy.h"
+#include "anki.h"
 #include "findings.h"
 #include "book.h"
 #include "cql.h"
@@ -1546,6 +1547,21 @@ int main() {
                       sides("4k3/ppp2ppp/8/8/8/8/PPP2PPP/4K3", Formation::OpenCentre) == 3 &&
                       sides("4k3/pppppppp/8/8/8/8/PPPPPPPP/4K3", Formation::Benoni) == 0,
                   "The textbook pawn structures are recognised");
+        }
+        {
+            // Cartes Anki : une par position où le camp préparé est au trait, sans doublon de transposition.
+            t64::Game book;
+            const int e4 = book.play(0, "e2e4");
+            book.play(book.play(e4, "c7c5"), "g1f3");
+            book.play(book.play(e4, "e7e5"), "g1f3");
+            book.nodes.back().comment = "l'idée\tprincipale\n<b>";
+            const auto count = [](const std::string &text) { return std::count(text.begin(), text.end(), '\n') - 5; };
+            const auto white = t64::ankiCards(book, true, "Trait64::Essai"), black = t64::ankiCards(book, false, "x");
+            check(count(white) == 3 && count(black) == 1, "One Anki card per prepared position");
+            check(white.find("idée principale &lt;b&gt;") != std::string::npos, "Notes cannot break an Anki card");
+            std::istringstream lines(white);
+            for (std::string line; std::getline(lines, line);)
+                check(line[0] == '#' || std::count(line.begin(), line.end(), '\t') == 2, "Every Anki card has its three fields");
         }
         std::cout << checks << " core checks passed\n";
         return 0;

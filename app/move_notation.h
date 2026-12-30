@@ -18,7 +18,7 @@ inline QString displaySan(const std::string &san, int notation) {
     static const QString pieces = "NBRQK", french = "CFTDR";
     static const QStringList figurines{"♘", "♗", "♖", "♕", "♔"};
     for (int i = int(text.size()) - 1; i >= 0; --i) {
-        if (i != 0 && text[i - 1] != '=' && text[i - 1] != ' ') // début d'un coup, ou promotion
+        if (i != 0 && text[i - 1] != '=' && text[i - 1] != ' ' && text[i - 1] != '.') // début d'un coup, ou promotion
             continue;
         const auto piece = pieces.indexOf(text[i]);
         if (piece < 0)
@@ -29,6 +29,19 @@ inline QString displaySan(const std::string &san, int notation) {
             text[i] = french[piece];
     }
     return text;
+}
+
+// La suite écrite comme dans un livre : « 12…Cf6 13.e5 ».
+inline QString numberedLine(const QString &fen, const QStringList &sans, int notation, int most) {
+    int number = fen.section(' ', 5, 5).toInt();
+    bool white = fen.section(' ', 1, 1) == "w";
+    QStringList out;
+    for (int i = 0; i < sans.size() && i < most; ++i, white = !white) {
+        const auto san = displaySan(sans[i].toStdString(), notation);
+        out << (white ? QString("%1.%2").arg(number).arg(san) : i == 0 ? QString("%1…%2").arg(number).arg(san) : san);
+        number += !white;
+    }
+    return out.join(' ');
 }
 
 // Une manœuvre tapée dans la recherche : « Cf3-d2-f1 », « Nf3 d2 f1 », « f3-d2-f1 ». La

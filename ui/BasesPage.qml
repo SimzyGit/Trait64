@@ -10,7 +10,7 @@ Item {
     required property var backend
     readonly property var prefs: backend.preferences
     readonly property real scale: prefs.uiScale
-    readonly property real textScale: prefs.fontScale * prefs.uiScale
+    readonly property real textScale: prefs.textScale
     property string category: "all"
     property double selectedId: 0
     property bool details: false

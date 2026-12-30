@@ -390,6 +390,15 @@ class Database {
     QVariantMap yearReview(const QStringList &names, int year) const;
     QStringList playerSpellings(const QString &name) const;
     qint64 collectPlayerGames(const QVariantMap &source, const QStringList &names);
+    // Les coups joués depuis une position, restreints à certains joueurs ou à une tranche
+    // d'Elo. `sample` borne les parties lues : au premier coup, toute la base y passe.
+    struct TreeFilter {
+        QStringList names;         // vide : tout le monde
+        int side = 0;              // les parties où ces joueurs ont les Blancs (1), les Noirs (-1), ou les deux
+        int eloMin = 0, eloMax = 0; // moyenne des deux joueurs ; 0 : sans borne
+        int sample = 40000;
+    };
+    QVariantList filteredTree(const QString &fen, const TreeFilter &filter) const;
     QVariantMap opponentTree(const QStringList &names, bool white, const QStringList &path) const;
     // Son classement moyen sur ses dernières parties classées ; 0 s'il n'en a aucune.
     int recentRating(const QStringList &names, int games = 20) const;
@@ -572,6 +581,8 @@ class Database {
     qint64 write(const Prepared &game, qint64 id, const QString &collection, const Game *legacy = nullptr);
     void saveLegacyIndex(const Game &game, qint64 id);
     void indexGame(const Prepared &game, qint64 id, bool existing);
+    void forgetSignatures(const Prepared &game, qint64 id);
+    void packSignatures();
     void retireOpeningStats(qint64 id);
     void creditOpeningStats(qint64 id);
     qint64 changeMark() const;
@@ -599,6 +610,7 @@ class Database {
     void recordGameReview(qint64 job, qint64 game, int depth);
     QHash<int, MoveVerdict> jobVerdicts(qint64 job) const;
     std::pair<int, int> harvestGame(qint64 job, qint64 game, bool white);
+    void labelCauses(); // pourquoi chaque faute : le temps, l'ouverture, la finale ou le calcul
     qint64 registerSource(const QVariantMap &source);
     void linkSource(qint64 source, qint64 game);
     void recordImport(qint64 source, const QString &file, const QString &digest, int processed, int added);

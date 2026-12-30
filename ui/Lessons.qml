@@ -103,7 +103,7 @@ TDialog {
                     Label {
                         objectName: "lessonTitle"; Layout.fillWidth: true; wrapMode: Text.WordWrap
                         text: root.lesson.title || ""; font.weight: Font.DemiBold
-                        font.pixelSize: Math.round(19 * root.backend.preferences.fontScale * root.backend.preferences.uiScale)
+                        font.pixelSize: Math.round(19 * root.backend.preferences.textScale)
                     }
                     Label {
                         Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText

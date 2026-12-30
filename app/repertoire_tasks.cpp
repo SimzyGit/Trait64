@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "controller.h"
+#include "anki.h"
 #include "unpack.h"
 #include <QDate>
 #include <QImageReader>
@@ -340,7 +341,10 @@ void Controller::exportRepertoire(qint64 id, const QString &url) {
         startRepertoireTask(tr("Export du répertoire…"), [id, path](auto &db, const auto &progress) {
             db.validateOutputPath(path);
             const auto game = db.exportRepertoire(id, progress);
-            const auto bytes = QByteArray::fromStdString(game.pgn());
+            const bool cards = path.endsWith(".txt", Qt::CaseInsensitive);
+            const auto bytes = QByteArray::fromStdString(
+                cards ? t64::ankiCards(game, db.repertoireGraph(id).white, "Trait64::" + QFileInfo(path).completeBaseName().toStdString())
+                      : game.pgn());
             require(progress(game.nodes.size()), "Export annulé.");
             QSaveFile output(path);
             require(output.open(QIODevice::WriteOnly), output.errorString());
@@ -348,7 +352,7 @@ void Controller::exportRepertoire(qint64 id, const QString &url) {
             require(progress(game.nodes.size()), "Export annulé.");
             require(output.commit(), output.errorString());
             RepertoireResult result;
-            result.message =
+            result.message = cards ? "Cartes écrites. Dans Anki : Fichier, Importer, puis ce fichier." :
                 "Répertoire exporté en PGN. Les transpositions sont signalées dans les commentaires.";
             return result;
         });
@@ -384,6 +388,18 @@ QString Controller::studyCollectionName(const QString &path) {
             break;
         }
     return name.isEmpty() ? QStringLiteral("Recueil") : name;
+}
+void Controller::openExampleStudy() {
+    try {
+        const auto path = QDir(dataPath_).filePath("decouverte.pgn");
+        QFile::remove(path);
+        require(QFile::copy(":/assets/demo.pgn", path), "Exemple illisible.");
+        QFile::setPermissions(path, QFile::ReadOwner | QFile::WriteOwner);
+        importSourceFile(QUrl::fromLocalFile(path).toString(),
+                         {{"id", "study:decouverte"}, {"title", tr("Découverte")}, {"kind", "study"}});
+    } catch (const std::exception &e) {
+        fail(e);
+    }
 }
 void Controller::importStudyCollection(const QString &url) {
     try {

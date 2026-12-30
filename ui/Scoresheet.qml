@@ -76,7 +76,7 @@ TDialog {
             }
             Label {
                 objectName: "sheetVerdict"; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.weight: Font.DemiBold
-                color: root.sheet.unread || root.doubts ? "#b26a00" : palette.text
+                color: root.sheet.unread || root.doubts ? controller.preferences.caution : palette.text
                 text: root.sheet.unread ? qsTr("Plus aucun coup légal ne convient après %1 : relisez cette case.").arg((root.sheet.moves[root.sheet.moves.length - 1] || {}).text || qsTr("le début"))
                     : root.sheet.moves.length === 0 ? "" : root.doubts ? controller.counted(qsTr("%1 coup(s) lu(s), %2 à vérifier.").arg(root.sheet.moves.length).arg(root.doubts)) : controller.counted(qsTr("%1 coup(s) lu(s).").arg(root.sheet.moves.length))
             }
@@ -95,8 +95,8 @@ TDialog {
                                 flat: true; padding: 4; leftPadding: 6; rightPadding: 6
                                 text: (index % 2 ? "" : (index / 2 + 1) + ". ") + modelData.text
                                 font.weight: root.current === index ? Font.Bold : Font.Normal
-                                palette.buttonText: modelData.doubtful ? "#c0392b" : modelData.guessed ? "#b26a00" : root.palette.text
-                                background: Rectangle { radius: 4; color: root.current === parent.index ? root.palette.alternateBase : "transparent"; border.width: parent.modelData.doubtful ? 1 : 0; border.color: "#c0392b" }
+                                palette.buttonText: modelData.doubtful ? controller.preferences.bad : modelData.guessed ? controller.preferences.caution : root.palette.text
+                                background: Rectangle { radius: 4; color: root.current === parent.index ? root.palette.alternateBase : "transparent"; border.width: parent.modelData.doubtful ? 1 : 0; border.color: controller.preferences.bad }
                                 onClicked: root.current = index
                                 ToolTip.visible: hovered && modelData.guessed; ToolTip.text: qsTr("Écrit : %1").arg(modelData.written)
                             }

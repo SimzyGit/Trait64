@@ -36,7 +36,7 @@ TDialog {
                 id: paper
                 anchors.fill: parent; anchors.margins: 14; clip: true; contentWidth: availableWidth
                 Text { objectName: "sheetPreview"; width: paper.availableWidth; textFormat: Text.RichText; wrapMode: Text.WordWrap; color: "#1b1f23"; text: root.sheet || qsTr("Préparez d’abord un joueur.")
-                    font.pixelSize: Math.round(13 * root.backend.preferences.fontScale * root.backend.preferences.uiScale) }
+                    font.pixelSize: Math.round(13 * root.backend.preferences.textScale) }
             }
         }
         RowLayout {

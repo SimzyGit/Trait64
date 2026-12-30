@@ -11,7 +11,7 @@ AbstractButton {
     property bool wide: false // sur toute la largeur, l'icône à gauche
     readonly property var prefs: controller.preferences
     readonly property color tint: prefs.accentColor
-    readonly property real unit: prefs.fontScale * prefs.uiScale
+    readonly property real unit: prefs.textScale
     readonly property color ink: accent ? (tint.hslLightness > .62 ? "#141a20" : "#ffffff") : prefs.foreground
     implicitHeight: wide ? Math.max(60 * unit, words.implicitHeight + 24) : badge.height + words.implicitHeight + 38
     text: title

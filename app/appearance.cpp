@@ -16,6 +16,7 @@
 #include <QJsonObject>
 #include <QKeySequence>
 #include <QQmlEngine>
+#include <QSaveFile>
 #include <QUuid>
 #include <algorithm>
 #include <cmath>
@@ -179,6 +180,8 @@ QVariantMap Controller::preferences() const {
                          {"themeMode", "manual"},
                          {"playCoach", false},
                          {"childMode", false},
+                         {"homeOrder", QStringList()},
+                         {"homeHidden", QStringList()},
                          {"childStars", 0},
                          {"recallTarget", 90},
                          {"matesFound", QStringList()},
@@ -195,7 +198,7 @@ QVariantMap Controller::preferences() const {
                          // « croissant » (barre latérale et menus, à la manière d'En
                          // Croissant) ou « custom », un profil composé par l'utilisateur.
                          {"interfaceStyle",
-                          settings_.value("classicInterface").toBool() ? "croissant" : "chessbase"},
+                          settings_.value("classicInterface").toBool() ? "croissant" : "trait64"},
                          {"interfaceProfile", ""},
                          {"ribbonMinimized", false},
                          // Le grand ruban sur trois rangées ; sinon une seule ligne de commandes.
@@ -243,6 +246,7 @@ QVariantMap Controller::preferences() const {
                          {"reviewAfterGame", true},
                          // Envoie la position à Lichess : désactivé tant qu'on ne l'a pas choisi.
                          {"cloudEval", false},
+                         {"treeEval", false},
                          {"sounds", true},
                          {"announceMoves", false},
                          {"autoFlip", true},
@@ -311,6 +315,11 @@ QVariantMap Controller::preferences() const {
     };
     defaults["panel"] = light ? towardWhite(.92) : blend(.045);
     defaults["raised"] = blend(.085);
+    // Les trois couleurs qui portent un sens, les mêmes partout ; plus claires sur fond sombre.
+    defaults["good"] = light ? "#2f7d46" : "#66b57f";
+    defaults["bad"] = light ? "#b3392c" : "#e5796c";
+    defaults["caution"] = light ? "#9a5f08" : "#d8a648";
+    defaults["textScale"] = defaults["fontScale"].toDouble() * defaults["uiScale"].toDouble();
     defaults["line"] = blend(light ? .13 : .17);
     defaults["foreground"] = light ? "#20242a" : "#e8e4dc";
     defaults["muted"] = light ? "#5f6368" : "#a29d93";
@@ -338,11 +347,14 @@ QVariantMap Controller::preferences() const {
         defaults["accentColor"] = light ? "#1f5fa8" : "#73a9e0";
     // Ce que montre l'interface, déduit du style ; un profil personnalisé dit tout lui-même.
     const auto style = defaults["interfaceStyle"].toString();
+    // « trait64 » : une barre latérale pour aller d'une page à l'autre et, en haut, une seule
+    // ligne avec les commandes de la page ouverte.
     QVariantMap shown{{"showRibbon", style == "chessbase"},
+                      {"showCommandBar", style == "trait64"},
                       {"showMenuBar", style == "croissant"},
-                      {"showSidebar", style == "croissant"},
+                      {"showSidebar", style != "chessbase"},
                       {"showPageTabs", style == "chessbase"},
-                      {"startPage", style == "croissant" ? 9 : 0}};
+                      {"startPage", style == "chessbase" ? 0 : 9}};
     const auto profiles = settings_.value("interfaceProfiles").toList();
     if (style == "custom")
         for (const auto &row : profiles)
@@ -437,7 +449,7 @@ void Controller::removeInterfaceProfile(const QString &name) {
                list.end());
     settings_.setValue("interfaceProfiles", list);
     if (settings_.value("interfaceProfile").toString() == name) {
-        settings_.setValue("interfaceStyle", "chessbase");
+        settings_.setValue("interfaceStyle", "trait64");
         settings_.remove("interfaceProfile");
     }
     emit preferencesChanged();
@@ -529,8 +541,14 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
                 if (const int n = page.toInt(); n >= 0 && n <= 8 && n != 2 && !pages.contains(n))
                     pages << n;
             clean = pages;
+        } else if (key == "homeOrder" || key == "homeHidden") {
+            QStringList cards;
+            for (const auto &card : value.toStringList())
+                if (card.size() < 20 && cards.size() < 12 && !cards.contains(card))
+                    cards << card;
+            clean = cards;
         } else if (key == "interfaceStyle") {
-            if (!QStringList{"chessbase", "croissant", "custom"}.contains(value.toString()))
+            if (!QStringList{"trait64", "chessbase", "croissant", "custom"}.contains(value.toString()))
                 return;
         } else if (key == "density") {
             if (!QStringList{"comfortable", "compact"}.contains(value.toString()))
@@ -541,7 +559,7 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
         } else if (QStringList{"sidebarCompact", "ribbonMinimized", "ribbonFull", "figurines", "syncAtStartup", "followAtStartup", "highContrast", "reduceMotion",
                                "lightTheme", "coordinates", "legalMoves", "lastMove", "engineArrows", "enginePaths", "boardPortraits", "portraitsOnline",
                                "showHanging", "showAttacks", "showXray", "smartReview", "assistedAnalysis", "sounds", "announceMoves", "wheelMoves",
-                               "autoFlip", "blindfold", "autoBackup", "playCoach", "childMode", "haptics", "softwareRendering", "reviewAfterGame", "reviewNewGames", "cloudEval", "variationArrows", "premove", "distinctColors"}
+                               "autoFlip", "blindfold", "autoBackup", "playCoach", "childMode", "haptics", "softwareRendering", "reviewAfterGame", "reviewNewGames", "cloudEval", "treeEval", "variationArrows", "premove", "distinctColors"}
                        .contains(key))
             clean = value.toBool();
         else if (QStringList{"boardLight", "boardDark", "boardHighlight", "backgroundColor", "accentColor"}
@@ -669,6 +687,48 @@ void Controller::applyBoardPreset(const QString &name) {
 void Controller::retranslateUi(QObject *window) {
     if (auto *engine = qmlEngine(window))
         engine->retranslate();
+}
+namespace {
+const char *const themeColors[] = {"backgroundColor", "accentColor", "boardLight", "boardDark", "boardHighlight"};
+}
+void Controller::exportTheme(const QString &url) {
+    try {
+        const auto now = preferences();
+        QJsonObject theme{{"trait64Theme", 1},
+                          {"lightTheme", now["lightTheme"].toBool()},
+                          {"highContrast", now["highContrast"].toBool()}};
+        for (const char *key : themeColors)
+            theme[key] = now[key].toString();
+        QSaveFile file(localPath(url));
+        if (!file.open(QIODevice::WriteOnly) || file.write(QJsonDocument(theme).toJson()) < 0 || !file.commit())
+            throw std::runtime_error(file.errorString().toStdString());
+        emit message(tr("Thème enregistré."));
+    } catch (const std::exception &e) {
+        fail(e);
+    }
+}
+void Controller::importTheme(const QString &url) {
+    try {
+        QFile file(localPath(url));
+        if (!file.open(QIODevice::ReadOnly) || file.size() > 65536)
+            throw std::runtime_error("Ce fichier n’est pas un thème Trait64.");
+        const auto theme = QJsonDocument::fromJson(file.readAll()).object();
+        if (theme["trait64Theme"].toInt() < 1)
+            throw std::runtime_error("Ce fichier n’est pas un thème Trait64.");
+        // Le fichier vient d'ailleurs : seules des couleurs valides entrent dans les réglages.
+        for (const char *key : themeColors) {
+            const QColor color(theme[key].toString());
+            settings_.setValue(key, color.isValid() ? color.name() : QString());
+            if (!color.isValid() && key != QLatin1String("backgroundColor"))
+                settings_.remove(key);
+        }
+        settings_.setValue("lightTheme", theme["lightTheme"].toBool());
+        settings_.setValue("highContrast", theme["highContrast"].toBool());
+        emit preferencesChanged();
+        emit message(tr("Thème appliqué."));
+    } catch (const std::exception &e) {
+        fail(e);
+    }
 }
 void Controller::resetAppearance() {
     for (const auto &key :

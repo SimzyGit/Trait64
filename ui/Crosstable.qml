@@ -67,7 +67,7 @@ TDialog {
                                     color:value==="×"?root.palette.mid:cellHover.hovered&&games.length?Qt.rgba(root.palette.highlight.r,root.palette.highlight.g,root.palette.highlight.b,.2):"transparent"
                                     border.color:root.matrix&&!header?Qt.rgba(root.palette.mid.r,root.palette.mid.g,root.palette.mid.b,.4):"transparent"
                                     Label {anchors.fill:parent;horizontalAlignment:Text.AlignHCenter;verticalAlignment:Text.AlignVCenter;text:parent.value==="×"?"":parent.value;opacity:header?.7:1
-                                           font.pixelSize:Math.round((root.matrix?12:11)*root.backend.preferences.fontScale*root.backend.preferences.uiScale)}
+                                           font.pixelSize:Math.round((root.matrix?12:11)*root.backend.preferences.textScale)}
                                     HoverHandler {id:cellHover;cursorShape:parent.games.length?Qt.PointingHandCursor:Qt.ArrowCursor}
                                     TapHandler {enabled:parent.games.length>0;onTapped:{root.backend.loadGame(parent.games[0]);root.close()}}
                                 }

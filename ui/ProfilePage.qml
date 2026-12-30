@@ -13,6 +13,8 @@ ColumnLayout {
     readonly property var preferences: backend.preferences
     spacing: 10
     signal calculatorRequested(int index)
+    signal accountsRequested()
+    readonly property bool empty: backend.profiles.length === 0
 
     GridLayout {
         Layout.fillWidth: true
@@ -73,9 +75,24 @@ ColumnLayout {
             Profiles { width: editorView.availableWidth; backend: root.backend }
         }
 
+        // Sans profil, rien à mesurer : dire ce qu'on trouvera ici, et par où commencer.
+        Item {
+            objectName: "profilesEmpty"
+            visible: root.empty
+            SplitView.fillWidth: true; SplitView.minimumWidth: 320
+            EmptyState {
+                anchors.centerIn: parent
+                icon: "qrc:/assets/icons/chart.svg"
+                muted: root.preferences.muted
+                title: qsTr("Vos parties, lues comme un bilan.")
+                hint: qsTr("Reliez vos comptes : progression mois par mois, ouvertures qui marchent ou non, finales, gestion du temps, et l’exercice qui répond à votre point faible.")
+                TButton { objectName: "profilesConnect"; accent: true; text: qsTr("Relier Lichess ou Chess.com"); onClicked: root.accountsRequested() }
+            }
+        }
         // Deux lectures du profil : ses statistiques (toutes ses parties) et le bilan du
         // moteur (les parties passées en revue).
         ColumnLayout {
+            visible: !root.empty
             SplitView.fillWidth: true
             SplitView.minimumWidth: 320
             spacing: 6

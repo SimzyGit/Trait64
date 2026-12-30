@@ -56,7 +56,7 @@ TDialog {
                 TButton {text:qsTr("Retourner");onClicked:root.flipped=!root.flipped}
             }
         }
-        ScrollView {id:editorScroll;Layout.fillWidth:root.narrow;Layout.preferredWidth:root.narrow?-1:Math.min(root.width*.48,Math.max(244,244*controller.preferences.fontScale*controller.preferences.uiScale));Layout.fillHeight:true;contentWidth:availableWidth;clip:true
+        ScrollView {id:editorScroll;Layout.fillWidth:root.narrow;Layout.preferredWidth:root.narrow?-1:Math.min(root.width*.48,Math.max(244,244*controller.preferences.textScale));Layout.fillHeight:true;contentWidth:availableWidth;clip:true
             ColumnLayout {width:editorScroll.availableWidth;spacing:12
                 Label {text:qsTr("Pièce à placer");font.bold:true}
                 GridLayout {columns:6;rowSpacing:3;columnSpacing:1
@@ -71,13 +71,13 @@ TDialog {
                 TButton {text:qsTr("Gomme (ou clic droit)");onClicked:root.brush="";Layout.fillWidth:true}
                 TComboBox {id:side;model:["Trait aux Blancs","Trait aux Noirs"];Layout.fillWidth:true}
                 TCheckBox {id:variant;text:qsTr("Règles Chess960")}
-                Label {text:qsTr("Roques : KQkq ou lettres des tours (960)");font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale);wrapMode:Text.WordWrap;Layout.fillWidth:true}
+                Label {text:qsTr("Roques : KQkq ou lettres des tours (960)");font.pixelSize:Math.round(11*controller.preferences.textScale);wrapMode:Text.WordWrap;Layout.fillWidth:true}
                 TTextField {id:castles;Layout.fillWidth:true;maximumLength:4;selectByMouse:true}
-                Label {text:qsTr("Case en passant (ou -)");font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
+                Label {text:qsTr("Case en passant (ou -)");font.pixelSize:Math.round(11*controller.preferences.textScale)}
                 TTextField {id:ep;Layout.fillWidth:true;maximumLength:2}
-                Label {text:qsTr("Demi-coups sans prise ni pion");Layout.fillWidth:true;wrapMode:Text.WordWrap;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
+                Label {text:qsTr("Demi-coups sans prise ni pion");Layout.fillWidth:true;wrapMode:Text.WordWrap;font.pixelSize:Math.round(11*controller.preferences.textScale)}
                 TSpinBox {id:half;from:0;to:255;editable:true;Layout.fillWidth:true}
-                Label {text:qsTr("Numéro du coup");font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)}
+                Label {text:qsTr("Numéro du coup");font.pixelSize:Math.round(11*controller.preferences.textScale)}
                 TSpinBox {id:full;from:1;to:32000;value:1;editable:true;Layout.fillWidth:true}
                 // Un diagramme d'une capture d'écran ou d'un livre numérisé : la position lue
                 // remplit l'éditeur, à vérifier avant de créer l'étude.

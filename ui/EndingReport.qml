@@ -11,7 +11,7 @@ Item {
     required property var backend
     property int profileIndex: 0
     readonly property var p: backend.preferences
-    readonly property real ui: p.fontScale * p.uiScale
+    readonly property real ui: p.textScale
     readonly property bool narrow: width < 560
     property var report: ({})
     property bool reading: false
@@ -103,7 +103,7 @@ Item {
                         }
                         GridLayout {
                             Layout.fillWidth: true; columns: root.narrow ? 1 : 2; columnSpacing: 18; rowSpacing: 8
-                            Share { title: qsTr("Avantages gagnés"); value: card.row.conversion; count: card.row.better || 0; tint: root.p.dark ? "#7fb685" : "#3f7d4a" }
+                            Share { title: qsTr("Avantages gagnés"); value: card.row.conversion; count: card.row.better || 0; tint: root.p.dark ? "#7fb685" : controller.preferences.good }
                             Share { title: qsTr("Positions difficiles sauvées"); value: card.row.saves; count: card.row.worse || 0; tint: root.p.dark ? "#8fb0d6" : "#3a6ea5" }
                         }
                         TButton {

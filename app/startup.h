@@ -20,8 +20,9 @@ public:
     // Faux si une autre fenêtre est déjà ouverte sur ce dossier : elle vient alors au premier
     // plan. On attend quelques secondes celle qui finit de se fermer ; un lancement qui prend la
     // suite d'un autre (`successor`, mise à jour) attend plus longtemps, sans la rappeler.
-    bool acquire(bool successor);
-    void onShow(const std::function<void()> &show) { show_ = show; }
+    // `target` : le fichier ou le lien à ouvrir, que l'on confie alors à cette autre fenêtre.
+    bool acquire(bool successor, const QString &target = {});
+    void onShow(const std::function<void(const QString &target)> &show) { show_ = show; }
     // Combien de lancements de suite sont tombés avant d'avoir tenu quelques secondes.
     int crashes() const { return crashes_; }
     void settled(); // le logiciel tient : ce lancement est réussi
@@ -44,7 +45,7 @@ private:
     QString data_, kind_, detail_;
     QLockFile lock_;
     QLocalServer server_;
-    std::function<void()> show_;
+    std::function<void(const QString &)> show_;
     int crashes_ = 0;
     bool retry_ = false, owned_ = false;
 };

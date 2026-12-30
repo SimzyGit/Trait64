@@ -68,7 +68,7 @@ TDialog {
                 width: ListView.view.width; height: 34 * root.ui
                 color: modelData.me ? Qt.alpha(root.prefs.accentColor, .16) : "transparent"; radius: 8
                 // Un filet de couleur dit qui monte et qui descend.
-                Rectangle { width: 3; height: parent.height - 8; y: 4; radius: 1; color: parent.index < 2 ? "#3f9a5a" : parent.index >= root.table.length - 2 ? "#c9483a" : "transparent" }
+                Rectangle { width: 3; height: parent.height - 8; y: 4; radius: 1; color: parent.index < 2 ? "#3f9a5a" : parent.index >= root.table.length - 2 ? controller.preferences.bad : "transparent" }
                 RowLayout {
                     anchors { fill: parent; leftMargin: 12; rightMargin: 14 }
                     spacing: 10

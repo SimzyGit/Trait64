@@ -49,10 +49,10 @@ TDialog {
             ScrollBar.horizontal.policy:ScrollBar.AlwaysOff
             ColumnLayout {
                 width:page.availableWidth;spacing:12
-                Label {text:root.sections.length?root.sections[root.current].title:"";font.pixelSize:20;font.bold:true;Layout.fillWidth:true;wrapMode:Text.WordWrap}
+                Label {text:root.sections.length?root.sections[root.current].title:"";font.pixelSize: Math.round(20 * controller.preferences.textScale);font.bold:true;Layout.fillWidth:true;wrapMode:Text.WordWrap}
                 Text {
                     objectName:"guideText";Layout.fillWidth:true;wrapMode:Text.WordWrap;textFormat:Text.MarkdownText
-                    color:root.appearance.foreground;font.pixelSize:15;lineHeight:1.15
+                    color:root.appearance.foreground;font.pixelSize: Math.round(15 * controller.preferences.textScale);lineHeight:1.15
                     text:root.sections.length?root.sections[root.current].body:""
                 }
             }

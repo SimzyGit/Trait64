@@ -8,7 +8,7 @@ PhonePage {
     required property var backend
     required property var shell
     readonly property var prefs: backend.preferences
-    readonly property real unit: prefs.fontScale * prefs.uiScale
+    readonly property real unit: prefs.textScale
     readonly property var daily: (backend.puzzles || {}).daily || ({})
     component Card: Rectangle {
         default property alias content: body.data

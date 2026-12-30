@@ -60,7 +60,7 @@ TDialog {
                 onClicked: { root.close(); root.backend.openPlayout(index) }
                 contentItem: RowLayout {
                     spacing: 10
-                    Label { text: one.modelData.result === "1/2-1/2" ? "½–½" : one.modelData.result.replace("-", "–"); font.weight: Font.DemiBold; Layout.preferredWidth: 44 * root.backend.preferences.fontScale * root.backend.preferences.uiScale }
+                    Label { text: one.modelData.result === "1/2-1/2" ? "½–½" : one.modelData.result.replace("-", "–"); font.weight: Font.DemiBold; Layout.preferredWidth: 44 * root.backend.preferences.textScale }
                     Label { text: one.modelData.line; Layout.fillWidth: true; elide: Text.ElideRight }
                     Label { text: controller.counted(qsTr("%1 coup(s)").arg(one.modelData.length)); color: palette.placeholderText }
                 }
