@@ -37,7 +37,8 @@ struct Game {
 
   private:
     // `san` déjà écrit par l'appelant, sinon calculé ici.
-    int add(int parent, chess::Move move, std::string san = {});
+    // `withoutCheck` : la notation donnée attend encore son « + » ou son « # ».
+    int add(int parent, chess::Move move, std::string san = {}, bool withoutCheck = false);
     mutable int cachedNode_ = -1;
     mutable std::string cachedFen_;
     mutable std::optional<chess::Board> cachedBoard_;

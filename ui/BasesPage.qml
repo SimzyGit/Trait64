@@ -261,7 +261,7 @@ Item {
                         icon: "qrc:/assets/icons/database.svg"
                         accent: root.prefs.accentColor
                         muted: root.prefs.muted
-                        title: backend.sources.length ? qsTr("Aucune base dans cette catégorie.") : qsTr("Votre bibliothèque est vide")
+                        title: backend.sources.length || backend.stats.games > 0 ? qsTr("Aucune base dans cette catégorie.") : qsTr("Votre bibliothèque est vide")
                         hint: backend.sources.length ? "" : qsTr("Importez un fichier PGN ou synchronisez un compte en ligne.")
                         TButton { objectName: "emptyImport"; visible: !backend.sources.length; text: qsTr("Importer…"); accent: true; onClicked: root.importGames() }
                         TButton { visible: !backend.sources.length; text: qsTr("Ouvrir une bibliothèque…"); onClicked: root.openLibrary() }

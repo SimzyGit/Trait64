@@ -68,7 +68,7 @@ ColumnLayout {width:analysisqueueViewport.availableWidth;height:Math.max(analysi
         ListView {
             id: jobs; Layout.fillWidth: true; Layout.preferredHeight: 90; clip: true
             model: root.queue.jobs; ScrollBar.vertical: ScrollBar {}
-            delegate: ItemDelegate {
+            delegate: ItemDelegate { Accessible.name:text
                 required property var modelData
                 width: jobs.width; highlighted: modelData.id === root.selectedId
                 text: modelData.title + " · " + root.status(modelData.status) + " · " + modelData.done + " / " + modelData.total

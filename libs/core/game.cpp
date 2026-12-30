@@ -210,7 +210,7 @@ const chess::Board &Game::boardOf(int node) const {
     return *cachedBoard_;
 }
 
-int Game::add(int parent, chess::Move move, std::string san) {
+int Game::add(int parent, chess::Move move, std::string san, bool withoutCheck) {
     const auto uci = chess::uci::moveToUci(move, chess960);
     for (int c : nodes[parent].children)
         if (nodes[c].uci == uci)
@@ -227,6 +227,11 @@ int Game::add(int parent, chess::Move move, std::string san) {
     auto &board = *cachedBoard_;
     board.makeMove(move);
     checkBoardCounters(board);
+    if (withoutCheck && board.inCheck()) {
+        chess::Movelist replies;
+        chess::movegen::legalmoves(replies, board);
+        n.san += replies.empty() ? '#' : '+';
+    }
     n.fen = board.getFen();
     n.hash = board.hash();
     const int id = int(nodes.size());
@@ -267,6 +272,39 @@ int Game::playSan(int parent, const std::string &san) {
     const auto body = target.substr(0, target.find('='));
     const bool named = body.size() >= 2;
     const int square = named ? (body[body.size() - 1] - '1') * 8 + body[body.size() - 2] - 'a' : -1;
+    // Une seule pièce de ce type peut y aller : la notation s'écrit sans rien départager, donc
+    // sans recopier l'échiquier ni recalculer les coups légaux.
+    if (!castle && named && body.size() == target.size()) {
+        const auto kind = std::string_view("NBRQK").find(target.front());
+        const bool pawn = kind == std::string_view::npos;
+        const auto type = pawn ? chess::PieceType(chess::PieceType::PAWN)
+                               : chess::PieceType(chess::PieceType::underlying(int(chess::PieceType::KNIGHT) + int(kind)));
+        std::optional<chess::Move> only;
+        int able = 0;
+        for (const auto m : moves) {
+            if (m.to().index() != square || m.typeOf() == chess::Move::CASTLING || m.typeOf() == chess::Move::PROMOTION ||
+                board.at(m.from()).type() != type)
+                continue;
+            // Un pion qui prend nomme toujours sa colonne.
+            if (pawn && board.isCapture(m) && target.front() != char('a' + m.from().index() % 8))
+                continue;
+            only = m;
+            ++able;
+        }
+        if (able == 1) {
+            std::string written;
+            if (!pawn)
+                written = target.front();
+            if (board.isCapture(*only)) {
+                if (pawn)
+                    written = char('a' + only->from().index() % 8);
+                written += 'x';
+            }
+            written.append(body, body.size() - 2, 2);
+            if (written == target)
+                return add(parent, *only, std::move(written), true);
+        }
+    }
     for (auto m : moves) {
         const bool castling = m.typeOf() == chess::Move::CASTLING;
         if (castling != castle || (!castle && named && m.to().index() != square))

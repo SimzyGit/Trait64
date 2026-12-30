@@ -586,7 +586,8 @@ class Database {
     // `matches` accepte une position, et les range dans la table temporaire `table`.
     void collectReplayMatches(const QString &key, const char *table,
                               const std::function<bool(const Game &)> &matches,
-                              const std::shared_ptr<std::atomic_bool> &canceled) const;
+                              const std::shared_ptr<std::atomic_bool> &canceled,
+                              const std::function<bool(std::string_view)> &possible = {}) const;
     static constexpr int sparseMatches = 20000;
     QSqlQuery &statement(const QString &text) const;
     QString namedEvent(const QString &event) const;

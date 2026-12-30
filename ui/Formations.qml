@@ -58,7 +58,7 @@ TDialog {
             Layout.fillWidth: root.narrow; Layout.preferredWidth: 190 * root.ui; Layout.fillHeight: !root.narrow; Layout.preferredHeight: 150 * root.ui; clip: true
             model: root.formations; currentIndex: root.current
             ScrollBar.vertical: ScrollBar {}
-            delegate: ItemDelegate {
+            delegate: ItemDelegate { Accessible.name:text
                 required property var modelData
                 required property int index
                 width: list.width - 8; height: 30 * root.ui; text: modelData.name + ((root.prepared[index] || []).length ? "  •" : ""); highlighted: root.current === index; palette.highlightedText: root.palette.text

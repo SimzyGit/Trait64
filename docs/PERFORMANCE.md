@@ -46,6 +46,33 @@ Les index obtenus sont identiques, ligne à ligne, à ceux d'un import partie pa
 coupe aussi le rangement à chaque étape. Dans une base de 1,3 million de parties
 (11 Go), 18 000 parties plus courtes : 464 → 537 parties/s depuis que les joueurs se comptent aussi par lot.
 
+## Trois millions de parties — 30 décembre 2026
+
+Bibliothèque de 23 Go (3 002 496 parties, fabriquées en répétant 7 819 parties réelles), 4 cœurs, 15 Go de
+mémoire. Première demande, aucun résultat gardé :
+
+| | Temps |
+|---|---:|
+| Page récente, tri par date | 2 ms |
+| Position dans les 20 premiers coups ; plus loin | 0,3 à 50 ms ; 1 à 3 ms |
+| Arbre d'ouvertures | moins de 1 ms |
+| Finales de tours | 42 ms |
+| Même structure de pions | 0,3 s |
+| Positions semblables | 0,9 s |
+| Tri par Elo ou par tournoi | 2,4 s |
+| Fragment d'un nom de joueur | 3,4 s |
+| Trajets des pièces | 3,7 s |
+| Bilan des finales d'un joueur (20 000 parties) | 4,1 s |
+| Doublons | 7 s |
+| Placement de pièces jamais demandé | 1 min 30 à 2 min 13 |
+| Requête CQL jamais demandée | 4 min 03 |
+
+Les deux dernières rejouent toute la bibliothèque, en arrière-plan ; le résultat est gardé tant que la base
+ne change pas. Le placement demandait plus de cinq minutes : les parties dont le texte ne nomme pas les cases
+voulues ne sont plus rejouées, le paquet suivant se lit pendant que le précédent se rejoue, et lire un coup ne
+recopie plus l'échiquier (2,85 → 2,24 s pour 15 638 parties, positions et notations identiques). La requête CQL
+a été mesurée avant ces deux derniers gains.
+
 ## Chercher et trier dans 1,3 million de parties — 29 décembre 2026
 
 Lire l'Elo ou la date d'une partie obligeait SQLite à relire sa ligne, PGN compris. L'index `games_facts`
@@ -102,7 +129,7 @@ ouvrir toutes les bases 64 ms, chercher un joueur 53 ms, fusionner 71 ms, suppri
 
 ## Qualifier à 5 et 10 millions de parties — protocole, 23 novembre 2026
 
-**Pas encore mesuré.** La machine de développement n'a ni le corpus (le réseau n'y joint pas
+**Mesuré jusqu'à 3 millions** (plus haut) ; 10 millions demanderaient environ 80 Go. La machine de développement n'a ni le corpus (le réseau n'y joint pas
 database.lichess.org) ni le temps : au débit mesuré vers un million de parties (≈ 200 par
 seconde), 5 millions demandent environ 7 heures d'import et 10 millions environ 14. Le
 protocole ci-dessous se lance sur la machine visée ; ses rapports JSON viennent compléter

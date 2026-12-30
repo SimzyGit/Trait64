@@ -1800,6 +1800,9 @@ int main(int argc, char **argv) {
                 const auto late = pieces(fen(line[75]), 3);
                 check(found({}, {{"placement", late}}).contains(id),
                       "A partial placement is found wherever it occurs in the game");
+                // Un roque et une promotion amènent une pièce sans la nommer sur sa case.
+                const auto castled = light.save(t64::parsePgn("[White \"Roque\"]\n\n1. e4 e5 2. Nf3 Nf6 3. Bc4 Bc5 4. O-O O-O *").at(0));
+                check(found({}, {{"placement", "Kg1 Rf1 kg8 rf8"}}).contains(castled), "A placement reached by castling is found");
                 check(found({}, {{"placement", "Ka8 ka1 Qh5 qh4 Pa7 pa2"}}).isEmpty(),
                       "A placement no game ever reached finds nothing");
                 // CQL : la même position décrite autrement, puis une requête refusée.

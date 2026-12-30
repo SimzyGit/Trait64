@@ -69,7 +69,7 @@ TDialog {
                 Label { visible: (root.info.meetings || []).length > 0; Layout.topMargin: 10; text: qsTr("Leurs parties"); font.weight: Font.DemiBold }
                 Repeater {
                     model: (root.info.meetings || []).slice(0, 60)
-                    ItemDelegate {
+                    ItemDelegate { Accessible.name:text
                         required property var modelData
                         Layout.fillWidth: true
                         text: [modelData.date, modelData.white + " – " + modelData.black, modelData.result, modelData.eco, modelData.event].filter(Boolean).join(" · ")

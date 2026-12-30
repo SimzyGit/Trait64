@@ -89,7 +89,7 @@ TDialog {
                         width: scroll.availableWidth - 8; spacing: 3
                         Repeater {
                             model: root.sheet.moves
-                            Button {
+                            Button { Accessible.name:text
                                 required property var modelData
                                 required property int index
                                 flat: true; padding: 4; leftPadding: 6; rightPadding: 6

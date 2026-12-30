@@ -38,7 +38,7 @@ TDialog {
             visible:!root.narrow
             id:index;objectName:"guideSections";Layout.preferredWidth:Math.min(240,root.width*.3);Layout.fillHeight:true
             clip:true;model:root.found;currentIndex:root.found.findIndex(s=>s.index===root.current)
-            delegate:ItemDelegate {
+            delegate:ItemDelegate { Accessible.name:text
                 required property var modelData;required property int index
                 width:ListView.view.width;text:modelData.title;highlighted:modelData.index===root.current
                 onClicked:root.current=modelData.index

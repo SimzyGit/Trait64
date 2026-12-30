@@ -551,7 +551,7 @@ ColumnLayout {
             implicitHeight: Math.min(root.s(320), contentHeight)
             clip: true
             model: moveDialog.folders
-            delegate: ItemDelegate {
+            delegate: ItemDelegate { Accessible.name:text
                 required property var modelData
                 width: ListView.view.width
                 leftPadding: root.s(10) + modelData.depth * root.s(14)

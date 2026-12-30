@@ -34,12 +34,13 @@ No account, no cloud, no ads, no telemetry.
 | 🔍 **Professional search** | Player, opening, rating, date, exact position, pawn structure, piece manoeuvre, endgame reached, CQL queries. |
 | 📈 **Analysis that explains** | Stockfish or any UCI engine, multiple lines, win/draw/loss odds. The game review gives your accuracy per phase and explains every mistake. |
 | 🎯 **Your preparation, checked** | Your repertoires and your games live in the same place: Trait64 shows where you leave your preparation, and what it costs you. Before a game, a one-page sheet sums up your opponent and your plan, down to the pawn structures to aim for against them. |
-| 🏋️ **Training that follows you** | A 20-minute session ready every day, sixteen pawn structures to choose from, visualisation, converting an advantage. Your Lichess and Chess.com games are reviewed, and your own mistakes come back until you master them. Ten thousand puzzles included. |
+| 🏋️ **Training that follows you** | A 20-minute session ready every day, sixteen pawn structures to choose from, visualisation, converting an advantage. Your Lichess and Chess.com games are reviewed, and your own mistakes come back just before you forget them, until you master them. Ten thousand puzzles included. |
 | 📚 **Your books beside the board** | Your folder of PDFs and EPUBs, browsed like your studies: click a diagram to set it up, click the moves to play them. Plus 50 games annotated by Capablanca and Tarrasch and 36 endgames to play. |
 | 🧑‍🏫 **A coach mode** | Turn a study into an exercise: a question, hints, points, explained mistakes. Export it as a web page for your students. |
 | 📱 **In your pocket too** | The Android app has its own interface: play, analyse, review, open a PGN a friend sent you. A guided tour at first launch, tablets and landscape included. |
 | 🤝 **Together** | The same study on your screen and a friend’s, a student’s or your coach’s, over the Internet, with no account and end-to-end encryption. |
-| 🎲 **Room for fun** | Eight opponents from beginner to master with a coach that warns about blunders, typical mates, “which opening?”, “guess the Elo”, board challenges and a game of the day. |
+| ♞ **Play on Lichess** | Find an opponent or challenge a friend with your own account, without leaving Trait64. The engine stays off during the game, which then opens in the analysis. |
+| 🎲 **Room for fun** | Eight opponents from beginner to master with a coach that warns about blunders, typical mates, “which opening?”, “guess the Elo”, board challenges and a game of the day. A children’s mode reads the lessons aloud. |
 | 🔒 **Your data stays with you** | A SQLite database in your home folder, automatic backups, PGN in and out. Nothing goes online unless you ask. |
 
 ## Screenshots

@@ -28,7 +28,9 @@
 #include <QSqlError>
 #include <QSqlQuery>
 #include <QUuid>
+#include <algorithm>
 #include <cstring>
+#include <future>
 #include <map>
 #include <optional>
 #include <set>
@@ -212,6 +214,37 @@ bool Database::placementMatches(const std::array<signed char, 64> &wanted, std::
     }
     return square == 64;
 }
+namespace {
+// Les cases où une pièce demandée n'est pas au départ : un coup doit y mener, son texte les nomme donc.
+struct Reached {
+    char name[2];
+    bool castling; // un roque pose roi et tour sans nommer leur case
+};
+std::vector<Reached> reachedSquares(const std::array<signed char, 64> &wanted) {
+    constexpr std::string_view start = "rnbqkbnrpppppppp                                PPPPPPPPRNBQKBNR";
+    std::vector<Reached> found;
+    for (size_t i = 0; i < 64; ++i) {
+        const int piece = wanted[i];
+        if (piece <= 0 || piece == start[i])
+            continue;
+        const char file = char('a' + i % 8), rank = char('8' - i / 8);
+        const char kind = char(piece | 32);
+        found.push_back({{file, rank}, (rank == '1' || rank == '8') && ((kind == 'k' && (file == 'g' || file == 'c')) ||
+                                                                    (kind == 'r' && (file == 'f' || file == 'd')))});
+    }
+    return found;
+}
+bool mayReach(const std::vector<Reached> &squares, std::string_view pgn) {
+    const auto has = [pgn](std::string_view text) { return pgn.find(text) != pgn.npos; };
+    // Une position de départ ou une variante à part : on ne présume de rien.
+    if (has("[FEN ") || has("[Variant "))
+        return true;
+    return std::ranges::all_of(squares, [&](const Reached &square) {
+        return has({square.name, 2}) || (square.castling && (has("O-O") || has("0-0")));
+    });
+}
+} // namespace
+
 void Database::collectPlacementMatches(const QString &pattern,
                                        const std::shared_ptr<std::atomic_bool> &canceled) const {
     const auto wanted = parsePlacement(pattern);
@@ -220,7 +253,7 @@ void Database::collectPlacementMatches(const QString &pattern,
         [&wanted](const Game &game) {
             return std::ranges::any_of(game.nodes, [&](const Node &node) { return placementMatches(wanted, node.fen); });
         },
-        canceled);
+        canceled, [squares = reachedSquares(wanted)](std::string_view pgn) { return mayReach(squares, pgn); });
 }
 
 void Database::collectCqlMatches(const QString &query,
@@ -238,7 +271,8 @@ void Database::collectCqlMatches(const QString &query,
 
 void Database::collectReplayMatches(const QString &key, const char *table,
                                     const std::function<bool(const Game &)> &matches,
-                                    const std::shared_ptr<std::atomic_bool> &canceled) const {
+                                    const std::shared_ptr<std::atomic_bool> &canceled,
+                                    const std::function<bool(std::string_view)> &possible) const {
     // Chaque page de résultats ouvre sa propre connexion : la liste trouvée est gardée
     // pour tout le programme, tant que le fichier de la base et son journal n'ont pas
     // bougé. Sans cela, tourner une page rejouerait toute la bibliothèque.
@@ -261,31 +295,44 @@ void Database::collectReplayMatches(const QString &key, const char *table,
     if (!known) {
         QSqlQuery games(db_);
         games.setForwardOnly(true);
-        games.prepare("SELECT id,pgn FROM games WHERE deleted=0");
+        games.prepare("SELECT id,CAST(pgn AS BLOB) FROM games WHERE deleted=0"); // sans détour par l'UTF-16
         run(games);
-        // Lire la base sur ce fil, rejouer les parties sur tous les cœurs, un paquet à la fois.
+        // Lire la base sur ce fil, rejouer les parties sur les autres, un paquet à la fois.
         struct Page {
             qint64 id;
-            std::string pgn;
+            QByteArray pgn;
             bool hit = false;
         };
-        std::vector<Page> pages;
-        for (bool more = true; more;) {
-            pages.clear();
-            while (pages.size() < 4096 && (more = games.next()))
-                pages.push_back({games.value(0).toLongLong(), games.value(1).toString().toStdString()});
+        const auto replay = [&](std::vector<Page> pages) {
             shareOut(pages.size(), canceled, [&](size_t at) {
+                const std::string_view pgn(pages[at].pgn.constData(), size_t(pages[at].pgn.size()));
+                if (possible && !possible(pgn))
+                    return;
                 try {
-                    const auto parsed = parsePgn(pages[at].pgn);
+                    const auto parsed = parsePgn(std::string(pgn));
                     pages[at].hit = parsed.size() == 1 && matches(parsed.front());
                 } catch (const std::exception &) {
                     // Une partie illisible ne répond à rien ; les autres continuent.
                 }
             });
+            QList<qint64> found;
             for (const auto &page : pages)
                 if (page.hit)
-                    hits << page.id;
+                    found << page.id;
+            return found;
+        };
+        // Le paquet suivant se lit pendant que celui-ci se rejoue.
+        std::future<QList<qint64>> running;
+        for (bool more = true; more;) {
+            std::vector<Page> pages;
+            pages.reserve(4096);
+            while (pages.size() < 4096 && (more = games.next()))
+                pages.push_back({games.value(0).toLongLong(), games.value(1).toByteArray()});
+            if (running.valid())
+                hits += running.get();
+            running = std::async(std::launch::async, replay, std::move(pages));
         }
+        hits += running.get();
         games.finish();
         const QMutexLocker lock(&guard);
         if (kept.size() > 16) // quelques motifs suffisent : on ne garde pas tout l'historique

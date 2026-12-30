@@ -44,7 +44,7 @@ ComboBox {
         border.color:control.visualFocus?control.palette.highlight:control.palette.mid
         opacity:control.enabled?1:.55
     }
-    delegate:ItemDelegate {
+    delegate:ItemDelegate { Accessible.name:text
         required property var modelData
         required property int index
         width:control.width

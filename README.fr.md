@@ -34,12 +34,13 @@ Sans compte, sans cloud, sans publicité, sans télémétrie.
 | 🔍 **Une recherche de pro** | Joueur, ouverture, Elo, date, position exacte, structure de pions, manœuvre d’une pièce, finale atteinte, requêtes CQL. |
 | 📈 **L’analyse expliquée** | Stockfish ou tout moteur UCI, plusieurs lignes, probabilités gain/nulle/perte. Le bilan de partie donne votre précision par phase et explique chaque faute. |
 | 🎯 **Votre préparation, vérifiée** | Vos répertoires et vos parties sont au même endroit : Trait64 vous montre où vous quittez votre préparation, et ce que ça vous coûte. Avant une partie, une fiche d’une page résume l’adversaire et votre plan, jusqu’aux structures de pions à viser contre lui. |
-| 🏋️ **Un entraînement qui vous suit** | Une séance de 20 minutes prête chaque jour, seize structures de pions au choix, visualisation, conversion d’un avantage. Vos parties Lichess et Chess.com sont relues, et vos propres fautes reviennent jusqu’à être acquises. Dix mille puzzles inclus. |
+| 🏋️ **Un entraînement qui vous suit** | Une séance de 20 minutes prête chaque jour, seize structures de pions au choix, visualisation, conversion d’un avantage. Vos parties Lichess et Chess.com sont relues, et vos propres fautes reviennent juste avant d’être oubliées, jusqu’à être acquises. Dix mille puzzles inclus. |
 | 📚 **Vos livres à côté de l’échiquier** | Votre dossier de PDF et d’EPUB, rangé comme vos études : un clic sur un diagramme le pose sur l’échiquier, un clic sur les coups les joue. Et 50 parties commentées par Capablanca et Tarrasch, 36 finales à jouer. |
 | 🧑‍🏫 **Un mode entraîneur** | Transformez une étude en exercice : une question, des indices, des points, des erreurs expliquées. Exportez-le en page web pour vos élèves. |
 | 📱 **Dans la poche aussi** | L’application Android a sa propre interface : jouer, analyser, réviser, ouvrir un PGN reçu d’un ami. Visite guidée au premier lancement, tablette et mode paysage compris. |
 | 🤝 **À plusieurs** | La même étude chez vous et chez un ami, un élève ou votre entraîneur, par Internet, sans compte et chiffrée de bout en bout. |
-| 🎲 **De quoi s’amuser** | Huit adversaires du débutant au maître avec un coach qui prévient des gaffes, mats types, « quelle ouverture ? », « devinez l’Elo », défis de l’échiquier et partie du jour. |
+| ♞ **Jouer sur Lichess** | Cherchez un adversaire ou défiez un ami avec votre compte, sans quitter Trait64. Le moteur reste coupé pendant la partie, qui s’ouvre ensuite dans l’analyse. |
+| 🎲 **De quoi s’amuser** | Huit adversaires du débutant au maître avec un coach qui prévient des gaffes, mats types, « quelle ouverture ? », « devinez l’Elo », défis de l’échiquier et partie du jour. Un mode enfant lit les leçons à voix haute. |
 | 🔒 **Vos données restent chez vous** | Une base SQLite dans votre dossier, des sauvegardes automatiques, du PGN en entrée comme en sortie. Rien ne part sur Internet sans que vous le demandiez. |
 
 ## En images
