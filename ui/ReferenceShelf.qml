@@ -1,26 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// La base de référence : les diffusions Lichess à jour, et les grandes bases libres que
-// l'on télécharge soi-même (base élite de Lichess, TWIC).
+// Le rayon « Bases de référence » : les diffusions de Lichess et les tournois français, tenus à
+// jour sans doublon, et l'import d'un fichier qu'on a déjà.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Dialogs as Native
 
-TDialog {
+ScrollView {
     id: root
     required property var backend
     readonly property var ref: backend.reference
     property string importKind: "elite"
-    objectName: "referenceBase"
-    title: qsTr("Base de référence")
-    width: Math.min(640, parent.width - 32)
-    height: Math.min(implicitHeight, parent.height - 32)
-    anchors.centerIn: parent; modal: true; standardButtons: Dialog.Close
-    ScrollView {
-    id: scroller
-    anchors.fill: parent; contentWidth: availableWidth; clip: true
+    objectName: "referenceShelf"
+    contentWidth: availableWidth; clip: true
     ColumnLayout {
-        width: scroller.availableWidth; spacing: 10
+        width: root.availableWidth; spacing: 10
         Label { text: qsTr("Diffusions Lichess"); font.weight: Font.DemiBold }
         Label {
             Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText
@@ -66,25 +60,16 @@ TDialog {
             onClicked: root.backend.updateFfe()
         }
         Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: palette.mid; opacity: .4 }
-        Label { text: qsTr("Grandes bases à télécharger"); font.weight: Font.DemiBold }
+        Label { text: qsTr("Un fichier déjà téléchargé"); font.weight: Font.DemiBold }
         Label {
             Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText
-            text: qsTr("Téléchargez le fichier sur le site, puis importez-le ici : il rejoint sa base de référence sans doublon. La base élite de Lichess rassemble chaque mois les parties des joueurs à plus de 2400. Les conditions de réutilisation de TWIC sont fixées par son auteur : vérifiez-les sur son site.")
+            text: qsTr("La base élite de Lichess et TWIC s’installent d’un clic dans « Grandes bases ». Si vous avez déjà leur fichier, importez-le ici : il rejoint sa base de référence sans doublon.")
         }
-        GridLayout {
-            columns: 3; columnSpacing: 8; rowSpacing: 6; Layout.fillWidth: true
-            Label { text: qsTr("Base élite Lichess"); Layout.fillWidth: true }
-            TButton { text: qsTr("Page de téléchargement"); onClicked: Qt.openUrlExternally("https://database.nikonoel.fr/") }
-            TButton { objectName: "importElite"; text: qsTr("Importer…"); enabled: !root.backend.busy; onClicked: { root.importKind = "elite"; file.open() } }
-            Label { text: qsTr("TWIC (The Week in Chess)"); Layout.fillWidth: true }
-            TButton { text: qsTr("Page de téléchargement"); onClicked: Qt.openUrlExternally("https://theweekinchess.com/twic") }
-            TButton { text: qsTr("Importer…"); enabled: !root.backend.busy; onClicked: { root.importKind = "twic"; file.open() } }
+        Flow {
+            Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: 8
+            TButton { objectName: "importElite"; text: qsTr("Importer la base élite…"); enabled: !root.backend.busy; onClicked: { root.importKind = "elite"; file.open() } }
+            TButton { text: qsTr("Importer TWIC…"); enabled: !root.backend.busy; onClicked: { root.importKind = "twic"; file.open() } }
         }
-        Label {
-            Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText
-            text: qsTr("Pour suivre une partie en direct, Base → Tournois en direct ouvre les diffusions en cours : Suivre place la partie sur l’échiquier, coup après coup.")
-        }
-    }
     }
     Native.FileDialog {
         id: file; title: qsTr("Fichier PGN à importer")

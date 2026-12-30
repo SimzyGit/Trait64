@@ -12,6 +12,7 @@ Button {
     font.pixelSize: Math.round(12 * controller.preferences.fontScale * scale)
     contentItem: Text {
         id: label
+        textFormat: Text.PlainText
         text: (control.checked ? "✓ " : "") + control.text
         font: control.font
         color: control.checked ? control.palette.highlight : control.palette.buttonText

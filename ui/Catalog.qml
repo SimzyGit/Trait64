@@ -15,7 +15,7 @@ ColumnLayout {
     property string category: engines ? "Moteurs" : "Grandes bases"
     readonly property var manager: backend.content
     CatalogShelves { id: shelves }
-    readonly property bool listed: category !== "history" && category !== "syzygy" || search.text.trim() !== ""
+    readonly property bool listed: ["history", "syzygy", "reference"].indexOf(category) < 0 || search.text.trim() !== ""
     signal configureEngines()
     spacing: 10
 
@@ -45,7 +45,7 @@ ColumnLayout {
         TButton { visible: root.engines; text: qsTr("Profils moteurs"); onClicked: root.configureEngines() }
     }
     Label {
-        Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize:Math.round(11*controller.preferences.textScale)
+        visible: root.listed; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize:Math.round(11*controller.preferences.textScale)
         text: root.engines ? qsTr("Chaque moteur est vérifié avant son installation, et ne démarre que si vous le choisissez.")
                            : qsTr("Un clic télécharge la base et la range parmi les vôtres, où elle reste lisible sans réseau.")
     }
@@ -85,7 +85,7 @@ ColumnLayout {
                     TButton {
                         text: qsTr("Ouvrir la page de téléchargement"); accent: true
                         visible: modelData.kind === "external"
-                        onClicked: Qt.openUrlExternally(modelData.url)
+                        onClicked: controller.openLink(modelData.url)
                     }
                     // L'archive reçue par le navigateur est reconnue dans le dossier Téléchargements.
                     Repeater {
@@ -121,7 +121,7 @@ ColumnLayout {
                             if (modelData.kind === "engine") root.configureEngines()
                         }
                     }
-                    TButton {text: qsTr("Source et conditions"); onClicked: Qt.openUrlExternally(modelData.source)}
+                    TButton {text: qsTr("Source et conditions"); onClicked: controller.openLink(modelData.source)}
                     TButton {
                         text: modelData.kind === "engine" ? qsTr("Supprimer le moteur") : qsTr("Effacer le PGN téléchargé")
                         visible: modelData.installed
@@ -147,6 +147,11 @@ ColumnLayout {
             Label {text: modelData.sha256 ? "SHA-256 : " + modelData.sha256 : qsTr("Empreinte non enregistrée pour cet import local."); Layout.fillWidth: true; wrapMode: Text.WrapAnywhere; font.pixelSize:Math.round(10*controller.preferences.textScale)}
         }
         EmptyState {anchors.centerIn: parent; visible: history.count === 0; icon: "qrc:/assets/icons/file.svg"; title: qsTr("Aucun import PGN enregistré depuis cette version.")}
+    }
+    Loader {
+        active: root.category === "reference"; visible: active && !root.listed
+        Layout.fillWidth: true; Layout.fillHeight: true
+        sourceComponent: ReferenceShelf { backend: root.backend }
     }
     SyzygyTables {
         visible: root.category === "syzygy" && !root.listed

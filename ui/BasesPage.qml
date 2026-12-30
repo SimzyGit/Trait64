@@ -118,7 +118,7 @@ Item {
         // Les catégories, comme l'arbre de gauche de la fenêtre des bases.
         Rectangle {
             Layout.fillHeight: true
-            Layout.preferredWidth: Math.round(190 * root.textScale)
+            Layout.preferredWidth: Math.round(204 * root.textScale)
             color: root.prefs.panel
             border.color: root.prefs.edge
             ListView {
@@ -141,6 +141,7 @@ Item {
                     height: Math.round((heading ? 36 : 28) * root.textScale)
                     enabled: !heading
                     highlighted: active
+                    topPadding: 0; bottomPadding: 0
                     Accessible.name: modelData.text
                     contentItem: RowLayout {
                         spacing: 8

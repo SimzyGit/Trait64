@@ -58,7 +58,7 @@ TDialog {
                 text: String(root.info.notes).replace(/^Trait64 .*\n+/, "").replace(/^## .*\n+/, "").split("\n## ")[0]
                 textFormat: Text.MarkdownText
                 wrapMode: Text.WordWrap
-                onLinkActivated: link => Qt.openUrlExternally(link)
+                onLinkActivated: link => controller.openLink(link)
             }
         }
         Label {
@@ -105,7 +105,7 @@ TDialog {
                 accent: true
                 enabled: !root.info.busy
                 text: root.byHand ? qsTr("Voir la page de la version") : qsTr("Mettre à jour")
-                onClicked: root.byHand ? Qt.openUrlExternally(root.info.page) : root.backend.downloadAndInstall()
+                onClicked: root.byHand ? controller.openLink(root.info.page) : root.backend.downloadAndInstall()
             }
             TButton { visible: root.info.status === "installed" && root.info.target.length > 0; text: qsTr("Redémarrer"); accent: true; onClicked: root.backend.restart() }
         }

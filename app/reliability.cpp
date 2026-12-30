@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "controller.h"
 #include "hardware.h"
+#include "require.h"
 #include <QDateTime>
 #include <QDir>
 #include <QEventLoop>
@@ -17,11 +18,8 @@
 #include <QUuid>
 #include <QtConcurrent>
 #include <thread>
+using t64::require;
 namespace {
-void require(bool ok, const char *message) {
-    if (!ok)
-        throw std::runtime_error(message);
-}
 void copy(const QString &src, const QString &dst) {
     if (QFile::exists(src))
         t64::copyFile(src, dst);

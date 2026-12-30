@@ -13,6 +13,7 @@ TabButton {
     ToolTip.visible:(hovered||visualFocus)&&ToolTip.text.length>0&&(contentItem.truncated||ToolTip.text!==text)
     ToolTip.text:text
     contentItem: Text {
+        textFormat: Text.PlainText
         text: control.text
         font.family: control.font.family
         font.pixelSize: control.font.pixelSize

@@ -166,9 +166,9 @@ ApplicationWindow {
                 {name: "ribbonUpcoming", text: qsTr("Tournois à venir…"), icon: "trophy", run: function() { upcomingDialog.open() }},
                 {text: qsTr("Mes répertoires…"), icon: "studies", run: function() { repertoiresDialog.open() }}]},
             {title: qsTr("Référence"), items: [
-                {name: "ribbonReference", text: qsTr("Base de référence…"), icon: "reference", large: true, run: function() { referenceBase.open() }},
+                {name: "ribbonReference", text: qsTr("Base de référence…"), icon: "reference", large: true, run: function() { win.downloadBase("reference") }},
                 {name: "ribbonNovelties", text: qsTr("Nouveautés de la semaine…"), icon: "novelty", run: function() { noveltiesDialog.open() }},
-                {name: "ribbonFfe", text: qsTr("Base FFE"), icon: "trophy", hint: qsTr("Les parties des tournois français retransmis sur Lichess, dans une seule base."), run: function() { referenceBase.open() }},
+                {name: "ribbonFfe", text: qsTr("Base FFE"), icon: "trophy", hint: qsTr("Les parties des tournois français retransmis sur Lichess, dans une seule base."), run: function() { win.downloadBase("reference") }},
                 {text: qsTr("Tournois en direct…"), icon: "live", run: function() { liveDialog.open() }},
                 {text: qsTr("Joueurs"), icon: "players", run: function() { win.page = 6 }}]},
             {title: qsTr("Outils"), items: [
@@ -413,7 +413,7 @@ ApplicationWindow {
         win.page = 2; selectPanel("reader")
         if (file) controller.readBook(file)
     }
-    function downloadBase() { page = 0; basesPage.download() }
+    function downloadBase(shelf) { page = 0; basesPage.download(shelf) }
     function togglePanel(id) { if (locate(dockLayout, id)) closePanel(id); else showPanel(id) }
     function resetDock() { saveDock(JSON.parse(JSON.stringify(dockDefault))) }
     function beginDockDrag(id, handler) {
@@ -880,6 +880,7 @@ ApplicationWindow {
         return "  ·  "+(exit.mine?qsTr("Vous quittez « %1 » avec %2 (prévu : %3)"):qsTr("L’adversaire sort de « %1 » avec %2 (prévu : %3)")).arg(exit.name).arg(exit.move).arg(expected)
     }
     property int windowedState:Window.Windowed // fenêtre ou agrandie, à retrouver en quittant le plein écran
+    onVisibilityChanged: controller.setWindowAway(visibility === Window.Minimized || visibility === Window.Hidden)
     function setFullScreen(on){
         if(on===(visibility===Window.FullScreen))return
         if(on)windowedState=visibility===Window.Maximized?Window.Maximized:Window.Windowed
@@ -1010,7 +1011,7 @@ ApplicationWindow {
             MenuItem {text: qsTr("Fusionner les doublons"); enabled: !controller.busy; onTriggered: {win.page = 1; controller.mergeDuplicates()}}
             MenuItem {objectName: "duelMenu"; text: qsTr("Comparer deux joueurs…"); onTriggered: duelDialog.open()}
             MenuItem {objectName: "prepareOpponentMenu"; text: qsTr("Préparer un joueur…"); onTriggered: opponentPrep.open()}
-            MenuItem {objectName: "referenceMenu"; text: qsTr("Base de référence…"); onTriggered: referenceBase.open()}
+            MenuItem {objectName: "referenceMenu"; text: qsTr("Base de référence…"); onTriggered: win.downloadBase("reference")}
             MenuItem {text: qsTr("Nouveautés de la semaine…"); onTriggered: noveltiesDialog.open()}
             MenuItem {text: qsTr("Comparer avec une autre base…"); onTriggered: compareLibraryDialog.open()}
             MenuItem {text: qsTr("Tournois de la bibliothèque…"); onTriggered: tournamentFinder.open()}
@@ -2116,7 +2117,6 @@ objectName:"analysisSplit"
     LazyDialog {id:crosstableDialog;Crosstable {objectName:"crosstableDialog";backend:controller}}
     LazyDialog {id:baseTagsDialog;TagsDialog {backend:controller}}
     LazyDialog {id:opponentPrep;OpponentPrep {backend:controller}}
-    LazyDialog {id:referenceBase;ReferenceBase {backend:controller}}
     LazyDialog {id:syncDialog;SyncDialog {backend:controller}}
     LazyDialog {id:layoutsDialog;TDialog {id:layoutsDialog;objectName:"layoutsDialog";title:qsTr("Dispositions de travail");modal:true;anchors.centerIn:parent
         width:Math.min(460,parent.width-32);standardButtons:Dialog.Close
@@ -2203,7 +2203,7 @@ objectName:"analysisSplit"
     LazyDialog {id:leagueDialog;League {objectName:"leagueDialog";backend:controller;onStarted:win.page=2}}
     LazyDialog {id:simulDialog;Simul {objectName:"simulDialog";backend:controller}}
     LazyDialog {id:overlayDialog;StreamOverlay {objectName:"overlayDialog";backend:controller}}
-    LazyDialog {id:noveltiesDialog;Novelties {objectName:"noveltiesDialog";backend:controller;onImportRequested:referenceBase.open()}}
+    LazyDialog {id:noveltiesDialog;Novelties {objectName:"noveltiesDialog";backend:controller;onImportRequested:win.downloadBase("reference")}}
     LazyDialog {id:sheetDialog;Scoresheet {objectName:"sheetDialog";backend:controller}}
     LazyDialog {id:portableDialog;Portable {objectName:"portableDialog";backend:controller}}
     LazyDialog {id:ownDialog;OwnAnalysis {objectName:"ownAnalysis";backend:controller}}

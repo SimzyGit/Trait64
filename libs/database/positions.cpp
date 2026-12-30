@@ -3,6 +3,7 @@
 #include "database.h"
 #include "writing.h"
 #include "game.h"
+#include "require.h"
 #include <QSaveFile>
 #include <QSqlError>
 #include <QSqlQuery>
@@ -12,10 +13,6 @@
 
 namespace t64 {
 namespace {
-void check(bool ok, const QString &error) {
-    if (!ok)
-        throw std::runtime_error(error.toStdString());
-}
 // Opening statistics triggers of schema 3, keyed by position hash.
 const char *openingTriggers[] = {
     "CREATE TRIGGER edge_game_delete BEFORE DELETE ON games BEGIN DELETE FROM opening_edges WHERE "
@@ -183,7 +180,7 @@ int Database::exportPolyglot(const QString &path, int minGames) const {
         return a.key != b.key ? a.key < b.key : a.weight > b.weight;
     });
     QSaveFile file(path);
-    check(file.open(QIODevice::WriteOnly), file.errorString());
+    require(file.open(QIODevice::WriteOnly), file.errorString());
     QByteArray bytes;
     bytes.reserve(int(entries.size() * 16));
     for (const auto &e : entries) {
@@ -193,7 +190,7 @@ int Database::exportPolyglot(const QString &path, int minGames) const {
         bytes.append(char(e.weight >> 8)).append(char(e.weight & 0xff));
         bytes.append(4, '\0'); // learn field
     }
-    check(file.write(bytes) == bytes.size() && file.commit(), file.errorString());
+    require(file.write(bytes) == bytes.size() && file.commit(), file.errorString());
     return int(entries.size());
 }
 
@@ -212,7 +209,7 @@ void Database::upgradeV8(int originalVersion) {
             "WITHOUT ROWID");
         QSqlQuery distinct(db_), insert(db_);
         distinct.setForwardOnly(true);
-        check(distinct.exec("SELECT fen FROM all_positions UNION SELECT fen FROM positions"),
+        require(distinct.exec("SELECT fen FROM all_positions UNION SELECT fen FROM positions"),
               distinct.lastError().text());
         insert.prepare("INSERT INTO keymap VALUES(?,?,?)");
         while (distinct.next()) {

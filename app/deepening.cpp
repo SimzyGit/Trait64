@@ -5,18 +5,16 @@
 #include "deepening.h"
 #include "controller.h"
 #include "move_notation.h"
+#include "require.h"
 #include <QFile>
 #include <QJsonDocument>
 #include <QSaveFile>
 #include <QThread>
 #include <algorithm>
 #include <functional>
+using t64::require;
 
 namespace {
-void need(bool ok, const char *why) {
-    if (!ok)
-        throw std::runtime_error(why);
-}
 constexpr double shownLoss = .07; // chances de gain qu'un coup montré peut perdre sur le meilleur
 constexpr int shownRows = 150;
 } // namespace
@@ -78,8 +76,8 @@ void Controller::saveDeepening() const {
 void Controller::startDeepAnalysis(int lines, double seconds, int positions) {
     try {
         const auto path = settings_.value("enginePath").toString();
-        need(QFileInfo(path).isExecutable(), "Choisissez d’abord un moteur.");
-        need(!trainingActive() && !playing_, "Terminez l’entraînement ou la partie.");
+        require(QFileInfo(path).isExecutable(), "Choisissez d’abord un moteur.");
+        require(!trainingActive() && !playing_, "Terminez l’entraînement ou la partie.");
         if (!deepening_) {
             deepening_ = new t64::Deepening(this);
             deepRefresh_.setSingleShot(true);
@@ -98,7 +96,7 @@ void Controller::startDeepAnalysis(int lines, double seconds, int positions) {
         if (deepening_->running())
             return;
         const auto fen = QString::fromStdString(game_.nodes[size_t(node_)].fen);
-        need(t64::gameResult(game_.boardAt(node_)).second == chess::GameResult::NONE, "La partie est finie dans cette position.");
+        require(t64::gameResult(game_.boardAt(node_)).second == chess::GameResult::NONE, "La partie est finie dans cette position.");
         // La même position : on reprend où l'on en était. Une autre : on recommence.
         if (deepening_->nodes().empty() || deepening_->nodes()[0].fen != fen)
             deepening_->begin(fen, game_.chess960);
@@ -127,8 +125,8 @@ void Controller::clearDeepAnalysis() {
 // Les suites retenues entrent dans l'étude comme des variantes, l'évaluation au bout de chacune.
 void Controller::insertDeepAnalysis() {
     try {
-        need(deepening_ && !deepening_->nodes().empty(), "Aucune analyse à ajouter.");
-        need(!trainingActive(), "Terminez l’entraînement.");
+        require(deepening_ && !deepening_->nodes().empty(), "Aucune analyse à ajouter.");
+        require(!trainingActive(), "Terminez l’entraînement.");
         const auto &nodes = deepening_->nodes();
         int root = -1;
         if (QString::fromStdString(game_.nodes[size_t(node_)].fen) == nodes[0].fen)
@@ -136,7 +134,7 @@ void Controller::insertDeepAnalysis() {
         for (size_t i = 0; root < 0 && i < game_.nodes.size(); ++i)
             if (QString::fromStdString(game_.nodes[i].fen) == nodes[0].fen)
                 root = int(i);
-        need(root >= 0, "Cette analyse porte sur une position absente de l’étude ouverte.");
+        require(root >= 0, "Cette analyse porte sur une position absente de l’étude ouverte.");
         remember();
         int added = 0;
         std::function<void(int, int)> add = [&](int from, int into) {

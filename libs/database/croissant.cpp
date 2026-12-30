@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "croissant.h"
 #include "moveorder.h"
+#include "require.h"
 #include <QFileInfo>
 #include <QIODevice>
 #include <QSqlDatabase>
@@ -14,10 +15,6 @@ namespace {
 // Les quatre octets réservés du format : au-delà de 251, ce n'est plus un rang de coup.
 constexpr unsigned char VariationStart = 255, VariationEnd = 254, Comment = 253, Nag = 252;
 
-void require(bool ok, const char *message) {
-    if (!ok)
-        throw std::runtime_error(message);
-}
 // Chaque base ouvre sa propre connexion, le temps de la lire : deux imports simultanés
 // ne doivent pas se marcher dessus.
 struct Connection {
@@ -35,7 +32,7 @@ struct Connection {
     }
     Connection(const Connection &) = delete;
     Connection &operator=(const Connection &) = delete;
-    bool open() { return db.open(); }
+    bool open() { return db.open() && QSqlQuery(db).exec("PRAGMA trusted_schema=OFF"); }
 };
 QString textValue(const QSqlQuery &query, const char *column) {
     const auto value = query.value(column);

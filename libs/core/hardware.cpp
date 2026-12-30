@@ -38,17 +38,18 @@ long long installedMemoryMb() {
 #endif
 }
 
-int recommendedThreads() {
+int recommendedThreads(EngineShare effort) {
     // Un cœur reste libre : une analyse de fond ne doit pas rendre la machine poussive.
     // hardware_concurrency() répond 0 quand elle l'ignore, d'où le plancher.
     const unsigned detected = std::thread::hardware_concurrency();
     // Pas d'autre plafond que celui de Stockfish (1 024) : limiter à 32 bridait les
     // stations de travail, qui sont justement celles qu'on achète pour analyser.
-    return std::clamp(static_cast<int>(detected) - 1, 1, 1024);
+    const int cores = static_cast<int>(detected);
+    return std::clamp(effort == EngineShare::Full ? cores - 1 : cores / (effort == EngineShare::Light ? 4 : 2), 1, 1024);
 }
 
 int recommendedImportWorkers() {
-    return std::min(8, recommendedThreads());
+    return std::min(8, recommendedThreads(EngineShare::Full));
 }
 
 int legacyHashMb() {
@@ -61,7 +62,7 @@ int legacyHashMb() {
     return hash;
 }
 
-int recommendedHashMb() {
+int recommendedHashMb(EngineShare effort) {
     const long long memory = installedMemoryMb();
     if (memory <= 0)
         return 128; // Mémoire inconnue : on s'en tient à la valeur prudente d'autrefois.
@@ -71,9 +72,14 @@ int recommendedHashMb() {
     // se remplir en une minute d'analyse sur une machine à 32 Go. Le quart laisse
     // encore de quoi tenir la base ouverte, et le plafond de 32 Go n'est là que pour
     // les machines où un quart dépasserait ce qu'une analyse sait remplir.
-    const long long share = memory / 4;
+    // C'est le réglage « Maximum » : au quotidien, un quart de la mémoire pour des analyses de
+    // quelques minutes rendait tout l'ordinateur lourd sans rien trouver de plus.
+    if (effort == EngineShare::Light)
+        return 64;
+    const long long share = memory / (effort == EngineShare::Full ? 4 : 16);
+    const int most = effort == EngineShare::Full ? 32768 : 512;
     int hash = 64;
-    while (hash < 32768 && static_cast<long long>(hash) * 2 <= share)
+    while (hash < most && static_cast<long long>(hash) * 2 <= share)
         hash *= 2;
     return hash;
 }

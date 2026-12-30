@@ -184,7 +184,7 @@ ColumnLayout {
                 leftPadding: 6; rightPadding: 6; topPadding: 4; bottomPadding: 4
                 onClicked: root.backend.navigate(modelData.node)
                 contentItem: Label {
-                    wrapMode: Text.WordWrap
+                    wrapMode: Text.WordWrap; textFormat: Text.StyledText
                     text: (modelData.side === "white"
                            ? qsTr("<b>%1</b> : les chances des Blancs passent de %2 % à %3 %.")
                            : qsTr("<b>%1</b> : les chances des Noirs passent de %2 % à %3 %."))

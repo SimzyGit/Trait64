@@ -8,6 +8,7 @@
 #endif
 #include "accessibility.h"
 #include "controller.h"
+#include "hardware.h"
 #include "diagram_reader.h"
 #include "local_network.h"
 #include <QQmlComponent>
@@ -130,7 +131,7 @@ int main(int argc, char **argv) {
     // Le guide s'ouvre de lui-même au premier lancement : pas pendant les tests, où il
     // couvrirait la fenêtre que l'on clique. Il est vérifié à part.
     QSettings().setValue("guide/offered", true);
-    QQuickStyle::setStyle("Basic");
+    t64::usePlainLabels();
     try {
         if (app.arguments().contains("--move-notebook"))
             return moveNotebookProbe(dir.path());
@@ -1099,6 +1100,21 @@ int main(int argc, char **argv) {
                 {
                     Controller before(path);
                     before.setPreference("analysisDepth", 24);
+                }
+                QSettings().remove("engine/unleashed");
+                {
+                    // Le quart de la mémoire pris d'office redevient raisonnable, une fois.
+                    QSettings old;
+                    old.remove("engine/balanced");
+                    old.setValue("threads", t64::recommendedThreads(t64::EngineShare::Full));
+                    old.setValue("hash", t64::recommendedHashMb(t64::EngineShare::Full));
+                    old.sync();
+                    Controller calm(path + "-calme");
+                    check(calm.preferences()["effort"] == "balanced", "An engine left at its former defaults becomes balanced");
+                    calm.setEffort("full");
+                    Controller chosen(path + "-choix");
+                    check(chosen.preferences()["effort"] == "full", "The maximum chosen afterwards is kept");
+                    chosen.setEffort("balanced");
                 }
                 QSettings().remove("engine/unleashed");
                 {
@@ -3570,10 +3586,48 @@ int main(int argc, char **argv) {
                     auto *guide = window->findChild<QObject *>("guideDialog");
                     QMetaObject::invokeMethod(guide, "openAt", Q_ARG(QVariant, 2));
                     QTest::qWait(100);
-                    auto *text = window->findChild<QObject *>("guideText");
-                    check(guide->property("visible").toBool() && guide->property("current") == 2 && text &&
-                              !text->property("text").toString().isEmpty(),
+                    check(guide->property("visible").toBool() && guide->property("current") == 2 &&
+                              !guide->property("section").value<QJSValue>().property("blocks").property(0).property("text").toString().isEmpty(),
                           "The guide opens at the requested section, with its text");
+                    {
+                        // Les questions telles qu'on les tape, faute de frappe comprise, et le titre
+                        // que l'on doit trouver dans les trois premiers résultats.
+                        const auto answers = [&](const char *question) {
+                            QVariant found;
+                            QMetaObject::invokeMethod(guide, "search", Q_RETURN_ARG(QVariant, found), Q_ARG(QVariant, QString::fromUtf8(question)));
+                            QStringList titles;
+                            for (const auto &row : found.toList().mid(0, 3))
+                                titles << row.toMap()["title"].toString();
+                            return titles.join(" | ");
+                        };
+                        const auto expect = [&](const char *question, const char *title) {
+                            const auto got = answers(question);
+                            check(got.contains(QString::fromUtf8(title)), (std::string("The guide answers: ") + question + " -> " + got.toStdString()).c_str());
+                        };
+                        const auto spoken = c.preferences()["language"];
+                        c.setPreference("language", "fr");
+                        expect("mon ordinateur est lent", "rame");
+                        expect("ordi qui chauffe", "chauffe");
+                        expect("stokfish", "moteur");
+                        expect("comment ouvrir un pgn", "PGN");
+                        expect("importer mes parties chess.com", "Chess.com");
+                        expect("surligner un pdf", "PDF");
+                        expect("changer la langue", "langue");
+                        expect("j'ai perdu mes parties", "disparu");
+                        expect("télécharger une base de données", "maîtres");
+                        expect("installer sur windows", "Windows");
+                        expect("texte trop petit", "petit");
+                        expect("nouvel ordinateur", "nouvel ordinateur");
+                        expect("sans internet", "Internet");
+                        expect("écran noir", "noire");
+                        c.setPreference("language", "en");
+                        expect("my computer is slow", "slow");
+                        expect("how do I open a pgn file", "PGN");
+                        expect("highlight a pdf", "PDF");
+                        expect("install on mac", "Mac");
+                        c.setPreference("language", spoken);
+                        check(answers("xylophone").isEmpty(), "A word the guide never uses finds nothing");
+                    }
                     QMetaObject::invokeMethod(guide, "close");
                     QTest::qWait(100);
                     QSettings().remove("guide/offered");

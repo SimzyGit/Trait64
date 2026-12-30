@@ -3,11 +3,14 @@
 #include <algorithm>
 #include <cctype>
 #include <cstring>
+#include <cstdlib>
 #include <map>
+#include <iterator>
 #include <regex>
 #include <array>
 #include <sstream>
 #include <string_view>
+#include <utility>
 
 namespace t64 {
 namespace {
@@ -180,6 +183,7 @@ struct Reader {
     std::vector<int> stack; // curseurs mis de côté à chaque parenthèse ouverte
     std::string pending;    // texte lu depuis le dernier coup
     bool inSequence = false;
+    int bare = 0; // « 12 Cf3 » : un numéro sans point, au mot précédent
     size_t target = std::string::npos; // l'octet dont on cherche le coup
     int targetNode = -1, played = 0;
     // Les signes d'une police de figurines, et la pièce que les coups possibles leur donnent.
@@ -343,6 +347,26 @@ struct Reader {
             stack.push_back(cursor);
         int ply = -1;
         std::string move = raw;
+        const int before = std::exchange(bare, 0);
+        // Beaucoup d'éditeurs anglais écrivent « 12 Nf3 Nc6 » et « 12...Nc6 » en deux mots.
+        if (!raw.empty() && raw.size() <= 3 && !closed && raw.find_first_not_of("0123456789") == std::string::npos) {
+            bare = std::atoi(raw.c_str());
+            pending += raw + ' ';
+            return;
+        }
+        if (before && raw.starts_with("..")) {
+            move = raw.substr(std::min(raw.find_first_not_of('.'), raw.size()));
+            ply = (before - 1) * 2 + 1;
+            if (move.empty()) {
+                bare = -before; // les points sont seuls, le coup suit
+                return;
+            }
+        } else if (before) {
+            Written shape;
+            if (readMove(raw, shape))
+                ply = (std::abs(before) - 1) * 2 + (before < 0 ? 1 : 0);
+        }
+        const size_t numeral = before ? std::to_string(std::abs(before)).size() + 1 : 0;
         if (const auto [number, dots] = numberOf(raw); number > 0) {
             ply = (number - 1) * 2 + (dots >= 2 ? 1 : 0);
             move = raw.substr(raw.find('.') + dots);
@@ -355,7 +379,10 @@ struct Reader {
                 const int child = tryPlay(parent, written);
                 if (child < 0)
                     continue;
-                // Le texte lu jusqu'ici commente le coup d'avant, pas celui-ci.
+                // Le texte lu jusqu'ici commente le coup d'avant, pas celui-ci ; son numéro
+                // n'en fait pas partie.
+                if (numeral && pending.size() >= numeral)
+                    pending.resize(pending.size() - numeral);
                 flush();
                 cursor = child;
                 if (const int nag = nagOf(written.mark); nag > 0) {
@@ -435,6 +462,18 @@ std::pair<int, size_t> numberAt(const std::string &text, size_t at) {
         return {0, 0};
     const auto word = normalized(text.substr(at, 24));
     const auto found = Reader::numberOf(word);
+    // « 12 Cf3 » ou « 12 ...Cf6 » : sans point, un nombre n'est un numéro que devant un coup.
+    if (const auto digits = word.find_first_not_of("0123456789"); !found.first && digits != std::string::npos && digits <= 3 && word[digits] == ' ') {
+        const auto start = word.find_first_not_of(". ", digits);
+        if (start == std::string::npos)
+            return {0, 0};
+        const bool black = word.find('.', digits) < start;
+        Written shape;
+        auto next = word.substr(start, word.find_first_of(" \r\n\t", start) - start);
+        while (!next.empty() && std::string_view(").,;:").find(next.back()) != std::string_view::npos)
+            next.pop_back();
+        return readMove(next, shape) ? std::pair{std::atoi(word.c_str()), size_t(black ? 3 : 1)} : std::pair{0, size_t(0)};
+    }
     // « 1.5 » ou « 12.05.1998 » n'annoncent pas un coup.
     const auto next = word.find_first_not_of("0123456789.");
     if (found.first > 0 && next != std::string::npos && next > std::to_string(found.first).size() + found.second)
@@ -474,6 +513,82 @@ bool startFrom(Reader &reader, const std::string &placement, std::pair<int, size
     } catch (const std::exception &) {
         return false;
     }
+}
+
+// La fin de la partie qui commence ici : après son résultat, ou la fin du texte. Un résultat
+// cité en passant ne compte pas : les coups reprennent alors ailleurs qu'au premier.
+std::pair<size_t, std::string> gameEnd(const std::string &text, size_t from) {
+    static const std::pair<std::string_view, const char *> results[] = {
+        {"1-0", "1-0"}, {"0-1", "0-1"}, {"1/2-1/2", "1/2-1/2"}, {"½-½", "1/2-1/2"}, {"1–0", "1-0"}, {"0–1", "0-1"}, {"½–½", "1/2-1/2"}};
+    // Le numéro du prochain coup vraiment écrit : « 12. Kasparov – Karpov » n'en est pas un.
+    const auto nextNumber = [&](size_t at) {
+        for (; at < text.size(); ++at) {
+            const auto [number, dots] = numberAt(text, at);
+            if (!number)
+                continue;
+            const auto word = normalized(text.substr(at, 32));
+            const auto start = word.find_first_not_of("0123456789. ");
+            Written shape;
+            if (start != std::string::npos && readMove(word.substr(start, word.find_first_of(" ,;)", start) - start), shape))
+                return dots == 1 ? number : -number;
+        }
+        return 0;
+    };
+    bool begun = false;
+    for (size_t at = from; at < text.size(); ++at) {
+        if (at > from && !Reader::blankAt(text, at - 1) && text[at - 1] != '\xA0')
+            continue;
+        const auto [number, dots] = numberAt(text, at);
+        begun = begun || (number == 1 && dots == 1);
+        if (!begun)
+            continue;
+        for (const auto &[written, result] : results) {
+            const size_t end = at + written.size();
+            if (text.compare(at, written.size(), written) == 0 &&
+                (end >= text.size() || Reader::blankAt(text, end) || text[end] == '.' || text[end] == ')'))
+                if (const int next = nextNumber(end); next == 1 || !next)
+                    return {next ? end : text.size(), result};
+        }
+    }
+    return {text.size(), {}};
+}
+// « Kasparov – Karpov, Moscou 1985 » : la dernière ligne de ce genre avant le premier coup.
+std::pair<std::string, std::string> playersBefore(const std::string &text, size_t from) {
+    size_t first = from;
+    while (first < text.size() && numberAt(text, first) != std::pair{1, size_t(1)})
+        ++first;
+    const auto header = normalized(text.substr(first > from + 160 ? first - 160 : from, std::min<size_t>(160, first - from)));
+    const auto dash = header.rfind(" - ");
+    if (dash == std::string::npos)
+        return {};
+    // Le nom : les mots à majuscule collés au tiret, trois au plus.
+    const auto names = [](std::vector<std::string> words, bool backwards) {
+        if (backwards)
+            std::reverse(words.begin(), words.end());
+        std::vector<std::string> kept;
+        for (const auto &word : words) {
+            const auto c = static_cast<unsigned char>(word[0]);
+            if (kept.size() == 3 || !(std::isupper(c) || c & 0x80))
+                break;
+            const bool last = std::string_view(",.(:").find(word.back()) != std::string_view::npos;
+            if (backwards && last && word.back() != '.' && !kept.empty())
+                break;
+            kept.push_back(last && word.size() > 2 ? word.substr(0, word.size() - 1) : word);
+            if (!backwards && last)
+                break;
+        }
+        if (backwards)
+            std::reverse(kept.begin(), kept.end());
+        std::string out;
+        for (const auto &word : kept)
+            out += (out.empty() ? "" : " ") + word;
+        return out;
+    };
+    const auto split = [](const std::string &part) {
+        std::istringstream in(part);
+        return std::vector<std::string>(std::istream_iterator<std::string>(in), {});
+    };
+    return {names(split(header.substr(0, dash)), true), names(split(header.substr(dash + 3)), false)};
 }
 
 } // namespace
@@ -583,19 +698,27 @@ std::vector<Game> gamesFromBook(const std::vector<BookSection> &sections, const 
     const auto *letters = lettersOf(normalized(sample));
     decltype(Reader::glyphs) glyphs;
     for (const auto &section : sections) {
-        Reader reader;
-        reader.letters = letters;
-        reader.glyphs = std::move(glyphs);
-        reader.read(section.text, 0, section.text.size());
-        glyphs = std::move(reader.glyphs);
-        if (reader.game.nodes.size() < 2)
-            continue;
-        auto &game = reader.game;
-        game.tags["Event"] = section.title.empty() ? bookTitle : section.title;
-        game.tags["Site"] = bookTitle;
-        game.tags["White"] = game.tags["Black"] = "?";
-        game.tags["Result"] = "*";
-        games.push_back(std::move(game));
+        const auto &text = section.text;
+        for (size_t from = 0; from < text.size();) {
+            // Une partie complète s'arrête à son résultat : la suivante ne s'y mélange pas.
+            const auto [end, result] = gameEnd(text, from);
+            Reader reader;
+            reader.letters = letters;
+            reader.glyphs = std::move(glyphs);
+            reader.read(text, from, end);
+            glyphs = std::move(reader.glyphs);
+            const auto start = std::exchange(from, end);
+            if (reader.game.nodes.size() < 2)
+                continue;
+            auto &game = reader.game;
+            game.tags["Event"] = section.title.empty() ? bookTitle : section.title;
+            game.tags["Site"] = bookTitle;
+            const auto [white, black] = result.empty() ? std::pair<std::string, std::string>{} : playersBefore(text, start);
+            game.tags["White"] = white.empty() ? "?" : white;
+            game.tags["Black"] = black.empty() ? "?" : black;
+            game.tags["Result"] = result.empty() ? "*" : result;
+            games.push_back(std::move(game));
+        }
     }
     return games;
 }

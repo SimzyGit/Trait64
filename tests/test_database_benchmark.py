@@ -55,7 +55,7 @@ class DatabaseBenchmarkTests(unittest.TestCase):
         self.assertIn('opening_tree', report)
 
     def test_counts_outside_the_accepted_range_are_refused(self):
-        for count in (0, 999, 2_000_001):
+        for count in (0, 999, 10_000_001):
             with self.subTest(count=count):
                 result = self.run_benchmark(count, success=False)
                 self.assertIn('1,000', result.stderr)

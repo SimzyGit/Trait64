@@ -10,6 +10,7 @@
 #include "opening_names.h"
 #include "crosstable.h"
 #include "rating.h"
+#include "require.h"
 #include <QtConcurrent>
 #include <QDate>
 #include <QDateTime>
@@ -20,12 +21,9 @@
 #include <QUuid>
 #include <algorithm>
 #include <cmath>
+using t64::require;
 
 namespace {
-void require(bool ok, const QString &error) {
-    if (!ok)
-        throw std::runtime_error(error.toStdString());
-}
 // Un nom de profil sert de clé pour rattacher les comptes : il doit rester lisible et
 // stable, donc ni vide, ni fait d'espaces, ni interminable.
 QString cleanName(const QString &name) {

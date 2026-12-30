@@ -5,17 +5,15 @@
 #include "explorer.h"
 #include "repertoirescan.h"
 #include "accuracy.h"
+#include "require.h"
 #include <QRandomGenerator>
 #include <QFile>
 #include <QFutureWatcher>
 #include <QTimer>
 #include <QtConcurrentRun>
+using t64::require;
 
 namespace {
-void require(bool ok, const char *error) {
-    if (!ok)
-        throw std::runtime_error(error);
-}
 // Une requête par position : au-delà, l'attente et la patience de Lichess s'épuisent.
 constexpr int onlinePositions = 60;
 constexpr int localPositions = 5000;

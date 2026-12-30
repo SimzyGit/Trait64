@@ -82,8 +82,9 @@ jobs:
           curl --retry 6 --retry-all-errors --retry-delay 10 -sSLfo libfairystockfish.so "$FAIRY_URL"
           echo "$FAIRY_SHA256  libfairystockfish.so" | sha256sum -c -
       - name: Construction
+        env:
+          version: ${{ inputs.version }}
         run: |
-          version="${{ inputs.version }}"
           "$QT_ROOT_DIR/bin/qt-cmake" -S . -B build-android -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF \
             -DT64_RELEASE_VERSION="${version:-1.0.0-dev.1}" \
             -DANDROID_NDK="$ANDROID_NDK_HOME" -DANDROID_SDK_ROOT="$ANDROID_SDK_ROOT" \

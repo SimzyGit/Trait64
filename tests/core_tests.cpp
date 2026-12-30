@@ -1331,6 +1331,23 @@ int main() {
                       "French piece letters are read when English ones do not fit");
             }
             {
+                // Un recueil : chaque partie jusqu'à son résultat, ses joueurs ; les numéros sans point.
+                const auto games = t64::gamesFromBook(
+                    {{"Parties", "12. Garry Kasparov – Anatoly Karpov, Moscou 1985 1 e4 c5 2 Nf3 e6 3 d4 cxd4 4 Nxd4 Nc6 0-1 "
+                                 "13. Tal - Smyslov, 1959 1 e4 c6 2 d3 d5 3 Nd2 (3 Nf3 is safer) 3 ... e5 4 Ngf3 Nd7 1-0"},
+                     {"Théorie", "1.e4 e5 2.Nf3 Nc6 Tal won 1-0 here. 3.Bb5 a6"}},
+                    "Recueil");
+                check(games.size() == 3 && games[0].mainline().size() == 9 && games[1].mainline().size() == 9,
+                      "Each game of a collection stands alone, its moves numbered without dots");
+                check(games[0].tags.at("White") == "Garry Kasparov" && games[0].tags.at("Black") == "Anatoly Karpov" &&
+                          games[0].tags.at("Result") == "0-1" && games[1].tags.at("White") == "Tal",
+                      "With its players and result");
+                check(games[1].nodes.size() == 10 && games[2].mainline().size() == 7, "A result quoted in the prose cuts nothing");
+                const std::string old = "The game went 1 e4 e5 2 Nf3 Nc6 in 12 minutes.";
+                const auto knight = t64::moveInBook(old, old.find("Nf3"));
+                check(knight.node > 0 && knight.game.nodes[size_t(knight.node)].san == "Nf3", "Such moves are clickable");
+            }
+            {
                 // Un coup cliqué dans un livre retrouve sa partie.
                 const std::string page = "Une ancienne partie. 1.e4 e5 2.Cf3 Cc6 3.Fb5 a6 4.Fa4 est connu.\n\n"
                                          "Plus tard : 1.d4 d5 2.c4 e6 3.Cc3 Cf6 (3...c5 4.cxd5) 4.Fg5 Fe7.";
@@ -1391,13 +1408,18 @@ int main() {
         {
             // Les valeurs dépendent de la machine : on vérifie ce qui doit tenir partout,
             // y compris là où le système ne révèle ni ses cœurs ni sa mémoire.
-            const int threads = t64::recommendedThreads(), hash = t64::recommendedHashMb();
+            using t64::EngineShare;
+            const int threads = t64::recommendedThreads(EngineShare::Full), hash = t64::recommendedHashMb(EngineShare::Full);
             const unsigned cores = std::thread::hardware_concurrency();
             check(threads >= 1 && threads <= 32, "The advised thread count stays within the accepted range");
             check(cores == 0 || threads <= int(cores), "The engine never claims more cores than exist");
             check(cores < 2 || threads == std::min(int(cores) - 1, 32),
                   "One core is left free on a machine that has more than one");
             check(hash >= 64 && hash <= 4096, "The advised hash stays within the accepted range");
+            const int half = t64::recommendedThreads(), light = t64::recommendedThreads(EngineShare::Light);
+            check(light >= 1 && light <= half && half <= threads && t64::recommendedHashMb(EngineShare::Light) == 64 &&
+                      t64::recommendedHashMb() <= std::min(512, std::max(64, hash)),
+                  "By default the engine takes half the cores and a modest table");
             check((hash & (hash - 1)) == 0, "The advised hash is a power of two");
             check(t64::installedMemoryMb() >= 0, "Installed memory is never negative");
         }

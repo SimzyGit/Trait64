@@ -41,6 +41,7 @@ class Uci : public QObject {
     // Autant de positions calculées, et pas une de plus : un réseau comme Maia donne son
     // avis au premier coup d'œil. 0 : pas de limite.
     void setNodeLimit(int nodes) { nodes_ = std::max(0, nodes); }
+    bool running() const { return state_ != Off; }
     void stop();
     void shutdown();
     QString name() const { return name_; }

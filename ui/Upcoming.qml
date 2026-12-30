@@ -54,7 +54,7 @@ TDialog {
                 id: row
                 required property var modelData
                 width: ListView.view.width
-                onClicked: Qt.openUrlExternally("https://ratings.fide.com/tournament_information.phtml?event=" + modelData.id)
+                onClicked: controller.openLink("https://ratings.fide.com/tournament_information.phtml?event=" + modelData.id)
                 contentItem: RowLayout {
                     spacing: 12
                     ColumnLayout {

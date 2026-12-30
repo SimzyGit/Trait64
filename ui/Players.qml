@@ -68,7 +68,7 @@ ColumnLayout {width:root.availableWidth;height:Math.max(root.availableHeight,imp
                                     TButton {objectName:"findPlayerPhoto";flat:true;visible:!!face.portrait.findable;enabled:!face.portrait.searching
                                         text:enabled?qsTr("Photo de Wikimedia Commons"):qsTr("Téléchargement…")
                                         onClicked:root.backend.fetchPortrait(root.profile.name,root.profile.elo||0,face.fide,face.year)}
-                                    TButton {visible:!!face.portrait.page;flat:true;text:qsTr("Photo : %1").arg(face.portrait.credit||"Wikimedia Commons")+"  ↗";onClicked:Qt.openUrlExternally(face.portrait.page)}
+                                    TButton {visible:!!face.portrait.page;flat:true;text:qsTr("Photo : %1").arg(face.portrait.credit||"Wikimedia Commons")+"  ↗";onClicked:controller.openLink(face.portrait.page)}
                                 }
                             }
                             Canvas {
@@ -109,7 +109,7 @@ ColumnLayout {width:root.availableWidth;height:Math.max(root.availableHeight,imp
                     visible:!!root.profile.name&&Object.keys(root.profile.links||{}).length>0
                     Repeater {model:[{key:"lichess",label:"Lichess"},{key:"chesscom",label:"Chess.com"},{key:"fide",label:qsTr("Fiche FIDE")}]
                         delegate:TButton {required property var modelData;visible:!!(root.profile.links||{})[modelData.key]
-                            text:modelData.label+"  ↗";flat:true;onClicked:Qt.openUrlExternally(root.profile.links[modelData.key])
+                            text:modelData.label+"  ↗";flat:true;onClicked:controller.openLink(root.profile.links[modelData.key])
                             ToolTip.visible:hovered;ToolTip.text:(root.profile.links||{})[modelData.key]||""}
                     }
                 }
@@ -127,7 +127,7 @@ ColumnLayout {width:root.availableWidth;height:Math.max(root.availableHeight,imp
                             text:(modelData.title?modelData.title+" ":"")+modelData.name+" ("+[modelData.federation,modelData.year||""].filter(String).join(", ")+") — "
                                  +[modelData.standard?qsTr("Standard %1").arg(modelData.standard):"",modelData.rapid?qsTr("Rapide %1").arg(modelData.rapid):"",
                                    modelData.blitz?qsTr("Blitz %1").arg(modelData.blitz):""].filter(String).join(" · ")+"  ↗"
-                            onClicked:Qt.openUrlExternally("https://ratings.fide.com/profile/"+modelData.id)}
+                            onClicked:controller.openLink("https://ratings.fide.com/profile/"+modelData.id)}
                     }
                 }
                 // L'article de Wikipédia, à la demande : seul le nom du joueur part.
@@ -140,7 +140,7 @@ ColumnLayout {width:root.availableWidth;height:Math.max(root.availableHeight,imp
                         property bool whole:false
                         maximumLineCount:whole?200:7;elide:Text.ElideRight;text:parent.bio.text||""
                         TapHandler {onTapped:parent.whole=!parent.whole}}
-                    TButton {visible:parent.bio.status==="ready"&&!!parent.bio.url;flat:true;text:qsTr("%1 sur Wikipédia (CC BY-SA)").arg(parent.bio.title||"")+"  ↗";onClicked:Qt.openUrlExternally(parent.bio.url)}
+                    TButton {visible:parent.bio.status==="ready"&&!!parent.bio.url;flat:true;text:qsTr("%1 sur Wikipédia (CC BY-SA)").arg(parent.bio.title||"")+"  ↗";onClicked:controller.openLink(parent.bio.url)}
                 }
                 // Domaines de jeu (tactique, stratégie, conversion…), comme pour son propre
                 // profil : ils n'existent que pour les parties passées au moteur.

@@ -4,12 +4,14 @@
 // sur un diagramme la pose sur l'échiquier. Le dessin des pages, la lecture du texte et celle
 // des diagrammes se font hors du fil de l'interface.
 #pragma once
+#include "annotations.h"
 #include "book.h"
 #include <QFutureWatcher>
 #include <QImage>
 #include <QObject>
 #include <QRectF>
 #include <QVariantMap>
+#include <functional>
 #include <memory>
 
 class QQmlEngine;
@@ -23,6 +25,11 @@ class BookReader final : public QObject {
     // {title, pages, pdf, page, serial, exercise} ; vide sans livre ouvert.
     Q_PROPERTY(QVariantMap book READ book NOTIFY bookChanged)
     Q_PROPERTY(bool busy READ busy NOTIFY busyChanged)
+    // Le sommaire d'un PDF : [{title, page, level}].
+    Q_PROPERTY(QVariantList outline READ outline NOTIFY bookChanged)
+    // Toutes les annotations du livre, dans l'ordre des pages.
+    Q_PROPERTY(QVariantList annotations READ annotations NOTIFY annotationsChanged)
+    Q_PROPERTY(bool canUndo READ canUndo NOTIFY annotationsChanged)
     // [{path, title, page, pages}], le dernier ouvert en tête.
     Q_PROPERTY(QVariantList recent READ recent NOTIFY recentChanged)
 
@@ -33,7 +40,11 @@ class BookReader final : public QObject {
     static void attach(QQmlEngine *engine, const BookReader &reader);
 
     QVariantMap book() const { return book_; }
-    bool busy() const { return opening_.isRunning() || seeking_.isRunning(); }
+    bool busy() const { return opening_.isRunning() || seeking_.isRunning() || exporting_.isRunning(); }
+    QVariantList outline() const { return outline_; }
+    QVariantList annotations() const { return notes_.all(); }
+    bool canUndo() const { return notes_.canUndo(); }
+    Q_INVOKABLE QString path() const { return path_; }
     QVariantList recent() const;
 
     void open(const QString &path);
@@ -54,8 +65,19 @@ class BookReader final : public QObject {
     Q_INVOKABLE void pressImage(const QString &url, const QString &textAfter);
     // Les pages où ces mots se trouvent, avec un extrait : [{page, text}].
     Q_INVOKABLE void search(const QString &words);
+    // Le texte d'un PDF entre deux points de la page : {text, boxes} ; vide s'il n'y en a pas.
+    Q_INVOKABLE QVariantMap selectText(int page, double fromX, double fromY, double toX, double toY) const;
+    Q_INVOKABLE void copy(const QString &text) const;
+    Q_INVOKABLE QVariantList annotationsOn(int page) const { return notes_.onPage(page); }
+    Q_INVOKABLE int annotate(int page, const QVariantMap &annotation);
+    Q_INVOKABLE void eraseAnnotation(int id);
+    Q_INVOKABLE void writeAnnotation(int id, const QString &text);
+    Q_INVOKABLE void undoAnnotation();
+    // Les pages annotées, telles qu'à l'écran, suivies du texte des notes.
+    Q_INVOKABLE void exportAnnotated(const QString &file);
 
   signals:
+    void annotationsChanged();
     void bookChanged();
     void busyChanged();
     void recentChanged();
@@ -80,10 +102,15 @@ class BookReader final : public QObject {
     };
     void seek(std::function<Found()> work);
     void showFound();
+    // Un changement qui touche au disque : son échec s'affiche.
+    void changeNotes(const std::function<void()> &change);
     std::shared_ptr<BookShelf> shelf_;
     QFutureWatcher<Opened> opening_;
     QFutureWatcher<Found> seeking_;
     QFutureWatcher<QVariantList> searching_;
+    QFutureWatcher<QString> exporting_; // l'erreur, vide si tout va bien
+    Annotations notes_;
+    QVariantList outline_;
     QVariantMap book_;
     QString folder_, path_;
     std::string placement_; // le dernier diagramme cliqué : les coups autour en partent

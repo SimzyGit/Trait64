@@ -8,6 +8,7 @@
 #include "video.h"
 #include "move_notation.h"
 #include "structure.h"
+#include "require.h"
 #include <QClipboard>
 #include <QDate>
 #include <QDateTime>
@@ -29,14 +30,11 @@
 #include <QtConcurrent>
 #include <algorithm>
 #include <cmath>
+using t64::require;
 
 namespace {
 QString qs(const std::string &v) {
     return QString::fromStdString(v);
-}
-void need(bool ok, const QString &text) {
-    if (!ok)
-        throw std::runtime_error(text.toStdString());
 }
 QString clockText(qint64 ms) {
     ms = std::max<qint64>(0, ms);
@@ -182,7 +180,7 @@ void Controller::closeTab(int index) {
     if (index < 0 || index >= int(studies_.size()))
         return;
     try {
-        need(!busy_, "Attendez la fin du traitement avant de fermer une étude.");
+        require(!busy_, "Attendez la fin du traitement avant de fermer une étude.");
         if (studies_[size_t(index)].shared)
             stopTogether();
         if (trainingActive())
@@ -255,21 +253,21 @@ void Controller::initFeatures() {
                                   : QJsonObject();
             auto tabs = json["tabs"].toArray();
             if (json.contains("tabs")) {
-                need(json["tabs"].isArray() && !tabs.empty() && tabs.size() <= 16,
+                require(json["tabs"].isArray() && !tabs.empty() && tabs.size() <= 16,
                      "Liste des onglets de session invalide.");
                 std::vector<Study> recovered;
                 for (auto v : tabs) {
                     auto tab = v.toObject();
                     auto games = t64::parsePgn(tab["pgn"].toString().toStdString());
-                    need(games.size() == 1, "Onglet de session invalide.");
+                    require(games.size() == 1, "Onglet de session invalide.");
                     int node = 0;
-                    need(tab["path"].isArray(), "Chemin de session invalide.");
+                    require(tab["path"].isArray(), "Chemin de session invalide.");
                     for (auto m : tab["path"].toArray()) {
                         const auto &children = games[0].nodes[node].children;
                         const auto found = std::find_if(children.begin(), children.end(), [&](int child) {
                             return m.isString() && games[0].nodes[child].uci == m.toString().toStdString();
                         });
-                        need(found != children.end(), "Position absente de l’étude enregistrée.");
+                        require(found != children.end(), "Position absente de l’étude enregistrée.");
                         node = *found;
                     }
                     qint64 id =
@@ -290,7 +288,7 @@ void Controller::initFeatures() {
             f.close();
             const auto preserved =
                 sessionPath_ + ".unreadable-tabs-" + QString::number(QDateTime::currentMSecsSinceEpoch());
-            need(QFile::copy(sessionPath_, preserved),
+            require(QFile::copy(sessionPath_, preserved),
                  "Impossible de préserver les onglets de session illisibles.");
             QTimer::singleShot(0, this, [this, preserved] {
                 emit message(tr("Certains onglets n’ont pas été restaurés. Session originale conservée : ") +
@@ -455,7 +453,7 @@ void Controller::clearAnnotations() {
 }
 void Controller::mergeGame(qint64 id) {
     try {
-        need(!trainingActive(), "Terminez l’entraînement.");
+        require(!trainingActive(), "Terminez l’entraînement.");
         auto copy = game_;
         copy.merge(db_->load(id));
         remember();
@@ -511,7 +509,7 @@ void Controller::rebuildIndexes() {
 void Controller::runLibraryTask(const QString &operation,
                                 std::function<void(t64::Database &, ImportResult &)> work) {
     try {
-        need(!busy_, "Attendez la fin du traitement.");
+        require(!busy_, "Attendez la fin du traitement.");
         busy_ = true;
         libraryTask_ = operation;
         cancelTask_->store(false);
@@ -558,7 +556,7 @@ void Controller::mergeDuplicates() {
 void Controller::repairDatabase() {
     try {
         // Une lecture de répertoire en cours est annulée par l'échange final (adoptLibrary).
-        need(!busy_ && !trainingActive() && !backupWorker_.isRunning() &&
+        require(!busy_ && !trainingActive() && !backupWorker_.isRunning() &&
                  !analysisQueue_.state()["running"].toBool(),
              "Attendez la fin des traitements en cours avant de réparer.");
         checkpoint();
@@ -566,7 +564,7 @@ void Controller::repairDatabase() {
         const auto path = db_->path();
         const QString safety = dataPath_ + "/backups/before-repair-" +
                                QDateTime::currentDateTimeUtc().toString("yyyyMMdd-HHmmsszzz");
-        need(QDir().mkpath(safety), "Dossier de sauvegarde inaccessible.");
+        require(QDir().mkpath(safety), "Dossier de sauvegarde inaccessible.");
         const auto staged = path + ".repair.tmp";
         for (const char *suffix : {"", "-wal", "-shm"})
             QFile::remove(staged + suffix);
@@ -716,13 +714,13 @@ void Controller::saveEngineProfile(const QString &name) {
 }
 void Controller::compareEngines(const QVariantList &indices) {
     try {
-        need(!trainingActive() && !busy_, "Terminez l’entraînement ou le traitement en cours.");
+        require(!trainingActive() && !busy_, "Terminez l’entraînement ou le traitement en cours.");
         const auto available = settings_.value("engineProfiles").toList();
         QVariantList profiles;
         QSet<int> seen;
         for (const auto &value : indices) {
             const int index = value.toInt();
-            need(index >= 0 && index < available.size(), "Profil moteur introuvable.");
+            require(index >= 0 && index < available.size(), "Profil moteur introuvable.");
             if (!seen.contains(index)) {
                 profiles << available[index];
                 seen.insert(index);
@@ -765,26 +763,26 @@ QStringList Controller::bookOpenings(int count, int plies) {
 void Controller::startTournament(const QVariantList &indices, int gamesPerPairing, int moveTime, int maxPlies,
                                  bool bookOpenings, int sprtElo) {
     try {
-        need(!trainingActive() && !busy(), "Terminez l’entraînement ou le traitement en cours.");
-        need(!tournament_.running(), "Un tournoi est déjà en cours.");
+        require(!trainingActive() && !busy(), "Terminez l’entraînement ou le traitement en cours.");
+        require(!tournament_.running(), "Un tournoi est déjà en cours.");
         const auto available = settings_.value("engineProfiles").toList();
         QVariantList profiles;
         QSet<int> seen;
         for (const auto &value : indices) {
             const int index = value.toInt();
-            need(index >= 0 && index < available.size(), "Profil moteur introuvable.");
+            require(index >= 0 && index < available.size(), "Profil moteur introuvable.");
             if (!seen.contains(index)) {
                 profiles << available[index];
                 seen.insert(index);
             }
         }
         t64::Tournament::Settings options{gamesPerPairing, moveTime, maxPlies, {}, sprtElo};
-        need(!sprtElo || profiles.size() == 2, "Le test SPRT compare exactement deux moteurs.");
+        require(!sprtElo || profiles.size() == 2, "Le test SPRT compare exactement deux moteurs.");
         if (bookOpenings) {
-            need(book_.isOpen(), "Indiquez d’abord un livre d’ouvertures dans Paramètres.");
+            require(book_.isOpen(), "Indiquez d’abord un livre d’ouvertures dans Paramètres.");
             const int pairs = int(profiles.size() * (profiles.size() - 1) / 2);
             options.openings = this->bookOpenings(sprtElo ? 200 : std::max(1, pairs * std::max(1, gamesPerPairing / 2)), 8);
-            need(!options.openings.isEmpty(), "Le livre ne contient pas la position initiale.");
+            require(!options.openings.isEmpty(), "Le livre ne contient pas la position initiale.");
         }
         comparison_.stop();
         stopPlaying();
@@ -800,13 +798,13 @@ void Controller::startTournament(const QVariantList &indices, int gamesPerPairin
 }
 void Controller::addComparisonLine(int engine, int variation) {
     try {
-        need(!trainingActive(), "Terminez l’entraînement.");
+        require(!trainingActive(), "Terminez l’entraînement.");
         const auto rows = comparison_.rows();
-        need(engine >= 0 && engine < rows.size(), "Moteur indisponible.");
+        require(engine >= 0 && engine < rows.size(), "Moteur indisponible.");
         const auto lines = rows[engine].toMap()["lines"].toList();
-        need(variation >= 0 && variation < lines.size(), "Variante indisponible.");
+        require(variation >= 0 && variation < lines.size(), "Variante indisponible.");
         const auto line = lines[variation].toMap();
-        need(line["fen"].toString() == qs(game_.nodes[node_].fen), "L’analyse concerne une autre position.");
+        require(line["fen"].toString() == qs(game_.nodes[node_].fen), "L’analyse concerne une autre position.");
         auto candidate = game_;
         int n = node_;
         for (const auto &move : line["uci"].toString().split(' ', Qt::SkipEmptyParts))
@@ -1142,13 +1140,13 @@ void Controller::finishReviewPosition(const QString &fen, const QVariantList &li
 }
 QVariantMap Controller::explainReview(int index, bool alternative) const {
     try {
-        need(index >= 0 && index < review_.size(), "Sélectionnez un coup analysé.");
+        require(index >= 0 && index < review_.size(), "Sélectionnez un coup analysé.");
         const auto row = review_[index].toMap();
-        need(!row["played"].toString().isEmpty(), "Relancez le bilan pour obtenir les suites.");
+        require(!row["played"].toString().isEmpty(), "Relancez le bilan pour obtenir les suites.");
         QStringList line =
             (alternative ? row["best"].toString() : row["played"].toString() + " " + row["reply"].toString())
                 .split(' ', Qt::SkipEmptyParts);
-        need(!line.empty(), "Aucune suite moteur disponible pour cette position.");
+        require(!line.empty(), "Aucune suite moteur disponible pour cette position.");
         const bool truncated = line.size() > 128;
         line = line.mid(0, 128);
         std::vector<std::string> moves;
@@ -1436,9 +1434,9 @@ QVariantMap Controller::explainReview(int index, bool alternative) const {
 }
 bool Controller::openReviewLine(int index, bool alternative) {
     try {
-        need(!trainingActive() && !reviewing_, "Terminez l’exercice ou le bilan avant d’ouvrir une copie.");
+        require(!trainingActive() && !reviewing_, "Terminez l’exercice ou le bilan avant d’ouvrir une copie.");
         const auto details = explainReview(index, alternative);
-        need(details["available"].toBool(), details["error"].toString());
+        require(details["available"].toBool(), details["error"].toString());
         t64::Game copy(details["fen"].toString().toStdString(), details["variant960"].toBool());
         copy.tags["Event"] = alternative ? "Proposition moteur avant le coup" : "Coup joué et réponse moteur";
         copy.tags["Annotator"] = details["engine"].toString().toStdString();
@@ -1491,8 +1489,8 @@ void Controller::annotateReview() {
 }
 void Controller::createMistakeCards() {
     try {
-        need(!busy_, "Traitement en cours.");
-        need(!game_.chess960, "Les cartes de tactique sont limitées aux échecs classiques.");
+        require(!busy_, "Traitement en cours.");
+        require(!game_.chess960, "Les cartes de tactique sont limitées aux échecs classiques.");
         int count = 0;
         for (const auto &v : review_) {
             auto row = v.toMap();
@@ -1533,7 +1531,7 @@ void Controller::startTimedGame(int minutes, int increment, int opponent, bool h
 
 void Controller::playFromHere(bool humanWhite) {
     try {
-        need(!trainingActive(), "Terminez d’abord l’exercice en cours.");
+        require(!trainingActive(), "Terminez d’abord l’exercice en cours.");
         QStringList path;
         for (int n = node_; n > 0; n = game_.nodes[n].parent)
             path.prepend(qs(game_.nodes[n].uci));
@@ -1709,11 +1707,11 @@ void Controller::detectOpening() {
 }
 void Controller::exportPlayerPdf(const QString &url) {
     try {
-        need(!playerProfile_.value("name").toString().isEmpty(), "Choisissez d’abord un joueur.");
+        require(!playerProfile_.value("name").toString().isEmpty(), "Choisissez d’abord un joueur.");
         const auto &p = playerProfile_;
         db_->validateOutputPath(localPath(url));
         QSaveFile file(localPath(url));
-        need(file.open(QIODevice::WriteOnly), file.errorString());
+        require(file.open(QIODevice::WriteOnly), file.errorString());
         {
             QPdfWriter writer(&file);
             writer.setResolution(96);
@@ -1780,7 +1778,7 @@ void Controller::exportPlayerPdf(const QString &url) {
             doc.setPageSize(writer.pageLayout().paintRectPixels(writer.resolution()).size());
             doc.print(&writer);
         }
-        need(file.commit(), file.errorString());
+        require(file.commit(), file.errorString());
         emit message(tr("Dossier PDF enregistré."));
     } catch (const std::exception &e) {
         fail(e);
@@ -1823,7 +1821,7 @@ void Controller::exportStudyPdf(const QString &url, const QVariantMap &options) 
         const bool variations = options.value("variations", true).toBool();
         const auto diagrams = options.value("diagrams", "current").toString();
         QSaveFile file(localPath(url));
-        need(file.open(QIODevice::WriteOnly), file.errorString());
+        require(file.open(QIODevice::WriteOnly), file.errorString());
         {
             QPdfWriter writer(&file);
             writer.setResolution(96);
@@ -1889,7 +1887,7 @@ void Controller::exportStudyPdf(const QString &url, const QVariantMap &options) 
             doc.setHtml(html);
             doc.print(&writer);
         }
-        need(file.commit(), file.errorString());
+        require(file.commit(), file.errorString());
         emit message(tr("Étude exportée en PDF."));
     } catch (const std::exception &e) {
         fail(e);
@@ -1899,10 +1897,10 @@ void Controller::exportStudyPdf(const QString &url, const QVariantMap &options) 
 // diagrammes avec le coup préféré du moteur, puis toutes les fautes de la partie.
 void Controller::exportReviewPdf(const QString &url) {
     try {
-        need(!review_.isEmpty(), tr("Analysez d’abord la partie (Revue de partie)."));
+        require(!review_.isEmpty(), tr("Analysez d’abord la partie (Revue de partie)."));
         db_->validateOutputPath(localPath(url));
         QSaveFile file(localPath(url));
-        need(file.open(QIODevice::WriteOnly), file.errorString());
+        require(file.open(QIODevice::WriteOnly), file.errorString());
         {
             QPdfWriter writer(&file);
             writer.setResolution(96);
@@ -2012,7 +2010,7 @@ void Controller::exportReviewPdf(const QString &url) {
             doc.setHtml(html);
             doc.print(&writer);
         }
-        need(file.commit(), file.errorString());
+        require(file.commit(), file.errorString());
         emit message(tr("Rapport d’analyse exporté en PDF."));
     } catch (const std::exception &e) {
         fail(e);
@@ -2112,12 +2110,12 @@ QByteArray Controller::diagramSvg() const {
             const auto code = (white ? QString("w") : QString("b")) + QString("PNBRQK")[int(piece.type())];
             QFile file(style == "custom" ? pref["customPiecePath"].toString() + "/" + code + ".svg"
                                          : ":/assets/pieces/" + style + "/" + code + ".svg");
-            need(file.open(QIODevice::ReadOnly), "Pièce illisible pendant l’export.");
+            require(file.open(QIODevice::ReadOnly), "Pièce illisible pendant l’export.");
             QString piece_svg = QString::fromUtf8(file.readAll());
             piece_svg.remove(QRegularExpression("<\\?xml[^>]*\\?>|<!DOCTYPE[^>]*>"));
             const auto root = QRegularExpression("<svg\\b[^>]*>").match(piece_svg);
             const auto end = piece_svg.lastIndexOf("</svg>");
-            need(root.hasMatch() && end > root.capturedEnd(0), "Pièce SVG invalide.");
+            require(root.hasMatch() && end > root.capturedEnd(0), "Pièce SVG invalide.");
             const auto tag = root.captured(0);
             // A group, not a nested <svg>: SVG Tiny renderers (Qt, many printers) ignore nesting.
             double box[4] = {0, 0, 45, 45};
@@ -2266,7 +2264,7 @@ QImage paintDiagram(const QVariantMap &pref, const chess::Board &board, bool fli
                                                   : ":/assets/pieces/" + style + "/" + code + ".svg");
             reader.setScaledSize(QSize(cell * 11 / 12, cell * 11 / 12));
             image = reader.read();
-            need(!image.isNull(), "Pièce illisible pendant l’export.");
+            require(!image.isNull(), "Pièce illisible pendant l’export.");
         }
         painter.drawImage(box.adjusted(cell / 24, cell / 24, -cell / 24, -cell / 24), image);
     }
@@ -2310,9 +2308,9 @@ void Controller::exportDiagram(const QString &url) {
         db_->validateOutputPath(localPath(url));
         if (localPath(url).endsWith(".svg", Qt::CaseInsensitive)) {
             QSaveFile file(localPath(url));
-            need(file.open(QIODevice::WriteOnly), file.errorString());
+            require(file.open(QIODevice::WriteOnly), file.errorString());
             const auto bytes = diagramSvg();
-            need(file.write(bytes) == bytes.size() && file.commit(), file.errorString());
+            require(file.write(bytes) == bytes.size() && file.commit(), file.errorString());
             emit message(tr("Diagramme SVG exporté avec votre apparence et vos flèches."));
             return;
         }
@@ -2320,9 +2318,9 @@ void Controller::exportDiagram(const QString &url) {
         const auto diagram = paintDiagram(preferences(), game_.boardAt(node_), flipped_, annotations(), 96,
                                           QString(), pieces);
         QSaveFile file(localPath(url));
-        need(file.open(QIODevice::WriteOnly), file.errorString());
-        need(diagram.save(&file, "PNG"), "Écriture PNG impossible.");
-        need(file.commit(), file.errorString());
+        require(file.open(QIODevice::WriteOnly), file.errorString());
+        require(diagram.save(&file, "PNG"), "Écriture PNG impossible.");
+        require(file.commit(), file.errorString());
         emit message(tr("Diagramme PNG exporté avec votre apparence et vos flèches."));
     } catch (const std::exception &e) {
         fail(e);
@@ -2338,8 +2336,8 @@ std::vector<int> Controller::shownLine() const {
     std::reverse(line.begin(), line.end());
     for (int n = node_; !game_.nodes[size_t(n)].children.empty();)
         line.push_back(n = game_.nodes[size_t(n)].children.front());
-    need(line.size() > 1, "Il n’y a aucun coup à animer.");
-    need(line.size() <= 1500, "Partie trop longue pour une animation.");
+    require(line.size() > 1, "Il n’y a aucun coup à animer.");
+    require(line.size() <= 1500, "Partie trop longue pour une animation.");
     return line;
 }
 
@@ -2525,8 +2523,8 @@ void Controller::exportGif(const QString &url, int delay) {
         }
         const auto bytes = gif.finish();
         QSaveFile file(localPath(url));
-        need(file.open(QIODevice::WriteOnly), file.errorString());
-        need(file.write(bytes.data(), qint64(bytes.size())) == qint64(bytes.size()) && file.commit(),
+        require(file.open(QIODevice::WriteOnly), file.errorString());
+        require(file.write(bytes.data(), qint64(bytes.size())) == qint64(bytes.size()) && file.commit(),
              file.errorString());
         emit message(tr("Animation GIF exportée : %1 coups, %2 Ko.")
                          .arg(line.size() - 1)
@@ -2539,7 +2537,7 @@ void Controller::exportGif(const QString &url, int delay) {
 void Controller::setEngineOption(const QString &name, const QVariant &value) {
     try {
         const QStringList managed{"Threads", "Hash", "MultiPV", "Skill Level", "UCI_Chess960", "SyzygyPath"};
-        need(!managed.contains(name), "Utilisez les réglages principaux pour cette option.");
+        require(!managed.contains(name), "Utilisez les réglages principaux pour cette option.");
         for (const auto &row : engineOptions()) {
             const auto option = row.toMap();
             if (option["name"] != name)
@@ -2551,7 +2549,7 @@ void Controller::setEngineOption(const QString &name, const QVariant &value) {
             emit preferencesChanged();
             return;
         }
-        need(false, "Démarrez ce moteur pour lire ses options UCI.");
+        require(false, "Démarrez ce moteur pour lire ses options UCI.");
     } catch (const std::exception &e) {
         fail(e);
     }
@@ -2627,15 +2625,15 @@ void Controller::stepGame(int delta) {
     // remplace celle de l'onglet courant au lieu d'en ouvrir un de plus. La liste
     // parcourue est celle de la bibliothèque, filtres et tri compris.
     try {
-        need(!trainingActive(), "Terminez l’entraînement avant de changer de partie.");
-        need(!busy_, "Attendez la fin du traitement avant de changer de partie.");
-        need(!games_.isEmpty(), "La bibliothèque ne contient aucune partie à parcourir.");
+        require(!trainingActive(), "Terminez l’entraînement avant de changer de partie.");
+        require(!busy_, "Attendez la fin du traitement avant de changer de partie.");
+        require(!games_.isEmpty(), "La bibliothèque ne contient aucune partie à parcourir.");
         const int at = gameIndex();
         // Partie absente de la liste (nouvelle, ou filtrée) : on entre par le bout
         // qui correspond au sens demandé.
         const int next = at < 0 ? (delta > 0 ? 0 : games_.size() - 1) : at + delta;
-        need(next >= 0, "C’est la première partie de la liste.");
-        need(next < games_.size(), "C’est la dernière partie de la liste.");
+        require(next >= 0, "C’est la première partie de la liste.");
+        require(next < games_.size(), "C’est la dernière partie de la liste.");
         const qint64 id = games_[next].toMap()["id"].toLongLong();
         if (id == gameId_)
             return;
@@ -2649,7 +2647,7 @@ void Controller::stepGame(int delta) {
 }
 void Controller::mergeShownGames() {
     try {
-        need(games_.size() > 1, "Affichez au moins deux parties à fusionner.");
+        require(games_.size() > 1, "Affichez au moins deux parties à fusionner.");
         std::vector<t64::Game> games;
         games.reserve(games_.size());
         for (const auto &row : games_)

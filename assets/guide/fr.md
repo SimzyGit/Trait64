@@ -14,6 +14,233 @@ Trois présentations, au choix dans *Paramètres → Interface* :
 
 *Ctrl+K* ouvre la palette de commandes, qui retrouve n'importe quelle action par son nom.
 
+## Installer et configurer
+
+### Comment l'installer sous Windows ?
+<!-- pc smartscreen antivirus zip exe défaut inconnu éditeur bloqué -->
+1. Sur la page des versions, prenez `Trait64-…-windows-x86_64.zip`.
+2. Clic droit sur le fichier, *Extraire tout…*, dans un dossier à vous : `Documents\Trait64`, par exemple. Évitez `Program Files`, où les mises à jour ne peuvent pas écrire.
+3. Ouvrez `trait64.exe`. Si Windows affiche « Windows a protégé votre ordinateur », cliquez *Informations complémentaires*, puis *Exécuter quand même* : le programme n'a pas de certificat Microsoft payant.
+4. Pour l'avoir sous la main, clic droit sur l'icône de la barre des tâches, *Épingler*.
+
+### Comment l'installer sur un Mac ?
+<!-- macos apple gatekeeper dmg intel m1 m2 m3 non vérifié développeur bloqué homebrew -->
+1. Menu *Pomme → À propos de ce Mac* : une puce *Apple M…* demande le fichier `macos-arm64.dmg`, un processeur *Intel* le fichier `macos-x86_64.dmg`.
+2. Ouvrez l'image et glissez Trait64 dans *Applications*.
+3. Au premier lancement, macOS le refuse. Faites clic droit → *Ouvrir* ; sur les versions récentes, allez dans *Réglages Système → Confidentialité et sécurité* et cliquez *Ouvrir quand même*.
+
+### Comment l'installer sous Linux ?
+<!-- ubuntu debian mint fedora arch appimage deb terminal commande exécutable raspberry -->
+Le plus simple est d'ouvrir un terminal et de coller :
+
+`curl -fsSL https://raw.githubusercontent.com/SimzyGit/Trait64/main/install.sh | bash`
+
+Le programme est vérifié et ajouté au menu des applications. À la main :
+
+- **AppImage** (la plupart des distributions) : clic droit → *Propriétés → Permissions → Autoriser l'exécution*, puis double-clic.
+- **Paquet Debian** (12 et 13) : `sudo apt install ./trait64_…_amd64.deb` dans un terminal ; le double-clic ne suffit pas.
+- **Raspberry Pi 64 bits** : prenez les fichiers `aarch64` ou `arm64`.
+
+Ubuntu 22.04, Mint 21 et Debian 11 sont trop anciens pour l'AppImage.
+
+### Comment l'installer sur Android ?
+<!-- apk téléphone tablette samsung source inconnue play store -->
+Ouvrez le fichier `android-arm64.apk` depuis le téléphone. Android demande une fois d'autoriser l'installation depuis votre navigateur ou votre gestionnaire de fichiers : acceptez, puis revenez en arrière. Stockfish est déjà dedans. Il n'existe pas de version iPhone.
+
+### Que faire après l'installation ?
+<!-- débuter commencer première fois démarrer configuration initiale -->
+1. **Le moteur** : *Paramètres → Détecter* trouve Stockfish s'il est installé. Sinon *Moteur → Télécharger un moteur*, puis Stockfish.
+2. **L'effort de l'ordinateur** : *Paramètres → Effort de l'ordinateur*, voir « Régler selon son ordinateur ».
+3. **Vos comptes** : *Fichier → Comptes Lichess et Chess.com*, votre pseudo suffit, sans mot de passe.
+4. **Une base** : *Bases*, puis *Grandes bases* dans la colonne de gauche.
+5. **L'allure** : *Affichage → Pièces, échiquier et couleurs*.
+
+### Comment changer la langue ?
+<!-- anglais français english traduction -->
+*Affichage → Pièces, échiquier et couleurs*, puis *Langue*. Le changement est immédiat.
+
+### Comment le désinstaller ?
+<!-- supprimer enlever retirer effacer programme -->
+- **Windows** : supprimez le dossier de Trait64. **Mac** : mettez l'application à la corbeille.
+- **Linux** : `sudo apt remove trait64` pour le paquet, ou la commande d'installation suivie de `-s -- --uninstall`.
+- Vos parties restent : elles vivent dans le dossier des données, que *Paramètres* indique. Supprimez-le aussi si vous voulez tout effacer.
+
+## Régler selon son ordinateur
+
+### Quel réglage choisir ?
+<!-- puissance effort économe équilibré maximum performance configuration recommandée cœurs threads hash ram -->
+Tout tient dans *Paramètres → Effort de l'ordinateur* :
+
+| Votre machine | Réglage |
+|---|---|
+| Ordinateur ancien, 4 Go de mémoire, portable sur batterie | *Économe* |
+| Ordinateur courant, 8 à 16 Go | *Équilibré* (au départ) |
+| Grosse machine, analyse longue pendant une pause | *Maximum* |
+
+*Économe* prend un quart des cœurs et s'arrête à la profondeur 22, déjà bien au-dessus du niveau humain. Aucun de ces réglages ne change la force de l'analyse à profondeur égale : seulement le temps pour y arriver.
+
+### L'ordinateur chauffe, ventile ou rame. Que faire ?
+<!-- lent lenteur lag saccade ventilateur bruit chaud batterie ressource processeur cpu mémoire freeze gèle -->
+1. Arrêtez le moteur quand vous ne lisez pas ses lignes : c'est lui qui consomme, pas l'échiquier. Fenêtre réduite, il se met en pause tout seul.
+2. Passez en *Économe* dans *Paramètres*.
+3. Regardez *Moteur → Analyses en arrière-plan* : une file de parties à relire tourne peut-être encore.
+4. Cochez *Réduire les animations* dans *Affichage → Pièces, échiquier et couleurs*.
+5. Si l'affichage lui-même saccade, essayez *Paramètres → Affichage sans la carte graphique*.
+
+### Comment régler les cœurs et la mémoire à la main ?
+<!-- threads fils hash table hachage mio avancé -->
+Dans *Paramètres*, *Fils de calcul* est le nombre de cœurs du moteur : jamais plus que la machine n'en a. *Mémoire* est sa table de travail : 256 à 512 Mio suffisent pour quelques minutes d'analyse, davantage ne sert que pour des heures sur une même position. Gardez au moins la moitié de la mémoire de l'ordinateur libre. *Démarrer / appliquer* prend en compte les changements.
+
+### Le texte est trop petit ou trop grand
+<!-- taille police zoom écran 4k haute définition lire vue lisible grossir agrandir -->
+*Affichage → Pièces, échiquier et couleurs* règle à part la *Taille du texte*, la *Taille de l'interface* et la *Taille de l'échiquier*. La police pour la dyslexie, le contraste renforcé et les flèches pour daltoniens sont au même endroit. *Ctrl* + molette au-dessus de l'échiquier change sa taille.
+
+### Combien de place faut-il sur le disque ?
+<!-- espace stockage gigaoctet go disque plein taille base -->
+Quelques centaines de mégaoctets pour le programme et vos parties. Une grande base compte environ 1,2 Go par million de parties. Les sauvegardes ne dépassent jamais 4 Go. *Outils → Compacter la bibliothèque* rend la place des parties supprimées.
+
+### Utiliser la puissance d'un autre ordinateur
+<!-- distant serveur ssh cloud à distance -->
+*Paramètres → Moteur d'un autre ordinateur…* fait calculer une machine plus rapide par SSH. Il faut pouvoir s'y connecter avec une clé, sans mot de passe.
+
+### L'emporter sur une clé USB
+<!-- portable usb école club sans installer -->
+*Fichier → Trait64 sur une clé USB…* y copie le programme et vos données. Il se lance ensuite depuis la clé, sans rien laisser sur l'ordinateur.
+
+## Questions fréquentes
+
+### Est-ce gratuit ? Que devient ce que j'y mets ?
+<!-- prix payer abonnement publicité vie privée données compte confidentialité télémétrie libre -->
+Oui, entièrement, sans publicité ni compte. C'est un logiciel libre (licence AGPL). Vos parties, études et analyses restent sur votre appareil ; rien n'est envoyé sans que vous le demandiez.
+
+### Ça marche sans Internet ?
+<!-- hors ligne avion connexion réseau -->
+Oui : échiquier, moteur, bibliothèque, dix mille puzzles, leçons et livres. Il faut une connexion pour vos comptes en ligne, les téléchargements, les statistiques Lichess et les tournois en direct.
+
+### Comment ouvrir un fichier PGN ?
+<!-- importer charger partie coller texte glisser lire fichier -->
+*Fichier → Importer des parties* (Ctrl+O). On peut aussi glisser le fichier dans la fenêtre, ou copier le texte de la partie et faire *Ctrl+V* : elle s'ouvre sur l'échiquier.
+
+### Comment récupérer mes parties Lichess ou Chess.com ?
+<!-- compte synchroniser import pseudo télécharger mes parties en ligne -->
+*Fichier → Comptes Lichess et Chess.com* : tapez votre pseudo, choisissez la période, synchronisez. Aucun mot de passe n'est demandé. Les fois suivantes, seules les nouvelles parties arrivent.
+
+### Comment saisir une partie jouée en club ?
+<!-- otb feuille papier entrer noter tournoi pendule photo -->
+*Fichier → Nouvelle étude* (Ctrl+N), puis jouez les coups sur l'échiquier ou tapez-les (Ctrl+L). *Partie → Informations de la partie…* reçoit les noms et le résultat, *Ctrl+S* enregistre. *Partie → Feuille de partie en photo…* aide à la recopier.
+
+### Comment trouver mes erreurs ?
+<!-- analyser bilan gaffe faute revoir comprendre ordinateur review précision -->
+Ouvrez la partie, puis *Bilan*. Chaque coup est classé, la courbe montre où la partie a tourné, et un clic sur une faute explique pourquoi. Pour les rejouer en exercice : *Entraînement → Puzzles tactiques*, puis vos propres fautes.
+
+### Aucun moteur n'est trouvé
+<!-- stockfish absent installer marche pas analyse rien ne se passe uci détecter -->
+*Moteur → Télécharger un moteur* en installe un vérifié. Si vous en avez déjà un, *Paramètres → Parcourir* permet de désigner le fichier. Un moteur du dossier *Téléchargements* n'est jamais choisi tout seul : utilisez *Détecter*.
+
+### Quel moteur choisir ?
+<!-- meilleur stockfish maia lc0 plentychess arasan niveau fort -->
+Pour analyser : Stockfish. Pour s'entraîner contre quelqu'un qui joue comme un humain : Maia, du niveau 1100 à 1900.
+
+### Que veut dire +1,5 ou −0,8 ?
+<!-- évaluation score chiffre barre avantage signification mat -->
+L'avantage en pions, vu des Blancs : +1,5 vaut un pion et demi pour eux, −0,8 un peu moins d'un pion pour les Noirs. « M4 » annonce un mat en quatre coups. En dessous de 0,5, la partie est équilibrée.
+
+### Où télécharger des parties de maîtres ?
+<!-- base database grande référence twic lichess élite champion télécharger ffe fide -->
+Tout est dans la page *Bases*, colonne de gauche, sous *À télécharger* : grandes bases, bases de référence (diffusions Lichess, tournois français), par année, champions, ouvertures, problèmes, tables de finales.
+
+### Le téléchargement d'une base est interrompu
+<!-- coupé arrêté bloqué échec reprendre erreur import -->
+Relancez-le : il reprend où il en était. Un import interrompu reprend depuis *Fichier → Imports PGN reprenables*.
+
+### Comment chercher une partie ?
+<!-- recherche trouver joueur position ouverture filtre bibliothèque -->
+*Bases → Recherche avancée* filtre par joueur, tournoi, année, Elo, ouverture ou matériel. Pour les parties passées par la position affichée, ouvrez l'onglet *Parties* de l'analyse.
+
+### Puis-je ouvrir mes bases ChessBase, SCID ou En Croissant ?
+<!-- cbh cbv si4 si5 db3 convertir migrer importer autre logiciel -->
+Oui : importez le fichier comme un PGN. ChessBase (`.cbh`, avec les fichiers du même nom à côté), SCID (`.si3`, `.si4`), En Croissant (`.db3`). *Exporter cette base…* fait le chemin inverse.
+
+### Comment créer un répertoire d'ouvertures ?
+<!-- opening apprendre réviser lignes préparer blancs noirs -->
+*Base → Mes répertoires…*, puis *Nouveau*. Ajoutez vos lignes en jouant sur l'échiquier, ou laissez *Me proposer un répertoire…* le bâtir d'après votre niveau. *Entraînement → Réviser un répertoire…* vous les fait retrouver.
+
+### Comment me préparer contre un adversaire ?
+<!-- préparation joueur tournoi ronde ouverture faiblesse dossier -->
+*Base → Préparer un joueur…* : son pseudo, son nom ou son numéro FIDE. Trait64 montre ce qu'il joue, où il marque peu et où il sort de votre répertoire. *Dossier PDF…* l'imprime.
+
+### Comment lire et annoter un livre PDF ?
+<!-- pdf epub lecteur surligner note crayon dessiner livre -->
+*Études → Livres*, puis un clic sur le livre : il s'ouvre à droite. Voir « Lire et annoter un livre ».
+
+### Quelle différence entre lire un livre et le convertir en étude ?
+<!-- convertir transformer pdf étude extraire coups -->
+Lire montre les pages telles qu'imprimées. *Convertir en étude* en tire seulement les coups et les phrases autour, dans une étude à part. Une conversion dépend de la mise en page : relisez-la. Le livre n'est jamais modifié.
+
+### Comment scanner un diagramme ou une position ?
+<!-- photo image capture écran reconnaître fen échiquier caméra -->
+*Édition → Éditer la position…*, puis *Lire une image…* ou *Coller une image*. *Lire un échiquier à l'écran…* prend un échiquier affiché dans une autre fenêtre.
+
+### Comment jouer contre l'ordinateur à mon niveau ?
+<!-- partie elo force facile débutant adversaire bot niveau -->
+*Partie → Jouer une partie…* et réglez l'Elo. Le coach prévient des gaffes si vous cochez son option. La *Ligue* propose des rivaux de votre force.
+
+### Puis-je jouer en ligne contre quelqu'un ?
+<!-- lichess ami défi multijoueur internet wifi -->
+Oui : *Partie → Jouer sur Lichess…* avec votre compte, ou *Échiquier partagé…* avec un voisin sur le même Wi-Fi, sans compte.
+
+### Que travailler avec vingt minutes par jour ?
+<!-- progresser programme entraînement débutant conseil plan améliorer elo -->
+Suivez le *programme du jour* de la page *Entraînement* : vos cartes dues, vos erreurs, votre thème le plus faible. C'est la répétition de vos propres fautes qui rapporte le plus.
+
+### Comment revenir en arrière ? J'ai effacé quelque chose
+<!-- annuler supprimer récupérer perdu corbeille restaurer undo -->
+*Ctrl+Z* annule dans une étude. Une partie supprimée attend dans la corbeille de la bibliothèque. Pour une base entière : *Fichier → Restaurer une sauvegarde*.
+
+### Mes parties ont disparu
+<!-- perdu vide bibliothèque manquant introuvable -->
+Regardez d'abord si un filtre est actif ou si une autre bibliothèque est ouverte (*Fichier → Ouvrir une bibliothèque…*). Sinon, *Restaurer une sauvegarde* liste les copies faites toutes les six heures.
+
+### Comment passer mes données sur un nouvel ordinateur ?
+<!-- transférer déplacer copier sauvegarde migration changer pc -->
+Sur l'ancien, *Fichier → Sauvegarde complète…* crée un fichier. Sur le nouveau, *Ouvrir une bibliothèque…* le rouvre. Pour utiliser les deux en même temps : *Synchroniser entre appareils…*.
+
+### Où sont mes fichiers ?
+<!-- dossier données emplacement chemin library sqlite -->
+*Paramètres* affiche le dossier en bas. D'ordinaire `~/.local/share/Trait64/Trait64` sous Linux, `%APPDATA%\Trait64\Trait64` sous Windows, `~/Library/Application Support/Trait64/Trait64` sur Mac.
+
+### Comment le mettre à jour ?
+<!-- nouvelle version update installer dernière -->
+Trait64 le propose au démarrage. Pour vérifier tout de suite : *Aide → Mises à jour…*. La bibliothèque est sauvegardée avant. Sous Linux, un `.deb` de version 1.15.0 ou plus ancienne, hors Debian, se met à jour une fois à la main.
+
+### Une mise à jour a échoué
+<!-- erreur installation réseau vérification empreinte -->
+Rien n'est changé tant que le fichier n'est pas vérifié : relancez. Si le dossier du programme est protégé, téléchargez la version depuis *Aide → Mises à jour…* et installez-la à la main.
+
+### Il n'y a pas de son
+<!-- muet volume audio bruit -->
+*Affichage → Couper le son* est peut-être coché. Le volume et le jeu de sons sont dans *Pièces, échiquier et couleurs*.
+
+### Un panneau a disparu
+<!-- fenêtre disposition réorganiser notation moteur onglet rétablir interface -->
+*Affichage → Panneaux* les réaffiche ; *Disposition d'origine* remet tout en place.
+
+### L'échiquier est à l'envers
+<!-- tourner retourner côté noirs blancs orientation -->
+Touche *F*. *Mes parties de mon côté*, dans l'apparence, l'oriente selon votre couleur.
+
+### La fenêtre reste noire ou se ferme toute seule
+<!-- crash plante écran noir ferme bug démarrage carte graphique -->
+Relancez-le : après un arrêt brutal, il s'affiche sans la carte graphique. Voir « Si Trait64 ne se lance pas ».
+
+### Comment signaler un problème ou proposer une idée ?
+<!-- bug aide contact support github erreur -->
+Sur la page GitHub du projet, onglet *Issues*. Joignez `journal.txt`, du dossier des données, et dites ce que vous faisiez.
+
+### Comment retrouver une fonction ?
+<!-- chercher commande menu où est palette -->
+*Ctrl+K*, puis quelques lettres. La recherche en haut de ce guide accepte aussi une question entière.
+
 ## Sur téléphone et tablette
 
 Cinq onglets en bas de l'écran :
@@ -139,14 +366,19 @@ La page *Études* montre l'arborescence de votre dossier de PGN : dossiers à d�
 - **Survoler une pièce** sur la page *Ouvertures* : ses trajets habituels, verts s'ils réussissent mieux que la moyenne, rouges sinon.
 - **Cartes Anki** : à l'export d'un répertoire, choisissez ce type de fichier, puis importez-le dans Anki.
 
-## Lire un livre d'échecs
+## Lire et annoter un livre
 
-Dans la page *Études*, l'onglet *Livres* ouvre un PDF, un EPUB ou un texte à côté de l'échiquier. *Outils → Lire un livre* fait de même.
+*Études → Livres* montre votre dossier de livres. Un clic en ouvre un à droite, sur toute la place disponible : PDF, EPUB ou texte.
 
-- **Votre dossier de livres** : choisissez-le une fois, il se rouvre à chaque fois. Dossiers à déplier, recherche par nom, et la page où vous en êtes ; l'onglet *Récents* garde les derniers ouverts. Sur téléphone, les livres ajoutés sont copiés dans Trait64.
-- **Coups et diagrammes** : cliquez un coup imprimé, la partie se joue jusque-là ; cliquez un diagramme, sa position s'affiche.
-- **Un livre et une étude ensemble** : ouvrez l'étude, puis le livre. Les coups cliqués s'ouvrent dans leur propre onglet ; *Ajouter à l'étude* les y range en variante, à la position qui correspond.
-- **Livres scannés** : une page qui n'est qu'une image se lit au premier clic, si Tesseract (gratuit) est installé sur l'ordinateur. La lecture prend quelques secondes par page et se trompe parfois : en cas de doute, comparez avec la page.
+- **Votre dossier de livres** : choisissez-le une fois, il se rouvre à chaque fois, avec la page où vous en êtes. Sur téléphone, les livres ajoutés sont copiés dans Trait64.
+- **Naviguer** : la molette, *Page suivante* et *Page précédente*, le sommaire du livre, la recherche d'un mot. *Ctrl* + molette agrandit ; *Page entière* et *Pleine largeur* recadrent ; le bouton d'agrandissement cache le reste de la page.
+- **Annoter un PDF** : choisissez du texte à la souris, puis copiez, surlignez, soulignez ou commentez. Les outils du haut font de même d'un seul geste, avec en plus la note à poser, le crayon et la gomme ; quatre couleurs. Le bouton *Annuler* revient en arrière.
+- **Retrouver ses notes** : l'onglet *Annotations* les liste ; un clic y mène. *Exporter les pages annotées…* en fait un PDF, suivi du texte des notes. Les pages exportées sont des images.
+- **Le fichier du livre n'est jamais modifié** : les annotations vivent à part, et suivent le livre même renommé ou déplacé. Elles ne passent pas encore par la synchronisation entre appareils.
+- **Coups et diagrammes** : cliquez un coup imprimé, la partie se joue jusque-là ; cliquez un diagramme, sa position s'affiche. Elle paraît en vignette ; *Voir sur l'échiquier* vous y mène.
+- **À côté de l'échiquier** : le livre se range à gauche de l'analyse. *Ajouter à l'étude* y met en variante les coups cliqués ; *Exercices* cache la suite de la page sous un diagramme.
+- **Convertir en étude** : tire du livre ses parties et ses variantes, dans une étude à part. Chaque partie devient un chapitre, avec ses joueurs quand ils sont écrits. Le résultat dépend de la mise en page du livre : relisez-le.
+- **Livres scannés** : une page qui n'est qu'une image se lit au premier clic, si Tesseract (gratuit) est installé sur l'ordinateur. En cas de doute, comparez avec la page.
 
 ## S'entraîner
 

@@ -3,6 +3,7 @@
 #include "writing.h"
 #include "database.h"
 #include "scheduling.h"
+#include "require.h"
 #include <QDate>
 #include <QFile>
 #include <QFileInfo>
@@ -20,10 +21,6 @@
 
 namespace t64 {
 namespace {
-void require(bool ok, const QString &error) {
-    if (!ok)
-        throw std::runtime_error(error.toStdString());
-}
 void checkpoint(const RepertoireProgress &progress, qint64 count) {
     require(!progress || progress(count), "Traitement du répertoire annulé.");
 }

@@ -5,6 +5,7 @@
 #include "cancellation.h"
 #include "crosstable.h"
 #include "themes.h"
+#include "require.h"
 #include <QBuffer>
 #include <QCryptographicHash>
 #include <QDataStream>
@@ -36,10 +37,6 @@
 
 namespace t64 {
 namespace {
-void check(bool ok, const QString &error) {
-    if (!ok)
-        throw std::runtime_error(error.toStdString());
-}
 QString s(const std::string &text) {
     return QString::fromStdString(text);
 }
@@ -82,19 +79,21 @@ Database::Database(const QString &path) : connection_(QUuid::createUuid().toStri
         if (!db_.open())
             throw std::runtime_error(db_.lastError().text().toStdString());
         QSqlQuery version(db_);
+        // Une bibliothèque reçue d'ailleurs ne lance aucune fonction sensible par son schéma.
+        version.exec("PRAGMA trusted_schema=OFF");
         version.exec("PRAGMA user_version");
         version.next();
         const int v = version.value(0).toInt();
         version.finish();
-        check(v <= 20, "Cette bibliothèque nécessite une version plus récente de Trait64.");
+        require(v <= 20, "Cette bibliothèque nécessite une version plus récente de Trait64.");
         QSqlQuery appId(db_);
         appId.exec("PRAGMA application_id");
         appId.next();
-        check((v == 0 && appId.value(0).toInt() == 0) || (v >= 1 && appId.value(0).toInt() == 1412830276),
+        require((v == 0 && appId.value(0).toInt() == 0) || (v >= 1 && appId.value(0).toInt() == 1412830276),
               "Ce fichier n’est pas une bibliothèque Trait64.");
         appId.finish();
         if (v == 0) {
-            check(db_.tables().isEmpty(), "Base SQLite inconnue : ouverture refusée.");
+            require(db_.tables().isEmpty(), "Base SQLite inconnue : ouverture refusée.");
             if (!db_.transaction())
                 throw std::runtime_error(db_.lastError().text().toStdString());
             try {
@@ -128,7 +127,7 @@ Database::Database(const QString &path) : connection_(QUuid::createUuid().toStri
             if (v == 1)
                 backup(path_ + ".before-v2-" + QUuid::createUuid().toString(QUuid::WithoutBraces) +
                        ".sqlite");
-            check(db_.transaction(), db_.lastError().text());
+            require(db_.transaction(), db_.lastError().text());
             try {
                 sql("ALTER TABLE games ADD COLUMN white_elo INTEGER DEFAULT 0");
                 sql("ALTER TABLE games ADD COLUMN black_elo INTEGER DEFAULT 0");
@@ -145,7 +144,7 @@ Database::Database(const QString &path) : connection_(QUuid::createUuid().toStri
                 sql("PRAGMA user_version=2");
                 if (v == 1)
                     rebuildIndexes();
-                check(db_.commit(), db_.lastError().text());
+                require(db_.commit(), db_.lastError().text());
             } catch (...) {
                 db_.rollback();
                 throw;
@@ -400,7 +399,7 @@ qint64 Database::write(const Prepared &game, qint64 id, const QString &collectio
     run(q);
     if (!id)
         id = q.lastInsertId().toLongLong();
-    check(q.numRowsAffected() > 0, "Partie introuvable lors de la sauvegarde.");
+    require(q.numRowsAffected() > 0, "Partie introuvable lors de la sauvegarde.");
     if (light_) {
         indexGame(game, id, existing);
         if (incoming_) {
@@ -485,11 +484,11 @@ int Database::importGames(const std::vector<Game> &games, const std::function<bo
     try {
         int count = 0;
         for (const auto &g : games) {
-            check(!progress || progress(count), "Import interrompu : aucune partie ajoutée.");
+            require(!progress || progress(count), "Import interrompu : aucune partie ajoutée.");
             save(g);
             ++count;
         }
-        check(!progress || progress(count), "Import interrompu : aucune partie ajoutée.");
+        require(!progress || progress(count), "Import interrompu : aucune partie ajoutée.");
         if (!db_.commit())
             throw std::runtime_error(db_.lastError().text().toStdString());
     } catch (...) {
@@ -524,9 +523,9 @@ Game Database::load(qint64 id) const {
     q.prepare("SELECT pgn FROM games WHERE id=?");
     q.addBindValue(id);
     run(q);
-    check(q.next(), "Partie introuvable.");
+    require(q.next(), "Partie introuvable.");
     auto games = parsePgn(q.value(0).toString().toStdString());
-    check(games.size() == 1, "Partie enregistrée invalide.");
+    require(games.size() == 1, "Partie enregistrée invalide.");
     return std::move(games[0]);
 }
 QVariantList Database::search(const QString &query, const QString &result, bool favorite,
@@ -614,7 +613,7 @@ QVariantList Database::search(const QString &query, const QString &result, bool 
     for (const auto &bound : QStringList{"ecoFrom", "ecoTo"}) {
         const auto code = filters.value(bound).toString().trimmed().toUpper();
         if (!code.isEmpty()) {
-            check(QRegularExpression("^[A-E][0-9]{2}$").match(code).hasMatch(),
+            require(QRegularExpression("^[A-E][0-9]{2}$").match(code).hasMatch(),
                   "Code ECO invalide (A00 à E99).");
             statement += bound == "ecoFrom" ? " AND g.eco>=?" : " AND g.eco<=?";
             args << code;
@@ -716,7 +715,7 @@ QVariantList Database::search(const QString &query, const QString &result, bool 
         for (int i = 0; i < themeCount; ++i)
             if (themeKey(i) == key.toStdString())
                 bit = i;
-        check(bit >= 0, "Thème inconnu.");
+        require(bit >= 0, "Thème inconnu.");
         statement += " AND g.id IN(SELECT game_id FROM game_themes WHERE themes&?<>0)";
         args << (1 << bit);
     }
@@ -735,7 +734,7 @@ QVariantList Database::search(const QString &query, const QString &result, bool 
                                                        {"queens", {"Q/q"}},
                                                        {"queenRook", {"Q/r"}}};
         const auto shapes = kinds.value(kind);
-        check(!shapes.isEmpty(), "Type de finale inconnu.");
+        require(!shapes.isEmpty(), "Type de finale inconnu.");
         // Les quatre bits de chaque sorte de pièce dans le code du matériel (voir
         // materialCode) : P N B R Q pour les Blancs, puis p n b r q.
         static const QString pieces = "NBRQnbrq";
@@ -813,14 +812,14 @@ QVariantList Database::search(const QString &query, const QString &result, bool 
         while (q.next())
             rows << QVariantMap{
                 {"year", q.value(0)}, {"result", q.value(1)}, {"elo", q.value(2)}, {"count", q.value(3)}};
-        check(!canceled || !canceled->load(), "Recherche annulée.");
+        require(!canceled || !canceled->load(), "Recherche annulée.");
         return rows;
     }
     const auto cursor = filters.value("cursor").toMap();
     const bool recentCursor = !cursor.isEmpty() && order[0].key == "updated" && !reversed;
     if (!cursor.isEmpty()) {
         for (const auto &field : order)
-            check(cursor.contains(field.key), "Curseur de recherche incomplet.");
+            require(cursor.contains(field.key), "Curseur de recherche incomplet.");
         if (!recentCursor) {
             // Match SQLite's NULL ordering and use id as a stable tie-breaker.
             QStringList alternatives;
@@ -890,8 +889,8 @@ QVariantList Database::search(const QString &query, const QString &result, bool 
                             {"updated", q.value(9)},   {"rating", q.value(10)},    {"plies", q.value(11)},
                             {"whiteElo", q.value(12)}, {"blackElo", q.value(13)},  {"medals", q.value(14)},
                             {"site", q.value(15)},     {"round", q.value(16)}};
-    check(!q.lastError().isValid(), q.lastError().text());
-    check(!canceled || !canceled->load(), "Recherche annulée.");
+    require(!q.lastError().isValid(), q.lastError().text());
+    require(!canceled || !canceled->load(), "Recherche annulée.");
     return rows;
 }
 // Aucun index ne porte sur le nom du tournoi : la recherche plein texte réduit d'abord la
@@ -908,10 +907,10 @@ QVariantMap Database::tournament(qint64 gameId) const {
     q.prepare("SELECT event,date FROM games WHERE id=?");
     q.addBindValue(gameId);
     run(q);
-    check(q.next(), "Partie introuvable.");
+    require(q.next(), "Partie introuvable.");
     const auto event = q.value(0).toString().trimmed(), date = q.value(1).toString();
     // « Étude Trait64 » est le nom que porte toute étude nouvelle, pas un tournoi.
-    check(!event.isEmpty() && event != "?" && event != "Étude Trait64",
+    require(!event.isEmpty() && event != "?" && event != "Étude Trait64",
           "Cette partie ne nomme pas son tournoi.");
     const auto year = date.left(4);
     const bool dated = year.size() == 4 && !year.contains('?');
@@ -936,7 +935,7 @@ QVariantMap Database::tournament(qint64 gameId) const {
                          games.value(3).toString(), games.value(4).toInt(), games.value(5).toInt(),
                          match.hasMatch() ? match.captured(1).toInt() : 0});
     }
-    check(found.size() <= 3000, "Plus de 3 000 parties sous ce nom : ce n'est pas un tournoi.");
+    require(found.size() <= 3000, "Plus de 3 000 parties sous ce nom : ce n'est pas un tournoi.");
     auto table = crosstable(found);
     table["event"] = event;
     table["year"] = dated ? year : QString();
@@ -1177,7 +1176,7 @@ QStringList Database::cleanTags(const QStringList &tags) {
     return out;
 }
 void Database::setTags(const QString &table, qint64 id, const QStringList &tags) {
-    check(table == "sources" || table == "repertoires", "Étiquettes : table inconnue.");
+    require(table == "sources" || table == "repertoires", "Étiquettes : table inconnue.");
     QSqlQuery q(db_);
     q.prepare(QString("UPDATE %1 SET tags=? WHERE id=?").arg(table));
     q.addBindValue(cleanTags(tags).join(','));
@@ -1331,7 +1330,7 @@ QVariantMap Database::computeOpeningReport(qint64 key, int models,
             bandTotals[name] = bandTotals[name].toLongLong() + 1;
         }
     }
-    check(!q.lastError().isValid() && (!canceled || !canceled->load()), "Recherche annulée.");
+    require(!q.lastError().isValid() && (!canceled || !canceled->load()), "Recherche annulée.");
     // La mode : la part du coup dans les trois dernières années, comparée à celle d'avant.
     const int recentFrom = seasons.isEmpty() ? 0 : seasons.lastKey() - 2;
     qint64 recentAll = 0, olderAll = 0;
@@ -1398,12 +1397,12 @@ QVariantList Database::positionStatistics(const QString &fen, const QVariantMap 
     QueryCancellation cancellation(db_, canceled);
     const int from = filters["fromYear"].toInt(), to = filters["toYear"].toInt();
     const int min = filters["minElo"].toInt(), max = filters["maxElo"].toInt();
-    check(from >= 0 && from <= 9999 && to >= 0 && to <= 9999 && (!from || !to || from <= to),
+    require(from >= 0 && from <= 9999 && to >= 0 && to <= 9999 && (!from || !to || from <= to),
           "Période invalide.");
-    check(min >= 0 && min <= 4000 && max >= 0 && max <= 4000 && (!min || !max || min <= max),
+    require(min >= 0 && min <= 4000 && max >= 0 && max <= 4000 && (!min || !max || min <= max),
           "Plage Elo invalide.");
     const auto colour = filters.value("colour", "both").toString();
-    check(colour == "white" || colour == "black" || colour == "both", "Couleur invalide.");
+    require(colour == "white" || colour == "black" || colour == "both", "Couleur invalide.");
     QString statement =
         "SELECT DISTINCT p.game_id,p.uci,p.san,g.result,g.white_elo,g.black_elo,g.date "
         "FROM positions p JOIN games g%1 ON g.id=p.game_id WHERE p.key=? AND p.uci<>'' AND g.deleted=0";
@@ -1466,7 +1465,7 @@ QVariantList Database::positionStatistics(const QString &fen, const QVariantMap 
                             {"white", q.value(3)},      {"draw", q.value(4)},  {"black", q.value(5)},
                             {"averageElo", q.value(6)}, {"rated", q.value(7)}, {"lastYear", q.value(8)},
                             {"example", q.value(9)}};
-    check(!q.lastError().isValid(), q.lastError().text());
+    require(!q.lastError().isValid(), q.lastError().text());
     return rows;
 }
 void Database::trash(qint64 id, bool value) {
@@ -1495,7 +1494,7 @@ int Database::classifyOpenings(const QVariantMap &ecoByPosition, const Repertoir
         q.prepare("INSERT OR IGNORE INTO opening_positions(key,eco) VALUES(?,?)");
         qint64 seen = 0;
         for (auto it = ecoByPosition.cbegin(); it != ecoByPosition.cend(); ++it) {
-            check(!progress || progress(++seen), "Classement interrompu.");
+            require(!progress || progress(++seen), "Classement interrompu.");
             bool number = false;
             const auto key = it.key().toLongLong(&number);
             if (!number)
@@ -1532,7 +1531,7 @@ int Database::groupByOpening(const QVariantMap &labels, const RepertoireProgress
         q.prepare("INSERT OR REPLACE INTO opening_labels(eco,label) VALUES(?,?)");
         qint64 seen = 0;
         for (auto it = labels.cbegin(); it != labels.cend(); ++it) {
-            check(!progress || progress(++seen), "Regroupement interrompu.");
+            require(!progress || progress(++seen), "Regroupement interrompu.");
             q.addBindValue(it.key());
             q.addBindValue(it.value().toString().left(200));
             run(q);
@@ -1566,9 +1565,9 @@ void Database::exportPgn(QIODevice &output) const {
         throw std::runtime_error(q.lastError().text().toStdString());
     while (q.next()) {
         const auto bytes = q.value(0).toString().toUtf8() + '\n';
-        check(output.write(bytes) == bytes.size(), output.errorString());
+        require(output.write(bytes) == bytes.size(), output.errorString());
     }
-    check(!q.lastError().isValid(), q.lastError().text());
+    require(!q.lastError().isValid(), q.lastError().text());
 }
 void Database::validateOutputPath(const QString &path) const {
     auto resolved = [](const QString &p) {
@@ -1581,7 +1580,7 @@ void Database::validateOutputPath(const QString &path) const {
     for (const auto &base : QStringList{path_, QFileInfo(path_).canonicalFilePath()})
         for (const auto &suffix :
              QStringList{"", "-wal", "-shm", "-journal", ".import.lock", ".analysis.lock"})
-            check(resolved(path) != resolved(base + suffix),
+            require(resolved(path) != resolved(base + suffix),
                   "L’export ne peut pas remplacer la bibliothèque ouverte, ses journaux ou ses verrous.");
 }
 void copyFile(const QString &from, const QString &to, const std::atomic_bool *canceled) {
@@ -1593,15 +1592,15 @@ void copyFile(const QString &from, const QString &to, const std::atomic_bool *ca
     // Ce descripteur reste donc ouvert jusqu'à la fin du programme.
     if (QFileInfo::exists(from + "-shm")) {
         const int handle = ::open(QFile::encodeName(from).constData(), O_RDONLY | O_CLOEXEC);
-        check(handle >= 0 && in.open(handle, QIODevice::ReadOnly, QFileDevice::DontCloseHandle), "Lecture de la bibliothèque impossible.");
+        require(handle >= 0 && in.open(handle, QIODevice::ReadOnly, QFileDevice::DontCloseHandle), "Lecture de la bibliothèque impossible.");
     }
 #endif
-    check(in.isOpen() || in.open(QIODevice::ReadOnly), in.errorString());
-    check(out.open(QIODevice::WriteOnly), out.errorString());
+    require(in.isOpen() || in.open(QIODevice::ReadOnly), in.errorString());
+    require(out.open(QIODevice::WriteOnly), out.errorString());
 #ifdef Q_OS_LINUX
     // Btrfs et XFS partagent les blocs : la copie est immédiate et n'occupe rien de plus.
     if (ioctl(out.handle(), FICLONE, in.handle()) == 0) {
-        check(out.commit(), out.errorString());
+        require(out.commit(), out.errorString());
         return;
     }
 #endif
@@ -1610,19 +1609,19 @@ void copyFile(const QString &from, const QString &to, const std::atomic_bool *ca
         if (canceled && canceled->load())
             throw std::runtime_error("Copie interrompue.");
         const auto size = in.read(block.data(), block.size());
-        check(size >= 0, in.errorString());
+        require(size >= 0, in.errorString());
         if (size == 0)
             break;
-        check(out.write(block.constData(), size) == size, out.errorString());
+        require(out.write(block.constData(), size) == size, out.errorString());
     }
-    check(out.commit(), out.errorString());
+    require(out.commit(), out.errorString());
 }
 void Database::backup(const QString &path, const std::atomic_bool *canceled) {
     validateOutputPath(path);
     const auto journal = [&] { return QFileInfo(path_ + "-wal").size(); };
     const qint64 needed = QFileInfo(path_).size() + journal();
     const auto room = QStorageInfo(QFileInfo(path).absolutePath()).bytesAvailable();
-    check(room < 0 || room > needed + needed / 20,
+    require(room < 0 || room > needed + needed / 20,
           "Place insuffisante sur le disque : la sauvegarde n’a pas été faite.");
     // Journal vidé et lecture ouverte, le fichier principal ne peut plus bouger : SQLite range
     // ce qui s'écrit entre-temps dans le journal. On le copie donc tel quel, sans bloquer
@@ -1633,7 +1632,7 @@ void Database::backup(const QString &path, const std::atomic_bool *canceled) {
         q.exec("PRAGMA wal_checkpoint(TRUNCATE)");
         q.finish();
         sql("BEGIN");
-        check(q.exec("SELECT 1 FROM sqlite_master LIMIT 1"), q.lastError().text());
+        require(q.exec("SELECT 1 FROM sqlite_master LIMIT 1"), q.lastError().text());
         q.finish();
         still = journal() == 0;
         if (!still) {
@@ -1649,7 +1648,7 @@ void Database::backup(const QString &path, const std::atomic_bool *canceled) {
             q.addBindValue(temp);
             run(q);
             QFile::remove(path);
-            check(QFile::rename(temp, path), "Impossible de créer la sauvegarde.");
+            require(QFile::rename(temp, path), "Impossible de créer la sauvegarde.");
         } catch (...) {
             QFile::remove(temp);
             throw;
@@ -1704,7 +1703,7 @@ std::pair<qint64, qint64> Database::compact() {
     const auto before = size();
     // SQLite réécrit toute la base à côté avant de la remplacer.
     const auto room = QStorageInfo(file.absolutePath()).bytesAvailable();
-    check(room < 0 || room > before * 2,
+    require(room < 0 || room > before * 2,
           "Place insuffisante sur le disque : compacter demande deux fois la taille de la bibliothèque.");
     statements_.clear(); // des requêtes préparées sur la table qu'on remplace
     packSignatures();
@@ -1722,15 +1721,15 @@ QString Database::integrity(const std::shared_ptr<std::atomic_bool> &canceled, b
     QStringList out;
     while (q.next())
         out << q.value(0).toString();
-    check(!q.lastError().isValid(), q.lastError().text());
-    check(!canceled || !canceled->load(), "Vérification interrompue.");
+    require(!q.lastError().isValid(), q.lastError().text());
+    require(!canceled || !canceled->load(), "Vérification interrompue.");
     return out.join('\n');
 }
 void Database::addCard(const QString &title, const QString &fen, const QString &moves) {
     Game g(fen.toStdString());
     int node = 0;
     const auto sequence = moves.split(' ', Qt::SkipEmptyParts);
-    check(!sequence.empty() && sequence.size() <= 40, "Une carte nécessite entre 1 et 40 demi-coups.");
+    require(!sequence.empty() && sequence.size() <= 40, "Une carte nécessite entre 1 et 40 demi-coups.");
     for (const auto &m : sequence)
         node = g.play(node, m.toStdString());
     QSqlQuery q(db_);
@@ -1742,7 +1741,7 @@ void Database::addCard(const QString &title, const QString &fen, const QString &
 }
 QVariantList Database::cards() const {
     QSqlQuery q(db_);
-    check(
+    require(
         q.exec(
             "SELECT id,title,fen,moves,due,interval,reviews,successes FROM cards ORDER BY due,id LIMIT 1000"),
         q.lastError().text());
@@ -1760,7 +1759,7 @@ void Database::review(qint64 id, bool success) {
         read.prepare("SELECT interval,reviews,successes,due,stability,difficulty FROM cards WHERE id=?");
         read.addBindValue(id);
         run(read);
-        check(read.next(), "Carte introuvable.");
+        require(read.next(), "Carte introuvable.");
         const auto next = afterReview(read, success);
         read.finish();
         QSqlQuery q(db_);

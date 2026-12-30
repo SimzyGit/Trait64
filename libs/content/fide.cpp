@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "fide.h"
+#include "require.h"
 #include <QFile>
 #include <QHash>
 #include <QJsonArray>
@@ -16,13 +17,6 @@
 #include <stdexcept>
 
 namespace t64 {
-namespace {
-void require(bool ok, const QString &error) {
-    if (!ok)
-        throw std::runtime_error(error.toStdString());
-}
-} // namespace
-
 QVariantList FideList::parseSearch(const QByteArray &json) {
     QVariantList out;
     for (const auto &value : QJsonDocument::fromJson(json).array()) {

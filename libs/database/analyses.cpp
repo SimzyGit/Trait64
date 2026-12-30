@@ -3,6 +3,7 @@
 #include "writing.h"
 #include "database.h"
 #include "findings.h"
+#include "require.h"
 #include <QHash>
 #include <QJsonDocument>
 #include <QSqlError>
@@ -14,10 +15,6 @@
 
 namespace t64 {
 namespace {
-void require(bool ok, const QString &error) {
-    if (!ok)
-        throw std::runtime_error(error.toStdString());
-}
 QString json(const QVariant &value) {
     return QString::fromUtf8(QJsonDocument::fromVariant(value).toJson(QJsonDocument::Compact));
 }

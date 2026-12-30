@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "content.h"
+#include "require.h"
 #include <QCryptographicHash>
 #include <QDir>
 #include <QFileInfo>
@@ -17,10 +18,6 @@
 
 namespace t64 {
 namespace {
-void require(bool ok, const QString &error) {
-    if (!ok)
-        throw std::runtime_error(error.toStdString());
-}
 bool nameSafe(const QString &s) {
     return QRegularExpression("^[A-Za-z0-9][A-Za-z0-9._-]{0,120}$").match(s).hasMatch();
 }

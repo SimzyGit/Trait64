@@ -30,6 +30,7 @@ Button {
             id: label
             anchors.fill: parent
             visible: !control.glyph
+            textFormat: Text.PlainText
             text: control.text
             font: control.font
             color: control.lit ? control.contrast(control.accentColor) : control.palette.buttonText

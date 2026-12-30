@@ -14,6 +14,233 @@ Three layouts, to choose in *Settings → Interface*:
 
 *Ctrl+K* opens the command palette, which finds any action by name.
 
+## Installing and setting up
+
+### How do I install it on Windows?
+<!-- pc smartscreen antivirus zip exe default unknown publisher blocked setup -->
+1. On the releases page, take `Trait64-…-windows-x86_64.zip`.
+2. Right-click the file, *Extract All…*, into a folder of your own such as `Documents\Trait64`. Avoid `Program Files`, where updates cannot write.
+3. Open `trait64.exe`. If Windows says “Windows protected your PC”, click *More info*, then *Run anyway*: the program has no paid Microsoft certificate.
+4. To keep it at hand, right-click its taskbar icon and choose *Pin*.
+
+### How do I install it on a Mac?
+<!-- macos apple gatekeeper dmg intel m1 m2 m3 unverified developer blocked homebrew -->
+1. *Apple menu → About This Mac*: an *Apple M…* chip needs the `macos-arm64.dmg` file, an *Intel* processor the `macos-x86_64.dmg` one.
+2. Open the image and drag Trait64 into *Applications*.
+3. macOS refuses the first launch. Right-click → *Open*; on recent versions, go to *System Settings → Privacy & Security* and click *Open Anyway*.
+
+### How do I install it on Linux?
+<!-- ubuntu debian mint fedora arch appimage deb terminal command executable raspberry -->
+The simplest way is to open a terminal and paste:
+
+`curl -fsSL https://raw.githubusercontent.com/SimzyGit/Trait64/main/install.sh | bash`
+
+The program is verified and added to the applications menu. By hand:
+
+- **AppImage** (most distributions): right-click → *Properties → Permissions → Allow executing*, then double-click.
+- **Debian package** (12 and 13): `sudo apt install ./trait64_…_amd64.deb` in a terminal; a double-click is not enough.
+- **64-bit Raspberry Pi**: take the `aarch64` or `arm64` files.
+
+Ubuntu 22.04, Mint 21 and Debian 11 are too old for the AppImage.
+
+### How do I install it on Android?
+<!-- apk phone tablet samsung unknown source play store -->
+Open the `android-arm64.apk` file on the phone. Android asks once to allow installing from your browser or file manager: accept, then go back. Stockfish is already inside. There is no iPhone version.
+
+### What should I do after installing?
+<!-- begin start first time setup initial configuration -->
+1. **The engine**: *Settings → Detect* finds Stockfish if it is installed. Otherwise *Engine → Download an engine*, then Stockfish.
+2. **The computer's effort**: *Settings → Computer effort*, see “Settings for your computer”.
+3. **Your accounts**: *File → Lichess and Chess.com accounts*; your username is enough, no password.
+4. **A database**: *Databases*, then *Large databases* in the left column.
+5. **The look**: *View → Pieces, board and colours*.
+
+### How do I change the language?
+<!-- french english spanish translation -->
+*View → Pieces, board and colours*, then *Language*. The change is immediate.
+
+### How do I uninstall it?
+<!-- remove delete erase program -->
+- **Windows**: delete the Trait64 folder. **Mac**: move the application to the bin.
+- **Linux**: `sudo apt remove trait64` for the package, or the install command followed by `-s -- --uninstall`.
+- Your games stay: they live in the data folder, which *Settings* shows. Delete it too if you want to erase everything.
+
+## Settings for your computer
+
+### Which setting should I choose?
+<!-- power effort light balanced maximum performance recommended cores threads hash ram -->
+It all comes down to *Settings → Computer effort*:
+
+| Your machine | Setting |
+|---|---|
+| Old computer, 4 GB of memory, laptop on battery | *Light* |
+| Ordinary computer, 8 to 16 GB | *Balanced* (the default) |
+| Powerful machine, long analysis during a break | *Maximum* |
+
+*Light* takes a quarter of the cores and stops at depth 22, already far above human level. None of these settings changes the strength of the analysis at equal depth, only the time it takes to get there.
+
+### My computer gets hot, loud or slow. What can I do?
+<!-- lag laggy stutter fan noise heat battery resource processor cpu memory freeze -->
+1. Stop the engine when you are not reading its lines: it does the consuming, not the board. It pauses by itself when the window is minimised.
+2. Switch to *Light* in the *Settings*.
+3. Look at *Engine → Background analyses*: a queue of games may still be running.
+4. Tick *Reduce motion* in *View → Pieces, board and colours*.
+5. If the display itself stutters, try *Settings → Display without the graphics card*.
+
+### How do I set cores and memory by hand?
+<!-- threads hash table mib advanced -->
+In the *Settings*, *Threads* is the number of cores the engine uses: never more than the machine has. *Memory* is its working table: 256 to 512 MiB is enough for a few minutes of analysis; more only helps for hours on one position. Keep at least half of the computer's memory free. *Start / apply* takes the changes into account.
+
+### The text is too small or too big
+<!-- size font zoom screen 4k high dpi read sight legible enlarge -->
+*View → Pieces, board and colours* sets the *Text size*, the *Interface size* and the *Board size* separately. The dyslexia font, higher contrast and colour-blind arrows are there too. *Ctrl* + wheel over the board changes its size.
+
+### How much disk space does it need?
+<!-- storage gigabyte gb disk full size -->
+A few hundred megabytes for the program and your games. A large database takes about 1.2 GB per million games. Backups never exceed 4 GB. *Tools → Compact the library* gives back the space of deleted games.
+
+### Using the power of another computer
+<!-- remote server ssh cloud -->
+*Settings → Engine on another computer…* makes a faster machine compute over SSH. You must be able to connect to it with a key, without a password.
+
+### Taking it on a USB drive
+<!-- portable usb stick school club without installing -->
+*File → Trait64 on a USB drive…* copies the program and your data there. It then starts from the drive, leaving nothing on the computer.
+
+## Common questions
+
+### Is it free? What happens to what I put in it?
+<!-- price pay subscription ads privacy data account confidential telemetry open source -->
+Yes, entirely, with no ads and no account. It is free software (AGPL licence). Your games, studies and analyses stay on your device; nothing is sent unless you ask for it.
+
+### Does it work without the Internet?
+<!-- offline plane connection network -->
+Yes: board, engine, library, ten thousand puzzles, lessons and books. You need a connection for your online accounts, downloads, Lichess statistics and live tournaments.
+
+### How do I open a PGN file?
+<!-- import load game paste text drag read file -->
+*File → Import games* (Ctrl+O). You can also drag the file into the window, or copy the text of the game and press *Ctrl+V*: it opens on the board.
+
+### How do I get my Lichess or Chess.com games?
+<!-- account sync import username download my online games -->
+*File → Lichess and Chess.com accounts*: type your username, choose the period, synchronise. No password is asked. After that, only new games are fetched.
+
+### How do I enter a game played at the club?
+<!-- otb over the board paper scoresheet type tournament clock photo -->
+*File → New study* (Ctrl+N), then play the moves on the board or type them (Ctrl+L). *Game → Game information…* takes the names and the result, *Ctrl+S* saves. *Game → Scoresheet from a photo…* helps you copy it.
+
+### How do I find my mistakes?
+<!-- analyse review blunder error understand computer accuracy -->
+Open the game, then *Review*. Every move is graded, the graph shows where the game turned, and a click on a mistake explains why. To replay them as exercises: *Training → Tactical puzzles*, then your own mistakes.
+
+### No engine is found
+<!-- stockfish missing install not working analysis nothing happens uci detect -->
+*Engine → Download an engine* installs a verified one. If you already have one, *Settings → Browse* lets you point to the file. An engine in the *Downloads* folder is never chosen by itself: use *Detect*.
+
+### Which engine should I choose?
+<!-- best stockfish maia lc0 plentychess arasan level strong -->
+To analyse: Stockfish. To practise against something that plays like a human: Maia, from level 1100 to 1900.
+
+### What does +1.5 or −0.8 mean?
+<!-- evaluation score number bar advantage meaning mate -->
+The advantage in pawns, seen from White: +1.5 is a pawn and a half for them, −0.8 a little less than a pawn for Black. “M4” announces mate in four. Below 0.5, the game is balanced.
+
+### Where can I download master games?
+<!-- database large reference twic lichess elite champion download ffe fide -->
+Everything is on the *Databases* page, left column, under *To download*: large databases, reference databases (Lichess broadcasts, French tournaments), by year, champions, openings, puzzles, endgame tables.
+
+### A database download was interrupted
+<!-- cut stopped stuck failed resume error import -->
+Start it again: it resumes where it was. An interrupted import resumes from *File → Resumable PGN imports*.
+
+### How do I search for a game?
+<!-- find player position opening filter library -->
+*Databases → Advanced search* filters by player, event, year, Elo, opening or material. For games that reached the position shown, open the *Games* tab of the analysis.
+
+### Can I open my ChessBase, SCID or En Croissant databases?
+<!-- cbh cbv si4 si5 db3 convert migrate import other software -->
+Yes: import the file like a PGN. ChessBase (`.cbh`, with the files of the same name beside it), SCID (`.si3`, `.si4`), En Croissant (`.db3`). *Export this database…* goes the other way.
+
+### How do I build an opening repertoire?
+<!-- learn review lines prepare white black -->
+*Database → My repertoires…*, then *New*. Add your lines by playing them on the board, or let *Suggest a repertoire…* build one for your level. *Training → Review a repertoire…* makes you recall them.
+
+### How do I prepare against an opponent?
+<!-- preparation player tournament round opening weakness file -->
+*Database → Prepare a player…*: a username, a name or a FIDE number. Trait64 shows what they play, where they score badly and where they leave your repertoire. *PDF file…* prints it.
+
+### How do I read and annotate a PDF book?
+<!-- pdf epub reader highlight note pencil draw book -->
+*Studies → Books*, then click the book: it opens on the right. See “Reading and annotating a book”.
+
+### What is the difference between reading a book and converting it into a study?
+<!-- convert transform pdf study extract moves -->
+Reading shows the pages as printed. *Convert into a study* only takes the moves and the sentences around them, into a separate study. The result depends on the layout: read it over. The book is never changed.
+
+### How do I scan a diagram or a position?
+<!-- photo image screenshot recognise fen board camera -->
+*Edit → Edit position…*, then *Read an image…* or *Paste an image*. *Read a board on the screen…* takes a board shown in another window.
+
+### How do I play against the computer at my level?
+<!-- game elo strength easy beginner opponent bot level -->
+*Game → Play a game…* and set the Elo. The coach warns you of blunders if you tick its option. The *League* offers rivals of your strength.
+
+### Can I play someone online?
+<!-- lichess friend challenge multiplayer internet wifi -->
+Yes: *Game → Play on Lichess…* with your account, or *Shared board…* with someone on the same Wi-Fi, without an account.
+
+### What should I work on with twenty minutes a day?
+<!-- improve programme training beginner advice plan elo -->
+Follow the *daily programme* on the *Training* page: your due cards, your mistakes, your weakest theme. Repeating your own mistakes pays the most.
+
+### How do I go back? I deleted something
+<!-- undo delete recover lost bin restore -->
+*Ctrl+Z* undoes inside a study. A deleted game waits in the library's bin. For a whole database: *File → Restore a backup*.
+
+### My games have disappeared
+<!-- lost empty library missing not found -->
+First check whether a filter is active or another library is open (*File → Open a library…*). Otherwise, *Restore a backup* lists the copies made every six hours.
+
+### How do I move my data to a new computer?
+<!-- transfer copy backup migration change pc -->
+On the old one, *File → Full backup…* creates a file. On the new one, *Open a library…* opens it. To use both at once: *Sync between devices…*.
+
+### Where are my files?
+<!-- folder data location path library sqlite -->
+*Settings* shows the folder at the bottom. Usually `~/.local/share/Trait64/Trait64` on Linux, `%APPDATA%\Trait64\Trait64` on Windows, `~/Library/Application Support/Trait64/Trait64` on a Mac.
+
+### How do I update it?
+<!-- new version upgrade install latest -->
+Trait64 offers it at startup. To check right away: *Help → Updates…*. The library is backed up first. On Linux, a `.deb` of version 1.15.0 or older outside Debian must be updated by hand once.
+
+### An update failed
+<!-- error installation network verification checksum -->
+Nothing changes until the file is verified: try again. If the program's folder is protected, download the version from *Help → Updates…* and install it by hand.
+
+### There is no sound
+<!-- mute volume audio -->
+*View → Mute sounds* may be ticked. The volume and the sound set are in *Pieces, board and colours*.
+
+### A panel has disappeared
+<!-- window layout rearrange notation engine tab restore interface -->
+*View → Panels* shows them again; *Default layout* puts everything back.
+
+### The board is upside down
+<!-- flip turn side black white orientation -->
+Press *F*. *My games from my side*, in the appearance settings, turns it to your colour.
+
+### The window stays black or closes by itself
+<!-- crash black screen quits bug startup graphics card -->
+Start it again: after a sudden stop it displays without the graphics card. See “If Trait64 does not start”.
+
+### How do I report a problem or suggest an idea?
+<!-- bug help contact support github error -->
+On the project's GitHub page, *Issues* tab. Attach `journal.txt` from the data folder and say what you were doing.
+
+### How do I find a function?
+<!-- search command menu where is palette -->
+*Ctrl+K*, then a few letters. The search box at the top of this guide also accepts a whole question.
+
 ## On phones and tablets
 
 Five tabs at the bottom of the screen:
@@ -139,14 +366,19 @@ The *Studies* page shows the tree of your PGN folder: folders to expand, search,
 - **Hover a piece** on the *Openings* page: its usual paths, green when they do better than average, red otherwise.
 - **Anki cards**: when exporting a repertoire, choose this file type, then import it into Anki.
 
-## Reading a chess book
+## Reading and annotating a book
 
-On the *Studies* page, the *Books* tab opens a PDF, an EPUB or a text beside the board. *Tools → Read a book* does the same.
+*Studies → Books* shows your book folder. A click opens a book on the right, using all the room there is: PDF, EPUB or text.
 
-- **Your book folder**: choose it once and it opens every time. Folders to expand, search by name, and the page you are on; the *Recent* tab keeps the last ones opened. On a phone, added books are copied into Trait64.
-- **Moves and diagrams**: click a printed move and the game is played up to it; click a diagram and its position appears.
-- **A book and a study together**: open the study, then the book. The moves you click open in their own tab; *Add to the study* puts them there as a variation, at the matching position.
-- **Scanned books**: a page that is only an image is read on the first click, if Tesseract (free) is installed on the computer. Reading takes a few seconds per page and is sometimes wrong: when in doubt, compare with the page.
+- **Your book folder**: choose it once and it opens every time, with the page you are on. On a phone, added books are copied into Trait64.
+- **Moving around**: the wheel, *Page Up* and *Page Down*, the table of contents, a word search. *Ctrl* + wheel zooms; *Whole page* and *Full width* fit the page; the enlarge button hides the rest of the window.
+- **Annotating a PDF**: select text with the mouse, then copy, highlight, underline or comment. The tools at the top do the same in one gesture, plus a note to pin, a pencil and an eraser; four colours. The undo button goes back.
+- **Finding your notes**: the *Annotations* tab lists them; a click takes you there. *Export the annotated pages…* makes a PDF of them, followed by the text of the notes. The exported pages are images.
+- **The book's file is never changed**: annotations live apart, and follow the book even when it is renamed or moved. They are not part of the sync between devices yet.
+- **Moves and diagrams**: click a printed move and the game is played up to it; click a diagram and its position appears. It shows in a small board; *See on the board* takes you there.
+- **Beside the board**: the book moves to the left of the analysis. *Add to the study* puts the clicked moves there as a variation; *Exercises* hides the rest of the page below a diagram.
+- **Convert into a study**: takes the games and variations out of the book into a separate study. Each game becomes a chapter, with its players when they are printed. The result depends on the book's layout: read it over.
+- **Scanned books**: a page that is only an image is read on the first click, if Tesseract (free) is installed on the computer. When in doubt, compare with the page.
 
 ## Training
 

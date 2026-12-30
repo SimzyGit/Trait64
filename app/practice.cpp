@@ -6,6 +6,7 @@
 #include "move_notation.h"
 #include "playouts.h"
 #include "uci.h"
+#include "require.h"
 #include <QDateTime>
 #include <QDir>
 #include <QFileInfo>
@@ -19,12 +20,9 @@
 #include <QtConcurrent>
 #include <algorithm>
 #include <cmath>
+using t64::require;
 
 namespace {
-void need(bool ok, const char *why) {
-    if (!ok)
-        throw std::runtime_error(why);
-}
 constexpr int candidates = 5;     // coups examinés
 constexpr double nearlyBest = .5; // perte admise, en pions, pour rester un bon coup
 
@@ -112,8 +110,8 @@ t64::Game Controller::playoutGame(int index) const {
 }
 void Controller::openPlayout(int index) {
     try {
-        need(playoutRunner_ && index >= 0 && size_t(index) < playoutRunner_->games().size(), "Partie introuvable.");
-        need(!trainingActive(), "Terminez l’entraînement.");
+        require(playoutRunner_ && index >= 0 && size_t(index) < playoutRunner_->games().size(), "Partie introuvable.");
+        require(!trainingActive(), "Terminez l’entraînement.");
         auto game = playoutGame(index);
         replaceGame(std::move(game));
         dirty_ = true;
@@ -124,13 +122,13 @@ void Controller::openPlayout(int index) {
 }
 void Controller::savePlayouts() {
     try {
-        need(playoutRunner_ && !playoutRunner_->running() && !playoutRunner_->games().empty(), "Aucune partie à enregistrer.");
+        require(playoutRunner_ && !playoutRunner_->running() && !playoutRunner_->games().empty(), "Aucune partie à enregistrer.");
         const auto path = QDir(QStandardPaths::writableLocation(QStandardPaths::TempLocation)).filePath("trait64-simulees.pgn");
         QSaveFile file(path);
-        need(file.open(QIODevice::WriteOnly), "Impossible d’écrire le fichier.");
+        require(file.open(QIODevice::WriteOnly), "Impossible d’écrire le fichier.");
         for (int i = 0; i < int(playoutRunner_->games().size()); ++i)
             file.write(QByteArray::fromStdString(playoutGame(i).pgn() + "\n\n"));
-        need(file.commit(), "Impossible d’écrire le fichier.");
+        require(file.commit(), "Impossible d’écrire le fichier.");
         importLabeled(QUrl::fromLocalFile(path).toString(),
                       tr("Parties simulées du %1").arg(QLocale().toString(QDateTime::currentDateTime(), "d MMM yyyy, HH:mm")), false);
     } catch (const std::exception &e) {

@@ -30,7 +30,7 @@ void Controller::unleashEngineOnce() {
     // l'utilisateur a choisi lui-même n'est pas touché.
     if (settings_.value("engine/unleashed").toBool())
         return;
-    const int oldHash = t64::legacyHashMb(), newHash = t64::recommendedHashMb();
+    const int oldHash = t64::legacyHashMb(), newHash = t64::recommendedHashMb(t64::EngineShare::Full);
     const auto lift = [&](QVariantMap &values) {
         bool changed = false;
         if (values.value("analysisDepth").toInt() == 24) {
@@ -62,6 +62,56 @@ void Controller::unleashEngineOnce() {
     if (any)
         settings_.setValue("engineProfiles", profiles);
     settings_.setValue("engine/unleashed", true);
+}
+void Controller::calmEngineOnce() {
+    // Le moteur prenait d'office tous les cœurs sauf un et le quart de la mémoire. Qui n'a rien
+    // choisi passe au réglage équilibré ; qui avait réglé d'autres valeurs les garde.
+    if (settings_.value("engine/balanced").toBool())
+        return;
+    const auto calm = [](const QVariant &threads, const QVariant &hash) {
+        return (!threads.isValid() || threads.toInt() == t64::recommendedThreads(t64::EngineShare::Full)) &&
+               (!hash.isValid() || hash.toInt() == t64::recommendedHashMb(t64::EngineShare::Full));
+    };
+    if (calm(settings_.value("threads"), settings_.value("hash"))) {
+        settings_.remove("threads");
+        settings_.remove("hash");
+    }
+    auto profiles = settings_.value("engineProfiles").toList();
+    for (auto &entry : profiles)
+        if (auto profile = entry.toMap(); calm(profile["threads"], profile["hash"])) {
+            profile["threads"] = t64::recommendedThreads();
+            profile["hash"] = t64::recommendedHashMb();
+            entry = profile;
+        }
+    if (!profiles.isEmpty())
+        settings_.setValue("engineProfiles", profiles);
+    settings_.setValue("engine/balanced", true);
+}
+namespace {
+struct Level {
+    const char *name;
+    t64::EngineShare effort;
+    int depth; // 0 : sans limite
+};
+constexpr Level kLevels[] = {{"light", t64::EngineShare::Light, 22}, {"balanced", t64::EngineShare::Balanced, 0}, {"full", t64::EngineShare::Full, 0}};
+} // namespace
+// Le niveau que disent les trois réglages, ou rien s'ils ont été choisis un à un.
+QString Controller::effortLevel(int threads, int hash, int depth) {
+    for (const auto &level : kLevels)
+        if (threads == t64::recommendedThreads(level.effort) && hash == t64::recommendedHashMb(level.effort) && depth == level.depth)
+            return level.name;
+    return {};
+}
+void Controller::setEffort(const QString &name) {
+    for (const auto &level : kLevels)
+        if (name == level.name) {
+            setPreference("threads", t64::recommendedThreads(level.effort));
+            setPreference("hash", t64::recommendedHashMb(level.effort));
+            setPreference("analysisDepth", level.depth);
+            // Un moteur déjà lancé garderait ses anciens fils jusqu'au prochain démarrage.
+            if (engine_.running())
+                startEngine();
+        }
 }
 
 const QList<QPair<QString, QString>> &Controller::defaultShortcuts() {
@@ -268,6 +318,7 @@ QVariantMap Controller::preferences() const {
 #endif
     // Posées après la fusion : ce sont des constats sur la machine, pas des réglages.
     // L'interface s'en sert pour dire ce qu'elle a trouvé plutôt qu'un nombre nu.
+    defaults["effort"] = effortLevel(defaults["threads"].toInt(), defaults["hash"].toInt(), defaults["analysisDepth"].toInt());
     defaults["cpuCores"] = int(std::max(1u, std::thread::hardware_concurrency()));
     defaults["memoryMb"] = double(t64::installedMemoryMb());
     static const auto fonts = QFontDatabase::families();

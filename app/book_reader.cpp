@@ -2,20 +2,29 @@
 #include "book_reader.h"
 #include "bookfile.h"
 #include "diagram_reader.h"
+#include "require.h"
 #include "scanned.h"
+#include <QClipboard>
 #include <QFile>
 #include <QFileInfo>
+#include <QGuiApplication>
 #include <QImageReader>
 #include <QMutex>
+#include <QPageSize>
 #include <QPainter>
+#include <QPdfWriter>
 #include <QQmlEngine>
 #include <QQuickImageProvider>
+#include <QAbstractTextDocumentLayout>
 #include <QRegularExpression>
+#include <QSaveFile>
 #include <QSettings>
 #include <QTemporaryDir>
+#include <QTextDocument>
 #include <QtConcurrentRun>
 #include <map>
 #ifdef T64_HAVE_PDF
+#include <QPdfBookmarkModel>
 #include <QPdfDocument>
 #include <QPdfSelection>
 #endif
@@ -159,6 +168,51 @@ class BookFile {
                     return found;
         return -1;
     }
+    // Le texte entre deux points de la page, et ses lignes en fractions.
+    QVariantMap between(int page, QPointF from, QPointF to) {
+        const QMutexLocker lock(&mutex);
+        const auto size = document.pagePointSize(page);
+        if (size.isEmpty())
+            return {};
+        QVariantList boxes;
+        const auto keep = [&](const QRectF &box) {
+            if (!box.isEmpty())
+                boxes << QVariant(QVariantList{box.x(), box.y(), box.width(), box.height()});
+        };
+        if (const auto *scan = scanned(page)) {
+            const int a = scan->characterAt(from), b = scan->characterAt(to);
+            if (a < 0 || b < 0)
+                return {};
+            const int start = std::min(a, b), length = std::abs(a - b) + 1;
+            keep(scan->boundsOf(start, length));
+            return {{"text", texts[size_t(page)].mid(start, length)}, {"boxes", boxes}};
+        }
+        const auto points = [&](QPointF p) { return QPointF(p.x() * size.width(), p.y() * size.height()); };
+        const auto chosen = document.getSelection(page, points(from), points(to));
+        if (!chosen.isValid())
+            return {};
+        for (const auto &line : chosen.bounds()) {
+            const auto box = line.boundingRect();
+            keep({box.x() / size.width(), box.y() / size.height(), box.width() / size.width(), box.height() / size.height()});
+        }
+        return {{"text", QString::fromStdString(plain(chosen.text()))}, {"boxes", boxes}};
+    }
+    QVariantList outline() {
+        QPdfBookmarkModel model;
+        model.setDocument(&document);
+        QVariantList out;
+        const std::function<void(const QModelIndex &, int)> walk = [&](const QModelIndex &parent, int level) {
+            for (int row = 0; row < model.rowCount(parent) && out.size() < 5000 && level < 8; ++row) {
+                const auto index = model.index(row, 0, parent);
+                out << QVariantMap{{"title", index.data(int(QPdfBookmarkModel::Role::Title)).toString().simplified()},
+                                   {"page", index.data(int(QPdfBookmarkModel::Role::Page))},
+                                   {"level", level}};
+                walk(index, level + 1);
+            }
+        };
+        walk({}, 0);
+        return out;
+    }
     QRectF boundsOf(int page, int start, int length) {
         const QMutexLocker lock(&mutex);
         if (const auto *scan = scanned(page))
@@ -229,6 +283,12 @@ BookReader::BookReader(const QString &folder, QObject *parent)
         }
         path_ = opened.path;
         placement_.clear();
+        notes_.open(folder_, path_);
+        outline_.clear();
+#ifdef T64_HAVE_PDF
+        if (opened.file->pdf)
+            outline_ = opened.file->outline();
+#endif
         int page = 0;
         for (const auto &row : recent())
             if (row.toMap()["path"] == path_)
@@ -236,9 +296,15 @@ BookReader::BookReader(const QString &folder, QObject *parent)
         book_ = {{"title", opened.file->title}, {"pages", opened.file->count()}, {"pdf", opened.file->pdf},
                  {"page", page},                {"serial", serial_}};
         emit bookChanged();
+        emit annotationsChanged();
         remember(page);
     });
     connect(&seeking_, &QFutureWatcher<Found>::finished, this, &BookReader::showFound);
+    connect(&exporting_, &QFutureWatcher<QString>::finished, this, [this] {
+        emit busyChanged();
+        const auto error = exporting_.result();
+        emit message(error.isEmpty() ? QStringLiteral("Pages annotées enregistrées en PDF.") : error, !error.isEmpty());
+    });
     connect(&searching_, &QFutureWatcher<QVariantList>::finished, this, [this] { emit searched(searching_.result()); });
 }
 BookReader::~BookReader() {
@@ -246,6 +312,7 @@ BookReader::~BookReader() {
     opening_.waitForFinished();
     seeking_.waitForFinished();
     searching_.waitForFinished();
+    exporting_.waitForFinished();
 }
 void BookReader::attach(QQmlEngine *engine, const BookReader &reader) {
     engine->addImageProvider("book", new PageProvider(reader.shelf_));
@@ -349,7 +416,10 @@ void BookReader::close() {
     }
     path_.clear();
     book_.clear();
+    outline_.clear();
+    notes_.close();
     emit bookChanged();
+    emit annotationsChanged();
 }
 double BookReader::ratio(int page) const {
     const auto file = shelf_->current();
@@ -509,5 +579,110 @@ void BookReader::search(const QString &words) {
         }
         return found;
     }));
+}
+
+QVariantMap BookReader::selectText(int page, double fromX, double fromY, double toX, double toY) const {
+#ifdef T64_HAVE_PDF
+    const auto file = shelf_->current();
+    if (file && file->pdf && page >= 0 && page < file->count())
+        return file->between(page, {fromX, fromY}, {toX, toY});
+#else
+    Q_UNUSED(page) Q_UNUSED(fromX) Q_UNUSED(fromY) Q_UNUSED(toX) Q_UNUSED(toY)
+#endif
+    return {};
+}
+void BookReader::copy(const QString &text) const {
+    QGuiApplication::clipboard()->setText(text);
+}
+void BookReader::changeNotes(const std::function<void()> &change) {
+    try {
+        change();
+    } catch (const std::exception &e) {
+        emit message(QString::fromUtf8(e.what()), true);
+    }
+    emit annotationsChanged();
+}
+int BookReader::annotate(int page, const QVariantMap &annotation) {
+    int id = 0;
+    if (page < book_["pages"].toInt())
+        changeNotes([&] { id = notes_.add(page, annotation); });
+    return id;
+}
+void BookReader::eraseAnnotation(int id) {
+    changeNotes([&] { notes_.remove(id); });
+}
+void BookReader::writeAnnotation(int id, const QString &text) {
+    changeNotes([&] { notes_.edit(id, text); });
+}
+void BookReader::undoAnnotation() {
+    changeNotes([&] { notes_.undo(); });
+}
+void BookReader::exportAnnotated(const QString &target) {
+#ifdef T64_HAVE_PDF
+    const auto file = shelf_->current();
+    if (!file || !file->pdf || notes_.all().isEmpty() || exporting_.isRunning())
+        return;
+    const auto path = QUrl(target).isLocalFile() ? QUrl(target).toLocalFile() : target;
+    if (QFileInfo(path).absoluteFilePath() == QFileInfo(path_).absoluteFilePath()) {
+        emit message("Choisissez un autre fichier que le livre lui-même.", true);
+        return;
+    }
+    exporting_.setFuture(QtConcurrent::run([file, path, notes = notes_]() -> QString {
+        try {
+            const auto pages = notes.pages();
+            const auto sizeOf = [&](int page) { return QPageSize(QSizeF(595, 595 * file->ratios.at(size_t(page))), QPageSize::Point); };
+            QSaveFile out(path);
+            require(out.open(QIODevice::WriteOnly), out.errorString());
+            QPdfWriter writer(&out);
+            writer.setTitle(file->title);
+            writer.setResolution(200);
+            writer.setPageMargins(QMarginsF(0, 0, 0, 0));
+            writer.setPageSize(sizeOf(pages.front()));
+            QPainter painter(&writer);
+            QString texts;
+            for (const int page : pages) {
+                if (page >= file->count())
+                    continue;
+                if (page != pages.front()) {
+                    writer.setPageSize(sizeOf(page));
+                    writer.newPage();
+                }
+                auto sheet = file->render(page, 1653);
+                {
+                    QPainter ink(&sheet);
+                    notes.paint(ink, page, sheet.size());
+                }
+                painter.drawImage(QRectF(0, 0, writer.width(), writer.height()), sheet);
+                int number = 0;
+                for (const auto &row : notes.onPage(page))
+                    if (const auto text = row.toMap()["text"].toString(); !text.isEmpty())
+                        texts += QStringLiteral("<p><b>%1.%2</b> ").arg(page + 1).arg(++number) +
+                                 text.toHtmlEscaped().replace('\n', "<br>") + "</p>";
+            }
+            if (!texts.isEmpty()) {
+                writer.setPageSize(QPageSize(QPageSize::A4));
+                QTextDocument document;
+                document.documentLayout()->setPaintDevice(&writer);
+                document.setHtml(texts);
+                const QRectF body(120, 140, writer.width() - 240, writer.height() - 280);
+                document.setPageSize(body.size());
+                for (int page = 0; page < document.pageCount(); ++page) {
+                    writer.newPage();
+                    painter.save();
+                    painter.translate(body.x(), body.y() - page * body.height());
+                    document.drawContents(&painter, QRectF(0, page * body.height(), body.width(), body.height()));
+                    painter.restore();
+                }
+            }
+            require(painter.end() && out.commit(), out.errorString());
+            return {};
+        } catch (const std::exception &e) {
+            return QString::fromUtf8(e.what());
+        }
+    }));
+    emit busyChanged();
+#else
+    Q_UNUSED(target)
+#endif
 }
 } // namespace t64

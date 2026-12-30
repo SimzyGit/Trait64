@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+#include "require.h"
 #include "queue.h"
 #include "database.h"
 #include "hardware.h"
@@ -22,10 +23,6 @@
 
 namespace t64 {
 namespace {
-void require(bool ok, const QString &message) {
-    if (!ok)
-        throw std::runtime_error(message.toStdString());
-}
 QString str(const std::string &text) {
     return QString::fromStdString(text);
 }

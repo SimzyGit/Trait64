@@ -1,17 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "controller.h"
 #include "move_notation.h"
+#include "require.h"
 #include <algorithm>
+using t64::require;
 
 namespace {
 QString qs(const std::string &text) { return QString::fromStdString(text); }
-} // namespace
-
-namespace {
-void require(bool ok, const QString &error) {
-    if (!ok)
-        throw std::runtime_error(error.toStdString());
-}
 } // namespace
 
 void Controller::refreshRepertoires(bool overview) {
@@ -84,7 +79,8 @@ QStringList Controller::allTags() const {
                 for (const auto &tag : row.toMap()["tags"].toStringList())
                     if (!tags.contains(tag, Qt::CaseInsensitive))
                         tags << tag;
-    } catch (const std::exception &) {
+    } catch (const std::exception &e) {
+        qWarning() << "Étiquettes :" << e.what();
     }
     tags.sort(Qt::CaseInsensitive);
     return tags;

@@ -85,7 +85,7 @@ TDialog {
                             }
                         }
                         TButton { text: qsTr("Créer un jeton sur Lichess")
-                                  onClicked: Qt.openUrlExternally("https://lichess.org/account/oauth/token/create?description=Trait64") }
+                                  onClicked: controller.openLink("https://lichess.org/account/oauth/token/create?description=Trait64") }
                     }
                 }
             }

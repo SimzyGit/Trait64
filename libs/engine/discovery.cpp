@@ -39,7 +39,7 @@ bool looksLikeEngine(const QString &fileName) {
     return false;
 }
 
-QStringList engineSearchFolders(const QString &home, const QString &pathVariable, const QStringList &extra) {
+QStringList engineSearchFolders(const QString &home, const QString &pathVariable, const QStringList &extra, bool everywhere) {
     QStringList folders = extra;
 #ifdef Q_OS_WIN
     folders += pathVariable.split(';', Qt::SkipEmptyParts);
@@ -54,7 +54,8 @@ QStringList engineSearchFolders(const QString &home, const QString &pathVariable
             << "/snap/bin" << "/var/lib/flatpak/exports/bin" << "/opt" << "/Applications";
 #endif
     // Et là où l'on pose un moteur téléchargé à la main.
-    if (!home.isEmpty())
+    // Un site peut y déposer un « stockfish.exe » : on n'y cherche que si on nous le demande.
+    if (!home.isEmpty() && everywhere)
         for (const auto *relative : {".local/bin", "bin", "Downloads", "Téléchargements", "Desktop", "Bureau",
                                      "Documents", "stockfish", "Stockfish", "engines", "Engines", "chess",
                                      "Chess", "Applications", ".local/share/flatpak/exports/bin"})

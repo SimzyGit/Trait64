@@ -5,11 +5,13 @@
 #include "move_notation.h"
 #include "syzygy.h"
 #include "syzygy_download.h"
+#include "require.h"
 #include <QDir>
 #include <QDirIterator>
 #include <QFile>
 #include <QSaveFile>
 #include <QStorageInfo>
+using t64::require;
 
 void Controller::initContent() {
     content_ = std::make_unique<t64::Content>(dataPath_ + "/content");
@@ -199,13 +201,6 @@ QString Controller::syzygyStatus(const QString &folder) const {
         .arg(tables.files)
         .arg(tables.largest);
 }
-
-namespace {
-void require(bool ok, const char *error) {
-    if (!ok)
-        throw std::runtime_error(error);
-}
-} // namespace
 
 // Le dossier choisi, sinon un dossier à Trait64 : les tables y arrivent, et il devient
 // celui des paramètres.

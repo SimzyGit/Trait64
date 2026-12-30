@@ -149,7 +149,7 @@ TDialog {
                     Label { visible: reveal.checked; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: root.lesson.summary || ""; lineHeight: 1.15 }
                     Label {
                         Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText; textFormat: Text.StyledText
-                        linkColor: palette.link; onLinkActivated: link => Qt.openUrlExternally(link)
+                        linkColor: palette.link; onLinkActivated: link => controller.openLink(link)
                         text: root.lesson.url ? '<a href="' + root.lesson.url + '">' + root.lesson.source + '</a>' : (root.lesson.source || "")
                     }
                 }

@@ -3,16 +3,14 @@
 // calcule, puis le moteur juge la fin de chacune et dit ce qu'il joue lui-même. On voit
 // ainsi où le calcul s'est trompé, sans que le moteur ait soufflé pendant l'exercice.
 #include "controller.h"
+#include "require.h"
 #include <QFileInfo>
 #include <stdexcept>
+using t64::require;
 
 namespace {
 QString s(const std::string &text) {
     return QString::fromStdString(text);
-}
-void require(bool ok, const char *message) {
-    if (!ok)
-        throw std::runtime_error(message);
 }
 // Le texte d'une variante, de la position de départ à `leaf`, numéros compris.
 QString lineText(const t64::Game &game, int from, int leaf) {

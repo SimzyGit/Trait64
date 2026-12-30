@@ -32,8 +32,18 @@ TDialog {id:settingsDialog;required property var shell;signal chooseEngine();sig
         TCheckBox {objectName:"softwareRendering";text:qsTr("Affichage sans la carte graphique");checked:controller.preferences.softwareRendering;onToggled:controller.setPreference("softwareRendering",checked)
             ToolTip.visible:hovered;ToolTip.text:qsTr("Au prochain lancement. Plus lent, mais sûr : à essayer si Trait64 se ferme tout seul, clignote ou reste noir.")}
         TButton {text:qsTr("Créer une sauvegarde automatique maintenant");onClicked:controller.automaticBackup()}
+        RowLayout {Layout.fillWidth:true;spacing:8
+            Label {text:qsTr("Effort de l’ordinateur");color:shell.muted}
+            Repeater {
+                model:[["light",qsTr("Économe")],["balanced",qsTr("Équilibré")],["full",qsTr("Maximum")]]
+                TButton {required property var modelData;objectName:"effort-"+modelData[0];text:modelData[1];accent:controller.preferences.effort===modelData[0];onClicked:controller.setEffort(modelData[0])}
+            }
+            Item {Layout.fillWidth:true}
+        }
+        Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;color:shell.muted;font.pixelSize:Math.round(11*controller.preferences.textScale)
+            text:qsTr("Économe : un quart des cœurs, peu de mémoire, l’analyse s’arrête à la profondeur 22. Équilibré : la moitié des cœurs. Maximum : tout sauf un cœur. Le moteur se met en pause quand la fenêtre est réduite.")}
         GridLayout {columns:settingsScroll.availableWidth>700*shell.textScale?4:2;columnSpacing:14;rowSpacing:10;Layout.fillWidth:true
-            Label {text:qsTr("Fils de calcul");color:shell.muted;ToolTip.visible:threadsHover.hovered;ToolTip.text:qsTr("Votre processeur offre %1 cœurs. Trait64 en laisse un libre pour que la machine reste fluide pendant l’analyse.").arg(controller.preferences.cpuCores);HoverHandler {id:threadsHover}}
+            Label {text:qsTr("Fils de calcul");color:shell.muted;ToolTip.visible:threadsHover.hovered;ToolTip.text:qsTr("Votre processeur offre %1 cœurs.").arg(controller.preferences.cpuCores);HoverHandler {id:threadsHover}}
             TSpinBox {from:1;to:1024;value:controller.preferences.threads;onValueModified:controller.setPreference("threads",value)}
             Label {text:qsTr("Mémoire (Mio)");color:shell.muted;ToolTip.visible:hashHover.hovered;ToolTip.text:qsTr("Table de hachage du moteur. Votre machine dispose de %1 Mio.").arg(Math.round(controller.preferences.memoryMb));HoverHandler {id:hashHover}}
             TSpinBox {from:16;to:262144;stepSize:64;value:controller.preferences.hash;onValueModified:controller.setPreference("hash",value)}

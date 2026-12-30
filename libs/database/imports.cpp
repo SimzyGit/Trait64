@@ -3,6 +3,7 @@
 #include "writing.h"
 #include "parallel.h"
 #include "hardware.h"
+#include "require.h"
 #include <filesystem>
 #include <QCryptographicHash>
 #include <QDateTime>
@@ -21,10 +22,6 @@
 
 namespace t64 {
 namespace {
-void require(bool ok, const QString &error) {
-    if (!ok)
-        throw std::runtime_error(error.toStdString());
-}
 QString lockPath(const QString &database) {
     return QFileInfo(database).canonicalFilePath() + ".import.lock";
 }

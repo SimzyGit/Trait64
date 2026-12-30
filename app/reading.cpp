@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Ce que le lecteur de livres trouve arrive sur l'échiquier.
 #include "controller.h"
+#include "require.h"
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+using t64::require;
 
 void Controller::setupReader() {
     setupCapture();
@@ -86,8 +88,8 @@ bool Controller::canKeepPrinted() const {
 void Controller::keepPrinted() {
     try {
         const auto found = std::find_if(studies_.begin(), studies_.end(), [](const Study &s) { return s.reading; });
-        need(canKeepPrinted(), "Ouvrez d’abord l’étude à compléter, puis cliquez un coup du livre.");
-        need(!trainingActive(), "Terminez l’entraînement.");
+        require(canKeepPrinted(), "Ouvrez d’abord l’étude à compléter, puis cliquez un coup du livre.");
+        require(!trainingActive(), "Terminez l’entraînement.");
         const auto study = int(found - studies_.begin());
         auto copy = found->position.game;
         // La position compte, pas le numéro du coup : un diagramme ne le donne pas.
@@ -96,7 +98,7 @@ void Controller::keepPrinted() {
         int at = found->position.node;
         if (place(copy.nodes[at].fen) != start) {
             const auto same = std::find_if(copy.nodes.begin(), copy.nodes.end(), [&](const auto &n) { return place(n.fen) == start; });
-            need(same != copy.nodes.end(), "La position de départ de ces coups n’est pas dans votre étude.");
+            require(same != copy.nodes.end(), "La position de départ de ces coups n’est pas dans votre étude.");
             at = int(same - copy.nodes.begin());
         }
         const auto places = copy.graft(game_, at);

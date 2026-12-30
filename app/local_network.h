@@ -8,6 +8,7 @@
 #include <QNetworkAccessManager>
 #include <QNetworkRequest>
 #include <QQmlNetworkAccessManagerFactory>
+#include <QQuickStyle>
 
 namespace t64 {
 class LocalOnlyNetwork final : public QNetworkAccessManager {
@@ -15,6 +16,9 @@ public:
     using QNetworkAccessManager::QNetworkAccessManager;
     static bool allowed(const QUrl &url) {
         const auto scheme = url.scheme().toLower();
+        // file://serveur/partage : Windows s'y présenterait avec le mot de passe de la session.
+        if (!url.host().isEmpty() && scheme != "qrc")
+            return false;
         return scheme == "qrc" || scheme == "file" || scheme == "data" || scheme.isEmpty();
     }
 
@@ -30,4 +34,11 @@ class LocalOnlyNetworkFactory final : public QQmlNetworkAccessManagerFactory {
 public:
     QNetworkAccessManager *create(QObject *parent) override { return new LocalOnlyNetwork(parent); }
 };
+// Le style « Basic » de Qt, dont les étiquettes montrent un texte tel quel. Par défaut, Qt lit
+// comme du HTML un nom de joueur qui en a l'air, et ouvre lui-même les images file:// sans
+// passer par le gestionnaire ci-dessus.
+inline void usePlainLabels() {
+    QQuickStyle::setStyle("Trait64Style");
+    QQuickStyle::setFallbackStyle("Basic");
+}
 } // namespace t64

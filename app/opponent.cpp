@@ -18,12 +18,10 @@
 #include <QUrlQuery>
 #include <QtConcurrent>
 #include "fide.h"
+#include "require.h"
+using t64::require;
 
 namespace {
-void need(bool ok, const QString &text) {
-    if (!ok)
-        throw std::runtime_error(text.toStdString());
-}
 QStringList toNames(const QVariant &value) {
     return value.toStringList();
 }
@@ -32,10 +30,10 @@ QStringList toNames(const QVariant &value) {
 void Controller::prepareOpponent(const QString &site, const QString &query) {
     try {
         const auto wanted = query.simplified();
-        need(!wanted.isEmpty(), tr("Indiquez un pseudo, un nom ou un identifiant FIDE."));
-        need(!busy(), tr("Un traitement est déjà en cours."));
+        require(!wanted.isEmpty(), tr("Indiquez un pseudo, un nom ou un identifiant FIDE."));
+        require(!busy(), tr("Un traitement est déjà en cours."));
         if (site == "lichess" || site == "chesscom") {
-            need(t64::OnlineGames::validUser(wanted),
+            require(t64::OnlineGames::validUser(wanted),
                  tr("Pseudo invalide : lettres, chiffres, - et _ uniquement."));
             opponent_ = {
                 {"status", "downloading"}, {"site", site}, {"name", wanted}, {"names", QStringList{wanted}}};
@@ -201,7 +199,7 @@ QVariantMap Controller::sparPlan() const {
 
 void Controller::sparOpponent(bool humanWhite, int minutes, int increment) {
     try {
-        need(opponent_["status"] == "ready", tr("Préparez d’abord un joueur."));
+        require(opponent_["status"] == "ready", tr("Préparez d’abord un joueur."));
         const auto plan = sparPlan();
         stopPlaying();
         newGame();
@@ -422,12 +420,12 @@ QString diagram(const QString &fen, int cell = 24) {
 
 void Controller::exportOpponentPdf(const QString &url) {
     try {
-        need(opponent_["status"] == "ready", tr("Préparez d’abord un joueur."));
+        require(opponent_["status"] == "ready", tr("Préparez d’abord un joueur."));
         const auto names = toNames(opponent_["names"]);
         const auto name = opponent_["name"].toString();
         db_->validateOutputPath(localPath(url));
         QSaveFile file(localPath(url));
-        need(file.open(QIODevice::WriteOnly), file.errorString());
+        require(file.open(QIODevice::WriteOnly), file.errorString());
         {
             QPdfWriter writer(&file);
             writer.setResolution(96);
@@ -522,7 +520,7 @@ void Controller::exportOpponentPdf(const QString &url) {
             doc.setPageSize(writer.pageLayout().paintRectPixels(writer.resolution()).size());
             doc.print(&writer);
         }
-        need(file.commit(), file.errorString());
+        require(file.commit(), file.errorString());
         emit message(tr("Dossier de préparation enregistré."));
     } catch (const std::exception &e) {
         fail(e);
@@ -634,10 +632,10 @@ QString Controller::matchSheet(bool white, qint64 repertoire, const QString &rem
 void Controller::exportMatchSheet(const QString &url, bool white, qint64 repertoire, const QString &reminders) {
     try {
         const auto html = matchSheet(white, repertoire, reminders);
-        need(!html.isEmpty(), tr("Préparez d’abord un joueur."));
+        require(!html.isEmpty(), tr("Préparez d’abord un joueur."));
         db_->validateOutputPath(localPath(url));
         QSaveFile file(localPath(url));
-        need(file.open(QIODevice::WriteOnly), file.errorString());
+        require(file.open(QIODevice::WriteOnly), file.errorString());
         {
             QPdfWriter writer(&file);
             writer.setResolution(96);
@@ -655,7 +653,7 @@ void Controller::exportMatchSheet(const QString &url, bool white, qint64 reperto
             }
             doc.print(&writer);
         }
-        need(file.commit(), file.errorString());
+        require(file.commit(), file.errorString());
         emit message(tr("Fiche d’avant-match enregistrée."));
     } catch (const std::exception &e) {
         fail(e);

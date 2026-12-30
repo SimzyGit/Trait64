@@ -3,6 +3,7 @@
 // coups par couleur, et les ouvertures où il marque peu.
 #include "database.h"
 #include "names.h"
+#include "require.h"
 #include <QSqlError>
 #include <QSqlQuery>
 #include <algorithm>
@@ -11,10 +12,6 @@
 
 namespace t64 {
 namespace {
-void need(bool ok, const QString &message) {
-    if (!ok)
-        throw std::runtime_error(message.toStdString());
-}
 QString marks(qsizetype count) {
     QStringList list;
     for (qsizetype i = 0; i < count; ++i)
@@ -40,7 +37,7 @@ int Database::recentElo(const QStringList &names) const {
                           "ORDER BY date DESC LIMIT 1").arg(QLatin1String(side)));
         for (const auto &name : names) {
             q.bindValue(0, name);
-            need(q.exec(), q.lastError().text());
+            require(q.exec(), q.lastError().text());
             if (q.next() && (elo == 0 || q.value(1).toString() > latest)) {
                 elo = q.value(0).toInt();
                 latest = q.value(1).toString();
@@ -51,7 +48,7 @@ int Database::recentElo(const QStringList &names) const {
 }
 qint64 Database::lastGameId() const {
     QSqlQuery q(db_);
-    need(q.exec("SELECT max(id) FROM games"), q.lastError().text());
+    require(q.exec("SELECT max(id) FROM games"), q.lastError().text());
     return q.next() ? q.value(0).toLongLong() : 0;
 }
 QVariantList Database::gamesSince(const QVariantList &players) const {
@@ -91,7 +88,7 @@ QVariantList Database::gamesSince(const QVariantList &players) const {
     q.setForwardOnly(true);
     q.prepare("SELECT id,white,black FROM games WHERE id>? AND deleted=0");
     q.addBindValue(oldest);
-    need(q.exec(), q.lastError().text());
+    require(q.exec(), q.lastError().text());
     while (q.next()) {
         const auto id = q.value(0).toLongLong();
         for (const int side : {1, 2}) {
@@ -122,7 +119,7 @@ QStringList Database::playerSpellings(const QString &name) const {
     q.prepare(
         "SELECT name FROM player_counts WHERE games>0 AND name LIKE ? ORDER BY name");
     q.addBindValue("%" + surname + "%");
-    need(q.exec(), q.lastError().text());
+    require(q.exec(), q.lastError().text());
     QStringList out{name};
     while (q.next()) {
         const auto found = q.value(0).toString();
@@ -134,7 +131,7 @@ QStringList Database::playerSpellings(const QString &name) const {
 
 qint64 Database::collectPlayerGames(const QVariantMap &source, const QStringList &names) {
     const auto id = registerSource(source);
-    need(id > 0, "Base de préparation impossible à créer.");
+    require(id > 0, "Base de préparation impossible à créer.");
     if (names.isEmpty())
         return id;
     QSqlQuery q(db_);
@@ -143,7 +140,7 @@ qint64 Database::collectPlayerGames(const QVariantMap &source, const QStringList
     for (int i = 0; i < 2; ++i)
         for (const auto &n : names)
             q.addBindValue(n);
-    need(q.exec(), q.lastError().text());
+    require(q.exec(), q.lastError().text());
     QList<qint64> games;
     while (q.next())
         games << q.value(0).toLongLong();
@@ -175,7 +172,7 @@ int Database::recentRating(const QStringList &names, int games) const {
         for (const auto &n : names)
             q.addBindValue(n);
     q.addBindValue(games);
-    need(q.exec(), q.lastError().text());
+    require(q.exec(), q.lastError().text());
     return q.next() ? int(std::lround(q.value(0).toDouble())) : 0;
 }
 
@@ -207,7 +204,7 @@ QVariantList Database::filteredTree(const QString &fen, const TreeFilter &filter
         q.addBindValue(filter.eloMax > 0 ? filter.eloMax : 4000);
     }
     q.addBindValue(filter.sample);
-    need(q.exec(), q.lastError().text());
+    require(q.exec(), q.lastError().text());
     QVariantList moves;
     while (q.next())
         moves << QVariantMap{{"uci", q.value(0)},   {"san", q.value(1)},  {"count", q.value(2)},
@@ -232,7 +229,7 @@ QVariantMap Database::opponentTree(const QStringList &names, bool white, const Q
     QSqlQuery common(db_);
     common.prepare("SELECT COALESCE(SUM(count),0) FROM opening_stats WHERE key=?");
     common.addBindValue(key);
-    need(common.exec() && common.next(), common.lastError().text());
+    require(common.exec() && common.next(), common.lastError().text());
     const bool byPlayer = common.value(0).toLongLong() > 5000;
     q.prepare(
         "SELECT p.game_id,p.uci,p.san,g.result,g.date FROM " +
@@ -242,7 +239,7 @@ QVariantMap Database::opponentTree(const QStringList &names, bool white, const Q
     q.addBindValue(key);
     for (const auto &n : names)
         q.addBindValue(n);
-    need(q.exec(), q.lastError().text());
+    require(q.exec(), q.lastError().text());
     struct Move {
         QString san, last;
         int games = 0, finished = 0;
@@ -302,7 +299,7 @@ QVariantList Database::opponentWeaknesses(const QStringList &names, int minimum)
     for (int i = 0; i < 2; ++i)
         for (const auto &n : names)
             q.addBindValue(n);
-    need(q.exec(), q.lastError().text());
+    require(q.exec(), q.lastError().text());
     struct Tally {
         int games = 0;
         double points = 0;
@@ -349,7 +346,7 @@ QVariantList Database::openingLines(const QStringList &names, const QString &eco
         for (const auto &n : names)
             q.addBindValue(n);
     q.addBindValue(std::clamp(maxPlies, 2, 40));
-    need(q.exec(), q.lastError().text());
+    require(q.exec(), q.lastError().text());
     // Un arbre des coups par couleur : chaque nœud compte ses parties et leurs points.
     struct LineNode {
         QMap<QString, int> children;

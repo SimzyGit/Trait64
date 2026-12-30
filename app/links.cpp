@@ -5,8 +5,20 @@
 #include "controller.h"
 #include <QDir>
 #include <QFileInfo>
+#include <QDesktopServices>
 #include <QUrl>
 
+bool Controller::openLink(const QUrl &url) {
+    return (url.scheme() == "https" || url.scheme() == "http") && !url.host().isEmpty() && QDesktopServices::openUrl(url);
+}
+int Controller::trustedArguments(int count, char **values) {
+    for (int i = 1; i < count; ++i)
+        if (qstrnicmp(values[i], "trait64:", 8) == 0) {
+            values[1] = values[i];
+            return 2;
+        }
+    return count;
+}
 QString Controller::targetOf(const QStringList &arguments) {
     for (const auto &argument : arguments.mid(1)) {
         if (argument.startsWith("trait64:", Qt::CaseInsensitive))

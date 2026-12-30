@@ -13,7 +13,7 @@ namespace t64 {
 // Les dossiers où l'on regarde : ceux du PATH, les emplacements des paquets de chaque
 // système, et les endroits où l'on dépose un moteur téléchargé à la main.
 QStringList engineSearchFolders(const QString &home, const QString &pathVariable,
-                                const QStringList &extra = {});
+                                const QStringList &extra = {}, bool everywhere = true);
 // Les exécutables de ces dossiers, et de leurs sous-dossiers directs, dont le nom est
 // celui d'un moteur connu. Stockfish d'abord, puis par nom. Aucun n'est lancé.
 QStringList findEngines(const QStringList &folders);

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+#include "require.h"
 #include "cancellation.h"
 #include "writing.h"
 #include "database.h"
@@ -23,10 +24,6 @@ QString placeholders(int count) {
     for (int i = 0; i < count; ++i)
         marks << "?";
     return marks.join(',');
-}
-void check(bool ok, const QString &message) {
-    if (!ok)
-        throw std::runtime_error(message.toStdString());
 }
 } // namespace
 QVariantList Database::players() const {
@@ -811,18 +808,18 @@ QVariantList Database::duplicates() const {
     return out;
 }
 QVariantMap Database::compareWith(const QString &other) const {
-    check(QFileInfo(other).isFile(), "Base introuvable.");
-    check(QFileInfo(other).canonicalFilePath() != QFileInfo(path_).canonicalFilePath(),
+    require(QFileInfo(other).isFile(), "Base introuvable.");
+    require(QFileInfo(other).canonicalFilePath() != QFileInfo(path_).canonicalFilePath(),
           "Choisissez une autre base que la bibliothèque ouverte.");
     QSqlQuery q(db_);
     q.prepare("ATTACH DATABASE ? AS other");
     q.addBindValue(other);
-    check(q.exec(), "Base illisible : " + q.lastError().text());
+    require(q.exec(), "Base illisible : " + q.lastError().text());
     QVariantMap out;
     try {
         const auto count = [&](const QString &query) {
             QSqlQuery c(db_);
-            check(c.exec(query) && c.next(), "Ce fichier n’est pas une bibliothèque Trait64.");
+            require(c.exec(query) && c.next(), "Ce fichier n’est pas une bibliothèque Trait64.");
             return c.value(0).toLongLong();
         };
         const QString live = "deleted=0 AND fingerprint<>''";
@@ -838,7 +835,7 @@ QVariantMap Database::compareWith(const QString &other) const {
                   "AND o.deleted=0)");
         QVariantList players;
         QSqlQuery top(db_);
-        check(top.exec(
+        require(top.exec(
                   "SELECT name,count(*) n FROM (SELECT white name FROM other.games o WHERE " + live +
                   " AND NOT EXISTS(SELECT 1 FROM main.games g WHERE g.fingerprint=o.fingerprint AND "
                   "g.deleted=0) UNION ALL SELECT black FROM other.games o WHERE " +
@@ -862,7 +859,7 @@ QVariantMap Database::mergeDuplicates(const std::function<bool(int)> &progress) 
     // ont la même empreinte. Les noms et le résultat départagent, sans casse.
     QSqlQuery q(db_);
     q.setForwardOnly(true);
-    check(q.exec("SELECT id FROM games g WHERE deleted=0 AND fingerprint<>'' AND fingerprint IN (SELECT "
+    require(q.exec("SELECT id FROM games g WHERE deleted=0 AND fingerprint<>'' AND fingerprint IN (SELECT "
                  "fingerprint FROM games WHERE deleted=0 AND fingerprint<>'' GROUP BY fingerprint HAVING "
                  "COUNT(*)>1) ORDER BY fingerprint,lower(white),lower(black),result,id"),
           q.lastError().text());
@@ -923,7 +920,7 @@ QVariantMap Database::mergeDuplicates(const std::function<bool(int)> &progress) 
         QSqlQuery print(db_);
         print.prepare("SELECT fingerprint FROM games WHERE id=?");
         for (auto id : ids) {
-            check(!progress || progress(seen++), "Fusion interrompue : aucune partie modifiée.");
+            require(!progress || progress(seen++), "Fusion interrompue : aucune partie modifiée.");
             print.bindValue(0, id);
             run(print);
             const auto current = print.next() ? print.value(0).toByteArray() : QByteArray();
@@ -1056,7 +1053,7 @@ QVariantMap Database::repertoireGap(qint64 repertoire, const QStringList &names,
     meta.prepare("SELECT white FROM repertoires WHERE id=?");
     meta.addBindValue(repertoire);
     run(meta);
-    check(meta.next(), "Répertoire introuvable.");
+    require(meta.next(), "Répertoire introuvable.");
     const bool white = meta.value(0).toBool();
     // L'adversaire joue l'autre couleur : c'est à son trait qu'il sort de ce que le
     // répertoire attend de lui.

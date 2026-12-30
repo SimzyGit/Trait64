@@ -21,6 +21,7 @@ ComboBox {
     hoverEnabled:true
     font.pixelSize:Math.round((touch?14:12)*controller.preferences.fontScale*unit)
     contentItem:Text {
+        textFormat: Text.PlainText
         text:control.displayText
         font:control.font
         color:control.palette.buttonText
@@ -50,6 +51,7 @@ ComboBox {
         width:control.width
         text:control.translated(control.textRole?modelData[control.textRole]:modelData,index)
         highlighted:control.highlightedIndex===index
+        contentItem:Label {text:parent.text;font:parent.font;elide:Text.ElideRight;verticalAlignment:Text.AlignVCenter;color:control.palette.text}
         font:control.font
     }
 }

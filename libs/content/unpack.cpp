@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "unpack.h"
+#include "require.h"
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -10,13 +11,6 @@
 #include <stdexcept>
 
 namespace t64 {
-namespace {
-void require(bool ok, const QString &error) {
-    if (!ok)
-        throw std::runtime_error(error.toStdString());
-}
-} // namespace
-
 QByteArray unpackIfCompressed(const QString &path, qint64 limit) {
     QFile file(path);
     require(file.open(QIODevice::ReadOnly), file.errorString());

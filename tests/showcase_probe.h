@@ -102,6 +102,27 @@ int showcaseProbe(const QString &directory, const QString &output) {
                 qInfo("muet : page %d, %s", page, qPrintable(control));
             QAccessible::setActive(false);
         }
+        for (const auto *shelf : {"Grandes bases", "reference", "syzygy"}) {
+            window->setProperty("page", 0);
+            QMetaObject::invokeMethod(window->findChild<QObject *>("basesPage"), "download", Q_ARG(QVariant, QString(shelf)));
+            QTest::qWait(400);
+            grab(QString("download-%1").arg(QString(shelf).section(' ', 0, 0)));
+        }
+        // T64_BOOK : un livre ouvert depuis les études, à côté de la partie.
+        if (const QFileInfo book(qEnvironmentVariable("T64_BOOK")); book.isFile()) {
+            c.setPreference("bookFolder", book.absolutePath());
+            window->setProperty("page", 8);
+            window->findChild<QQuickItem *>("studiesTabBooks")->setProperty("checked", true);
+            QTest::qWait(600);
+            grab("books");
+            c.newGame();
+            c.move("e2e4");
+            QMetaObject::invokeMethod(window, "showReader", Q_ARG(QVariant, book.filePath()));
+            QTest::qWait(1500);
+            c.reader()->press(0, .37, .16);
+            QTest::qWait(1000);
+            grab("book-and-study");
+        }
         return 0;
     }
     window->setProperty("page", 1);

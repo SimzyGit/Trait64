@@ -3,6 +3,7 @@
 #include "puzzles.h"
 #include "controller.h"
 #include "tactics.h"
+#include "require.h"
 #include <QCryptographicHash>
 #include <QFile>
 #include <QSaveFile>
@@ -13,12 +14,9 @@
 #endif
 #include <QtConcurrent>
 #include <cmath>
+using t64::require;
 
 namespace {
-void need(bool ok, const QString &message) {
-    if (!ok)
-        throw std::runtime_error(message.toStdString());
-}
 QString qs(const std::string &text) {
     return QString::fromStdString(text);
 }
@@ -78,13 +76,13 @@ void Controller::startPuzzle(const QString &theme, const QString &source) {
 
 void Controller::startWoodpecker(int count, const QString &theme, const QString &source) {
     try {
-        need(!busy_, "Un traitement est déjà en cours.");
+        require(!busy_, "Un traitement est déjà en cours.");
         if (rushActive())
             endRush({});
         daily_ = false;
         const auto ids = db_->pickPuzzles(std::clamp(count, 10, 1000),
                                           settings_.value("puzzleRating", 1500).toInt(), 200, theme, source);
-        need(!ids.isEmpty(), "Aucun puzzle pour cette série : importez la base Lichess, ou élargissez le thème.");
+        require(!ids.isEmpty(), "Aucun puzzle pour cette série : importez la base Lichess, ou élargissez le thème.");
         QVariantList list;
         for (auto id : ids)
             list << id;
@@ -118,7 +116,7 @@ void Controller::stopWoodpecker() {
 
 void Controller::servePuzzle(const QString &theme, const QString &source) {
     try {
-        need(!busy_, "Un traitement est déjà en cours.");
+        require(!busy_, "Un traitement est déjà en cours.");
         if (trainingActive() && !puzzleId_)
             finishTraining();
         const int rating = settings_.value("puzzleRating", 1500).toInt();
@@ -130,7 +128,7 @@ void Controller::servePuzzle(const QString &theme, const QString &source) {
                 return;
             }
             next = db_->puzzle(ids[rushSeen_.size()].toLongLong());
-            need(!next.isEmpty(), "Un puzzle du duel a disparu de la base.");
+            require(!next.isEmpty(), "Un puzzle du duel a disparu de la base.");
             rushSeen_ << next["id"].toLongLong();
         } else if (rushActive()) {
             // Chaque puzzle résolu monte la barre de 60 points, à partir de 600 ; jamais
@@ -152,13 +150,13 @@ void Controller::servePuzzle(const QString &theme, const QString &source) {
             rushSeen_ << next["id"].toLongLong();
         } else if (daily_) {
             next = db_->dailyPuzzle(QDate::currentDate());
-            need(!next.isEmpty(), "Le puzzle du jour demande la base de puzzles Lichess : importez-la d’abord.");
+            require(!next.isEmpty(), "Le puzzle du jour demande la base de puzzles Lichess : importez-la d’abord.");
         } else if (woodpecker_) {
             const auto series = settings_.value("woodpecker").toMap();
             const auto ids = series["ids"].toList();
-            need(!ids.isEmpty(), "Aucune série Woodpecker en cours.");
+            require(!ids.isEmpty(), "Aucune série Woodpecker en cours.");
             next = db_->puzzle(ids.value(series["index"].toInt() % ids.size()).toLongLong());
-            need(!next.isEmpty(), "Ce puzzle de la série a disparu de la base : recommencez une série.");
+            require(!next.isEmpty(), "Ce puzzle de la série a disparu de la base : recommencez une série.");
         } else {
             // Les puzzles manqués dont le délai est passé d'abord : c'est en les revoyant
             // qu'on progresse, pas en en découvrant toujours de nouveaux.
@@ -166,7 +164,7 @@ void Controller::servePuzzle(const QString &theme, const QString &source) {
             if (next.isEmpty())
                 next = db_->nextPuzzle(rating, 150, theme, source);
         }
-        need(!next.isEmpty(),
+        require(!next.isEmpty(),
              source == "library"
                  ? "Aucun mat tiré de la bibliothèque : « Tirer des mats de la bibliothèque »."
              : source == "mine" ? "Aucun puzzle tiré de vos parties : analysez une partie (Bilan), "
@@ -363,9 +361,9 @@ void Controller::finishPuzzle() {
 
 void Controller::importPuzzles(const QString &url, int max, int minRating, int maxRating) {
     try {
-        need(!busy_, "Un traitement est déjà en cours.");
+        require(!busy_, "Un traitement est déjà en cours.");
         const auto path = localPath(url);
-        need(QFileInfo(path).isFile(), "Fichier de puzzles introuvable.");
+        require(QFileInfo(path).isFile(), "Fichier de puzzles introuvable.");
         busy_ = true;
         cancelTask_->store(false);
         taskProgress_->store(0);
@@ -411,7 +409,7 @@ void Controller::importPuzzles(const QString &url, int max, int minRating, int m
 // le mat : un puzzle à deux solutions refuserait la bonne. Le solveur le vérifie.
 void Controller::harvestLibraryMates() {
     try {
-        need(!busy_, "Un traitement est déjà en cours.");
+        require(!busy_, "Un traitement est déjà en cours.");
         busy_ = true;
         cancelTask_->store(false);
         taskProgress_->store(0);
@@ -470,9 +468,9 @@ void Controller::harvestLibraryMates() {
 
 void Controller::createMistakePuzzles() {
     try {
-        need(!busy_, "Traitement en cours.");
-        need(!game_.chess960, "Les puzzles sont limités aux échecs classiques.");
-        need(!review_.isEmpty(), "Analysez d'abord la partie (Bilan).");
+        require(!busy_, "Traitement en cours.");
+        require(!game_.chess960, "Les puzzles sont limités aux échecs classiques.");
+        require(!review_.isEmpty(), "Analysez d'abord la partie (Bilan).");
         std::vector<t64::Puzzle> rows;
         for (const auto &v : review_) {
             const auto row = v.toMap();
@@ -508,14 +506,14 @@ void Controller::startRush(int seconds) {
 // affrontent exactement les mêmes.
 void Controller::startDuel(int seconds, const QString &first, const QString &second) {
     try {
-        need(!busy_, "Un traitement est déjà en cours.");
+        require(!busy_, "Un traitement est déjà en cours.");
         QVariantList ids;
         for (int k = 0; k < 90; ++k) {
             const auto p = db_->nextPuzzle(std::min(2900, 600 + 60 * k), 60, {}, "lichess");
             if (!p.isEmpty() && !ids.contains(p["id"]))
                 ids << p["id"];
         }
-        need(!ids.isEmpty(), "Le duel demande la base de puzzles Lichess : importez-la d’abord.");
+        require(!ids.isEmpty(), "Le duel demande la base de puzzles Lichess : importez-la d’abord.");
         const auto a = first.trimmed().isEmpty() ? tr("Joueur 1") : first.trimmed();
         const auto b = second.trimmed().isEmpty() ? tr("Joueur 2") : second.trimmed();
         launchRush(seconds, ids);
@@ -543,8 +541,8 @@ void Controller::continueDuel() {
 
 void Controller::launchRush(int seconds, const QVariantList &ids) {
     try {
-        need(!busy_, "Un traitement est déjà en cours.");
-        need(!ids.isEmpty() || db_->pickPuzzles(1, 1500, 3000, {}, "lichess").size() == 1,
+        require(!busy_, "Un traitement est déjà en cours.");
+        require(!ids.isEmpty() || db_->pickPuzzles(1, 1500, 3000, {}, "lichess").size() == 1,
              "La course demande la base de puzzles Lichess : importez-la d’abord.");
         woodpecker_ = daily_ = false;
         if (rushActive())

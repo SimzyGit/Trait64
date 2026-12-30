@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "game.h"
+#include "require.h"
 #include <algorithm>
 #include <array>
 #include <cctype>
@@ -13,10 +14,6 @@ namespace t64 {
 namespace {
 // La vue évite de bâtir une std::string à chaque appel : le lecteur en fait un par
 // balise et par coup, et le message ne sert que dans le cas qui échoue.
-void require(bool ok, std::string_view message) {
-    if (!ok)
-        throw std::runtime_error(std::string(message));
-}
 bool result(const std::string &s) {
     return s == "1-0" || s == "0-1" || s == "1/2-1/2" || s == "*";
 }

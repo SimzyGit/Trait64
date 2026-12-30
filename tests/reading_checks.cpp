@@ -2,6 +2,7 @@
 // Le lecteur de livres : un PDF fabriqué ici, avec un diagramme gris, un autre hachuré, du
 // texte et une solution ; les clics doivent retrouver la partie, la position et le trait.
 #include "controller.h"
+#include "bookfile.h"
 #include "scanned.h"
 #include "diagram_reader.h"
 #include <QDir>
@@ -149,6 +150,7 @@ void reading(Controller &c, const QString &folder) {
         QCoreApplication::processEvents();
     };
     const auto fen = [&] { return c.state()["fen"].toString(); };
+    c.move("e2e4"); // une étude commencée avant d'ouvrir le livre
     // Où tombe un mot, dans la police du système d'essai ? Mesuré comme il a été écrit.
     QFont font("DejaVu Sans");
     font.setPixelSize(11);
@@ -218,6 +220,84 @@ void reading(Controller &c, const QString &folder) {
     check(until([&] { return errors.size() == 1; }) && !reader.book().isEmpty(), "A broken PDF is refused");
     c.readBook(folder + "/absent.pdf");
     check(until([&] { return errors.size() == 2; }), "So is a missing one");
+}
+// Annoter : le texte choisi, les gestes, ce qui reste au livre une fois rouvert ou renommé.
+void annotating(Controller &c, const QString &folder) {
+#ifndef T64_HAVE_PDF
+    return;
+#endif
+    const auto path = folder + "/manuel.pdf";
+    auto &reader = *c.reader();
+    reader.close();
+    c.readBook(path);
+    check(until([&] { return !reader.book().isEmpty(); }), "The book opens again");
+    QFile original(path);
+    check(original.open(QIODevice::ReadOnly), "The book is read");
+    const auto before = original.readAll();
+    original.close();
+    const auto chosen = reader.selectText(0, 62. / 595, 76. / 842, 300. / 595, 76. / 842);
+    check(chosen["text"].toString().startsWith("Chapitre 1. L'espagnole") && chosen["boxes"].toList().size() == 1,
+          "Dragging over a line chooses its text");
+    check(reader.selectText(0, .1, .9, .5, .95).isEmpty() && reader.selectText(7, 0, 0, 1, 1).isEmpty(), "There is none in a margin");
+    const int mark = reader.annotate(0, {{"kind", "highlight"}, {"color", "#7ed68a"}, {"boxes", chosen["boxes"]}, {"quote", chosen["text"]}});
+    const int pen = reader.annotate(1, {{"kind", "pen"}, {"points", QVariantList{.1, .1, .2, .2, .3, .1}}});
+    const int note = reader.annotate(0, {{"kind", "note"}, {"boxes", QVariantList{QVariant(QVariantList{.5, .5, .01, .01})}}});
+    check(mark && pen && note && reader.annotations().size() == 3 && reader.annotationsOn(0).size() == 2, "Three annotations are kept");
+    check(!reader.annotate(0, {{"kind", "pen"}, {"points", QVariantList{.1}}}) && !reader.annotate(0, {{"kind", "tampon"}}) &&
+              !reader.annotate(99, {{"kind", "pen"}, {"points", QVariantList{.1, .1, .2, .2}}}),
+          "Nonsense is refused");
+    reader.writeAnnotation(note, "À revoir <b>avant</b> le tournoi");
+    reader.eraseAnnotation(pen);
+    check(reader.annotationsOn(1).isEmpty(), "The eraser removes one");
+    reader.undoAnnotation();
+    check(reader.annotationsOn(1).size() == 1, "And undo brings it back");
+    const auto target = folder + "/annote.pdf";
+    QSignalSpy said(&reader, &t64::BookReader::message);
+    reader.exportAnnotated(path);
+    check(said.size() == 1 && said[0][1].toBool(), "The book itself is never overwritten");
+    reader.exportAnnotated(target);
+    check(until([&] { return said.size() == 2; }) && !said[1][1].toBool() && QFileInfo(target).size() > 5000, "The annotated pages are exported");
+    reader.close();
+    check(reader.annotations().isEmpty(), "A closed book shows nothing");
+    const auto moved = folder + "/manuel renommé.pdf";
+    QFile::copy(path, moved);
+    c.readBook(moved);
+    check(until([&] { return !reader.book().isEmpty(); }) && reader.annotations().size() == 3 &&
+              reader.annotationsOn(0)[1].toMap()["text"].toString().contains("<b>avant</b>"),
+          "The same book under another name keeps its annotations");
+    check(original.open(QIODevice::ReadOnly) && original.readAll() == before, "The file of the book is untouched");
+    c.readBook(target);
+    check(until([&] { return reader.path() == target; }) && reader.book()["pages"].toInt() == 3, "Two pages, then the notes");
+    reader.close();
+    reader.forget(moved);
+    reader.forget(target);
+    QFile::remove(moved);
+
+    // La conversion : le livre devient une étude, sans son numéro de page ni son titre courant.
+    const auto manual = folder + "/partie longue.dat"; // sans son extension
+    {
+        QPdfWriter writer(manual);
+        writer.setPageSize(QPageSize(QPageSize::A4));
+        writer.setResolution(72);
+        QPainter painter(&writer);
+        painter.setFont(QFont("DejaVu Sans", 11));
+        const char *pages[] = {"1 e4 e5 2 Nf3 Nc6 3 Bb5 a6 4", "Ba4 Nf6 5 O-O Be7 6 Re1 b5", "7 Bb3 d6 and White is better."};
+        for (int i = 0; i < 3; ++i) {
+            if (i)
+                writer.newPage();
+            painter.drawText(60, 40, "The Spanish Torture");
+            painter.drawText(60, 80, pages[i]);
+            painter.drawText(290, 800, QString::number(i + 11));
+        }
+    }
+    const auto games = t64::gamesFromBook(t64::readBookFile(manual), "Livre");
+    check(games.size() == 1 && games[0].mainline().size() == 15, "A line of moves runs over the page breaks");
+    check(std::ranges::none_of(games[0].nodes, [](const auto &n) { return n.comment.find("Torture") != std::string::npos; }),
+          "Running titles and page numbers stay out of the comments");
+    const auto count = c.studyCollections().size();
+    c.importBook(manual);
+    check(until([&] { return c.studyCollections().size() == count + 1; }), "The book becomes a study");
+    until([&] { return !c.busy(); });
 }
 void texts(Controller &c, const QString &folder) {
     QFile file(folder + "/notes.txt");
@@ -291,6 +371,49 @@ void window(Controller &c, const QString &folder) {
 #ifdef T64_HAVE_PDF
     check(sheets && sheets->property("count").toInt() == 2 && sheets->isVisible(), "The pages are shown beside the board");
 #endif
+    // Le même livre, seul dans la page Études : le sélecteur, le panneau, une position en vignette.
+    root->setProperty("page", 8);
+    QTest::qWait(400);
+    auto *tab = item(root->contentItem(), "studiesTabBooks");
+    check(tab, "The studies have their books");
+    QMetaObject::invokeMethod(tab, "clicked");
+    QMetaObject::invokeMethod(tab, "toggle");
+    QTest::qWait(900);
+    auto *alone = item(root->contentItem(), "studyReader");
+    check(alone && alone->isVisible(), "The reader opens in the page");
+    alone->setProperty("tool", "highlight");
+    if (const auto shot = qEnvironmentVariable("T64_SHOT"); !shot.isEmpty()) {
+        QTest::qWait(500);
+        root->grabWindow().save(shot + "-seul.png");
+    }
+#ifdef T64_HAVE_PDF
+    const auto drag = [&](double x0, double y0, double x1, double y1) {
+        auto *pages = item(alone, "readerSheets");
+        const auto at = [&](double x, double y) {
+            return pages->mapToScene(QPointF(x * pages->width(), y * pages->width() * c.reader()->ratio(0))).toPoint();
+        };
+        QTest::mousePress(root, Qt::LeftButton, {}, at(x0, y0));
+        for (int i = 1; i <= 6; ++i)
+            QTest::mouseMove(root, at(x0 + (x1 - x0) * i / 6, y0 + (y1 - y0) * i / 6), 15);
+        QTest::mouseRelease(root, Qt::LeftButton, {}, at(x1, y1));
+        QTest::qWait(60);
+    };
+    const auto had = c.reader()->annotationsOn(0).size();
+    drag(62. / 595, 76. / 842, 300. / 595, 76. / 842);
+    check(c.reader()->annotationsOn(0).size() == had + 1 && c.reader()->annotationsOn(0).last().toMap()["quote"].toString().startsWith("Chapitre"),
+          "The highlighter marks the text under the mouse");
+    alone->setProperty("tool", "pen");
+    drag(.2, .5, .5, .45);
+    check(c.reader()->annotationsOn(0).last().toMap()["kind"] == "pen", "The pen draws");
+    alone->setProperty("tool", "erase");
+    drag(.2, .5, .201, .5);
+    check(c.reader()->annotationsOn(0).size() == had + 1, "The eraser takes it away");
+    alone->setProperty("tool", "");
+    drag(62. / 595, 96. / 842, 260. / 595, 96. / 842);
+    check(!alone->property("selection").isNull(), "Without a tool, dragging chooses text");
+    if (const auto shot = qEnvironmentVariable("T64_SHOT"); !shot.isEmpty())
+        root->grabWindow().save(shot + "-choix.png");
+#endif
     c.readBook(folder + "/notes.txt");
     QTest::qWait(600);
     c.reader()->close();
@@ -304,6 +427,7 @@ void window(Controller &c, const QString &folder) {
 int readingChecks(const QString &folder) {
     Controller c(folder + "/lecture");
     reading(c, folder);
+    annotating(c, folder);
     scannedBook(c, folder);
     texts(c, folder);
     capture(c);

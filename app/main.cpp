@@ -278,6 +278,7 @@ static int headless(int argc, char *argv[]) {
 int main(int argc, char *argv[]) {
     QElapsedTimer launch;
     launch.start();
+    argc = Controller::trustedArguments(argc, argv);
     if (argc > 1 && t64::isHeadless({QString(), QString::fromLocal8Bit(argv[1])}))
         return headless(argc, argv);
     Application app(argc, argv);
@@ -300,7 +301,7 @@ int main(int argc, char *argv[]) {
     for (int side : {16, 24, 32, 48, 64, 128, 256})
         logo.addFile(QString(":/assets/app/trait64-%1.png").arg(side), QSize(side, side));
     QGuiApplication::setWindowIcon(logo);
-    QQuickStyle::setStyle("Basic");
+    t64::usePlainLabels();
     // IBM Plex Sans, livrée avec le programme (licence OFL) : une police de travail, nette
     // aux petites tailles des listes et de la notation, et la même sur chaque système au
     // lieu de la police par défaut de chacun.

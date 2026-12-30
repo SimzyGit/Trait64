@@ -1,0 +1,230 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+#include "annotations.h"
+#include "require.h"
+#include <QColor>
+#include <QCryptographicHash>
+#include <QDir>
+#include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QPainter>
+#include <QPainterPath>
+#include <QSaveFile>
+#include <algorithm>
+#include <set>
+
+namespace t64 {
+namespace {
+constexpr int kMost = 20000, kSteps = 100;
+
+// Le début, la fin et la taille suffisent à reconnaître un livre sans le lire en entier.
+QString fingerprint(const QString &book) {
+    QFile file(book);
+    if (!file.open(QIODevice::ReadOnly))
+        return {};
+    constexpr qint64 part = 256 * 1024;
+    QCryptographicHash hash(QCryptographicHash::Sha256);
+    hash.addData(QByteArray::number(file.size()));
+    hash.addData(file.read(part));
+    if (file.size() > 2 * part && file.seek(file.size() - part))
+        hash.addData(file.read(part));
+    return QString::fromLatin1(hash.result().toHex().left(40));
+}
+// Des nombres entre 0 et 1, par groupes entiers ; le reste est abandonné.
+QVariantList fractions(const QVariant &value, qsizetype group, qsizetype most) {
+    QVariantList out;
+    for (const auto &v : value.toList()) {
+        const double x = v.toDouble();
+        if (out.size() >= most || !(x >= -.01 && x <= 1.01))
+            break;
+        out << std::clamp(x, 0., 1.);
+    }
+    while (out.size() % group)
+        out.removeLast();
+    return out;
+}
+QVariantMap clean(int page, const QVariantMap &wanted) {
+    const auto kind = wanted["kind"].toString();
+    const QColor color(wanted["color"].toString());
+    QVariantMap row{{"page", page}, {"kind", kind}, {"color", (color.isValid() ? color : QColor("#f6d743")).name()}};
+    if (kind == "pen") {
+        const auto points = fractions(wanted["points"], 2, 8000);
+        if (points.size() < 4)
+            return {};
+        row["points"] = points;
+    } else if (kind == "highlight" || kind == "underline" || kind == "note") {
+        QVariantList boxes;
+        for (const auto &box : wanted["boxes"].toList())
+            if (const auto sides = fractions(box, 4, 4); sides.size() == 4 && boxes.size() < 400)
+                boxes << QVariant(sides);
+        if (boxes.isEmpty())
+            return {};
+        row["boxes"] = boxes;
+    } else
+        return {};
+    if (const auto quote = wanted["quote"].toString().simplified().left(2000); !quote.isEmpty())
+        row["quote"] = quote;
+    if (const auto text = wanted["text"].toString().left(20000); !text.isEmpty())
+        row["text"] = text;
+    return row;
+}
+} // namespace
+
+void Annotations::open(const QString &folder, const QString &book) {
+    close();
+    const auto key = fingerprint(book);
+    if (key.isEmpty())
+        return;
+    file_ = folder + "/annotations/" + key + ".json";
+    QFile file(file_);
+    if (!file.open(QIODevice::ReadOnly))
+        return;
+    const auto stored = QJsonDocument::fromJson(file.readAll()).object()["annotations"].toArray().toVariantList();
+    for (const auto &value : stored.mid(0, kMost)) {
+        const auto row = value.toMap();
+        if (auto kept = clean(std::max(0, row["page"].toInt()), row); !kept.isEmpty()) {
+            kept["id"] = next_++;
+            rows_ << kept;
+        }
+    }
+}
+void Annotations::close() {
+    file_.clear();
+    rows_.clear();
+    past_.clear();
+    next_ = 1;
+}
+QVariantList Annotations::onPage(int page) const {
+    QVariantList out;
+    std::copy_if(rows_.begin(), rows_.end(), std::back_inserter(out),
+                 [&](const QVariant &row) { return row.toMap()["page"].toInt() == page; });
+    return out;
+}
+std::vector<int> Annotations::pages() const {
+    std::set<int> found;
+    for (const auto &row : rows_)
+        found.insert(row.toMap()["page"].toInt());
+    return {found.begin(), found.end()};
+}
+void Annotations::save() const {
+    require(!file_.isEmpty(), "Aucun livre ouvert.");
+    QDir().mkpath(file_.section('/', 0, -2));
+    QSaveFile out(file_);
+    const auto bytes = QJsonDocument(QJsonObject{{"version", 1}, {"annotations", QJsonArray::fromVariantList(rows_)}})
+                           .toJson(QJsonDocument::Compact);
+    require(out.open(QIODevice::WriteOnly) && out.write(bytes) == bytes.size() && out.commit(),
+            "Les annotations n’ont pas pu être enregistrées : " + out.errorString());
+}
+void Annotations::change(QVariantList rows) {
+    // L'écran ne montre que ce qui est sur le disque.
+    std::swap(rows_, rows);
+    try {
+        save();
+    } catch (...) {
+        rows_ = std::move(rows);
+        throw;
+    }
+    past_.push_back(std::move(rows));
+    if (past_.size() > kSteps)
+        past_.erase(past_.begin());
+}
+int Annotations::add(int page, const QVariantMap &wanted) {
+    auto row = clean(page, wanted);
+    if (row.isEmpty() || page < 0 || rows_.size() >= kMost)
+        return 0;
+    row["id"] = next_;
+    auto rows = rows_;
+    // Dans l'ordre du livre ; à page égale, dans celui où on les pose.
+    const auto place = std::upper_bound(rows.begin(), rows.end(), page,
+                                        [](int p, const QVariant &other) { return p < other.toMap()["page"].toInt(); });
+    rows.insert(place, row);
+    change(std::move(rows));
+    return next_++;
+}
+int Annotations::remove(int id) {
+    auto rows = rows_;
+    const auto found = std::find_if(rows.begin(), rows.end(), [&](const QVariant &row) { return row.toMap()["id"].toInt() == id; });
+    if (found == rows.end())
+        return -1;
+    const int page = found->toMap()["page"].toInt();
+    rows.erase(found);
+    change(std::move(rows));
+    return page;
+}
+int Annotations::edit(int id, const QString &text) {
+    auto rows = rows_;
+    for (auto &value : rows) {
+        auto row = value.toMap();
+        if (row["id"].toInt() != id)
+            continue;
+        if (row["text"].toString() != text) {
+            row["text"] = text.left(20000);
+            value = row;
+            change(std::move(rows));
+        }
+        return row["page"].toInt();
+    }
+    return -1;
+}
+bool Annotations::undo() {
+    if (past_.empty())
+        return false;
+    std::swap(rows_, past_.back());
+    try {
+        save();
+    } catch (...) {
+        std::swap(rows_, past_.back());
+        throw;
+    }
+    past_.pop_back();
+    return true;
+}
+void Annotations::paint(QPainter &painter, int page, QSize sheet) const {
+    const double w = sheet.width(), h = sheet.height();
+    painter.save();
+    painter.setRenderHint(QPainter::Antialiasing);
+    int number = 0;
+    for (const auto &value : onPage(page)) {
+        const auto row = value.toMap();
+        const auto kind = row["kind"].toString();
+        const QColor color(row["color"].toString());
+        if (kind == "pen") {
+            const auto points = row["points"].toList();
+            QPainterPath path(QPointF(points[0].toDouble() * w, points[1].toDouble() * h));
+            for (qsizetype i = 2; i + 1 < points.size(); i += 2)
+                path.lineTo(points[i].toDouble() * w, points[i + 1].toDouble() * h);
+            painter.setPen(QPen(color, w * .003, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+            painter.setBrush(Qt::NoBrush);
+            painter.drawPath(path);
+        }
+        const auto boxes = row["boxes"].toList();
+        for (const auto &one : boxes) {
+            const auto b = one.toList();
+            const QRectF box(b[0].toDouble() * w, b[1].toDouble() * h, b[2].toDouble() * w, b[3].toDouble() * h);
+            // Multiplié, comme un vrai surligneur : l'encre reste noire.
+            painter.setCompositionMode(kind == "highlight" ? QPainter::CompositionMode_Multiply : QPainter::CompositionMode_SourceOver);
+            if (kind == "highlight")
+                painter.fillRect(box, color);
+            else if (kind == "underline")
+                painter.fillRect(QRectF(box.x(), box.bottom(), box.width(), h * .0016), color);
+        }
+        painter.setCompositionMode(QPainter::CompositionMode_SourceOver);
+        // Le texte d'une note est rappelé en fin de document, sous ce numéro.
+        if (!row["text"].toString().isEmpty()) {
+            const auto b = boxes.value(0).toList();
+            const double side = w * .024;
+            const QRectF dot(b.value(0).toDouble() * w - (kind == "note" ? 0 : side * 1.1), b.value(1).toDouble() * h, side, side);
+            painter.setPen(Qt::NoPen);
+            painter.setBrush(color);
+            painter.drawEllipse(dot);
+            auto font = painter.font();
+            font.setPixelSize(int(side * .65));
+            painter.setFont(font);
+            painter.setPen(Qt::black);
+            painter.drawText(dot, Qt::AlignCenter, QString::number(++number));
+        }
+    }
+    painter.restore();
+}
+} // namespace t64

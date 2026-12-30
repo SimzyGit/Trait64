@@ -492,6 +492,19 @@ QVariantMap Controller::takeIncoming() {
     }
     return found;
 }
+// Fenêtre réduite : personne ne lit les lignes, le moteur se tait. Une partie en cours, une
+// file ou une analyse profonde continuent.
+void Controller::setWindowAway(bool away) {
+    if (away_ == away)
+        return;
+    away_ = away;
+    if (!analysis_ || playing_)
+        return;
+    if (away)
+        engine_.stop();
+    else
+        requestEngine();
+}
 void Controller::onApplicationState(Qt::ApplicationState state) {
     if (state == Qt::ApplicationActive) {
         followTheme();

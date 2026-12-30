@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "bookfile.h"
+#include "require.h"
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -7,6 +8,7 @@
 #include <QProcess>
 #include <QRegularExpression>
 #include <QStandardPaths>
+#include <QStringDecoder>
 #include <QUrl>
 #include <QXmlStreamReader>
 #include <archive.h>
@@ -22,10 +24,6 @@
 
 namespace t64 {
 namespace {
-void require(bool ok, const QString &error) {
-    if (!ok)
-        throw std::runtime_error(error.toStdString());
-}
 
 // Toutes les entrées d'une archive ZIP, en mémoire : un EPUB pèse quelques mégaoctets.
 QHash<QString, QByteArray> zipEntries(const QString &path, bool images = false) {
@@ -73,8 +71,10 @@ QString pdfText(const QString &path) {
     const auto error = document.load(path);
     require(error != QPdfDocument::Error::IncorrectPassword, "Ce PDF est protégé par un mot de passe.");
     require(error == QPdfDocument::Error::None, "Ce PDF est endommagé ou n’est pas pris en charge.");
+    QStringList pages;
     for (int page = 0; page < document.pageCount(); ++page)
-        text += document.getAllText(page).text().remove(QChar(0x2)).remove(QChar(0xFFFE)) + '\f';
+        pages << document.getAllText(page).text();
+    text = pages.join('\f');
 #else
     const auto tool = QStandardPaths::findExecutable("pdftotext");
     require(!tool.isEmpty(), "Pour lire un PDF, installez Poppler (paquet poppler-utils), qui fournit "
@@ -87,6 +87,56 @@ QString pdfText(const QString &path) {
     require(!text.trimmed().isEmpty(), "Ce PDF ne contient pas de texte (livre scanné ?).");
     return text;
 }
+// Le texte imprimé d'un PDF remis à la suite : ni numéros de page ni titres courants, les mots
+// coupés recollés, et une phrase ou une suite de coups qui passe d'une page à l'autre d'un
+// seul tenant. Un paragraphe finit à une ligne courte ponctuée.
+QString flowingText(QString text) {
+    static const QRegularExpression hyphen("[\\x{2}\\x{FFFE}]\\r?\\n?"), digits("\\d+");
+    text.remove(hyphen).remove('\r');
+    std::vector<QStringList> pages;
+    for (const auto &page : text.split('\f')) {
+        QStringList lines;
+        for (const auto &line : page.split('\n'))
+            if (const auto clean = line.simplified(); !clean.isEmpty())
+                lines << clean;
+        pages.push_back(lines);
+    }
+    // Une même première ou dernière ligne, au numéro près, sur au moins trois pages.
+    const auto shape = [](QString line) { return line.remove(digits).simplified(); };
+    QHash<QString, int> seen;
+    for (const auto &lines : pages)
+        if (!lines.isEmpty()) {
+            ++seen[shape(lines.first())];
+            if (lines.size() > 1)
+                ++seen[shape(lines.last())];
+        }
+    const auto running = [&](const QString &line) {
+        const auto s = shape(line);
+        return s.isEmpty() || (s.size() < 60 && seen.value(s) >= 3);
+    };
+    QString out;
+    for (auto &lines : pages) {
+        if (!lines.isEmpty() && running(lines.first()))
+            lines.removeFirst();
+        if (!lines.isEmpty() && running(lines.last()))
+            lines.removeLast();
+        qsizetype widest = 0;
+        for (const auto &line : lines)
+            widest = std::max(widest, line.size());
+        for (const auto &line : lines) {
+            out += line + '\n';
+            if (line.size() * 4 < widest * 3 && QStringLiteral(".!?:").contains(line.back()))
+                out += '\n';
+        }
+    }
+    return out;
+}
+// L'UTF-8, sinon le codage des vieux fichiers d'Europe de l'Ouest.
+QString decoded(const QByteArray &bytes) {
+    QStringDecoder utf8(QStringDecoder::Utf8);
+    QString text = utf8(bytes);
+    return utf8.hasError() ? QString::fromLatin1(bytes) : text;
+}
 
 // Une page d'EPUB pour le texte enrichi de Qt : son corps, sans script ni mise en forme
 // étrangère au thème, et ses images rapportées à leur fichier.
@@ -97,7 +147,9 @@ QString displayable(QString html, const std::function<QString(const QString &)> 
     static const QRegularExpression dressed(R"(\s(style|class|bgcolor|color|background|face|id)\s*=\s*("[^"]*"|'[^']*'))", loose);
     static const QRegularExpression link(R"(</?a\b[^>]*>)", loose);
     static const QRegularExpression image(R"(<(?:img|image)\b[^>]*?(?:src|href)\s*=\s*["']([^"']+)["'][^>]*>)", loose);
-    html.remove(head).remove(dressed).remove(link);
+    // Une image sans guillemets ou venue d'un autre balisage ne serait pas rapportée au livre.
+    static const QRegularExpression stray(R"(<(?:img|image)\b(?![^>]*(?:src|href)\s*=\s*["'][^"']+["'])[^>]*>?)", loose);
+    html.remove(head).remove(dressed).remove(link).remove(stray);
     QString out;
     qsizetype at = 0;
     for (auto found = image.globalMatch(html); found.hasNext();) {
@@ -152,7 +204,7 @@ BookSection sectionFromHtml(const QByteArray &html) {
         }
     }
     if (xml.hasError() && xml.error() != QXmlStreamReader::PrematureEndOfDocumentError) {
-        auto raw = QString::fromUtf8(html);
+        auto raw = decoded(html);
         static const QRegularExpression blockTag(R"(<\s*/?\s*(p|div|li|tr|br|h[1-6]|blockquote)\b[^>]*>)",
                                                  QRegularExpression::CaseInsensitiveOption);
         static const QRegularExpression anyTag("<[^>]*>");
@@ -171,7 +223,9 @@ BookSection sectionFromHtml(const QByteArray &html) {
 
 std::vector<BookSection> sectionsFromPlainText(const QString &text, const QString &fallbackTitle) {
     static const QRegularExpression chapter(
-        R"(^\s*(chapitre|chapter|cap[ií]tulo|kapitel|partie|part|lesson|leçon)\s+[\w\dIVXLC]+.*$)",
+        R"(^\s*(chapitre|chapter|cap[ií]tulo|capitolo|kapitel|hoofdstuk|partie|part|game|lesson|leçon)\s+)"
+        // Un numéro doit suivre : « Partie nulle » et « Part of the plan » sont des phrases.
+        R"((\d{1,3}|[IVXLC]{1,6}|un|une|one|deux|two|trois|three|quatre|four|cinq|five|six|sept|seven|huit|eight|neuf|nine|dix|ten)\b(?!\s*[-/]).*$)",
         QRegularExpression::CaseInsensitiveOption);
     std::vector<BookSection> sections{{fallbackTitle.toStdString(), {}}};
     QString current;
@@ -198,7 +252,12 @@ std::vector<BookSection> readBookFile(const QString &path) {
     require(info.isFile(), "Livre introuvable.");
     const auto suffix = info.suffix().toLower();
     const auto title = info.completeBaseName();
-    if (suffix == "epub") {
+    // Le contenu, pas le nom : un livre téléchargé perd souvent son extension.
+    const auto magic = [&] {
+        QFile file(path);
+        return file.open(QIODevice::ReadOnly) ? file.read(5) : QByteArray();
+    }();
+    if (magic.startsWith("PK")) {
         const auto entries = zipEntries(path);
         QString opfDir;
         std::vector<BookSection> sections;
@@ -219,11 +278,11 @@ std::vector<BookSection> readBookFile(const QString &path) {
             section.title = title.toStdString();
         return {section};
     }
-    if (suffix == "pdf")
-        return sectionsFromPlainText(pdfText(path), title);
+    if (magic.startsWith("%PDF"))
+        return sectionsFromPlainText(flowingText(pdfText(path)), title);
     QFile file(path);
     require(file.size() <= 64LL * 1024 * 1024 && file.open(QIODevice::ReadOnly), "Livre illisible.");
-    return sectionsFromPlainText(QString::fromUtf8(file.readAll()), title);
+    return sectionsFromPlainText(decoded(file.readAll()), title);
 }
 
 std::vector<QString> bookPages(const QString &path, const QString &folder) {
@@ -266,7 +325,7 @@ std::vector<QString> bookPages(const QString &path, const QString &folder) {
                 pages.push_back("<p>" + page.toHtmlEscaped().replace("\n\n", "</p><p>") + "</p>");
         return pages;
     }
-    const auto text = QString::fromUtf8(file.readAll());
+    const auto text = decoded(file.readAll());
     static const QRegularExpression markup("<(html|body|p|div|!doctype)\\b", QRegularExpression::CaseInsensitiveOption);
     if (text.left(4000).contains(markup))
         return {displayable(text, [](const QString &) { return QString(); })};

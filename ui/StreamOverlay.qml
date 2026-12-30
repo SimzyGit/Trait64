@@ -29,7 +29,7 @@ TDialog {
             Layout.fillWidth: true; enabled: root.on
             TTextField { id: field; objectName: "overlayAddress"; Layout.fillWidth: true; readOnly: true; text: root.address; placeholderText: qsTr("L’adresse apparaît ici") }
             TButton { text: qsTr("Copier"); onClicked: { field.selectAll(); field.copy(); field.deselect() } }
-            TButton { text: qsTr("Voir"); onClicked: Qt.openUrlExternally(root.address) }
+            TButton { text: qsTr("Voir"); onClicked: controller.openLink(root.address) }
         }
     }
 }

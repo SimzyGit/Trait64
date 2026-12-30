@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "entrants.h"
 #include "bookfile.h"
+#include "require.h"
 #include <QFile>
 #include <QRegularExpression>
 #include <QXmlStreamReader>
@@ -8,10 +9,6 @@
 
 namespace t64 {
 namespace {
-void require(bool ok, const char *message) {
-    if (!ok)
-        throw std::runtime_error(message);
-}
 
 QString textUntil(QXmlStreamReader &xml, QLatin1String end) {
     QString text;

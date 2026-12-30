@@ -168,6 +168,8 @@ class Controller : public QObject {
     // --- reading.cpp : le livre lu à côté de l'échiquier ---
     Q_INVOKABLE void readBook(const QString &url);
     // Le dernier diagramme cliqué dont le livre donne la solution, à trouver soi-même.
+    // Une adresse reçue d'un site ou d'un fichier : du web, et rien d'autre.
+    Q_INVOKABLE static bool openLink(const QUrl &url);
     Q_INVOKABLE void solvePrinted();
     // Les coups lus dans le livre rejoignent, en variante, l'étude qu'on travaillait.
     Q_INVOKABLE void keepPrinted();
@@ -809,6 +811,9 @@ class Controller : public QObject {
     // Un fichier ou un lien trait64:// donné au lancement ; vide, il ne se passe rien. Un lien
     // peut venir d'une page inconnue : il montre une position ou une partie, et n'écrit jamais.
     void openTarget(const QString &target);
+    // Le nombre d'arguments à garder : un lien trait64:// vient d'une page web, et sous Windows
+    // un guillemet glissé dedans ajouterait des options (Qt en a qui chargent des modules).
+    static int trustedArguments(int count, char **values);
     static QString targetOf(const QStringList &arguments);
     // Les archives de Lumbra's GigaBase arrivées dans le dossier Téléchargements.
     Q_INVOKABLE QVariantList receivedArchives() const;
@@ -1060,7 +1065,7 @@ class Controller : public QObject {
     Q_INVOKABLE void cancelSyzygyDownload();
     // Rapatrie une partie de Lichess dans la bibliothèque, par son identifiant.
     // Les moteurs d'échecs installés sur la machine, Stockfish en tête.
-    Q_INVOKABLE QStringList detectEngines() const;
+    Q_INVOKABLE QStringList detectEngines(bool everywhere = true) const;
     // Règle le premier trouvé comme moteur et rend son chemin, vide s'il n'y en a aucun.
     Q_INVOKABLE QString useDetectedEngine();
     Q_INVOKABLE void importOnlineGame(const QString &id);
@@ -1096,6 +1101,9 @@ class Controller : public QObject {
     Q_INVOKABLE void resetShortcuts();
     static const QList<QPair<QString, QString>> &defaultShortcuts();
     Q_INVOKABLE void startEngine();
+    // « light », « balanced » ou « full » : ce que le moteur prend à la machine.
+    Q_INVOKABLE void setEffort(const QString &name);
+    Q_INVOKABLE void setWindowAway(bool away);
     Q_INVOKABLE void toggleAnalysis();
     // Le nombre de variantes du moteur (1 à 100), appliqué tout de suite : l'analyse en
     // cours repart avec ce nombre.
@@ -1964,6 +1972,9 @@ class Controller : public QObject {
     QVariantMap shownPuzzles_;
     // Relève une seule fois les anciens réglages par défaut qui bridaient le moteur.
     void unleashEngineOnce();
+    void calmEngineOnce();
+    static QString effortLevel(int threads, int hash, int depth);
+    bool away_ = false;
     // Rang de la partie ouverte dans la liste de la bibliothèque, -1 si absente.
     int gameIndex() const;
     void importBytes(const QByteArray &bytes);

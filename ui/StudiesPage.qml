@@ -21,6 +21,8 @@ ColumnLayout {
     // appartient pas.
     signal openDetails()
     signal readBook()
+    // Un livre agrandi prend toute la page.
+    readonly property bool fullBook: !!bookPane.item && bookPane.wanted && bookPane.item.expanded && bookPane.item.opened
     // Un recueil choisi : ses parties remplacent la fiche du répertoire à droite. Une
     // étude n'est pas forcément un répertoire — un PGN tient souvent des parties
     // commentées, qu'on veut lire l'une après l'autre.
@@ -90,6 +92,7 @@ ColumnLayout {
     // Un Flow, et une largeur souhaitée nulle : en rangée, ces six boutons imposaient leur
     // largeur à toute la fenêtre au plus gros texte. Ils passent à la ligne s'il le faut.
     Flow {
+        visible: !root.fullBook
         Layout.fillWidth: true
         Layout.preferredWidth: 1
         spacing: 8
@@ -104,7 +107,7 @@ ColumnLayout {
         }
         TButton {
             objectName: "studiesBook"
-            text: qsTr("Livre…")
+            text: qsTr("Convertir un livre en étude…")
             enabled: root.editable && !root.backend.busy
             onClicked: importBook.open()
             ToolTip.visible: hovered || visualFocus
@@ -191,6 +194,7 @@ ColumnLayout {
         }
 
         Rectangle {
+            visible: !root.fullBook
             SplitView.preferredWidth: 420
             SplitView.minimumWidth: 280; SplitView.preferredHeight: root.height * .42; SplitView.minimumHeight: 120
             color: root.preferences.panel
@@ -230,7 +234,7 @@ ColumnLayout {
                 title: qsTr("Aucune étude pour l’instant")
                 hint: qsTr("Créez-en une, transformez un livre en étude, ou importez un dossier venu d’un autre logiciel.")
                 TButton { text: qsTr("Nouvelle étude"); accent: true; onClicked: { newStudyName.clear(); newStudyDialog.open() } }
-                TButton { text: qsTr("Livre…"); onClicked: importBook.open() }
+                TButton { text: qsTr("Convertir un livre en étude…"); onClicked: importBook.open() }
             }
 
             ListView {
@@ -358,12 +362,10 @@ ColumnLayout {
                         // dans la liste : l'explorateur n'est qu'une autre porte.
                         onCollectionOpened: id => root.openCollection(id)
                     }
-                    // Un livre s'ouvre à côté de l'échiquier, sur l'étude en cours : les coups
-                    // qu'on y clique s'ajoutent à cette étude.
+                    // Un livre s'ouvre ici même, à droite ; de là, il passe à côté de l'échiquier.
                     StudyExplorer {
                         objectName: "studyBooks"; books: true
                         backend: root.backend
-                        onBookOpened: root.readBook()
                     }
                     // Le texte des commentaires de tous les recueils : un double-clic ouvre le
                     // chapitre dans Analyse.
@@ -420,11 +422,21 @@ ColumnLayout {
 
             // Rien de choisi : l'invite occupe le panneau, au centre, comme les autres pages
             // vides, plutôt qu'une ligne perdue dans un coin.
+            Loader {
+                id: bookPane
+                readonly property bool wanted: leftTabs.currentIndex === 2
+                Layout.fillWidth: true; Layout.fillHeight: true
+                visible: wanted
+                // Gardé une fois ouvert : revenir à l'onglet retrouve la page et l'outil.
+                active: false
+                onWantedChanged: if (wanted) active = true
+                sourceComponent: BookReader { objectName: "studyReader"; alone: true; backend: root.backend; onBeside: root.readBook() }
+            }
             Item {
                 objectName: "studiesEmpty"
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                visible: !root.collection && root.selectedId <= 0
+                visible: !bookPane.wanted && !root.collection && root.selectedId <= 0
                 EmptyState {
                     id: emptyStudies
                     anchors.centerIn: parent
@@ -445,7 +457,7 @@ ColumnLayout {
                 id: collectionPane
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                visible: !!root.collection
+                visible: !bookPane.wanted && !!root.collection
                 spacing: 8
                 // Relue quand la base change : un recueil ouvert pendant un import
                 // restait figé sur les parties du moment où on l'avait ouvert.
@@ -680,7 +692,7 @@ ColumnLayout {
 
             ColumnLayout {
                 Layout.fillWidth: true
-                visible: !root.collection && root.selectedId > 0
+                visible: !bookPane.wanted && !root.collection && root.selectedId > 0
                 spacing: 8
 
                 RowLayout {
@@ -765,7 +777,7 @@ ColumnLayout {
             }
             // Pousse le détail vers le haut ; sans étude choisie, il partageait la hauteur
             // avec l'invite, qui se retrouvait au-dessus du centre.
-            Item { Layout.fillHeight: true; visible: !root.collection && root.selectedId > 0 }
+            Item { Layout.fillHeight: true; visible: !bookPane.wanted && !root.collection && root.selectedId > 0 }
         }
     }
 

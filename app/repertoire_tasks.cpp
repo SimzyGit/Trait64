@@ -2,6 +2,7 @@
 #include "controller.h"
 #include "anki.h"
 #include "unpack.h"
+#include "require.h"
 #include <QDate>
 #include <QImageReader>
 #include <QRegularExpression>
@@ -42,13 +43,7 @@ bool endsWithAny(const QString &lowercaseName, const QStringList &suffixes) {
 #include <QSaveFile>
 #include <QStandardPaths>
 #include <QtConcurrent>
-
-namespace {
-void require(bool ok, const QString &error) {
-    if (!ok)
-        throw std::runtime_error(error.toStdString());
-}
-} // namespace
+using t64::require;
 
 QVariantMap Controller::repertoireTask() const {
     auto result = repertoireTask_;
@@ -556,7 +551,8 @@ void Controller::updateStudyNav(bool force) {
             if (index >= 0 && chapters.size() > 1)
                 nav = {{"source", source}, {"title", title}, {"chapters", chapters}, {"index", index}};
         }
-    } catch (const std::exception &) {
+    } catch (const std::exception &e) {
+        qWarning() << "Barre des chapitres :" << e.what();
     }
     if (nav != studyNav_) {
         studyNav_ = nav;
@@ -861,7 +857,8 @@ void Controller::openStudyLink(const QString &title) {
                         found = games.first().toMap()["id"].toLongLong(); // le premier chapitre
                     break;
                 }
-    } catch (const std::exception &) {
+    } catch (const std::exception &e) {
+        qWarning() << "Chapitre lié :" << e.what();
     }
     if (found)
         loadGame(found);

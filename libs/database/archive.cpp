@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "archive.h"
+#include "require.h"
 #include <QCryptographicHash>
 #include <QFile>
 #include <QLockFile>
@@ -14,10 +15,6 @@ namespace t64 {
 namespace {
 constexpr qint64 block = 4096, maxPayload = 64 * 1024 * 1024;
 const QByteArray magic("T64DB\r\n\x1a\n", 9);
-void check(bool ok, const QString &message) {
-    if (!ok)
-        throw std::runtime_error(message.toStdString());
-}
 void put(QByteArray &b, int p, quint64 value) {
     qToLittleEndian<quint64>(value, b.data() + p);
 }
@@ -28,9 +25,9 @@ QByteArray hash(const QByteArray &data) {
     return QCryptographicHash::hash(data, QCryptographicHash::Sha256);
 }
 void sync(QFile &file) {
-    check(file.flush(), file.errorString());
+    require(file.flush(), file.errorString());
 #ifdef Q_OS_UNIX
-    check(::fsync(file.handle()) == 0, "Échec de synchronisation de l’archive.");
+    require(::fsync(file.handle()) == 0, "Échec de synchronisation de l’archive.");
 #endif
 }
 struct Snapshot {
@@ -38,10 +35,10 @@ struct Snapshot {
     QByteArray data;
 };
 Snapshot inspect(QFile &file) {
-    check(file.seek(0), file.errorString());
+    require(file.seek(0), file.errorString());
     const auto header = file.read(block);
-    check(header.size() == block && header.first(9) == magic, "Archive T64 invalide.");
-    check(get(header, 16) == 1, "Version de l’archive non prise en charge (profil expérimental 0.1 requis).");
+    require(header.size() == block && header.first(9) == magic, "Archive T64 invalide.");
+    require(get(header, 16) == 1, "Version de l’archive non prise en charge (profil expérimental 0.1 requis).");
     Snapshot best;
     for (const int slot : {128, 256}) {
         const auto d = header.mid(slot, 96);
@@ -63,43 +60,43 @@ Snapshot inspect(QFile &file) {
         if (gen > best.generation)
             best = {gen, off, len, data};
     }
-    check(best.generation > 0, "Aucune génération valide dans l’archive T64.");
+    require(best.generation > 0, "Aucune génération valide dans l’archive T64.");
     return best;
 }
 } // namespace
 QByteArray Archive::read(const QString &path) {
     QFile file(path);
-    check(file.open(QIODevice::ReadOnly), file.errorString());
+    require(file.open(QIODevice::ReadOnly), file.errorString());
     return inspect(file).data;
 }
 void Archive::append(const QString &path, const QByteArray &pgn) {
-    check(pgn.size() <= maxPayload, "Une archive est limitée à 64 Mio de PGN par génération.");
+    require(pgn.size() <= maxPayload, "Une archive est limitée à 64 Mio de PGN par génération.");
     QLockFile lock(path + ".lock");
-    check(lock.tryLock(0), "Cette archive est utilisée par un autre processus.");
+    require(lock.tryLock(0), "Cette archive est utilisée par un autre processus.");
     QFile file(path);
-    check(file.open(QIODevice::ReadWrite), file.errorString());
+    require(file.open(QIODevice::ReadWrite), file.errorString());
     quint64 generation = 1;
     if (file.size() == 0) {
         QByteArray header(block, '\0');
         header.replace(0, 9, magic);
         put(header, 16, 1);
         header.replace(32, 16, QUuid::createUuid().toRfc4122());
-        check(file.write(header) == header.size(), file.errorString());
+        require(file.write(header) == header.size(), file.errorString());
         sync(file);
     } else
         generation = inspect(file).generation + 1;
     const auto offset = ((file.size() + block - 1) / block) * block;
-    check(file.seek(file.size()), file.errorString());
+    require(file.seek(file.size()), file.errorString());
     if (offset > file.size()) {
         const QByteArray padding(offset - file.size(), '\0');
-        check(file.write(padding) == padding.size(), file.errorString());
+        require(file.write(padding) == padding.size(), file.errorString());
     }
     QByteArray chunk(64, '\0');
     chunk.replace(0, 4, "PGN1");
     put(chunk, 8, pgn.size());
     put(chunk, 16, generation);
     chunk.replace(24, 32, hash(pgn));
-    check(file.write(chunk) == chunk.size() && file.write(pgn) == pgn.size(), file.errorString());
+    require(file.write(chunk) == chunk.size() && file.write(pgn) == pgn.size(), file.errorString());
     sync(file);
     QByteArray directory(96, '\0');
     directory.replace(0, 4, "DIR1");
@@ -108,8 +105,8 @@ void Archive::append(const QString &path, const QByteArray &pgn) {
     put(directory, 24, pgn.size());
     directory.replace(32, 32, hash(chunk + pgn));
     directory.replace(64, 32, hash(directory.first(64)));
-    check(file.seek(generation % 2 ? 128 : 256), file.errorString());
-    check(file.write(directory) == directory.size(), file.errorString());
+    require(file.seek(generation % 2 ? 128 : 256), file.errorString());
+    require(file.write(directory) == directory.size(), file.errorString());
     sync(file);
 }
 } // namespace t64

@@ -19,6 +19,7 @@
 #include "styles.h"
 #include "tactics.h"
 #include "themes.h"
+#include "require.h"
 #include <QBuffer>
 #include <QClipboard>
 #include <QCryptographicHash>
@@ -45,14 +46,11 @@
 #include <cstring>
 #include <functional>
 #include <thread>
+using t64::require;
 
 namespace {
 QString s(const std::string &v) {
     return QString::fromStdString(v);
-}
-void require(bool ok, const QString &message) {
-    if (!ok)
-        throw std::runtime_error(message.toStdString());
 }
 QString squareName(int index) {
     return QString(QChar('a' + index % 8)) + QChar('1' + index / 8);
@@ -224,7 +222,7 @@ Controller::Controller(const QString &path, QObject *parent)
     // premier lancement restait introuvable.
     if (const auto current = settings_.value("enginePath").toString();
         current.isEmpty() || !QFileInfo(current).isExecutable()) {
-        const auto found = detectEngines();
+        const auto found = detectEngines(false);
         settings_.setValue("enginePath", found.isEmpty() ? QString() : found.first());
         syncPreferences();
     }
@@ -542,6 +540,7 @@ Controller::Controller(const QString &path, QObject *parent)
     }
     initFeatures();
     unleashEngineOnce();
+    calmEngineOnce();
     initReliability();
     initContent();
     initLibrarySearch();
@@ -2494,7 +2493,7 @@ void Controller::copyText(const QString &what) {
     QGuiApplication::clipboard()->setText(what == "fen" ? s(game_.nodes[node_].fen) : s(game_.pgn()));
     emit message(what.toUpper() + tr(" copié."));
 }
-QStringList Controller::detectEngines() const {
+QStringList Controller::detectEngines(bool everywhere) const {
 #ifdef Q_OS_ANDROID
     // Android n'exécute que les fichiers du dossier des bibliothèques de l'APK : Stockfish
     // y est livré sous le nom libstockfish.so, et ce dossier change à chaque mise à jour.
@@ -2503,7 +2502,7 @@ QStringList Controller::detectEngines() const {
 #endif
     // Les moteurs installés depuis le catalogue vivent dans le dossier des données.
     return t64::findEngines(
-        t64::engineSearchFolders(QDir::homePath(), qEnvironmentVariable("PATH"), {dataPath_ + "/content"}));
+        t64::engineSearchFolders(QDir::homePath(), qEnvironmentVariable("PATH"), {dataPath_ + "/content"}, everywhere));
 }
 QString Controller::useDetectedEngine() {
     const auto found = detectEngines();
@@ -2575,7 +2574,7 @@ void Controller::forgetEngineLines() {
     heldEval_.clear();
 }
 void Controller::requestEngine() {
-    if (trainingActive() || lichessPlay_.playing())
+    if (trainingActive() || lichessPlay_.playing() || (away_ && !playing_))
         return;
     engine_.setSearchMoves(playing_ || threatActive() ? QStringList() : searchMoves());
     if (playing_) {

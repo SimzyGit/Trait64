@@ -373,6 +373,9 @@ void Updater::install() {
         backup_ = beforeInstall();
         if (backup_.isEmpty())
             throw std::runtime_error("Sauvegarde non confirmée, installation annulée.");
+        // La sauvegarde a pu durer : le fichier est relu juste avant de recevoir des droits.
+        if (!verifyFile(downloadPath_, candidate_.sha256, candidate_.size))
+            throw std::runtime_error("Le fichier a changé depuis son téléchargement, installation annulée.");
         if (kind_ == "AppImage") {
             QDir().mkpath(QFileInfo(target_).absolutePath());
             replaceAppImage(downloadPath_, target_, candidate_.sha256, candidate_.size);
