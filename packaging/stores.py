@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Écrit les recettes winget, Homebrew et AUR d'une version publiée.
 
-    python3 packaging/stores.py 1.14.1 [SHA256SUMS]
+    python3 packaging/stores.py 1.15.0 [SHA256SUMS]
 
 Les empreintes viennent du fichier SHA256SUMS de la version, téléchargé si on ne le donne pas.
 """

@@ -2,9 +2,9 @@
 cask "trait64" do
   arch arm: "arm64", intel: "x86_64"
 
-  version "1.14.1"
-  sha256 arm:   "a25501f80096ddc7d5aaeb24151788d6d2b5a42de019484188a3b0c4de7060f5",
-         intel: "bbddc06b3291354b8c3d932da23772225257573861d4c884f5d0c82c3ecd8646"
+  version "1.15.0"
+  sha256 arm:   "b9b4b66fa94a62eb07d19c1be519aa07fa20e4262cbb45d83e4821fe942d9054",
+         intel: "ffffc8d2ed66f9fc58964d4dd17fc600744dd239716095bcd8f34fe3eb8554cd"
 
   url "https://github.com/SimzyGit/Trait64/releases/download/v#{version}/Trait64-#{version}-macos-#{arch}.dmg"
   name "Trait64"
