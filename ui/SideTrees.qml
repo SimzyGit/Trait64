@@ -23,6 +23,7 @@ TDialog {
         return out.sort((a, b) => (share(b, 0) + share(b, 1) + share(b, 2)) - (share(a, 0) + share(a, 1) + share(a, 2))).slice(0, 24)
     }
     title: qsTr("Trois arbres côte à côte"); modal: false; standardButtons: Dialog.Close
+    anchors.centerIn: parent
     width: Math.min(820, parent ? parent.width - 32 : 820); height: Math.min(600, parent ? parent.height - 32 : 600)
 
     function load() {

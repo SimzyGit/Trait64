@@ -15,7 +15,11 @@ import tempfile
 import time
 
 # En multiples du calcul de référence ; à relever seulement en sachant pourquoi.
-CEILINGS = {}
+CEILINGS = {
+    "classify_openings": 36, "classify_openings_idle": 0.2, "deep_cursor_200": 0.2, "deep_offset_200": 0.3,
+    "exact_player": 0.05, "library_page": 0.65, "opening_report": 0.05, "opening_tree": 0.05,
+    "repertoire_gap": 1, "statistics": 0.05, "top_players": 0.6, "trigram_substring": 0.1, "seed": 220,
+}
 
 
 def reference():

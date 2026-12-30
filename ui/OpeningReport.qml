@@ -26,7 +26,8 @@ TDialog {
     readonly property real total: Number(report.total || 0)
 
     title: qsTr("Dossier de la position")
-    modal: true
+    modal: true; standardButtons: Dialog.Close
+    anchors.centerIn: parent
     width: Math.min(880, parent ? parent.width - 48 : 880)
     height: Math.min(720, parent ? parent.height - 64 : 720)
 
@@ -360,18 +361,13 @@ TDialog {
         }
 
         Item {Layout.fillHeight: true; Layout.fillWidth: true; visible: root.total === 0}
-        RowLayout {
+        Label {
             Layout.fillWidth: true
-            Label {
-                Layout.fillWidth: true
-                visible: root.online
-                wrapMode: Text.WordWrap
-                color: root.p.muted
-                font.pixelSize: Math.round(11 * root.p.textScale)
-                text: qsTr("Données de l’explorateur d’ouvertures de Lichess (CC0), interrogé en direct.")
-            }
-            Item {Layout.fillWidth: true; visible: !root.online}
-            TButton {text: qsTr("Fermer"); onClicked: root.close()}
+            visible: root.online
+            wrapMode: Text.WordWrap
+            color: root.p.muted
+            font.pixelSize: Math.round(11 * root.p.textScale)
+            text: qsTr("Données de l’explorateur d’ouvertures de Lichess (CC0), interrogé en direct.")
         }
     }
 }

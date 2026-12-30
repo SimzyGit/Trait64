@@ -20,7 +20,7 @@ int main(int argc, char **argv) {
     QCoreApplication app(argc, argv);
     try {
         const int count = argc > 1 ? QString::fromLocal8Bit(argv[1]).toInt() : 100000;
-        must(count >= 1000 && count <= 2000000, "Use 1,000 to 2,000,000 synthetic games");
+        must(count >= 1000 && count <= 10000000, "Use 1,000 to 10,000,000 synthetic games");
         QTemporaryDir temp;
         const QString path = temp.path() + "/synthetic.sqlite";
         t64::Database db(path);

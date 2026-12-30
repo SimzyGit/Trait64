@@ -9,10 +9,10 @@ TDialog {id:settingsDialog;required property var shell;signal chooseEngine();sig
     objectName:"settingsDialog";title:qsTr("Paramètres");anchors.centerIn:parent;width:700;height:Math.min(690,shell.height-32);modal:true;standardButtons:Dialog.Close
     ScrollView {id:settingsScroll;anchors.fill:parent;contentWidth:availableWidth;clip:true
     ColumnLayout {width:settingsScroll.availableWidth;spacing:18
-        RowLayout {Layout.fillWidth:true;spacing:8
-            TButton {objectName:"settingsGuide";Layout.minimumWidth:implicitWidth;text:qsTr("Guide d’utilisation");accent:true;onClicked:{settingsDialog.close();settingsDialog.guide()}}
-            TButton {objectName:"settingsTour";Layout.minimumWidth:implicitWidth;text:qsTr("Revoir la visite");onClicked:{settingsDialog.close();settingsDialog.tour()}}
-            Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;color:shell.muted;text:qsTr("Tout ce que fait Trait64, par chapitre.")}
+        Flow {Layout.fillWidth:true;spacing:8
+            TButton {id:guideButton;objectName:"settingsGuide";text:qsTr("Guide d’utilisation");accent:true;onClicked:{settingsDialog.close();settingsDialog.guide()}}
+            TButton {objectName:"settingsTour";text:qsTr("Revoir la visite");onClicked:{settingsDialog.close();settingsDialog.tour()}}
+            Label {height:guideButton.height;verticalAlignment:Text.AlignVCenter;color:shell.muted;text:qsTr("Tout ce que fait Trait64, par chapitre.")}
         }
         Label {text:qsTr("Ambiance");font.weight:Font.DemiBold}
         AmbiancePicker {Layout.fillWidth:true;backend:controller}

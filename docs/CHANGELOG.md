@@ -42,12 +42,19 @@
 
 **Au quotidien**
 
-- **Sans fenêtre** : `trait64 import`, `trait64 export` et `trait64 analyse`, pour un terminal ou une tâche planifiée.
+- **Sans fenêtre** : `trait64 import`, `trait64 export` et `trait64 analyse`, pour un terminal ou une tâche planifiée ; `trait64 --help` donne les options.
 - **Ouvrir un PGN depuis le gestionnaire de fichiers**, et les liens `trait64://`.
 
 **Plus léger**
 
-- Une bibliothèque neuve prend environ **13 % de place en moins**. *Base → Compacter* y fait passer une bibliothèque existante.
+- Une bibliothèque neuve prend **jusqu'à 5 % de place en moins** ; le gain est plus faible quand les parties portent beaucoup de commentaires. *Base → Compacter* y fait passer une bibliothèque existante.
+- Les fenêtres des paramètres, du jeu et de la recherche avancée ne sont construites qu'à leur première ouverture.
+
+**Corrigé**
+
+- Le dossier d'une position s'ouvre au centre de la fenêtre, et non plus dans son coin.
+- Des fichiers ChessBase, SCID ou PGN abîmés sont refusés proprement : des milliers de copies endommagées au hasard sont relues à chaque essai.
+- Un Trait64 recompilé après une mise à jour du code annonce le bon numéro de version.
 
 ## Version 1.15.0 — décembre 2026
 

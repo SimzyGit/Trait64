@@ -1,3 +1,19 @@
+## 1.16.0 — en préparation
+
+**Des mises à jour qui arrivent vraiment, une seule navigation, et un moteur qui travaille pour vous.**
+
+- **Mises à jour** : Linux ne proposait pas les nouvelles versions à qui avait installé le `.deb` sous Ubuntu, Mint ou Voyager. C'est réparé, et Windows et macOS se mettent aussi à jour d'eux-mêmes.
+- **Une navigation plus simple** : une barre à gauche, une ligne de commandes en haut, et les pages Entraînement et Outils rangées par ce qu'on veut faire. L'accueil se compose carte par carte.
+- **Analyse profonde** : le moteur construit seul l'arbre des suites qui comptent, se met en pause et se reprend.
+- **Moteur** : aperçu d'une ligne au survol, recherche limitée à quelques coups, moteur d'un autre ordinateur, test SPRT entre deux moteurs.
+- **Répertoire** : Trait64 vous en propose un à votre niveau, et montre les réponses qu'un humain jouerait et que vous n'avez pas prévues.
+- **Ouvertures** : trois arbres côte à côte (vous, votre adversaire, les forts joueurs), trajets des pièces colorés selon leur réussite, étude rédigée et cartes Anki.
+- **Vos fautes par cause** : le temps, le calcul, l'ouverture ou la finale, avec l'exercice qui va avec.
+- **Sans fenêtre** : `trait64 import`, `export` et `analyse` dans un terminal.
+- **Thèmes à partager** et police pour la dyslexie.
+
+**À faire une fois sous Linux** : si vous avez installé le `.deb` sous Ubuntu, Mint ou Voyager, installez cette version à la main. Les suivantes vous seront proposées.
+
 ## 1.15.0 — décembre 2026
 
 **Jouer sur Lichess sans quitter Trait64, et une interface plus calme.**

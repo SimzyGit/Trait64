@@ -32,7 +32,7 @@ TDialog {
             TSpinBox { id: most; from: 50; to: 20000; stepSize: 50; value: 500; editable: true; enabled: !root.running; Accessible.name: qsTr("Positions") }
         }
         RowLayout {
-            Layout.fillWidth: true; spacing: 8
+            Layout.fillWidth: true; Layout.fillHeight: false; spacing: 8
             TButton {
                 objectName: "deepStart"
                 accent: !root.running
@@ -79,11 +79,14 @@ TDialog {
                 }
             }
         }
-        EmptyState {
+        Item {
             visible: !root.info.fen
-            Layout.alignment: Qt.AlignHCenter; Layout.fillHeight: true
-            icon: "qrc:/assets/icons/openings.svg"; muted: root.p.muted
-            hint: qsTr("Placez-vous sur une position qui le mérite : une nouveauté d’ouverture, une finale, un sacrifice à vérifier.")
+            Layout.fillWidth: true; Layout.fillHeight: true
+            EmptyState {
+                anchors.centerIn: parent
+                icon: "qrc:/assets/icons/openings.svg"; muted: root.p.muted
+                hint: qsTr("Placez-vous sur une position qui le mérite : une nouveauté d’ouverture, une finale, un sacrifice à vérifier.")
+            }
         }
     }
 }
