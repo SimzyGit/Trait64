@@ -193,6 +193,25 @@ jobs:
           "$adb" exec-out screencap -p > ecran.png || true
           grep -aE 'essai du téléchargement' journal.txt || { grep -aiE 'trait64|qt|ssl|AndroidRuntime|FATAL' journal.txt | tail -80; exit 1; }
           grep -q 'essai du téléchargement : réussi' journal.txt
+      - name: Fenêtre recréée en plein lancement
+        run: |
+          adb="$ANDROID_SDK_ROOT/platform-tools/adb"
+          "$adb" shell pm clear io.github.simzygit.trait64
+          "$adb" logcat -c
+          "$adb" shell am start -n io.github.simzygit.trait64/org.qtproject.qt.android.bindings.QtActivity
+          # Changer la barre de navigation recharge les ressources, donc recrée la fenêtre.
+          for barre in threebutton gestural threebutton; do
+            sleep 0.7
+            "$adb" shell cmd overlay enable-exclusive --category "com.android.internal.systemui.navbar.$barre"
+          done
+          for _ in $(seq 40); do
+            sleep 5
+            "$adb" logcat -d > recree.txt
+            grep -q 'essai du téléchargement' recree.txt && break
+          done
+          "$adb" exec-out screencap -p > recree.png || true
+          grep -aE 'elaunch|Start proc .*trait64|qt started' recree.txt | cut -c1-200 | head -20
+          grep -a 'essai du téléchargement : réussi' recree.txt
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -200,3 +219,5 @@ jobs:
           path: |
             ecran.png
             journal.txt
+            recree.png
+            recree.txt

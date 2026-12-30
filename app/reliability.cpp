@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "controller.h"
+#include "annotations.h"
 #include "hardware.h"
 #include "require.h"
 #include <QDateTime>
@@ -53,6 +54,10 @@ void pruneBackups(const QString &root) {
         QDir(root + "/" + name).removeRecursively();
 }
 } // namespace
+void Controller::completeBackup(t64::Database &db, const QString &file, const QString &data, const std::atomic_bool *stop) {
+    db.backup(file, stop);
+    t64::Annotations::enclose(file, data);
+}
 void Controller::initReliability() {
     updater_ = std::make_unique<t64::Updater>(dataPath_, this);
     updater_->beforeInstall = [this] {
@@ -71,9 +76,10 @@ void Controller::initReliability() {
         QFutureWatcher<QString> copied;
         QEventLoop wait;
         connect(&copied, &QFutureWatcherBase::finished, &wait, &QEventLoop::quit);
-        copied.setFuture(QtConcurrent::run([path = db_->path(), target = dir + "/library.sqlite"] {
+        copied.setFuture(QtConcurrent::run([path = db_->path(), target = dir + "/library.sqlite", data = dataPath_] {
             try {
-                t64::Database(path).backup(target);
+                t64::Database db(path);
+                completeBackup(db, target, data);
                 return QString();
             } catch (const std::exception &e) {
                 return QString::fromUtf8(e.what());
@@ -156,7 +162,7 @@ void Controller::automaticBackup(bool force) {
     }
     try {
         writeSession();
-        backupWorker_.setFuture(QtConcurrent::run([source, root, session = sessionPath_, stop = backupStop_] {
+        backupWorker_.setFuture(QtConcurrent::run([source, root, data = dataPath_, session = sessionPath_, stop = backupStop_] {
             const QString folder =
                 root + "/auto-" + QDateTime::currentDateTimeUtc().toString("yyyyMMdd-HHmmsszzz");
             try {
@@ -164,7 +170,8 @@ void Controller::automaticBackup(bool force) {
                 if (!QDir().mkpath(folder))
                     throw std::runtime_error("Dossier de sauvegarde inaccessible.");
                 copy(session, folder + "/session.json");
-                t64::Database(source).backup(folder + "/library.sqlite", stop.get());
+                t64::Database db(source);
+                completeBackup(db, folder + "/library.sqlite", data, stop.get());
                 pruneBackups(root);
                 return QString();
             } catch (const std::exception &e) {
@@ -254,10 +261,10 @@ void Controller::restoreBackup(const QString &file) {
         require(QDir().mkpath(safety), "Dossier de sauvegarde inaccessible.");
         // La sauvegarde est copiée puis ouverte à côté : une ancienne version y est migrée
         // et vérifiée, sans toucher ni au fichier d'origine ni à la bibliothèque en place.
-        runLibraryTask("restore", [file, safety, staged = db_->path() + ".restore.tmp", canceled = cancelTask_](
+        runLibraryTask("restore", [file, safety, data = dataPath_, staged = db_->path() + ".restore.tmp", canceled = cancelTask_](
                                       t64::Database &db, ImportResult &r) {
             r.detail = staged;
-            db.backup(safety + "/library.sqlite", canceled.get());
+            completeBackup(db, safety + "/library.sqlite", data, canceled.get());
             for (const char *suffix : {"", "-wal", "-shm"})
                 QFile::remove(staged + suffix);
             t64::copyFile(file, staged, canceled.get());

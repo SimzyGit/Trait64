@@ -173,7 +173,7 @@ void Controller::makePortable(const QString &folderUrl, bool withData) {
                 // La base par une copie de SQLite, sûre même pendant qu'on s'en sert ; puis le
                 // reste du dossier, sans les sauvegardes, les téléchargements ni le verrou.
                 t64::Database(library).backup(kept + "/library.sqlite");
-                for (const char *part : {"avatars", "books", "content", "pieces", "study-images", "syzygy", "voice"})
+                for (const char *part : {"annotations", "avatars", "books", "content", "pieces", "study-images", "syzygy", "voice"})
                     if (QFileInfo::exists(data + "/" + part))
                         t64::copyTree(data + "/" + part, kept + "/" + part);
                 t64::copySettings(kept + "/reglages", data, kept);

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "puzzles.h"
+#include "game.h"
 #include "chess.hpp"
 #include <QStringList>
 #include <archive.h>
@@ -16,7 +17,7 @@ bool parseLichessPuzzle(const QString &line, PuzzleRecord &out) {
     const auto moves = fields[2].split(' ', Qt::SkipEmptyParts);
     if (moves.size() < 2 || moves.size() > 40) return false;
     try {
-        chess::Board board(fields[1].toStdString());
+        auto board = t64::checkedBoard(fields[1].toStdString());
         QString solverFen;
         for (int i = 0; i < moves.size(); ++i) {
             chess::Movelist legal;

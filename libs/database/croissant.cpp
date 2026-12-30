@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "croissant.h"
+#include "game.h"
 #include "moveorder.h"
 #include "require.h"
 #include <QFileInfo>
@@ -92,7 +93,7 @@ Frame frameFor(const chess::Board &board) {
 
 std::string movetext(const QByteArray &blob, const std::string &fen) {
     std::vector<Frame> stack;
-    stack.push_back(frameFor(chess::Board(fen)));
+    stack.push_back(frameFor(t64::checkedBoard(fen)));
     int cursor = 0;
     const int size = int(blob.size());
     while (cursor < size) {

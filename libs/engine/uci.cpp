@@ -200,17 +200,19 @@ void Uci::start(const QString &executable, int threads, int hash, int multiPV, i
 }
 void Uci::shutdown() {
     ++generation_;
+    const bool settled = state_ != Off && state_ != Handshake;
     state_ = Off;
     occupy(false);
     timeout_.stop();
     pending_ = false;
     if (process_.state() != QProcess::NotRunning) {
-        // À peine lancé, il n'entendrait pas « quit » : on attendrait pour rien avant de le tuer.
+        // Tant qu'il charge ses réseaux, il n'entend pas « quit » : l'attendre figerait la fenêtre
+        // une demi-seconde. Il n'a encore rien à perdre, on le coupe.
         if (process_.state() == QProcess::Starting)
             process_.waitForStarted(500);
         command("stop");
         command("quit");
-        if (!process_.waitForFinished(500)) {
+        if (!settled || !process_.waitForFinished(500)) {
             process_.kill();
             process_.waitForFinished(500);
         }

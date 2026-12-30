@@ -14,7 +14,13 @@
 #include <QPainterPath>
 #include <QRegularExpression>
 #include <QSaveFile>
+#include <QScopeGuard>
+#include <QSqlDatabase>
+#include <QSqlError>
+#include <QSqlQuery>
+#include <QUuid>
 #include <algorithm>
+#include <functional>
 #include <set>
 
 namespace t64 {
@@ -219,6 +225,48 @@ int Annotations::merge(const QString &folder, const QVariantMap &books) {
         ++received;
     }
     return received;
+}
+namespace {
+// Une connexion à part : ouvrir la sauvegarde comme une bibliothèque la mettrait à niveau.
+void onFile(const QString &file, const std::function<void(QSqlQuery &)> &work) {
+    const auto name = "annotations-" + QUuid::createUuid().toString(QUuid::WithoutBraces);
+    const auto release = qScopeGuard([&] { QSqlDatabase::removeDatabase(name); });
+    auto db = QSqlDatabase::addDatabase("QSQLITE", name);
+    db.setDatabaseName(file);
+    db.setConnectOptions("QSQLITE_BUSY_TIMEOUT=5000");
+    require(db.open(), db.lastError().text());
+    QSqlQuery q(db);
+    work(q);
+}
+} // namespace
+void Annotations::enclose(const QString &library, const QString &folder) {
+    const auto books = collect(folder);
+    if (books.isEmpty())
+        return;
+    onFile(library, [&](QSqlQuery &q) {
+        require(q.exec("CREATE TABLE IF NOT EXISTS kept_annotations(books TEXT NOT NULL)") &&
+                    q.exec("DELETE FROM kept_annotations") && q.prepare("INSERT INTO kept_annotations VALUES(?)"),
+                q.lastError().text());
+        q.addBindValue(QString::fromUtf8(QJsonDocument::fromVariant(books).toJson(QJsonDocument::Compact)));
+        require(q.exec(), q.lastError().text());
+    });
+}
+int Annotations::unpack(const QString &library, const QString &folder, bool replace) {
+    QVariantMap books;
+    onFile(library, [&](QSqlQuery &q) {
+        if (!q.exec("SELECT books FROM kept_annotations") || !q.next())
+            return; // une sauvegarde d'avant, ou sans livre annoté
+        books = QJsonDocument::fromJson(q.value(0).toString().toUtf8()).toVariant().toMap();
+        q.finish();
+        q.exec("DROP TABLE kept_annotations");
+    });
+    if (replace)
+        for (auto &book : books) {
+            auto row = book.toMap();
+            row["modified"] = QDateTime::currentMSecsSinceEpoch();
+            book = row;
+        }
+    return merge(folder, books);
 }
 void Annotations::paint(QPainter &painter, int page, QSize sheet) const {
     const double w = sheet.width(), h = sheet.height();

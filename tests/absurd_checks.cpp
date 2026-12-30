@@ -1,0 +1,122 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// Tout ce que l'interface peut appeler, appelé avec n'importe quoi : textes vides ou sans
+// queue ni tête, rangs négatifs, nombres énormes. Rien ne doit tomber, laisser fuir une
+// exception (QML ne les rattrape pas : le programme se fermerait) ni figer la fenêtre.
+#include "controller.h"
+#include <QDesktopServices>
+#include <QElapsedTimer>
+#include <QMetaMethod>
+#include <QNetworkProxy>
+#include <QTest>
+#include <iostream>
+
+void check(bool ok, const char *message);
+
+namespace {
+class Deaf : public QObject { // les liens et dossiers que l'on demanderait au bureau d'ouvrir
+    Q_OBJECT
+  public slots:
+    void ignore(const QUrl &) {}
+};
+
+QVariant absurd(const QMetaType &type, int round) {
+    static const QStringList texts{"", "zzz", "-1", "../../etc/passwd", "8/8/8/8/8/8/8/8 w - - 0 1", "1. e4 (1. d4",
+                                   "e2e4", "<b>&amp;%1 %2", QString(5000, QChar(0x265E)), "file:///nulle/part.pgn"};
+    static const QList<qint64> numbers{0, -1, 1, 999999, INT_MAX, INT_MIN};
+    switch (type.id()) {
+    case QMetaType::QString: return texts[round % texts.size()];
+    case QMetaType::Int: return int(numbers[round % numbers.size()]);
+    case QMetaType::LongLong: return numbers[round % numbers.size()];
+    case QMetaType::Double: return QList<double>{0, -1, 1e300, qQNaN()}[round % 4];
+    case QMetaType::Bool: return round % 2 == 0;
+    case QMetaType::QStringList: return round % 2 ? QStringList{"", "zzz"} : QStringList();
+    case QMetaType::QVariantList: return round % 2 ? QVariantList{-1, "zzz", QVariantMap()} : QVariantList();
+    case QMetaType::QVariantMap: return round % 2 ? QVariantMap{{"id", -1}, {"name", "zzz"}, {"fen", "zzz"}, {"white", 3}} : QVariantMap();
+    default: return {};
+    }
+}
+} // namespace
+
+int absurdChecks(const QString &folder) {
+    // Aucun appel ne sort de la machine.
+    QNetworkProxy::setApplicationProxy(QNetworkProxy(QNetworkProxy::HttpProxy, "127.0.0.1", 1));
+    Deaf deaf;
+    for (const char *scheme : {"http", "https", "file", "mailto"})
+        QDesktopServices::setUrlHandler(scheme, &deaf, "ignore");
+    QDir().mkpath(folder + "/ici");
+    QDir::setCurrent(folder + "/ici"); // ce qu'un nom de fichier absurde ferait écrire
+    Controller c(folder + "/absurde");
+    c.setPreference("enginePath", QString());
+    c.newGame();
+    for (const char *move : {"e2e4", "e7e5", "g1f3", "b8c6"})
+        c.move(move);
+    c.saveGame();
+    const bool talk = qEnvironmentVariableIsSet("T64_ABSURD");
+    const QByteArray only = qgetenv("T64_ABSURD_ONLY");
+    // Le contrôleur, puis les outils qu'il prête à l'interface.
+    QList<QObject *> targets{&c};
+    for (const char *name : {"content", "lichessPlay", "reader", "comparison", "tournament", "analysisQueue", "simul"})
+        targets << c.property(name).value<QObject *>();
+    check(!targets.contains(nullptr), "Every tool of the interface is reachable");
+    int called = 0;
+    QStringList leaks, slow;
+    const auto call = [&](QObject *target, int at, int round) {
+        const auto method = target->metaObject()->method(at);
+        if (method.methodType() != QMetaMethod::Method || (!only.isEmpty() && method.name() != only))
+            return;
+        std::vector<QVariant> values;
+        for (int i = 0; i < method.parameterCount(); ++i) {
+            const auto type = method.parameterMetaType(i);
+            values.push_back(absurd(type, round + i));
+            if (!values.back().isValid() && type.id() != QMetaType::QVariant)
+                return; // un type que l'interface ne sait pas fabriquer
+        }
+        QVariant back;
+        void *arguments[12] = {};
+        if (method.returnMetaType().isValid() && method.returnMetaType().id() != QMetaType::Void) {
+            back = QVariant(method.returnMetaType());
+            arguments[0] = back.data();
+        }
+        for (int i = 0; i < method.parameterCount(); ++i)
+            arguments[i + 1] = method.parameterMetaType(i).id() == QMetaType::QVariant
+                                   ? static_cast<void *>(&values[size_t(i)])
+                                   : values[size_t(i)].data();
+        if (talk)
+            std::cerr << round << ' ' << method.methodSignature().constData() << std::endl;
+        QElapsedTimer clock;
+        clock.start();
+        try {
+            QMetaObject::metacall(target, QMetaObject::InvokeMetaMethod, at, arguments);
+        } catch (const std::exception &e) {
+            leaks << method.name() + " : " + e.what();
+        }
+        if (clock.elapsed() > 1500)
+            slow << QString("%1 : %2 ms").arg(QString::fromLatin1(method.name())).arg(clock.elapsed());
+        ++called;
+        QCoreApplication::processEvents();
+    };
+    for (int round = 0; round < 10; ++round)
+        for (auto *target : targets)
+            for (int at = target->metaObject()->methodOffset(); at < target->metaObject()->methodCount(); ++at)
+                call(target, at, round);
+    leaks.removeDuplicates();
+    for (const auto &each : leaks + slow)
+        std::cerr << "  " << each.toStdString() << '\n';
+    check(called > 4000, "Everything the interface can call was called");
+    check(leaks.isEmpty(), "No call lets an exception escape to QML");
+    check(slow.isEmpty(), "No call freezes the window");
+    c.cancelTask();
+    check(QTest::qWaitFor([&] { return !c.busy(); }, 20000), "Whatever was started can be interrupted");
+    c.stopPlaying();
+    for (int tab = 15; tab > 0; --tab) // seize études au plus : on fait de la place
+        c.closeTab(tab);
+    c.newGame();
+    c.move("d2d4");
+    check(c.state()["node"].toInt() == 1, "The program still plays after all of it");
+    for (const char *scheme : {"http", "https", "file", "mailto"})
+        QDesktopServices::unsetUrlHandler(scheme);
+    std::cout << called << " appels absurdes\n";
+    return 0;
+}
+
+#include "absurd_checks.moc"

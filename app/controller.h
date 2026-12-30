@@ -1420,6 +1420,10 @@ class Controller : public QObject {
     QString importFolder() const { return dataPath_ + "/imports"; }
     QString skippedNote(int skipped) const;
     void adoptLibrary(const QString &path);
+    void takeAnnotations(bool replace);
+    // La bibliothèque et ce qui vit à côté d'elle, dans un seul fichier.
+    static void completeBackup(t64::Database &db, const QString &file, const QString &data,
+                               const std::atomic_bool *stop = nullptr);
     // Met la copie préparée à la place de la bibliothèque ; en cas d'échec, l'ancienne revient.
     bool replaceLibrary(const QString &staged);
     struct ImportResult {

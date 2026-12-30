@@ -335,8 +335,12 @@ QVariantMap Controller::stepsQuiz(int level) {
     return {};
 }
 int Controller::judgeTyped(const QString &fen, const QString &typed, const QString &uci) const {
-    const auto found = t64::typedMatches(chess::Board(fen.toStdString()), typed, frenchNotation());
-    return found.size() != 1 ? -1 : found.first() == uci;
+    try {
+        const auto found = t64::typedMatches(t64::checkedBoard(fen.toStdString()), typed, frenchNotation());
+        return found.size() != 1 ? -1 : found.first() == uci;
+    } catch (const std::exception &) {
+        return -1;
+    }
 }
 void Controller::requestWastedWins(int profileIndex) {
     const auto names = profileNames(profileIndex);

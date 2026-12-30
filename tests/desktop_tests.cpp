@@ -121,6 +121,7 @@ class PoolGate {
 int workshopChecks(const QString &folder); // workshop_checks.cpp
 int trainingChecks(const QString &folder); // training_checks.cpp
 int readingChecks(const QString &folder);  // reading_checks.cpp
+int absurdChecks(const QString &folder);   // absurd_checks.cpp
 
 int main(int argc, char **argv) {
     QGuiApplication app(argc, argv);
@@ -140,6 +141,8 @@ int main(int argc, char **argv) {
             return workshopChecks(dir.path());
         if (app.arguments().contains("--reading"))
             return readingChecks(dir.path());
+        if (app.arguments().contains("--absurd"))
+            return absurdChecks(dir.path());
         if (app.arguments().contains("--training"))
             return trainingChecks(dir.path());
         if (app.arguments().contains("--ui-layout"))
@@ -868,6 +871,17 @@ int main(int argc, char **argv) {
                     vault.saveGame();
                 };
                 saveOne("Premier", "e2e4");
+                QDir().mkpath(dir.path() + "/vault/annotations");
+                const auto book = dir.path() + "/vault/annotations/" + QString(40, 'b') + ".json";
+                const auto annotate = [&](const QByteArray &text) {
+                    QFile file(book);
+                    return file.open(QIODevice::WriteOnly) && file.write("{\"version\":1,\"annotations\":[],\"essai\":\"" + text + "\"}") > 0;
+                };
+                const auto annotated = [&](const QByteArray &text) {
+                    QFile file(book);
+                    return file.open(QIODevice::ReadOnly) && file.readAll().contains(text);
+                };
+                check(annotate("avant"), "A book is annotated before the backup");
                 vault.automaticBackup(true);
                 // La liste des parties se recharge en arrière-plan : on attend le nombre voulu.
                 const auto settle = [&](qsizetype games) {
@@ -910,7 +924,9 @@ int main(int argc, char **argv) {
                         QTest::qWait(200);
                     }
                 };
+                check(annotate("après"), "And annotated again after it");
                 restore(list[0].toMap()["file"].toString());
+                check(annotated("avant"), "Restoring brings the book annotations back too");
                 const auto after = vault.backups();
                 check(settle(1) == 1, "Restoring brings the library back to the backup");
                 check(after.size() == 2 && after[0].toMap()["kind"] == "restore" &&
@@ -918,6 +934,7 @@ int main(int argc, char **argv) {
                       "The replaced library is kept as a backup, newest first");
                 restore(after[0].toMap()["file"].toString());
                 check(settle(3) == 3, "A restore can be undone by restoring the copy it made");
+                check(annotated("après"), "Undoing the restore keeps the later annotations");
             }
             {
                 // Analyse assistée avec le moteur, des deux côtés : la dame en prise en d5 se
@@ -4104,10 +4121,16 @@ int main(int argc, char **argv) {
                   "Clock metadata uses bounded values without integer overflow");
             c.stopPlaying();
             c.startLocalGame(1, 2, 0, true);
+            // Sur une machine chargée, un coup prend parfois plus d'une seconde : on compare la
+            // pendule au temps réellement passé, pas à une valeur fixe.
+            QElapsedTimer thinking;
+            thinking.start();
             QTest::qWait(150);
             check(c.state()["clockRunning"].toBool(), "Local clock starts");
             c.move("e2e4");
-            check(c.state()["whiteClock"].toString() == "1:01", "Increment applied after completed move");
+            const auto clock = c.state()["whiteClock"].toString().split(':');
+            const int left = clock.value(0).toInt() * 60 + clock.value(1).toInt();
+            check(left < 62 && left >= 61 - int(thinking.elapsed() / 1000), "Increment applied after completed move");
             c.move("e7e5");
             c.takeBack();
             check(c.state()["node"].toInt() == 1 && c.state()["clockRunning"].toBool() &&

@@ -357,7 +357,7 @@ if(T64_BUILD_GUI)
     # plantait dans les mises en page de Qt (selon le rythme de la machine, pas à chaque fois).
     add_test(NAME phone_smoke COMMAND trait64 --smoke-test)
     set_tests_properties(phone_smoke PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software;T64_MOBILE=1;T64_SCREENSHOT=${CMAKE_CURRENT_BINARY_DIR}/phone-smoke.png;T64_SCREENSHOT_WIDTH=390;T64_SCREENSHOT_HEIGHT=780;QT_SCALE_FACTOR=2;T64_SCREENSHOT_DATA=${CMAKE_CURRENT_BINARY_DIR}/phone-smoke;T64_SCREENSHOT_LANGUAGE=es;T64_SCREENSHOT_PAGE=2;T64_SCREENSHOT_MOVES=e2e4" TIMEOUT 60)
-    qt_add_executable(desktop_tests tests/desktop_tests.cpp tests/workshop_checks.cpp tests/training_checks.cpp tests/reading_checks.cpp tests/comfort_checks.cpp tests/lesson_checks.cpp)
+    qt_add_executable(desktop_tests tests/desktop_tests.cpp tests/workshop_checks.cpp tests/training_checks.cpp tests/reading_checks.cpp tests/comfort_checks.cpp tests/lesson_checks.cpp tests/absurd_checks.cpp)
     target_compile_definitions(desktop_tests PRIVATE T64_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/tests")
     target_link_libraries(desktop_tests PRIVATE t64app Qt6::Test)
     if(NOT MSVC)
@@ -400,6 +400,8 @@ if(T64_BUILD_GUI)
     set_tests_properties(desktop_training PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software" TIMEOUT 300)
     add_test(NAME desktop_reading COMMAND desktop_tests --reading)
     set_tests_properties(desktop_reading PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software" TIMEOUT 300)
+    add_test(NAME desktop_absurd COMMAND desktop_tests --absurd)
+    set_tests_properties(desktop_absurd PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software" TIMEOUT 300)
     # Le scénario par défaut traverse toute l'application : il lui faut nettement plus
     # de temps que les scénarios ciblés ci-dessus, surtout sous sanitizers.
     set_tests_properties(desktop_interactions PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software" TIMEOUT ${T64_INTERACTIONS_TIMEOUT})

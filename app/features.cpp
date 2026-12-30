@@ -541,7 +541,11 @@ void Controller::mergeBases(const QString &title, const QVariantList &sources, b
     });
 }
 void Controller::mergeDuplicates() {
-    checkpoint();
+    try {
+        checkpoint();
+    } catch (const std::exception &e) {
+        return fail(e);
+    }
     runLibraryTask("merge", [canceled = cancelTask_, progress = taskProgress_](t64::Database &db, ImportResult &r) {
         const auto merged = db.mergeDuplicates([&](int n) {
             progress->store(n);
@@ -2562,13 +2566,13 @@ QVariantList Controller::squaresForFen(const QString &fen, const QString &lastUc
     // Les mêmes cases que l'échiquier principal, mais pour une position quelconque et
     // sans toucher à l'étude ouverte : c'est ce qui permet un aperçu dans la
     // bibliothèque sans quitter l'onglet ni perdre ce qu'on analysait.
+    // Une position sans roi (diagramme d'étude, texte abîmé) se dessine, mais n'est pas jouée :
+    // y chercher un échec lirait hors de l'échiquier.
     QVariantList cells;
-    chess::Board board;
-    try {
-        board = chess::Board(fen.toStdString());
-    } catch (...) {
-        return cells;
-    }
+    const chess::Board board(fen.toStdString());
+    const bool kings = board.pieces(chess::PieceType::KING, chess::Color::WHITE).count() == 1 &&
+                       board.pieces(chess::PieceType::KING, chess::Color::BLACK).count() == 1;
+    const int threatened = kings && board.inCheck() ? board.kingSq(board.sideToMove()).index() : -1;
     auto squareName = [](int i) { return QString(QChar('a' + i % 8)) + QChar('1' + i / 8); };
     for (int i = 0; i < 64; ++i) {
         const auto p = board.at(chess::Square(i));
@@ -2585,7 +2589,7 @@ QVariantList Controller::squaresForFen(const QString &fen, const QString &lastUc
             {"legal", false},
             {"last",
              lastUci.size() >= 4 && (lastUci.left(2) == squareName(i) || lastUci.mid(2, 2) == squareName(i))},
-            {"check", board.inCheck() && i == board.kingSq(board.sideToMove()).index()}};
+            {"check", i == threatened}};
     }
     return cells;
 }

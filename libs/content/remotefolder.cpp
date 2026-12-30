@@ -258,9 +258,13 @@ QString RemoteFolder::ftp(const QString &name, const QString &path, bool sending
                 data->waitForDisconnected(patience);
             session.expect(2);
             // Renommé une fois complet : l'autre appareil ne lit jamais un demi-paquet.
-            session.ask("DELE " + file);
+            // Certains serveurs refusent d'écraser : on n'efface l'ancien que dans ce cas.
             session.ask("RNFR " + draft, 3);
-            session.ask("RNTO " + file, 2);
+            if (session.ask("RNTO " + file) / 100 != 2) {
+                session.ask("DELE " + file);
+                session.ask("RNFR " + draft, 3);
+                session.ask("RNTO " + file, 2);
+            }
         } else {
             QByteArray bytes;
             for (;;) {

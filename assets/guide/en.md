@@ -376,7 +376,7 @@ The *Studies* page shows the tree of your PGN folder: folders to expand, search,
 - **Moving around**: the wheel, *Page Up* and *Page Down*, the table of contents, a word search. *Ctrl* + wheel zooms; *Whole page* and *Full width* fit the page; the enlarge button hides the rest of the window.
 - **Annotating a PDF**: select text with the mouse, then copy, highlight, underline or comment. The tools at the top do the same in one gesture, plus a note to pin, a pencil and an eraser; four colours. The undo button goes back.
 - **Finding your notes**: the *Annotations* tab lists them; a click takes you there. *Export the annotated pages…* makes a PDF of them, followed by the text of the notes. The exported pages are images.
-- **The book's file is never changed**: annotations live apart, and follow the book even when it is renamed or moved. The sync between devices carries them; the full backup, which only copies the database, does not.
+- **The book's file is never changed**: annotations live apart, and follow the book even when it is renamed or moved. The sync between devices and the full backup carry them.
 - **Moves and diagrams**: click a printed move and the game is played up to it; click a diagram and its position appears. It shows in a small board; *See on the board* takes you there.
 - **Beside the board**: the book moves to the left of the analysis. *Add to the study* puts the clicked moves there as a variation; *Exercises* hides the rest of the page below a diagram.
 - **Convert into a study**: takes the games and variations out of the book into a separate study. Each game becomes a chapter, with its players when they are printed. The result depends on the book's layout: read it over.

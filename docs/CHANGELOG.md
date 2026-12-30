@@ -1,5 +1,14 @@
 # Changements
 
+## À venir
+
+- **Sauvegardes** : les annotations des livres PDF partent dans la sauvegarde complète et en reviennent, comme dans la copie sur clé USB.
+- **Fermetures corrigées** : l'aperçu d'une position sans roi, une réponse tapée sur une position illisible, un fichier de puzzles ou une base En Croissant abîmés, et le regroupement des doublons demandé pendant un autre traitement.
+- **Fluidité** : couper un moteur qui vient d'être lancé ne fige plus la fenêtre une demi-seconde.
+- **Android** : l'écran ne reste plus blanc quand le téléphone recrée la fenêtre en plein lancement.
+- **Synchronisation FTP** : le nouveau fichier prend la place de l'ancien d'un seul geste quand le serveur le permet.
+- Un nouvel essai appelle tout ce que l'interface peut appeler, avec n'importe quoi.
+
 ## Version 1.16.0 — décembre 2026
 
 **Mises à jour**

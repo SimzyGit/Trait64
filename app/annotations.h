@@ -34,6 +34,11 @@ class Annotations {
     // reprise de ceux d'un autre appareil. À nom égal, la version la plus récente gagne.
     static QVariantMap collect(const QString &folder);
     static int merge(const QString &folder, const QVariantMap &books);
+    // Une sauvegarde de la bibliothèque emporte les annotations dans son propre fichier.
+    static void enclose(const QString &library, const QString &folder);
+    // Les reprend et les retire du fichier. `replace` : la version sauvegardée l'emporte même
+    // sur une plus récente, comme le reste de la bibliothèque restaurée.
+    static int unpack(const QString &library, const QString &folder, bool replace);
 
   private:
     void save() const;

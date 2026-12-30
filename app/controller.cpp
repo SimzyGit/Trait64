@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "controller.h"
+#include "annotations.h"
 #include "basewriter.h"
 #include "device.h"
 #include "unpack.h"
@@ -448,8 +449,10 @@ void Controller::importFinished() {
         return;
     }
     if (r.operation == "open") {
-        if (r.error.isEmpty())
+        if (r.error.isEmpty()) {
             adoptLibrary(r.detail);
+            takeAnnotations(false);
+        }
         else
             emit message(r.error, true);
         return;
@@ -464,6 +467,7 @@ void Controller::importFinished() {
         if (!replaceLibrary(r.detail))
             return;
         if (r.operation == "restore") {
+            takeAnnotations(true);
             emit message(tr("Sauvegarde restaurée. La bibliothèque remplacée est gardée dans la liste des sauvegardes."));
             return;
         }
@@ -1906,8 +1910,8 @@ void Controller::backup(const QString &url) {
     try {
         require(!busy_, "Attendez la fin du traitement.");
         checkpoint();
-        runLibraryTask("library", [path = localPath(url), canceled = cancelTask_](t64::Database &db, ImportResult &r) {
-            db.backup(path, canceled.get());
+        runLibraryTask("library", [path = localPath(url), data = dataPath_, canceled = cancelTask_](t64::Database &db, ImportResult &r) {
+            completeBackup(db, path, data, canceled.get());
             r.detail = tr("Sauvegarde complète créée, entraînements inclus.");
         });
     } catch (const std::exception &e) {
@@ -1926,6 +1930,15 @@ void Controller::openBackup(const QString &url) {
             r.detail = path;
             require(t64::Database(path).integrity(canceled, true) == "ok", "Cette bibliothèque est endommagée.");
         });
+    } catch (const std::exception &e) {
+        fail(e);
+    }
+}
+// Les annotations de livres rangées dans la sauvegarde qu'on vient d'ouvrir ou de restaurer.
+void Controller::takeAnnotations(bool replace) {
+    try {
+        if (t64::Annotations::unpack(db_->path(), dataPath_, replace) > 0)
+            reader_->reloadAnnotations();
     } catch (const std::exception &e) {
         fail(e);
     }
