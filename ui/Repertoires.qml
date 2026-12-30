@@ -43,7 +43,7 @@ ColumnLayout {width:repertoiresViewport.availableWidth;height:Math.max(repertoir
             Connections {target:root.backend;function onRepertoiresChanged(){root.syncSelection()}}
             TButton {objectName:"createRepertoire";text:qsTr("Créer depuis l’étude");enabled:root.editable;onClicked:{createName.clear();createDialog.open()}}
             TButton {objectName:"repertoireFromGames";text:qsTr("Depuis mes parties…");enabled:root.editable;onClicked:fromGamesDialog.open()}
-            TButton {objectName:"suggestRepertoire";text:qsTr("Me proposer un répertoire…");enabled:root.editable;onClicked:suggestDialog.open()}
+            TButton {objectName:"suggestRepertoire";Layout.columnSpan:root.width<620?2:1;Layout.fillWidth:root.width<620;text:qsTr("Me proposer un répertoire…");enabled:root.editable;onClicked:suggestDialog.open()}
         }
         RowLayout {
             Layout.fillWidth:true
@@ -163,14 +163,14 @@ ColumnLayout {width:repertoiresViewport.availableWidth;height:Math.max(repertoir
                 readonly property var found:Number(root.backend.humanGaps.repertoire)===Number(root.selectedId)?root.backend.humanGaps:({})
                 id:human
                 Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;text:qsTr("Les réponses que joueraient des adversaires de ce niveau et que votre répertoire ne prévoit pas, de la plus à la moins probable.")}
-                RowLayout {spacing:8
-                    Label {text:qsTr("Niveau des adversaires")}
+                Flow {Layout.fillWidth:true;spacing:8
+                    Label {text:qsTr("Niveau des adversaires");height:humanElo.height;verticalAlignment:Text.AlignVCenter}
                     TSpinBox {id:humanElo;from:800;to:2600;stepSize:100;value:1500;editable:true;Accessible.name:qsTr("Niveau des adversaires")}
                     TButton {objectName:"findHumanGaps";accent:true;text:qsTr("Chercher les trous");enabled:root.selectedId>0&&!root.backend.humanGaps.running;onClicked:root.backend.findHumanGaps(root.selectedId,humanElo.value)}
                     BusyIndicator {running:!!human.found.running;visible:running;implicitWidth:20;implicitHeight:20}
-                    Label {Layout.fillWidth:true;elide:Text.ElideRight;color:palette.placeholderText;visible:human.found.rows!==undefined
-                        text:human.found.source?qsTr("D’après %1").arg(human.found.source):qsTr("D’après les parties de la bibliothèque ; un réseau Maia (Téléchargements) voit aussi les positions rares.")}
                 }
+                Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;color:palette.placeholderText;visible:human.found.rows!==undefined
+                    text:human.found.source?qsTr("D’après %1").arg(human.found.source):qsTr("D’après les parties de la bibliothèque ; un réseau Maia (Téléchargements) voit aussi les positions rares.")}
                 Label {visible:!!human.found.error;text:human.found.error||"";color:controller.preferences.bad;Layout.fillWidth:true;wrapMode:Text.WordWrap}
                 ListView {
                     id:humanList;objectName:"humanGapsList";Layout.fillWidth:true;Layout.fillHeight:true;Layout.minimumHeight:170;clip:true;spacing:4;model:human.found.rows||[]

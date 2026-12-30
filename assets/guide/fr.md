@@ -69,6 +69,10 @@ Chaque étude ouverte a son onglet, jusqu'à seize ; ils sont retrouvés au red�
 - **chessdb.cn** : dans l'onglet Lichess de l'analyse, cette base donne une note de moteur à chaque coup, même loin dans l'ouverture.
 
 - **Coups pratiques** : les meilleurs coups, du plus dur au plus facile à parer. **Parties simulées** : le moteur joue des dizaines de parties rapides depuis la position, et le score dit ce qu'elle vaut en pratique.
+- **Survoler une ligne** du moteur montre la position après chaque coup. *Clic droit* sur une ligne : écarter ce coup, ou ne chercher que quelques coups.
+- **Analyse profonde** (menu du moteur, ou *Ctrl K*) : le moteur construit seul l'arbre des suites qui comptent, aussi longtemps que vous le laissez. Elle se met en pause, survit à la fermeture, et s'enregistre en étude.
+- **Test SPRT** : dans *Tournoi de moteurs*, entre deux moteurs, choisissez un écart d'Elo ; le match s'arrête dès que la réponse est sûre à 95 %.
+- **Moteur d'un autre ordinateur** (*Paramètres*) : il calcule là-bas par SSH, les lignes s'affichent ici. La clé SSH doit déjà être en place.
 
 ## Comprendre ses erreurs
 
@@ -128,6 +132,11 @@ La page *Études* montre l'arborescence de votre dossier de PGN : dossiers à d�
 - **Inscrits d'un tournoi** : ouvrez l'export Excel de Chess-Results dans la préparation, chaque joueur se prépare d'un clic.
 - L'onglet *Lichess* de l'analyse montre ce qui se joue sur Lichess ou chez les maîtres dans la position affichée, et les tables de finales à sept pièces (connexion nécessaire). Lichess demande pour cela un compte : dans *Fichier → Comptes Lichess et Chess.com*, *Se connecter avec Lichess* ouvre le navigateur, vous autorisez Trait64, et le compte est ajouté ou relié. On peut aussi coller un jeton créé sur Lichess et choisir le compte auquel le lier. Si vous avez des tables Syzygy sur l'ordinateur, indiquez leur dossier dans les paramètres : les finales qu'elles couvrent se lisent alors sans réseau. Les paramètres savent aussi les télécharger : 3 à 5 pièces (939 Mio) suffisent à la plupart des finales.
 - **Préparer un joueur** (*Base → Préparer un joueur…*, ou *Préparer ce joueur…* depuis sa fiche) : par pseudo Lichess ou Chess.com (ses parties arrivent dans « Préparation : <nom> », et préparer de nouveau ne télécharge que les nouvelles), par identifiant ou nom FIDE (nom officiel lu chez Lichess, puis ses parties de votre bibliothèque, diffusions comprises), ou par nom de la bibliothèque, toutes graphies réunies. On y lit son arbre de coups par couleur (parties, score, dernière date), l'évolution de ses choix année par année, les ouvertures où il marque peu, et les points où il sort de votre répertoire, chacun ouvrable sur l'échiquier ; *Dossier PDF…* exporte le tout avec des diagrammes.
+- **Me proposer un répertoire…** (*Mes répertoires*) : choisissez votre couleur et une tranche d'Elo ; Trait64 garde à chaque position le coup qui marque le plus parmi ceux que le moteur approuve.
+- **Ce qu'un humain jouerait** (*Mes répertoires*) : les réponses probables à votre niveau que rien ne prépare encore.
+- **Trois arbres côte à côte** : vos coups, ceux de votre adversaire et ceux des joueurs de 2400 et plus dans la position affichée. **Rédiger l'étude** (*Dossier de la position*) en écrit une étude commentée.
+- **Survoler une pièce** sur la page *Ouvertures* : ses trajets habituels, verts s'ils réussissent mieux que la moyenne, rouges sinon.
+- **Cartes Anki** : à l'export d'un répertoire, choisissez ce type de fichier, puis importez-le dans Anki.
 
 ## Lire un livre d'échecs
 
@@ -160,6 +169,8 @@ Après un mauvais coup dans un puzzle ou une carte, le coup tenté est fléché 
 - **Vos propres fautes** (*Entraînement → Puzzles tactiques*) : Trait64 relit les parties de vos profils Lichess et Chess.com, puis vous redonne à jouer les positions où vous vous êtes trompé. *Relire mes dernières parties* met les plus récentes dans la file d'analyse ; une case les relit d'elles-mêmes après chaque synchronisation. Une faute refaite dans une autre partie repasse en tête, même si vous aviez déjà réussi son exercice. Les étiquettes disent où elles se commettent (finale, fourchette, pièce en prise…) et ne donnent que celles-là d'un clic ; *Exporter en PGN…* les emporte ailleurs.
 - **Trouver la menace** et **Gaffe ou bon coup ?** (*Entraînement → Calcul de tête*) : montrez en douze secondes ce que prépare l'adversaire ; jugez un coup de vos propres parties avant de voir l'avis du moteur (il faut avoir fait le bilan de quelques-unes).
 - **Puzzles inclus** : dix mille puzzles de Lichess, de tous niveaux, sont là dès l'installation, sans connexion. *Télécharger la base complète* en ajoute plus de cinq millions.
+- **Vos fautes par cause** : dans *Puzzles tactiques*, elles sont rangées par temps, calcul, ouverture et finale. Cliquez sur une cause pour ne travailler qu'elle.
+- **Calcul de tête à votre mesure** : trois réponses justes de suite montent la difficulté, deux erreurs la baissent. Décochez *S'adapte* pour la fixer.
 
 ## Vos progrès
 
@@ -203,6 +214,7 @@ La page *Profils* réunit sous un seul nom vos comptes Lichess et Chess.com (*Fi
 - **Sans dossier partagé** : la même fenêtre accepte l'adresse d'un serveur WebDAV (Nextcloud, ownCloud, un NAS) ou FTP, avec votre identifiant. Préférez https:// ou ftps://. Si un autre appareil est passé entre-temps, rien n'est écrasé : relancez.
 
 Vos données sont dans le dossier indiqué par *Paramètres* ; la bibliothèque est `library.sqlite`.
+- **Sans fenêtre** : dans un terminal, `trait64 import parties.pgn`, `trait64 export -o tout.pgn` et `trait64 analyse parties.pgn -o bilan.pgn --time 500` ; `trait64 --help` liste les options.
 
 ## Si Trait64 ne se lance pas
 

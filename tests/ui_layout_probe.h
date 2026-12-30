@@ -73,8 +73,8 @@ int uiLayoutProbe(const QString &directory) {
         auto *catalog=window->findChild<QObject *>("contentList");
         check(catalog&&catalog->property("count").toInt()>0,"Layout: translated catalog still displays engines");
         for(int page:{9,0,1,2,3,4,5,6}) {
-            // Les fenêtres s'ouvrent par leurs onglets, sous le ruban.
-            auto *nav=visualItem(window->contentItem(),"pageTab"+QString::number(page));
+            // Les pages s'ouvrent par la barre latérale.
+            auto *nav=visualItem(window->contentItem(),"sectionNav"+QString::number(page));
             check(nav&&nav->isVisible(), "Layout: navigation is present");nav->forceActiveFocus(Qt::TabFocusReason);QTest::qWait(10);QTest::keyClick(window,Qt::Key_Space);QTest::qWait(60);
             check(window->property("page").toInt()==page, "Layout: keyboard navigation works");
             QJsonObject row{{"scenario",index},{"width",s.width},{"height",s.height},{"textScale",s.text},{"uiScale",s.ui},{"page",page},{"language",s.language},{"light",s.light}};

@@ -4087,7 +4087,7 @@ int main(int argc, char **argv) {
             }
             window->resize(960, 640);
             for (int page = 0; page < 7; ++page) {
-                auto *nav = visualItem(window->contentItem(), "pageTab" + QString::number(page));
+                auto *nav = visualItem(window->contentItem(), "sectionNav" + QString::number(page));
                 check(nav && nav->mapToScene(QPointF(nav->width(), nav->height())).x() <= window->width(),
                       "Numbered navigation remains visible in a small window");
                 QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier,

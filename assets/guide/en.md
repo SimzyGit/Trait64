@@ -69,6 +69,10 @@ Each open study has its own tab, up to sixteen; they come back after a restart.
 - **chessdb.cn**: in the Lichess tab of the analysis, this database gives every move an engine score, even deep into the opening.
 
 - **Practical moves**: the best moves, from the hardest to the easiest to meet. **Simulated games**: the engine plays dozens of fast games from the position, and the score shows what it is worth in practice.
+- **Hover an engine line** to see the position after each move. *Right-click* a line to rule out that move, or to search only a few moves.
+- **Deep analysis** (engine menu, or *Ctrl K*): the engine builds the tree of lines that matter on its own, for as long as you let it. It can be paused, survives closing the program, and can be saved as a study.
+- **SPRT test**: in *Engine tournament*, between two engines, choose an Elo gap; the match stops as soon as the answer is 95 % certain.
+- **Engine on another computer** (*Settings*): it calculates there over SSH, the lines appear here. The SSH key must already be set up.
 
 ## Understanding your mistakes
 
@@ -128,6 +132,11 @@ The *Studies* page shows the tree of your PGN folder: folders to expand, search,
 - **Tournament entrants**: open the Excel export of Chess-Results in the opponent preparation, and each player can be prepared in one click.
 - The *Lichess* tab of the analysis shows what is played on Lichess or by masters in the position shown, and seven-piece endgame tables (connection needed). Lichess requires an account for this: in *File → Lichess and Chess.com accounts*, *Sign in with Lichess* opens your browser, you authorise Trait64, and the account is added or linked. You can also paste a token created on Lichess and choose the account to link it to. If you have Syzygy tables on your computer, set their folder in the settings: the endgames they cover are then read offline. The settings can also download them: 3 to 5 pieces (939 MiB) cover most endgames.
 - **Prepare a player** (*Database → Prepare a player…*, or *Prepare this player…* from the player card): by Lichess or Chess.com username (games go into “Preparation: <name>”, and preparing again downloads only new ones), by FIDE ID or name (official name read from Lichess, then the games in your library, broadcasts included), or by library name, all spellings combined. It shows the move tree by colour (games, score, last date), how the choices changed year by year, the openings where the player scores little, and where the player leaves your repertoire, each openable on the board; *PDF file…* exports everything with diagrams.
+- **Suggest a repertoire…** (*My repertoires*): choose your colour and an Elo range; at each position Trait64 keeps the best-scoring move among those the engine approves.
+- **What a human would play** (*My repertoires*): the likely replies at your level that nothing prepares yet.
+- **Three trees side by side**: your moves, your opponent's and those of players rated 2400 and above in the current position. **Write the study** (*Position report*) turns it into an annotated study.
+- **Hover a piece** on the *Openings* page: its usual paths, green when they do better than average, red otherwise.
+- **Anki cards**: when exporting a repertoire, choose this file type, then import it into Anki.
 
 ## Reading a chess book
 
@@ -160,6 +169,8 @@ After a wrong move in a puzzle or card, the move tried is drawn in red and what 
 - **Your own mistakes** (*Training → Tactical puzzles*): Trait64 reviews the games from your Lichess and Chess.com profiles, then gives you the positions where you went wrong to play again. *Review my latest games* puts the most recent ones in the analysis queue; a checkbox reviews new ones after every sync. A mistake repeated in another game goes back to the top, even if you had already solved its exercise. The labels tell where they happen (endgame, fork, hanging piece…) and one click trains only those; *Export as PGN…* takes them elsewhere.
 - **Find the threat** and **Blunder or good move?** (*Training → Mental calculation*): show in twelve seconds what your opponent is up to; judge a move from your own games before you see what the engine thinks (review a few of them first).
 - **Included puzzles**: ten thousand Lichess puzzles of every level are there from the start, offline. *Download the full database* adds more than five million.
+- **Your mistakes by cause**: in *Tactical puzzles* they are sorted by time, calculation, opening and endgame. Click a cause to work on it alone.
+- **Mental calculation at your level**: three correct answers in a row raise the difficulty, two mistakes lower it. Untick *Adapts* to keep it fixed.
 
 ## Your progress
 
@@ -203,6 +214,7 @@ The *Profiles* page gathers your Lichess and Chess.com accounts (*File → Liche
 - **Without a shared folder**: the same window takes the address of a WebDAV server (Nextcloud, ownCloud, a NAS) or an FTP one, with your user name. Prefer https:// or ftps://. If another device has been there meanwhile, nothing is overwritten: sync again.
 
 Your data is in the folder shown in *Settings*; the library is `library.sqlite`.
+- **Without a window**: in a terminal, `trait64 import games.pgn`, `trait64 export -o all.pgn` and `trait64 analyse games.pgn -o report.pgn --time 500`; `trait64 --help` lists the options.
 
 ## If Trait64 does not start
 

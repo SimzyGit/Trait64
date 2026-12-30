@@ -9,7 +9,12 @@ if(T64_VERSION_FROM_METAINFO)
   string(REGEX REPLACE ".*version=\"([^\"]+)\".*" "\\1" t64_release "${t64_release}")
   string(REPLACE "~" "-" T64_DEFAULT_VERSION "${t64_release}")
 endif()
-set(T64_RELEASE_VERSION "${T64_DEFAULT_VERSION}" CACHE STRING "Published semantic version")
+# Le numéro par défaut n'est pas gardé en cache : un dossier déjà configuré annoncerait
+# l'ancien après un « git pull », et le logiciel proposerait sans fin la même mise à jour.
+set(T64_RELEASE_VERSION "" CACHE STRING "Published semantic version")
+if(NOT T64_RELEASE_VERSION OR T64_RELEASE_VERSION MATCHES "-dev\\.1$")
+  set(T64_RELEASE_VERSION "${T64_DEFAULT_VERSION}")
+endif()
 add_compile_definitions(T64_VERSION="${T64_RELEASE_VERSION}")
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)

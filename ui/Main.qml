@@ -1975,7 +1975,7 @@ objectName:"analysisSplit"
         Label {text:qsTr("L’activité déjà enregistrée restera dans votre progression.");width:parent.width;wrapMode:Text.WordWrap}
         onAccepted:controller.deleteCard(cardId)
     }
-    LazyDialog {id:playDialog;PlayDialog {objectName:"playDialog";win:win}}
+    LazyDialog {id:playDialog;PlayDialog {objectName:"playDialog";shell:win}}
     LazyDialog {id:tagsDialog;TDialog {id:tagsDialog;objectName:"tagsDialog";title:qsTr("Informations sur la partie");anchors.centerIn:parent;width:Math.min(700,win.width-32);height:Math.min(740,win.height-32);modal:true;standardButtons:Dialog.Close
         ScrollView {id:tagsDialogViewport;anchors.fill:parent;contentWidth:availableWidth;clip:true;ScrollBar.horizontal.policy:ScrollBar.AlwaysOff
         GridLayout {width:tagsDialogViewport.availableWidth;columns:2;columnSpacing:16;rowSpacing:10
@@ -2277,7 +2277,7 @@ objectName:"analysisSplit"
         onAccepted:controller.newChess960(frcNumber.value)
     }
     LazyDialog {id:appearanceDialog;Appearance {objectName:"appearanceDialog";backend:controller}}
-    LazyDialog {id:settingsDialog;SettingsDialog {objectName:"settingsDialog";win:win
+    LazyDialog {id:settingsDialog;SettingsDialog {objectName:"settingsDialog";shell:win
         onChooseEngine:engineFileDialog.open();onRemoteEngine:remoteEngineDialog.open();onMoreEngines:downloadsDialog.open()
         onGuide:guideDialog.load().openAt(0);onTour:tourDialog.open()}}
     LazyDialog {id:helpDialog;TDialog {id:helpDialog;objectName:"helpDialog";title:qsTr("Bienvenue dans Trait64");anchors.centerIn:parent;width:Math.min(760,win.width-32);height:Math.min(700,win.height-32);modal:true;standardButtons:Dialog.Close
@@ -2289,7 +2289,7 @@ objectName:"analysisSplit"
             Label {text:qsTr("Version %1. Les sauvegardes PGN et SQLite sont recommandées pour vos études importantes. Le format .t64 est expérimental.").arg(Qt.application.version);wrapMode:Text.WordWrap;Layout.fillWidth:true;font.pixelSize:Math.round(11*controller.preferences.textScale);color:win.muted}
         }}
     }}
-    LazyDialog {id:advancedDialog;AdvancedSearch {objectName:"advancedDialog";win:win}}
+    LazyDialog {id:advancedDialog;AdvancedSearch {objectName:"advancedDialog";shell:win}}
     TDialog {id:commands;objectName:"commandsDialog";title:qsTr("Commandes rapides");anchors.centerIn:parent;width:Math.min(680,win.width-32);height:Math.min(620,win.height-32);modal:true;standardButtons:Dialog.Close
         readonly property var entries:[
             {title:qsTr("Nouvelle étude"),run:function(){controller.newGame()}},
@@ -2424,7 +2424,7 @@ objectName:"analysisSplit"
     // Les raccourcis viennent des réglages ; Raccourcis clavier… permet de les changer.
     function keyFor(action){return (controller.preferences.shortcuts||{})[action]||""}
     function navigationKeys(){return win.page===2&&win.freeKeys()}
-    function freeKeys(){var f=win.activeFocusItem;return !(f && (f.cursorPosition!==undefined || f.editable===true))&&!downloadsDialog.shown&&!appearanceDialog.shown&&!shortcutsDialog.shown&&!positionEditor.shown&&!settingsDialog.visible&&!fenDialog.visible&&!tagsDialog.shown&&!cardDialog.shown&&!commands.visible&&!playDialog.shown&&!analysisQueueDialog.shown&&!reviewDialog.shown&&!compareDialog.visible&&!updatesDialog.visible&&!preparationDialog.shown&&!repertoiresDialog.shown&&!importsDialog.shown&&!advancedDialog.shown&&!helpDialog.shown&&!pgnDialog.visible&&!collectionDialog.visible&&!promotionDialog.visible&&!chess960Dialog.visible&&!deleteCardDialog.visible&&!deleteVariationDialog.visible&&!analysisMenu.visible&&!positionMenu.visible}
+    function freeKeys(){var f=win.activeFocusItem;return !(f && (f.cursorPosition!==undefined || f.editable===true))&&!downloadsDialog.shown&&!appearanceDialog.shown&&!shortcutsDialog.shown&&!positionEditor.shown&&!settingsDialog.shown&&!fenDialog.visible&&!tagsDialog.shown&&!cardDialog.shown&&!commands.visible&&!playDialog.shown&&!analysisQueueDialog.shown&&!reviewDialog.shown&&!compareDialog.visible&&!updatesDialog.visible&&!preparationDialog.shown&&!repertoiresDialog.shown&&!importsDialog.shown&&!advancedDialog.shown&&!helpDialog.shown&&!pgnDialog.visible&&!collectionDialog.visible&&!promotionDialog.visible&&!chess960Dialog.visible&&!deleteCardDialog.visible&&!deleteVariationDialog.visible&&!analysisMenu.visible&&!positionMenu.visible}
     // Lecture automatique : un coup toutes les secondes et demie, jusqu'au bout de la
     // variante ; quitter l'analyse ou reprendre la main l'arrête.
     Timer {

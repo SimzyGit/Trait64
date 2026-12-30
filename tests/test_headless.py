@@ -39,6 +39,9 @@ with tempfile.TemporaryDirectory(prefix="t64-") as folder:
     code, _ = run("export", "-o", out, "--base", home / "absente.sqlite")
     check(code == 1 and out.read_text() == "à garder", "un échec laisse l'ancien fichier")
     check(run("import")[0] == 1, "sans fichier, la commande échoue")
+    code, text = run("--help")
+    check(code == 0 and "analyse" in text, "l'aide s'affiche sans ouvrir de fenêtre")
+    check(run("--version")[0] == 0, "la version aussi")
     engine = os.environ.get("T64_STOCKFISH") or shutil.which("stockfish")
     if engine:
         code, text = run("analyse", source, "-o", out, "--engine", engine, "--time", 50)

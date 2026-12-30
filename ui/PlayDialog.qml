@@ -4,7 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 
-TDialog {id:playDialog;required property var win;objectName:"playDialog";title:qsTr("Partie locale");anchors.centerIn:parent;width:Math.min(620,win.width-32);height:Math.min(720,win.height-32);modal:true
+TDialog {id:playDialog;required property var shell;objectName:"playDialog";title:qsTr("Partie locale");anchors.centerIn:parent;width:Math.min(620,shell.width-32);height:Math.min(720,shell.height-32);modal:true
     readonly property var clockModes:["fischer","bronstein","delay"]
     function currentClock(){return {minutes:clockMinutes.value,increment:clockIncrement.value,mode:clockModes[clockMode.currentIndex],periodMoves:periodMoves.value,periodMinutes:periodMoves.value?periodMinutes.value:0}}
     function useClock(c){clockMinutes.value=c.minutes;clockIncrement.value=c.increment;clockMode.currentIndex=Math.max(0,clockModes.indexOf(c.mode));periodMoves.value=c.periodMoves;if(c.periodMoves)periodMinutes.value=c.periodMinutes}
@@ -12,17 +12,17 @@ TDialog {id:playDialog;required property var win;objectName:"playDialog";title:q
     // Le tirage se fait au départ, et vaut pour le handicap comme pour la couleur.
     function whiteSide(){return playSide.currentIndex===2?Math.random()<.5:playSide.currentIndex===0}
     // Les réglages défilent ; les boutons qui lancent la partie restent en vue.
-    footer:Pane {padding:12;topPadding:8;background:Rectangle {color:"transparent";Rectangle {width:parent.width;height:1;color:win.line;opacity:.7}}
+    footer:Pane {padding:12;topPadding:8;background:Rectangle {color:"transparent";Rectangle {width:parent.width;height:1;color:shell.line;opacity:.7}}
         contentItem:Flow {layoutDirection:Qt.RightToLeft;spacing:8
             TButton {objectName:"startTimed";text:qsTr("Démarrer avec pendule");accent:true
             onClicked:{if(!playOpening.apply())return
                        var white=playDialog.whiteSide()
-                       if(!playOpening.chosen)win.applyOdds(opponent.currentIndex===1?odds.currentIndex:0,!white)
+                       if(!playOpening.chosen)shell.applyOdds(opponent.currentIndex===1?odds.currentIndex:0,!white)
                        controller.startTimedGame(clockMinutes.value,clockIncrement.value,opponent.currentIndex,white,playDialog.clockModes[clockMode.currentIndex],periodMoves.value,periodMinutes.value);playDialog.close()}}
             TButton {text:qsTr("Moteur sans pendule");visible:opponent.currentIndex===1
             onClicked:{if(!playOpening.apply())return
                        var white=playDialog.whiteSide()
-                       if(!playOpening.chosen)win.applyOdds(odds.currentIndex,!white);controller.playComputer(white);playDialog.close()}}
+                       if(!playOpening.chosen)shell.applyOdds(odds.currentIndex,!white);controller.playComputer(white);playDialog.close()}}
         }
     }
     ScrollView {id:playDialogViewport;anchors.fill:parent;contentWidth:availableWidth;clip:true;ScrollBar.horizontal.policy:ScrollBar.AlwaysOff
@@ -50,7 +50,7 @@ TDialog {id:playDialog;required property var win;objectName:"playDialog";title:q
                 TSpinBox {id:periodMoves;objectName:"periodMoves";from:0;to:100;value:0;editable:true}
                 Label {text:qsTr("coups → +")}
                 TSpinBox {id:periodMinutes;objectName:"periodMinutes";from:0;to:180;value:30;editable:true;enabled:periodMoves.value>0}
-                Label {text:qsTr("min");color:win.muted}
+                Label {text:qsTr("min");color:shell.muted}
             }
             Label {text:qsTr("Handicap");visible:opponent.currentIndex===1}
             TComboBox {id:odds;objectName:"playOdds";visible:opponent.currentIndex===1;Layout.fillWidth:true
@@ -70,7 +70,7 @@ TDialog {id:playDialog;required property var win;objectName:"playDialog";title:q
             TSpinBox {id:playEloValue;objectName:"playElo";from:800;to:3200;stepSize:50;editable:true;enabled:limitElo.checked
                 value:controller.preferences.playElo>0?controller.preferences.playElo:1500
                 onValueModified:if(limitElo.checked)controller.setPreference("playElo",value)}
-            Label {text:qsTr("Elo");color:win.muted}
+            Label {text:qsTr("Elo");color:shell.muted}
         }
         // Le style : la force bridée du moteur, ou un adversaire qui choisit parmi
         // plusieurs coups et se trompe à la mesure de son niveau.
@@ -100,7 +100,7 @@ TDialog {id:playDialog;required property var win;objectName:"playDialog";title:q
         }
         TCheckBox {objectName:"playCoach";visible:opponent.currentIndex===1;text:qsTr("Le coach me prévient des gaffes");checked:controller.preferences.playCoach;onToggled:controller.setPreference("playCoach",checked)}
         TCheckBox {objectName:"reviewAfterGame";text:qsTr("Bilan de la partie à la fin");checked:controller.preferences.reviewAfterGame;onToggled:controller.setPreference("reviewAfterGame",checked)}
-        Label {text:qsTr("La partie démarre depuis la position de l’échiquier. Parcourir les coups arrête la pendule.");wrapMode:Text.WordWrap;Layout.fillWidth:true;color:win.muted;font.pixelSize:Math.round(11*controller.preferences.textScale)}
+        Label {text:qsTr("La partie démarre depuis la position de l’échiquier. Parcourir les coups arrête la pendule.");wrapMode:Text.WordWrap;Layout.fillWidth:true;color:shell.muted;font.pixelSize:Math.round(11*controller.preferences.textScale)}
     }
     }
 }

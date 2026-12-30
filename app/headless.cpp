@@ -74,7 +74,8 @@ void analyse(const QString &input, QIODevice &output, const QString &engine, int
 } // namespace
 
 bool isHeadless(const QStringList &arguments) {
-    return arguments.size() > 1 && commands.contains(arguments[1]);
+    static const QStringList questions{"--help", "-h", "--version", "-v"};
+    return arguments.size() > 1 && (commands.contains(arguments[1]) || questions.contains(arguments[1]));
 }
 
 int runHeadless(const QStringList &arguments, const QString &data) {
@@ -86,6 +87,7 @@ int runHeadless(const QStringList &arguments, const QString &data) {
         "\n  trait64 export -o all.pgn           " + tr("écrit toute la bibliothèque") +
         "\n  trait64 analyse a.pgn -o out.pgn    " + tr("ajoute l’évaluation de chaque position"));
     parser.addHelpOption();
+    parser.addVersionOption();
     parser.addOptions({{{"b", "base", "library"}, tr("Bibliothèque à utiliser au lieu de la vôtre."), "fichier.sqlite"},
                        {{"o", "sortie", "output"}, tr("Fichier à écrire."), "fichier.pgn"},
                        {{"m", "moteur", "engine"}, tr("Moteur UCI ; par défaut celui des Paramètres."), "programme"},

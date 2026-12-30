@@ -58,14 +58,15 @@ TDialog {
         RowLayout {
             Layout.fillWidth: true; Layout.leftMargin: 8; Layout.rightMargin: 8; spacing: 12
             Label { text: qsTr("Coup"); color: palette.placeholderText; Layout.preferredWidth: 70 * root.p.uiScale }
+            // Un nombre fixe, et non la liste des titres : recréer ces éléments au changement de
+            // langue, fenêtre fermée, laissait à Qt un élément détruit dans la rangée.
             Repeater {
-                model: [qsTr("Vous"), opponent.text.trim() || qsTr("Adversaire"), qsTr("Joueurs de 2400 et plus")]
+                model: 3
                 ColumnLayout {
                     id: head
-                    required property string modelData
                     required property int index
                     Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: 0
-                    Label { text: head.modelData; font.weight: Font.DemiBold; elide: Text.ElideRight; Layout.fillWidth: true }
+                    Label { text: [qsTr("Vous"), opponent.text.trim() || qsTr("Adversaire"), qsTr("Joueurs de 2400 et plus")][head.index]; font.weight: Font.DemiBold; elide: Text.ElideRight; Layout.fillWidth: true }
                     Label { color: palette.placeholderText; Layout.fillWidth: true; elide: Text.ElideRight
                             text: root.backend.counted(qsTr("%1 partie(s)").arg((root.columns[head.index] || {}).total || 0)) }
                 }

@@ -121,7 +121,7 @@ TDialog {
                         {tag: "causeCalculation", label: qsTr("Le calcul"), help: qsTr("En milieu de partie, avec du temps pour chercher.")},
                         {tag: "causeOpening", label: qsTr("L’ouverture"), help: qsTr("Dans les premiers coups : à revoir dans votre répertoire.")},
                         {tag: "causeEndgame", label: qsTr("La finale"), help: qsTr("Peu de pièces, et une technique à connaître.")}]
-                        .map(c => Object.assign({}, c, (root.state.mistakes || []).find(m => m.tag === c.tag) || {count: 0})).filter(c => c.count > 0)
+                        .map(c => Object.assign({count: 0, left: 0}, c, (root.state.mistakes || []).find(m => m.tag === c.tag)))
                     Label { text: qsTr("Vos propres fautes"); font.bold: true }
                     Label {
                         Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText
@@ -131,29 +131,31 @@ TDialog {
                     }
                     // Pourquoi elles arrivent, avec ce qu'il reste à réussir ; un clic lance l'exercice.
                     RowLayout {
-                        objectName: "mistakeCauses"; Layout.fillWidth: true; spacing: 6; visible: own.causes.length > 0
+                        objectName: "mistakeCauses"; Layout.fillWidth: true; spacing: 6; visible: own.causes.some(c => c.count > 0)
                         Repeater {
-                            model: own.causes
+                            model: 4 // fixe : les cartes restent, seul leur texte change
                             Rectangle {
                                 id: causeCard
-                                required property var modelData
+                                required property int index
+                                readonly property var cause: own.causes[index]
+                                visible: cause.count > 0
                                 Layout.fillWidth: true; Layout.preferredWidth: 1; implicitHeight: causeText.implicitHeight + 16
                                 radius: 6; color: causeArea.containsMouse || activeFocus ? palette.button : "transparent"; border.color: palette.mid
                                 activeFocusOnTab: true
-                                Accessible.role: Accessible.Button; Accessible.name: modelData.label + " " + modelData.count
+                                Accessible.role: Accessible.Button; Accessible.name: cause.label + " " + cause.count
                                 Accessible.onPressAction: practise()
                                 Keys.onReturnPressed: practise()
                                 Keys.onSpacePressed: practise()
-                                function practise() { root.backend.startPuzzle(modelData.tag, "mine"); if (root.backend.puzzles.active) root.close() }
+                                function practise() { root.backend.startPuzzle(cause.tag, "mine"); if (root.backend.puzzles.active) root.close() }
                                 ColumnLayout {
                                     id: causeText; anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 }
                                     spacing: 2
-                                    Label { text: causeCard.modelData.label; elide: Text.ElideRight; Layout.fillWidth: true; color: palette.placeholderText }
-                                    Label { text: causeCard.modelData.count; font.bold: true }
-                                    Label { text: qsTr("%1 à revoir").arg(causeCard.modelData.left); elide: Text.ElideRight; Layout.fillWidth: true; color: palette.placeholderText }
+                                    Label { text: causeCard.cause.label; elide: Text.ElideRight; Layout.fillWidth: true; color: palette.placeholderText }
+                                    Label { text: causeCard.cause.count; font.bold: true }
+                                    Label { text: qsTr("%1 à revoir").arg(causeCard.cause.left); elide: Text.ElideRight; Layout.fillWidth: true; color: palette.placeholderText }
                                 }
                                 MouseArea { id: causeArea; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: causeCard.practise() }
-                                ToolTip.visible: causeArea.containsMouse; ToolTip.text: modelData.help
+                                ToolTip.visible: causeArea.containsMouse; ToolTip.text: causeCard.cause.help
                             }
                         }
                     }

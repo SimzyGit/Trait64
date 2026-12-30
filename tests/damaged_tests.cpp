@@ -63,7 +63,7 @@ int main(int argc, char *argv[]) {
     QCoreApplication app(argc, argv);
     // Toujours les mêmes dégâts, sauf si l'on en demande d'autres : « damaged_tests 42 2000 ».
     const auto seed = argc > 1 ? std::strtoul(argv[1], nullptr, 10) : 64;
-    const int rounds = argc > 2 ? std::atoi(argv[2]) : 150;
+    const int rounds = argc > 2 ? std::atoi(argv[2]) : 500;
     std::mt19937 chance{std::uint32_t(seed)};
     const QDir data(T64_TEST_DATA);
     try {
