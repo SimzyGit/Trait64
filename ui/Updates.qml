@@ -25,7 +25,7 @@ TDialog {
         spacing: 12
         Label {
             Layout.fillWidth: true
-            text: root.info.available ? qsTr("Trait64 %1 est disponible").arg(String(root.info.version).replace(/^v/, "")) : qsTr("Version installée : ") + root.info.current
+            text: root.info.available ? (root.offer ? qsTr("Trait64 %1 est disponible") : qsTr("Trait64 %1 est installé")).arg(String(root.info.version).replace(/^v/, "")) : qsTr("Version installée : ") + root.info.current
             font.weight: Font.DemiBold
             font.pixelSize: Math.round(20 * root.zoom)
             wrapMode: Text.WordWrap

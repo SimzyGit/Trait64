@@ -350,6 +350,19 @@ int main(int argc, char *argv[]) {
         if (!startup.explain({}))
             return 2;
     }
+#ifdef Q_OS_WIN
+    // Le .zip n'a pas d'installeur : les liens trait64:// s'inscrivent au premier lancement, et
+    // suivent le programme s'il change de dossier. Une clé USB ne laisse rien sur la machine.
+    if (t64::portableData().isEmpty()) {
+        QSettings link("HKEY_CURRENT_USER\\Software\\Classes\\trait64", QSettings::NativeFormat);
+        const auto open = '"' + QDir::toNativeSeparators(QCoreApplication::applicationFilePath()) + "\" \"%1\"";
+        if (link.value("shell/open/command/Default").toString() != open) {
+            link.setValue("Default", "URL:Trait64");
+            link.setValue("URL Protocol", "");
+            link.setValue("shell/open/command/Default", open);
+        }
+    }
+#endif
     // Un pilote graphique défaillant fait tomber le programme avant la première image : on
     // dessine alors sans lui, et pour de bon si cela se répète.
     QSettings settings;

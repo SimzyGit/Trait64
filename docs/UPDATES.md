@@ -4,7 +4,7 @@ Le module est disponible à partir de 0.3. Les anciennes versions 0.1/0.2 néces
 
 ## Utilisation
 
-Ouvrir **Mises à jour**, choisir Stable, Bêta ou Développement. La vérification au démarrage est activée par défaut et désactivable. Aucune requête n’est nécessaire pour utiliser les fonctions d’échecs. Le dépôt étant privé, activer **Utiliser ma connexion GitHub CLI** après `gh auth login`, fournir `T64_GITHUB_TOKEN` dans l’environnement, ou saisir un jeton de session limité au dépôt, permission Contents en lecture. Le jeton de session n’est pas écrit dans les paramètres. Le logiciel ne contient aucune clé d’accès.
+Ouvrir **Mises à jour**, choisir Stable, Bêta ou Développement. La vérification au démarrage est activée par défaut et désactivable. Aucune requête n’est nécessaire pour utiliser les fonctions d’échecs. Le dépôt est public : aucun compte ni jeton n’est nécessaire.
 
 Une version compatible plus récente affiche son numéro et ses notes. **Plus tard** reporte les vérifications automatiques de 24 heures ; **Ignorer** mémorise cette version sur le canal choisi. La vérification manuelle permet de retrouver une version ignorée. Les versions sont comparées selon SemVer, sans rétrogradation automatique.
 
