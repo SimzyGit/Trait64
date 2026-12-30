@@ -51,6 +51,14 @@ jobs:
           arch: android_arm64_v8a
           autodesktop: 'true'
           cache: true
+      # Les dépendances de Gradle, gardées d'une fois sur l'autre : Maven Central limite ses requêtes.
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches/modules-2
+            ~/.gradle/wrapper
+          key: gradle-qt6.8.3-${{ hashFiles('packaging/android/**/*.gradle*', 'packaging/android/**/*.properties') }}
+          restore-keys: gradle-qt6.8.3-
       - name: Qt PDF
         run: |
           curl --retry 6 --retry-all-errors --retry-delay 10 -sSLfo qtpdf.7z "$QTPDF_URL"
