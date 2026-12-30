@@ -74,6 +74,9 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="1.15.0" date="2026-12-30">
+      <description><p>Play on Lichess with your own account without leaving Trait64. A calmer interface, better spaced reviews, an endgame report, opening statistics by time control and year, opponents with a style, a children's mode, SCID and ChessBase export, WebDAV and FTP sync, and faster searches in databases of several million games.</p></description>
+    </release>
     <release version="1.14.1" date="2026-12-29">
       <description><p>Large databases import almost twice as fast and sort in a fraction of a second. Trait64 no longer closes silently at startup: a window says what is wrong and offers a way out. Backups no longer fill the disk, and German, Italian, Portuguese and Dutch are complete.</p></description>
     </release>

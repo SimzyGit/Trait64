@@ -1,6 +1,6 @@
 # Changements
 
-## À venir
+## Version 1.15.0 — décembre 2026
 
 **Une interface plus calme**
 
@@ -24,8 +24,8 @@
 **Plus solide**
 
 - **Lecteurs d'écran** : chaque bouton, champ et ligne de liste du téléphone et des nouvelles fenêtres porte un nom, vérifié à chaque compilation.
-- **Russe, ukrainien, turc, grec, ouzbek, chinois** : les menus, le jeu, les exercices et le téléphone sont traduits ; le reste des écrans est encore en anglais. Des traductions absurdes sont corrigées en portugais, italien, néerlandais et allemand.
-- **Trois millions de parties** essayées : presque tout répond en moins de quatre secondes. Chercher un placement de pièces va deux fois plus vite, et lire un PGN demande un cinquième de calcul en moins.
+- **Russe, ukrainien, turc, grec, ouzbek, chinois** : les menus, le jeu, les exercices et le téléphone sont traduits pour l'essentiel ; le reste, environ deux tiers des phrases, est encore en anglais. Des traductions absurdes sont corrigées en portugais, italien, néerlandais et allemand.
+- **Trois millions de parties** essayées : presque tout répond en moins de cinq secondes. Chercher un placement de pièces va deux fois plus vite, et lire un PGN demande un cinquième de calcul en moins.
 - Coller une partie quand seize études sont ouvertes le dit, au lieu de l'importer sans un mot.
 
 **Vers les autres logiciels**

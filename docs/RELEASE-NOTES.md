@@ -1,3 +1,21 @@
+## 1.15.0 — décembre 2026
+
+**Jouer sur Lichess sans quitter Trait64, et une interface plus calme.**
+
+- **Jouer sur Lichess** avec votre compte : adversaire au hasard, ami ou ordinateur. Le moteur se tait pendant la partie, qui s'ouvre ensuite dans l'analyse.
+- **Interface allégée** : ruban sur une ligne, pages Ouvertures, Parties et Joueurs refaites, huit jeux de pièces de plus, noms d'ouvertures en sept langues.
+- **Révisions mieux espacées** : cartes, répertoires et puzzles reviennent juste avant l'oubli, et la séance du jour vise votre point faible.
+- **Bilan des finales**, type par type : les gains laissés filer et les nulles sauvées.
+- **Ouvertures** : statistiques par cadence et par année, trajets habituels des pièces, systèmes reconnus quoi que joue l'adversaire.
+- **Explications plus fines** : vingt-cinq motifs de plus, dont dix-neuf mats appelés par leur nom.
+- **De nouveaux adversaires** : attaquant, défenseur, piégeur, et une ligue de neuf rivaux. **Mode enfant** : leçons lues à voix haute.
+- **Portraits des joueurs** à côté de l'échiquier, avec votre accord pour les photos de Wikimedia Commons.
+- **SCID et ChessBase** : Trait64 écrit maintenant leurs bases (`.si4`, `.cbh`). L'écriture `.cbh` n'a pas pu être essayée dans ChessBase lui-même.
+- **Synchronisation** par Nextcloud, WebDAV ou FTP.
+- **Lecteurs d'écran** mieux servis, et recherches plus rapides dans les bases de plusieurs millions de parties.
+
+La première partie sur Lichess demande une autorisation dans le navigateur. Cette fonction est neuve : dites-nous ce qui ne va pas.
+
 ## 1.14.1 — décembre 2026
 
 **Des bases géantes qui ne ralentissent plus, et un lancement qui s'explique.**
