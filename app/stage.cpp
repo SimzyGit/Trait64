@@ -14,6 +14,7 @@
 #include <QSaveFile>
 #include <QTcpServer>
 #include <QTcpSocket>
+#include <QTimer>
 
 using namespace t64;
 
@@ -84,6 +85,8 @@ void Controller::setOverlay(bool on) {
         while (auto *socket = server->nextPendingConnection()) {
             connect(socket, &QTcpSocket::disconnected, socket, &QObject::deleteLater);
             connect(socket, &QTcpSocket::readyRead, this, [this, socket] { answerOverlay(socket); });
+            // Une demande tient en quelques millisecondes ; qui se tait ne garde pas sa place.
+            QTimer::singleShot(10000, socket, [socket] { socket->abort(); });
         }
     });
     emit overlayChanged();

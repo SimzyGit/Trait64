@@ -20,13 +20,19 @@ Rectangle {
     height: Math.round(width * owner.reader.ratio(index))
     color: "white"
 
+    // Du point au segment : un trait rapide n'a que quelques sommets, très écartés.
+    function gap(x, y, ax, ay, bx, by) {
+        var dx = bx - ax, dy = by - ay, square = dx * dx + dy * dy
+        var along = square ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / square)) : 0
+        return Math.hypot(x - ax - along * dx, y - ay - along * dy)
+    }
     // La dernière annotation posée sous ce point.
     function under(x, y) {
         for (var i = notes.length - 1; i >= 0; --i) {
             var n = notes[i]
             if (n.kind === "pen") {
-                for (var k = 0; k + 1 < n.points.length; k += 2)
-                    if (Math.abs(n.points[k] - x) * width < 9 && Math.abs(n.points[k + 1] - y) * height < 9) return n
+                for (var k = 0; k + 3 < n.points.length; k += 2)
+                    if (gap(x * width, y * height, n.points[k] * width, n.points[k + 1] * height, n.points[k + 2] * width, n.points[k + 3] * height) < 9) return n
             } else if (n.kind === "note") {
                 if (Math.abs(n.boxes[0][0] * width + 10 - x * width) < 14 && Math.abs(n.boxes[0][1] * height + 10 - y * height) < 14) return n
             } else if (n.boxes.some(b => x >= b[0] && x <= b[0] + b[2] && y >= b[1] - .004 && y <= b[1] + b[3] + .006)) return n

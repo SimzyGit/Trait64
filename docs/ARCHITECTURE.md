@@ -24,7 +24,7 @@ CMake fait respecter le sens des flèches : une bibliothèque ne voit que les en
 
 **Un import.** Un fil de travail lit le PGN partie par partie avec sa propre connexion SQLite, dépose les lignes dans des tables d’attente, puis les verse triées dans les index. L’offset est validé dans la même transaction : une coupure reprend là où elle a eu lieu.
 
-**Un livre lu avec une étude.** `BookReader` reconnaît le coup ou le diagramme cliqué et le `Controller` l’ouvre dans l’onglet du livre. « Ajouter à l’étude » greffe ces coups (`Game::graft`) sur l’étude ouverte avant le livre, à la position qui correspond.
+**Un livre lu avec une étude.** `BookReader` reconnaît le coup ou le diagramme cliqué et le `Controller` l’ouvre dans l’onglet du livre. « Ajouter à l’étude » greffe ces coups (`Game::graft`) sur l’étude ouverte avant le livre, à la position qui correspond. Les annotations d’un PDF vivent à part (`annotations/<empreinte du livre>.json`) : le fichier n’est jamais modifié.
 
 ## Les règles à tenir
 

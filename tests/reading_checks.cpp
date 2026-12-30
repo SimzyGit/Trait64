@@ -409,7 +409,7 @@ void window(Controller &c, const QString &folder) {
     drag(.2, .5, .5, .45);
     check(c.reader()->annotationsOn(0).last().toMap()["kind"] == "pen", "The pen draws");
     alone->setProperty("tool", "erase");
-    drag(.2, .5, .201, .5);
+    drag(.225, .4958, .226, .4957); // entre deux sommets du trait
     check(c.reader()->annotationsOn(0).size() == had + 1, "The eraser takes it away");
     alone->setProperty("tool", "");
     drag(62. / 595, 96. / 842, 260. / 595, 96. / 842);

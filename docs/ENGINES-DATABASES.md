@@ -4,6 +4,8 @@
 
 Ouvrez **Moteur → Télécharger un moteur**. Stockfish, Arasan et PlentyChess disposent de versions et d’empreintes vérifiées dans le catalogue. Le téléchargement est volontaire ; le moteur n’est pas lancé automatiquement.
 
+*Paramètres → Effort de l’ordinateur* règle tout d’un coup : **Économe** (un quart des cœurs, 64 Mio, profondeur 22), **Équilibré** (la moitié des cœurs, 512 Mio au plus ; le réglage de départ) ou **Maximum** (tous les cœurs sauf un, un quart de la mémoire).
+
 Une installation ajoute un profil. Ouvrez **Profils moteurs**, choisissez-le puis **Charger**. Cliquez **Démarrer / appliquer** pour découvrir les options réellement déclarées par ce moteur. Réglez les threads, la mémoire, le MultiPV et ses options propres, puis choisissez un nom et cliquez **Mémoriser**. Vous pouvez ainsi conserver plusieurs réglages du même moteur et passer d’un profil à l’autre. La limitation de force concerne le jeu ; les analyses utilisent toute la force du moteur.
 
 Les binaires du catalogue ciblent Linux x86_64. La compatibilité glibc est vérifiée avant téléchargement : PlentyChess 8 nécessite glibc 2.38 et ne se télécharge donc pas sur Debian 12. Un moteur UCI déjà installé peut toujours être choisi manuellement dans les paramètres.

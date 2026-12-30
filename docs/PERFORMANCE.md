@@ -6,8 +6,12 @@ Fenêtre ouverte sur l'accueil, moteur arrêté, 4 cœurs, rendu logiciel :
 
 | | 1.15.0 | 1.16.0 |
 |---|---:|---:|
-| Mémoire propre | 111 Mo | @M@ Mo |
-| Processeur au repos, sur 15 s | — | 0 ms |
+| Mémoire propre | 109 à 112 Mo | 109 Mo |
+| Processeur au repos, sur 15 s | 0 ms | 0 ms |
+| Processeur au lancement | 1,2 à 1,3 s | 1,1 à 1,2 s |
+
+La mémoire n'a donc pas baissé d'une version à l'autre : le lecteur, le guide et les nouvelles pages en
+demandaient une dizaine de Mo de plus, que des échiquiers plus légers ont rendus.
 
 Le moteur est de loin le premier consommateur : il part de la moitié des cœurs et d'un seizième de la mémoire
 (512 Mio au plus), au lieu de tous les cœurs sauf un et du quart. Une case d'échiquier est passée de treize
