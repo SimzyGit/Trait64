@@ -131,21 +131,21 @@ Item {
             TButton { visible: !root.alone; objectName: "readerOpen"; glyph: "folder-open"; Accessible.name: qsTr("Ouvrir un livre"); ToolTip.text: Accessible.name; ToolTip.visible: hovered; enabled: !root.reader.busy; onClicked: root.choose() }
             Label { visible: root.opened; Layout.fillWidth: true; elide: Text.ElideRight; textFormat: Text.PlainText; text: root.book.title || ""; font.weight: Font.DemiBold }
             Item { visible: !root.opened; Layout.fillWidth: true }
+            TButton { visible: root.opened && root.alone; objectName: "readerExpand"; glyph: "fullscreen"; checkable: true; checked: root.expanded; accent: checked; Accessible.name: qsTr("Agrandir le livre"); ToolTip.text: Accessible.name; ToolTip.visible: hovered; onToggled: root.expanded = checked }
+            TButton { visible: root.opened; glyph: "stop"; Accessible.name: qsTr("Fermer le livre"); ToolTip.text: Accessible.name; ToolTip.visible: hovered; onClicked: root.reader.close() }
+        }
+        // À côté de l’échiquier la place manque : la barre passe à la ligne au lieu de déborder.
+        Flow {
+            id: bar; visible: root.opened; Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: 4
+            TButton { id: previous; glyph: "nav-back"; Accessible.name: qsTr("Page précédente"); enabled: root.page > 0; onClicked: root.show(root.page - 1) }
+            TSpinBox { objectName: "readerPage"; from: 1; to: Math.max(1, root.book.pages || 1); value: root.page + 1; editable: true; onValueModified: root.show(value - 1) }
+            Label { text: "/ " + (root.book.pages || 0); color: root.p.muted; height: previous.height; verticalAlignment: Text.AlignVCenter }
+            TButton { glyph: "nav-forward"; Accessible.name: qsTr("Page suivante"); enabled: root.page < (root.book.pages || 1) - 1; onClicked: root.show(root.page + 1) }
             TButton { visible: root.opened; objectName: "readerPanel"; glyph: "menu"; checkable: true; checked: root.panelShown; accent: checked; Accessible.name: qsTr("Sommaire et annotations"); ToolTip.text: Accessible.name; ToolTip.visible: hovered; onToggled: root.panelShown = checked }
             TButton { visible: root.opened; glyph: "search"; Accessible.name: qsTr("Chercher dans le livre"); ToolTip.text: Accessible.name; ToolTip.visible: hovered; onClicked: { root.panelShown = true; panel.find() } }
             TButton { visible: root.opened; text: "−"; Accessible.name: qsTr("Réduire"); enabled: root.zoom > .35; onClicked: root.zoom /= 1.2 }
             TButton { visible: root.opened; text: "+"; Accessible.name: qsTr("Agrandir"); enabled: root.zoom < 3; onClicked: root.zoom *= 1.2 }
             TButton { visible: root.opened && root.pdf; text: root.zoom === 1 ? qsTr("Page entière") : qsTr("Pleine largeur"); onClicked: root.zoom === 1 ? root.fitPage() : root.zoom = 1 }
-            TButton { visible: root.opened && root.alone; objectName: "readerExpand"; glyph: "fullscreen"; checkable: true; checked: root.expanded; accent: checked; Accessible.name: qsTr("Agrandir le livre"); ToolTip.text: Accessible.name; ToolTip.visible: hovered; onToggled: root.expanded = checked }
-            TButton { visible: root.opened; glyph: "stop"; Accessible.name: qsTr("Fermer le livre"); ToolTip.text: Accessible.name; ToolTip.visible: hovered; onClicked: root.reader.close() }
-        }
-        RowLayout {
-            visible: root.opened; Layout.fillWidth: true; spacing: 4
-            TButton { glyph: "nav-back"; Accessible.name: qsTr("Page précédente"); enabled: root.page > 0; onClicked: root.show(root.page - 1) }
-            TSpinBox { objectName: "readerPage"; from: 1; to: Math.max(1, root.book.pages || 1); value: root.page + 1; editable: true; onValueModified: root.show(value - 1) }
-            Label { text: "/ " + (root.book.pages || 0); color: root.p.muted }
-            TButton { glyph: "nav-forward"; Accessible.name: qsTr("Page suivante"); enabled: root.page < (root.book.pages || 1) - 1; onClicked: root.show(root.page + 1) }
-            Item { Layout.fillWidth: true }
             TButton { objectName: "readerBeside"; visible: root.alone; text: qsTr("À côté de l’échiquier"); onClicked: root.beside() }
             TButton { objectName: "readerConvert"; text: qsTr("Convertir en étude"); enabled: !root.backend.busy; onClicked: root.backend.importBook(root.reader.path())
                 ToolTip.text: qsTr("Crée une étude à part avec toutes les parties et variantes écrites dans le livre. Le livre reste tel quel."); ToolTip.visible: hovered; ToolTip.delay: 500 }

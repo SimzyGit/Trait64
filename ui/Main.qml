@@ -1534,14 +1534,14 @@ ColumnLayout {width:analysisViewport.availableWidth;height:Math.max(analysisView
                 SplitView {
                     id:analysisSplit;Layout.minimumHeight:365*win.textScale;
                     property real savedRatio:controller.preferences.analysisPanelRatio
-                    readonly property real fittedBoardWidth:Math.max(290,Math.min(width*savedRatio,width-312))
+                    readonly property real fittedBoardWidth:Math.max(290,Math.min(width*savedRatio,width-312-(leftDock.visible?leftDock.width+5:0)))
                     onFittedBoardWidthChanged:if(boardPanel&&!resizing)boardPanel.SplitView.preferredWidth=fittedBoardWidth
 objectName:"analysisSplit"
                     Layout.fillWidth:true;Layout.fillHeight:true;orientation:Qt.Horizontal
                     onResizingChanged:if(!resizing&&width>0)controller.setPreference("analysisPanelRatio",boardPanel.width/width)
                     handle:Rectangle {implicitWidth:5;color:SplitHandle.hovered||SplitHandle.pressed?win.line:"transparent";Rectangle {anchors.horizontalCenter:parent.horizontalCenter;width:1;height:parent.height;color:win.line}}
                     DockColumn {
-                        objectName:"leftDock";dock:win;zone:"left"
+                        id:leftDock;objectName:"leftDock";dock:win;zone:"left"
                         visible:!win.boardOnly&&stacks.length>0
                         SplitView.preferredWidth:Math.round((win.locate(win.dockLayout,"reader")?460:300)*win.uiScale);SplitView.minimumWidth:220
                     }

@@ -34,7 +34,9 @@ TDialog {
             if(!line.trim()){fresh=true;continue}
             if(line.startsWith("### ")){question=blocks.length;blocks.push({kind:"question",text:line.slice(4).trim(),words:"",question:question});fresh=true;continue}
             const item=/^(-|\d+\.) /.test(line),code=/^`[^`]+`$/.test(line)
-            if(fresh||item||code)blocks.push({kind:code?"code":"text",text:code?line.slice(1,-1):line,words:"",question:question})
+            // Le numéro d'une étape est tenu à part : seul dans son bloc, le Markdown repartirait de 1.
+            const step=(line.match(/^(\d+)\. /)||["",""])[1]
+            if(fresh||item||code)blocks.push({kind:code?"code":"text",step:step,text:code?line.slice(1,-1):step?line.slice(step.length+2):line,words:"",question:question})
             else blocks[blocks.length-1].text+="\n"+line
             fresh=code
         }
@@ -145,6 +147,8 @@ TDialog {
                 delegate:ItemDelegate {
                     required property var modelData;required property int index
                     width:ListView.view.width;text:modelData.title;Accessible.name:text;highlighted:index===root.current
+                    id:entry;palette.highlightedText:root.appearance.foreground
+                    background:Rectangle {radius:5;color:entry.highlighted?Qt.alpha(root.accent,.16):entry.hovered?root.appearance.raised:"transparent"}
                     onClicked:root.choose(index)
                 }
             }
@@ -157,6 +161,7 @@ TDialog {
                     id:hit
                     required property var modelData
                     width:ListView.view.width;Accessible.name:modelData.title
+                    background:Rectangle {radius:5;color:hit.highlighted?Qt.alpha(root.accent,.16):hit.hovered?root.appearance.raised:"transparent"}
                     highlighted:!root.narrow&&modelData.section===root.current&&modelData.block===root.openQuestion
                     onClicked:{root.show(modelData);root.reading=true}
                     contentItem:Column {
@@ -181,6 +186,7 @@ TDialog {
                             required property var modelData;required property int index
                             readonly property bool question:modelData.kind==="question"
                             readonly property bool code:modelData.kind==="code"
+                            readonly property string step:modelData.step||""
                             readonly property bool folded:root.section.folds&&modelData.question>=0&&modelData.question!==root.openQuestion
                             visible:question||!folded
                             width:column.width-10;height:content.height+(code?16:question?8:2);radius:5
@@ -188,7 +194,7 @@ TDialog {
                             border.width:code?1:0;border.color:root.appearance.line
                             Text {
                                 id:content
-                                x:block.code?10:4;y:block.code?8:block.question?5:1
+                                x:block.code?10:block.step?Math.round(28*root.scale_):4;y:block.code?8:block.question?5:1
                                 width:parent.width-x-(block.code?copy.width+14:4)
                                 wrapMode:block.code?Text.WrapAnywhere:Text.WordWrap;textFormat:block.code||block.question?Text.PlainText:Text.MarkdownText
                                 text:block.question&&root.section.folds?(block.folded?"▸  ":"▾  ")+block.modelData.text:block.modelData.text
@@ -196,6 +202,7 @@ TDialog {
                                 font.family:block.code?"monospace":root.font.family;font.bold:block.question
                                 font.pixelSize:Math.round((block.code?13:15)*root.scale_)
                             }
+                            Text {visible:block.step!=="";x:4;y:content.y;width:content.x-10;horizontalAlignment:Text.AlignRight;text:block.step+".";color:root.accent;font.bold:true;font.family:content.font.family;font.pixelSize:content.font.pixelSize;lineHeight:content.lineHeight}
                             TButton {
                                 id:copy;visible:block.code;width:visible?implicitWidth:0;anchors {right:parent.right;rightMargin:6;verticalCenter:parent.verticalCenter}
                                 text:qsTr("Copier");onClicked:root.backend.copyText(block.modelData.text)
