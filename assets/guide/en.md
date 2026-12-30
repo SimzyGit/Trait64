@@ -317,7 +317,7 @@ Every game you save (*Ctrl+S*) lives in the library.
 
 - **Search**: by player, event, date, result, rating, opening; by exact position; by material; by pawn structure; by pieces on squares (*Ke1 Pd4 pd5*, uppercase for White — this last search replays every game and can be slow).
 - **Merge**: *Database → Merge the games shown into one study* turns a search result into a single study, each game becoming a variation where it leaves the others.
-- **FFE database**: *Database → Reference database → Download the FFE games* gathers in the “FFE — French tournaments” database every game of the French tournaments broadcast on Lichess (French championships, Top 12, Top Jeunes, Coupe de France, Nationale 1, opens in France), without duplicates. Finished tournaments are not requested again; an ongoing one is read again next time.
+- **FFE database**: *Databases → Reference databases → Download the FFE games* gathers in the “FFE — French tournaments” database every game of the French tournaments broadcast on Lichess (French championships, Top 12, Top Jeunes, Coupe de France, Nationale 1, opens in France), without duplicates. Finished tournaments are not requested again; an ongoing one is read again next time.
 - **Import** large databases: importing is parallel, resumable and checks integrity. *Database → Live tournaments* shows Lichess broadcasts: the boards of a round, and *Follow* opens a game in the analysis, where its moves arrive as it is played. The ⋮ menu of a game in the list opens the *Tournament crosstable*: standings, tie-breaks, performance, and a click on a result opens the game. En Croissant `.db3` databases and SCID format 4 databases (`.si4`, with their `.sn4` and `.sg4` alongside) can be read too.
 - **Duplicates**: *Database → Duplicate moves* finds games saved twice; *Merge duplicates* keeps, for the same moves between the same players, the most annotated game, adds the comments, variations and headers of the others, and moves those to the trash.
 - **Compare two databases**: *Database → Compare with another database…* counts the shared games and those found on one side only.
@@ -332,7 +332,7 @@ Every game you save (*Ctrl+S*) lives in the library.
 - **Removing a player**: a database's menu (*Remove a player's games…*) takes their games out, and they don't come back when the database is refreshed.
 
 - **Compare two players** (*Database* menu): their results, their games against each other and the openings where their repertoires meet.
-- **Reference database** (*Database → Reference database…*): *Update now* (or at every start) adds the finished rounds of Lichess broadcasts to “Reference — Lichess broadcasts”, without duplicates and without downloading rounds already read; the date of the last update is shown. The Lichess elite database and TWIC are downloaded from their sites, then imported here, zip included.
+- **Reference database** (*Databases → Reference databases*): *Update now* (or at every start) adds the finished rounds of Lichess broadcasts to “Reference — Lichess broadcasts”, without duplicates and without downloading rounds already read; the date of the last update is shown. The Lichess elite database and TWIC are downloaded from their sites, then imported here, zip included.
 - **Games from a position**: the analysis *Games* panel (tab next to *Tree*) lists the library games that reached the position shown, strongest first, like ChessBase's reference list. It follows every move; a double-click opens the game in a tab, at the move where it reaches the position.
 - **Downloads**: a dropped connection loses nothing, the download resumes where it was.
 
@@ -374,7 +374,7 @@ The *Studies* page shows the tree of your PGN folder: folders to expand, search,
 - **Moving around**: the wheel, *Page Up* and *Page Down*, the table of contents, a word search. *Ctrl* + wheel zooms; *Whole page* and *Full width* fit the page; the enlarge button hides the rest of the window.
 - **Annotating a PDF**: select text with the mouse, then copy, highlight, underline or comment. The tools at the top do the same in one gesture, plus a note to pin, a pencil and an eraser; four colours. The undo button goes back.
 - **Finding your notes**: the *Annotations* tab lists them; a click takes you there. *Export the annotated pages…* makes a PDF of them, followed by the text of the notes. The exported pages are images.
-- **The book's file is never changed**: annotations live apart, and follow the book even when it is renamed or moved. They are not part of the sync between devices yet.
+- **The book's file is never changed**: annotations live apart, and follow the book even when it is renamed or moved. The sync between devices carries them; the full backup, which only copies the database, does not.
 - **Moves and diagrams**: click a printed move and the game is played up to it; click a diagram and its position appears. It shows in a small board; *See on the board* takes you there.
 - **Beside the board**: the book moves to the left of the analysis. *Add to the study* puts the clicked moves there as a variation; *Exercises* hides the rest of the page below a diagram.
 - **Convert into a study**: takes the games and variations out of the book into a separate study. Each game becomes a chapter, with its players when they are printed. The result depends on the book's layout: read it over.

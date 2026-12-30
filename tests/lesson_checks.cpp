@@ -286,9 +286,12 @@ void lessonChecks(Controller &c) {
         check(shelved, "The simulated games become a base");
         c.openPlayout(2);
         check(c.studyPgn().contains("QQ2K3") && c.state()["canForward"].toBool(), "A simulated game replays");
+        for (auto open = c.tabs().size(); open > 1; --open) // seize au plus : la position serait refusée
+            c.closeTab(0);
         c.setPosition("r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR b KQkq - 0 3", false);
         QElapsedTimer clock;
         clock.start();
+        check(c.state()["fen"].toString().startsWith("r1bqkbnr/pppp1ppp"), "The position to measure is on the board");
         c.findPractical();
         check(QTest::qWaitFor([&] { return !c.practical()["running"].toBool(); }, 60000) &&
                   c.practical()["moves"].toList().value(0).toMap()["replies"].toInt() > 1,

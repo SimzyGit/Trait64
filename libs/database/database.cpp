@@ -1179,7 +1179,7 @@ void Database::setTags(const QString &table, qint64 id, const QStringList &tags)
     require(table == "sources" || table == "repertoires", "Étiquettes : table inconnue.");
     QSqlQuery q(db_);
     q.prepare(QString("UPDATE %1 SET tags=? WHERE id=?").arg(table));
-    q.addBindValue(cleanTags(tags).join(','));
+    q.addBindValue(filled(cleanTags(tags).join(',')));
     q.addBindValue(id);
     run(q);
 }

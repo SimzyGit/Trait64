@@ -205,7 +205,7 @@ void Database::addToRepertoire(qint64 id, const Game &game, qint64 model,
                 QStringList nags;
                 for (int nag : node.nags)
                     nags << QString::number(nag);
-                q.addBindValue(nags.isEmpty() ? QString("") : nags.join(' '));
+                q.addBindValue(filled(nags.join(' ')));
                 q.addBindValue(id);
                 q.addBindValue(position);
                 q.addBindValue(model ? QVariant(model) : QVariant());
@@ -356,7 +356,7 @@ void Database::editRepertoireMove(qint64 id, const QString &fen, const QString &
     try {
         QSqlQuery q(db_);
         q.prepare("UPDATE repertoire_moves SET note=? WHERE repertoire=? AND key=? AND uci=?");
-        q.addBindValue(note.isNull() ? QString("") : note);
+        q.addBindValue(filled(note));
         q.addBindValue(id);
         q.addBindValue(key(fen));
         q.addBindValue(uci);

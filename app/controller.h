@@ -1971,6 +1971,8 @@ class Controller : public QObject {
     bool threatActive() const { return analysis_ && threatNode_ == node_; }
     QVariantMap shownPuzzles_;
     // Relève une seule fois les anciens réglages par défaut qui bridaient le moteur.
+    void importFinished();
+    void linesArrived(const QVariantList &lines);
     void unleashEngineOnce();
     void calmEngineOnce();
     static QString effortLevel(int threads, int hash, int depth);

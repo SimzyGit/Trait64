@@ -503,10 +503,10 @@ qint64 Database::registerSource(const QVariantMap &source) {
             "kind=excluded.kind") +
         (explicitPurpose ? ",purpose=excluded.purpose" : ""));
     q.addBindValue(source["id"].toString().left(200));
-    q.addBindValue(source["title"].toString().left(300));
-    q.addBindValue(source.value("source", QString("")).toString().left(2048));
-    q.addBindValue(source.value("license", QString("")).toString().left(1000));
-    q.addBindValue(source.value("kind", QString("")).toString().left(40));
+    q.addBindValue(filled(source["title"].toString().left(300)));
+    q.addBindValue(filled(source["source"].toString().left(2048)));
+    q.addBindValue(filled(source["license"].toString().left(1000)));
+    q.addBindValue(filled(source["kind"].toString().left(40)));
     const auto purpose =
         source.value("purpose", source.value("kind").toString() == "study" ? "study" : "games").toString();
     q.addBindValue(purpose == "study" ? "study" : "games");
@@ -605,7 +605,7 @@ void Database::setFolder(const QVariantList &sources, const QString &folder) {
     QSqlQuery q(db_);
     q.prepare("UPDATE sources SET folder=? WHERE id=?");
     for (const auto &id : sources) {
-        q.bindValue(0, levels.join('/'));
+        q.bindValue(0, filled(levels.join('/')));
         q.bindValue(1, id);
         run(q);
     }
@@ -636,7 +636,7 @@ void Database::addBookmark(const QString &name, const QString &fen, qint64 game,
     q.addBindValue(name);
     q.addBindValue(fen);
     q.addBindValue(game > 0 ? QVariant(game) : QVariant());
-    q.addBindValue(path.join(' '));
+    q.addBindValue(filled(path.join(' ')));
     run(q);
 }
 void Database::removeBookmark(qint64 id) {

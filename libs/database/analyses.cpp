@@ -397,7 +397,7 @@ void Database::setAnalysisStatus(qint64 id, const QString &status, const QString
     q.prepare("UPDATE analysis_jobs SET status=?,error=?,updated=strftime('%Y-%m-%dT%H:%M:%fZ','now') "
               "WHERE id=? AND (?!='completed' OR done=total)");
     q.addBindValue(status);
-    q.addBindValue(error.isNull() ? QStringLiteral("") : error.left(2000));
+    q.addBindValue(filled(error.left(2000)));
     q.addBindValue(id);
     q.addBindValue(status);
     run(q);

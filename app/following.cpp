@@ -133,7 +133,8 @@ void Controller::refreshFollowed() {
     watcher->setFuture(QtConcurrent::run([path = db_->path(), rows]() -> QVariantList {
         try {
             return t64::Database(path).gamesSince(rows);
-        } catch (const std::exception &) {
+        } catch (const std::exception &e) {
+            qWarning("refreshFollowed : %s", e.what());
             return {};
         }
     }));

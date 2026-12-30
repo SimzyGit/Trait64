@@ -49,6 +49,26 @@ int showcaseProbe(const QString &directory, const QString &output) {
     check(!engine.rootObjects().isEmpty(), "Showcase QML loads");
     auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
     window->resize(1440, 900);
+    // T64_WEIGHT : combien d'éléments chaque partie de la fenêtre a bâtis dès l'ouverture.
+    if (qEnvironmentVariableIsSet("T64_WEIGHT")) {
+        const std::function<int(const QQuickItem *)> items = [&](const QQuickItem *from) {
+            int total = 1;
+            for (const auto *child : from->childItems())
+                total += items(child);
+            return total;
+        };
+        const std::function<void(const QQuickItem *, int)> tell = [&](const QQuickItem *from, int depth) {
+            for (const auto *child : from->childItems())
+                if (const int n = items(child); n > 60 && depth < 14) {
+                    std::cout << std::string(size_t(depth), ' ') << n << ' ' << child->metaObject()->className() << ' '
+                              << child->objectName().toStdString() << '\n';
+                    tell(child, depth + 1);
+                }
+        };
+        std::cout << window->findChildren<QObject *>().size() << " objets\n";
+        tell(window->contentItem(), 0);
+        return 0;
+    }
     auto grab = [&](const QString &name) {
         QTest::qWait(300);
         auto image = window->contentItem()->grabToImage();

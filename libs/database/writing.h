@@ -2,6 +2,7 @@
 #pragma once
 #include <QSqlError>
 #include <QSqlQuery>
+#include <QString>
 #include <atomic>
 #include <stdexcept>
 
@@ -30,6 +31,11 @@ class WriterTurn {
   private:
     const bool counted_;
 };
+// Qt range une chaîne nulle comme NULL, qu'une colonne NOT NULL refuse ; or une liste vide
+// jointe ou un champ absent en donnent une.
+inline QString filled(const QString &text) {
+    return text.isNull() ? QStringLiteral("") : text;
+}
 inline void run(QSqlQuery &q) {
     const WriterTurn turn(q.lastQuery());
     if (!q.exec())

@@ -675,7 +675,8 @@ QString Controller::widgetSnapshot() const {
                                                    : tr("Puzzle du jour · %1").arg(puzzle["rating"].toInt());
         return QStringList{fen, puzzle["rating"].toString(), QString::number(streak), caption, today.toString(Qt::ISODate)}
             .join('\n');
-    } catch (const std::exception &) {
+    } catch (const std::exception &e) {
+        qWarning("widgetSnapshot : %s", e.what());
         return {}; // base occupée : l'écran se remplira au prochain passage
     }
 }

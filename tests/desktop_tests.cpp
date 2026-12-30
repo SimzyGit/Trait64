@@ -7,6 +7,7 @@
 #define CALLGRIND_STOP_INSTRUMENTATION
 #endif
 #include "accessibility.h"
+#include "annotations.h"
 #include "controller.h"
 #include "hardware.h"
 #include "diagram_reader.h"
@@ -1236,6 +1237,16 @@ int main(int argc, char **argv) {
             check(tags == QStringList{"Finales", "Tours"} &&
                       shelf.allTags() == QStringList{"Finales", "Tours"},
                   "A collection takes tags, tidied and without duplicates");
+            QSignalSpy refusals(&shelf, &Controller::message);
+            shelf.setTags("base", collection, "");
+            check(shelf.allTags().isEmpty(), "And loses them all");
+            shelf.setTags("base", collection, "Finales, Tours");
+            shelf.setBaseFolder({collection}, "Cours/Tours");
+            shelf.setBaseFolder({collection}, "");
+            shelf.addBookmark("Le départ");
+            check(refusals.isEmpty() ||
+                      std::none_of(refusals.begin(), refusals.end(), [](const auto &told) { return told[1].toBool(); }),
+                  "A base leaves its folder and the starting position takes a bookmark");
             const auto hits = shelf.searchStudyComments("règle du carré");
             check(hits.size() == 1 && hits.first().toMap()["excerpt"].toString().contains("règle du carré"),
                   "Comment text is searched across studies, with an excerpt");
@@ -2217,6 +2228,10 @@ int main(int argc, char **argv) {
                 settle(first);
                 first.setPreference("pieceStyle", "merida");
                 first.addProfile("Moi");
+                QDir().mkpath(dir.path() + "/device-a/annotations");
+                QFile notes(dir.path() + "/device-a/annotations/" + QString(40, 'a') + ".json");
+                check(notes.open(QIODevice::WriteOnly) && notes.write("{\"version\":1,\"annotations\":[]}") > 0, "An annotated book");
+                notes.close();
                 first.configureSync(QUrl::fromLocalFile(shared).toString(), "court", false);
                 check(!first.syncState()["ready"].toBool(), "A short passphrase is refused");
                 first.configureSync(QUrl::fromLocalFile(shared).toString(), "phrase secrète", false);
@@ -2244,6 +2259,13 @@ int main(int argc, char **argv) {
                 for (const auto &row : second.profiles())
                     profile = profile || row.toMap()["name"] == "Moi";
                 check(received, "The other device receives the studies");
+                const auto book = QString(40, 'a') + ".json";
+                const auto carried = t64::Annotations::collect(dir.path() + "/device-b");
+                check(carried.contains(book) && t64::Annotations::merge(dir.path() + "/device-a", carried) == 0,
+                      "And the annotations of the books, which do not travel back unchanged");
+                check(t64::Annotations::merge(dir.path() + "/device-b", {{"../../evil.json", carried[book]}}) == 0 &&
+                          !QFile::exists(dir.path() + "/evil.json"),
+                      "A bundle writes nowhere else");
                 QMap<QString, QByteArray> files;
                 check(t64::readSyncBundle(shared + "/trait64-sync.t64z", "phrase secrète", &files).isEmpty(),
                       "The bundle opens with the passphrase");

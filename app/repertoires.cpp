@@ -270,7 +270,8 @@ QVariantMap Controller::repertoireExit() const {
         if (bestDepth < path.size())
             out["move"] = number + t64::displaySan(game_.nodes[size_t(path[bestDepth])].san, french);
         return out;
-    } catch (const std::exception &) {
+    } catch (const std::exception &e) {
+        qWarning("repertoireExit : %s", e.what());
         return {};
     }
 }

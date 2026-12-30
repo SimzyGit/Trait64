@@ -63,7 +63,7 @@ TDialog {
                     Repeater {model:["wK","wQ","wR","wB","wN","wP","bK","bQ","bR","bB","bN","bP"]
                         delegate:Button {required property string modelData;Layout.preferredWidth:38;Layout.preferredHeight:42
                             background:Rectangle {color:root.brush===modelData?root.backend.preferences.boardHighlight:root.backend.preferences.panel;radius:4}
-                            contentItem:Piece {code:modelData;pieceStyle:root.backend.preferences.pieceStyle;customPath:root.backend.preferences.customPiecePath}
+                            contentItem:Item {Piece {anchors.fill:parent;code:modelData;pieceStyle:root.backend.preferences.pieceStyle;customPath:root.backend.preferences.customPiecePath}}
                             onClicked:root.brush=modelData;Accessible.name:modelData
                         }
                     }

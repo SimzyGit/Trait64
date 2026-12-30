@@ -37,7 +37,10 @@
 - **Structures** : résultats d'un joueur sur seize structures de pions et treize types de position, corrigés de l'Elo adverse ; à viser et à éviter contre lui.
 - **Portrait** : un visage à côté de l'échiquier et sur la fiche du joueur, au choix. Les photos des joueurs connus viennent de Wikimedia Commons, avec leur auteur et leur licence. Le joueur est reconnu sur l'appareil, par son identifiant FIDE ou son nom, son Elo et l'époque ; dans le doute, rien ne s'affiche. Rien n'est téléchargé sans votre accord.
 - **Biographie** : l'introduction de l'article de Wikipédia sur un joueur, dans votre langue ou en anglais ; seul son nom est envoyé, au clic.
-- **Dossier de livres** : arborescence, recherche et progression ; pages scannées lues par Tesseract.
+- **Lecteur de livres** (PDF, EPUB, texte) dans la page Études ou à côté de l'échiquier : dossier en arbre, sommaire, recherche, progression, coups et diagrammes cliquables ; pages scannées lues par Tesseract.
+- **Annotations PDF** : surlignage, soulignement, notes, crayon ; gardées à part du fichier, exportables en PDF.
+- **Conversion d'un livre en étude** : parties et variantes tirées du texte, un chapitre par partie.
+- **Guide intégré** avec tutoriels, questions fréquentes et recherche en langage courant (français et anglais).
 - **Tournois à venir** : liste FIDE par pays, fichier d'agenda.
 - **Treize langues** : français, anglais, espagnol, allemand, italien, portugais et néerlandais complets ; russe, ukrainien, turc, grec, ouzbek et chinois sur les écrans principaux.
 - **Pratique** : coups les plus durs à parer, parties simulées par le moteur, intuition en dix secondes, inscrits d'un tournoi Chess-Results, comparaison de deux joueurs, roue des ouvertures, bilan de l'année.

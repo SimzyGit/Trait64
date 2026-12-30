@@ -286,52 +286,7 @@ Controller::Controller(const QString &path, QObject *parent)
         if (selected_ >= 0)
             refresh();
     });
-    connect(&engine_, &t64::Uci::lines, this, [this](const QVariantList &lines) {
-        // Une liste vide annonce une nouvelle recherche : on garde ce qui est affiché
-        // (estompé s'il s'agit d'une autre position) jusqu'aux premières lignes.
-        if (lines.isEmpty())
-            return;
-        const auto first = lines.first().toMap();
-        const auto fen = first["fen"].toString();
-        // Une recherche limitée à quelques coups ne dit rien du meilleur : elle se montre
-        // sans se mêler aux analyses gardées.
-        if (fen == searchMovesFen_ && !searchMoves_.isEmpty()) {
-            engineLines_ = lines;
-            emit engineChanged();
-            return;
-        }
-        const auto cached = lineCache_.value(fen);
-        const int depth = first["depth"].toInt();
-        if (!cached.isEmpty() && cached.first().toMap()["depth"].toInt() > depth && cached.size() >= lines.size()) {
-            // Le moteur repart de zéro sur une position déjà creusée : la ligne plus
-            // profonde reste affichée tant qu'il ne l'a pas rattrapée.
-            if (engineLines_ != cached) {
-                engineLines_ = cached;
-                emit engineChanged();
-            }
-            return;
-        }
-        engineLines_ = lines;
-        if (!first["bound"].toBool() && !fen.isEmpty()) {
-            if (!lineCache_.contains(fen)) {
-                lineCacheOrder_ << fen;
-                if (lineCacheOrder_.size() > 400)
-                    lineCache_.remove(lineCacheOrder_.takeFirst());
-            }
-            lineCache_[fen] = lines;
-        }
-        // Une liste vide annonce un changement de position, pas une position sans
-        // évaluation : on garde la dernière reçue pour que la barre glisse vers la
-        // suivante au lieu de clignoter par l'équilibre.
-        if (!lines.isEmpty())
-            heldEval_ = lines.first().toMap();
-        emit engineChanged();
-        // L'analyse assistée colore les cases d'après ces lignes : on redessine, au plus
-        // trois fois par seconde, tant qu'une pièce est choisie.
-        if (selected_ >= 0 && settings_.value("assistedAnalysis", false).toBool() &&
-            !assistRefresh_.isActive())
-            assistRefresh_.start();
-    });
+    connect(&engine_, &t64::Uci::lines, this, &Controller::linesArrived);
     connect(&engine_, &t64::Uci::bestMove, this, [this](const QString &move, const QString &fen) {
         if (!humanStyle() && fen != personaFen_)
             playEngineMove(move, fen);
@@ -355,160 +310,7 @@ Controller::Controller(const QString &path, QObject *parent)
         else
             readBasePlayers();
     });
-    connect(&importer_, &QFutureWatcher<ImportResult>::finished, this, [this] {
-        // A busyChanged receiver may immediately start another task and replace
-        // this watcher's future. Capture the completed result before notifying it.
-        const auto r = importer_.result();
-        busy_ = false;
-        libraryTask_.clear();
-        resumableImport_ = false;
-        verifying_ = false;
-        taskPoll_.stop();
-        {
-            std::lock_guard guard(importView_->mutex);
-            importView_->progress.arranging = false;
-        }
-        // Les recueils d'abord : un receveur de busyChanged (l'explorateur d'études) cherche
-        // aussitôt celui que l'import vient de créer.
-        try {
-            if (auto fresh = db_->sources(); fresh != sources_) {
-                sources_ = std::move(fresh);
-                emit sourcesChanged();
-            }
-        } catch (const std::exception &) {
-            // La liste des sources se relira au prochain rafraîchissement ; l'import, lui,
-            // est terminé et doit le dire.
-        }
-        if (r.operation == "extracted" && r.error.isEmpty()) {
-            startLargeImport(r.detail, r.job);
-            return;
-        }
-        emit busyChanged();
-        if (r.operation == "verify") {
-            if (r.canceled)
-                emit message(tr("Vérification interrompue."));
-            else if (!r.error.isEmpty())
-                emit message(r.error, true);
-            else
-                emit message(tr("Vérification SQLite : ") + r.detail, r.detail != tr("ok"));
-            return;
-        }
-        if (r.operation == "open") {
-            if (r.error.isEmpty())
-                adoptLibrary(r.detail);
-            else
-                emit message(r.error, true);
-            return;
-        }
-        if (r.operation == "repair" || r.operation == "restore") {
-            if (!r.error.isEmpty()) {
-                for (const char *suffix : {"", "-wal", "-shm"})
-                    QFile::remove(r.detail + suffix);
-                emit message(r.error, true);
-                return;
-            }
-            if (!replaceLibrary(r.detail))
-                return;
-            if (r.operation == "restore") {
-                emit message(tr("Sauvegarde restaurée. La bibliothèque remplacée est gardée dans la liste des sauvegardes."));
-                return;
-            }
-            emit message(counted(tr("Bibliothèque réparée : %1 partie(s) récupérée(s), %2 ligne(s) illisible(s). "
-                            "L’original est gardé dans les sauvegardes.")
-                             .arg(r.count)
-                             .arg(r.duplicates)),
-                         r.duplicates > 0);
-            return;
-        }
-        if (r.operation == "puzzles") {
-            // La base complète, une fois versée, n'a plus à occuper ses trois cents mégaoctets.
-            if (r.error.isEmpty() && content_)
-                content_->remove("lichess-puzzles");
-            puzzleOpenings_.clear();
-            refreshPuzzleStats();
-            publish();
-            emit message(
-                r.error.isEmpty()
-                    ? counted(tr("%1 puzzle(s) ajouté(s), %2 déjà présent(s).").arg(r.count).arg(r.duplicates))
-                    : r.error,
-                !r.error.isEmpty());
-            return;
-        }
-        if (r.operation == "online") {
-            QFile::remove(onlineFile_);
-            if (r.error.isEmpty() && !r.canceled && !onlineSyncKey_.isEmpty())
-                settings_.setValue(onlineSyncKey_, onlineSyncTime_);
-            if (syncingAccount_ >= 0)
-                QTimer::singleShot(0, this,
-                                   [this, added = r.error.isEmpty() ? r.count : 0] { accountSynced(added); });
-            followedChecked();
-        }
-        finishDownloadedBase(r);
-        if (r.operation == "source" && content_)
-            content_->reportImport(r.error.isEmpty()
-                                       ? tr("Base importée : %1 nouvelles parties, %2 déjà présentes.")
-                                             .arg(r.count)
-                                             .arg(r.duplicates)
-                                       : r.error);
-        // Taille du lot que le bouton de bilan proposera. Un import raté ou une
-        // reconstruction d'index n'ajoutent rien de neuf à passer en revue.
-        const bool maintenance =
-            r.operation == "reindex" || r.operation == "merge" || r.operation == "combine" ||
-            r.operation == "library" || r.operation == "arrange";
-        if (!maintenance)
-            importedGames_ = r.error.isEmpty() ? std::max(0, r.count) : 0;
-        // Les parties qui viennent d'entrer n'ont pour la plupart aucune balise ECO :
-        // sans ce classement, la recherche par ouverture les ignorerait en silence. Avant
-        // le rafraîchissement, sans quoi la liste montrerait encore l'état d'avant.
-        if (r.error.isEmpty() && r.count > 0 && !maintenance) {
-            updateStatistics();
-            classifyQuietly(false);
-            refreshFollowed();
-        }
-        if (r.operation == "arrange" && r.error.isEmpty()) {
-            classifyQuietly(false);
-            // Interrompu par une écriture, l'index des fiches se retente un peu plus tard.
-            if (!cancelTask_->load())
-                QTimer::singleShot(30000, this, &Controller::arrangeLeftovers);
-        }
-        refreshLibrary();
-        // Un dossier de recueils s'importe fichier par fichier : c'est la fin de l'un
-        // qui lance le suivant, la base n'en supportant qu'un à la fois.
-        nextPendingStudy();
-        refresh();
-        if (!r.error.isEmpty())
-            emit message(r.error, true);
-        else if (r.operation == "library")
-            emit message(r.detail);
-        else if (r.operation == "reindex")
-            emit message(counted(tr("Index reconstruits pour %1 partie(s).").arg(r.count)));
-        else if (r.operation == "combine") {
-            const int same = r.job["duplicates"].toInt();
-            emit message(counted(tr("Base « %1 » créée : %2 partie(s). Les bases d’origine sont intactes.")
-                             .arg(r.job["title"].toString())
-                             .arg(r.job["games"].toLongLong())) +
-                         (same ? " " + counted(tr("%1 exemplaire(s) en double laissé(s) de côté.").arg(same)) : QString()));
-            emit basesMerged(r.job["id"].toLongLong());
-        } else if (r.operation == "merge")
-            emit message(r.count ? counted(tr("%1 doublon(s) fusionné(s) dans %2 partie(s), annotations comprises ; "
-                                      "ils sont dans la corbeille.")
-                                       .arg(r.count)
-                                       .arg(r.duplicates))
-                                 : tr("Aucun doublon à fusionner."));
-        else if (r.operation == "resumable")
-            emit message(tr("Import %1 : %2 parties validées, dont %3 nouvelles.")
-                             .arg(r.job["status"] == "completed" ? tr("terminé") : tr("en pause"))
-                             .arg(r.job["processed"].toLongLong())
-                             .arg(r.job["added"].toLongLong()) +
-                         skippedNote(r.skipped) +
-                         (r.job["status"] == "completed"
-                                ? QString()
-                                : " " + tr("Reprenez-le depuis « Imports PGN reprenables ».")));
-        else
-            emit message(
-                counted(tr("%1 partie(s) importée(s), %2 doublon(s) ignoré(s).").arg(r.count).arg(r.duplicates)) +
-                skippedNote(r.skipped));
-    });
+    connect(&importer_, &QFutureWatcher<ImportResult>::finished, this, &Controller::importFinished);
     QFile session(sessionPath_);
     if (session.open(QIODevice::ReadOnly)) {
         try {
@@ -549,6 +351,207 @@ Controller::Controller(const QString &path, QObject *parent)
     initAnalyses();
     refreshLibrary();
     refresh();
+}
+void Controller::linesArrived(const QVariantList &lines) {
+    // Une liste vide annonce une nouvelle recherche : on garde ce qui est affiché
+    // (estompé s'il s'agit d'une autre position) jusqu'aux premières lignes.
+    if (lines.isEmpty())
+        return;
+    const auto first = lines.first().toMap();
+    const auto fen = first["fen"].toString();
+    // Une recherche limitée à quelques coups ne dit rien du meilleur : elle se montre
+    // sans se mêler aux analyses gardées.
+    if (fen == searchMovesFen_ && !searchMoves_.isEmpty()) {
+        engineLines_ = lines;
+        emit engineChanged();
+        return;
+    }
+    const auto cached = lineCache_.value(fen);
+    const int depth = first["depth"].toInt();
+    if (!cached.isEmpty() && cached.first().toMap()["depth"].toInt() > depth && cached.size() >= lines.size()) {
+        // Le moteur repart de zéro sur une position déjà creusée : la ligne plus
+        // profonde reste affichée tant qu'il ne l'a pas rattrapée.
+        if (engineLines_ != cached) {
+            engineLines_ = cached;
+            emit engineChanged();
+        }
+        return;
+    }
+    engineLines_ = lines;
+    if (!first["bound"].toBool() && !fen.isEmpty()) {
+        if (!lineCache_.contains(fen)) {
+            lineCacheOrder_ << fen;
+            if (lineCacheOrder_.size() > 400)
+                lineCache_.remove(lineCacheOrder_.takeFirst());
+        }
+        lineCache_[fen] = lines;
+    }
+    // Une liste vide annonce un changement de position, pas une position sans
+    // évaluation : on garde la dernière reçue pour que la barre glisse vers la
+    // suivante au lieu de clignoter par l'équilibre.
+    if (!lines.isEmpty())
+        heldEval_ = lines.first().toMap();
+    emit engineChanged();
+    // L'analyse assistée colore les cases d'après ces lignes : on redessine, au plus
+    // trois fois par seconde, tant qu'une pièce est choisie.
+    if (selected_ >= 0 && settings_.value("assistedAnalysis", false).toBool() &&
+        !assistRefresh_.isActive())
+        assistRefresh_.start();
+}
+// Un import vient de finir, réussi ou non : ce qu'il change à l'écran et ce qu'il déclenche.
+void Controller::importFinished() {
+    // A busyChanged receiver may immediately start another task and replace
+    // this watcher's future. Capture the completed result before notifying it.
+    const auto r = importer_.result();
+    busy_ = false;
+    libraryTask_.clear();
+    resumableImport_ = false;
+    verifying_ = false;
+    taskPoll_.stop();
+    {
+        std::lock_guard guard(importView_->mutex);
+        importView_->progress.arranging = false;
+    }
+    // Les recueils d'abord : un receveur de busyChanged (l'explorateur d'études) cherche
+    // aussitôt celui que l'import vient de créer.
+    try {
+        if (auto fresh = db_->sources(); fresh != sources_) {
+            sources_ = std::move(fresh);
+            emit sourcesChanged();
+        }
+    } catch (const std::exception &) {
+        // La liste des sources se relira au prochain rafraîchissement ; l'import, lui,
+        // est terminé et doit le dire.
+    }
+    if (r.operation == "extracted" && r.error.isEmpty()) {
+        startLargeImport(r.detail, r.job);
+        return;
+    }
+    emit busyChanged();
+    if (r.operation == "verify") {
+        if (r.canceled)
+            emit message(tr("Vérification interrompue."));
+        else if (!r.error.isEmpty())
+            emit message(r.error, true);
+        else
+            emit message(tr("Vérification SQLite : ") + r.detail, r.detail != tr("ok"));
+        return;
+    }
+    if (r.operation == "open") {
+        if (r.error.isEmpty())
+            adoptLibrary(r.detail);
+        else
+            emit message(r.error, true);
+        return;
+    }
+    if (r.operation == "repair" || r.operation == "restore") {
+        if (!r.error.isEmpty()) {
+            for (const char *suffix : {"", "-wal", "-shm"})
+                QFile::remove(r.detail + suffix);
+            emit message(r.error, true);
+            return;
+        }
+        if (!replaceLibrary(r.detail))
+            return;
+        if (r.operation == "restore") {
+            emit message(tr("Sauvegarde restaurée. La bibliothèque remplacée est gardée dans la liste des sauvegardes."));
+            return;
+        }
+        emit message(counted(tr("Bibliothèque réparée : %1 partie(s) récupérée(s), %2 ligne(s) illisible(s). "
+                        "L’original est gardé dans les sauvegardes.")
+                         .arg(r.count)
+                         .arg(r.duplicates)),
+                     r.duplicates > 0);
+        return;
+    }
+    if (r.operation == "puzzles") {
+        // La base complète, une fois versée, n'a plus à occuper ses trois cents mégaoctets.
+        if (r.error.isEmpty() && content_)
+            content_->remove("lichess-puzzles");
+        puzzleOpenings_.clear();
+        refreshPuzzleStats();
+        publish();
+        emit message(
+            r.error.isEmpty()
+                ? counted(tr("%1 puzzle(s) ajouté(s), %2 déjà présent(s).").arg(r.count).arg(r.duplicates))
+                : r.error,
+            !r.error.isEmpty());
+        return;
+    }
+    if (r.operation == "online") {
+        QFile::remove(onlineFile_);
+        if (r.error.isEmpty() && !r.canceled && !onlineSyncKey_.isEmpty())
+            settings_.setValue(onlineSyncKey_, onlineSyncTime_);
+        if (syncingAccount_ >= 0)
+            QTimer::singleShot(0, this,
+                               [this, added = r.error.isEmpty() ? r.count : 0] { accountSynced(added); });
+        followedChecked();
+    }
+    finishDownloadedBase(r);
+    if (r.operation == "source" && content_)
+        content_->reportImport(r.error.isEmpty()
+                                   ? tr("Base importée : %1 nouvelles parties, %2 déjà présentes.")
+                                         .arg(r.count)
+                                         .arg(r.duplicates)
+                                   : r.error);
+    // Taille du lot que le bouton de bilan proposera. Un import raté ou une
+    // reconstruction d'index n'ajoutent rien de neuf à passer en revue.
+    const bool maintenance =
+        r.operation == "reindex" || r.operation == "merge" || r.operation == "combine" ||
+        r.operation == "library" || r.operation == "arrange";
+    if (!maintenance)
+        importedGames_ = r.error.isEmpty() ? std::max(0, r.count) : 0;
+    // Les parties qui viennent d'entrer n'ont pour la plupart aucune balise ECO :
+    // sans ce classement, la recherche par ouverture les ignorerait en silence. Avant
+    // le rafraîchissement, sans quoi la liste montrerait encore l'état d'avant.
+    if (r.error.isEmpty() && r.count > 0 && !maintenance) {
+        updateStatistics();
+        classifyQuietly(false);
+        refreshFollowed();
+    }
+    if (r.operation == "arrange" && r.error.isEmpty()) {
+        classifyQuietly(false);
+        // Interrompu par une écriture, l'index des fiches se retente un peu plus tard.
+        if (!cancelTask_->load())
+            QTimer::singleShot(30000, this, &Controller::arrangeLeftovers);
+    }
+    refreshLibrary();
+    // Un dossier de recueils s'importe fichier par fichier : c'est la fin de l'un
+    // qui lance le suivant, la base n'en supportant qu'un à la fois.
+    nextPendingStudy();
+    refresh();
+    if (!r.error.isEmpty())
+        emit message(r.error, true);
+    else if (r.operation == "library")
+        emit message(r.detail);
+    else if (r.operation == "reindex")
+        emit message(counted(tr("Index reconstruits pour %1 partie(s).").arg(r.count)));
+    else if (r.operation == "combine") {
+        const int same = r.job["duplicates"].toInt();
+        emit message(counted(tr("Base « %1 » créée : %2 partie(s). Les bases d’origine sont intactes.")
+                         .arg(r.job["title"].toString())
+                         .arg(r.job["games"].toLongLong())) +
+                     (same ? " " + counted(tr("%1 exemplaire(s) en double laissé(s) de côté.").arg(same)) : QString()));
+        emit basesMerged(r.job["id"].toLongLong());
+    } else if (r.operation == "merge")
+        emit message(r.count ? counted(tr("%1 doublon(s) fusionné(s) dans %2 partie(s), annotations comprises ; "
+                                  "ils sont dans la corbeille.")
+                                   .arg(r.count)
+                                   .arg(r.duplicates))
+                             : tr("Aucun doublon à fusionner."));
+    else if (r.operation == "resumable")
+        emit message(tr("Import %1 : %2 parties validées, dont %3 nouvelles.")
+                         .arg(r.job["status"] == "completed" ? tr("terminé") : tr("en pause"))
+                         .arg(r.job["processed"].toLongLong())
+                         .arg(r.job["added"].toLongLong()) +
+                     skippedNote(r.skipped) +
+                     (r.job["status"] == "completed"
+                            ? QString()
+                            : " " + tr("Reprenez-le depuis « Imports PGN reprenables ».")));
+    else
+        emit message(
+            counted(tr("%1 partie(s) importée(s), %2 doublon(s) ignoré(s).").arg(r.count).arg(r.duplicates)) +
+            skippedNote(r.skipped));
 }
 Controller::~Controller() {
     // La séance d'abord : la suite peut attendre un calcul long, que main() finira par couper.
@@ -1629,7 +1632,8 @@ void Controller::readBasePlayers() {
     basePlayers_.setFuture(QtConcurrent::run([path = db_->path(), wanted]() -> QVariantList {
         try {
             return t64::Database(path).sourcePlayers(wanted["source"].toLongLong(), wanted["filter"].toString());
-        } catch (const std::exception &) {
+        } catch (const std::exception &e) {
+            qWarning("readBasePlayers : %s", e.what());
             return {};
         }
     }));
@@ -1637,7 +1641,8 @@ void Controller::readBasePlayers() {
 QStringList Controller::baseExclusions(qint64 source) const {
     try {
         return db_->excludedPlayers(source);
-    } catch (const std::exception &) {
+    } catch (const std::exception &e) {
+        qWarning("baseExclusions : %s", e.what());
         return {}; // base occupée : l'écran se remplira au prochain passage
     }
 }
@@ -2773,7 +2778,8 @@ bool Controller::playPersonaMove() {
         if (personaNames_.isEmpty())
             personaNames_ = db_->playerSpellings(persona);
         moves = db_->opponentTree(personaNames_, !humanWhite_, path)["moves"].toList();
-    } catch (const std::exception &) {
+    } catch (const std::exception &e) {
+        qWarning("playPersonaMove : %s", e.what());
         return false;
     }
     if (moves.isEmpty())

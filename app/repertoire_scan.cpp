@@ -51,7 +51,8 @@ const std::vector<NamedOpening> &namedOpenings() {
 int Controller::usualElo() const {
     try {
         return db_->recentElo(profileNames(0));
-    } catch (const std::exception &) {
+    } catch (const std::exception &e) {
+        qWarning("usualElo : %s", e.what());
         return 0;
     }
 }

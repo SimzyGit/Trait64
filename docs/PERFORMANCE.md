@@ -1,5 +1,33 @@
 # Mesures de lecture et limites de qualification
 
+## Ce que Trait64 prend à l'ordinateur — 30 décembre 2026
+
+Fenêtre ouverte sur l'accueil, moteur arrêté, 4 cœurs, rendu logiciel :
+
+| | 1.15.0 | 1.16.0 |
+|---|---:|---:|
+| Mémoire propre | 111 Mo | @M@ Mo |
+| Processeur au repos, sur 15 s | — | 0 ms |
+
+Le moteur est de loin le premier consommateur : il part de la moitié des cœurs et d'un seizième de la mémoire
+(512 Mio au plus), au lieu de tous les cœurs sauf un et du quart. Une case d'échiquier est passée de treize
+éléments à cinq.
+
+## Cinq millions de parties — 30 décembre 2026
+
+Base fabriquée, 6,2 Go :
+
+| Demande | 200 000 parties | 5 000 000 |
+|---|---:|---:|
+| Page de la bibliothèque | 6,0 ms | 7,5 ms |
+| Page éloignée | 1,5 ms | 1,6 ms |
+| Joueur, nom exact | 0,2 ms | 3,6 ms |
+| Joueur, morceau de nom | 3,6 ms | 103 ms |
+| Arbre d'ouvertures | 0,03 ms | 0,03 ms |
+| Joueurs les plus présents | 30 ms | 865 ms |
+| Trous d'un répertoire | 101 ms | 2,6 s |
+| Classer toutes les ouvertures | 3,8 s | 222 s |
+
 ## Bibliothèque de 780 000 parties — 29 décembre 2026
 
 6 Go, 72 000 joueurs, 31 millions de positions. Durée de chaque demande, avant et après les mesures

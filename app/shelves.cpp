@@ -63,7 +63,8 @@ void Controller::unlockArchive(const QString &url, const QString &password) {
 QVariantList Controller::bookmarks() const {
     try {
         return db_->bookmarks();
-    } catch (const std::exception &) {
+    } catch (const std::exception &e) {
+        qWarning("bookmarks : %s", e.what());
         return {};
     }
 }

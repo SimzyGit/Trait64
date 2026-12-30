@@ -67,10 +67,10 @@ int Database::addPuzzles(const std::vector<Puzzle> &puzzles) {
             q.bindValue(1, p.fen);
             q.bindValue(2, p.solution);
             q.bindValue(3, std::clamp(p.rating, 100, 3500));
-            q.bindValue(4, p.themes.left(500));
+            q.bindValue(4, filled(p.themes.left(500)));
             q.bindValue(5, p.popularity);
             q.bindValue(6, p.source);
-            q.bindValue(7, p.openings.isEmpty() ? QStringLiteral("") : p.openings.left(300)); // jamais NULL
+            q.bindValue(7, filled(p.openings.left(300)));
             run(q);
             added += q.numRowsAffected();
         }

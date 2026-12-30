@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import QtQuick
 import QtQuick.Controls
 
@@ -102,6 +103,10 @@ Item {
         }
     }
     property bool interactive: true
+    // Un aperçu sans partie choisie ne bâtit pas ses cases.
+    property bool built: true
+    readonly property var premoves: interactive ? backend.state.premove || [] : []
+    readonly property int selected: backend.state.selected ?? -1
     // Premiers coups des lignes du moteur, « e2e4 d2d4 » : dessinés en flèches discrètes,
     // la meilleure plus marquée que les suivantes.
     // À l'aveugle : l'échiquier principal garde ses cases, ses coups possibles et son
@@ -152,73 +157,95 @@ Item {
         var n=backend.state.flipped ? row*8+7-col : (7-row)*8+col
         return String.fromCharCode(97+n%8)+String.fromCharCode(49+Math.floor(n/8))
     }
+    // Les quatre cases d'angle arrondies : un carré arrondi, et deux moitiés droites qui rendent
+    // leurs angles vifs aux trois coins intérieurs. Posées sous la grille, une seule fois.
+    Repeater {
+        model: root.cornerRadius > 0 ? [0, 7, 56, 63] : []
+        Item {
+            id: corner
+            required property int modelData
+            readonly property color tint: modelData===0||modelData===63 ? root.prefs.boardLight : root.prefs.boardDark
+            x: modelData%8*root.cell; y: Math.floor(modelData/8)*root.cell; width: root.cell; height: root.cell
+            Rectangle {anchors.fill:parent;radius:root.cornerRadius;color:corner.tint}
+            Rectangle {width:parent.width/2;height:parent.height;x:corner.modelData%8===0?parent.width/2:0;color:corner.tint}
+            Rectangle {width:parent.width;height:parent.height/2;y:corner.modelData<8?parent.height/2:0;color:corner.tint}
+        }
+    }
+    // Chaque élément d'une case compte soixante-quatre fois : ce qui sert rarement (anneaux,
+    // points des coups permis) n'est bâti que lorsqu'il se montre.
     Grid {
         anchors.fill: parent
         columns: 8
         Repeater {
-            model: 64
+            model: root.built ? 64 : 0
             delegate: Rectangle {
                 id: tile
                 required property int index
-                property int sqIndex: root.flipped ? Math.floor(index/8)*8+7-index%8 : (7-Math.floor(index/8))*8+index%8
-                property var cellData: root.cellAt(sqIndex)
+                readonly property int sqIndex: root.flipped ? Math.floor(index/8)*8+7-index%8 : (7-Math.floor(index/8))*8+index%8
+                readonly property var cellData: root.cellAt(sqIndex)
                 width: root.cell; height: root.cell
-                readonly property bool corner: root.cornerRadius > 0 && (index===0||index===7||index===56||index===63)
-                color: corner ? "transparent" : squareColor
-                readonly property color squareColor: (Math.floor(index/8)+index%8)%2===0 ? root.prefs.boardLight : root.prefs.boardDark
-                // La case d'angle : un carré arrondi, et deux moitiés droites qui rendent
-                // leurs angles vifs aux trois coins intérieurs.
-                Rectangle {visible:tile.corner;anchors.fill:parent;radius:root.cornerRadius;color:tile.squareColor}
-                Rectangle {visible:tile.corner;width:parent.width/2;height:parent.height;x:tile.index%8===0?parent.width/2:0;color:tile.squareColor}
-                Rectangle {visible:tile.corner;width:parent.width;height:parent.height/2;y:tile.index<8?parent.height/2:0;color:tile.squareColor}
-                Rectangle {anchors.fill:parent;color:tile.cellData.check ? "#d34545" : root.prefs.boardHighlight;opacity:tile.cellData.check?.78:root.backend.state.selected===tile.sqIndex?.85:.48;visible:!!tile.cellData.check || root.backend.state.selected===tile.sqIndex || (!!tile.cellData.last && root.prefs.lastMove)}
-                // Le coup anticipé, en attente de la réponse du moteur.
-                Rectangle {anchors.fill:parent;color:"#5b7fb8";opacity:.6;visible:root.interactive&&(root.backend.state.premove||[]).indexOf(tile.sqIndex)>=0}
-                // Pièce en prise : un anneau rouge, sous la pièce, pour ne rien cacher d'elle.
+                color: root.cornerRadius > 0 && (index===0||index===7||index===56||index===63) ? "transparent"
+                       : (Math.floor(index/8)+index%8)%2===0 ? root.prefs.boardLight : root.prefs.boardDark
+                // L'échec, le coup anticipé en attente, la case choisie ou le dernier coup.
                 Rectangle {
-                    anchors.centerIn:parent;width:root.cell*.9;height:width;radius:width/2
-                    color:"transparent";border.color:"#e0473b";border.width:Math.max(2,root.cell*.06);opacity:.85
-                    visible:!!tile.cellData.hanging && !root.blind
+                    readonly property bool early: root.premoves.indexOf(tile.sqIndex) >= 0
+                    readonly property bool chosen: root.selected === tile.sqIndex
+                    anchors.fill:parent
+                    visible: early || !!tile.cellData.check || chosen || (!!tile.cellData.last && root.prefs.lastMove)
+                    color: early ? "#5b7fb8" : tile.cellData.check ? "#d34545" : root.prefs.boardHighlight
+                    opacity: early ? .6 : tile.cellData.check ? .78 : chosen ? .85 : .48
+                }
+                // Pièce en prise : un anneau rouge, sous la pièce, pour ne rien cacher d'elle.
+                Loader {
+                    anchors.centerIn: parent
+                    active: !!tile.cellData.hanging && !root.blind
+                    sourceComponent: Rectangle {
+                        width:root.cell*.9;height:width;radius:width/2
+                        color:"transparent";border.color:"#e0473b";border.width:Math.max(2,root.cell*.06);opacity:.85
+                    }
                 }
                 Piece {
                     anchors.centerIn: parent
                     width:root.cell*.91;height:width
                     code: tile.cellData.code || ""
                     pieceStyle:root.prefs.pieceStyle;customPath:root.prefs.customPiecePath
-                    opacity: root.draggedFrom===tile.cellData.square ? 0.35 : 1
+                    opacity: root.draggedFrom!=="" && root.draggedFrom===tile.cellData.square ? 0.35 : 1
                     visible: !root.hidden[tile.sqIndex] && !root.blind
                 }
-                Rectangle {
+                Loader {
                     anchors.centerIn: parent
-                    height: width
-                    radius: width/2
-                    // Analyse assistée : vert pour le meilleur coup, vert clair pour un coup qui
-                    // le vaut presque, rouge pour un coup qui perd ; sinon la teinte habituelle.
-                    readonly property color assistColor: tile.cellData.assist === "best" ? "#2e9e5b"
-                                                       : tile.cellData.assist === "good" ? "#8bc34a"
-                                                       : tile.cellData.assist === "bad" ? "#e0473b" : "transparent"
-                    readonly property bool assisted: !!tile.cellData.assist
-                    width: tile.cellData.occupied ? root.cell*0.88 : root.cell*(assisted ? 0.3 : 0.22)
-                    color: tile.cellData.occupied ? "transparent" : assisted ? Qt.rgba(assistColor.r, assistColor.g, assistColor.b, .8) : "#55596751"
-                    border.color: tile.cellData.occupied ? (assisted ? assistColor : "#8a384e39") : "transparent"
-                    border.width: tile.cellData.occupied ? 5 : 0
-                    visible: root.prefs.legalMoves && !!tile.cellData.legal
-                }
-                Text {
-                    anchors.left: parent.left; anchors.top: parent.top; anchors.margins: 4
-                    text: tile.cellData.square ? tile.cellData.square[1] : ""
-                    visible: root.coordinates && tile.index%8===0
-                    color: (Math.floor(tile.index/8)+tile.index%8)%2===0 ? root.prefs.boardDark:root.prefs.boardLight
-                    font.pixelSize: Math.max(10, root.cell*0.15); font.bold: true
-                }
-                Text {
-                    anchors.right: parent.right; anchors.bottom: parent.bottom; anchors.margins: 4
-                    text: tile.cellData.square ? tile.cellData.square[0] : ""
-                    visible: root.coordinates && tile.index>=56
-                    color: (Math.floor(tile.index/8)+tile.index%8)%2===0 ? root.prefs.boardDark:root.prefs.boardLight
-                    font.pixelSize: Math.max(10, root.cell*0.15); font.bold: true
+                    active: !!tile.cellData.legal && root.prefs.legalMoves
+                    sourceComponent: Rectangle {
+                        height: width
+                        radius: width/2
+                        // Analyse assistée : vert pour le meilleur coup, vert clair pour un coup qui
+                        // le vaut presque, rouge pour un coup qui perd ; sinon la teinte habituelle.
+                        readonly property color assistColor: tile.cellData.assist === "best" ? "#2e9e5b"
+                                                           : tile.cellData.assist === "good" ? "#8bc34a"
+                                                           : tile.cellData.assist === "bad" ? "#e0473b" : "transparent"
+                        readonly property bool assisted: !!tile.cellData.assist
+                        width: tile.cellData.occupied ? root.cell*0.88 : root.cell*(assisted ? 0.3 : 0.22)
+                        color: tile.cellData.occupied ? "transparent" : assisted ? Qt.rgba(assistColor.r, assistColor.g, assistColor.b, .8) : "#55596751"
+                        border.color: tile.cellData.occupied ? (assisted ? assistColor : "#8a384e39") : "transparent"
+                        border.width: tile.cellData.occupied ? 5 : 0
+                    }
                 }
             }
+        }
+    }
+    // Les coordonnées : huit chiffres à gauche, huit lettres en bas.
+    Repeater {
+        model: root.coordinates && root.built ? 16 : 0
+        Text {
+            required property int index
+            readonly property bool rank: index < 8
+            readonly property int step: index % 8
+            x: rank ? 4 : (step+1)*root.cell-width-4
+            y: rank ? step*root.cell+4 : 8*root.cell-height-4
+            text: rank ? (root.flipped ? step+1 : 8-step) : "abcdefgh"[root.flipped ? 7-step : step]
+            textFormat: Text.PlainText
+            color: (rank ? step%2===0 : step%2===1) ? root.prefs.boardDark : root.prefs.boardLight
+            font.pixelSize: Math.max(10, root.cell*0.15); font.bold: true
         }
     }
     // La radiographie, sous les flèches : rien n'est calculé tant qu'elle est éteinte.

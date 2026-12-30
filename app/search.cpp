@@ -248,7 +248,8 @@ void Controller::findTournaments(const QString &text) {
     watcher->setFuture(QtConcurrent::run([path = db_->path(), text] {
         try {
             return t64::Database(path).tournaments(text);
-        } catch (const std::exception &) {
+        } catch (const std::exception &e) {
+            qWarning("findTournaments : %s", e.what());
             return QVariantList();
         }
     }));
@@ -396,7 +397,8 @@ void Controller::openSimilar(qint64 id, int node) {
 int Controller::gamesWithoutThemes() const {
     try {
         return db_->gamesWithoutThemes();
-    } catch (const std::exception &) {
+    } catch (const std::exception &e) {
+        qWarning("gamesWithoutThemes : %s", e.what());
         return 0;
     }
 }

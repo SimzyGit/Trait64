@@ -4,6 +4,7 @@
 // ce qu'un autre appareil y a déposé (répertoires et études ajoutés sans doublon, profils,
 // comptes et dispositions réunis par nom, réglages repris), puis réécrit le paquet avec le
 // tout. Rien de la bibliothèque n'est jamais retiré par une synchronisation.
+#include "annotations.h"
 #include "controller.h"
 #include "remotefolder.h"
 #include "syncbundle.h"
@@ -136,6 +137,7 @@ void Controller::syncNow() {
     local["onlineAccounts"] = accounts;
     local["profiles"] = settings_.value("profiles").toList();
     local["layouts"] = settings_.value("layouts").toList();
+    const auto data = dataPath_;
     const auto path = db_->path(), folder = state["folder"].toString(),
                passphrase = settings_.value("sync/passphrase").toString(),
                device = settings_.value("sync/device").toString(), user = settings_.value("sync/user").toString(),
@@ -159,6 +161,8 @@ void Controller::syncNow() {
                 if (r["applied"].toBool()) {
                     settings_.setValue("sync/lastApplied", r["remoteStamp"]);
                     applySyncSettings(r["remote"].toMap());
+                    if (r["annotated"].toInt() > 0)
+                        reader_->reloadAnnotations();
                 }
                 settings_.setValue("sync/last", QDateTime::currentMSecsSinceEpoch());
                 syncStatus_ =
@@ -227,12 +231,14 @@ void Controller::syncNow() {
                                            mine.toMap()["tags"].toStringList() + st["tags"].toStringList());
                         ++studies;
                     }
+                    const int annotated = t64::Annotations::merge(data, parsed(files.value("annotations.json")).toMap());
                     remoteSettings = parsed(files.value("settings.json")).toMap();
                     out = {{"applied", true},
                            {"remote", remoteSettings},
                            {"remoteStamp", stamp},
                            {"repertoires", repertoires},
-                           {"studies", studies}};
+                           {"studies", studies},
+                           {"annotated", annotated}};
                 }
             }
             // Le paquet réécrit : tout ce que cet appareil a maintenant, réunions comprises.
@@ -267,6 +273,7 @@ void Controller::syncNow() {
                     settings.insert(it.key(), it.value());
             files.insert("repertoires.json", json(repertoires));
             files.insert("studies.json", json(studies));
+            files.insert("annotations.json", json(t64::Annotations::collect(data)));
             files.insert("settings.json", json(settings));
             files.insert("manifest.json", json(QVariantMap{{"format", 1},
                                                            {"device", device},

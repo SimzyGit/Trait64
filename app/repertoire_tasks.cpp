@@ -233,7 +233,8 @@ void Controller::importRepertoire(qint64 id, const QString &url, bool white) {
                 if (target != id)
                     try {
                         db.deleteRepertoire(target);
-                    } catch (const std::exception &) {
+                    } catch (const std::exception &e) {
+                        qWarning("importRepertoire : %s", e.what());
                     }
                 throw;
             }
@@ -314,7 +315,8 @@ void Controller::importRepertoireFolder(const QString &url, bool white) {
                     if (id)
                         try {
                             db.deleteRepertoire(id);
-                        } catch (const std::exception &) {
+                        } catch (const std::exception &e) {
+                            qWarning("importRepertoireFolder : %s", e.what());
                         }
                     refused << name;
                 }
@@ -453,7 +455,8 @@ QVariantList Controller::studyGames(qint64 sourceId) const {
         // Les chapitres dans leur ordre : celui du fichier, puis celui qu'on a choisi. Le
         // plafond évite qu'un fichier de dix mille parties remplisse le panneau.
         return db_->sourceChapters(sourceId, 2000);
-    } catch (const std::exception &) {
+    } catch (const std::exception &e) {
+        qWarning("studyGames : %s", e.what());
         return {};
     }
 }
@@ -830,7 +833,8 @@ QVariantList Controller::searchStudyComments(const QString &text) const {
             row = map;
         }
         return rows;
-    } catch (const std::exception &) {
+    } catch (const std::exception &e) {
+        qWarning("searchStudyComments : %s", e.what());
         return {};
     }
 }

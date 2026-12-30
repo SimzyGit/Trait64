@@ -30,6 +30,11 @@ class Annotations {
     bool canUndo() const { return !past_.empty(); }
     void paint(QPainter &painter, int page, QSize sheet) const;
 
+    // Pour la synchronisation : les livres annotés, {nom du fichier: {content, modified}}, et la
+    // reprise de ceux d'un autre appareil. À nom égal, la version la plus récente gagne.
+    static QVariantMap collect(const QString &folder);
+    static int merge(const QString &folder, const QVariantMap &books);
+
   private:
     void save() const;
     void change(QVariantList rows);

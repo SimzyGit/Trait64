@@ -14,7 +14,11 @@
 - **Page précédente, page suivante** : ‹ et ›, ou *Alt + ←* et *Alt + →*.
 - **Entraînement** et **Outils** ont leur page, rangée par ce qu'on veut travailler. Les pages vides proposent le premier geste.
 - **Toutes les bases au même endroit** : la page *Bases* montre les vôtres et, dessous, celles à télécharger, tables de finales comprises. La recherche fouille tout le catalogue. Les moteurs ont leur propre fenêtre.
-- **Livres dans la page Études** : un onglet *Livres*, et *Ajouter à l'étude* pour y ranger les coups cliqués dans le livre.
+- **Un vrai lecteur de livres** dans la page Études : sommaire, recherche, page entière ou pleine largeur, plein écran. *Ajouter à l'étude* range les coups cliqués dans l'étude ouverte.
+- **Annoter un PDF** : surligner, souligner, poser une note, dessiner, gommer, annuler. La synchronisation entre appareils emporte ces annotations. Le fichier n'est jamais modifié ; *Exporter les pages annotées* en fait un PDF à part (pages en images).
+- **Convertir un livre en étude** (c'était « Importer un livre ») : les parties d'un recueil sont séparées, avec leurs joueurs ; les coups sans point (« 12 Cf3 »), les mots coupés en fin de ligne et les titres courants ne gênent plus la lecture.
+- **Bases de référence** rangées avec les autres bases à télécharger.
+- **Guide de l'utilisateur** : installation pas à pas, réglages selon l'ordinateur, une trentaine de questions fréquentes, et une recherche qui comprend une question entière, fautes de frappe comprises.
 - **Accueil à composer** : chaque carte se cache et se déplace.
 - **Thèmes à partager** dans un petit fichier, et une **police pour la dyslexie** (*Apparence*).
 - **Position finale au survol** d'une partie, dans la bibliothèque, les tournois et les performances.
@@ -49,11 +53,25 @@
 
 **Plus léger**
 
+- **Effort de l'ordinateur** (*Paramètres*) : Économe, Équilibré ou Maximum. Le moteur prenait d'office tous les cœurs sauf un et le quart de la mémoire ; il part maintenant de la moitié des cœurs et de 512 Mio au plus. Des valeurs que vous aviez choisies sont gardées.
+- **Fenêtre réduite, moteur en pause.**
+- Un échiquier demande presque trois fois moins d'éléments à l'écran.
 - Une bibliothèque neuve prend **jusqu'à 5 % de place en moins** ; le gain est plus faible quand les parties portent beaucoup de commentaires. *Base → Compacter* y fait passer une bibliothèque existante.
 - Les fenêtres des paramètres, du jeu et de la recherche avancée ne sont construites qu'à leur première ouverture.
 
+**Sécurité**
+
+- Un nom de joueur qui contient du HTML s'affiche tel quel, partout ; les partages Windows (`file://serveur/…`) sont refusés à l'interface.
+- Un lien `trait64:` ne peut plus transporter d'options de lancement, et seuls les liens web s'ouvrent dans le navigateur.
+- Un moteur du dossier des téléchargements n'est plus choisi tout seul au démarrage.
+- Une mise à jour est vérifiée une seconde fois juste avant de s'installer.
+
 **Corrigé**
 
+- **Synchroniser entre appareils** échouait dès qu'une étude reçue n'avait pas d'étiquette. Le même défaut empêchait de retirer toutes les étiquettes d'une base, ou de la sortir de son dossier.
+- Un livre ouvert à côté de l'échiquier n'écrase plus la notation.
+- Le guide change de langue en même temps que le reste.
+- Des lectures de la base qui échouaient sans un mot sont notées dans `journal.txt`.
 - Le dossier d'une position s'ouvre au centre de la fenêtre, et non plus dans son coin.
 - Des fichiers ChessBase, SCID ou PGN abîmés sont refusés proprement : des milliers de copies endommagées au hasard sont relues à chaque essai.
 - Un Trait64 recompilé après une mise à jour du code annonce le bon numéro de version.

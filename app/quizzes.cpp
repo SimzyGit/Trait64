@@ -350,7 +350,8 @@ void Controller::requestWastedWins(int profileIndex) {
             t64::Database db(path);
             db.fillWinningPositions();
             return db.wastedWins(names);
-        } catch (const std::exception &) {
+        } catch (const std::exception &e) {
+            qWarning("requestWastedWins : %s", e.what());
             return {};
         }
     }));

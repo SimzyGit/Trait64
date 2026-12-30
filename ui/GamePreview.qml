@@ -41,6 +41,7 @@ ColumnLayout {
         Layout.preferredHeight: root.boardSide
         backend: root.backend
         interactive: false
+        built: root.line.length > 0
         coordinates: false
         arrows: []
         // Toujours vue des Blancs : l'aperçu ne suit pas l'orientation de l'analyse, qui

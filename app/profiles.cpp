@@ -109,7 +109,8 @@ QVariantList Controller::goalReport() const {
         QVariantList weeks;
         try {
             weeks = db_->weeklyProgress(names, QDate::currentDate(), 8);
-        } catch (const std::exception &) {
+        } catch (const std::exception &e) {
+            qWarning("goalReport : %s", e.what());
             continue;
         }
         QVariantList rows;
@@ -589,14 +590,16 @@ QVariantList Controller::profileNameSuggestions(int index) const {
                     seen << name;
                     out << QVariantMap{{"name", name}, {"games", db_->playerGameCount(name)}};
                 }
-    } catch (const std::exception &) {
+    } catch (const std::exception &e) {
+        qWarning("profileNameSuggestions : %s", e.what());
     }
     return out.mid(0, 12);
 }
 QVariantList Controller::tournamentLog(int profileIndex) const {
     try {
         return t64::tournamentLog(db_->boardGames(profileNames(profileIndex)));
-    } catch (const std::exception &) {
+    } catch (const std::exception &e) {
+        qWarning("tournamentLog : %s", e.what());
         return {};
     }
 }
@@ -604,7 +607,8 @@ QVariantMap Controller::performanceReport(int profileIndex) const {
     try {
         return t64::performanceReport(db_->boardGames(profileNames(profileIndex)),
                                       QDate::currentDate().toString("yyyy.MM.dd"));
-    } catch (const std::exception &) {
+    } catch (const std::exception &e) {
+        qWarning("performanceReport : %s", e.what());
         return {};
     }
 }
@@ -799,7 +803,8 @@ QString Controller::weakestSkill() const {
         rankSkills(skills);
         const auto last = skills["ranked"].toList().value(skills["ranked"].toList().size() - 1).toMap();
         return last["gap"].toDouble() < 0 ? last["key"].toString() : QString();
-    } catch (const std::exception &) {
+    } catch (const std::exception &e) {
+        qWarning("weakestSkill : %s", e.what());
         return {};
     }
 }

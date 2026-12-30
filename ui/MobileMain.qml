@@ -300,7 +300,7 @@ ApplicationWindow {
                         Layout.fillWidth: true; Layout.preferredWidth: 1; implicitHeight: width
                         Accessible.name: ({q: qsTr("Dame"), r: qsTr("Tour"), b: qsTr("Fou"), n: qsTr("Cavalier")})[modelData]
                         background: Rectangle { radius: 12; color: parent.down ? win.prefs.line : win.prefs.raised }
-                        contentItem: Piece { code: (win.promotionPrefix[1] === "7" ? "w" : "b") + parent.modelData.toUpperCase(); pieceStyle: win.prefs.pieceStyle; customPath: win.prefs.customPiecePath }
+                        contentItem: Item { Piece { anchors.fill: parent; code: (win.promotionPrefix[1] === "7" ? "w" : "b") + parent.parent.modelData.toUpperCase(); pieceStyle: win.prefs.pieceStyle; customPath: win.prefs.customPiecePath } }
                         onClicked: { promotionDialog.close(); controller.move(win.promotionPrefix + modelData) }
                     }
                 }

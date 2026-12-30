@@ -50,7 +50,8 @@ void Controller::arrangeLeftovers() {
             QTimer::singleShot(30000, this, &Controller::arrangeLeftovers);
             return;
         }
-    } catch (const std::exception &) {
+    } catch (const std::exception &e) {
+        qWarning("arrangeLeftovers : %s", e.what());
         return;
     }
     runLibraryTask("arrange", [view = importView_, canceled = cancelTask_](t64::Database &db, ImportResult &) {

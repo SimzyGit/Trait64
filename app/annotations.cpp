@@ -3,13 +3,16 @@
 #include "require.h"
 #include <QColor>
 #include <QCryptographicHash>
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QPainter>
 #include <QPainterPath>
+#include <QRegularExpression>
 #include <QSaveFile>
 #include <algorithm>
 #include <set>
@@ -80,7 +83,13 @@ void Annotations::open(const QString &folder, const QString &book) {
     QFile file(file_);
     if (!file.open(QIODevice::ReadOnly))
         return;
-    const auto stored = QJsonDocument::fromJson(file.readAll()).object()["annotations"].toArray().toVariantList();
+    const auto document = QJsonDocument::fromJson(file.readAll());
+    if (!document.isObject()) {
+        // Abîmé : mis de côté, sinon la prochaine note l'effacerait.
+        file.rename(file_ + ".unreadable-" + QString::number(QDateTime::currentMSecsSinceEpoch()));
+        return;
+    }
+    const auto stored = document.object()["annotations"].toArray().toVariantList();
     for (const auto &value : stored.mid(0, kMost)) {
         const auto row = value.toMap();
         if (auto kept = clean(std::max(0, row["page"].toInt()), row); !kept.isEmpty()) {
@@ -179,6 +188,37 @@ bool Annotations::undo() {
     }
     past_.pop_back();
     return true;
+}
+QVariantMap Annotations::collect(const QString &folder) {
+    QVariantMap books;
+    for (const auto &info : QDir(folder + "/annotations").entryInfoList({"*.json"}, QDir::Files)) {
+        QFile file(info.filePath());
+        if (file.open(QIODevice::ReadOnly))
+            books[info.fileName()] = QVariantMap{{"content", QString::fromUtf8(file.readAll())},
+                                                 {"modified", info.lastModified().toMSecsSinceEpoch()}};
+    }
+    return books;
+}
+int Annotations::merge(const QString &folder, const QVariantMap &books) {
+    static const QRegularExpression name("^[0-9a-f]{40}\\.json$"); // rien d'autre ne sort du paquet
+    int received = 0;
+    for (auto it = books.cbegin(); it != books.cend(); ++it) {
+        const auto book = it->toMap();
+        const auto content = book["content"].toString().toUtf8();
+        const auto modified = QDateTime::fromMSecsSinceEpoch(book["modified"].toLongLong());
+        const QFileInfo mine(folder + "/annotations/" + it.key());
+        if (!name.match(it.key()).hasMatch() || (mine.exists() && mine.lastModified() >= modified) ||
+            !QJsonDocument::fromJson(content).isObject())
+            continue;
+        QDir().mkpath(mine.path());
+        QSaveFile out(mine.filePath());
+        require(out.open(QIODevice::WriteOnly) && out.write(content) == content.size() && out.commit(), out.errorString());
+        // Sa date le suit : sans elle, les deux appareils se renverraient le même fichier.
+        if (QFile file(mine.filePath()); file.open(QIODevice::ReadWrite))
+            file.setFileTime(modified, QFileDevice::FileModificationTime);
+        ++received;
+    }
+    return received;
 }
 void Annotations::paint(QPainter &painter, int page, QSize sheet) const {
     const double w = sheet.width(), h = sheet.height();

@@ -75,7 +75,8 @@ void Controller::findEntrants(std::function<QVariantMap()> source) {
 QVariantList Controller::repertoireWheel(qint64 id) const {
     try {
         return db_->repertoireWheel(id);
-    } catch (const std::exception &) {
+    } catch (const std::exception &e) {
+        qWarning("repertoireWheel : %s", e.what());
         return {}; // base occupée : l'écran se remplira au prochain passage
     }
 }

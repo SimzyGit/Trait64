@@ -122,7 +122,8 @@ void Controller::updateStatistics() {
                 return false;
             db.updateStatistics();
             return true;
-        } catch (const std::exception &) {
+        } catch (const std::exception &e) {
+            qWarning("updateStatistics : %s", e.what());
             return false; // base occupée : ce sera pour le prochain lancement
         }
     }));

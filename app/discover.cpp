@@ -133,7 +133,8 @@ QVariantMap Controller::gameOfTheDay() const {
         dayGame_["id"] = id;
         dayGameKey_ = {today, db_->path()};
         return dayGame_;
-    } catch (const std::exception &) {
+    } catch (const std::exception &e) {
+        qWarning("gameOfTheDay : %s", e.what());
         return {};
     }
 }
@@ -173,7 +174,8 @@ QVariantMap Controller::activity(int weeks) const {
     QHash<QString, int> counts;
     try {
         counts = db_->activityByDay(first);
-    } catch (const std::exception &) {
+    } catch (const std::exception &e) {
+        qWarning("activity : %s", e.what());
         // Base occupée : les parties jouées, elles, sont dans les réglages.
     }
     const auto played = settings_.value("playedDays").toMap();
@@ -222,7 +224,8 @@ QVariantList Controller::milestones() const {
                 row("games", stats["games"].toInt(), {10, 1000, 10000, 100000}),
                 row("coordinates", settings_.value("coordinatesBest").toInt(), {10, 20, 30, 40}),
                 row("streak", activity(53)["streak"].toInt(), {3, 7, 30, 100})};
-    } catch (const std::exception &) {
+    } catch (const std::exception &e) {
+        qWarning("milestones : %s", e.what());
         return {}; // base occupée : l'écran se remplira au prochain passage
     }
 }
@@ -518,7 +521,8 @@ void Controller::onApplicationState(Qt::ApplicationState state) {
         autosave_.stop();
         try {
             writeSession();
-        } catch (const std::exception &) {
+        } catch (const std::exception &e) {
+            qWarning("onApplicationState : %s", e.what());
         }
     }
     if (analysis_)

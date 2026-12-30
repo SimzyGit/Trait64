@@ -628,6 +628,12 @@ void BookReader::writeAnnotation(int id, const QString &text) {
 void BookReader::undoAnnotation() {
     changeNotes([&] { notes_.undo(); });
 }
+void BookReader::reloadAnnotations() {
+    if (path_.isEmpty())
+        return;
+    notes_.open(folder_, path_);
+    emit annotationsChanged();
+}
 void BookReader::exportAnnotated(const QString &target) {
 #ifdef T64_HAVE_PDF
     const auto file = shelf_->current();

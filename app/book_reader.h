@@ -73,6 +73,8 @@ class BookReader final : public QObject {
     Q_INVOKABLE void eraseAnnotation(int id);
     Q_INVOKABLE void writeAnnotation(int id, const QString &text);
     Q_INVOKABLE void undoAnnotation();
+    // Une synchronisation vient d'en apporter.
+    void reloadAnnotations();
     // Les pages annotées, telles qu'à l'écran, suivies du texte des notes.
     Q_INVOKABLE void exportAnnotated(const QString &file);
 

@@ -353,14 +353,16 @@ QVariantMap Controller::opponentTree(bool white, const QStringList &path) const 
 QVariantList Controller::opponentWeaknesses() const {
     try {
         return db_->opponentWeaknesses(toNames(opponent_["names"]));
-    } catch (const std::exception &) {
+    } catch (const std::exception &e) {
+        qWarning("opponentWeaknesses : %s", e.what());
         return {};
     }
 }
 QVariantMap Controller::opponentEvolution() const {
     try {
         return db_->playerRepertoire(toNames(opponent_["names"]), 8, 8);
-    } catch (const std::exception &) {
+    } catch (const std::exception &e) {
+        qWarning("opponentEvolution : %s", e.what());
         return {};
     }
 }

@@ -265,7 +265,8 @@ QVariantMap Controller::yearReview(int profileIndex, int year) const {
             review[key] = opening;
         }
         return review;
-    } catch (const std::exception &) {
+    } catch (const std::exception &e) {
+        qWarning("yearReview : %s", e.what());
         return {};
     }
 }
@@ -323,7 +324,8 @@ QVariantMap Controller::intuitionQuiz() const {
                     {"answer", QString::fromStdString(chess::uci::moveToUci(right))},
                     {"line", t64::numberedLine(puzzle["fen"].toString(), sans, frenchNotation(), 20)}};
         }
-    } catch (const std::exception &) {
+    } catch (const std::exception &e) {
+        qWarning("intuitionQuiz : %s", e.what());
     }
     return {};
 }
@@ -354,7 +356,8 @@ QVariantMap Controller::threatQuiz() const {
                     {"answer", QString::fromStdString(chess::uci::moveToUci(threat))},
                     {"line", t64::numberedLine(puzzle["fen"].toString(), sans, frenchNotation(), 20)}};
         }
-    } catch (const std::exception &) {
+    } catch (const std::exception &e) {
+        qWarning("threatQuiz : %s", e.what());
     }
     return {};
 }
