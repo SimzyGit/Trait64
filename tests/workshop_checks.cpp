@@ -369,6 +369,29 @@ void exports(Controller &c, const QString &folder) {
 }
 
 // La ligue : dix joueurs, une ronde jouée, et l'adversaire à règle spéciale à côté.
+#ifndef Q_OS_WIN
+// Une machine chargée : le moteur rend son coup sans avoir eu le temps d'envoyer une suite.
+void hurriedEngine(Controller &c, const QString &folder) {
+    QFile engine(folder + "/hurried-engine");
+    check(engine.open(QIODevice::WriteOnly), "Write the hurried engine");
+    engine.write("#!/bin/sh\nwhile IFS= read -r line; do\ncase \"$line\" in\n"
+                 "uci) echo uciok;;\nisready) echo readyok;;\ngo*) echo bestmove e7e5;;\n"
+                 "quit) exit 0;;\nesac\ndone\n");
+    engine.close();
+    engine.setPermissions(QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+    const auto before = c.preferences()["enginePath"];
+    c.setPreference("enginePath", engine.fileName());
+    c.setPreference("playRule", "tiring");
+    c.newGame();
+    c.playComputer(true);
+    c.move("e2e4");
+    check(until([&] { return c.state()["fen"].toString().contains(" w "); }, 5000), "An opponent without any line still plays");
+    c.resignGame();
+    c.setPreference("playRule", "");
+    c.setPreference("enginePath", before);
+}
+#endif
+
 void league(Controller &c) {
     c.leaveLeague();
     check(c.league().isEmpty() && c.leaguePairs().isEmpty(), "No league until one joins");
@@ -410,6 +433,9 @@ int workshopChecks(const QString &folder) {
     repertoires(c);
     exports(c, folder);
     league(c);
+#ifndef Q_OS_WIN
+    hurriedEngine(c, folder);
+#endif
     dialogs(c);
     std::cout << checks << " workshop checks passed\n";
     return 0;

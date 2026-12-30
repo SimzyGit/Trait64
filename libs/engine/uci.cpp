@@ -107,6 +107,8 @@ static QVariantList distinctLines(const QVariantList &lines) {
     return out;
 }
 namespace {
+// Un gros réseau ou une grande table se chargent lentement sur une machine occupée.
+constexpr int readyLimit = 20000;
 std::atomic_int watched{0}; // les fils des recherches en cours que quelqu'un regarde
 }
 int Uci::spareThreads() {
@@ -140,7 +142,7 @@ Uci::Uci(QObject *parent) : QObject(parent) {
     connect(&process_, &QProcess::readyReadStandardError, this, [this] { process_.readAllStandardError(); });
     connect(&process_, &QProcess::started, this, [this] {
         command("uci");
-        timeout_.start(5000);
+        timeout_.start(readyLimit);
     });
     connect(&process_, &QProcess::errorOccurred, this, [this](QProcess::ProcessError) {
         if (state_ == Off)
@@ -383,7 +385,7 @@ void Uci::parse(const QString &line) {
         emit optionsChanged();
         state_ = WaitingReady;
         command("isready");
-        timeout_.start(5000);
+        timeout_.start(readyLimit);
         return;
     }
     if (line == "readyok" && state_ == WaitingReady) {

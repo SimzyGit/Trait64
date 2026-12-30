@@ -109,7 +109,8 @@
 **Plus solide**
 
 - **Lecteurs d'écran** : chaque bouton, champ et ligne de liste du téléphone et des nouvelles fenêtres porte un nom, vérifié à chaque compilation.
-- **Russe, ukrainien, turc, grec, ouzbek, chinois** : tout le logiciel est traduit, comme dans les six autres langues. Des traductions absurdes sont corrigées en portugais, italien, néerlandais et allemand.
+- **Russe, ukrainien, turc, grec, ouzbek, chinois** : tout le logiciel est traduit, comme dans les six autres langues. L'allemand, l'italien, le portugais et le néerlandais, traduits en partie par une machine, ont été relus et réécrits.
+- **Adversaire bloqué sur un ordinateur chargé** : un adversaire « humain » ou à règle spéciale ne répondait plus quand le moteur n'avait pas eu le temps d'envoyer ses lignes. Le moteur a aussi vingt secondes pour démarrer, au lieu de cinq.
 - **Trois millions de parties** essayées : presque tout répond en moins de cinq secondes. Chercher un placement de pièces va deux fois plus vite, et lire un PGN demande un cinquième de calcul en moins.
 - Coller une partie quand seize études sont ouvertes le dit, au lieu de l'importer sans un mot.
 

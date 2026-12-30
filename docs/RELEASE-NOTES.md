@@ -17,6 +17,7 @@
 - **Vos fautes par cause** : le temps, le calcul, l'ouverture ou la finale, avec l'exercice qui va avec.
 - **Sans fenêtre** : `trait64 import`, `export` et `analyse` dans un terminal.
 - **Thèmes à partager** et police pour la dyslexie.
+- **Douze langues complètes**, avec l'allemand, l'italien, le portugais et le néerlandais relus et réécrits.
 
 **À faire une fois sous Linux** : si vous avez installé le `.deb` sous Ubuntu, Mint ou Voyager, installez cette version à la main. Les suivantes vous seront proposées.
 

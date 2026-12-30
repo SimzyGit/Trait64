@@ -289,7 +289,9 @@ Controller::Controller(const QString &path, QObject *parent)
     });
     connect(&engine_, &t64::Uci::lines, this, &Controller::linesArrived);
     connect(&engine_, &t64::Uci::bestMove, this, [this](const QString &move, const QString &fen) {
-        if (!humanStyle() && fen != personaFen_)
+        // Un adversaire « humain » a déjà choisi parmi les suites. Sur une machine chargée, le
+        // moteur peut n'en avoir envoyé aucune : son coup est joué tel quel, la partie continue.
+        if (fen != personaFen_)
             playEngineMove(move, fen);
     });
     connect(&engine_, &t64::Uci::completed, this, [this](const QString &fen, const QVariantList &lines) {
