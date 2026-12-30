@@ -4,6 +4,8 @@
 
 - **Mises à jour** : Linux ne proposait pas les nouvelles versions à qui avait installé le `.deb` sous Ubuntu, Mint ou Voyager. C'est réparé, et Windows et macOS se mettent aussi à jour d'eux-mêmes.
 - **Une navigation plus simple** : une barre à gauche, une ligne de commandes en haut, et les pages Entraînement et Outils rangées par ce qu'on veut faire. L'accueil se compose carte par carte.
+- **Toutes les bases au même endroit** : la page *Bases* réunit les vôtres et celles à télécharger.
+- **Lire un livre avec une étude** : les livres ont leur onglet dans *Études*, et les coups cliqués s'ajoutent à l'étude.
 - **Analyse profonde** : le moteur construit seul l'arbre des suites qui comptent, se met en pause et se reprend.
 - **Moteur** : aperçu d'une ligne au survol, recherche limitée à quelques coups, moteur d'un autre ordinateur, test SPRT entre deux moteurs.
 - **Répertoire** : Trait64 vous en propose un à votre niveau, et montre les réponses qu'un humain jouerait et que vous n'avez pas prévues.

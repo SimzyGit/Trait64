@@ -247,7 +247,7 @@ TDialog {
                     text: (spar.plan.elo > 0 ? qsTr("Classement récent dans ses parties : %1.").arg(spar.plan.elo)
                                              : qsTr("Aucun classement dans ses parties : niveau 1500 par défaut."))
                           + (spar.plan.engineName || spar.plan.elo > 2100 ? ""
-                             : " " + qsTr("Installez un réseau Maia (Téléchargements → Moteurs) pour un adversaire plus humain."))
+                             : " " + qsTr("Installez un réseau Maia (Moteur → Télécharger un moteur) pour un adversaire plus humain."))
                 }
                 Flow {
                     Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: 6

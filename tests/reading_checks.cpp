@@ -164,6 +164,14 @@ void reading(Controller &c, const QString &folder) {
     press(1, over("Deuxième page : la suite est 6.Te1 b5 7.Fb3 d6.", "7.Fb3"), 76);
     check(fen().startsWith("r1bqk2r/2ppbppp/p1n2n2/1p2p3/4P3/1B3N2/PPPP1PPP/RNBQR1K1 b"), "The game goes on over the page");
     check(c.state()["tabs"].toList().size() == tabs, "The moves of a book share one tab");
+    // Ces coups rejoignent l'étude ouverte avant le livre, à la position atteinte.
+    check(c.state()["keepable"].toBool(), "The moves of the book may join the study");
+    const auto reached = fen();
+    c.keepPrinted();
+    check(fen() == reached && !c.state()["keepable"].toBool(), "They join the study, on the same position");
+    press(0, over("Chapitre 1. L'espagnole : 1.e4 e5 2.Cf3 Cc6 3.Fb5 a6 4.Fa4", "3.Fb5"), 76);
+    check(c.state()["keepable"].toBool(), "The next ones too");
+    marks.clear();
     QElapsedTimer clock;
     clock.start();
     press(0, 160, 240);

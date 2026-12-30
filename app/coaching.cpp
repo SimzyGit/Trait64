@@ -55,7 +55,7 @@ void Controller::probe(const QString &fen, std::function<void(const QVariantList
         throw std::runtime_error(tr("Pas de moteur pendant une partie sur Lichess.").toStdString());
     const auto path = settings_.value("enginePath").toString();
     if (!QFileInfo(path).isExecutable())
-        throw std::runtime_error(tr("Cet exercice demande un moteur : installez-en un depuis Moteurs et bases.").toStdString());
+        throw std::runtime_error(tr("Cet exercice demande un moteur : installez-en un depuis Moteur → Télécharger un moteur.").toStdString());
     if (drillEngine_ && drillEngine_->property("t64Path").toString() != path) {
         drillEngine_->deleteLater();
         drillEngine_ = nullptr;

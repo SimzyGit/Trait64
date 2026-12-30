@@ -27,6 +27,10 @@ Item {
     signal editFolder(var ids, string folder)
     signal removeBase(double id)
     signal removePlayer(double id)
+    // Le catalogue s'ouvre à la place des bases : ce qu'on a et ce qu'on peut avoir tiennent
+    // dans la même colonne de gauche.
+    readonly property bool fetching: category.indexOf("get:") === 0
+    function download(what) { category = "get:" + (what || "Grandes bases") }
 
     // La catégorie se lit dans l'identifiant de la base : « lichess:… » et « chesscom:… »
     // pour les comptes, « prep: » pour les préparations, « reference: » pour la référence.
@@ -53,8 +57,10 @@ Item {
         var tags = {}
         backend.sources.forEach(function(b) { (b.tags || []).forEach(function(t) { tags[t] = true }) })
         Object.keys(tags).sort().forEach(function(t) { list.push({key: "#" + t, text: "#" + t, icon: "tag"}) })
-        return list
+        list.push({key: "", text: qsTr("À télécharger"), heading: true})
+        return list.concat(shelves.list.map(function(s) { return {key: "get:" + s.key, text: s.text, icon: s.icon} }))
     }
+    CatalogShelves { id: shelves }
     readonly property var folders: {
         var all = {}
         backend.sources.forEach(function(b) {
@@ -129,19 +135,22 @@ Item {
                 delegate: ItemDelegate {
                     id: entry
                     required property var modelData
-                    readonly property bool active: root.category === modelData.key
+                    readonly property bool heading: !!modelData.heading
+                    readonly property bool active: !heading && root.category === modelData.key
                     width: categoryList.width
-                    height: Math.round(28 * root.textScale)
+                    height: Math.round((heading ? 36 : 28) * root.textScale)
+                    enabled: !heading
                     highlighted: active
                     Accessible.name: modelData.text
                     contentItem: RowLayout {
                         spacing: 8
-                        T64Icon { Layout.leftMargin: (entry.modelData.depth || 0) * 12 * root.scale
+                        T64Icon { visible: !entry.heading; Layout.leftMargin: (entry.modelData.depth || 0) * 12 * root.scale
                                   Layout.preferredWidth: 16 * root.scale; Layout.preferredHeight: 16 * root.scale
-                                  source: "qrc:/assets/icons/" + entry.modelData.icon + ".svg"; color: root.prefs.accentColor }
+                                  source: entry.heading ? "" : "qrc:/assets/icons/" + entry.modelData.icon + ".svg"; color: root.prefs.accentColor }
                         Label { text: entry.modelData.text; Layout.fillWidth: true; elide: Text.ElideRight
-                                color: root.prefs.foreground; font.weight: entry.active ? Font.DemiBold : Font.Normal }
-                        Label { text: root.count(entry.modelData.key); color: root.prefs.muted }
+                                Layout.alignment: entry.heading ? Qt.AlignBottom : Qt.AlignVCenter
+                                color: entry.heading ? root.prefs.muted : root.prefs.foreground; font.weight: entry.active || entry.heading ? Font.DemiBold : Font.Normal }
+                        Label { visible: !entry.heading && entry.modelData.key.indexOf("get:") !== 0; text: visible ? root.count(entry.modelData.key) : ""; color: root.prefs.muted }
                     }
                     background: Rectangle {
                         radius: 4
@@ -153,7 +162,15 @@ Item {
                 }
             }
         }
+        Loader {
+            objectName: "baseCatalog"
+            visible: root.fetching; active: root.fetching
+            Layout.fillWidth: true; Layout.fillHeight: true
+            Layout.leftMargin: 12 * root.scale; Layout.topMargin: 6
+            sourceComponent: Catalog { backend: root.backend; picker: false; category: root.category.slice(4) }
+        }
         ColumnLayout {
+            visible: !root.fetching
             Layout.fillWidth: true
             Layout.fillHeight: true
             Layout.leftMargin: 8 * root.scale
@@ -163,6 +180,7 @@ Item {
                 spacing: 6
                 TTextField { id: filter; objectName: "baseFilter"; placeholderText: qsTr("Filtrer les bases…"); Layout.fillWidth: true; Layout.minimumWidth: 0 }
                 TButton { text: qsTr("Importer…"); accent: true; onClicked: root.importGames() }
+                TButton { objectName: "getBase"; text: qsTr("Télécharger…"); onClicked: root.download() }
                 TButton { text: qsTr("Ouvrir une bibliothèque…"); onClicked: root.openLibrary() }
                 TButton { objectName: "basesDetails"; text: root.details ? qsTr("Icônes") : qsTr("Détails"); onClicked: root.details = !root.details }
             }
@@ -262,8 +280,9 @@ Item {
                         accent: root.prefs.accentColor
                         muted: root.prefs.muted
                         title: backend.sources.length || backend.stats.games > 0 ? qsTr("Aucune base dans cette catégorie.") : qsTr("Votre bibliothèque est vide")
-                        hint: backend.sources.length ? "" : qsTr("Importez un fichier PGN ou synchronisez un compte en ligne.")
-                        TButton { objectName: "emptyImport"; visible: !backend.sources.length; text: qsTr("Importer…"); accent: true; onClicked: root.importGames() }
+                        hint: backend.sources.length ? "" : qsTr("Téléchargez une base prête à l’emploi, importez un fichier PGN ou synchronisez un compte en ligne.")
+                        TButton { visible: !backend.sources.length; text: qsTr("Télécharger une base"); accent: true; onClicked: root.download() }
+                        TButton { objectName: "emptyImport"; visible: !backend.sources.length; text: qsTr("Importer…"); onClicked: root.importGames() }
                         TButton { visible: !backend.sources.length; text: qsTr("Ouvrir une bibliothèque…"); onClicked: root.openLibrary() }
                     }
                 }

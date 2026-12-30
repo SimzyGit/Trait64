@@ -13,6 +13,8 @@
 - **Une barre à gauche, une ligne de commandes en haut.** Les styles ChessBase et En Croissant restent dans *Paramètres → Interface*.
 - **Page précédente, page suivante** : ‹ et ›, ou *Alt + ←* et *Alt + →*.
 - **Entraînement** et **Outils** ont leur page, rangée par ce qu'on veut travailler. Les pages vides proposent le premier geste.
+- **Toutes les bases au même endroit** : la page *Bases* montre les vôtres et, dessous, celles à télécharger, tables de finales comprises. La recherche fouille tout le catalogue. Les moteurs ont leur propre fenêtre.
+- **Livres dans la page Études** : un onglet *Livres*, et *Ajouter à l'étude* pour y ranger les coups cliqués dans le livre.
 - **Accueil à composer** : chaque carte se cache et se déplace.
 - **Thèmes à partager** dans un petit fichier, et une **police pour la dyslexie** (*Apparence*).
 - **Position finale au survol** d'une partie, dans la bibliothèque, les tournois et les performances.

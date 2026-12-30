@@ -34,6 +34,9 @@ struct Game {
     void promote(int node);
     void removeVariation(int node);
     void merge(const Game &other);
+    // Greffe l'autre partie sur le nœud `at`, qui montre sa position de départ. Rend, pour
+    // chacun de ses nœuds, le numéro qu'il porte ici.
+    std::vector<int> graft(const Game &other, int at);
 
   private:
     // `san` déjà écrit par l'appelant, sinon calculé ici.

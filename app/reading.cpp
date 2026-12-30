@@ -63,10 +63,53 @@ void Controller::showPrinted(const t64::Game &game, int node) {
             printed_.tags["Result"] = "*";
             if (ours)
                 adoptGame(printed_, 0);
-            else
+            else {
+                // D'un diagramme à l'autre, l'étude à compléter reste la même.
+                if (studies_.empty())
+                    storeTab();
+                if (!studies_[activeTab_].book || gameId_ != 0)
+                    for (int i = 0; i < int(studies_.size()); ++i)
+                        studies_[i].reading = i == activeTab_;
                 replaceGame(printed_);
+            }
+            studies_[activeTab_].book = true;
         }
         navigate(node);
+    } catch (const std::exception &e) {
+        fail(e);
+    }
+}
+bool Controller::canKeepPrinted() const {
+    return activeTab_ < int(studies_.size()) && studies_[activeTab_].book && gameId_ == 0 &&
+           std::any_of(studies_.begin(), studies_.end(), [](const Study &s) { return s.reading; });
+}
+void Controller::keepPrinted() {
+    try {
+        const auto found = std::find_if(studies_.begin(), studies_.end(), [](const Study &s) { return s.reading; });
+        need(canKeepPrinted(), "Ouvrez d’abord l’étude à compléter, puis cliquez un coup du livre.");
+        need(!trainingActive(), "Terminez l’entraînement.");
+        const auto study = int(found - studies_.begin());
+        auto copy = found->position.game;
+        // La position compte, pas le numéro du coup : un diagramme ne le donne pas.
+        const auto place = [](const std::string &fen) { return QString::fromStdString(fen).section(' ', 0, 3); };
+        const auto start = place(game_.nodes[0].fen);
+        int at = found->position.node;
+        if (place(copy.nodes[at].fen) != start) {
+            const auto same = std::find_if(copy.nodes.begin(), copy.nodes.end(), [&](const auto &n) { return place(n.fen) == start; });
+            need(same != copy.nodes.end(), "La position de départ de ces coups n’est pas dans votre étude.");
+            at = int(same - copy.nodes.begin());
+        }
+        const auto places = copy.graft(game_, at);
+        const int node = places[node_];
+        switchTab(study);
+        remember();
+        game_ = std::move(copy);
+        review_.clear();
+        reviewQuality_.clear();
+        navigate(node);
+        refresh(true);
+        emit reviewChanged();
+        emit message(tr("Coups du livre ajoutés à votre étude."));
     } catch (const std::exception &e) {
         fail(e);
     }

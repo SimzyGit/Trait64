@@ -88,7 +88,7 @@ ApplicationWindow {
         {key: "undo", group: "board", icon: "undo", title: qsTr("Annuler"), detail: qsTr("Défaire la dernière modification"), run: () => controller.undo()},
 
         {key: "accounts", group: "games", icon: "accounts", title: qsTr("Comptes en ligne"), detail: "Lichess, Chess.com", run: () => accountsDialog.open()},
-        {key: "downloads", group: "games", icon: "download", title: qsTr("Contenu hors ligne"), detail: qsTr("Bases, puzzles, tournois"), run: () => downloadsDialog.open()},
+        {key: "downloads", group: "games", icon: "download", title: qsTr("Télécharger une base"), detail: qsTr("Tournois, champions, puzzles"), run: () => downloadsDialog.open()},
         {key: "players", group: "games", icon: "players", title: qsTr("Joueurs"), detail: qsTr("Fiches et statistiques"), run: () => playersDialog.open()},
         {key: "profile", group: "games", icon: "profiles", title: qsTr("Mon profil"), detail: qsTr("Bilans, performances, ouvertures"), run: () => profileDialog.open()},
         {key: "prepare", group: "games", icon: "preparation", title: qsTr("Préparer un adversaire"), detail: qsTr("Ce qu’il joue, où il souffre"), run: () => opponentDialog.open()},
@@ -220,7 +220,7 @@ ApplicationWindow {
         LazyDialog { id: puzzlesDialog; objectName: "mobilePuzzlesDialog"; Puzzles { backend: controller } }
         LazyDialog { id: clubDialog; objectName: "mobileClubDialog"; ClubTournament { backend: controller } }
         LazyDialog { id: variantsDialog; objectName: "mobileVariantsDialog"; Variants { backend: controller } }
-        LazyDialog { id: downloadsDialog; objectName: "mobileDownloadsDialog"; Downloads { backend: controller; onConfigureEngines: settingsDialog.open() } }
+        LazyDialog { id: downloadsDialog; objectName: "mobileDownloadsDialog"; Downloads { backend: controller } }
         LazyDialog { id: reviewDialog; objectName: "mobileReviewDialog"; Review { backend: controller } }
         LazyDialog { id: editorDialog; objectName: "mobileEditorDialog"; PositionEditor { backend: controller; onClosed: win.page = 2 } }
         LazyDialog { id: treeDialog; objectName: "mobileTreeDialog"; VariationTree { backend: controller } }

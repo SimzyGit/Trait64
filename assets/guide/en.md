@@ -3,7 +3,7 @@
 Trait64 works on your device: your games, studies and analyses stay with you, with no account or connection required.
 
 1. **Open a game.** From the home page, *Examples* loads a few games; *File → Import games* (Ctrl+O) reads a PGN file or pasted text. A Lichess game or study link can be pasted in the same place.
-2. **Install an engine.** An installed Stockfish is found automatically. Otherwise, *Engine → Engines and databases to download* installs a verified one, and the *Detect* button in the settings searches again.
+2. **Install an engine.** An installed Stockfish is found automatically. Otherwise, *Engine → Download an engine* installs a verified one, and the *Detect* button in the settings searches again.
 3. **Analyse.** On the *Analysis* page, *Analyze* starts the engine on the position shown; *Review* goes through the whole game.
 
 Three layouts, to choose in *Settings → Interface*:
@@ -64,7 +64,7 @@ Each open study has its own tab, up to sixteen; they come back after a restart.
 - Blue arrows show the best moves; *Threat* (key *M*) shows in red what the opponent would play if you passed your turn.
 - The engine's threads and memory are set from your machine; *Settings* lets you change them.
 - Several engines can analyse side by side, and engine tournaments are run from *Engine → Engine tournament*. The standings give the Elo gap with its 95% error margin and the LOS, the likelihood that the engine is really stronger: below 95%, the result may still be down to chance.
-- **Lc0 and Maia**: *Downloads → Engines* installs Lc0 (neural network, CPU only) and Maia 1100 to 1900, which play like a human of that level: ideal for practising against a believable opponent. An engine profile is created on installation.
+- **Lc0 and Maia**: *Engine → Download an engine* installs Lc0 (neural network, CPU only) and Maia 1100 to 1900, which play like a human of that level: ideal for practising against a believable opponent. An engine profile is created on installation.
 - **Piece routes** (*View → Pieces, board and colours*): the way each piece takes in the engine line, instead of plain arrows.
 - **chessdb.cn**: in the Lichess tab of the analysis, this database gives every move an engine score, even deep into the opening.
 
@@ -98,7 +98,8 @@ Every game you save (*Ctrl+S*) lives in the library.
 - **Players**: a player's card shows their regular lines with each colour and how their choices changed year by year; *PDF file…* exports it.
 - **Portraits**: on a player's card, *Choose a picture…* gives them a face, then shown next to the board; click the portrait to change it. In *Appearance*, *Photos of well-known players (Internet)* fetches those of grandmasters from Wikimedia Commons.
 - **Position dossier**: for the position shown, the moves played, results by level and the best games.
-- **Large databases**: *Downloads → Large databases* installs in one click the games of tournaments broadcast on Lichess (many opens among them), TWIC or the Lichess elite database: recent months, one year or everything. *Update* only fetches what is missing. A `.zip`, `.7z` or `.pgn.zst` also imports as is.
+- **Download a database**: on the *Databases* page, the left column lists, below your own databases, everything you can download: large databases, years, champions, openings, puzzles and endgame tablebases. The search covers the whole catalogue.
+- **Large databases**: this shelf installs in one click the games of tournaments broadcast on Lichess (many opens among them), TWIC or the Lichess elite database: recent months, one year or everything. *Update* only fetches what is missing. A `.zip`, `.7z` or `.pgn.zst` also imports as is.
 - **Several databases at once**: Ctrl-click (or Shift-click) in the list of databases, then *Open together*. Search and the tree cover all of them.
 - **Merge databases**: select them, then *Merge…*. A new database brings them together; the originals stay untouched and the games take no extra space.
 - **Removing a player**: a database's menu (*Remove a player's games…*) takes their games out, and they don't come back when the database is refreshed.
@@ -140,10 +141,11 @@ The *Studies* page shows the tree of your PGN folder: folders to expand, search,
 
 ## Reading a chess book
 
-*Tools → Read a book* opens a PDF, an EPUB or a text beside the board.
+On the *Studies* page, the *Books* tab opens a PDF, an EPUB or a text beside the board. *Tools → Read a book* does the same.
 
 - **Your book folder**: choose it once and it opens every time. Folders to expand, search by name, and the page you are on; the *Recent* tab keeps the last ones opened. On a phone, added books are copied into Trait64.
 - **Moves and diagrams**: click a printed move and the game is played up to it; click a diagram and its position appears.
+- **A book and a study together**: open the study, then the book. The moves you click open in their own tab; *Add to the study* puts them there as a variation, at the matching position.
 - **Scanned books**: a page that is only an image is read on the first click, if Tesseract (free) is installed on the computer. Reading takes a few seconds per page and is sometimes wrong: when in doubt, compare with the page.
 
 ## Training

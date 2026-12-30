@@ -213,7 +213,7 @@ ApplicationWindow {
             {title: qsTr("Moteurs"), items: [
                 {text: qsTr("Comparer plusieurs moteurs…"), icon: "compare", run: function() { compareDialog.open() }},
                 {text: qsTr("Tournoi de moteurs…"), icon: "trophy", run: function() { tournamentDialog.open() }},
-                {text: qsTr("Moteurs et bases à télécharger…"), icon: "download", run: function() { downloadsDialog.open() }}]},
+                {text: qsTr("Télécharger un moteur…"), icon: "download", run: function() { engineCatalog.open() }}]},
             {title: qsTr("Réglages"), items: [
                 {text: qsTr("Paramètres du moteur…"), icon: "sliders", large: true, run: function() { settingsDialog.open() }}]}]},
         {title: qsTr("Entraînement"), groups: [
@@ -413,6 +413,7 @@ ApplicationWindow {
         win.page = 2; selectPanel("reader")
         if (file) controller.readBook(file)
     }
+    function downloadBase() { page = 0; basesPage.download() }
     function togglePanel(id) { if (locate(dockLayout, id)) closePanel(id); else showPanel(id) }
     function resetDock() { saveDock(JSON.parse(JSON.stringify(dockDefault))) }
     function beginDockDrag(id, handler) {
@@ -725,7 +726,7 @@ ApplicationWindow {
                                     TButton {visible:!controller.preferences.enginePath;text:qsTr("Choisir un moteur…");accent:true
                                              // D'abord chercher : la plupart du temps Stockfish est déjà là.
                                              onClicked:{if(controller.useDetectedEngine()==="")settingsDialog.open()}
-                                             ToolTip.visible:hovered||visualFocus;ToolTip.text:qsTr("Stockfish depuis votre distribution, ou un moteur du catalogue dans Bibliothèque → Téléchargements.")}
+                                             ToolTip.visible:hovered||visualFocus;ToolTip.text:qsTr("Stockfish depuis votre distribution, ou un moteur du catalogue dans Moteur → Télécharger un moteur.")}
                                     // Le nombre de lignes, comme les boutons − / + de ChessBase.
                                     RowLayout {visible:!!controller.preferences.enginePath;spacing:0
                                         TButton {objectName:"fewerLines";text:"−";flat:true;implicitWidth:26;visible:!engineHeader.narrow;enabled:controller.preferences.multiPV>1
@@ -999,7 +1000,7 @@ ApplicationWindow {
             MenuItem {text: qsTr("Comparer plusieurs moteurs…"); onTriggered: compareDialog.open()}
             MenuItem {text: qsTr("Tournoi de moteurs…"); onTriggered: tournamentDialog.open()}
             MenuSeparator {}
-            MenuItem {text: qsTr("Moteurs et bases à télécharger…"); onTriggered: downloadsDialog.open()}
+            MenuItem {text: qsTr("Télécharger un moteur…"); onTriggered: engineCatalog.open()}
             MenuItem {text: qsTr("Paramètres du moteur…"); onTriggered: settingsDialog.open()}
         }
         Menu { title: qsTr("&Base")
@@ -1229,7 +1230,7 @@ ApplicationWindow {
             Layout.leftMargin:14*win.uiScale;Layout.rightMargin:14*win.uiScale;Layout.topMargin:10*win.uiScale;Layout.bottomMargin:6*win.uiScale
 
             BasesPage {
-                objectName: "basesPage"
+                id: basesPage; objectName: "basesPage"
                 backend: controller
                 onOpenBase: function(id) { win.openBase(id) }
                 onOpenBases: function(ids) { win.openBases(ids) }
@@ -1278,7 +1279,7 @@ ApplicationWindow {
                     TButton {text:qsTr("+  Importer");accent:true;enabled:!controller.busy;onClicked:importDialog.open()}
                     TButton {id:libraryMenuButton;objectName:"libraryMenuButton";text:qsTr("Base  ▾");onClicked:libraryMenu.popup(libraryMenuButton,0,libraryMenuButton.height)
                         Menu {id:libraryMenu
-                            MenuItem {text:qsTr("Téléchargements…");onTriggered:downloadsDialog.open()}
+                            MenuItem {objectName:"downloadBase";text:qsTr("Télécharger une base…");onTriggered:win.downloadBase()}
                             MenuItem {text:qsTr("Comptes en ligne…");objectName:"showAccounts";onTriggered:accountsDialog.open()}
                             MenuItem {text:qsTr("Imports reprenables…");objectName:"showImports";onTriggered:importsDialog.open()}
                             MenuSeparator {}
@@ -1833,14 +1834,15 @@ objectName:"analysisSplit"
             // Outils
             ToolsPage {
                 backend: controller; look: win
+                onDownloadBase: win.downloadBase()
                 onOpen: name => ({pgn: pgnDialog, fen: fenDialog, backup: backupDialog, backups: backupsDialog, database: openDatabaseDialog,
                                   diagnostic: diagnosticDialog, compare: compareDialog, tournament: tournamentDialog, club: clubTournament,
-                                  elo: eloDialog, clock: clockDialog, sync: syncDialog, downloads: downloadsDialog, updates: updatesDialog,
+                                  elo: eloDialog, clock: clockDialog, sync: syncDialog, engines: engineCatalog, updates: updatesDialog,
                                   imports: importsDialog, extensions: extensionsDialog})[name].open()
             }
             LazyPage {index:6;Players {backend:controller;Layout.margins:0;onShowFollowed:followedDialog.open();onPreparePlayer:function(name){preparationDialog.load().usePlayer(name)};onPrepareOpponent:function(name){opponentPrep.load().prepareName(name)};onImportOnline:accountsDialog.open()}}
             LazyPage {index:7;ProfilePage {objectName:"profilePage";backend:controller;onAccountsRequested:accountsDialog.open();onCalculatorRequested:index=>{eloDialog.load().profileIndex=index;eloDialog.open()}}}
-            LazyPage {index:8;StudiesPage {objectName:"studiesPage";backend:controller;onOpenDetails:repertoiresDialog.open()}}
+            LazyPage {index:8;StudiesPage {objectName:"studiesPage";backend:controller;onOpenDetails:repertoiresDialog.open();onReadBook:win.showReader()}}
             LazyPage {index:9
                 Home {
                     backend: controller
@@ -1935,7 +1937,7 @@ objectName:"analysisSplit"
         onGamesRequested:function(player){win.page=1;win.selectedBaseId=0;win.openBaseIds=[];searchField.text="";win.advanced={players:player.spellings,afterId:player.since};win.applyAdvanced()}}}
     LazyDialog {id:repertoiresDialog;Repertoires {objectName:"repertoiresDialog";backend:controller}}
     LazyDialog {id:importsDialog;Imports {objectName:"importsDialog";backend:controller}}
-    LazyDialog {id:downloadsDialog;Downloads {objectName:"downloadsDialog";backend:controller;onConfigureEngines:settingsDialog.open()}}
+    LazyDialog {id:engineCatalog;Downloads {objectName:"engineCatalog";engines:true;backend:controller;onConfigureEngines:settingsDialog.open()}}
     Native.FileDialog {id:sourceExportDialog;title:qsTr("Exporter cette base");fileMode:Native.FileDialog.SaveFile;defaultSuffix:selectedNameFilter.extensions[0]||"pgn";nameFilters:win.baseFilters;onAccepted:controller.exportSource(selectedFile.toString(),baseBox.currentValue)}
     Native.FileDialog {id:importDialog;title:qsTr("Importer des parties");nameFilters:[qsTr("Parties, positions et bases (*.pgn *.zip *.7z *.zst *.gz *.bz2 *.xz *.t64 *.epd *.fen *.db3 *.si3 *.si4 *.si5 *.cbh *.2cbh *.cbv *.cbz)"),qsTr("Tous les fichiers (*)")];onAccepted:labelImport.load().ask(selectedFile.toString())}
     Native.FileDialog {id:exportDialog;title:qsTr("Exporter en PGN, SCID, ChessBase…");fileMode:Native.FileDialog.SaveFile;defaultSuffix:selectedNameFilter.extensions[0]||"pgn";nameFilters:win.baseFilters.concat([qsTr("Page HTML autonome, étude ouverte (*.html)"),qsTr("Position EPD (*.epd)"),qsTr("Archive T64 expérimentale (*.t64)")]);onAccepted:controller.exportFile(selectedFile.toString(),win.exportAll)}
@@ -2278,7 +2280,7 @@ objectName:"analysisSplit"
     }
     LazyDialog {id:appearanceDialog;Appearance {objectName:"appearanceDialog";backend:controller}}
     LazyDialog {id:settingsDialog;SettingsDialog {objectName:"settingsDialog";shell:win
-        onChooseEngine:engineFileDialog.open();onRemoteEngine:remoteEngineDialog.open();onMoreEngines:downloadsDialog.open()
+        onChooseEngine:engineFileDialog.open();onRemoteEngine:remoteEngineDialog.open();onMoreEngines:engineCatalog.open()
         onGuide:guideDialog.load().openAt(0);onTour:tourDialog.open()}}
     LazyDialog {id:helpDialog;TDialog {id:helpDialog;objectName:"helpDialog";title:qsTr("Bienvenue dans Trait64");anchors.centerIn:parent;width:Math.min(760,win.width-32);height:Math.min(700,win.height-32);modal:true;standardButtons:Dialog.Close
         ScrollView {id:helpScroll;anchors.fill:parent;contentWidth:availableWidth;clip:true
@@ -2323,7 +2325,8 @@ objectName:"analysisSplit"
             {title:qsTr("File d’analyse"),run:function(){analysisQueueDialog.open()}},
             {title:qsTr("Imports PGN reprenables"),run:function(){importsDialog.open()}},
             {title:qsTr("Comptes Lichess et Chess.com"),run:function(){accountsDialog.open()}},
-            {title:qsTr("Téléchargements"),run:function(){downloadsDialog.open()}},
+            {title:qsTr("Télécharger une base"),run:function(){win.downloadBase()}},
+            {title:qsTr("Télécharger un moteur"),run:function(){engineCatalog.open()}},
             {title:qsTr("Tournois en direct"),run:function(){liveDialog.open()}},
             {title:qsTr("Tournois de la bibliothèque"),run:function(){tournamentFinder.open()}},
             {title:qsTr("Jouer sur Lichess"),run:function(){onlinePlay.open()}},
@@ -2424,7 +2427,7 @@ objectName:"analysisSplit"
     // Les raccourcis viennent des réglages ; Raccourcis clavier… permet de les changer.
     function keyFor(action){return (controller.preferences.shortcuts||{})[action]||""}
     function navigationKeys(){return win.page===2&&win.freeKeys()}
-    function freeKeys(){var f=win.activeFocusItem;return !(f && (f.cursorPosition!==undefined || f.editable===true))&&!downloadsDialog.shown&&!appearanceDialog.shown&&!shortcutsDialog.shown&&!positionEditor.shown&&!settingsDialog.shown&&!fenDialog.visible&&!tagsDialog.shown&&!cardDialog.shown&&!commands.visible&&!playDialog.shown&&!analysisQueueDialog.shown&&!reviewDialog.shown&&!compareDialog.visible&&!updatesDialog.visible&&!preparationDialog.shown&&!repertoiresDialog.shown&&!importsDialog.shown&&!advancedDialog.shown&&!helpDialog.shown&&!pgnDialog.visible&&!collectionDialog.visible&&!promotionDialog.visible&&!chess960Dialog.visible&&!deleteCardDialog.visible&&!deleteVariationDialog.visible&&!analysisMenu.visible&&!positionMenu.visible}
+    function freeKeys(){var f=win.activeFocusItem;return !(f && (f.cursorPosition!==undefined || f.editable===true))&&!engineCatalog.shown&&!appearanceDialog.shown&&!shortcutsDialog.shown&&!positionEditor.shown&&!settingsDialog.shown&&!fenDialog.visible&&!tagsDialog.shown&&!cardDialog.shown&&!commands.visible&&!playDialog.shown&&!analysisQueueDialog.shown&&!reviewDialog.shown&&!compareDialog.visible&&!updatesDialog.visible&&!preparationDialog.shown&&!repertoiresDialog.shown&&!importsDialog.shown&&!advancedDialog.shown&&!helpDialog.shown&&!pgnDialog.visible&&!collectionDialog.visible&&!promotionDialog.visible&&!chess960Dialog.visible&&!deleteCardDialog.visible&&!deleteVariationDialog.visible&&!analysisMenu.visible&&!positionMenu.visible}
     // Lecture automatique : un coup toutes les secondes et demie, jusqu'au bout de la
     // variante ; quitter l'analyse ou reprendre la main l'arrête.
     Timer {

@@ -46,11 +46,16 @@ std::string chess960Fen(int number) {
 void Game::merge(const Game &other) {
     if (chess960 != other.chess960 || nodes[0].fen != other.nodes[0].fen)
         throw std::runtime_error("Les études doivent avoir la même position initiale et la même variante.");
+    graft(other, 0);
+}
+std::vector<int> Game::graft(const Game &other, int at) {
     Game candidate = *this; // Entire merge is atomic, including a node limit or illegal imported move.
-    std::vector<std::pair<int, int>> pending{{0, 0}};
+    std::vector<int> places(other.nodes.size());
+    std::vector<std::pair<int, int>> pending{{0, at}};
     while (!pending.empty()) {
         auto [source, target] = pending.back();
         pending.pop_back();
+        places[source] = target;
         const auto &from = other.nodes[source];
         auto &to = candidate.nodes[target];
         if (!from.comment.empty() && to.comment.find(from.comment) == std::string::npos)
@@ -62,6 +67,7 @@ void Game::merge(const Game &other) {
             pending.emplace_back(child, candidate.play(target, other.nodes[child].uci));
     }
     *this = std::move(candidate);
+    return places;
 }
 std::vector<Game> parseEpd(const std::string &text) {
     if (text.size() > 64 * 1024 * 1024)

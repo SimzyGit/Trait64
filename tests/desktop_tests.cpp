@@ -2675,29 +2675,27 @@ int main(int argc, char **argv) {
                 window->setProperty("page", i);
                 QTest::qWait(20);
             }
-            for (const auto *name : {"downloadsDialog", "advancedDialog", "settingsDialog"}) {
+            for (const auto *name : {"engineCatalog", "advancedDialog", "settingsDialog"}) {
                 auto *dialog = window->findChild<QObject *>(name);
                 check(dialog != nullptr, "New feature dialog exists");
                 QMetaObject::invokeMethod(dialog, "open");
                 QTest::qWait(80);
-                if (QString(name) == "downloadsDialog") {
-                    auto *category = dialog->findChild<QObject *>("contentCategory");
-                    auto *list = dialog->findChild<QObject *>("contentList");
-                    check(category && list, "Catalogue category controls exist");
-                    category->setProperty("currentIndex", 1);
-                    QTest::qWait(30);
-                    check(list->property("count").toInt() == 7, "Large OTB and online bases are listed");
-                    category->setProperty("currentIndex", 2);
-                    QTest::qWait(30);
-                    check(list->property("count").toInt() >= 28, "Each year of the large bases is listed");
-                    category->setProperty("currentIndex", 3);
-                    QTest::qWait(30);
-                    check(list->property("count").toInt() == 23, "All listed world champions are selectable");
-                    category->setProperty("currentIndex", 0);
-                }
+                if (QString(name) == "engineCatalog")
+                    check(dialog->findChild<QObject *>("engineList")->property("count").toInt() == 10, "The catalogue of engines holds only engines");
                 QMetaObject::invokeMethod(dialog, "close");
                 QTest::qWait(10);
             }
+            // Les bases à télécharger vivent dans la page des bases.
+            QMetaObject::invokeMethod(window, "downloadBase");
+            auto *bases = window->findChild<QObject *>("basesPage");
+            for (const auto &[shelf, least, most] : {std::tuple("Grandes bases", 7, 7), std::tuple("Bases par année", 28, 999),
+                                                     std::tuple("Champions du monde", 23, 23)}) {
+                QMetaObject::invokeMethod(bases, "download", Q_ARG(QVariant, QString::fromUtf8(shelf)));
+                QTest::qWait(30);
+                auto *list = window->findChild<QObject *>("contentList");
+                check(list && list->property("count").toInt() >= least && list->property("count").toInt() <= most, "Each shelf shows its databases");
+            }
+            bases->setProperty("category", "all");
             check(warnings.empty(), "QML warnings encountered");
         }
         {

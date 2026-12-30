@@ -147,11 +147,11 @@ On a system that is too old, or missing a graphics library, the AppImage says so
 Install the Debian package from a terminal: double-clicking leads nowhere, as Debian no longer ships a graphical `.deb` installer by default.
 </details>
 
-**Then, an engine.** None is imposed or bundled. Install Stockfish from your distribution (`sudo apt install stockfish`), or get Stockfish, Arasan or PlentyChess from **Library → Downloads**.
+**Then, an engine.** None is imposed or bundled. Install Stockfish from your distribution (`sudo apt install stockfish`), or get Stockfish, Arasan or PlentyChess from **Engine → Download an engine**.
 
 ## Getting started
 
-1. On the home page, click **Examples**, then open a game in the **Library** — or download one of the 42 collections (world championships, great players) from **Library → Downloads**.
+1. On the home page, click **Examples**, then open a game in the **Library** — or download one of the 42 collections (world championships, great players) from **Databases → To download**.
 2. Step through the moves with ← and →. Play another move to create a variation.
 3. Install an engine, then **Analyze** for the position, or **Review** for the whole game.
 4. Add your accounts with **File → Lichess and Chess.com accounts**, sync, then review the imported batch.

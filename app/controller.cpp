@@ -831,6 +831,7 @@ void Controller::refresh(bool content) {
         {"trainingProgress", QString::number(solutionIndex_) + " / " +
                                  QString::number(repertoireExercise_.isEmpty() ? solution_.size() : 1)},
         {"canBack", node_ > 0},
+        {"keepable", canKeepPrinted()},
         {"canForward", !current.children.empty()},
         // Une bifurcation, comme sur Lichess : les coups possibles après la position, et
         // celui que → jouera (↑ et ↓ en changent).

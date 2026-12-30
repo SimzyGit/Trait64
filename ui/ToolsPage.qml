@@ -9,6 +9,7 @@ ScrollView {
     required property var backend
     required property var look
     signal open(string name)
+    signal downloadBase()
     contentWidth: availableWidth
     clip: true
     ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
@@ -18,7 +19,8 @@ ScrollView {
             {text: qsTr("Coller un PGN"), detail: qsTr("Une partie et ses variantes, depuis le presse-papiers."), run: () => open("pgn")},
             {text: qsTr("Charger une FEN"), detail: qsTr("Une position précise."), run: () => open("fen")},
             {text: qsTr("Imports PGN reprenables…"), detail: qsTr("Les gros fichiers, avec pause et reprise."), run: () => open("imports")},
-            {text: qsTr("Moteurs et bases à télécharger…"), detail: qsTr("Moteurs vérifiés et collections de parties."), run: () => open("downloads")},
+            {text: qsTr("Télécharger une base…"), detail: qsTr("Tournois, champions, ouvertures, tables de finales."), run: () => downloadBase()},
+            {text: qsTr("Télécharger un moteur…"), detail: qsTr("Stockfish, Lc0, Maia et d’autres, vérifiés."), run: () => open("engines")},
             {text: qsTr("Exemples"), detail: qsTr("Quelques études pour découvrir Trait64."), run: () => backend.loadExamples()}]},
         {title: qsTr("Sauvegarder"), icon: "backup", rows: [
             {text: qsTr("Sauvegarder"), detail: qsTr("Parties, favoris, collections et cartes dans un fichier SQLite."), run: () => open("backup")},

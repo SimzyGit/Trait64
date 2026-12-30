@@ -56,14 +56,13 @@ int uiLayoutProbe(const QString &directory) {
     int index=0,dialogViews=0;
     for(const auto &s:scenarios) {
         auto *language=window->findChild<QObject *>("languageSelector");
-        auto *category=window->findChild<QObject *>("contentCategory");
-        const int selectedCategory=category->property("currentIndex").toInt();
+        auto *bases=window->findChild<QObject *>("basesPage");
+        QMetaObject::invokeMethod(bases,"download",Q_ARG(QVariant,QString("Histoire")));
         c.setPreference("fontScale",s.text);c.setPreference("uiScale",s.ui);c.setPreference("lightTheme",s.light);c.setPreference("language",s.language);
         window->resize(s.width,s.height);QTest::qWait(80);
         check(language&&language->property("currentIndex").toInt()==(QString(s.language)=="en"?1:0),"Layout: language selector agrees with active language");
         auto *font=window->findChild<QObject *>("fontSelector");
         check(font&&font->property("currentText").toString()==c.preferences()["fontFamily"].toString(),"Layout: font selector agrees with selected font");
-        check(category->property("currentIndex").toInt()==selectedCategory,"Layout: language changes preserve catalog selection");
         // Un bouton grisé garde la surface du thème : le groupe « désactivé » de la palette
         // restait clair, et en thème sombre ces boutons se peignaient en blanc.
         if(auto *palette=window->property("palette").value<QObject *>()) {
@@ -71,7 +70,8 @@ int uiLayoutProbe(const QString &directory) {
             check(active&&disabled&&active->property("button").value<QColor>()==disabled->property("button").value<QColor>(),"Layout: disabled buttons keep the theme's surface");
         }
         auto *catalog=window->findChild<QObject *>("contentList");
-        check(catalog&&catalog->property("count").toInt()>0,"Layout: translated catalog still displays engines");
+        check(catalog&&catalog->property("count").toInt()==7,"Layout: language changes keep the open shelf");
+        bases->setProperty("category","all");
         for(int page:{9,0,1,2,3,4,5,6}) {
             // Les pages s'ouvrent par la barre latérale.
             auto *nav=visualItem(window->contentItem(),"sectionNav"+QString::number(page));
@@ -110,7 +110,7 @@ int uiLayoutProbe(const QString &directory) {
             capture(QString("case%1-page%2").arg(index).arg(page)); report.append(row);
         }
         if(index==0||index==5||index==7||index==8) {
-            for(const char *name:{"deepDialog","sideTreesDialog","remoteEngineDialog","openingReportDialog","appearanceDialog","settingsDialog","advancedDialog","preparationDialog","repertoiresDialog","importsDialog","downloadsDialog","positionEditor","reviewDialog","compareDialog","tournamentDialog","puzzlesDialog","accountsDialog","analysisQueueDialog","updatesDialog","commandsDialog","fenDialog","pgnDialog","cardDialog","playDialog","tagsDialog","helpDialog","collectionDialog","deleteCardDialog","deleteVariationDialog","chess960Dialog","promotionDialog","reviewExplanationDialog","backupsDialog","crosstableDialog","endgamesDialog","guideDialog","labelImportDialog","libraryChartsDialog","namesDialog","plansDialog","positionQrDialog","saveSearchDialog","shortcutsDialog","similarDialog","skillDashboardDialog","removeBaseDialog"}) {
+            for(const char *name:{"deepDialog","sideTreesDialog","remoteEngineDialog","openingReportDialog","appearanceDialog","settingsDialog","advancedDialog","preparationDialog","repertoiresDialog","importsDialog","engineCatalog","positionEditor","reviewDialog","compareDialog","tournamentDialog","puzzlesDialog","accountsDialog","analysisQueueDialog","updatesDialog","commandsDialog","fenDialog","pgnDialog","cardDialog","playDialog","tagsDialog","helpDialog","collectionDialog","deleteCardDialog","deleteVariationDialog","chess960Dialog","promotionDialog","reviewExplanationDialog","backupsDialog","crosstableDialog","endgamesDialog","guideDialog","labelImportDialog","libraryChartsDialog","namesDialog","plansDialog","positionQrDialog","saveSearchDialog","shortcutsDialog","similarDialog","skillDashboardDialog","removeBaseDialog"}) {
                 auto *dialog=window->findChild<QObject *>(name);check(dialog, "Layout: dialog exists");++dialogViews;
                 check(QMetaObject::invokeMethod(dialog,"open"), "Layout: dialog opens");QTest::qWait(60);
                 check(dialog->property("visible").toBool(), "Layout: dialog visible");

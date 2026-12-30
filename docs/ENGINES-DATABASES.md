@@ -2,7 +2,7 @@
 
 ## Télécharger et régler un moteur
 
-Ouvrez **Bibliothèque → Téléchargements → Moteurs**. Stockfish, Arasan et PlentyChess disposent de versions et d’empreintes vérifiées dans le catalogue. Le téléchargement est volontaire ; le moteur n’est pas lancé automatiquement.
+Ouvrez **Moteur → Télécharger un moteur**. Stockfish, Arasan et PlentyChess disposent de versions et d’empreintes vérifiées dans le catalogue. Le téléchargement est volontaire ; le moteur n’est pas lancé automatiquement.
 
 Une installation ajoute un profil. Ouvrez **Profils moteurs**, choisissez-le puis **Charger**. Cliquez **Démarrer / appliquer** pour découvrir les options réellement déclarées par ce moteur. Réglez les threads, la mémoire, le MultiPV et ses options propres, puis choisissez un nom et cliquez **Mémoriser**. Vous pouvez ainsi conserver plusieurs réglages du même moteur et passer d’un profil à l’autre. La limitation de force concerne le jeu ; les analyses utilisent toute la force du moteur.
 
@@ -12,7 +12,7 @@ Les binaires du catalogue ciblent Linux x86_64. La compatibilité glibc est vér
 
 ## Ajouter une base de parties
 
-Dans **Téléchargements**, choisissez les champions, championnes disponibles, événements historiques ou ouvertures. Les 42 collections proviennent de PGN Mentor. Leur téléchargement gratuit n’est pas une licence ouverte de redistribution ; **Source et conditions** ouvre la page du fournisseur. Les fichiers ne sont pas incorporés à Trait64.
+Dans la page **Bases**, sous **À télécharger**, choisissez les champions, championnes disponibles, événements historiques ou ouvertures. Les 42 collections proviennent de PGN Mentor. Leur téléchargement gratuit n’est pas une licence ouverte de redistribution ; **Source et conditions** ouvre la page du fournisseur. Les fichiers ne sont pas incorporés à Trait64.
 
 Après téléchargement, le PGN est importé dans une base nommée. Une partie identique peut appartenir à plusieurs bases sans être dupliquée dans la bibliothèque. L’historique indique le fichier, la provenance, la date et les nombres de parties ajoutées/déjà présentes. L’empreinte d’un fichier téléchargé est enregistrée ; PGN Mentor ne fournit pas de SHA-256 amont permettant de l’authentifier indépendamment.
 
@@ -20,7 +20,7 @@ Choisissez la base dans la liste au-dessus des parties. **Exporter cette base** 
 
 ### Grandes bases, plusieurs bases, fusion
 
-*Téléchargements → Grandes bases* propose les diffusions Lichess (CC BY-SA 4.0), TWIC et la base élite de Lichess ; *Bases par année* les découpe. Une série interrompue reprend, et *Mettre à jour* ne télécharge que les mois ou semaines manquants. Lumbra's Gigabase se télécharge à la main sur son site : le fichier est reconnu dans votre dossier Téléchargements.
+*Bases → Grandes bases* propose les diffusions Lichess (CC BY-SA 4.0), TWIC et la base élite de Lichess ; *Bases par année* les découpe. Une série interrompue reprend, et *Mettre à jour* ne télécharge que les mois ou semaines manquants. Lumbra's Gigabase se télécharge à la main sur son site : le fichier est reconnu dans votre dossier Téléchargements.
 
 Dans la liste des bases, Ctrl-clic en choisit plusieurs : *Ouvrir ensemble* cherche dans leur réunion, *Fusionner…* en crée une nouvelle sans modifier les originales.
 

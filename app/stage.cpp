@@ -29,7 +29,7 @@ QString Controller::startSimul(const QStringList &names, int colour, bool engine
     simul();
     const auto path = engine ? settings_.value("enginePath").toString() : QString();
     if (engine && !QFileInfo(path).isExecutable())
-        return tr("Il faut un moteur : installez-en un depuis Moteurs et bases.");
+        return tr("Il faut un moteur : installez-en un depuis Moteur → Télécharger un moteur.");
     QStringList players;
     for (const auto &name : names)
         if (const auto clean = name.simplified().left(80); !clean.isEmpty())

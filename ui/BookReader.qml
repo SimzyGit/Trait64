@@ -85,6 +85,8 @@ Item {
             Label { text: "/ " + (root.book.pages || 0); color: root.p.muted }
             TButton { glyph: "nav-forward"; Accessible.name: qsTr("Page suivante"); enabled: root.page < (root.book.pages || 1) - 1; onClicked: root.show(root.page + 1) }
             Item { Layout.fillWidth: true }
+            TButton { objectName: "readerKeep"; text: qsTr("Ajouter à l’étude"); enabled: !!root.backend.state.keepable; onClicked: root.backend.keepPrinted()
+                ToolTip.text: qsTr("Les coups lus dans le livre rejoignent, en variante, l’étude ouverte avant lui."); ToolTip.visible: hovered; ToolTip.delay: 500 }
             TCheckBox { objectName: "readerExercise"; text: qsTr("Exercices"); checked: root.exercise; onToggled: { root.exercise = checked; root.cover = null }
                 ToolTip.text: qsTr("Un clic sur un diagramme cache la suite de la page : à vous de trouver les coups."); ToolTip.visible: hovered; ToolTip.delay: 500 }
         }

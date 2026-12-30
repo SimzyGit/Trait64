@@ -78,7 +78,7 @@ TDialog {
                 TButton { text: qsTr("Sauvegardes"); onClicked: root.shell.open("backups") }
                 TButton { text: qsTr("Synchroniser"); onClicked: root.shell.open("sync") }
                 TButton { text: qsTr("Comptes en ligne"); onClicked: root.shell.open("accounts") }
-                TButton { text: qsTr("Contenu hors ligne"); onClicked: root.shell.open("downloads") }
+                TButton { text: qsTr("Télécharger une base"); onClicked: root.shell.open("downloads") }
             }
             Heading { text: qsTr("À propos") }
             Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; color: root.prefs.muted; text: qsTr("Trait64 %1, logiciel libre (AGPL). Vos parties restent sur ce téléphone.").arg(Qt.application.version) }

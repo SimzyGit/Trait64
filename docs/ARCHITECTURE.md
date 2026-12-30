@@ -1,70 +1,65 @@
-# Architecture de la version 0.3
+# Architecture
 
-Monolithe modulaire de bureau, sans serveur. Les mises à jour et le catalogue de téléchargements utilisent le réseau à la demande ; les fonctions d’échecs restent locales.
+Trait64 est un logiciel de bureau et de téléphone en un seul programme, sans serveur. Le réseau ne sert qu’à la demande : télécharger, jouer en ligne, mettre à jour.
 
-| Module | Rôle |
-|---|---|
-| `libs/core` | C++ standard sans Qt : FEN, règles classiques/Chess960, arbre, PGN et lecture en flux, EPD, fusion, perft |
-| `libs/database` | Qt SQL : SQLite schéma 20, transactions, index, statistiques joueurs/entraînements, sauvegarde ; archive expérimentale |
-| `libs/engine` | QProcess : UCI asynchrone, options, annulation sérialisée, MultiPV et résultats terminés |
-| `libs/content` | Qt Network/Concurrent et libarchive : catalogue embarqué, téléchargement, vérification et extraction protégée |
-| `libs/updates` | Qt Network : Releases GitHub, canaux, SHA-256, téléchargement borné et installation |
-| `app` | Contrôleur QObject, onglets/session/historique, apparence, bilan, pendules, orchestration |
-| `ui` | Qt Quick/QML : 7 espaces, échiquier et pièces SVG, panneaux, dialogues |
-| `assets` | Pièces sous licences libres, dictionnaire ECO CC0, exemples et notices |
-| `tests` | Règles et formats, persistance/récupération/migration, Stockfish et interactions UI |
+![Schéma des modules et de leurs dépendances](architecture.svg)
 
-Chaque coup stocke parent, enfants ordonnés, UCI, SAN et FEN dérivées, commentaire et NAG. L’enfant 0 est la continuation principale. Le chemin depuis la racine est rejoué pour les répétitions et envoyé au moteur. Chess960 utilise le drapeau de variante, le roque UCI roi-vers-tour et les droits Shredder-FEN. Le PGN reste l’autorité persistée d’une étude ; flèches et cercles utilisent les commentaires `[%cal …]` et `[%csl …]`.
+| Module | Rôle | Dépend de |
+|---|---|---|
+| `libs/core` | Règles, arbre, PGN, EPD, CQL, livres, motifs, FSRS, classements, vidéo ; C++ sans Qt | rien |
+| `libs/database` | SQLite (schéma 20), index de positions, répertoires, statistiques, SCID, ChessBase, En Croissant | cœur, Qt SQL |
+| `libs/engine` | UCI asynchrone, comparaison, tournois, analyse profonde | cœur |
+| `libs/analysis` | File d’analyses reprenable, dans son propre fil | base, moteurs |
+| `libs/content` | Catalogue, livres PDF et EPUB, tournois en direct, Syzygy, synchronisation chiffrée | cœur, réseau |
+| `libs/updates` | Versions publiées, signature, installation et retour arrière | réseau |
+| `app` | `Controller` et les objets que voit l’interface ; ligne de commande (`headless.cpp`) | tout ce qui précède |
+| `ui` | Pages et fenêtres QML, bureau (`Main.qml`) et téléphone (`MobileMain.qml`) | `app` |
+| `tests` | Règles, formats, base, moteurs, fichiers abîmés, interface, vitesse | |
 
-SQLite utilise WAL, synchronous FULL, clés étrangères et requêtes préparées. Le schéma 2 ajoute un index de toutes les positions accessibles, le matériel, les Elo, une empreinte de ligne principale et un journal des révisions. La migration sauvegarde d’abord la base version 1, puis applique DDL et réindexation dans une transaction. L’explorateur reste basé sur les lignes principales et compte une seule fois chaque partie/coup.
+CMake fait respecter le sens des flèches : une bibliothèque ne voit que les en-têtes de celles qu’elle déclare.
 
-L’import de fichiers PGN lit une partie à la fois dans un worker QtConcurrent, avec sa propre connexion SQLite ; aucune connexion n’est partagée entre threads. L’import classique et la réindexation sont atomiques et annulables. Les écritures utilisateur vers la bibliothèque sont suspendues pendant ces opérations. L’export PGN écrit directement vers QSaveFile. Le collage, l’EPD et l’archive T64 conservent une représentation bornée en mémoire. Les sauvegardes passent par `VACUUM INTO`, puis une copie atomique. Les chemins d’export résolus ne peuvent viser la base ouverte ni ses journaux.
+## Trois trajets
 
-Un moteur reçoit une recherche à la fois. Le changement de position envoie `stop`, attend l’ancien `bestmove`, puis lance la dernière demande. Cet ancien coup n’est pas appliqué. Les PV sont revérifiées. Les résultats exacts sont conservés séparément des bornes temporaires du moteur. Le bilan utilise un second processus UCI, une position après l’autre ; un identifiant de génération neutralise les réponses différées après annulation/changement d’étude.
+**Un coup joué.** L’échiquier QML appelle `Controller::move`. Le cœur valide le coup et l’ajoute à l’arbre, `state()` est relu par la notation et le graphe, puis le moteur reçoit `stop` et la nouvelle position. La session s’écrit 600 ms plus tard.
 
-Les onglets conservent arbre, nœud, état enregistré et historique borné. La session est écrite atomiquement après 600 ms et à la fermeture, avec chemins UCI pour remapper les nœuds après sérialisation. L’historique annuler/rétablir ne persiste pas au redémarrage. Les onglets d’une autre base perdent leurs identifiants avant sauvegarde dans la base active. Un verrou de processus protège le dossier utilisateur.
+**Un import.** Un fil de travail lit le PGN partie par partie avec sa propre connexion SQLite, dépose les lignes dans des tables d’attente, puis les verse triées dans les index. L’offset est validé dans la même transaction : une coupure reprend là où elle a eu lieu.
 
-Les modèles QML sont des QVariantList reconstruites. La pagination borne l’affichage, mais les corpus de plusieurs millions de parties nécessitent encore des modèles incrémentaux et une qualification de performances. La pendule utilise QElapsedTimer monotone ; navigation ou arrêt de partie la suspend. Le format T64 reste le profil expérimental 0.1, distinct de la version du logiciel.
+**Un livre lu avec une étude.** `BookReader` reconnaît le coup ou le diagramme cliqué et le `Controller` l’ouvre dans l’onglet du livre. « Ajouter à l’étude » greffe ces coups (`Game::graft`) sur l’étude ouverte avant le livre, à la position qui correspond.
 
+## Les règles à tenir
 
-Le schéma 3 garde une table de compteurs, des comptes par joueur, une arête unique par partie/position/coup et les statistiques d’ouvertures agrégées. Des déclencheurs SQL les maintiennent dans la même transaction que les écritures. La corbeille et la restauration retirent/rétablissent les contributions ; les répétitions ne gonflent pas les comptes. FTS5 avec tokenizer trigramme indexe les métadonnées, avec repli LIKE si le SQLite de la distribution ne le fournit pas. Les recherches par position/matériel partent de leurs index plutôt que de parcourir les parties.
+- **Un fil, une connexion.** Aucune connexion SQLite n’est partagée. Chaque travail long porte un drapeau d’annulation et un numéro de génération ; une réponse périmée est jetée.
+- **Une transaction ou rien.** Import, migration et fusion sont atomiques. Une migration sauvegarde d’abord la base.
+- **Le PGN fait foi.** Les index se reconstruisent, le PGN non. Flèches et cercles sont des commentaires `[%cal …]` et `[%csl …]`.
+- **Un moteur, une recherche à la fois.** On attend l’ancien `bestmove` avant d’envoyer la suite, et chaque ligne reçue est revérifiée coup par coup.
+- **Rien d’extérieur n’est cru sur parole.** Tailles et SHA-256 des moteurs sont dans le catalogue, l’extraction refuse liens et chemins sortants, les mises à jour sont signées.
+- **Une page à la fois.** Les listes lisent 200 lignes par curseur, sans `OFFSET`. Les pages rares de l’interface sont bâties à la première visite (`LazyPage`, `LazyDialog`).
 
-La comparaison UCI possède 2 à 4 processus indépendants. Les sorties sont bornées par le parseur UCI, validées comme coups légaux et associées à la FEN. Navigation : effacement immédiat des anciennes lignes, stop, temporisation de 180 ms puis dernière position demandée. Notifications QML au maximum toutes les 50 ms. Les profils sont plafonnés à 1 Gio de hash total, les threads répartis avec au moins un thread par moteur.
+## Les points à revoir
 
-Un import reprenable dépose positions et signatures dans des tables d’attente (`incoming.cpp`), puis les verse triées dans les index : chaque page n’est écrite qu’une fois. Les statistiques d’ouverture comptent à tout instant exactement les lignes déjà versées, et une coupure reprend à la clé suivante. Noms (FTS5) et comptes de joueurs entrent par lot. L’index `games_facts` (`facts.cpp`) garde la fiche des parties sans leur PGN ; tris, bilans et dossiers de position s’en servent. Une bibliothèque plus ancienne le reçoit en arrière-plan, et ce travail cède la place à toute écriture.
+Du plus utile au moins pressé, mesuré sur le code de décembre 2026.
 
-La vérification de mises à jour ne démarre pas en mode test. Le téléchargement est asynchrone et les redirections contrôlées. La sauvegarde précédant l’installation et le remplacement final restent synchrones ; sur une très grosse base, cette dernière phase peut immobiliser temporairement l’interface. Les sauvegardes périodiques utilisent, elles, un worker avec une connexion SQLite distincte.
+1. **`Controller` en fait trop.** 511 méthodes et 109 propriétés sur un seul objet, réparties dans une soixantaine de fichiers mais avec le même état. Le lecteur de livres, le jeu Lichess et le contenu sont déjà des objets à part ; les suivants à sortir sont les répertoires, l’entraînement et les profils. Un domaine à la fois, avec ses tests.
+2. **`state()` est refait en entier à chaque coup.** Une seule table porte la position, la notation et l’entraînement. La découper en objets plus petits éviterait de réévaluer des liaisons sans rapport.
+3. **`Main.qml` compte environ 2 500 lignes.** Les menus, la bibliothèque et l’analyse y sont encore ; les autres pages ont leur fichier.
+4. **La dernière phase d’une mise à jour bloque la fenêtre.** La sauvegarde qui précède l’installation est synchrone et se sent sur une très grande base.
+5. **`app` lie tout.** Changer un en-tête du cœur recompile presque tout le projet. Des interfaces plus étroites raccourciraient l’attente.
 
+## Détails par sujet
 
-Le schéma 4 relie les parties à leurs sources par `source_games` et garde un historique d’import. Les compteurs de sources suivent la corbeille et les suppressions via des déclencheurs transactionnels. Deux sources peuvent partager le même PGN exact sans dupliquer sa partie. La migration crée une sauvegarde avant modification.
+### Positions et statistiques
 
-`app/search.cpp` gère un seul worker SQL à la fois, avec une connexion propre au thread. La dernière demande remplace celles en attente ; génération et drapeau atomique empêchent une réponse périmée d’alimenter la liste. `sqlite3_progress_handler` interrompt la requête en cours, puis est retiré par RAII. La fermeture annule et rejoint le worker. Les pages contiennent 200 lignes plus une sentinelle pour déterminer l’existence de la suite ; les curseurs précédents sont conservés, sans OFFSET dans l’interface. Le tri par modification utilise deux plages disjointes bornées afin de chercher aussi sur l’identifiant quand les dates sont égales.
+La clé d’une position est faite des quatre premiers champs de la FEN. Des déclencheurs tiennent les compteurs dans la même transaction que les écritures ; la corbeille retire et rend les contributions. Les noms passent par FTS5, avec repli sur `LIKE`. L’index `games_facts` garde la fiche des parties sans leur PGN pour les tris et les bilans. `sqlite3_progress_handler` interrompt une requête en cours (`cancellation.h`).
 
-Le catalogue embarqué épingle tailles et SHA-256 des moteurs. Les PGN d’un fournisseur sans empreinte publiée sont identifiés à réception sans prétendre à une authentification indépendante. L’extraction borne taille et nombre d’entrées et rejette liens, chemins sortants et fichiers spéciaux. Un moteur installé ajoute un profil, sans l’exécuter automatiquement. Les options sont validées contre le handshake UCI avant envoi et sauvegardées par profil.
+### Répertoires
 
-## Schémas 5 et 6
+Un répertoire est un graphe : positions partagées entre transpositions, arêtes, journal de rappels. L’export développe chaque position une seule fois, ce qui borne les cycles. Voir [REPERTOIRES-IMPORTS](REPERTOIRES-IMPORTS.md).
 
-Le schéma 5 ajoute `import_jobs`. Le mode PGN reprenable écrit les lots, les liens de source et l’offset dans une transaction IMMEDIATE ; une interruption conserve uniquement les transactions terminées. La reprise vérifie le SHA-256 complet avant de rejoindre le curseur. Un QLockFile par base empêche deux workers reprenables simultanés et permet la récupération après arrêt du processus. Le worker possède sa connexion SQL et communique par progression protégée par mutex.
+### File d’analyses
 
-Le schéma 6 ajoute répertoires, positions, arêtes et journal de rappels. La clé de position conserve les quatre premiers champs FEN ; le camp et la variante appartiennent au répertoire. Chaque position partage son calendrier entre les transpositions. L’export développe chaque position une fois, ce qui borne les cycles et l’explosion de variantes. Les suppressions élaguent seulement les positions devenues inaccessibles depuis la racine.
+Un résultat et l’avancement sont validés ensemble. Le cache est limité à 10 000 positions, la progression à 10 notifications par seconde. Voir [ANALYSIS-QUEUE](ANALYSIS-QUEUE.md).
 
-Les exercices de répertoire et les anciennes cartes partagent `trainingActive()` pour les gardes d’édition, le gel de session et la restauration de l’étude. Les réponses multiples viennent du répertoire ; aucune équivalence moteur n’est inventée. Le calendrier simple 1/3/double (maximum 365 jours, retour à 1 en cas d’échec) reste séparé des anciennes cartes.
-
-La préparation par position interroge l’index `positions_fen`, déduplique les couples partie/coup avant les agrégats, et applique les filtres de source/métadonnées. Un worker Qt sérialisé, une connexion SQL indépendante, une génération et un drapeau d’annulation SQLite empêchent les résultats périmés. Le CSV conserve les filtres et la FEN. Ces statistiques dépendent exclusivement du corpus local.
-
-## File d’analyses
-
-Le schéma 7 conserve les copies PGN, les paramètres et identités UCI, les résultats ordonnés et un cache limité à 10 000 positions. Un résultat et l’incrément du point de reprise sont validés dans la même transaction. Le worker `libs/analysis` crée sa connexion SQLite et son processus UCI dans un QThread séparé, sous verrou par bibliothèque. Les signaux portent une génération pour ignorer les retours d’une bibliothèque fermée. Les notifications de progression sont bornées à 10 Hz ; les résultats sont paginés par 200. Voir ANALYSIS-QUEUE pour la politique de cache, les limites et les exports.
-
-## Répertoires asynchrones et publication directe
-
-`app/repertoire_tasks.cpp` sépare une lecture de statistiques annulable et un traitement d’écriture/export. QtConcurrent capture uniquement les données et des atomiques ; chaque worker ouvre sa propre connexion SQLite. Des générations rejettent les lectures obsolètes. Les transactions sont validées avant de signaler le succès, sans transformer une annulation tardive en faux rollback. La fermeture annule puis attend les workers ; un changement de bibliothèque est refusé pendant un traitement ou un entraînement.
-
-`libs/database/cancellation.h` réutilise le progress handler SQLite pour la recherche et la couverture. Le handler est désinstallé avant le rollback. Les imports de répertoire lisent au maximum 16 Mio, parsant un record à la fois dans une transaction unique ; le parseur accepte un point d’annulation. L’export prend un instantané SQLite et l’écrit avec QSaveFile. Les modèles/notes/révisions restent dans le schéma 7.
-
-`packaging/ci-linux.sh` est exécuté dans deux conteneurs Debian indépendants, partageant seulement les sources en lecture seule et les paquets produits. `scripts/publish-release.py` contrôle les fichiers locaux puis les assets GitHub avant publication du brouillon. Le jeton n’est disponible que dans cette étape, jamais dans les conteneurs. Aucun artefact Actions intermédiaire n’est créé. Les versions stables demandent un tag ou une action manuelle ; les commits ordinaires restent dans le canal développement.
-
-## Explications des suites du bilan
+### Explications des suites du bilan
 
 `libs/core/explanation.*` rejoue une liste UCI sur une copie de l’échiquier. Les
 coups sont recherchés parmi les coups légaux avant toute mutation ; une erreur
@@ -83,4 +78,10 @@ nouvel onglet. Le bilan d’origine reste associé à son étude. La copie part 
 FEN et ne prétend pas reproduire les répétitions précédentes. Aucun schéma SQL
 ne change ; la file d’analyses persistante reste indépendante du bilan immédiat.
 
-`libs/database/basewriter.h` est l’interface commune des écrivains SCID (`scidwrite.cpp`) et ChessBase (`chessbasewrite.cpp`) : on ajoute les parties une à une, `finish()` pose les index, et une partie que le format ne sait pas dire lève `Unwritable`. `libs/core/video.*` code du H.264 sans dépendance : les cases immobiles sont sautées, les aplats prédits, le reste écrit sans compression, ce qui suffit à un échiquier. `libs/core/league.*` contient Glicko-1 et le calendrier toutes rondes. `libs/content/remotefolder.*` attend ses réponses et ne s’emploie donc que dans un fil de travail.
+### Formats écrits
+
+`basewriter.h` est l’interface commune des écrivains SCID et ChessBase : on ajoute les parties une à une, `finish()` pose les index, et une partie que le format ne sait pas dire lève `Unwritable`. `video.*` code du H.264 sans dépendance.
+
+### Construction et publication
+
+La CI construit dans deux conteneurs Debian indépendants, sur Windows, macOS et Android. `scripts/publish-release.py` contrôle les fichiers avant publication ; les clés ne sont lues que par les étapes qui signent.

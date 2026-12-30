@@ -147,11 +147,11 @@ Sur un système trop ancien, ou s’il manque une bibliothèque graphique, l’A
 Le paquet Debian s’installe depuis un terminal : le double-clic ne mène nulle part, Debian n’installant plus d’installateur graphique de `.deb` par défaut.
 </details>
 
-**Un moteur, ensuite.** Aucun n’est imposé ni incorporé. Installez Stockfish depuis votre distribution (`sudo apt install stockfish`), ou prenez Stockfish, Arasan ou PlentyChess dans **Bibliothèque → Téléchargements**.
+**Un moteur, ensuite.** Aucun n’est imposé ni incorporé. Installez Stockfish depuis votre distribution (`sudo apt install stockfish`), ou prenez Stockfish, Arasan ou PlentyChess dans **Moteur → Télécharger un moteur**.
 
 ## Premiers pas
 
-1. Sur l’accueil, cliquez **Exemples**, puis ouvrez une partie dans la **Bibliothèque** — ou téléchargez une des 42 collections (championnats du monde, grands joueurs) dans **Bibliothèque → Téléchargements**.
+1. Sur l’accueil, cliquez **Exemples**, puis ouvrez une partie dans la **Bibliothèque** — ou téléchargez une des 42 collections (championnats du monde, grands joueurs) dans **Bases → À télécharger**.
 2. Parcourez les coups avec ← et →. Jouez un autre coup pour créer une variante.
 3. Installez un moteur, puis **Analyser** pour la position, ou **Bilan** pour toute la partie.
 4. Ajoutez vos comptes avec **Fichier → Comptes Lichess et Chess.com**, synchronisez, puis lancez le bilan du lot importé.

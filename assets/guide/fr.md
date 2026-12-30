@@ -3,7 +3,7 @@
 Trait64 travaille sur votre appareil : vos parties, vos études et vos analyses restent chez vous, sans compte ni connexion obligatoire.
 
 1. **Ouvrez une partie.** Depuis l'accueil, *Exemples* charge quelques parties ; *Fichier → Importer des parties* (Ctrl+O) lit un fichier PGN ou un texte collé. Un lien de partie ou d'étude Lichess se colle au même endroit.
-2. **Installez un moteur.** Stockfish déjà installé est trouvé tout seul. Sinon, *Moteur → Moteurs et bases à télécharger* en installe un vérifié, et le bouton *Détecter* des paramètres relance la recherche.
+2. **Installez un moteur.** Stockfish déjà installé est trouvé tout seul. Sinon, *Moteur → Télécharger un moteur* en installe un vérifié, et le bouton *Détecter* des paramètres relance la recherche.
 3. **Analysez.** Dans l'onglet *Analyse*, *Analyser* lance le moteur sur la position affichée ; *Bilan* passe toute la partie en revue.
 
 Trois présentations, au choix dans *Paramètres → Interface* :
@@ -64,7 +64,7 @@ Chaque étude ouverte a son onglet, jusqu'à seize ; ils sont retrouvés au red�
 - Les flèches bleues montrent les meilleurs coups ; *Menace* (touche *M*) montre en rouge ce que jouerait l'adversaire si vous passiez votre tour.
 - Le nombre de fils et la mémoire du moteur sont réglés d'après votre machine ; *Paramètres* permet de les changer.
 - Plusieurs moteurs peuvent analyser côte à côte, et des tournois entre moteurs se jouent depuis *Moteur → Tournoi de moteurs*. Le classement donne l'écart d'Elo avec sa marge d'erreur à 95 % et la LOS, la probabilité que le moteur soit réellement plus fort : en dessous de 95 %, le résultat peut encore tenir du hasard.
-- **Lc0 et Maia** : *Téléchargements → Moteurs* installe Lc0 (réseau de neurones, processeur seul) et Maia 1100 à 1900, qui jouent comme un humain de ce niveau : idéal pour s'entraîner contre un adversaire crédible. Un profil moteur est créé à l'installation.
+- **Lc0 et Maia** : *Moteur → Télécharger un moteur* installe Lc0 (réseau de neurones, processeur seul) et Maia 1100 à 1900, qui jouent comme un humain de ce niveau : idéal pour s'entraîner contre un adversaire crédible. Un profil moteur est créé à l'installation.
 - **Trajets des pièces** (*Affichage → Pièces, échiquier et couleurs*) : le chemin de chaque pièce dans la ligne du moteur, au lieu de simples flèches.
 - **chessdb.cn** : dans l'onglet Lichess de l'analyse, cette base donne une note de moteur à chaque coup, même loin dans l'ouverture.
 
@@ -98,7 +98,8 @@ Toutes vos parties enregistrées (*Ctrl+S*) vivent dans la bibliothèque.
 - **Joueurs** : la fiche d'un joueur montre ses lignes régulières avec chaque couleur et l'évolution de ses choix année par année ; *Dossier PDF…* l'exporte.
 - **Portraits** : sur la fiche d'un joueur, *Choisir une image…* lui donne un visage, montré ensuite à côté de l'échiquier ; un clic sur le portrait en change. Dans *Apparence*, *Photos des joueurs connus (Internet)* va chercher celles des grands maîtres sur Wikimedia Commons.
 - **Dossier de position** : pour la position affichée, les coups joués, les résultats par niveau et les meilleures parties.
-- **Grandes bases** : *Téléchargements → Grandes bases* installe d'un clic les parties des tournois retransmis sur Lichess (dont beaucoup d'opens), TWIC ou la base élite de Lichess : mois récents, une année ou tout. *Mettre à jour* ne prend que ce qui manque. Un `.zip`, un `.7z` ou un `.pgn.zst` s'importe aussi tel quel.
+- **Télécharger une base** : dans la page *Bases*, la colonne de gauche range sous vos bases tout ce qui se télécharge : grandes bases, années, champions, ouvertures, problèmes et tables de finales. La recherche fouille tout le catalogue.
+- **Grandes bases** : ce rayon installe d'un clic les parties des tournois retransmis sur Lichess (dont beaucoup d'opens), TWIC ou la base élite de Lichess : mois récents, une année ou tout. *Mettre à jour* ne prend que ce qui manque. Un `.zip`, un `.7z` ou un `.pgn.zst` s'importe aussi tel quel.
 - **Plusieurs bases à la fois** : Ctrl-clic (ou Maj-clic) dans la liste des bases, puis *Ouvrir ensemble*. La recherche et l'arbre portent sur toutes.
 - **Fusionner des bases** : choisissez-les, puis *Fusionner…*. Une nouvelle base les réunit ; les originales restent intactes et les parties ne prennent pas de place une seconde fois.
 - **Retirer un joueur** : le menu d'une base (*Retirer les parties d'un joueur…*) enlève ses parties, et elles ne reviennent pas quand la base est actualisée.
@@ -140,10 +141,11 @@ La page *Études* montre l'arborescence de votre dossier de PGN : dossiers à d�
 
 ## Lire un livre d'échecs
 
-*Outils → Lire un livre* ouvre un PDF, un EPUB ou un texte à côté de l'échiquier.
+Dans la page *Études*, l'onglet *Livres* ouvre un PDF, un EPUB ou un texte à côté de l'échiquier. *Outils → Lire un livre* fait de même.
 
 - **Votre dossier de livres** : choisissez-le une fois, il se rouvre à chaque fois. Dossiers à déplier, recherche par nom, et la page où vous en êtes ; l'onglet *Récents* garde les derniers ouverts. Sur téléphone, les livres ajoutés sont copiés dans Trait64.
 - **Coups et diagrammes** : cliquez un coup imprimé, la partie se joue jusque-là ; cliquez un diagramme, sa position s'affiche.
+- **Un livre et une étude ensemble** : ouvrez l'étude, puis le livre. Les coups cliqués s'ouvrent dans leur propre onglet ; *Ajouter à l'étude* les y range en variante, à la position qui correspond.
 - **Livres scannés** : une page qui n'est qu'une image se lit au premier clic, si Tesseract (gratuit) est installé sur l'ordinateur. La lecture prend quelques secondes par page et se trompe parfois : en cas de doute, comparez avec la page.
 
 ## S'entraîner

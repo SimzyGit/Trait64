@@ -149,7 +149,7 @@ TDialog {
             }
             Label {
                 visible:opponentBox.currentIndex===1&&!root.game.enginePath;Layout.fillWidth:true;wrapMode:Text.WordWrap;color:controller.preferences.bad
-                text:qsTr("Fairy-Stockfish est introuvable : installez-le depuis « Moteurs et bases à télécharger », ou choisissez son exécutable.")
+                text:qsTr("Fairy-Stockfish est introuvable : installez-le depuis Moteur → Télécharger un moteur, ou choisissez son exécutable.")
             }
             Flow {
                 Layout.fillWidth:true;spacing:8

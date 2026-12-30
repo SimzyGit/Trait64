@@ -104,8 +104,8 @@ void Controller::startVariant(const QString &name, bool humanWhite, int opponent
         if (game.opponent) {
             const auto path = fairyPath();
             if (path.isEmpty())
-                throw std::runtime_error(tr("Fairy-Stockfish est introuvable : installez-le depuis « Moteurs et bases "
-                                            "à télécharger », ou choisissez son exécutable.")
+                throw std::runtime_error(tr("Fairy-Stockfish est introuvable : installez-le depuis Moteur → Télécharger "
+                                            "un moteur, ou choisissez son exécutable.")
                                              .toStdString());
             fairy_ = new QProcess(this);
             fairy_->setProgram(path);

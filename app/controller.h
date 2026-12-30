@@ -169,6 +169,9 @@ class Controller : public QObject {
     Q_INVOKABLE void readBook(const QString &url);
     // Le dernier diagramme cliqué dont le livre donne la solution, à trouver soi-même.
     Q_INVOKABLE void solvePrinted();
+    // Les coups lus dans le livre rejoignent, en variante, l'étude qu'on travaillait.
+    Q_INVOKABLE void keepPrinted();
+    bool canKeepPrinted() const;
     // --- screen_capture.cpp : l'échiquier affiché ailleurs sur l'écran ---
     // Répond par screenCaptured (l'image est prête à montrer) puis screenRead, FEN vide si
     // rien n'a été reconnu.
@@ -1804,6 +1807,8 @@ class Controller : public QObject {
         std::deque<Snapshot> undo, redo;
         QVariantList review;
         bool shared = false; // l'onglet de l'analyse à plusieurs
+        bool book = false;   // l'onglet des coups lus dans un livre
+        bool reading = false; // l'étude qu'on travaillait en ouvrant ce livre
     };
     std::vector<Study> studies_;
     // L'analyse à plusieurs (app/together.cpp).

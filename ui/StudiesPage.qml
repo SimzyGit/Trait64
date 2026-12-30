@@ -20,6 +20,7 @@ ColumnLayout {
     // demande son ouverture plutôt que d'aller chercher un identifiant qui ne lui
     // appartient pas.
     signal openDetails()
+    signal readBook()
     // Un recueil choisi : ses parties remplacent la fiche du répertoire à droite. Une
     // étude n'est pas forcément un répertoire — un PGN tient souvent des parties
     // commentées, qu'on veut lire l'une après l'autre.
@@ -211,6 +212,7 @@ ColumnLayout {
                     Component.onCompleted: currentIndex = root.studies.length === 0 ? 1 : 0
                     TTabButton { objectName: "studiesTabList"; text: qsTr("Mes études") }
                     TTabButton { objectName: "studiesTabFiles"; text: qsTr("Explorateur") }
+                    TTabButton { objectName: "studiesTabBooks"; text: qsTr("Livres") }
                     TTabButton { objectName: "studiesTabSearch"; text: qsTr("Rechercher") }
                 }
                 StackLayout {
@@ -355,6 +357,13 @@ ColumnLayout {
                         // Un fichier ouvert montre son recueil à droite, comme un clic
                         // dans la liste : l'explorateur n'est qu'une autre porte.
                         onCollectionOpened: id => root.openCollection(id)
+                    }
+                    // Un livre s'ouvre à côté de l'échiquier, sur l'étude en cours : les coups
+                    // qu'on y clique s'ajoutent à cette étude.
+                    StudyExplorer {
+                        objectName: "studyBooks"; books: true
+                        backend: root.backend
+                        onBookOpened: root.readBook()
                     }
                     // Le texte des commentaires de tous les recueils : un double-clic ouvre le
                     // chapitre dans Analyse.

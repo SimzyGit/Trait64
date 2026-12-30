@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1010" width="1200" height="1010" font-family="'Source Sans 3','Noto Sans','Segoe UI',Helvetica,Arial,sans-serif" role="img" aria-label="Schéma de l’architecture de Trait64">
+<defs><marker id="a" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#6b665c"/></marker></defs>
+<rect width="1200" height="1010" fill="#f7f4ec"/>
+<text x="40" y="48" font-size="26" fill="#23211d" font-weight="700" text-anchor="start">Trait64 : qui s’appuie sur qui</text>
+<text x="40" y="72" font-size="14.5" fill="#6b665c" font-weight="400" text-anchor="start">Une flèche va de celui qui appelle vers celui qui répond. Rien ne remonte : le cœur ignore la base, la base ignore la fenêtre.</text>
+<rect x="40" y="96" width="1120" height="104" rx="6" fill="#e6edf3" stroke="#c9c2b4"/>
+<text x="56" y="123" font-size="17" fill="#23211d" font-weight="600" text-anchor="start">Interface</text>
+<text x="1144" y="122" font-size="12.5" fill="#6b665c" font-weight="400" text-anchor="end">ui/ · QML</text>
+<text x="56" y="147" font-size="14" fill="#23211d" font-weight="400" text-anchor="start">Bureau : Accueil, Bases, Parties, Analyse, Ouvertures, Entraînement, Études, Joueurs, Profil, Outils.</text>
+<text x="56" y="167" font-size="14" fill="#23211d" font-weight="400" text-anchor="start">Téléphone : MobileMain.qml, ses propres écrans, les mêmes composants. Aucune règle d’échecs ici.</text>
+<line x1="600" x2="600" y1="200" y2="239" stroke="#6b665c" stroke-width="1.6" marker-end="url(#a)"/>
+<text x="612" y="227.0" font-size="13" fill="#6b665c" font-weight="400" text-anchor="start">appels directs ; en retour, propriétés et signaux</text>
+<rect x="40" y="250" width="1120" height="124" rx="6" fill="#e4eee2" stroke="#c9c2b4"/>
+<text x="56" y="277" font-size="17" fill="#23211d" font-weight="600" text-anchor="start">Application</text>
+<text x="1144" y="276" font-size="12.5" fill="#6b665c" font-weight="400" text-anchor="end">app/ · C++ et Qt</text>
+<text x="56" y="301" font-size="14" fill="#23211d" font-weight="400" text-anchor="start">Controller : la partie ouverte, les onglets, les réglages, et le départ de tous les travaux longs.</text>
+<text x="56" y="321" font-size="14" fill="#23211d" font-weight="400" text-anchor="start">Objets à part : lecteur de livres, jeu en ligne Lichess, saisie vocale, échiquiers électroniques, sons.</text>
+<text x="56" y="341" font-size="14" fill="#23211d" font-weight="400" text-anchor="start">Sans fenêtre : app/headless.cpp répond à la ligne de commande par les mêmes bibliothèques.</text>
+<line x1="80" x2="80" y1="374" y2="491" stroke="#6b665c" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="575" x2="575" y1="374" y2="491" stroke="#6b665c" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="325" x2="325" y1="374" y2="409" stroke="#6b665c" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="733" x2="733" y1="374" y2="491" stroke="#6b665c" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="1025" x2="1025" y1="374" y2="491" stroke="#6b665c" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="120" y="420" width="415" height="62" rx="6" fill="#f3e9d2" stroke="#c9c2b4"/>
+<text x="136" y="447" font-size="17" fill="#23211d" font-weight="600" text-anchor="start">File d’analyses</text>
+<text x="519" y="446" font-size="12.5" fill="#6b665c" font-weight="400" text-anchor="end">libs/analysis</text>
+<text x="136" y="471" font-size="14" fill="#23211d" font-weight="400" text-anchor="start">Reprend où elle s’était arrêtée</text>
+<line x1="200" x2="200" y1="482" y2="491" stroke="#6b665c" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="455" x2="455" y1="482" y2="491" stroke="#6b665c" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="40" y="502" width="270" height="170" rx="6" fill="#f3e9d2" stroke="#c9c2b4"/>
+<text x="56" y="529" font-size="17" fill="#23211d" font-weight="600" text-anchor="start">Moteurs</text>
+<text x="294" y="528" font-size="12.5" fill="#6b665c" font-weight="400" text-anchor="end">libs/engine</text>
+<text x="56" y="553" font-size="14" fill="#23211d" font-weight="400" text-anchor="start">Dialogue UCI, comparaison,</text>
+<text x="56" y="573" font-size="14" fill="#23211d" font-weight="400" text-anchor="start">tournois, analyse profonde</text>
+<line x1="56" x2="294" y1="636" y2="636" stroke="#c9c2b4"/>
+<text x="56" y="658" font-size="13.5" fill="#7a4a1e" font-weight="600" text-anchor="start">↔ Stockfish, Lc0… (processus)</text>
+<rect x="340" y="502" width="270" height="170" rx="6" fill="#f3e9d2" stroke="#c9c2b4"/>
+<text x="356" y="529" font-size="17" fill="#23211d" font-weight="600" text-anchor="start">Bases</text>
+<text x="594" y="528" font-size="12.5" fill="#6b665c" font-weight="400" text-anchor="end">libs/database</text>
+<text x="356" y="553" font-size="14" fill="#23211d" font-weight="400" text-anchor="start">Parties, positions, répertoires,</text>
+<text x="356" y="573" font-size="14" fill="#23211d" font-weight="400" text-anchor="start">statistiques, import et export</text>
+<text x="356" y="593" font-size="14" fill="#23211d" font-weight="400" text-anchor="start">SCID, ChessBase, En Croissant</text>
+<line x1="356" x2="594" y1="636" y2="636" stroke="#c9c2b4"/>
+<text x="356" y="658" font-size="13.5" fill="#7a4a1e" font-weight="600" text-anchor="start">↔ library.sqlite</text>
+<rect x="640" y="502" width="250" height="170" rx="6" fill="#f3e9d2" stroke="#c9c2b4"/>
+<text x="656" y="529" font-size="17" fill="#23211d" font-weight="600" text-anchor="start">Contenu</text>
+<text x="874" y="528" font-size="12.5" fill="#6b665c" font-weight="400" text-anchor="end">libs/content</text>
+<text x="656" y="553" font-size="14" fill="#23211d" font-weight="400" text-anchor="start">Catalogue, livres PDF et EPUB,</text>
+<text x="656" y="573" font-size="14" fill="#23211d" font-weight="400" text-anchor="start">tournois, tables de finales,</text>
+<text x="656" y="593" font-size="14" fill="#23211d" font-weight="400" text-anchor="start">synchronisation chiffrée</text>
+<line x1="656" x2="874" y1="636" y2="636" stroke="#c9c2b4"/>
+<text x="656" y="658" font-size="13.5" fill="#7a4a1e" font-weight="600" text-anchor="start">↔ Internet, à la demande</text>
+<rect x="920" y="502" width="240" height="170" rx="6" fill="#f3e9d2" stroke="#c9c2b4"/>
+<text x="936" y="529" font-size="17" fill="#23211d" font-weight="600" text-anchor="start">Mises à jour</text>
+<text x="1144" y="528" font-size="12.5" fill="#6b665c" font-weight="400" text-anchor="end">libs/updates</text>
+<text x="936" y="553" font-size="14" fill="#23211d" font-weight="400" text-anchor="start">Versions, signature,</text>
+<text x="936" y="573" font-size="14" fill="#23211d" font-weight="400" text-anchor="start">installation et retour arrière</text>
+<line x1="936" x2="1144" y1="636" y2="636" stroke="#c9c2b4"/>
+<text x="936" y="658" font-size="13.5" fill="#7a4a1e" font-weight="600" text-anchor="start">↔ Releases GitHub</text>
+<line x1="175" x2="175" y1="672" y2="709" stroke="#6b665c" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="475" x2="475" y1="672" y2="709" stroke="#6b665c" stroke-width="1.6" marker-end="url(#a)"/>
+<line x1="765" x2="765" y1="672" y2="709" stroke="#6b665c" stroke-width="1.6" marker-end="url(#a)"/>
+<rect x="40" y="720" width="850" height="84" rx="6" fill="#f0dcd3" stroke="#c9c2b4"/>
+<text x="56" y="747" font-size="17" fill="#23211d" font-weight="600" text-anchor="start">Cœur</text>
+<text x="874" y="746" font-size="12.5" fill="#6b665c" font-weight="400" text-anchor="end">libs/core · C++ sans Qt</text>
+<text x="56" y="771" font-size="14" fill="#23211d" font-weight="400" text-anchor="start">Règles, arbre des coups, PGN, Chess960, CQL, livres d’ouvertures, motifs tactiques,</text>
+<text x="56" y="791" font-size="14" fill="#23211d" font-weight="400" text-anchor="start">répétition espacée (FSRS), classements, vidéo et GIF. Se teste seul, sans écran ni base.</text>
+<rect x="920" y="720" width="240" height="84" rx="6" fill="#f7f4ec" stroke="#c9c2b4"/>
+<text x="936" y="747" font-size="14" fill="#6b665c" font-weight="400" text-anchor="start">Sans lien avec les échecs</text>
+<text x="936" y="767" font-size="14" fill="#6b665c" font-weight="400" text-anchor="start">ni avec les bases : peut</text>
+<text x="936" y="787" font-size="14" fill="#6b665c" font-weight="400" text-anchor="start">réparer un logiciel cassé.</text>
+<text x="40" y="846" font-size="19" fill="#23211d" font-weight="700" text-anchor="start">Qui travaille en même temps</text>
+<rect x="40.0" y="862" width="360.0" height="108" rx="6" fill="#ffffff" stroke="#c9c2b4"/>
+<text x="56.0" y="888" font-size="15.5" fill="#23211d" font-weight="600" text-anchor="start">Le fil de la fenêtre</text>
+<text x="56.0" y="911" font-size="14" fill="#23211d" font-weight="400" text-anchor="start">Affiche et répond aux clics.</text>
+<text x="56.0" y="931" font-size="14" fill="#23211d" font-weight="400" text-anchor="start">Ne lit que des pages courtes</text>
+<text x="56.0" y="951" font-size="14" fill="#23211d" font-weight="400" text-anchor="start">(200 lignes).</text>
+<rect x="420.0" y="862" width="360.0" height="108" rx="6" fill="#ffffff" stroke="#c9c2b4"/>
+<text x="436.0" y="888" font-size="15.5" fill="#23211d" font-weight="600" text-anchor="start">Les fils de travail</text>
+<text x="436.0" y="911" font-size="14" fill="#23211d" font-weight="400" text-anchor="start">Import, recherche, bilans, préparation.</text>
+<text x="436.0" y="931" font-size="14" fill="#23211d" font-weight="400" text-anchor="start">Chacun ouvre sa connexion SQLite ;</text>
+<text x="436.0" y="951" font-size="14" fill="#23211d" font-weight="400" text-anchor="start">un drapeau les arrête à tout moment.</text>
+<rect x="800.0" y="862" width="360.0" height="108" rx="6" fill="#ffffff" stroke="#c9c2b4"/>
+<text x="816.0" y="888" font-size="15.5" fill="#23211d" font-weight="600" text-anchor="start">Les processus moteurs</text>
+<text x="816.0" y="911" font-size="14" fill="#23211d" font-weight="400" text-anchor="start">Un moteur qui plante ne ferme pas</text>
+<text x="816.0" y="931" font-size="14" fill="#23211d" font-weight="400" text-anchor="start">Trait64. Une réponse arrivée trop</text>
+<text x="816.0" y="951" font-size="14" fill="#23211d" font-weight="400" text-anchor="start">tard est reconnue et jetée.</text>
+</svg>

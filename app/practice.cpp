@@ -33,7 +33,7 @@ constexpr double nearlyBest = .5; // perte admise, en pions, pour rester un bon 
 void Controller::startPlayouts(int games) {
     const auto path = settings_.value("enginePath").toString();
     if (!QFileInfo(path).isExecutable()) {
-        emit message(tr("Cet exercice demande un moteur : installez-en un depuis Moteurs et bases."), true);
+        emit message(tr("Cet exercice demande un moteur : installez-en un depuis Moteur → Télécharger un moteur."), true);
         return;
     }
     if (!playoutRunner_) {
@@ -143,7 +143,7 @@ void Controller::savePlayouts() {
 void Controller::findPractical() {
     const auto path = settings_.value("enginePath").toString();
     if (!QFileInfo(path).isExecutable()) {
-        emit message(tr("Cet exercice demande un moteur : installez-en un depuis Moteurs et bases."), true);
+        emit message(tr("Cet exercice demande un moteur : installez-en un depuis Moteur → Télécharger un moteur."), true);
         return;
     }
     if (practical_.value("running").toBool())
