@@ -1,6 +1,6 @@
 # Changements
 
-## Version 1.16.0 — en préparation
+## Version 1.16.0 — décembre 2026
 
 **Mises à jour**
 

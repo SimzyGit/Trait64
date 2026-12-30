@@ -1,4 +1,4 @@
-## 1.16.0 — en préparation
+## 1.16.0 — décembre 2026
 
 **Des mises à jour qui arrivent vraiment, une seule navigation, et un moteur qui travaille pour vous.**
 

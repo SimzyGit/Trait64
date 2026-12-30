@@ -74,6 +74,9 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="1.16.0" date="2026-12-30">
+      <description><p>Updates now reach every Linux installation, and Windows and macOS update themselves. One simpler navigation, all databases in one place, a real PDF reader with highlights and notes, a searchable guide, deep analysis, and a repertoire suggested at your level. The engine and imports leave your computer responsive, with a single effort setting.</p></description>
+    </release>
     <release version="1.15.0" date="2026-12-30">
       <description><p>Play on Lichess with your own account without leaving Trait64. A calmer interface, better spaced reviews, an endgame report, opening statistics by time control and year, opponents with a style, a children's mode, SCID and ChessBase export, WebDAV and FTP sync, and faster searches in databases of several million games.</p></description>
     </release>
