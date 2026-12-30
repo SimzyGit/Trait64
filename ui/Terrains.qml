@@ -44,8 +44,8 @@ Item {
         return name
     }
     function signed(value) { return (value > 0 ? "+" : value < 0 ? "−" : "") + Math.abs(value) }
-    readonly property color good: p.dark ? "#7fb685" : controller.preferences.good
-    readonly property color bad: p.dark ? "#d98a7c" : controller.preferences.bad
+    readonly property color good: !p.lightTheme ? "#7fb685" : controller.preferences.good
+    readonly property color bad: !p.lightTheme ? "#d98a7c" : controller.preferences.bad
     function tint(row) { return !row.sure ? p.muted : row.gap > 0 ? good : bad }
     function train(index) { trainer.open(); trainer.item.pick(index) }
 

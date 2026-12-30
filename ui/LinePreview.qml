@@ -7,7 +7,7 @@ Label {
     id: root
     property string fen   // la position de départ
     property string line  // les coups en UCI, dans l'ordre du texte
-    property bool flipped: !!controller.preferences.flipped
+    property bool flipped: !!controller.state.flipped
     elide: Text.ElideRight
     // Le coup sous la souris : on mesure le texte mot à mot, les numéros ne comptent pas.
     readonly property int ply: {

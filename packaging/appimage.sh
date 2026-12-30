@@ -53,6 +53,8 @@ cp "${trait64_root}/packaging/APPIMAGE-NOTICE.md" "${trait64_stage}/AppDir/usr/s
 # Le lanceur vérifie la glibc et les bibliothèques du système avant de démarrer, et dit
 # en clair ce qui manque : voir packaging/AppRun.
 "./linuxdeploy-${trait64_arch}.AppImage" --appdir "${trait64_stage}/AppDir" --library "${trait64_sound}" --desktop-file "${trait64_root}/assets/trait64.desktop" --icon-file "${trait64_root}/assets/trait64.svg" --custom-apprun "${trait64_root}/packaging/AppRun" --plugin qt
+# Sans ce module, la fenêtre « Ouvrir » de Qt ferme le programme : ne jamais publier sans lui.
+test -e "${trait64_stage}/AppDir/usr/qml/Qt/labs/folderlistmodel/qmldir"
 python3 "${trait64_root}/packaging/runtime-sources.py" "${trait64_stage}/AppDir"
 "./linuxdeploy-${trait64_arch}.AppImage" --appdir "${trait64_stage}/AppDir" --output appimage
 QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software "${OUTPUT}" --smoke-test

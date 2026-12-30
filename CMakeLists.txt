@@ -99,6 +99,7 @@ if(T64_BUILD_GUI)
       # Une phrase sans traduction retombe sur le français : l'interface anglaise se met
       # à parler français par endroits, et cela ne se voit qu'à l'usage.
       add_test(NAME translations COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_translations.py)
+      add_test(NAME interface_names COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/tests/test_names.py)
       set_tests_properties(translations PROPERTIES TIMEOUT 60)
       # Le --uninstall du script ne retirait que l'AppImage : qui avait posé le paquet
       # Debian s'entendait répondre « désinstallé » avec le logiciel toujours en place.
@@ -402,6 +403,10 @@ if(T64_BUILD_GUI)
     set_tests_properties(desktop_reading PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software" TIMEOUT 300)
     add_test(NAME desktop_absurd COMMAND desktop_tests --absurd)
     set_tests_properties(desktop_absurd PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software" TIMEOUT 300)
+    foreach(screen desktop phone)
+      add_test(NAME ${screen}_random_clicks COMMAND desktop_tests --random-clicks --${screen})
+      set_tests_properties(${screen}_random_clicks PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software" TIMEOUT 180)
+    endforeach()
     # Le scénario par défaut traverse toute l'application : il lui faut nettement plus
     # de temps que les scénarios ciblés ci-dessus, surtout sous sanitizers.
     set_tests_properties(desktop_interactions PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software" TIMEOUT ${T64_INTERACTIONS_TIMEOUT})
@@ -429,7 +434,7 @@ if(T64_BUILD_GUI)
   set(CPACK_PACKAGING_INSTALL_PREFIX "/usr")
   set(CPACK_DEBIAN_FILE_NAME DEB-DEFAULT)
   set(CPACK_DEBIAN_PACKAGE_SHLIBDEPS ON)
-  set(CPACK_DEBIAN_PACKAGE_DEPENDS "qml6-module-qtquick, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qml6-module-qtquick-dialogs, qml6-module-qtquick-templates, qml6-module-qtquick-window, qml6-module-qtqml-workerscript, qml6-module-qtqml, qml6-module-qtqml-models, libqt6sql6-sqlite, fonts-dejavu-core, libqt6svg6")
+  set(CPACK_DEBIAN_PACKAGE_DEPENDS "qml6-module-qtquick, qml6-module-qtquick-controls, qml6-module-qtquick-layouts, qml6-module-qtquick-dialogs, qml6-module-qt-labs-folderlistmodel, qml6-module-qtquick-templates, qml6-module-qtquick-window, qml6-module-qtqml-workerscript, qml6-module-qtqml, qml6-module-qtqml-models, libqt6sql6-sqlite, fonts-dejavu-core, libqt6svg6")
   # Ces deux-là seulement : Debian n'empaquette pas « gh », et une recommandation
   # introuvable suffit à faire refuser le paquet par un installateur graphique, là où
   # apt se contente d'un avertissement. L'application n'élève aucun privilège, donc

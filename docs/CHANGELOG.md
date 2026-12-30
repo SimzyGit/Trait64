@@ -1,14 +1,5 @@
 # Changements
 
-## À venir
-
-- **Sauvegardes** : les annotations des livres PDF partent dans la sauvegarde complète et en reviennent, comme dans la copie sur clé USB.
-- **Fermetures corrigées** : l'aperçu d'une position sans roi, une réponse tapée sur une position illisible, un fichier de puzzles ou une base En Croissant abîmés, et le regroupement des doublons demandé pendant un autre traitement.
-- **Fluidité** : couper un moteur qui vient d'être lancé ne fige plus la fenêtre une demi-seconde.
-- **Android** : l'écran ne reste plus blanc quand le téléphone recrée la fenêtre en plein lancement.
-- **Synchronisation FTP** : le nouveau fichier prend la place de l'ancien d'un seul geste quand le serveur le permet.
-- Un nouvel essai appelle tout ce que l'interface peut appeler, avec n'importe quoi.
-
 ## Version 1.16.0 — décembre 2026
 
 **Mises à jour**
@@ -79,6 +70,13 @@
 
 **Corrigé**
 
+- **Linux : ouvrir ou choisir un fichier fermait le logiciel** avec l'AppImage, et avec le `.deb` sur les bureaux sans fenêtre native pour Qt 6. Un module manquait aux paquets ; leur essai de démarrage ouvre désormais ces fenêtres.
+- **Autres fermetures** : aperçu d'une position sans roi, réponse tapée sur une position illisible, fichier de puzzles ou base En Croissant abîmés, regroupement des doublons demandé pendant un autre traitement.
+- **Sauvegardes** : les annotations des livres PDF y partent et en reviennent, comme dans la copie sur clé USB.
+- **Aperçus de position** dans le même sens que l'échiquier, et couleurs du thème sombre justes dans les bilans de finales et de terrains.
+- Couper un moteur qui vient d'être lancé ne fige plus la fenêtre une demi-seconde.
+- **Android** : l'écran ne reste plus blanc quand le téléphone recrée la fenêtre en plein lancement.
+- **Synchronisation FTP** : le nouveau fichier prend la place de l'ancien d'un seul geste quand le serveur le permet.
 - **Synchroniser entre appareils** échouait dès qu'une étude reçue n'avait pas d'étiquette. Le même défaut empêchait de retirer toutes les étiquettes d'une base, ou de la sortir de son dossier.
 - Un livre ouvert à côté de l'échiquier n'écrase plus la notation.
 - Le guide change de langue en même temps que le reste.

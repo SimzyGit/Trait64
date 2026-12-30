@@ -55,7 +55,7 @@ TDialog {
                 Layout.preferredWidth: Math.round(200 * root.p.uiScale); Layout.preferredHeight: Layout.preferredWidth
                 Layout.alignment: Qt.AlignTop
                 fen: root.info.fen || ""
-                flipped: !!root.p.flipped
+                flipped: !!root.backend.state.flipped
             }
             ListView {
                 id: rows

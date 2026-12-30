@@ -2,6 +2,7 @@
 
 **Des mises à jour qui arrivent vraiment, une seule navigation, et un moteur qui travaille pour vous.**
 
+- **Linux** : ouvrir ou choisir un fichier fermait le logiciel avec l'AppImage, et parfois avec le `.deb`. C'est corrigé.
 - **Mises à jour** : Linux ne proposait pas les nouvelles versions à qui avait installé le `.deb` sous Ubuntu, Mint ou Voyager. C'est réparé, et Windows et macOS se mettent aussi à jour d'eux-mêmes.
 - **Une navigation plus simple** : une barre à gauche, une ligne de commandes en haut, et les pages Entraînement et Outils rangées par ce qu'on veut faire. L'accueil se compose carte par carte.
 - **Toutes les bases au même endroit** : la page *Bases* réunit les vôtres et celles à télécharger.

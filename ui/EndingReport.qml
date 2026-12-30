@@ -103,8 +103,8 @@ Item {
                         }
                         GridLayout {
                             Layout.fillWidth: true; columns: root.narrow ? 1 : 2; columnSpacing: 18; rowSpacing: 8
-                            Share { title: qsTr("Avantages gagnés"); value: card.row.conversion; count: card.row.better || 0; tint: root.p.dark ? "#7fb685" : controller.preferences.good }
-                            Share { title: qsTr("Positions difficiles sauvées"); value: card.row.saves; count: card.row.worse || 0; tint: root.p.dark ? "#8fb0d6" : "#3a6ea5" }
+                            Share { title: qsTr("Avantages gagnés"); value: card.row.conversion; count: card.row.better || 0; tint: !root.p.lightTheme ? "#7fb685" : controller.preferences.good }
+                            Share { title: qsTr("Positions difficiles sauvées"); value: card.row.saves; count: card.row.worse || 0; tint: !root.p.lightTheme ? "#8fb0d6" : "#3a6ea5" }
                         }
                         TButton {
                             objectName: "endingGames" + card.index; flat: true

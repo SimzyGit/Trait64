@@ -122,6 +122,7 @@ int workshopChecks(const QString &folder); // workshop_checks.cpp
 int trainingChecks(const QString &folder); // training_checks.cpp
 int readingChecks(const QString &folder);  // reading_checks.cpp
 int absurdChecks(const QString &folder);   // absurd_checks.cpp
+int randomClicks(const QString &folder);   // absurd_checks.cpp
 
 int main(int argc, char **argv) {
     QGuiApplication app(argc, argv);
@@ -143,6 +144,8 @@ int main(int argc, char **argv) {
             return readingChecks(dir.path());
         if (app.arguments().contains("--absurd"))
             return absurdChecks(dir.path());
+        if (app.arguments().contains("--random-clicks"))
+            return randomClicks(dir.path());
         if (app.arguments().contains("--training"))
             return trainingChecks(dir.path());
         if (app.arguments().contains("--ui-layout"))

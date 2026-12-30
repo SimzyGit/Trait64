@@ -7,7 +7,7 @@ trait64_version="${2:?Release version required}"
 [[ "$trait64_debian" == 12 || "$trait64_debian" == 13 ]]
 [[ "$trait64_version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-(beta|rc|dev)\.(0|[1-9][0-9]*))?$ ]]
 apt-get update
-apt-get install -y --no-install-recommends ca-certificates git file curl python3 build-essential cmake ninja-build libarchive-dev libsqlite3-dev qt6-base-dev qt6-declarative-dev libpulse-dev qml6-module-qtqml qml6-module-qtqml-models qml6-module-qtqml-workerscript qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtquick-dialogs qml6-module-qtquick-templates qml6-module-qtquick-window libqt6sql6-sqlite libqt6svg6 qt6-wayland fonts-dejavu-core stockfish patchelf desktop-file-utils
+apt-get install -y --no-install-recommends ca-certificates git file curl python3 build-essential cmake ninja-build libarchive-dev libsqlite3-dev qt6-base-dev qt6-declarative-dev libpulse-dev qml6-module-qtqml qml6-module-qtqml-models qml6-module-qtqml-workerscript qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtquick-dialogs qml6-module-qt-labs-folderlistmodel qml6-module-qtquick-templates qml6-module-qtquick-window libqt6sql6-sqlite libqt6svg6 qt6-wayland fonts-dejavu-core stockfish patchelf desktop-file-utils
 # L'annonce des coups : la voix du système par speech-dispatcher.
 apt-get install -y --no-install-recommends qt6-speech-dev qt6-speech-speechd-plugin qt6-serialport-dev qt6-connectivity-dev qt6-pdf-dev
 if apt-cache show qt6-svg-plugins >/dev/null 2>&1; then apt-get install -y --no-install-recommends qt6-svg-plugins; fi

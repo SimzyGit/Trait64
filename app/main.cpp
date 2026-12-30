@@ -21,6 +21,8 @@
 #include <QFileOpenEvent>
 #include <QIcon>
 #include <QQmlApplicationEngine>
+#include <QQmlComponent>
+#include <memory>
 #include <QQmlContext>
 #include <QQuickItem>
 #include <QQuickItemGrabResult>
@@ -58,6 +60,24 @@ class Application : public QGuiApplication {
 };
 
 // Ouvre le logiciel et rend son code de sortie ; lève une erreur si la bibliothèque ne s'ouvre pas.
+// Là où le bureau n'offre pas de fenêtre « Ouvrir » à Qt, Qt dessine la sienne ; s'il lui manque
+// un module, il tombe au lieu de le dire. Le paquet doit donc l'apporter : on l'ouvre pour voir.
+static bool opensFiles([[maybe_unused]] QQmlEngine &engine) {
+#if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
+    for (const char *kind : {"FileDialog", "FolderDialog"}) {
+        QQmlComponent component(&engine);
+        component.setData(QString("import QtQuick.Dialogs\n%1 { options: %1.DontUseNativeDialog }").arg(kind).toUtf8(), {});
+        const std::unique_ptr<QObject> dialog(component.create());
+        if (!dialog) {
+            qCritical() << component.errorString();
+            return false;
+        }
+        QMetaObject::invokeMethod(dialog.get(), "open");
+        QMetaObject::invokeMethod(dialog.get(), "close");
+    }
+#endif
+    return true;
+}
 static int openTrait64(Application &app, const QString &data, bool smoke, const QElapsedTimer &launch,
                        t64::Startup *startup) {
     Controller controller(data);
@@ -233,6 +253,10 @@ static int openTrait64(Application &app, const QString &data, bool smoke, const 
         // Le temps qu’une lecture de la bibliothèque finisse, si la page en lance une.
         QTimer::singleShot(sweep + 500 + qEnvironmentVariableIntValue("T64_SCREENSHOT_WAIT"), &app, [&, window, screenshot] {
             if (screenshot.isEmpty()) {
+                if (!opensFiles(engine)) {
+                    app.exit(7);
+                    return;
+                }
                 qInfo() << "Desktop smoke test completed";
                 app.exit(qmlWarnings ? 5 : 0);
                 return;

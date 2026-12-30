@@ -37,8 +37,8 @@ TDialog {
             return
         }
         root.backend.buildOnlineReport(root.source, {
-            speeds: speed.currentIndex === 0 ? [] : speed.model[speed.currentIndex].values,
-            ratings: floor.currentIndex === 0 ? [] : floor.model[floor.currentIndex].values
+            speeds: speed.currentIndex > 0 ? speed.model[speed.currentIndex].values : [],
+            ratings: floor.currentIndex > 0 ? floor.model[floor.currentIndex].values : []
         })
     }
     onOpened: load()
@@ -342,7 +342,7 @@ TDialog {
                         text: (modelData.white || "?") + " — " + (modelData.black || "?") + elo + "   "
                               + (modelData.result || "*") + "   " + day
                               + (modelData.event ? "   " + modelData.event : "")
-                        color: hover.hovered ? root.p.accent : root.p.foreground
+                        color: hover.hovered ? root.p.accentColor : root.p.foreground
                         elide: Text.ElideRight
                         HoverHandler {id: hover; cursorShape: Qt.PointingHandCursor}
                         GamePeek {gameId: root.online ? 0 : modelData.id; hovered: hover.hovered}

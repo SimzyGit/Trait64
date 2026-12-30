@@ -40,8 +40,8 @@ ColumnLayout {
         if (!root.active)
             return
         root.backend.buildOnlineReport(root.source, {
-            speeds: speed.currentIndex === 0 ? [] : speed.model[speed.currentIndex].values,
-            ratings: floor.currentIndex === 0 ? [] : floor.model[floor.currentIndex].values
+            speeds: speed.currentIndex > 0 ? speed.model[speed.currentIndex].values : [],
+            ratings: floor.currentIndex > 0 ? floor.model[floor.currentIndex].values : []
         })
     }
     onActiveChanged: ask()

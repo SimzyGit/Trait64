@@ -7,7 +7,13 @@
 #include <QElapsedTimer>
 #include <QMetaMethod>
 #include <QNetworkProxy>
+#include <QQmlApplicationEngine>
+#include <QQmlContext>
+#include <QQuickWindow>
+#include <QRandomGenerator>
+#include <QRegularExpression>
 #include <QTest>
+#include <array>
 #include <iostream>
 
 void check(bool ok, const char *message);
@@ -35,16 +41,101 @@ QVariant absurd(const QMetaType &type, int round) {
     default: return {};
     }
 }
+// Rien ne sort de la machine, ni du dossier de l'essai.
+class Alone {
+  public:
+    explicit Alone(const QString &folder) {
+        QNetworkProxy::setApplicationProxy(QNetworkProxy(QNetworkProxy::HttpProxy, "127.0.0.1", 1));
+        for (const char *scheme : schemes)
+            QDesktopServices::setUrlHandler(scheme, &deaf_, "ignore");
+        QDir().mkpath(folder + "/ici");
+        QDir::setCurrent(folder + "/ici"); // ce qu'un nom de fichier absurde ferait écrire
+    }
+    ~Alone() {
+        for (const char *scheme : schemes)
+            QDesktopServices::unsetUrlHandler(scheme);
+    }
+
+  private:
+    static constexpr std::array schemes{"http", "https", "file", "mailto"};
+    Deaf deaf_;
+};
+QStringList complaints; // ce que l'interface reproche à ses propres fichiers
 } // namespace
 
+// Des clics, des glissés et des touches au hasard, sur toutes les pages de la vraie fenêtre.
+// La graine est affichée : la même refait exactement le même parcours.
+int randomClicks(const QString &folder) {
+    const Alone alone(folder);
+    const auto asked = qEnvironmentVariableIntValue("T64_SEED"), seconds = qEnvironmentVariableIntValue("T64_SECONDS");
+    const quint32 seed = asked > 0 ? quint32(asked) : 64;
+    QRandomGenerator chance(seed);
+    Controller c(folder + "/hasard");
+    c.loadExamples();
+    QQmlApplicationEngine engine;
+    engine.rootContext()->setContextProperty("controller", &c);
+    qInstallMessageHandler([](QtMsgType, const QMessageLogContext &, const QString &text) {
+        static const QRegularExpression wrong("TypeError|ReferenceError|Binding loop|Unable to assign|is not a function");
+        if (text.contains(wrong))
+            complaints << text;
+    });
+    const bool phone = QCoreApplication::arguments().contains("--phone");
+    engine.load(QUrl(phone ? "qrc:/ui/MobileMain.qml" : "qrc:/ui/Main.qml"));
+    check(!engine.rootObjects().isEmpty(), "The window opens");
+    auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
+    window->resize(phone ? QSize(390, 844) : QSize(1280, 800));
+    const bool talk = qEnvironmentVariableIsSet("T64_ABSURD");
+    static const QList<int> keys{Qt::Key_Escape, Qt::Key_Return, Qt::Key_Tab, Qt::Key_Left, Qt::Key_Right, Qt::Key_Up,
+                                 Qt::Key_Down, Qt::Key_Space, Qt::Key_Delete, Qt::Key_A, Qt::Key_E, Qt::Key_4, Qt::Key_Z,
+                                 Qt::Key_F, Qt::Key_N, Qt::Key_PageDown, Qt::Key_Home, Qt::Key_End, Qt::Key_F1};
+    QElapsedTimer clock;
+    clock.start();
+    int gestures = 0;
+    qint64 longest = 0;
+    while (clock.elapsed() < (seconds > 0 ? seconds : 20) * 1000) {
+        const QPoint at(chance.bounded(window->width()), chance.bounded(window->height()));
+        const int what = chance.bounded(100);
+        if (talk)
+            std::cerr << gestures << ' ' << what << ' ' << at.x() << ',' << at.y() << std::endl;
+        QElapsedTimer gesture;
+        gesture.start();
+        if (what < 3)
+            window->setProperty("page", chance.bounded(phone ? 5 : 10));
+        else if (what < 65)
+            QTest::mouseClick(window, Qt::LeftButton, {}, at);
+        else if (what < 70)
+            QTest::mouseClick(window, Qt::RightButton, {}, at);
+        else if (what < 74)
+            QTest::mouseDClick(window, Qt::LeftButton, {}, at);
+        else if (what < 80) {
+            QTest::mousePress(window, Qt::LeftButton, {}, at);
+            QTest::mouseMove(window, QPoint(chance.bounded(window->width()), chance.bounded(window->height())));
+            QTest::mouseRelease(window, Qt::LeftButton, {}, QPoint(chance.bounded(window->width()), chance.bounded(window->height())));
+        } else if (what < 90)
+            QTest::keyClick(window, Qt::Key(keys[chance.bounded(int(keys.size()))]));
+        else if (what < 94) // Ctrl+Q ferme le programme, les autres sont bienvenus
+            QTest::keyClick(window, Qt::Key(keys[chance.bounded(int(keys.size()))]), Qt::ControlModifier);
+        else
+            QTest::keyClick(window, Qt::Key_Escape); // sans quoi l'on resterait dans la première fenêtre ouverte
+        QCoreApplication::processEvents();
+        longest = std::max(longest, gesture.elapsed());
+        if (talk && gesture.elapsed() > 300)
+            std::cerr << "  lent : " << gesture.elapsed() << " ms" << std::endl;
+        ++gestures;
+        if (!window->isVisible())
+            window->show();
+    }
+    qInstallMessageHandler(nullptr);
+    complaints.removeDuplicates();
+    for (const auto &each : complaints)
+        std::cerr << "  " << each.toStdString() << '\n';
+    std::cout << gestures << " gestes, graine " << seed << ", le plus long " << longest << " ms\n";
+    check(complaints.isEmpty(), "Random clicks never make the interface complain");
+    return 0;
+}
+
 int absurdChecks(const QString &folder) {
-    // Aucun appel ne sort de la machine.
-    QNetworkProxy::setApplicationProxy(QNetworkProxy(QNetworkProxy::HttpProxy, "127.0.0.1", 1));
-    Deaf deaf;
-    for (const char *scheme : {"http", "https", "file", "mailto"})
-        QDesktopServices::setUrlHandler(scheme, &deaf, "ignore");
-    QDir().mkpath(folder + "/ici");
-    QDir::setCurrent(folder + "/ici"); // ce qu'un nom de fichier absurde ferait écrire
+    const Alone alone(folder);
     Controller c(folder + "/absurde");
     c.setPreference("enginePath", QString());
     c.newGame();
@@ -113,8 +204,6 @@ int absurdChecks(const QString &folder) {
     c.newGame();
     c.move("d2d4");
     check(c.state()["node"].toInt() == 1, "The program still plays after all of it");
-    for (const char *scheme : {"http", "https", "file", "mailto"})
-        QDesktopServices::unsetUrlHandler(scheme);
     std::cout << called << " appels absurdes\n";
     return 0;
 }

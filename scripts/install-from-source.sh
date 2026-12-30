@@ -22,7 +22,7 @@ sudo apt-get install --no-install-recommends -y \
     build-essential cmake ninja-build python3 file libarchive-dev libsqlite3-dev qt6-base-dev qt6-declarative-dev \
     qml6-module-qtqml qml6-module-qtqml-models qml6-module-qtqml-workerscript \
     qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts \
-    qml6-module-qtquick-dialogs qml6-module-qtquick-templates qml6-module-qtquick-window \
+    qml6-module-qtquick-dialogs qml6-module-qt-labs-folderlistmodel qml6-module-qtquick-templates qml6-module-qtquick-window \
     libqt6sql6-sqlite libqt6svg6 qt6-wayland fonts-dejavu-core stockfish
 # Debian 13 splits image-format plugins out of libqt6svg6.
 if apt-cache show qt6-svg-plugins >/dev/null 2>&1; then

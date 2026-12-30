@@ -312,7 +312,11 @@ Item {
             Component {
                 id: flowComment
                 Label {
-                    width: Math.min(implicitWidth, flow.width)
+                    id: comment
+                    // Mesuré à part : la largeur naturelle d'un texte qui se replie dépend de la
+                    // sienne, et l'interface tournait en rond.
+                    TextMetrics { id: natural; font: comment.font; text: comment.text.replace(/<[^>]*>/g, "") }
+                    width: Math.min(Math.ceil(natural.advanceWidth) + leftPadding + rightPadding + 1, flow.width)
                     topPadding: 3; leftPadding: 2; rightPadding: 4
                     text: root.linked(parent.token.text)
                     textFormat: text === parent.token.text ? Text.PlainText : Text.StyledText; wrapMode: Text.Wrap
