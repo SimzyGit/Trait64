@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Chaque phrase montrée au joueur doit avoir sa traduction anglaise.
+"""Chaque phrase montrée au joueur doit être traduite dans les douze langues.
 
 Le logiciel est écrit en français ; l'anglais vient de translations/en.json, cherché
 par le texte source. Une phrase sans entrée retombe sur le français : l'interface
@@ -46,16 +46,16 @@ def wanted():
                         yield path.relative_to(root), phrase
 
 
-# L'anglais et l'espagnol : toutes les phrases, mêmes marques %1. Les autres langues
-# retombent sur l'anglais pour une phrase manquante : seules leurs marques comptent.
+# Toutes les phrases, avec les mêmes marques %1. Une langue marquée False retombe sur
+# l'anglais pour une phrase manquante : seules ses marques comptent alors.
 def catalogue(code):
     return json.loads((root / "translations" / f"{code}.json").read_text(encoding="utf-8"))
 catalogues = {"anglaise": (translations, True), "espagnole": (catalogue("es"), True),
-              "allemande": (catalogue("de"), False), "italienne": (catalogue("it"), False),
-              "portugaise": (catalogue("pt"), False), "néerlandaise": (catalogue("nl"), False),
-              "russe": (catalogue("ru"), False), "ukrainienne": (catalogue("uk"), False),
-              "turque": (catalogue("tr"), False), "grecque": (catalogue("el"), False),
-              "ouzbèke": (catalogue("uz"), False), "chinoise": (catalogue("zh"), False)}
+              "allemande": (catalogue("de"), True), "italienne": (catalogue("it"), False),
+              "portugaise": (catalogue("pt"), True), "néerlandaise": (catalogue("nl"), False),
+              "russe": (catalogue("ru"), True), "ukrainienne": (catalogue("uk"), False),
+              "turque": (catalogue("tr"), True), "grecque": (catalogue("el"), False),
+              "ouzbèke": (catalogue("uz"), True), "chinoise": (catalogue("zh"), False)}
 failed = 0
 for name, (catalogue, complete) in catalogues.items():
     missing = sorted({(str(path), phrase) for path, phrase in wanted() if phrase not in catalogue}) if complete else []
@@ -71,4 +71,4 @@ for name, (catalogue, complete) in catalogues.items():
 if failed:
     raise SystemExit(1)
 
-print(f"{len(set(p for _, p in wanted()))} phrases, toutes traduites en anglais et en espagnol ; marques justes en allemand, italien, portugais et néerlandais")
+print(f"{len(set(p for _, p in wanted()))} phrases, traduites en {len(catalogues)} langues, marques justes")

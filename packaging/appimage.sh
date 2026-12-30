@@ -41,7 +41,11 @@ trait64_sound="${trait64_stage}/t64sound.so"
 mv "${trait64_stage}/AppDir/usr/lib/trait64/t64sound.so" "${trait64_sound}"
 rmdir "${trait64_stage}/AppDir/usr/lib/trait64"
 export QMAKE=/usr/bin/qmake6
-export QML_SOURCES_PATHS="${trait64_root}/ui"
+# Les fenêtres « Ouvrir » et « Enregistrer » de Qt prennent ce module sans l'annoncer dans
+# un fichier QML lisible : l'outil ne le voit pas, on le lui nomme.
+mkdir -p "${trait64_stage}/qml"
+printf 'import QtQuick\nimport Qt.labs.folderlistmodel\nItem {}\n' > "${trait64_stage}/qml/Modules.qml"
+export QML_SOURCES_PATHS="${trait64_root}/ui:${trait64_stage}/qml"
 export EXTRA_QT_MODULES='svg;sql'
 export EXTRA_PLATFORM_PLUGINS='libqoffscreen.so;libqwayland-egl.so;libqwayland-generic.so'
 export APPIMAGE_EXTRACT_AND_RUN=1

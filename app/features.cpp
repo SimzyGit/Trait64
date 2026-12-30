@@ -29,6 +29,7 @@
 #include <QUrl>
 #include <QtConcurrent>
 #include <algorithm>
+#include <array>
 #include <cmath>
 using t64::require;
 
@@ -2566,25 +2567,36 @@ QVariantList Controller::squaresForFen(const QString &fen, const QString &lastUc
     // Les mêmes cases que l'échiquier principal, mais pour une position quelconque et
     // sans toucher à l'étude ouverte : c'est ce qui permet un aperçu dans la
     // bibliothèque sans quitter l'onglet ni perdre ce qu'on analysait.
-    // Une position sans roi (diagramme d'étude, texte abîmé) se dessine, mais n'est pas jouée :
-    // y chercher un échec lirait hors de l'échiquier.
+    // Une position sans roi (diagramme d'étude, texte abîmé) se dessine, mais chess::Board
+    // chercherait ses rois hors de l'échiquier : les pièces se lisent donc dans la FEN.
+    const auto placement = fen.section(' ', 0, 0);
+    std::array<QChar, 64> pieces{};
+    int rank = 7, file = 0;
+    for (const auto c : placement) {
+        if (c == '/')
+            --rank, file = 0;
+        else if (c >= '1' && c <= '8')
+            file += c.digitValue();
+        else if (rank >= 0 && file < 8 && QStringView(u"PNBRQKpnbrqk").contains(c))
+            pieces[size_t(rank * 8 + file++)] = c;
+    }
+    int threatened = -1;
+    if (placement.count('K') == 1 && placement.count('k') == 1) {
+        const chess::Board board(fen.toStdString());
+        if (board.inCheck())
+            threatened = board.kingSq(board.sideToMove()).index();
+    }
     QVariantList cells;
-    const chess::Board board(fen.toStdString());
-    const bool kings = board.pieces(chess::PieceType::KING, chess::Color::WHITE).count() == 1 &&
-                       board.pieces(chess::PieceType::KING, chess::Color::BLACK).count() == 1;
-    const int threatened = kings && board.inCheck() ? board.kingSq(board.sideToMove()).index() : -1;
     auto squareName = [](int i) { return QString(QChar('a' + i % 8)) + QChar('1' + i / 8); };
     for (int i = 0; i < 64; ++i) {
-        const auto p = board.at(chess::Square(i));
-        const bool occupied = p != chess::Piece::NONE;
+        const auto piece = pieces[size_t(i)];
+        const bool occupied = !piece.isNull(), white = piece.isUpper();
         static const QStringList glyphs = {"♟", "♞", "♝", "♜", "♛", "♚"};
         cells << QVariantMap{
             {"square", squareName(i)},
-            {"piece", occupied ? glyphs[int(p.type())] : QString()},
-            {"code", occupied ? (p.color() == chess::Color::WHITE ? QString("w") : QString("b")) +
-                                    QString("PNBRQK")[int(p.type())]
-                              : QString()},
-            {"white", occupied && p.color() == chess::Color::WHITE},
+            {"piece", occupied ? glyphs[QStringView(u"PNBRQK").indexOf(piece.toUpper())] : QString()},
+            {"code", occupied ? QString(white ? "w" : "b") + piece.toUpper() : QString()},
+            {"white", occupied && white},
             {"occupied", occupied},
             {"legal", false},
             {"last",

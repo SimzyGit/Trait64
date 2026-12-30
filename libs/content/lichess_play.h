@@ -49,7 +49,7 @@ class LichessPlay : public QObject {
     // La partie, telle qu'elle s'ouvrira sur l'échiquier d'analyse.
     std::string pgn() const { return game_.pgn(); }
     // Une cadence de Lichess : durée + 40 incréments, en secondes.
-    static bool seekable(int minutes, int increment) { return minutes * 60 + 40 * increment >= 480; }
+    static bool seekable(int minutes, int increment) { return minutes * 60LL + 40LL * increment >= 480; }
 
   signals:
     void stateChanged();

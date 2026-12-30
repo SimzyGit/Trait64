@@ -206,7 +206,7 @@ Le paquet Debian s’installe depuis un terminal : le double-clic ne mène nulle
 <details>
 <summary><b>Confort</b></summary>
 
-- Interface façon ChessBase (ruban et onglets), façon En Croissant (barre latérale) ou personnalisée ; échiquier redimensionnable ; notation en liste ou en ligne ; treize jeux de sons (et vos MP3) ; thème clair ou sombre ; taille d’interface réglable ; français, anglais, espagnol, allemand, italien, portugais et néerlandais, et les écrans principaux en russe, ukrainien, turc, grec, ouzbek et chinois ; **Ctrl K** pour la palette de commandes.
+- Interface façon ChessBase (ruban et onglets), façon En Croissant (barre latérale) ou personnalisée ; échiquier redimensionnable ; notation en liste ou en ligne ; treize jeux de sons (et vos MP3) ; thème clair ou sombre ; taille d’interface réglable ; français, anglais, espagnol, allemand, italien, portugais, néerlandais, russe, ukrainien, turc, grec, ouzbek et chinois ; **Ctrl K** pour la palette de commandes.
 - **Synchronisation entre appareils** par un dossier, un serveur WebDAV (Nextcloud…) ou FTP, toujours chiffrée par votre phrase de passe.
 - **Version portable** : le logiciel et vos bases sur une clé USB.
 - Démarrage en une demi-seconde environ ; l’interface ne consomme que 1,5 % d’un cœur pendant que le moteur calcule.

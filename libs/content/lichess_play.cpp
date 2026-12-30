@@ -220,6 +220,7 @@ void LichessPlay::playComputer(int level, int minutes, int increment, const QStr
         return;
     cancel();
     wait();
+    minutes = std::clamp(minutes, 0, 180), increment = std::clamp(increment, 0, 180);
     post("/api/challenge/ai",
          {{"level", QString::number(std::clamp(level, 1, 8))}, {"clock.limit", QString::number(minutes * 60)},
           {"clock.increment", QString::number(increment)}, {"color", colour}},

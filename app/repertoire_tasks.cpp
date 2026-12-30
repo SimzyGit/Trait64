@@ -601,9 +601,9 @@ void Controller::gotoStudyChapter(qint64 game) {
 
 void Controller::stepStudyChapter(int delta) {
     const auto chapters = studyNav_.value("chapters").toList();
-    const int next = studyNav_.value("index", -1).toInt() + delta;
+    const qint64 next = studyNav_.value("index", -1).toLongLong() + delta;
     if (next >= 0 && next < chapters.size())
-        gotoStudyChapter(chapters[next].toMap()["id"].toLongLong());
+        gotoStudyChapter(chapters[qsizetype(next)].toMap()["id"].toLongLong());
 }
 
 void Controller::syncStudyFile(qint64 source) {

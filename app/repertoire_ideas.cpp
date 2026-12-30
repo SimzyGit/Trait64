@@ -151,6 +151,7 @@ void Controller::suggestRepertoire(const QVariantMap &options) {
 void Controller::findHumanGaps(qint64 repertoireId, int elo) {
     if (humanGaps_["running"].toBool())
         return;
+    elo = std::clamp(elo, 0, 4000);
     // Le Maia installé le plus proche de ce niveau.
     QString maia, title;
     int distance = 1 << 30;

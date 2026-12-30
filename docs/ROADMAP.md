@@ -16,7 +16,7 @@ Ce qui reste à faire, du plus utile au moins urgent. Ce qui est livré se lit d
 - [ ] Lecture automatique d'une feuille de partie manuscrite : peu fiable aujourd'hui, la saisie assistée à côté de la photo la remplace.
 - [ ] Livres scannés sur téléphone : la lecture demande Tesseract, installé sur l'ordinateur.
 - [ ] Leçons : traduire en français les longs commentaires de Capablanca et de Tarrasch, aujourd'hui en anglais ou en portugais.
-- [ ] Finir le russe, l'ukrainien, le turc, le grec, l'ouzbek et le chinois : les écrans principaux sont traduits, le reste retombe sur l'anglais.
+- [ ] Faire relire le russe, l'ukrainien, le turc, le grec, l'ouzbek et le chinois par des joueurs dont c'est la langue.
 - [ ] Relais d'analyse à plusieurs : les longues études dépassent la taille d'un message.
 - [ ] Traductions relues par des joueurs de chaque langue.
 

@@ -87,6 +87,7 @@ int Controller::reviewTimeCeiling(int depth) const {
     // demandée, bien avant. Il n'existe que pour qu'une position coriace ne retienne pas
     // une file de plusieurs milliers de parties. Il croît avec la profondeur, puisque le
     // temps nécessaire pour l'atteindre croît lui aussi.
+    depth = std::clamp(depth, 0, 50);
     return std::clamp(depth * depth * 4, 200, 10000);
 }
 void Controller::reviewImported(int depth, int profile) {
