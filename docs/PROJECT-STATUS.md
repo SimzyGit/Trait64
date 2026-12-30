@@ -6,7 +6,7 @@ Ce document présente **le code fusionné dans `main` et les versions réellemen
 
 ## Dernière version publiée
 
-**[v1.14.0](https://github.com/SimzyGit/Trait64/releases/tag/v1.14.0)** — décembre 2026. Téléchargements réparés sur Android, exercices tirés de ses propres fautes, dix mille puzzles inclus, structures de pions dans le bilan et la préparation, livres PDF et EPUB à côté de l'échiquier, étude à plusieurs, tournois à venir, six langues traduites en partie, paquets Linux ARM et Mac Intel. Le téléchargement est vérifié sur un Android 14 simulé, sans appareil réel. ([Notes de version](RELEASE-NOTES.md)).
+**[v1.14.1](https://github.com/SimzyGit/Trait64/releases/tag/v1.14.1)** — décembre 2026. Fermeture au lancement sous certains Linux évitée, imports et grandes bases plus rapides, sauvegardes qui ne remplissent plus le disque, allemand, italien, portugais et néerlandais complets. Douze fichiers publiés, sommes de contrôle vérifiées. ([Notes de version](RELEASE-NOTES.md)).
 
 Les versions précédentes sont dans les [notes de version](RELEASE-NOTES.md).
 
