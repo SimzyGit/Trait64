@@ -13,7 +13,7 @@ Protections en place :
 - **Synchronisation** : paquet chiffré en AES-256 (WinZip AES, authentifié) ; un paquet en clair déposé dans le dossier partagé est refusé.
 - **Jetons Lichess et GitHub** : jamais synchronisés ni copiés dans les diagnostics ; fichier de réglages et dossier de données lisibles par leur seul propriétaire.
 - **Connexion Lichess** : OAuth avec PKCE et paramètre `state`, sur la boucle locale seulement.
-- **Base de données** : requêtes SQL paramétrées ; `trusted_schema` coupé, si bien qu'un fichier reçu n'exécute rien par ses vues ou ses déclencheurs.
+- **Base de données** : requêtes SQL paramétrées ; une base `.db3` reçue s'ouvre en lecture seule, `trusted_schema` coupé, si bien qu'elle n'exécute rien par ses vues.
 - **Mises à jour signées** : chaque paquet publié est signé en Ed25519 par la clé de publication (gardée dans les secrets GitHub) ; Trait64 ne propose qu'une version dont la signature, liée à la version, au nom et à l'empreinte SHA-256 du fichier, est valide. Un compte GitHub compromis ne suffit pas à diffuser une fausse version.
 
 Points sensibles connus : Trait64 lance les moteurs UCI que vous choisissez avec vos droits, télécharge moteurs, bases et mises à jour en vérifiant leur empreinte SHA-256, et lit des fichiers PGN, EPD et `.t64` potentiellement hostiles (limites de taille et de profondeur décrites dans le README).

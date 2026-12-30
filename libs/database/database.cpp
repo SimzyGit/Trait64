@@ -79,8 +79,6 @@ Database::Database(const QString &path) : connection_(QUuid::createUuid().toStri
         if (!db_.open())
             throw std::runtime_error(db_.lastError().text().toStdString());
         QSqlQuery version(db_);
-        // Une bibliothèque reçue d'ailleurs ne lance aucune fonction sensible par son schéma.
-        version.exec("PRAGMA trusted_schema=OFF");
         version.exec("PRAGMA user_version");
         version.next();
         const int v = version.value(0).toInt();

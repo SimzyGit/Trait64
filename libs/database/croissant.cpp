@@ -32,6 +32,8 @@ struct Connection {
     }
     Connection(const Connection &) = delete;
     Connection &operator=(const Connection &) = delete;
+    // Seulement ici, en lecture : dans la bibliothèque, le SQLite 3.40 de Debian 12 refuserait alors
+    // la recherche plein texte, donc toute nouvelle partie.
     bool open() { return db.open() && QSqlQuery(db).exec("PRAGMA trusted_schema=OFF"); }
 };
 QString textValue(const QSqlQuery &query, const char *column) {

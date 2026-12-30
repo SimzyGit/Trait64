@@ -54,8 +54,6 @@ QVariantMap Database::salvage(const QString &source, const QString &target,
         if (!db.open())
             fail(db.lastError().text());
         QSqlQuery q(db);
-        // La base abîmée vient de n'importe où : ses déclencheurs et ses vues n'appellent rien.
-        q.exec("PRAGMA trusted_schema=OFF");
         q.prepare("ATTACH DATABASE ? AS old");
         q.addBindValue(source);
         if (!q.exec() || !q.exec("SELECT count(*) FROM old.sqlite_master"))
