@@ -297,6 +297,22 @@ ApplicationWindow {
     color: bg
     font.family: controller.preferences.fontFamily
     font.pixelSize: Math.round(12*textScale)
+    // La fenêtre « Ouvrir » dessinée par Qt, là où le bureau n'en offre pas, peint le chemin sur
+    // un blanc fixe : illisible en thème sombre. On lui rend la couleur du thème.
+    function tintPath(item) {
+        if (item.upButtonSpacing !== undefined && item.background) {
+            item.background.color = win.panel
+            return true
+        }
+        for (var i = 0; i < item.children.length; ++i)
+            if (tintPath(item.children[i])) return true
+        return false
+    }
+    Connections {
+        target: win.Overlay.overlay
+        enabled: Qt.platform.os === "linux" && !win.light
+        function onVisibleChildrenChanged() { win.tintPath(target) }
+    }
     function contrast(c){function linear(v){return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4)}return .2126*linear(c.r)+.7152*linear(c.g)+.0722*linear(c.b)>.179?"#171b21":"#ffffff"}
     property double selectedBaseId:0
     // Plusieurs bases ouvertes ensemble : la liste, l'arbre et les filtres portent sur toutes.
@@ -1940,7 +1956,7 @@ objectName:"analysisSplit"
     LazyDialog {id:importsDialog;Imports {objectName:"importsDialog";backend:controller}}
     LazyDialog {id:engineCatalog;Downloads {objectName:"engineCatalog";engines:true;backend:controller;onConfigureEngines:settingsDialog.open()}}
     Native.FileDialog {id:sourceExportDialog;title:qsTr("Exporter cette base");fileMode:Native.FileDialog.SaveFile;defaultSuffix:selectedNameFilter.extensions[0]||"pgn";nameFilters:win.baseFilters;onAccepted:controller.exportSource(selectedFile.toString(),baseBox.currentValue)}
-    Native.FileDialog {id:importDialog;title:qsTr("Importer des parties");nameFilters:[qsTr("Parties, positions et bases (*.pgn *.zip *.7z *.zst *.gz *.bz2 *.xz *.t64 *.epd *.fen *.db3 *.si3 *.si4 *.si5 *.cbh *.2cbh *.cbv *.cbz)"),qsTr("Tous les fichiers (*)")];onAccepted:labelImport.load().ask(selectedFile.toString())}
+    Native.FileDialog {id:importDialog;objectName:"importFilesDialog";title:qsTr("Importer des parties");nameFilters:[qsTr("Parties, positions et bases (*.pgn *.zip *.7z *.zst *.gz *.bz2 *.xz *.t64 *.epd *.fen *.db3 *.si3 *.si4 *.si5 *.cbh *.2cbh *.cbv *.cbz)"),qsTr("Tous les fichiers (*)")];onAccepted:labelImport.load().ask(selectedFile.toString())}
     Native.FileDialog {id:exportDialog;title:qsTr("Exporter en PGN, SCID, ChessBase…");fileMode:Native.FileDialog.SaveFile;defaultSuffix:selectedNameFilter.extensions[0]||"pgn";nameFilters:win.baseFilters.concat([qsTr("Page HTML autonome, étude ouverte (*.html)"),qsTr("Position EPD (*.epd)"),qsTr("Archive T64 expérimentale (*.t64)")]);onAccepted:controller.exportFile(selectedFile.toString(),win.exportAll)}
     Native.FileDialog {id:diagnosticDialog;title:qsTr("Enregistrer le journal de diagnostic");fileMode:Native.FileDialog.SaveFile;defaultSuffix:"txt";nameFilters:[qsTr("Texte (*.txt)")];onAccepted:controller.exportDiagnostic(selectedFile.toString())}
     Native.FileDialog {id:backupDialog;title:qsTr("Créer une sauvegarde complète");fileMode:Native.FileDialog.SaveFile;defaultSuffix:"sqlite";nameFilters:[qsTr("Bibliothèque Trait64 (*.sqlite)")];onAccepted:controller.backup(selectedFile.toString())}
