@@ -285,7 +285,7 @@ void Database::fillWinningPositions() {
     while (q.next())
         jobs.push_back({q.value(0).toLongLong(), q.value(1).toLongLong(), q.value(2).toLongLong()});
     for (const auto &[job, game, depth] : jobs)
-        recordGameReview(job, game, int(depth));
+        together("game_review", [&] { recordGameReview(job, game, int(depth)); });
 }
 qint64 Database::createAnalysisJob(const QString &pgn, const QVariantMap &config, bool variations,
                                    int total, qint64 gameId) {
@@ -393,6 +393,9 @@ QVariantList Database::analysisResults(qint64 id, int offset, int limit) const {
 void Database::setAnalysisStatus(qint64 id, const QString &status, const QString &error) {
     require(QStringList{"queued", "running", "paused", "completed", "failed"}.contains(status),
             "État d’analyse invalide.");
+    together("analysis_status", [&] { writeAnalysisStatus(id, status, error); });
+}
+void Database::writeAnalysisStatus(qint64 id, const QString &status, const QString &error) {
     QSqlQuery q(db_);
     q.prepare("UPDATE analysis_jobs SET status=?,error=?,updated=strftime('%Y-%m-%dT%H:%M:%fZ','now') "
               "WHERE id=? AND (?!='completed' OR done=total)");
@@ -425,7 +428,7 @@ void Database::setAnalysisStatus(qint64 id, const QString &status, const QString
     // Le bilan chiffré est calculé ici, une fois, pendant que les évaluations sont sous
     // la main. Un échec ne doit pas annuler l'analyse elle-même, qui est bien terminée.
     try {
-        recordGameReview(id, game, depth);
+        together("game_review", [&] { recordGameReview(id, game, depth); });
     } catch (const std::exception &) {
     }
 }

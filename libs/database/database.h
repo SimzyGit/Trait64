@@ -606,6 +606,7 @@ class Database {
     mutable std::map<QString, QSqlQuery> statements_;
     mutable bool lateValid_ = false, lateSparse_ = false;
     mutable qint64 lateKey_ = 0, lateState_ = 0;
+    void writeAnalysisStatus(qint64 id, const QString &status, const QString &error);
     // Calcule et enregistre le bilan chiffré d'une analyse menée à son terme.
     void recordGameReview(qint64 job, qint64 game, int depth);
     QHash<int, MoveVerdict> jobVerdicts(qint64 job) const;
@@ -618,5 +619,7 @@ class Database {
     QSqlDatabase db_;
     void sql(const QString &query) const;
     void lockFor(const QString &name) const;
+    // Tout ou rien, et une seule écriture sur le disque au lieu d'une par requête.
+    void together(const QString &name, const std::function<void()> &work) const;
 };
 } // namespace t64

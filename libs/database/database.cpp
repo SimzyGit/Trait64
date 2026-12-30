@@ -90,6 +90,10 @@ Database::Database(const QString &path) : connection_(QUuid::createUuid().toStri
         require((v == 0 && appId.value(0).toInt() == 0) || (v >= 1 && appId.value(0).toInt() == 1412830276),
               "Ce fichier n’est pas une bibliothèque Trait64.");
         appId.finish();
+        // Créer les tables n'attend pas le disque à chacune : le journal garde l'ordre, une
+        // coupure ne peut que faire refaire les dernières au prochain lancement.
+        sql("PRAGMA journal_mode=WAL");
+        sql("PRAGMA synchronous=NORMAL");
         if (v == 0) {
             require(db_.tables().isEmpty(), "Base SQLite inconnue : ouverture refusée.");
             if (!db_.transaction())
@@ -226,7 +230,6 @@ Database::Database(const QString &path) : connection_(QUuid::createUuid().toStri
             }
         fts_ = db_.tables().contains("games_fts");
         sql("PRAGMA foreign_keys=ON");
-        sql("PRAGMA journal_mode=WAL");
         sql("PRAGMA synchronous=FULL");
         sql(QString("PRAGMA cache_size=-%1").arg(defaultCacheKib));
     } catch (...) {
@@ -260,6 +263,18 @@ void Database::lockFor(const QString &name) const {
         sql("RELEASE " + name);
         throw;
     }
+}
+
+void Database::together(const QString &name, const std::function<void()> &work) const {
+    lockFor(name);
+    try {
+        work();
+    } catch (...) {
+        sql("ROLLBACK TO " + name);
+        sql("RELEASE " + name);
+        throw;
+    }
+    sql("RELEASE " + name);
 }
 
 Database::Prepared Database::prepare(const Game &game) {
