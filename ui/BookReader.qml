@@ -96,7 +96,7 @@ Item {
         ListView {
             visible: root.opened && root.searching && count > 0; Layout.fillWidth: true; Layout.preferredHeight: Math.min(contentHeight, root.height * .3); clip: true
             model: root.hits.length; ScrollBar.vertical: ScrollBar {}
-            delegate: ItemDelegate {
+            delegate: ItemDelegate { Accessible.name:text
                 required property int index
                 readonly property var hit: root.hits[index] || ({})
                 width: ListView.view.width; text: (hit.page + 1) + " · " + hit.text; onClicked: root.show(hit.page)

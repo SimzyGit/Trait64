@@ -96,3 +96,27 @@ void Controller::requestTerrains(int profileIndex) {
         }
     }));
 }
+
+void Controller::requestEndings(int profileIndex) {
+    const auto names = profileNames(profileIndex);
+    const int asked = ++endingAsked_;
+    endingStop_->store(true);
+    if (names.isEmpty()) {
+        emit endingsReady(profileIndex, {{"games", 0}});
+        return;
+    }
+    endingStop_ = std::make_shared<std::atomic_bool>(false);
+    auto *watcher = new QFutureWatcher<QVariantMap>(this);
+    connect(watcher, &QFutureWatcher<QVariantMap>::finished, this, [this, watcher, profileIndex, asked] {
+        watcher->deleteLater();
+        if (asked == endingAsked_)
+            emit endingsReady(profileIndex, watcher->result());
+    });
+    watcher->setFuture(QtConcurrent::run([path = db_->path(), names, stop = endingStop_]() -> QVariantMap {
+        try {
+            return t64::Database(path).endingReport(names, stop);
+        } catch (const std::exception &e) {
+            return {{"games", 0}, {"error", QString::fromUtf8(e.what())}};
+        }
+    }));
+}

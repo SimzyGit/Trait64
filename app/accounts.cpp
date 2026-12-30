@@ -196,12 +196,55 @@ void Controller::setAccountToken(int index, const QString &token) {
                                  : tr("Jeton lié au compte %1.").arg(account["user"].toString()));
 }
 
-void Controller::connectLichess() {
-    if (!lichessLogin_->start())
+void Controller::connectLichess(bool toPlay) {
+    if (!lichessLogin_->start(toPlay ? "board:play challenge:read challenge:write" : ""))
         return;
     QDesktopServices::openUrl(lichessLogin_->authorizeUrl());
     emit accountsChanged();
     emit message(tr("Lichess s’ouvre dans votre navigateur : autorisez Trait64, puis revenez ici."));
+}
+
+// ---- Jouer sur Lichess ----
+
+bool Controller::openLichessPlay() {
+    if (lichessPlay_.playing())
+        return true;
+    for (const auto &value : settings_.value("onlineAccounts").toList()) {
+        const auto account = value.toMap();
+        if (account["site"] != "lichess" || !account["play"].toBool() || account["token"].toString().isEmpty())
+            continue;
+        lichessPlay_.setAccount(account["user"].toString(), account["token"].toString());
+        lichessPlay_.connectAccount();
+        return true;
+    }
+    return false;
+}
+
+// Aucune aide pendant une partie contre quelqu'un : le moteur s'arrête, et requestEngine() ne
+// le relance pas tant qu'elle dure.
+void Controller::beginLichessGame() {
+    if (analysis_ || playing_)
+        stopPlaying();
+    engine_.stop();
+    if (drillEngine_)
+        drillEngine_->stop();
+    forgetEngineLines();
+    refresh();
+}
+
+void Controller::analyseLichessGame() {
+    if (lichessPlay_.playing())
+        return;
+    try {
+        auto games = t64::parsePgn(lichessPlay_.pgn(), 1);
+        if (games.empty())
+            throw std::runtime_error(tr("Aucune partie à ouvrir.").toStdString());
+        replaceGame(std::move(games.front()));
+        lichessPlay_.leave();
+        emit showAnalysis();
+    } catch (const std::exception &e) {
+        fail(e);
+    }
 }
 
 void Controller::cancelLichessLogin() {

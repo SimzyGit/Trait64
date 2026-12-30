@@ -3,6 +3,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import "Spoken.js" as Spoken
 ColumnLayout {
     id: root
     property var backend
@@ -31,7 +32,7 @@ ColumnLayout {
         Layout.fillWidth: true; Layout.preferredHeight: visible ? Math.min(contentHeight, 180 * root.p.uiScale) : 0
         visible: !root.chosen && count > 0; model: []
         ScrollBar.vertical: ScrollBar {}
-        delegate: ItemDelegate {
+        delegate: ItemDelegate { Accessible.name:Spoken.inside(contentItem)
             required property var modelData
             width: list.width; height: 40 * root.p.uiScale
             onClicked: root.chosen = modelData

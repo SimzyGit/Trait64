@@ -123,6 +123,7 @@ The *Studies* page shows the tree of your PGN folder: folders to expand, search,
 
 - The *Openings* page shows the move tree of your games, Polyglot books and each position's ECO name.
 - A **repertoire** gathers the lines you play. Its gaps tab gives the **estimated coverage** — the share of your library's games that stay within the repertoire — and the unprepared opponent replies, from most to least frequent.
+- **Position dossier**: what is played there by time control, level and year, and the usual journeys of each piece drawn on the board.
 - *Compare…* puts two repertoires side by side; the *openings wheel* shows a whole repertoire at a glance, and one click opens a line.
 - **Tournament entrants**: open the Excel export of Chess-Results in the opponent preparation, and each player can be prepared in one click.
 - The *Lichess* tab of the analysis shows what is played on Lichess or by masters in the position shown, and seven-piece endgame tables (connection needed). Lichess requires an account for this: in *File → Lichess and Chess.com accounts*, *Sign in with Lichess* opens your browser, you authorise Trait64, and the account is added or linked. You can also paste a token created on Lichess and choose the account to link it to. If you have Syzygy tables on your computer, set their folder in the settings: the endgames they cover are then read offline. The settings can also download them: 3 to 5 pieces (939 MiB) cover most endgames.
@@ -138,12 +139,13 @@ The *Studies* page shows the tree of your PGN folder: folders to expand, search,
 
 ## Training
 
-- **Puzzles**: chosen for your level, by theme; your results by theme are shown, and a missed puzzle comes back the next day, then three and seven days after each success.
-- **Cards**: a line or a mistake to find again, repeated at intervals.
+- **Puzzles**: chosen for your level, by theme; your results by theme are shown, and a missed puzzle comes back the next day, then later and later with each success.
+- **Cards**: a line or a mistake to find again, repeated just before you would forget it. *Target recall* (*Training* page) sets the pace: the higher it is, the more often you review.
 - **Repertoire**: find your prepared moves.
 - **Guess the move**: replay a master game, looking for each move of one side.
 - **Lessons**: 50 games annotated by Capablanca and Tarrasch, where you look for the moves that matter, and 36 endgames to play against the engine, then read.
 - **Intuition** (*Mental calculation*): two moves, ten seconds; which one wins?
+- **Children's mode** (*Appearance*): lessons read aloud, a hint after twenty-five seconds, stars.
 - **Endgames to play**: basic endgames and the Lucena and Philidor positions, against the engine.
 - **Coordinates**: thirty seconds to click the named squares; the map of the 64 squares shows the weakest, and *My weak squares* works on them.
 - **Blindfold**: the pieces disappear, moves are still played.
@@ -172,6 +174,7 @@ The *Profiles* page gathers your Lichess and Chess.com accounts (*File → Liche
 **Statistics**: clicking an opening unfolds the lines actually played, with their share and your score. Titled opponents (GM, IM…) and opponents by country get their own record; *Look up their country* fills in missing countries from Lichess and Chess.com.
 
 - **Profile statistics** (Profiles page, *Statistics* tab): all the profile's accounts combined, strength by time control (latest recorded rating and average of the last twenty, plus FIDE ratings), performance by opening (FIDE formula) and activity week by week over twelve weeks.
+- **Endgames** (Profiles page): your results by type of endgame, wins let slip and draws saved; a click opens the position.
 - **Structures** (Profiles page and opponent preparation): where a player wins and where they lose. Nearly thirty grounds are counted — isolated pawn, Carlsbad, opposite-side castling, early queen trades, rook endgames… The gap is measured against what the opponents' Elo led to expect; in grey, too few games to conclude. *Practise* opens the exercise for that structure. In preparation, *To aim for against them* crosses their weaknesses with your strengths.
 
 ## Playing
@@ -181,6 +184,8 @@ The *Profiles* page gathers your Lichess and Chess.com accounts (*File → Liche
 - **The coach warns me about blunders**: when your move loses a lot, it says so and offers to take it back.
 - **League**: nine made-up rivals of about your strength, one game per round whenever you like, and a rating that moves. The top two go up, the bottom two go down.
 - **Special rule** (*Play* window): an opponent that loses 50 Elo with every move, or one that your good moves weaken.
+- **Style** (same list): the attacker goes for your king, the defender trades, the trapper sets out bait.
+- **Play on Lichess**: with your account, find an opponent, challenge a friend or the Lichess computer. The first time, *Authorise my account* opens your browser. The engine stays off during the game, which then opens in the analysis.
 - **Hint**: circles the piece to move.
 - **At the end**: the result, the turning point, a rematch with colours swapped, and your mistake to replay against the engine.
 - **Premove**: play while the computer thinks, and the move goes out as soon as it has replied. *Offer a draw* works against it too: it accepts when it is not better.

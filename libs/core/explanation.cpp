@@ -141,6 +141,7 @@ LineFacts explainLine(chess::Board board, const std::vector<std::string> &moves)
         if (move.typeOf() == chess::Move::PROMOTION)
             fact.promotion = move.promotionType();
         const auto before = board;
+        fact.offered = offeredMaterial(before, move);
         board.makeMove(move);
         checkBoardCounters(board);
         fact.tactics = explainTactics(before, board);
@@ -149,6 +150,8 @@ LineFacts explainLine(chess::Board board, const std::vector<std::string> &moves)
         fact.check = board.inCheck();
         chess::movegen::legalmoves(legal, board);
         fact.mate = fact.check && legal.empty();
+        if (fact.mate)
+            fact.pattern = matePattern(board);
         fact.stalemate = !fact.check && legal.empty();
         result.moves.push_back(std::move(fact));
     }

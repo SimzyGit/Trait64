@@ -92,13 +92,13 @@ ColumnLayout {
         TButton {
             glyph: "nav-first"; text: "|◀"; flat: true; enabled: root.step > 0
             onClicked: root.go(0)
-            ToolTip.visible: hovered; ToolTip.text: qsTr("Position initiale")
+            Accessible.name: qsTr("Position initiale")
         }
         TButton {
             objectName: "previewBack"
             glyph: "nav-back"; text: "◀"; flat: true; enabled: root.step > 0
             onClicked: root.go(root.step - 1)
-            ToolTip.visible: hovered; ToolTip.text: qsTr("Coup précédent")
+            Accessible.name: qsTr("Coup précédent")
         }
         Label {
             Layout.fillWidth: true
@@ -115,12 +115,12 @@ ColumnLayout {
             objectName: "previewForward"
             glyph: "nav-forward"; text: "▶"; flat: true; enabled: root.step < root.line.length - 1
             onClicked: root.go(root.step + 1)
-            ToolTip.visible: hovered; ToolTip.text: qsTr("Coup suivant")
+            Accessible.name: qsTr("Coup suivant")
         }
         TButton {
             glyph: "nav-last"; text: "▶|"; flat: true; enabled: root.step < root.line.length - 1
             onClicked: root.go(root.line.length - 1)
-            ToolTip.visible: hovered; ToolTip.text: qsTr("Dernière position")
+            Accessible.name: qsTr("Dernière position")
         }
     }
 

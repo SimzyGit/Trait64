@@ -11,6 +11,22 @@
 - **Huit jeux de pièces de plus** : Fantasy, Celtic, Chessnut, RhosGFX, MPChess, Kiwen-suwi, Totoy et Papercut.
 - « 1 partie », « 2 parties » : les nombres s'accordent partout.
 
+**Ouvertures et analyse**
+
+- **Dossier de la position** : une cadence à la fois (classique, rapide, blitz…), les parties année par année, la tendance de chaque coup, sa part chez les joueurs de club, de tournoi et les maîtres, les premiers à l'avoir jouée.
+- **Trajets habituels des pièces** : où elles vont dans les dix coups suivants, d'après les meilleures parties, dessinés sur l'échiquier de la page Ouvertures.
+- **Systèmes** : Londres, Stonewall, est-indienne, hérisson… retrouvés par les pièces d'un seul camp, quoi que joue l'autre. Dans un placement, `-Pd4` demande l'absence d'une pièce.
+- **CQL** : presque tout le langage, coups, suites, variables et symétries compris ([ce qui est lu](CQL.md)). La recherche rejoue les parties sur tous les cœurs.
+- **Vingt-cinq motifs de plus** dans l'explication d'un coup : clouage relatif, enfilade, pièce enfermée, défenseur éliminé, interception, menace de promotion, et dix-neuf mats appelés par leur nom.
+- **Parties simulées** : chacune se rejoue, et toutes s'enregistrent dans une base.
+- **Écrire sur une case** : un mot posé sur l'échiquier, gardé dans le PGN (*Ctrl + Maj + clic droit*, ou menu de l'analyse).
+
+**Plus solide**
+
+- **Lecteurs d'écran** : chaque bouton, champ et ligne de liste du téléphone et des nouvelles fenêtres porte un nom, vérifié à chaque compilation.
+- **Russe, ukrainien, turc, grec, ouzbek, chinois** : les menus, le jeu, les exercices et le téléphone sont traduits ; le reste des écrans est encore en anglais. Des traductions absurdes sont corrigées en portugais, italien, néerlandais et allemand.
+- Coller une partie quand seize études sont ouvertes le dit, au lieu de l'importer sans un mot.
+
 **Vers les autres logiciels**
 
 - **Trait64 écrit des bases SCID (`.si4`) et ChessBase (`.cbh`)** : variantes, commentaires, symboles, cases et flèches compris. *Base → Exporter cette base…*, puis le type de fichier. Les parties de Chess960 n'y entrent pas : leur nombre est dit. Les `.cbh` n'ont pas pu être ouverts dans ChessBase lui-même, faute de licence.
@@ -18,6 +34,12 @@
 
 **S'entraîner et jouer**
 
+- **Jouer sur Lichess** sans quitter Trait64 : chercher un adversaire, défier un ami ou l'ordinateur, accepter un défi, proposer nulle, abandonner. Le moteur se tait pendant la partie, qui s'ouvre ensuite dans l'analyse.
+- **Révisions mieux espacées** (FSRS) : chaque carte, position de répertoire et puzzle revient quand vous êtes sur le point de l'oublier. Le rappel visé se règle de 70 à 97 %.
+- **Bilan des finales** : vos résultats par type de finale, les gains laissés filer et les nulles sauvées, position à l'appui (*Profil → Finales*).
+- **Séance du jour** bâtie sur votre point faible du moment.
+- **Adversaires à style** : l'attaquant, le défenseur et le piégeur.
+- **Mode enfant** : leçons lues à voix haute, indice après vingt-cinq secondes, étoiles.
 - **Trouver la menace** : douze secondes pour montrer le coup le plus fort que prépare l'adversaire.
 - **Gaffe ou bon coup ?** : un coup de vos propres parties analysées, à juger avant de voir l'avis du moteur.
 - **Ligue** : neuf rivaux inventés à peu près de votre force, neuf rondes, un classement (Glicko) qui suit vos résultats, montée et descente d'une saison à l'autre.

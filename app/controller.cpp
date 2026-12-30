@@ -13,8 +13,10 @@
 #include "html_export.h"
 #include "move_notation.h"
 #include "qr.h"
+#include "scheduling.h"
 #include "scid.h"
 #include "sounds.h"
+#include "styles.h"
 #include "tactics.h"
 #include "themes.h"
 #include <QBuffer>
@@ -94,6 +96,7 @@ Controller::Controller(const QString &path, QObject *parent)
     syncPreferences();
     adoptLoneCustomPieceSet();
     openBook();
+    t64::recallTarget = std::clamp(settings_.value("recallTarget", 90).toInt(), 70, 97) / 100.;
     connect(&engine_, &t64::Uci::initialized, this, [this] {
         const int elo = playElo();
         if (!playing_ || elo <= 0 || humanStyle() || sparring_)
@@ -144,6 +147,7 @@ Controller::Controller(const QString &path, QObject *parent)
             }
             auto account = list[index].toMap();
             account["token"] = token;
+            account["play"] = lichessLogin_->scope().contains("board:play");
             list[index] = account;
             settings_.setValue("onlineAccounts", list);
             emit accountsChanged();
@@ -152,6 +156,12 @@ Controller::Controller(const QString &path, QObject *parent)
                     .arg(user));
             syncOnlineAccount(index);
         });
+    connect(&lichessPlay_, &t64::LichessPlay::started, this, &Controller::beginLichessGame);
+    connect(&lichessPlay_, &t64::LichessPlay::moved, this, [this](const QString &san) {
+        if (settings_.value("sounds", true).toBool())
+            t64::playSound(t64::soundFor(san.toStdString()), settings_.value("soundTheme", "bois").toString(),
+                           settings_.value("soundVolume", 80).toInt());
+    });
     connect(online_, &t64::OnlineGames::failed, this, [this](const QString &text) {
         emit busyChanged();
         emit message(text, true);
@@ -774,6 +784,7 @@ void Controller::refresh(bool content) {
         {"clockResult", clockResult_},
         {"chess960", game_.chess960},
         {"arrows", annotations()},
+        {"squareTexts", squareTexts()},
         {"activeTab", activeTab_},
         {"canUndo", !undo_.empty() && !trainingActive() && !clockRunning_},
         {"canRedo", !redo_.empty() && !trainingActive() && !clockRunning_},
@@ -1032,6 +1043,7 @@ void Controller::publish() {
     announce(shownBook_, bookMoves_, [this] { emit bookMovesChanged(); });
     announce(shownTabs_, tabs(), [this] { emit tabsChanged(); });
     announce(shownPuzzles_, puzzles(), [this] { emit puzzlesChanged(); });
+    watchChild();
     emit changed();
 }
 void Controller::openBook() {
@@ -1438,18 +1450,24 @@ void Controller::openText(const QString &text) {
         return;
     }
     if (lichessStudy(text).isEmpty() && lichessGameId(text).isEmpty()) {
+        std::vector<t64::Game> games;
         try {
-            if (auto games = t64::parsePgn(text.toStdString(), 2); games.size() == 1) {
+            games = t64::parsePgn(text.toStdString(), 2);
+        } catch (const std::exception &) {
+            // Pas une partie lisible telle quelle : l'import dira pourquoi.
+        }
+        if (games.size() == 1) {
+            try {
                 if (trainingActive())
                     finishTraining();
                 replaceGame(std::move(games.front()));
                 dirty_ = true;
                 writeSession();
                 refresh();
-                return;
+            } catch (const std::exception &e) {
+                fail(e);
             }
-        } catch (const std::exception &) {
-            // Pas une partie lisible telle quelle : l'import dira pourquoi.
+            return;
         }
     }
     importText(text);
@@ -2511,7 +2529,7 @@ void Controller::startEngine() {
     // L'adversaire « humain » joue à pleine force sur quatre suites, puis choisit lui-même.
     engine_.setLimitElo(exercise ? exerciseElo : playing_ && !human && !maia ? playElo() : 0);
     engine_.start(maia ? sparEngine_ : settings_.value("enginePath").toString(), engineThreads(), engineHashMb(),
-                  human ? 4 : maia ? 1 : settings_.value("multiPV", 3).toInt(),
+                  human ? (QStringList{"attacker", "trapper", "defender"}.contains(playRule()) ? 8 : 4) : maia ? 1 : settings_.value("multiPV", 3).toInt(),
                   playing_ && !human && !maia && !exercise ? settings_.value("skill", 12).toInt() : 20,
                   settings_.value("syzygyPath").toString(), options);
     if (analysis_ || playing_)
@@ -2549,7 +2567,7 @@ void Controller::forgetEngineLines() {
     heldEval_.clear();
 }
 void Controller::requestEngine() {
-    if (trainingActive())
+    if (trainingActive() || lichessPlay_.playing())
         return;
     if (playing_) {
         auto b = game_.boardAt(node_);
@@ -2640,7 +2658,8 @@ int Controller::playElo() const {
     const int elo = settings_.value("playElo", 0).toInt();
     return playRule().isEmpty() ? elo : ruleElo(elo);
 }
-// La règle de l'adversaire : « tiring » se fatigue, « generous » se laisse impressionner.
+// La règle de l'adversaire : « tiring » se fatigue, « generous » se laisse impressionner ;
+// « attacker », « trapper » et « defender » ont un style (styles.h).
 QString Controller::playRule() const {
     return playing_ && !sparring_ && !leagueGame_.elo && endgame_.isEmpty() ? settings_.value("playRule").toString() : QString();
 }
@@ -2679,6 +2698,10 @@ void Controller::chooseHumanMove(const QString &fen, const QVariantList &lines) 
     }
     if (moves.isEmpty())
         return;
+    const auto style = playRule() == "attacker"   ? t64::PlayStyle::Attacker
+                       : playRule() == "trapper"  ? t64::PlayStyle::Trapper
+                       : playRule() == "defender" ? t64::PlayStyle::Defender
+                                                  : t64::PlayStyle::None;
     if (playRule() == "generous" && ruleHeld_ >= 0) {
         // Ce que le dernier coup du joueur a laissé filer. Une bévue rend confiance au moteur.
         const double gift = best - ruleHeld_;
@@ -2690,6 +2713,16 @@ void Controller::chooseHumanMove(const QString &fen, const QVariantList &lines) 
     const auto left = white ? whiteMs_ : blackMs_;
     if (clockRunning_ && left < 15000)
         elo -= 300;
+    // Le caractère départage les coups proches : ce qui perd vraiment reste écarté.
+    if (style != t64::PlayStyle::None) {
+        const auto board = game_.boardAt(node_);
+        for (size_t i = 0; i < losses.size(); ++i)
+            if (losses[i] < 15)
+                losses[i] -= t64::styleBonus(board, chess::uci::uciToMove(board, moves[qsizetype(i)].toStdString()), style);
+        const double least = *std::ranges::min_element(losses);
+        for (auto &loss : losses)
+            loss -= least;
+    }
     const int chosen = t64::humanChoice(losses, elo, QRandomGenerator::global()->generateDouble());
     ruleHeld_ = best - losses[size_t(chosen)];
     playEngineMove(moves[chosen], fen);
@@ -2800,7 +2833,7 @@ void Controller::toggleThreat() {
     refresh();
 }
 void Controller::toggleAnalysis() {
-    if (trainingActive())
+    if (trainingActive() || lichessPlay_.playing())
         return;
     comparison_.stop();
     cancelReview();

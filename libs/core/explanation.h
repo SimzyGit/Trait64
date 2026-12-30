@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 #include "game.h"
+#include "matepatterns.h"
 #include "tactics.h"
 namespace t64 {
 struct MoveFact {
@@ -9,6 +10,8 @@ struct MoveFact {
     bool white = false, castle = false, enPassant = false, check = false, mate = false, stalemate = false;
     int material = 0; // White minus Black, conventional P=1, N/B=3, R=5, Q=9; kings excluded.
     std::vector<TacticalFact> tactics;
+    MatePattern pattern = MatePattern::None; // le nom du mat, s'il en a un
+    int offered = 0; // ce que le coup donne à prendre, en points
 };
 struct LineFacts {
     int initialMaterial = 0;

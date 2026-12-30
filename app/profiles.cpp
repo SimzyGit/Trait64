@@ -773,6 +773,39 @@ void Controller::requestStyle(int profileIndex) {
     styleWorker_.setFuture(QtConcurrent::run(measureStyle, db_->path(), names));
 }
 
+namespace {
+// Chaque domaine comparé aux adversaires des mêmes parties, du plus fort au plus faible.
+void rankSkills(QVariantMap &skills) {
+    const auto rivals = skills["opponents"].toMap();
+    QVariantList ranked;
+    for (const auto *key : {"tactics", "strategy", "conversion", "defense", "endgame", "openingExit"}) {
+        const auto mine = skills[key], theirs = rivals[key];
+        if (mine.isValid() && theirs.isValid())
+            ranked << QVariantMap{{"key", key}, {"gap", qRound(10 * (mine.toDouble() - theirs.toDouble())) / 10.}};
+    }
+    std::ranges::sort(ranked, std::greater{}, [](const QVariant &row) { return row.toMap()["gap"].toDouble(); });
+    if (ranked.size() >= 2) {
+        skills["strongest"] = ranked.first().toMap()["key"];
+        skills["weakest"] = ranked.last().toMap()["key"];
+    }
+    skills["ranked"] = ranked;
+}
+} // namespace
+
+QString Controller::weakestSkill() const {
+    try {
+        const auto names = profileNames(0);
+        if (names.isEmpty())
+            return {};
+        auto skills = db_->skillProfile(names);
+        rankSkills(skills);
+        const auto last = skills["ranked"].toList().value(skills["ranked"].toList().size() - 1).toMap();
+        return last["gap"].toDouble() < 0 ? last["key"].toString() : QString();
+    } catch (const std::exception &) {
+        return {};
+    }
+}
+
 QVariantMap Controller::skillDashboard(int profileIndex) const {
     try {
         const auto all = profiles();
@@ -842,23 +875,10 @@ QVariantMap Controller::skillDashboard(int profileIndex) const {
         result["findings"] = db_->lossFindings(names);
         // Où tombent ses fautes, ses pièces perdues et ses mats, case par case.
         result["heatmaps"] = db_->squareHeatmaps(names);
-        // Domaines de jeu, chacun comparé aux adversaires des mêmes parties : le point fort
-        // et le point faible sont ceux qui s'en écartent le plus, dans un sens ou l'autre.
+        // Domaines de jeu : le point fort et le point faible sont ceux qui s'écartent le plus
+        // des adversaires des mêmes parties.
         auto skills = db_->skillProfile(names);
-        const auto rivals = skills["opponents"].toMap();
-        QVariantList ranked;
-        for (const auto *key : {"tactics", "strategy", "conversion", "defense", "endgame", "openingExit"}) {
-            const auto mine = skills[key], theirs = rivals[key];
-            if (mine.isValid() && theirs.isValid())
-                ranked << QVariantMap{{"key", key}, {"gap", qRound(10 * (mine.toDouble() - theirs.toDouble())) / 10.}};
-        }
-        std::sort(ranked.begin(), ranked.end(),
-                  [](const QVariant &a, const QVariant &b) { return a.toMap()["gap"].toDouble() > b.toMap()["gap"].toDouble(); });
-        if (ranked.size() >= 2) {
-            skills["strongest"] = ranked.first().toMap()["key"];
-            skills["weakest"] = ranked.last().toMap()["key"];
-        }
-        skills["ranked"] = ranked;
+        rankSkills(skills);
         result["skills"] = skills;
         return result;
     } catch (const std::exception &e) {

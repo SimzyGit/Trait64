@@ -350,6 +350,11 @@ void Controller::finishPuzzle() {
     if (daily_)
         recordDaily(success);
     refreshPuzzleStats();
+    // Fini après un indice ou une erreur, un puzzle vaut encore une étoile : il est mené au bout.
+    if (childMode()) {
+        giveStars(success ? 3 : 1);
+        return;
+    }
     const auto delta = QString("%1%2").arg(after >= before ? "+" : "").arg(after - before);
     emit message(success
                      ? tr("Résolu en %1 s ! Classement %2 (%3).").arg(qRound(seconds)).arg(after).arg(delta)

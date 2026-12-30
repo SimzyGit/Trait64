@@ -13,6 +13,11 @@ des pièces ne sont pas résolus par ce détecteur. Le roi ciblé signifie un é
 jamais une capture du roi. Les rois ne sont pas détectés comme auteurs de fourchettes.
 Un clouage décrit un alignement : la pièce peut encore bouger sur cet alignement.
 
+Depuis décembre 2026, le détecteur reconnaît aussi le clouage relatif, l’enfilade
+entre deux pièces, la pièce enfermée, le défenseur éliminé, l’interception et la
+menace de promotion. Un mat est appelé par son nom quand il en a un : couloir,
+étouffé, Anastasie, Boden, arabe, baiser de la mort…
+
 **Ouvrir la suite dans une nouvelle étude** conserve les explications en commentaires
 et ajoute des annotations PGN standard :
 

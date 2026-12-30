@@ -176,5 +176,7 @@ void Controller::keepLessonScore() {
     scores[studiedLesson_] = std::max(score, scores.value(studiedLesson_, 0).toInt());
     settings_.setValue("lessonScores", scores);
     studiedLesson_.clear();
+    if (childMode())
+        giveStars(score >= 80 ? 3 : score >= 50 ? 2 : 1);
     emit lessonsChanged();
 }

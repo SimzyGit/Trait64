@@ -25,16 +25,6 @@
 
 namespace t64 {
 namespace {
-QString cadenceOf(const QString &header) {
-    // « 180+2 » : la durée estimée d'une partie, base + 40 × incrément, comme Lichess.
-    static const QRegularExpression control("\\[TimeControl \"(\\d+)(?:\\+(\\d+))?\"\\]");
-    const auto match = control.match(header);
-    if (!match.hasMatch())
-        return header.contains("Correspondence", Qt::CaseInsensitive) ? QString("correspondence")
-                                                                      : QString("classical");
-    const int seconds = match.captured(1).toInt() + 40 * match.captured(2).toInt();
-    return seconds < 180 ? "bullet" : seconds < 480 ? "blitz" : seconds < 1500 ? "rapid" : "classical";
-}
 QString tag(const QString &header, const QString &name) {
     const auto open = "[" + name + " \"";
     const auto at = header.indexOf(open);
@@ -42,6 +32,10 @@ QString tag(const QString &header, const QString &name) {
         return {};
     const auto start = at + open.size(), end = header.indexOf('"', start);
     return end < 0 ? QString() : header.mid(start, end - start);
+}
+QString cadenceOf(const QString &header) {
+    static const char *names[] = {"", "bullet", "blitz", "rapid", "classical", "correspondence"};
+    return names[gameSpeed(tag(header, "Event"), header)];
 }
 // Le début de la partie en heure locale, quand le PGN le dit : UTCDate/UTCTime (Lichess,
 // Chess.com), à défaut Date/StartTime sans fuseau. Invalide sinon : une heure devinée

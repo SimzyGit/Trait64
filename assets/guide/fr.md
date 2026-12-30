@@ -123,6 +123,7 @@ La page *Études* montre l'arborescence de votre dossier de PGN : dossiers à d�
 
 - La page *Ouvertures* montre l'arbre des coups de vos parties, les livres Polyglot et le nom ECO de chaque position.
 - Un **répertoire** rassemble les lignes que vous jouez. Son onglet des lacunes donne la **couverture estimée** — la part des parties de votre bibliothèque qui restent dans le répertoire — et les réponses adverses non préparées, de la plus fréquente à la plus rare.
+- **Dossier de la position** : ce qu'on y joue selon la cadence, le niveau et l'année, et les trajets habituels de chaque pièce dessinés sur l'échiquier.
 - *Comparer…* met deux répertoires côte à côte ; la *roue des ouvertures* montre tout un répertoire d'un coup d'œil, et un clic ouvre la ligne.
 - **Inscrits d'un tournoi** : ouvrez l'export Excel de Chess-Results dans la préparation, chaque joueur se prépare d'un clic.
 - L'onglet *Lichess* de l'analyse montre ce qui se joue sur Lichess ou chez les maîtres dans la position affichée, et les tables de finales à sept pièces (connexion nécessaire). Lichess demande pour cela un compte : dans *Fichier → Comptes Lichess et Chess.com*, *Se connecter avec Lichess* ouvre le navigateur, vous autorisez Trait64, et le compte est ajouté ou relié. On peut aussi coller un jeton créé sur Lichess et choisir le compte auquel le lier. Si vous avez des tables Syzygy sur l'ordinateur, indiquez leur dossier dans les paramètres : les finales qu'elles couvrent se lisent alors sans réseau. Les paramètres savent aussi les télécharger : 3 à 5 pièces (939 Mio) suffisent à la plupart des finales.
@@ -138,12 +139,13 @@ La page *Études* montre l'arborescence de votre dossier de PGN : dossiers à d�
 
 ## S'entraîner
 
-- **Puzzles** : classés selon votre niveau, par thème ; vos résultats par thème s'affichent, et un puzzle manqué revient le lendemain, puis trois et sept jours après chaque réussite.
-- **Cartes** : une ligne ou une erreur à retrouver, répétées à intervalles.
+- **Puzzles** : classés selon votre niveau, par thème ; vos résultats par thème s'affichent, et un puzzle manqué revient le lendemain, puis de plus en plus tard à chaque réussite.
+- **Cartes** : une ligne ou une erreur à retrouver, répétées juste avant que vous ne l'oubliiez. *Rappel visé* (page *Entraînement*) règle le rythme : plus haut, vous révisez plus souvent.
 - **Répertoire** : retrouver vos coups préparés.
 - **Deviner le coup** : rejouer une partie de maître en cherchant chaque coup d'un camp.
 - **Leçons** : 50 parties commentées par Capablanca et Tarrasch, où l'on cherche les coups qui comptent, et 36 finales à jouer contre le moteur puis à lire.
 - **Intuition** (*Calcul de tête*) : deux coups, dix secondes ; lequel gagne ?
+- **Mode enfant** (*Apparence*) : leçons lues à voix haute, indice au bout de vingt-cinq secondes, étoiles.
 - **Finales à jouer** : les finales de base et les positions de Lucena et de Philidor, contre le moteur.
 - **Coordonnées** : trente secondes pour cliquer les cases nommées ; la carte des 64 cases montre les plus faibles, et *Mes cases faibles* les travaille.
 - **À l'aveugle** : les pièces disparaissent, les coups se jouent toujours.
@@ -172,6 +174,7 @@ La page *Profils* réunit sous un seul nom vos comptes Lichess et Chess.com (*Fi
 **Statistiques** : un clic sur une ouverture déplie les lignes réellement jouées, avec leur part et votre score. Les adversaires titrés (GM, MI…) et les adversaires par pays ont leur bilan ; *Chercher leur pays* complète les pays manquants depuis Lichess et Chess.com.
 
 - **Statistiques d'un profil** (page Profils, onglet *Statistiques*) : tous les comptes du profil réunis, sa force par cadence (dernier classement inscrit et moyenne des vingt derniers, plus ses classements FIDE), sa performance par ouverture (formule FIDE) et sa régularité semaine par semaine sur douze semaines.
+- **Finales** (page Profils) : vos résultats par type de finale, les gains laissés filer et les nulles sauvées ; un clic ouvre la position.
 - **Structures** (page Profils et préparation d'un adversaire) : où un joueur gagne et où il perd. Près de trente terrains sont comptés — pion isolé, Carlsbad, roques opposés, dames échangées tôt, finales de tours… L'écart se lit par rapport à ce que l'Elo des adversaires laissait attendre ; en gris, trop peu de parties pour conclure. *Travailler* ouvre l'exercice de la structure. Dans la préparation, *À viser contre lui* croise ses faiblesses avec vos forces.
 
 ## Jouer
@@ -181,6 +184,8 @@ La page *Profils* réunit sous un seul nom vos comptes Lichess et Chess.com (*Fi
 - **Le coach me prévient des gaffes** : quand votre coup perd gros, il le dit et propose de le reprendre.
 - **Ligue** : neuf rivaux inventés à peu près de votre force, une partie par ronde quand vous voulez, un classement qui bouge. Les deux premiers montent, les deux derniers descendent.
 - **Règle spéciale** (fenêtre *Jouer*) : un adversaire qui perd 50 Elo à chaque coup, ou un autre que vos bons coups affaiblissent.
+- **Style** (même liste) : l'attaquant vise votre roi, le défenseur échange, le piégeur tend des appâts.
+- **Jouer sur Lichess** : avec votre compte, cherchez un adversaire, défiez un ami ou l'ordinateur de Lichess. La première fois, *Autoriser mon compte* ouvre le navigateur. Le moteur reste coupé pendant la partie ; à la fin, elle s'ouvre dans l'analyse.
 - **Indice** : cerne la pièce à jouer.
 - **À la fin** : le résultat, le tournant de la partie, la revanche couleurs inversées, et votre faute à rejouer contre le moteur.
 - **Coup anticipé** : jouez pendant que l'ordinateur réfléchit, le coup part dès sa réponse. *Proposer nulle* marche aussi contre lui : il accepte s'il n'est pas mieux.

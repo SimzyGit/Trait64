@@ -4,6 +4,7 @@ import QtQuick.Controls
 // Bouton rond aux proportions de TCheckBox.
 RadioButton {
     id: control
+    Accessible.name: text
     readonly property real unit: controller.preferences.uiScale
     readonly property bool touch: !!controller.preferences.touch
     spacing: 8 * unit

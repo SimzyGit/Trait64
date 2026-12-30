@@ -20,7 +20,7 @@ TDialog {
     function calculate() {
         backend.preparePosition({sourceId:source.currentIndex>0?Math.max(0,source.currentValue):0,sourceIds:source.currentValue===-1?openBaseIds:[],player:player.text,
             colour:["both","white","black"][colour.currentIndex],fromYear:fromYear.value,toYear:toYear.value,
-            minElo:minElo.value,maxElo:maxElo.value})
+            minElo:minElo.value,maxElo:maxElo.value,speeds:speeds.values[speeds.currentIndex]})
     }
     ScrollView {id:preparationViewport;anchors.fill:parent;contentWidth:availableWidth;clip:true;ScrollBar.horizontal.policy:ScrollBar.AlwaysOff
 ColumnLayout {width:preparationViewport.availableWidth;height:Math.max(preparationViewport.availableHeight,implicitHeight);
@@ -43,6 +43,10 @@ ColumnLayout {width:preparationViewport.availableWidth;height:Math.max(preparati
                 Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;opacity:.7;font.pixelSize:Math.round(11*controller.preferences.fontScale*controller.preferences.uiScale)
                     text:qsTr("Ses 1 000 dernières parties, ajoutées à la bibliothèque ; le calcul suit.")}
             }
+            Label {text:qsTr("Cadence")}
+            TComboBox {id:speeds;objectName:"preparationSpeeds";Layout.fillWidth:true
+                readonly property var values:[[],["classical"],["rapid"],["blitz"],["bullet"],["blitz","rapid"],["correspondence"]]
+                model:[qsTr("Toutes"),qsTr("Classique"),qsTr("Rapide"),qsTr("Blitz"),qsTr("Bullet"),qsTr("Blitz et rapide"),qsTr("Correspondance")]}
             Label {text:qsTr("Années (0 : sans limite)")}
             RowLayout {TSpinBox {id:fromYear;from:0;to:9999;editable:true} Label {text:qsTr("à")} TSpinBox {id:toYear;from:0;to:9999;editable:true}}
             Label {text:qsTr("Elo moyen des deux joueurs")}

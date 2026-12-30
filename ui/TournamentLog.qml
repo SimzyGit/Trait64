@@ -4,6 +4,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import "Spoken.js" as Spoken
 
 ScrollView {
     id: root
@@ -77,7 +78,7 @@ ScrollView {
                     }
                     Repeater {
                         model: card.open ? card.modelData.rounds : []
-                        ItemDelegate {
+                        ItemDelegate { Accessible.name:Spoken.inside(contentItem)
                             id: round
                             required property var modelData
                             Layout.fillWidth: true; implicitHeight: 26 * root.ui

@@ -3,6 +3,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import "Spoken.js" as Spoken
 
 TDialog {
     id: root
@@ -34,10 +35,42 @@ TDialog {
             fontSize: 12 * root.backend.preferences.uiScale
             white: root.info.white || 0; draw: root.info.draws || 0; black: root.info.black || 0
         }
+        RowLayout {
+            visible: root.played > 0; Layout.fillWidth: true; spacing: 8
+            TabBar {
+                id: view; objectName: "playoutsView"; background: null
+                TTabButton { text: qsTr("Coups"); width: implicitWidth + 16 }
+                TTabButton { text: qsTr("Parties"); width: implicitWidth + 16 }
+            }
+            Item { Layout.fillWidth: true }
+            TButton {
+                objectName: "playoutsSave"; text: qsTr("Enregistrer dans une base"); enabled: !root.info.running && !root.backend.busy
+                onClicked: root.backend.savePlayouts()
+            }
+        }
         ListView {
+            objectName: "playoutGames"; visible: view.currentIndex === 1; Layout.fillWidth: true; Layout.fillHeight: true; clip: true; model: root.info.games || []
+            ScrollBar.vertical: ScrollBar {}
+            delegate: ItemDelegate { Accessible.name:Spoken.inside(contentItem)
+                id: one
+                required property var modelData
+                required property int index
+                width: ListView.view.width - 10
+                enabled: !root.info.running
+                onClicked: { root.close(); root.backend.openPlayout(index) }
+                contentItem: RowLayout {
+                    spacing: 10
+                    Label { text: one.modelData.result === "1/2-1/2" ? "½–½" : one.modelData.result.replace("-", "–"); font.weight: Font.DemiBold; Layout.preferredWidth: 44 * root.backend.preferences.fontScale * root.backend.preferences.uiScale }
+                    Label { text: one.modelData.line; Layout.fillWidth: true; elide: Text.ElideRight }
+                    Label { text: controller.counted(qsTr("%1 coup(s)").arg(one.modelData.length)); color: palette.placeholderText }
+                }
+            }
+        }
+        ListView {
+            visible: view.currentIndex === 0
             objectName: "playoutMoves"; Layout.fillWidth: true; Layout.fillHeight: true; clip: true; model: root.info.moves || []
             ScrollBar.vertical: ScrollBar {}
-            delegate: ItemDelegate {
+            delegate: ItemDelegate { Accessible.name:Spoken.inside(contentItem)
                 id: row
                 required property var modelData
                 width: ListView.view.width - 10

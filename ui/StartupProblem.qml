@@ -4,6 +4,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
+import "Spoken.js" as Spoken
 ApplicationWindow {
     id: root
     required property var startup
@@ -12,7 +13,7 @@ ApplicationWindow {
     width: 560; height: body.implicitHeight + 48; minimumWidth: 360; visible: true
     title: "Trait64"
     color: "#1b1e24"
-    component Choice: Button {
+    component Choice: Button { Accessible.name:Spoken.inside(contentItem)
         id: choice
         property bool main: false
         padding: 10; leftPadding: 16; rightPadding: 16

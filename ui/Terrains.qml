@@ -5,6 +5,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import "Spoken.js" as Spoken
 
 Item {
     id: root
@@ -133,7 +134,7 @@ Item {
                         readonly property var row: root.rows[index] || ({})
                         readonly property string key: row.index + "/" + row.role
                         Layout.fillWidth: true; spacing: 0
-                        ItemDelegate {
+                        ItemDelegate { Accessible.name:Spoken.inside(contentItem)
                             Layout.fillWidth: true; padding: 6; implicitHeight: 32 * root.ui
                             onClicked: root.open = root.open === entry.key ? "" : entry.key
                             contentItem: RowLayout {
@@ -162,7 +163,7 @@ Item {
                             }
                             Repeater {
                                 model: root.open === entry.key ? (entry.row.samples || []).length : 0
-                                ItemDelegate {
+                                ItemDelegate { Accessible.name:Spoken.inside(contentItem)
                                     id: sample
                                     required property int index
                                     readonly property var game: entry.row.samples[index] || ({})

@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import QtQuick
 import QtQuick.Controls
+import "Spoken.js" as Spoken
 // Champ de saisie à la hauteur des boutons (28 px à 100 %), bordé d'un filet qui passe à
 // l'accent quand il a le focus : le champ blanc sans bord du thème Basic, plus haut que
 // les boutons voisins, cassait chaque rangée d'outils.
 TextField {
     id: control
+    Accessible.name: placeholderText || Spoken.before(control)
     readonly property real unit: controller.preferences.uiScale
     readonly property bool touch: !!controller.preferences.touch
     implicitHeight: Math.max((touch ? 40 : 28) * unit, contentHeight + topPadding + bottomPadding)

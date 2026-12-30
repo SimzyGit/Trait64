@@ -3,6 +3,7 @@
 // maîtres connus) : on tape trois lettres, ↓ et Entrée ou un clic font le reste.
 import QtQuick
 import QtQuick.Controls
+import "Spoken.js" as Spoken
 
 TTextField {
     id: root
@@ -44,7 +45,7 @@ TTextField {
         contentItem: Column {
             Repeater {
                 model: root.found
-                ItemDelegate {
+                ItemDelegate { Accessible.name:Spoken.inside(contentItem)
                     required property string modelData
                     required property int index
                     width: parent.width; height: root.implicitHeight

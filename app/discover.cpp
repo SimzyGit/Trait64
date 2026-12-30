@@ -247,6 +247,10 @@ void Controller::endedGame(bool engine) {
     QMetaObject::invokeMethod(this, [this, engine] {
         if (engine)
             leagueGameEnded(QString::fromStdString(game_.tags["Result"]));
+        if (engine && childMode()) {
+            const auto result = QString::fromStdString(game_.tags["Result"]);
+            giveStars(result == "1/2-1/2" ? 2 : (result == "1-0") == humanWhite_ ? 3 : 1);
+        }
         emit gameEnded({{"engine", engine},
                         {"humanWhite", humanWhite_},
                         {"result", QString::fromStdString(game_.tags["Result"])}});

@@ -6,41 +6,17 @@
 // ressemblance mesurée case par case.
 #include "cancellation.h"
 #include "database.h"
-#include "hardware.h"
+#include "sharing.h"
 #include <QHash>
-#include <QScopeGuard>
 #include <QSet>
 #include <QSqlError>
 #include <QSqlQuery>
 #include <algorithm>
 #include <cstring>
 #include <stdexcept>
-#include <thread>
 
 namespace t64 {
 namespace {
-// Rejouer quelques centaines de parties prend une seconde ou deux sur un cœur : on se les
-// partage. `each` ne touche que l'élément qu'on lui donne, et ne lève rien.
-void shareOut(size_t count, const std::shared_ptr<std::atomic_bool> &canceled,
-              const std::function<void(size_t)> &each) {
-    std::atomic_size_t next{0};
-    const auto work = [&] {
-        for (size_t at = next++; at < count && !(canceled && canceled->load()); at = next++)
-            each(at);
-    };
-    {
-        std::vector<std::thread> others;
-        const auto join = qScopeGuard([&] {
-            for (auto &other : others)
-                other.join();
-        });
-        for (int i = 1; i < recommendedImportWorkers() && size_t(i) < count; ++i)
-            others.emplace_back(work);
-        work();
-    }
-    if (canceled && canceled->load())
-        throw std::runtime_error("Recherche annulée.");
-}
 // Une pièce et sa case d'arrivée (« Fd3 » s'écrit « Bd3 » ici, la notation choisie se
 // fait à l'affichage) ; un roque tel quel. Vide pour un coup de pion.
 QString pieceTarget(const std::string &san) {

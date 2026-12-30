@@ -9,6 +9,7 @@
 #include "explorer.h"
 #include "fide.h"
 #include "lichess_login.h"
+#include "lichess_play.h"
 #include "online.h"
 #include "biography.h"
 #include "portraits.h"
@@ -53,6 +54,7 @@ class Controller : public QObject {
     Q_OBJECT
     Q_PROPERTY(t64::Content *content READ content CONSTANT)
     Q_PROPERTY(t64::VoiceInput *voice READ voice CONSTANT)
+    Q_PROPERTY(t64::LichessPlay *lichessPlay READ lichessPlay CONSTANT)
     Q_PROPERTY(t64::BookReader *reader READ reader CONSTANT)
     Q_PROPERTY(QVariantList sources READ sources NOTIFY sourcesChanged)
     Q_PROPERTY(QVariantList importHistory READ importHistory NOTIFY sourcesChanged)
@@ -418,6 +420,9 @@ class Controller : public QObject {
     Q_INVOKABLE void continueWoodpecker();
     Q_INVOKABLE void stopWoodpecker();
     Q_INVOKABLE void puzzleHint();
+    void giveStars(int count); // une à trois, en mode enfant
+    // Lit un texte à voix haute, dans la langue de l'interface ; vide, il se tait.
+    Q_INVOKABLE void say(const QString &text);
     Q_INVOKABLE void importPuzzles(const QString &url, int max, int minRating, int maxRating);
     Q_INVOKABLE void createMistakePuzzles();
     // Le lot de problèmes livré avec le logiciel, versé une fois dans la bibliothèque.
@@ -499,6 +504,9 @@ class Controller : public QObject {
     // Tableau de bord d'un profil : notes d'ensemble et par phase, fautes, tactique, et
     // l'évolution mois par mois. Un profil sans compte rattaché ne mesure rien.
     Q_INVOKABLE QVariantMap skillDashboard(int profileIndex) const;
+    // Le domaine où le premier profil cède le plus à ses adversaires (« defense », « endgame »…),
+    // vide s'il n'y a pas de quoi le dire. La séance du jour s'en sert.
+    Q_INVOKABLE QString weakestSkill() const;
     // Statistiques d'un profil, tous ses comptes réunis, plus ses classements FIDE.
     Q_INVOKABLE QVariantMap personalStats(int profileIndex) const;
     // Le style de jeu du profil, mesuré dans ses 300 dernières parties et comparé à un
@@ -508,6 +516,8 @@ class Controller : public QObject {
     // un rang négatif désigne l'adversaire en préparation, avec {aim, avoid} face au profil 0.
     Q_INVOKABLE void requestTerrains(int profileIndex);
     Q_INVOKABLE QString terrainName(int index) const;
+    // Ses finales, type par type : répond par endingsReady (voir Database::endingReport).
+    Q_INVOKABLE void requestEndings(int profileIndex);
     // Son carnet de tournois à la pendule : voir t64::tournamentLog.
     Q_INVOKABLE QVariantList tournamentLog(int profileIndex) const;
     // La fiche de performances du même joueur : voir t64::performanceReport.
@@ -592,6 +602,8 @@ class Controller : public QObject {
     Q_INVOKABLE void removeCustomPieceSet(int index);
     Q_INVOKABLE void setPosition(const QString &fen, bool chess960);
     Q_INVOKABLE void newChess960(int number);
+    // Un texte court sur une case de l'échiquier ; vide, il s'efface.
+    Q_INVOKABLE void setSquareText(const QString &square, const QString &text);
     Q_INVOKABLE void toggleAnnotation(const QString &from, const QString &to, const QString &color = "G");
     Q_INVOKABLE void clearAnnotations();
     Q_INVOKABLE void mergeGame(qint64 id);
@@ -715,6 +727,9 @@ class Controller : public QObject {
     QVariantMap playouts() const { return playouts_; }
     Q_INVOKABLE void startPlayouts(int games = 60);
     Q_INVOKABLE void stopPlayouts();
+    // Rejouer une partie simulée dans une nouvelle étude, ou les ranger toutes dans une base.
+    Q_INVOKABLE void openPlayout(int index);
+    Q_INVOKABLE void savePlayouts();
     // Les coups presque aussi bons qui laissent à l'adversaire le moins de bonnes réponses.
     QVariantMap practical() const { return practical_; }
     Q_INVOKABLE void findPractical();
@@ -903,8 +918,12 @@ class Controller : public QObject {
     Q_INVOKABLE void setAccountToken(int index, const QString &token);
     // Se connecter à Lichess dans le navigateur, comme En Croissant : le compte connecté
     // est ajouté s'il n'existe pas, et reçoit son jeton s'il existe.
-    Q_INVOKABLE void connectLichess();
+    Q_INVOKABLE void connectLichess(bool toPlay = false);
     Q_INVOKABLE void cancelLichessLogin();
+    t64::LichessPlay *lichessPlay() { return &lichessPlay_; }
+    // Prépare le jeu sur Lichess avec le compte autorisé ; faux s'il n'y en a pas encore.
+    Q_INVOKABLE bool openLichessPlay();
+    Q_INVOKABLE void analyseLichessGame();
     Q_INVOKABLE bool lichessLoginRunning() const { return lichessLogin_ && lichessLogin_->running(); }
     // Fait entendre un jeu de sons (coup, prise, échec), pour le choisir à l'oreille.
     Q_INVOKABLE void previewSound(const QString &theme);
@@ -977,7 +996,8 @@ class Controller : public QObject {
     // télécharger : la table ECO est embarquée.
     // Donne son code ECO à chaque partie qui n'en porte pas : la plupart des PGN n'en
     // portent aucun, et la recherche par ouverture restait alors vide en silence.
-    Q_INVOKABLE void buildOpeningReport();
+    // `speeds` : cadences gardées (bullet, blitz, rapid, classical, correspondence), ou toutes.
+    Q_INVOKABLE void buildOpeningReport(const QStringList &speeds = {});
     QVariantMap openingReport() const { return report_; }
     // Le même dossier, demandé à Lichess : « lichess » pour les parties classées du site,
     // « masters » pour celles jouées sur l'échiquier. Rien n'est téléchargé.
@@ -1106,6 +1126,10 @@ class Controller : public QObject {
     Q_PROPERTY(QVariantMap similar READ similar NOTIFY similarChanged)
     QVariantMap similar() const { return similar_; }
     Q_INVOKABLE void findSimilar();
+    // Les trajets habituels des pièces depuis la position : {fen, games, routes} ou {fen, running}.
+    Q_PROPERTY(QVariantMap routes READ routes NOTIFY routesChanged)
+    QVariantMap routes() const { return routes_; }
+    Q_INVOKABLE void findRoutes();
     // Ouvre la partie et se place sur la position trouvée.
     Q_INVOKABLE void openSimilar(qint64 id, int node);
     Q_INVOKABLE void explorePlans();
@@ -1182,6 +1206,7 @@ class Controller : public QObject {
     void wastedWinsReady(int profileIndex, const QVariantList &games);
     void styleReady(int profileIndex, const QVariantMap &style);
     void terrainsReady(int profileIndex, const QVariantMap &report);
+    void endingsReady(int profileIndex, const QVariantMap &report);
     void repertoireTaskChanged();
     void repertoireScanChanged();
     void followedChanged();
@@ -1218,6 +1243,7 @@ class Controller : public QObject {
     void formationReady(const QVariantMap &report);
     void plansChanged();
     void similarChanged();
+    void routesChanged();
     void searchChanged();
     void libraryOpened();
     void engineChanged();
@@ -1317,7 +1343,6 @@ class Controller : public QObject {
     void showPrinted(const t64::Game &game, int node);
     t64::Game printed_; // la dernière partie venue du livre
     std::unique_ptr<QObject> speech_; // QTextToSpeech, créé à la première annonce
-    void say(const QString &text);
     void initVoice();
     void announceMove(const std::string &san);
     bool pendingVoice_ = false;
@@ -1485,6 +1510,7 @@ class Controller : public QObject {
     static QString qrImage(const QString &text);
     QVariantMap playouts_, practical_, duel_;
     t64::Playouts *playoutRunner_ = nullptr;
+    t64::Game playoutGame(int index) const;
     void nextPractical();
     void answerOverlay(QTcpSocket *socket);
     void setBusy(bool busy);
@@ -1523,6 +1549,14 @@ class Controller : public QObject {
     bool acceptPuzzleMate(const QString &uci);
     t64::OnlineGames *online_ = nullptr;
     t64::LichessLogin *lichessLogin_ = nullptr;
+    t64::LichessPlay lichessPlay_;
+    void beginLichessGame();
+    // Le mode enfant (childhood.cpp) : une aide qui vient seule, des étoiles, tout est dit.
+    bool childMode() const { return settings_.value("childMode", false).toBool(); }
+    void childStop() { childWait_.stop(); }
+    void watchChild();
+    QTimer childWait_;
+    QString childSeen_; // la position devant laquelle l'aide attend
     // Le jeton d'un compte Lichess enregistré (vide s'il n'est pas connecté), et celui
     // que l'explorateur utilise : le jeton collé à part, sinon celui d'un compte.
     QString accountToken(const QString &user) const;
@@ -1564,6 +1598,8 @@ class Controller : public QObject {
     int plansGeneration_ = 0;
     QVariantMap similar_;
     int similarGeneration_ = 0;
+    QVariantMap routes_;
+    std::shared_ptr<std::atomic_bool> cancelRoutes_;
     QStringList stoykoQueue_; // positions à évaluer, la première étant le départ
     QString stoykoEvaluating_;
     void stoykoNext();
@@ -1754,7 +1790,8 @@ class Controller : public QObject {
     bool classifyAnnounces_ = false;
     QFutureWatcher<QVariantMap> styleWorker_;
     int styleNext_ = -1;
-    int terrainAsked_ = 0;
+    int terrainAsked_ = 0, endingAsked_ = 0;
+    std::shared_ptr<std::atomic_bool> endingStop_ = std::make_shared<std::atomic_bool>(false);
     std::shared_ptr<std::atomic_bool> terrainStop_ = std::make_shared<std::atomic_bool>(false);
     QString terrainLabel(const QVariantMap &row) const;
     static QVariantMap terrainPlan(const QVariantMap &mine, const QVariantMap &his);
@@ -1793,6 +1830,7 @@ class Controller : public QObject {
     bool positionGamesPending_ = false;
     std::shared_ptr<std::atomic_bool> cancelPositionGames_;
     std::shared_ptr<std::atomic_bool> cancelReport_;
+    QStringList reportSpeeds_;
     qint64 reportGeneration_ = 0;
     bool reportPending_ = false;
     QVariantMap advancedFilters_, playerProfile_;
@@ -1827,6 +1865,7 @@ class Controller : public QObject {
     void initFeatures();
     QVariantList annotations() const;
     QVariantList annotationsAt(int node) const;
+    QVariantList squareTexts() const;
     std::vector<int> shownLine() const;
     void requestReviewPosition();
     t64::Effort reviewEffort(int index) const;

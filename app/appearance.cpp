@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "controller.h"
 #include "hardware.h"
+#include "scheduling.h"
 #include "sounds.h"
 #include <limits>
 #include <QColor>
@@ -177,6 +178,9 @@ QVariantMap Controller::preferences() const {
                          // « manual » : le thème choisi ; « system » et « evening » le suivent tout seuls.
                          {"themeMode", "manual"},
                          {"playCoach", false},
+                         {"childMode", false},
+                         {"childStars", 0},
+                         {"recallTarget", 90},
                          {"matesFound", QStringList()},
                          {"challengeBest", QVariantMap()},
                          {"haptics", true},
@@ -451,7 +455,7 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
         const QMap<QString, QPair<int, int>> limits{{"threads", {1, 1024}},     {"hash", {16, 262144}},
                                                     {"multiPV", {1, 100}},      {"skill", {0, 20}},
                                                     {"playElo", {0, 4000}},     {"coordinatesBest", {0, 1000}},     {"moveTime", {100, 10000}},
-                                                    {"analysisDepth", {0, 99}}, {"dailyGoal", {1, 1000}}, {"nightHour", {0, 23}}, {"boardTilt", {0, 40}}, {"nightGames", {1, 500}},
+                                                    {"analysisDepth", {0, 99}}, {"dailyGoal", {1, 1000}}, {"recallTarget", {70, 97}}, {"nightHour", {0, 23}}, {"boardTilt", {0, 40}}, {"nightGames", {1, 500}},
                                                     {"importWorkers", {1, 8}},  {"soundVolume", {0, 100}},
                                                     {"playRepertoire", {0, std::numeric_limits<int>::max()}}};
         QVariant clean = value;
@@ -474,7 +478,7 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
         } else if (key == "playStyle") {
             clean = value.toString() == "human" ? "human" : "engine";
         } else if (key == "playRule") {
-            clean = QStringList{"tiring", "generous"}.contains(value.toString()) ? value.toString() : QString();
+            clean = QStringList{"tiring", "generous", "attacker", "trapper", "defender"}.contains(value.toString()) ? value.toString() : QString();
         } else if (key == "playPersona") {
             clean = value.toString().simplified().left(100);
         } else if (key == "fontFamily") {
@@ -537,7 +541,7 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
         } else if (QStringList{"sidebarCompact", "ribbonMinimized", "ribbonFull", "figurines", "syncAtStartup", "followAtStartup", "highContrast", "reduceMotion",
                                "lightTheme", "coordinates", "legalMoves", "lastMove", "engineArrows", "enginePaths", "boardPortraits", "portraitsOnline",
                                "showHanging", "showAttacks", "showXray", "smartReview", "assistedAnalysis", "sounds", "announceMoves", "wheelMoves",
-                               "autoFlip", "blindfold", "autoBackup", "playCoach", "haptics", "softwareRendering", "reviewAfterGame", "reviewNewGames", "cloudEval", "variationArrows", "premove", "distinctColors"}
+                               "autoFlip", "blindfold", "autoBackup", "playCoach", "childMode", "haptics", "softwareRendering", "reviewAfterGame", "reviewNewGames", "cloudEval", "variationArrows", "premove", "distinctColors"}
                        .contains(key))
             clean = value.toBool();
         else if (QStringList{"boardLight", "boardDark", "boardHighlight", "backgroundColor", "accentColor"}
@@ -595,6 +599,14 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
         emit preferencesChanged();
         if (key == "themeMode")
             followTheme();
+        if (key == "recallTarget")
+            t64::recallTarget = clean.toInt() / 100.;
+        if (key == "childMode") {
+            childStop();
+            if (clean.toBool() && !settings_.value("playCoach").toBool())
+                setPreference("playCoach", true);
+            refresh();
+        }
         if (key == "playCoach")
             watchPlay();
         if (key == "fairyPath")

@@ -379,6 +379,34 @@ QVariantList Controller::annotationsAt(int node) const {
     }
     return out;
 }
+// Le texte posé sur une case : « [%txt e4:avant-poste] » dans le commentaire du coup, une
+// directive par case, que les autres logiciels ignorent.
+QVariantList Controller::squareTexts() const {
+    static const QRegularExpression directive("\\[%txt\\s+([a-h][1-8]):([^\\]]*)\\]");
+    QVariantList out;
+    for (auto it = directive.globalMatch(qs(game_.nodes[size_t(node_)].comment)); it.hasNext();) {
+        const auto match = it.next();
+        out << QVariantMap{{"square", match.captured(1)}, {"text", match.captured(2)}};
+    }
+    return out;
+}
+void Controller::setSquareText(const QString &square, const QString &text) {
+    if (trainingActive() || !QRegularExpression("^[a-h][1-8]$").match(square).hasMatch())
+        return;
+    auto comment = qs(game_.nodes[size_t(node_)].comment);
+    comment.remove(QRegularExpression("\\s*\\[%txt\\s+" + square + ":[^\\]]*\\]"));
+    // Les accolades et crochets fermeraient le commentaire ou la directive.
+    auto kept = text.simplified().left(24);
+    kept.replace('[', '(').replace(']', ')').replace('{', '(').replace('}', ')');
+    if (!kept.isEmpty())
+        comment += QString(" [%txt %1:%2]").arg(square, kept);
+    const auto written = comment.trimmed().toStdString();
+    if (written == game_.nodes[size_t(node_)].comment)
+        return;
+    remember();
+    game_.nodes[size_t(node_)].comment = written;
+    refresh(true);
+}
 void Controller::toggleAnnotation(const QString &from, const QString &to, const QString &color) {
     if (trainingActive() || !QRegularExpression("^[a-h][1-8]$").match(from).hasMatch() ||
         !QRegularExpression("^[a-h][1-8]$").match(to).hasMatch() ||
@@ -421,7 +449,7 @@ void Controller::clearAnnotations() {
         return;
     remember();
     QString text = qs(game_.nodes[node_].comment);
-    text.remove(QRegularExpression("\\[%c(?:al|sl)\\s+[^\\]]+\\]"));
+    text.remove(QRegularExpression("\\[%(?:cal|csl|txt)\\s+[^\\]]+\\]"));
     game_.nodes[node_].comment = text.trimmed().toStdString();
     refresh(true);
 }
@@ -1148,6 +1176,63 @@ QVariantMap Controller::explainReview(int index, bool alternative) const {
                 return tr("Menace de mat en un coup");
             case t64::TacticalKind::Overloaded:
                 return tr("Surcharge (seul défenseur de plusieurs pièces attaquées)");
+            case t64::TacticalKind::RelativePin:
+                return tr("Clouage relatif (une pièce plus chère est derrière)");
+            case t64::TacticalKind::Skewer:
+                return tr("Enfilade");
+            case t64::TacticalKind::TrappedPiece:
+                return tr("Pièce enfermée");
+            case t64::TacticalKind::PromotionThreat:
+                return tr("Menace de promotion");
+            case t64::TacticalKind::RemovedDefender:
+                return tr("Défenseur éliminé");
+            case t64::TacticalKind::Interference:
+                return tr("Interception (la ligne du défenseur est coupée)");
+            }
+            return QString();
+        };
+        const auto mateName = [](t64::MatePattern pattern) {
+            switch (pattern) {
+            case t64::MatePattern::None:
+                break;
+            case t64::MatePattern::Smothered:
+                return tr("mat à l’étouffée");
+            case t64::MatePattern::Corner:
+                return tr("mat du coin");
+            case t64::MatePattern::BackRank:
+                return tr("mat du couloir");
+            case t64::MatePattern::Ladder:
+                return tr("mat de l’échelle");
+            case t64::MatePattern::BlindSwine:
+                return tr("mat des deux tours sur la septième");
+            case t64::MatePattern::Arabian:
+                return tr("mat arabe");
+            case t64::MatePattern::Hook:
+                return tr("mat de l’hameçon");
+            case t64::MatePattern::Anastasia:
+                return tr("mat d’Anastasie");
+            case t64::MatePattern::Vukovic:
+                return tr("mat de Vuković");
+            case t64::MatePattern::Opera:
+                return tr("mat de l’opéra");
+            case t64::MatePattern::Boden:
+                return tr("mat de Boden");
+            case t64::MatePattern::DoubleBishop:
+                return tr("mat des deux fous");
+            case t64::MatePattern::Greco:
+                return tr("mat de Greco");
+            case t64::MatePattern::Epaulette:
+                return tr("mat des épaulettes");
+            case t64::MatePattern::Dovetail:
+                return tr("mat de Cozio");
+            case t64::MatePattern::SwallowTail:
+                return tr("mat du guéridon");
+            case t64::MatePattern::Lolli:
+                return tr("mat de Lolli");
+            case t64::MatePattern::Damiano:
+                return tr("mat de Damiano");
+            case t64::MatePattern::Legal:
+                return tr("mat de Légal");
             }
             return QString();
         };
@@ -1161,12 +1246,17 @@ QVariantMap Controller::explainReview(int index, bool alternative) const {
                               .arg(names[int(move.captured)], qs(move.captureSquare));
             if (move.promotion != chess::PieceType::NONE)
                 events << tr("Promotion en %1.").arg(names[int(move.promotion)]);
-            if (move.mate)
+            if (move.mate) {
                 events << tr("Échec et mat : aucune réponse légale.");
+                if (const auto name = mateName(move.pattern); !name.isEmpty())
+                    events << tr("Figure connue : %1.").arg(name);
+            }
             else if (move.check)
                 events << tr("Échec au roi adverse.");
             else if (move.stalemate)
                 events << tr("Pat : aucun coup légal, sans échec.");
+            if (move.offered >= 2 && !move.mate)
+                events << counted(tr("Offre %1 point(s) de matériel.").arg(move.offered));
             for (const auto &tactic : move.tactics) {
                 QStringList attackers, targets;
                 for (const auto &piece : tactic.attackers)

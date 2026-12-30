@@ -64,6 +64,7 @@ ApplicationWindow {
 
         {key: "review", group: "board", icon: "review", title: qsTr("Bilan de la partie"), detail: qsTr("Fautes, précision, courbe"), run: () => reviewDialog.open()},
         {key: "own", group: "board", icon: "pencil", title: qsTr("Ma propre analyse"), detail: qsTr("La mienne d’abord, le moteur ensuite"), run: () => ownDialog.open()},
+        {key: "lichess", group: "play", icon: "play", title: qsTr("Jouer sur Lichess"), detail: qsTr("Un adversaire en ligne, avec votre compte"), run: () => onlineDialogPlay.open()},
         {key: "together", group: "play", icon: "sync", title: qsTr("Analyser à plusieurs"), detail: qsTr("La même étude, par Internet"), run: () => togetherDialog.open()},
         {key: "upcoming", group: "play", icon: "trophy", title: qsTr("Tournois à venir"), detail: qsTr("Près de chez vous, par pays"), run: () => upcomingDialog.open()},
         {key: "nearby", group: "play", icon: "qr", title: qsTr("Échiquier partagé"), detail: qsTr("Jouer ou suivre par code QR"), run: () => nearbyDialog.open()},
@@ -234,6 +235,7 @@ ApplicationWindow {
         LazyDialog { id: ownDialog; objectName: "mobileOwnDialog"; OwnAnalysis { backend: controller } }
         LazyDialog { id: mindDialog; objectName: "mobileMindDialog"; MindTraining { backend: controller } }
         LazyDialog { id: lessonsDialog; objectName: "mobileLessonsDialog"; Lessons { backend: controller } }
+        LazyDialog { id: onlineDialogPlay; objectName: "mobileOnlinePlay"; OnlinePlay { backend: controller } }
         LazyDialog { id: endgamesDialog; objectName: "mobileEndgamesDialog"; Endgames { backend: controller } }
         LazyDialog { id: formationsDialog; objectName: "mobileFormationsDialog"; Formations { backend: controller } }
         LazyDialog { id: stoykoDialog; objectName: "mobileStoykoDialog"; Stoyko { backend: controller } }

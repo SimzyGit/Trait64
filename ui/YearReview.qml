@@ -37,7 +37,7 @@ TDialog {
         anchors.fill: parent; spacing: 10
         RowLayout {
             Layout.fillWidth: true
-            TSpinBox { objectName: "reviewYear"; from: 1900; to: 2100; value: root.year; editable: true; textFromValue: v => String(v); valueFromText: t => parseInt(t) || root.year; onValueModified: { root.year = value; root.refresh() } }
+            TSpinBox { objectName: "reviewYear"; Accessible.name: root.title; from: 1900; to: 2100; value: root.year; editable: true; textFromValue: v => String(v); valueFromText: t => parseInt(t) || root.year; onValueModified: { root.year = value; root.refresh() } }
             Item { Layout.fillWidth: true }
             TButton { visible: Qt.platform.os !== "android"; text: qsTr("Enregistrer la carte…"); enabled: !!root.info.games; onClicked: target.open() }
         }

@@ -6,6 +6,7 @@
 #define CALLGRIND_START_INSTRUMENTATION
 #define CALLGRIND_STOP_INSTRUMENTATION
 #endif
+#include "accessibility.h"
 #include "controller.h"
 #include "diagram_reader.h"
 #include "local_network.h"
@@ -235,8 +236,12 @@ int main(int argc, char **argv) {
             auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
             window->resize(360, 740);
             int out = 0;
+            QAccessible::setActive(true);
+            QStringList silent;
             const auto inspect = [&](const QString &name) {
                 QTest::qWait(300);
+                for (const auto &control : silentControls(window))
+                    silent << name.section('-', 0, 0) + ": " + control;
                 if (at + 1 < app.arguments().size())
                     window->grabWindow().save(app.arguments()[at + 1] + "/" + name + ".png");
                 const std::function<void(QQuickItem *)> visit = [&](QQuickItem *item) {
@@ -308,6 +313,11 @@ int main(int argc, char **argv) {
                     QTest::qWait(60);
                 }
             }
+            QAccessible::setActive(false);
+            silent.removeDuplicates();
+            for (const auto &control : silent)
+                qInfo("muet : %s", qPrintable(control));
+            check(silent.isEmpty(), "A screen reader names every control on the phone");
             // Une promotion se choisit : sans la fenêtre, le pion restait bloqué en septième.
             window->resize(360, 740);
             c.setFen("8/P6k/8/8/8/8/7K/8 w - - 0 1");
@@ -4640,8 +4650,8 @@ int main(int argc, char **argv) {
                 c.finishTraining();
             }
             {
-                // Répétition espacée : un puzzle manqué revient le lendemain, puis 3 et 7 jours
-                // après chaque réussite ; trois réussites de suite et il est acquis.
+                // Répétition espacée : un puzzle manqué revient le lendemain, puis de plus en plus
+                // tard après chaque réussite, jusqu'à être acquis.
                 t64::Database bank(dir.path() + "/spaced.sqlite");
                 t64::Puzzle one;
                 one.ref = "s1";
@@ -4666,21 +4676,26 @@ int main(int argc, char **argv) {
                           bank.duePuzzle({}, "mine", in(1.1)).isEmpty() &&
                           bank.duePuzzle("mateIn1", "lichess", in(1.1))["id"] == id,
                       "Reviews respect the chosen theme and origin");
-                bank.recordPuzzle(id, true, 5, 1500);
-                check(bank.duePuzzle({}, {}, in(2)).isEmpty() && bank.duePuzzle({}, {}, in(3.1))["id"] == id,
-                      "After one success it waits three days");
-                bank.recordPuzzle(id, true, 5, 1510);
-                check(bank.duePuzzle({}, {}, in(6)).isEmpty() && bank.duePuzzle({}, {}, in(7.1))["id"] == id,
-                      "After two it waits seven");
-                bank.recordPuzzle(id, true, 5, 1520);
-                check(bank.duePuzzle({}, {}, in(400)).isEmpty(),
-                      "Three successes in a row and it is learned");
-                bank.recordPuzzle(id, false, 5, 1500);
-                check(bank.duePuzzle({}, {}, in(1.1))["id"] == id,
-                      "Missing it again starts the schedule over");
+                double day = 1.1, wait = 1;
+                int rounds = 0;
+                for (; rounds < 10; ++rounds) {
+                    bank.recordPuzzle(id, true, 5, 1500, in(day));
+                    double next = day + .5;
+                    while (next < day + 60 && bank.duePuzzles(in(next)) == 0)
+                        next += .5;
+                    if (next >= day + 60)
+                        break;
+                    check(next - day > wait, "Each success makes the next review wait longer");
+                    wait = next - day;
+                    day = next;
+                }
+                check(rounds >= 2 && rounds <= 5, "A few successes in a row and it is learned");
+                bank.recordPuzzle(id, false, 5, 1500, in(day + 1));
+                check(bank.duePuzzles(in(day + 1.5)) == 0 && bank.duePuzzle({}, {}, in(day + 3))["id"] == id,
+                      "Missing it again brings it back soon");
                 const auto other = id == 1 ? 2 : 1;
                 bank.recordPuzzle(other, true, 5, 1510);
-                check(bank.duePuzzles(in(30)) == 1, "A puzzle solved at the first try is never a review");
+                check(bank.duePuzzles(in(day + 30)) == 1, "A puzzle solved at the first try is never a review");
             }
             {
                 // Deux répertoires qui partagent le début et divergent au deuxième coup blanc.

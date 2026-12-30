@@ -17,6 +17,7 @@
 #include "cancellation.h"
 #include "writing.h"
 #include "cql.h"
+#include "sharing.h"
 #include "database.h"
 #include "game.h"
 #include "themes.h"
@@ -166,12 +167,15 @@ void Database::indexGame(const Prepared &game, qint64 id, bool existing) {
 // que la recherche parte d'elle — et faux quand elle ne contient que les parties
 // rejouées, l'index se chargeant du reste. Le résultat est gardé tant que ni la position
 // ni la base n'ont changé : paginer ne rejoue rien.
-std::array<char, 64> Database::parsePlacement(const QString &text) {
-    std::array<char, 64> wanted{};
+std::array<signed char, 64> Database::parsePlacement(const QString &text) {
+    std::array<signed char, 64> wanted{};
     const auto tokens = text.split(QRegularExpression("[\\s,;]+"), Qt::SkipEmptyParts);
     if (tokens.isEmpty() || tokens.size() > 32)
         throw std::runtime_error("Placement invalide : de 1 à 32 pièces, par exemple « Ke1 Pd4 pd5 ».");
-    for (const auto &token : tokens) {
+    for (auto token : tokens) {
+        const bool absent = token.startsWith('-'); // « -Pd4 » : pas de pion blanc en d4
+        if (absent)
+            token.remove(0, 1);
         const auto piece = token.size() == 3 ? token[0].toLatin1() : char(0);
         const int file = token.size() == 3 ? token[1].toLatin1() - 'a' : -1;
         const int rank = token.size() == 3 ? token[2].toLatin1() - '1' : -1;
@@ -180,14 +184,15 @@ std::array<char, 64> Database::parsePlacement(const QString &text) {
                 ("Placement invalide : « " + token + " ». Écrivez une pièce et sa case, par exemple « Ke1 ».")
                     .toStdString());
         auto &square = wanted[size_t((7 - rank) * 8 + file)];
-        if (square && square != piece)
+        const auto value = static_cast<signed char>(absent ? -piece : piece);
+        if (square && square != value)
             throw std::runtime_error(
                 ("Placement invalide : deux pièces sur la case de « " + token + " ».").toStdString());
-        square = piece;
+        square = value;
     }
     return wanted;
 }
-bool Database::placementMatches(const std::array<char, 64> &wanted, std::string_view fen) {
+bool Database::placementMatches(const std::array<signed char, 64> &wanted, std::string_view fen) {
     size_t square = 0;
     for (const char c : fen) {
         if (c == ' ' || square >= 64)
@@ -196,12 +201,14 @@ bool Database::placementMatches(const std::array<char, 64> &wanted, std::string_
             continue;
         if (c >= '1' && c <= '8') {
             for (int skipped = c - '0'; skipped > 0 && square < 64; --skipped)
-                if (wanted[square++])
+                if (const int piece = wanted[square++]; piece > 0)
                     return false;
-        } else if (wanted[square] && wanted[square] != c)
-            return false;
-        else
-            ++square;
+        } else {
+            // Une valeur négative : tout sauf cette pièce.
+            const int piece = wanted[square++];
+            if ((piece > 0 && piece != c) || piece == -c)
+                return false;
+        }
     }
     return square == 64;
 }
@@ -210,7 +217,10 @@ void Database::collectPlacementMatches(const QString &pattern,
     const auto wanted = parsePlacement(pattern);
     collectReplayMatches(
         "placement|" + pattern, "placement_hits",
-        [&wanted](const Game &, const Node &node) { return placementMatches(wanted, node.fen); }, canceled);
+        [&wanted](const Game &game) {
+            return std::ranges::any_of(game.nodes, [&](const Node &node) { return placementMatches(wanted, node.fen); });
+        },
+        canceled);
 }
 
 void Database::collectCqlMatches(const QString &query,
@@ -223,14 +233,11 @@ void Database::collectCqlMatches(const QString &query,
     }
     collectReplayMatches(
         "cql|" + query, "cql_hits",
-        [&parsed](const Game &, const Node &node) {
-            return parsed->matches(chess::Board(node.fen), node.uci);
-        },
-        canceled);
+        [&parsed](const Game &game) { return parsed->matches(game); }, canceled);
 }
 
 void Database::collectReplayMatches(const QString &key, const char *table,
-                                    const std::function<bool(const Game &, const Node &)> &matches,
+                                    const std::function<bool(const Game &)> &matches,
                                     const std::shared_ptr<std::atomic_bool> &canceled) const {
     // Chaque page de résultats ouvre sa propre connexion : la liste trouvée est gardée
     // pour tout le programme, tant que le fichier de la base et son journal n'ont pas
@@ -256,22 +263,28 @@ void Database::collectReplayMatches(const QString &key, const char *table,
         games.setForwardOnly(true);
         games.prepare("SELECT id,pgn FROM games WHERE deleted=0");
         run(games);
-        while (games.next()) {
-            if (canceled && canceled->load())
-                throw std::runtime_error("Recherche annulée.");
-            std::vector<Game> parsed;
-            try {
-                parsed = parsePgn(games.value(1).toString().toStdString());
-            } catch (const std::exception &) {
-                continue;
-            }
-            if (parsed.size() != 1)
-                continue;
-            for (const auto &node : parsed[0].nodes)
-                if (matches(parsed[0], node)) {
-                    hits << games.value(0).toLongLong();
-                    break;
+        // Lire la base sur ce fil, rejouer les parties sur tous les cœurs, un paquet à la fois.
+        struct Page {
+            qint64 id;
+            std::string pgn;
+            bool hit = false;
+        };
+        std::vector<Page> pages;
+        for (bool more = true; more;) {
+            pages.clear();
+            while (pages.size() < 4096 && (more = games.next()))
+                pages.push_back({games.value(0).toLongLong(), games.value(1).toString().toStdString()});
+            shareOut(pages.size(), canceled, [&](size_t at) {
+                try {
+                    const auto parsed = parsePgn(pages[at].pgn);
+                    pages[at].hit = parsed.size() == 1 && matches(parsed.front());
+                } catch (const std::exception &) {
+                    // Une partie illisible ne répond à rien ; les autres continuent.
                 }
+            });
+            for (const auto &page : pages)
+                if (page.hit)
+                    hits << page.id;
         }
         games.finish();
         const QMutexLocker lock(&guard);

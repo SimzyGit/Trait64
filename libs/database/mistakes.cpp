@@ -53,7 +53,12 @@ QStringList exercise(const std::string &fen, const QStringList &line, bool mate,
         for (const auto &fact : explainTactics(before, board)) {
             const char *name = fact.kind == TacticalKind::Fork              ? "fork"
                                : fact.kind == TacticalKind::AbsolutePin     ? "pin"
+                               : fact.kind == TacticalKind::RelativePin     ? "pin"
                                : fact.kind == TacticalKind::KingSkewer      ? "skewer"
+                               : fact.kind == TacticalKind::Skewer          ? "skewer"
+                               : fact.kind == TacticalKind::TrappedPiece    ? "trappedPiece"
+                               : fact.kind == TacticalKind::Interference    ? "interference"
+                               : fact.kind == TacticalKind::RemovedDefender ? "capturingDefender"
                                : fact.kind == TacticalKind::DoubleCheck     ? "doubleCheck"
                                : fact.kind == TacticalKind::DiscoveredCheck ||
                                        fact.kind == TacticalKind::DiscoveredAttack

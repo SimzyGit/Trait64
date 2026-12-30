@@ -21,17 +21,34 @@ QtObject {
         if (stocked) list.push({title: qsTr("Visualisation"), detail: qsTr("suivre une suite de coups de tête"), run: () => tool("mind")})
         return list
     }
-    // Vingt minutes partagées entre ce qui presse (cartes dues, erreurs, thème faible) et ce
-    // qui fait progresser (jugement, structures, finales).
+    // L'exercice qui répond au domaine où l'on cède le plus à ses adversaires.
+    function remedy(skill, engine) {
+        const stocked = (p.total || 0) > 0
+        if (skill === "defense" && stocked) return {title: qsTr("Votre défense : trouver le seul coup"), run: () => backend.startPuzzle("defensiveMove", "")}
+        if (skill === "conversion" && stocked) return {title: qsTr("Vos gains : conclure une position gagnante"), run: () => backend.startPuzzle("crushing", "")}
+        if (skill === "endgame") return engine ? {title: qsTr("Vos finales : à jouer contre le moteur"), run: () => tool("endgames")}
+                                       : stocked ? {title: qsTr("Vos finales"), run: () => backend.startPuzzle("endgame", "")} : null
+        if (skill === "openingExit") return {title: qsTr("Vos sorties d’ouverture : les structures"), run: () => tool("formations")}
+        if (skill === "strategy" && engine) return {title: qsTr("Votre jugement stratégique"), run: () => tool("judge")}
+        if (skill === "tactics" && stocked) return {title: qsTr("Votre tactique : %1").arg(weak ? themeLabel(weak.tag) : qsTr("puzzles variés")), run: () => backend.startPuzzle(weak ? weak.tag : "", "")}
+        return null
+    }
+    // Vingt minutes partagées entre ce qui presse (cartes dues, erreurs), le domaine le plus
+    // faible, qui prend la plus grosse part, et un peu de tout le reste.
     function session() {
-        const steps = [], engine = !!backend.preferences.enginePath
+        const steps = [], engine = !!backend.preferences.enginePath, skill = backend.weakestSkill()
+        const first = remedy(skill, engine)
         if (due > 0) steps.push({title: qsTr("Réviser vos cartes"), weight: 4, run: () => backend.nextDueCard()})
+        if (first) steps.push({title: first.title, weight: 7, run: first.run})
         if ((p.mine || 0) > 0) steps.push({title: qsTr("Vos erreurs"), weight: 4, run: () => backend.startPuzzle("", "mine")})
-        if ((p.total || 0) > 0) steps.push(weak ? {title: qsTr("Votre point faible : %1").arg(themeLabel(weak.tag)), weight: 5, run: () => backend.startPuzzle(weak.tag, "")}
-                                                : {title: qsTr("Puzzles variés"), weight: 5, run: () => backend.startPuzzle("", "")})
-        if (engine) steps.push({title: qsTr("Juger la position"), weight: 3, run: () => tool("judge")})
-        steps.push({title: qsTr("Structures de pions"), weight: 4, run: () => tool("formations")})
-        if (engine) steps.push({title: qsTr("Positions à jouer"), weight: 4, run: () => tool("endgames")})
+        if ((p.total || 0) > 0 && skill !== "tactics")
+            steps.push(weak ? {title: qsTr("Votre point faible : %1").arg(themeLabel(weak.tag)), weight: 5, run: () => backend.startPuzzle(weak.tag, "")}
+                            : {title: qsTr("Puzzles variés"), weight: 5, run: () => backend.startPuzzle("", "")})
+        if (engine && skill !== "strategy") steps.push({title: qsTr("Juger la position"), weight: 3, run: () => tool("judge")})
+        if (skill !== "openingExit") steps.push({title: qsTr("Structures de pions"), weight: 3, run: () => tool("formations")})
+        if (engine && skill !== "endgame") steps.push({title: qsTr("Positions à jouer"), weight: 3, run: () => tool("endgames")})
+        // Des étapes de moins de trois minutes n'apprennent rien : on garde les plus utiles.
+        while (steps.length > 5) steps.splice(steps.map(s => s.weight).lastIndexOf(Math.min(...steps.map(s => s.weight))), 1)
         const total = steps.reduce((sum, s) => sum + s.weight, 0)
         return steps.map(s => ({title: s.title, minutes: 20 * s.weight / total, run: s.run}))
     }

@@ -358,6 +358,35 @@ void Controller::findSimilar() {
     }));
 }
 
+void Controller::findRoutes() {
+    const auto fen = game_.nodes[size_t(node_)].fen;
+    if (routes_["fen"].toString().toStdString() == fen && !routes_.contains("error"))
+        return;
+    if (cancelRoutes_)
+        cancelRoutes_->store(true);
+    const auto canceled = cancelRoutes_ = std::make_shared<std::atomic_bool>(false);
+    routes_ = {{"running", true}, {"fen", QString::fromStdString(fen)}};
+    emit routesChanged();
+    auto *watcher = new QFutureWatcher<QVariantMap>(this);
+    connect(watcher, &QFutureWatcher<QVariantMap>::finished, this, [this, watcher, canceled] {
+        watcher->deleteLater();
+        if (canceled->load())
+            return;
+        routes_ = watcher->result();
+        emit routesChanged();
+    });
+    watcher->setFuture(QtConcurrent::run([path = db_->path(), fen, canceled] {
+        QVariantMap found;
+        try {
+            found = t64::Database(path).pieceRoutes(fen, 300, canceled);
+        } catch (const std::exception &e) {
+            found = {{"error", QString::fromUtf8(e.what())}};
+        }
+        found["fen"] = QString::fromStdString(fen);
+        return found;
+    }));
+}
+
 void Controller::openSimilar(qint64 id, int node) {
     loadGame(id);
     if (gameId_ == id && node > 0 && node < int(game_.nodes.size()))

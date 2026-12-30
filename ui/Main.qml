@@ -158,6 +158,7 @@ ApplicationWindow {
                 {text: qsTr("Fusionner des bases…"), icon: "merge", on: function() { return controller.sources.length > 1 && !controller.busy }, run: function() { mergeBasesDialog.load().ask(win.openBaseIds.length > 1 ? win.openBaseIds : win.selectedBaseId > 0 ? [win.selectedBaseId] : []) }},
                 {text: qsTr("Tournois de la bibliothèque…"), icon: "trophy", run: function() { tournamentFinder.open() }},
                 {text: qsTr("Organiser un tournoi…"), icon: "trophy", run: function() { clubTournament.open() }},
+                {name: "ribbonLichess", text: qsTr("Jouer sur Lichess…"), icon: "play", run: function() { onlinePlay.open() }},
                 {name: "ribbonLeague", text: qsTr("Ligue…"), icon: "trophy", run: function() { leagueDialog.open() }},
                 {name: "ribbonSimul", text: qsTr("Simultanée…"), icon: "grid", run: function() { simulDialog.open() }},
                 {text: qsTr("Graphiques de la sélection…"), icon: "chart", run: function() { libraryCharts.open() }},
@@ -696,7 +697,7 @@ ApplicationWindow {
                                     RowLayout {visible:!!controller.preferences.enginePath;spacing:0
                                         TButton {objectName:"fewerLines";text:"−";flat:true;implicitWidth:26;visible:!engineHeader.narrow;enabled:controller.preferences.multiPV>1
                                                  onClicked:controller.setEngineLines(controller.preferences.multiPV-1)
-                                                 ToolTip.visible:hovered;ToolTip.text:qsTr("Une ligne de moins")}
+                                                 Accessible.name:qsTr("Une ligne de moins")}
                                         // Un clic propose les nombres courants, la molette ajuste d'une ligne.
                                         Label {objectName:"engineLineCount";text:controller.preferences.multiPV===1?qsTr("1 ligne"):qsTr("%1 lignes").arg(controller.preferences.multiPV);color:win.muted
                                                font.pixelSize:Math.round(11*win.textScale);Layout.minimumWidth:Math.round(52*win.textScale);horizontalAlignment:Text.AlignHCenter
@@ -716,7 +717,7 @@ ApplicationWindow {
                                                        enabled:!controller.state.training&&!controller.state.playing;onTriggered:controller.toggleThreat()}}}
                                         TButton {objectName:"moreLines";text:"+";flat:true;implicitWidth:26;visible:!engineHeader.narrow;enabled:controller.preferences.multiPV<100
                                                  onClicked:controller.setEngineLines(controller.preferences.multiPV+1)
-                                                 ToolTip.visible:hovered;ToolTip.text:qsTr("Une ligne de plus")}
+                                                 Accessible.name:qsTr("Une ligne de plus")}
                                     }
                                     TButton {objectName:"toggleCloud";visible:!!controller.preferences.enginePath&&!engineHeader.narrow;text:qsTr("Nuage");accent:!!controller.preferences.cloudEval
                                              onClicked:controller.setPreference("cloudEval",!controller.preferences.cloudEval)
@@ -921,6 +922,7 @@ ApplicationWindow {
             MenuItem {text: controller.state.playing ? qsTr("Arrêter la partie") : qsTr("Jouer une partie…"); onTriggered: controller.state.playing ? controller.stopPlaying() : playDialog.open()}
             MenuItem {text: qsTr("Nouvelle partie Chess960…"); onTriggered: chess960Dialog.open()}
             MenuItem {text: qsTr("Variantes…"); onTriggered: variantsDialog.open()}
+            MenuItem {text: qsTr("Jouer sur Lichess…"); onTriggered: onlinePlay.open()}
             MenuItem {text: qsTr("Ligue…"); onTriggered: leagueDialog.open()}
             MenuItem {text: qsTr("Simultanée…"); onTriggered: simulDialog.open()}
             MenuItem {text: qsTr("Feuille de partie en photo…"); onTriggered: sheetDialog.open()}
@@ -1571,7 +1573,7 @@ objectName:"analysisSplit"
                                     Board {id:chessboard;objectName:"chessboard";backend:controller;cornerRadius:5;hint:win.hint;
                                         // L'inclinaison en perspective donne le relief ; les clics suivent la transformation.
                                         transform:Rotation {origin.x:chessboard.width/2;origin.y:chessboard.height;axis.x:1;axis.y:0;axis.z:0;angle:controller.preferences.boardTilt||0}
-                                        hintThreat:!!controller.state.threat;pathLine:{const l=controller.engineLines[0];return controller.state.analysis&&controller.preferences.enginePaths&&!controller.state.threat&&!controller.state.training&&!controller.state.playing&&l&&l.fen===controller.engineFen?(l.uci||""):""}
+                                        onTextRequested:function(square){squareTextDialog.ask(square)};hintThreat:!!controller.state.threat;pathLine:{const l=controller.engineLines[0];return controller.state.analysis&&controller.preferences.enginePaths&&!controller.state.threat&&!controller.state.training&&!controller.state.playing&&l&&l.fen===controller.engineFen?(l.uci||""):""}
                                         hintMoves:controller.state.analysis&&controller.preferences.engineArrows&&!controller.preferences.enginePaths&&!controller.state.training&&!controller.state.playing?controller.engineLines.filter(l=>l.fen===controller.engineFen).slice(0,3).map(l=>(l.uci||"").split(" ")[0]).filter(m=>m.length>=4).join(" "):"";coordinates:controller.preferences.coordinates;width:boardArea.side;height:width;anchors.centerIn:parent
                                         reviewMarks:(controller.state.mistake||{}).marks||win.reviewSpot.marks||[]}
                                 }
@@ -1683,10 +1685,16 @@ objectName:"analysisSplit"
                 // Position et suites se lisent ensemble : l'échiquier joue le coup choisi à droite.
                 ColumnLayout {
                     id:openingSide
+                    // Les trajets habituels suivent la position, tant que la case est cochée.
+                    readonly property var routes:showRoutes.checked&&controller.routes.fen===controller.state.fen?(controller.routes.routes||[]):[]
+                    function follow() {if(showRoutes.checked&&win.page===3)controller.findRoutes()}
+                    readonly property string fen:controller.state.fen||""
+                    onFenChanged:routesDelay.restart()
+                    Timer {id:routesDelay;interval:250;onTriggered:openingSide.follow()}
                     readonly property real side:Math.min(pages.width*.42,pages.height-150*win.textScale,560*win.uiScale)
                     visible:pages.width>760*win.textScale;Layout.fillHeight:true;Layout.fillWidth:false;Layout.preferredWidth:side;spacing:8
                     Loader {active:win.page===3&&openingSide.visible;Layout.preferredWidth:openingSide.side;Layout.preferredHeight:openingSide.side
-                        sourceComponent:Board {objectName:"openingsBoard";backend:controller;flipped:!!controller.state.flipped;coordinates:!!controller.preferences.coordinates}}
+                        sourceComponent:Board {objectName:"openingsBoard";backend:controller;routes:openingSide.routes;flipped:!!controller.state.flipped;coordinates:!!controller.preferences.coordinates}}
                     Label {objectName:"openingsName";text:controller.state.opening||qsTr("Position hors des ouvertures nommées");font.weight:Font.DemiBold;font.pixelSize:Math.round(15*win.textScale)
                         color:controller.state.opening?win.fg:win.muted;wrapMode:Text.WordWrap;Layout.fillWidth:true}
                     RowLayout {spacing:4
@@ -1697,6 +1705,11 @@ objectName:"analysisSplit"
                         TButton {objectName:"openingsCopyFen";text:qsTr("Copier la FEN");flat:true;onClicked:controller.copyText("fen")}
                         TButton {text:qsTr("Analyser");flat:true;onClicked:win.page=2}
                     }
+                    TCheckBox {id:showRoutes;objectName:"showRoutes";text:qsTr("Trajets habituels des pièces");Layout.fillWidth:true;onToggled:openingSide.follow()
+                        ToolTip.visible:hovered;ToolTip.text:qsTr("Où vont les pièces dans les dix coups suivants, d’après les parties les mieux classées passées par cette position.")}
+                    Label {objectName:"routesText";visible:showRoutes.checked;Layout.fillWidth:true;wrapMode:Text.WordWrap;maximumLineCount:4;elide:Text.ElideRight;color:win.muted;font.pixelSize:Math.round(11*win.textScale)
+                        text:controller.routes.running?qsTr("Lecture des parties…"):controller.routes.error?controller.uiText(controller.routes.error):!openingSide.routes.length?qsTr("Trop peu de parties pour dégager un trajet.")
+                            :openingSide.routes.slice(0,6).map(r=>controller.moveLabel(r.piece)+r.squares.join("–")+" "+r.share+" %").join(" · ")}
                     Item {Layout.fillHeight:true}
                 }
                 ColumnLayout {Layout.fillWidth:true;Layout.fillHeight:true;spacing:10
@@ -1763,6 +1776,10 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
                     TButton {text:qsTr("Réviser la prochaine carte");accent:true;enabled:(controller.stats.due||0)>0;onClicked:controller.nextDueCard()}
                     Label {text:qsTr("Aujourd’hui : ")+(controller.stats.todayReviews||0)+" / "+controller.preferences.dailyGoal+qsTr(" · Cette semaine : ")+(controller.stats.weekReviews||0);color:win.muted;height:28*win.uiScale;verticalAlignment:Text.AlignVCenter;leftPadding:8*win.uiScale}
                     Label {text:qsTr("Objectif");height:28*win.uiScale;verticalAlignment:Text.AlignVCenter;leftPadding:8*win.uiScale} TSpinBox {from:1;to:1000;value:controller.preferences.dailyGoal;onValueModified:controller.setPreference("dailyGoal",value)}
+                    Label {text:qsTr("Rappel visé");height:28*win.uiScale;verticalAlignment:Text.AlignVCenter;leftPadding:8*win.uiScale}
+                    TSpinBox {objectName:"recallTarget";from:70;to:97;value:controller.preferences.recallTarget;onValueModified:controller.setPreference("recallTarget",value)
+                        textFromValue:v=>v+" %";valueFromText:t=>parseInt(t)
+                        ToolTip.visible:hovered;ToolTip.text:qsTr("La chance de vous souvenir d’une carte au moment où elle revient. Plus haut : des révisions plus rapprochées.")}
                 }
                 ProgressBar {Layout.fillWidth:true;from:0;to:controller.preferences.dailyGoal;value:controller.stats.todayReviews||0}
                 // Le programme du jour, tiré de vos données : vos cartes dues, vos propres
@@ -2069,8 +2086,8 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
                 onActivated:controller.setPreference("playStyle",currentIndex?"human":"engine")}
             // Une règle de plus : elle passe par l'adversaire « humain », qui choisit ses coups lui-même.
             TComboBox {objectName:"playRule";visible:opponent.currentIndex===1;Layout.fillWidth:true
-                readonly property var rules:["","tiring","generous"]
-                model:[qsTr("Sans règle spéciale"),qsTr("Il se fatigue : 50 Elo de moins à chaque coup"),qsTr("Beau joueur : vos bons coups l’affaiblissent")]
+                readonly property var rules:["","tiring","generous","attacker","trapper","defender"]
+                model:[qsTr("Sans règle spéciale"),qsTr("Il se fatigue : 50 Elo de moins à chaque coup"),qsTr("Beau joueur : vos bons coups l’affaiblissent"),qsTr("Attaquant : il vise votre roi, quitte à sacrifier"),qsTr("Piégeur : il tend des appâts"),qsTr("Défenseur : il échange et se met à l’abri")]
                 currentIndex:Math.max(0,rules.indexOf(controller.preferences.playRule))
                 onActivated:controller.setPreference("playRule",rules[currentIndex])}
             TTextField {objectName:"playPersona";visible:opponent.currentIndex===1;Layout.fillWidth:true
@@ -2114,6 +2131,19 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
         }
         }
     }}
+    // Un mot sur une case : « avant-poste », « case faible »… Il part dans le PGN avec le coup.
+    TDialog {id:squareTextDialog;objectName:"squareTextDialog";title:qsTr("Écrire sur une case");anchors.centerIn:parent;width:Math.min(420*win.uiScale,win.width-32);modal:true;standardButtons:Dialog.Ok|Dialog.Cancel
+        function ask(square) {squareName.text=square;squareWords.text=written(square);open();(square?squareWords:squareName).forceActiveFocus()}
+        function written(square) {var found=(controller.state.squareTexts||[]).find(t=>t.square===square);return found?found.text:""}
+        GridLayout {anchors.fill:parent;columns:2;columnSpacing:12;rowSpacing:10
+            Label {text:qsTr("Case")}
+            TTextField {id:squareName;objectName:"squareName";Layout.preferredWidth:70*win.textScale;maximumLength:2;placeholderText:"e4";validator:RegularExpressionValidator {regularExpression:/^[a-h][1-8]$/}
+                onTextEdited:if(acceptableInput&&squareTextDialog.written(text))squareWords.text=squareTextDialog.written(text)}
+            Label {text:qsTr("Texte")}
+            TTextField {id:squareWords;objectName:"squareWords";Layout.fillWidth:true;maximumLength:24;placeholderText:qsTr("Vide pour l’effacer");onAccepted:squareTextDialog.accept()}
+        }
+        onAccepted:controller.setSquareText(squareName.text,squareWords.text)
+    }
     TabsMenu {id:tabsMenu;objectName:"tabsMenu";backend:controller;names:win.nav}
     Menu {id:analysisMenu;x:win.width-width-32;y:172
         MenuItem {text:qsTr("Analyses en arrière-plan");onTriggered:analysisQueueDialog.open()}
@@ -2132,6 +2162,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
         MenuItem {text:qsTr("Exporter le diagramme (PNG ou SVG)");onTriggered:diagramDialog.open()}
         MenuItem {text:qsTr("Exporter l’étude en PDF");onTriggered:pdfOptions.open()}
         MenuItem {objectName:"clearAnalysisItem";text:qsTr("Effacer l’analyse de la partie");onTriggered:controller.clearAnalysis()}
+        MenuItem {objectName:"squareTextItem";text:qsTr("Écrire sur une case…");enabled:!controller.state.training;onTriggered:squareTextDialog.ask("")}
         MenuItem {text:qsTr("Effacer les flèches et cercles");onTriggered:controller.clearAnnotations()}
         MenuItem {text:qsTr("Abandonner la partie");visible:controller.state.playing;onTriggered:controller.resignGame()}
         MenuItem {objectName:"offerDrawItem";text:qsTr("Proposer la nulle");visible:controller.state.playing;onTriggered:controller.offerDraw()}
@@ -2296,6 +2327,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
     LazyDialog {id:mindDialog;MindTraining {objectName:"mindDialog";backend:controller}}
     LazyDialog {id:variantsDialog;Variants {objectName:"variantsDialog";backend:controller}}
     LazyDialog {id:variationTreeDialog;VariationTree {objectName:"variationTreeDialog";backend:controller}}
+    LazyDialog {id:onlinePlay;OnlinePlay {objectName:"onlinePlay";backend:controller}}
     LazyDialog {id:leagueDialog;League {objectName:"leagueDialog";backend:controller;onStarted:win.page=2}}
     LazyDialog {id:simulDialog;Simul {objectName:"simulDialog";backend:controller}}
     LazyDialog {id:overlayDialog;StreamOverlay {objectName:"overlayDialog";backend:controller}}
@@ -2485,6 +2517,12 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
             // Les champs sont en nombre impair : une case vide remet chaque libellé suivant en
             // face de sa liste.
             Item {Layout.fillWidth:true;visible:fieldRepeater.count%2===1}
+            // Un système se reconnaît à ses propres pièces, quoi que joue l'adversaire.
+            Label {text:qsTr("Système joué, quoi que fasse l’adversaire");wrapMode:Text.WordWrap;Layout.fillWidth:true} TComboBox {id:systemFilter;objectName:"systemFilter";Layout.fillWidth:true
+                readonly property var setups:["","Pd4 Pe3 Bf4 Nf3","Pd4 Pe3 Pf4 Bd3","Pd4 Pe3 Pc3 Bd3 Nf3","Pd3 Pe4 Pg3 Bg2 Nf3","Pc4 Pd4 Pg3 Bg2 Nf3","Pb3 Bb2 Pe3 Nf3","Pc4 Pe4 Nc3 -Pd4","Pc4 Pg3 Bg2 Nc3","pd6 pg6 bg7 nf6","pg6 bg7 pd6 pe7 -nf6","pd5 pe6 pf5 pc6","pa6 pb6 pd6 pe6","pd6 pe5 pc5 nf6","pc6 pd5 bf5 pe6"]
+                model:[qsTr("Aucun"),qsTr("Londres"),qsTr("Stonewall blanc"),qsTr("Colle"),qsTr("Attaque est-indienne"),qsTr("Catalane"),qsTr("Larsen–Nimzowitsch (b3)"),qsTr("Étau de Maróczy"),qsTr("Anglaise en fianchetto"),qsTr("Est-indienne"),qsTr("Moderne"),qsTr("Stonewall noir"),qsTr("Hérisson"),qsTr("Vieille Benoni"),qsTr("Slave, fou sorti")]
+                currentIndex:Math.max(0,setups.indexOf(advancedDialog.draft.placement||""))
+                onActivated:{var d=Object.assign({},advancedDialog.draft);d.placement=setups[currentIndex];advancedDialog.draft=d}}
             Label {text:qsTr("Couleur du joueur")} TComboBox {id:colourFilter;Layout.fillWidth:true;model:[qsTr("Les deux couleurs"),qsTr("Blancs"),qsTr("Noirs")]}
             // Les six symboles courants, dans l'ordre du plus fort au plus faible ; la valeur
             // est le NAG du PGN ($3 pour !!).
@@ -2546,6 +2584,7 @@ ColumnLayout {width:trainingViewport.availableWidth;height:Math.max(trainingView
             {title:qsTr("Téléchargements"),run:function(){downloadsDialog.open()}},
             {title:qsTr("Tournois en direct"),run:function(){liveDialog.open()}},
             {title:qsTr("Tournois de la bibliothèque"),run:function(){tournamentFinder.open()}},
+            {title:qsTr("Jouer sur Lichess"),run:function(){onlinePlay.open()}},
             {title:qsTr("Ligue"),run:function(){leagueDialog.open()}},
             {title:qsTr("Simultanée"),run:function(){simulDialog.open()}},
             {title:qsTr("Structures de pions"),run:function(){formationsDialog.open()}},

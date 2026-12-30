@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import QtQuick
 import QtQuick.Controls
+import "Spoken.js" as Spoken
 // Translate presentation only: canonical values and selections must remain stable.
 ComboBox {
     id:control
     property bool translateOptions:true
     property bool onlyFirstOption:false
     function translated(value,index) {var language=controller.preferences.language;return translateOptions&&(!onlyFirstOption||index===0)?controller.uiText(String(value)):String(value)}
-    Accessible.name:displayText
+    readonly property string label:Spoken.before(control)
+    Accessible.name:label?label+", "+displayText:displayText
     displayText:translated(currentText,currentIndex)
     // À la hauteur des boutons, avec un seul chevron : le double chevron du thème Basic et
     // son fond blanc sans bord faisaient tache dans les rangées d'outils.

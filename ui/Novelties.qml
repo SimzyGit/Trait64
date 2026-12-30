@@ -4,6 +4,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import "Spoken.js" as Spoken
 TDialog {
     id: root
     property var backend
@@ -41,7 +42,7 @@ TDialog {
             ListView {
                 id: list
                 objectName: "noveltyList"; Layout.fillWidth: true; Layout.fillHeight: true; clip: true; model: root.rows; ScrollBar.vertical: ScrollBar {}
-                delegate: ItemDelegate {
+                delegate: ItemDelegate { Accessible.name:Spoken.inside(contentItem)
                     id: item
                     required property var modelData
                     required property int index

@@ -20,6 +20,7 @@
 #include "scoresheet.h"
 #include "qr.h"
 #include "structure.h"
+#include "styles.h"
 #include "tactics.h"
 #include "variant.h"
 #include "style.h"
@@ -975,6 +976,26 @@ int main() {
                   "Position hash accepts four- or six-field FEN");
         }
         {
+            // Le caractère de l'adversaire départage des coups voisins.
+            const auto bonus = [](const char *fen, const char *uci, t64::PlayStyle style) {
+                const chess::Board board(fen);
+                return t64::styleBonus(board, chess::uci::uciToMove(board, uci), style);
+            };
+            using t64::PlayStyle;
+            const auto open = "r1bq1rk1/ppp2ppp/2np1n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1 w - - 0 7";
+            check(bonus(open, "c4f7", PlayStyle::Attacker) > bonus(open, "c4b3", PlayStyle::Attacker) + 4,
+                  "The attacker likes a sacrifice near the king");
+            const auto trade = "3qk3/ppp2ppp/8/8/8/8/PPP2PPP/3QK3 w - - 0 1";
+            check(bonus(trade, "d1d8", PlayStyle::Defender) > bonus(trade, "d1g4", PlayStyle::Defender) &&
+                      bonus(trade, "d1d8", PlayStyle::Attacker) < bonus(trade, "d1d8", PlayStyle::Defender),
+                  "The defender trades queens, the attacker keeps them");
+            // Prendre le cavalier e5 perd la dame : le mat de Legal est un appât.
+            const auto legal = "rn1qkbnr/ppp2p1p/3p2p1/4p3/2B1P1b1/2N2N2/PPPP1PPP/R1BQK2R w KQkq - 0 5";
+            check(bonus(legal, "f3e5", PlayStyle::Trapper) >= 4 && bonus(legal, "h2h3", PlayStyle::Trapper) < 4,
+                  "The trapper sees the bait of Legal's mate");
+            check(bonus(open, "c4f7", PlayStyle::None) == 0, "Without a style nothing changes");
+        }
+        {
             // Précision : une position nulle vaut la moitié des chances de gain, et
             // l'avantage les fait croître sans jamais atteindre les bornes.
             check(std::abs(t64::winPercent(0) - 50) < 1e-9, "An equal position is half the winning chances");
@@ -1026,8 +1047,8 @@ int main() {
             }
             // CQL : un sous-ensemble lu, le reste refusé avec un message.
             {
-                const auto cql = [](const char *query, const char *fen, const char *move = "") {
-                    return t64::cql::Query(query).matches(chess::Board(fen), move);
+                const auto cql = [](const char *query, const char *fen) {
+                    return t64::cql::Query(query).matches(chess::Board(fen));
                 };
                 const char *backRank = "R5k1/5ppp/8/8/8/8/8/6K1 b - - 1 1"; // Ra8 mat
                 check(cql("Ra8 kg8 mate", backRank) && cql("cql() Ra-h8 btm check", backRank) &&
@@ -1039,13 +1060,66 @@ int main() {
                 check(cql("R attacks k", backRank) && !cql("k attacks R", backRank) &&
                           cql("_e4 [e-h1-2]", backRank) && !cql("[a-d1-4]", backRank),
                       "CQL attacks, empty squares and square ranges");
-                check(cql("move from R to a8", backRank, "a1a8") && !cql("move from K", backRank, "a1a8") &&
-                          !cql("move to a8", chess::constants::STARTPOS),
-                      "CQL reads the move that led to the position");
+                check(cql("move legal from P to e4", chess::constants::STARTPOS) &&
+                          !cql("move legal to e5", chess::constants::STARTPOS) && !cql("move to e4", chess::constants::STARTPOS),
+                      "CQL looks at the moves a position allows");
                 check(cql("bb5", "rnbqk1nr/pppp1ppp/8/1b2p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 3") &&
                           cql("b5", "rnbqk1nr/pppp1ppp/8/1b2p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 3") &&
                           !cql("b5", chess::constants::STARTPOS),
                       "A file letter before a rank is a square, before a square a black piece");
+                // Une partie entière : le mat du berger, coup après coup.
+                const auto scholar = t64::parsePgn("[White \"Anand\"]\n[Black \"B\"]\n[Result \"1-0\"]\n[WhiteElo "
+                                                   "\"2700\"]\n\n1.e4 e5 2.Bc4 Nc6 3.Qh5 Nf6 4.Qxf7# 1-0\n")
+                                         .front();
+                const auto game = [&](const char *query) { return t64::cql::Query(query).matches(scholar); };
+                check(game("#a == 15") && !game("#a < 15"), "CQL counts the pieces of a set");
+                check(game("move from Q to f7 capture p") && !game("move from Q to f7 capture n"),
+                      "CQL describes the next move and what it takes");
+                check(game("move previous from Q to f7 mate") && !game("move previous from K"), "CQL reads the move just played");
+                check(game("line --> Bc4 --> . --> Qh5") && !game("line --> Qh5 --> Qh5 --> Qh5"), "CQL follows a line of positions");
+                check(game("find mate") && game("player \"Anand\" elo > 2600 mate") && !game("result \"0-1\""),
+                      "CQL reads the headers and looks ahead");
+                check(game("flipcolor {q attacks K}") && !game("power A > 60"), "CQL turns the board round and weighs pieces");
+                // Le nom des mats, un exemple de chacun.
+                using Mate = t64::MatePattern;
+                const std::pair<const char *, Mate> mates[]{
+                    {"6rk/5Npp/8/8/8/8/8/6K1", Mate::Smothered},     {"R5k1/5ppp/8/8/8/8/8/6K1", Mate::BackRank},
+                    {"7k/7R/5N2/8/8/8/8/6K1", Mate::Arabian},        {"8/4N1pk/8/7R/8/8/8/6K1", Mate::Anastasia},
+                    {"5R2/4pk2/4N1p1/5P2/8/8/8/6K1", Mate::Hook},    {"3Rk3/5p2/8/6B1/8/8/8/6K1", Mate::Opera},
+                    {"4k3/4R3/3PN3/8/8/8/8/6K1", Mate::Vukovic},     {"5rk1/6RR/8/8/8/8/8/6K1", Mate::BlindSwine},
+                    {"R5k1/1R6/8/8/8/8/8/6K1", Mate::Ladder},        {"2kr4/3p4/B7/8/5B2/8/8/6K1", Mate::Boden},
+                    {"7k/7p/8/8/8/1BB5/8/6K1", Mate::DoubleBishop},  {"7k/6p1/8/7Q/2B5/8/8/6K1", Mate::Greco},
+                    {"3rkr2/8/4Q3/8/8/8/8/6K1", Mate::Epaulette},    {"8/4p3/3pk3/5Q2/6P1/8/8/6K1", Mate::Dovetail},
+                    {"3r1r2/4k3/4Q3/3P4/8/8/8/6K1", Mate::SwallowTail}, {"6k1/6Q1/5P2/8/8/8/8/6K1", Mate::Lolli},
+                    {"5rk1/7Q/6P1/8/8/8/8/6K1", Mate::Damiano},      {"7k/5N1p/8/8/8/8/8/K5R1", Mate::Corner},
+                    {"r2q1bnr/ppp1kBp1/2np3p/3NN3/4P3/8/PPPP1PPP/R1BbK2R", Mate::Legal},
+                    {"7k/6Q1/6K1/8/8/8/8/8", Mate::None}};
+                for (const auto &[placement, wanted] : mates) {
+                    const chess::Board board(std::string(placement) + " b - - 0 1");
+                    chess::Movelist replies;
+                    chess::movegen::legalmoves(replies, board);
+                    check(board.inCheck() && replies.empty(), "A named mate is a mate");
+                    check(t64::matePattern(board) == wanted, placement);
+                }
+                // Les motifs relevés après un coup.
+                const auto after = [](const char *fen, const char *uci, t64::TacticalKind kind) {
+                    const auto facts = t64::explainLine(t64::checkedBoard(fen, false), {uci}).moves.front().tactics;
+                    return std::ranges::any_of(facts, [&](const auto &fact) { return fact.kind == kind; });
+                };
+                using Kind = t64::TacticalKind;
+                check(after("3qk3/8/5n2/8/8/8/8/2B1K3 w - - 0 1", "c1g5", Kind::RelativePin), "A knight pinned to its queen");
+                check(!after("6k1/r7/8/8/3q4/8/8/2K3B1 w - - 0 1", "c1b1", Kind::Skewer),
+                      "An alignment already there is not a new skewer");
+                check(after("6k1/r7/8/2q5/8/8/8/4B2K w - - 0 1", "e1f2", Kind::Skewer),
+                      "A queen skewered in front of a loose rook");
+                check(!after("4k3/2P5/8/8/8/8/8/4K3 w - - 0 1", "e1e2", Kind::PromotionThreat) &&
+                          after("6k1/8/2P5/8/8/8/8/4K3 w - - 0 1", "c6c7", Kind::PromotionThreat),
+                      "A pawn reaching the seventh threatens to queen");
+                check(after("6k1/8/2n5/4b3/8/8/8/1K2R2B w - - 0 1", "h1c6", Kind::RemovedDefender),
+                      "Taking the defender leaves the other piece loose");
+                check(after("6k1/8/8/8/8/1P6/b1P5/2K5 w - - 0 1", "c1b2", Kind::TrappedPiece) &&
+                          !after("6k1/8/8/8/8/8/b7/2K5 w - - 0 1", "c1b2", Kind::TrappedPiece),
+                      "A bishop with no square left is trapped");
                 bool refused = false;
                 try {
                     t64::cql::Query("sequence {Ra8} {mate}");

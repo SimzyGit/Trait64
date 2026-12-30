@@ -4,6 +4,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import "Spoken.js" as Spoken
 
 TDialog {
     id: root
@@ -27,6 +28,12 @@ TDialog {
         if (next) list.positionViewAtIndex(rows.indexOf(next), ListView.Center)
     }
     onOpened: { reload(); choose() }
+    // Une leçon se lit ou s'écoute ; en mode enfant, elle se lit toute seule.
+    readonly property bool child: backend.preferences.childMode
+    function read() { backend.say([lesson.title, lesson.theme, lesson.intro].filter(t => !!t).join(". ")) }
+    onChosenChanged: if (opened) { if (child && chosen) read(); else backend.say("") }
+    onClosed: backend.say("")
+    function stars(l) { const n = endgame ? Math.min(3, l.wins) : l.score >= 80 ? 3 : l.score >= 50 ? 2 : 1; return "★★★".slice(0, n) + "☆☆☆".slice(n) }
     Connections { target: root.backend; function onLessonsChanged() { root.reload() } }
 
     ColumnLayout {
@@ -60,7 +67,7 @@ TDialog {
                         width: ListView.view.width; topPadding: 12; bottomPadding: 4; text: section
                         font.weight: Font.DemiBold; color: palette.placeholderText; elide: Text.ElideRight
                     }
-                    delegate: ItemDelegate {
+                    delegate: ItemDelegate { Accessible.name:Spoken.inside(contentItem)
                         id: row
                         required property var modelData
                         required property int index
@@ -80,7 +87,7 @@ TDialog {
                             }
                             Label {
                                 visible: root.done(row.modelData); color: palette.placeholderText
-                                text: root.endgame ? "✓" : row.modelData.score + " %"
+                                text: root.child ? root.stars(row.modelData) : root.endgame ? "✓" : row.modelData.score + " %"
                             }
                         }
                     }
@@ -120,6 +127,7 @@ TDialog {
                             text: root.endgame ? qsTr("Jouer contre le moteur") : qsTr("Chercher les coups")
                             onClicked: { const id = root.chosen; root.close(); root.endgame ? root.backend.playLesson(id) : root.backend.openLesson(id, true) }
                         }
+                        TButton { objectName: "lessonListen"; glyph: "sound"; text: qsTr("Écouter"); onClicked: root.read() }
                         TButton {
                             objectName: "lessonRead"; enabled: !root.backend.busy
                             text: root.endgame ? qsTr("Voir la solution") : qsTr("Lire la partie")

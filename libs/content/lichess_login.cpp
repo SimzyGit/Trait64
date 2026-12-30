@@ -35,8 +35,9 @@ QString LichessLogin::challenge(const QString &verifier) {
                                    .toBase64(QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals));
 }
 
-bool LichessLogin::start() {
+bool LichessLogin::start(const QString &scope) {
     stop();
+    scope_ = scope;
     server_ = new QTcpServer(this);
     // Sur la boucle locale seulement : rien d'autre que ce navigateur ne doit pouvoir
     // répondre à la place de Lichess.
@@ -49,12 +50,15 @@ bool LichessLogin::start() {
     state_ = randomText(16);
     redirect_ = QString("http://127.0.0.1:%1/").arg(server_->serverPort());
     authorize_ = QUrl(base_ + "/oauth");
-    authorize_.setQuery(QUrlQuery{{"response_type", "code"},
+    QUrlQuery asked{{"response_type", "code"},
                                   {"client_id", clientId},
                                   {"redirect_uri", redirect_},
                                   {"code_challenge_method", "S256"},
                                   {"code_challenge", challenge(verifier_)},
-                                  {"state", state_}});
+                                  {"state", state_}};
+    if (!scope.isEmpty())
+        asked.addQueryItem("scope", scope);
+    authorize_.setQuery(asked);
     timeout_.start();
     return true;
 }

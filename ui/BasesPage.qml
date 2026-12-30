@@ -122,7 +122,8 @@ Item {
                 anchors.margins: 6
                 clip: true
                 spacing: 1
-                topMargin: 0
+                // Les lignes changent de hauteur après la première mise en page.
+                onContentHeightChanged: returnToBounds()
                 model: root.categories
                 ScrollBar.vertical: ScrollBar {}
                 delegate: ItemDelegate {

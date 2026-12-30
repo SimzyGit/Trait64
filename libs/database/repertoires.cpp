@@ -2,6 +2,7 @@
 #include "cancellation.h"
 #include "writing.h"
 #include "database.h"
+#include "scheduling.h"
 #include <QDate>
 #include <QFile>
 #include <QFileInfo>
@@ -476,23 +477,21 @@ void Database::reviewRepertoire(qint64 id, const QString &fen, bool success) {
     lockFor("repertoire_review");
     try {
         QSqlQuery q(db_);
-        q.prepare("SELECT p.interval FROM repertoire_positions p JOIN repertoires r ON r.id=p.repertoire "
+        q.prepare("SELECT p.interval,p.reviews,p.successes,p.due,p.stability,p.difficulty FROM repertoire_positions p JOIN repertoires r ON r.id=p.repertoire "
                   "WHERE p.repertoire=? AND p.key=? AND p.white=r.white AND EXISTS(SELECT 1 FROM "
                   "repertoire_moves m WHERE m.repertoire=p.repertoire AND m.key=p.key)");
         q.addBindValue(id);
         q.addBindValue(key(fen));
         run(q);
         require(q.next(), "Position d’entraînement introuvable.");
-        const int previous = q.value(0).toInt();
-        const int interval = success ? (previous == 0   ? 1
-                                        : previous == 1 ? 3
-                                                        : std::min(365, previous * 2))
-                                     : 1;
+        const auto next = afterReview(q, success);
         q.finish();
-        q.prepare("UPDATE repertoire_positions SET due=?,interval=?,reviews=reviews+1,successes=successes+? "
+        q.prepare("UPDATE repertoire_positions SET due=?,interval=?,stability=?,difficulty=?,reviews=reviews+1,successes=successes+? "
                   "WHERE repertoire=? AND key=?");
-        q.addBindValue(QDate::currentDate().addDays(interval).toString(Qt::ISODate));
-        q.addBindValue(interval);
+        q.addBindValue(QDate::currentDate().addDays(next.days).toString(Qt::ISODate));
+        q.addBindValue(next.days);
+        q.addBindValue(next.memory.stability);
+        q.addBindValue(next.memory.difficulty);
         q.addBindValue(success ? 1 : 0);
         q.addBindValue(id);
         q.addBindValue(key(fen));

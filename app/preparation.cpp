@@ -25,12 +25,12 @@ void Controller::initPreparation() {
             if (!result.contains("error") && result["stamp"].toString() == reportStamp()) {
                 if (reportCache_.size() >= 64)
                     reportCache_.clear();
-                reportCache_.insert(result["stamp"].toString() + result["fen"].toString(), result);
+                reportCache_.insert(result["stamp"].toString() + result["speeds"].toString() + result["fen"].toString(), result);
             }
             emit reportChanged();
         }
         if (reportPending_)
-            buildOpeningReport();
+            buildOpeningReport(reportSpeeds_);
     });
     connect(&preparationWorker_, &QFutureWatcher<PreparationResult>::finished, this, [this] {
         preparationActive_ = false;
@@ -213,7 +213,8 @@ QString Controller::reportStamp() const {
     }
     return stamp + "|";
 }
-void Controller::buildOpeningReport() {
+void Controller::buildOpeningReport(const QStringList &speeds) {
+    reportSpeeds_ = speeds;
     // Même schéma que la préparation : la requête peut parcourir toutes les parties
     // passées par la position, et l'interface ne doit pas se figer pendant ce temps.
     if (reportWorker_.isRunning()) {
@@ -230,7 +231,7 @@ void Controller::buildOpeningReport() {
     const auto generation = reportGeneration_;
     const auto canceled = cancelReport_;
     const auto stamp = reportStamp();
-    if (const auto known = reportCache_.constFind(stamp + fen); known != reportCache_.cend()) {
+    if (const auto known = reportCache_.constFind(stamp + speeds.join(',') + fen); known != reportCache_.cend()) {
         report_ = *known;
         report_["generation"] = generation;
         report_["name"] = name;
@@ -240,10 +241,11 @@ void Controller::buildOpeningReport() {
     report_ = {{"running", true}, {"fen", fen}, {"name", name}};
     emit reportChanged();
     reportWorker_.setFuture(QtConcurrent::run([=] {
-        QVariantMap result{{"generation", generation}, {"fen", fen}, {"name", name}, {"stamp", stamp}};
+        QVariantMap result{{"generation", generation}, {"fen", fen}, {"name", name}, {"stamp", stamp},
+                           {"speeds", speeds.join(',')}};
         try {
             t64::Database db(path);
-            const auto found = db.openingReport(fen, 6, canceled);
+            const auto found = db.openingReport(fen, 6, canceled, speeds);
             for (auto it = found.cbegin(); it != found.cend(); ++it)
                 result[it.key()] = it.value();
         } catch (const std::exception &e) {

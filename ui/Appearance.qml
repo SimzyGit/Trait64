@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Dialogs as Native
+import "Spoken.js" as Spoken
 TDialog {
     id: root
     property var backend
@@ -55,7 +56,7 @@ TDialog {
             Label {text:qsTr("Jeu de pièces");font.bold:true}
             Flow {Layout.fillWidth:true;spacing:8
                 Repeater {model:[{key:"cburnett",label:"Classique"},{key:"merida",label:"Merida"},{key:"spatial",label:"Spatial"},{key:"pixel",label:"Pixel"},{key:"chessnut",label:"Chessnut"},{key:"fantasy",label:"Fantasy"},{key:"celtic",label:"Celtic"},{key:"mpchess",label:"MPChess"},{key:"rhosgfx",label:"RhosGFX"},{key:"kiwen-suwi",label:"Kiwen-suwi"},{key:"totoy",label:"Totoy"},{key:"papercut",label:"Papercut"},{key:"unicode",label:"Unicode"}]
-                    delegate:Button {
+                    delegate:Button { Accessible.name:Spoken.inside(contentItem)
                         required property var modelData
                         width:Math.max(122,122*root.backend.preferences.fontScale);height:Math.max(106,106*root.backend.preferences.fontScale)
                         background:Rectangle {color:root.backend.preferences.panel;radius:4;border.width:root.backend.preferences.pieceStyle===modelData.key?2:1;border.color:root.backend.preferences.pieceStyle===modelData.key?root.backend.preferences.accentColor:root.backend.preferences.line}
@@ -139,6 +140,8 @@ TDialog {
                 TCheckBox {text:qsTr("Relations d’attaque");checked:root.backend.preferences.showAttacks;onToggled:root.backend.setPreference("showAttacks",checked)
                     ToolTip.visible:hovered;ToolTip.text:qsTr("Quand une pièce est choisie, une flèche rouge part de chaque pièce qui l’attaque, une verte de chaque pièce qui la défend.")}
                 TCheckBox {objectName:"distinctColors";text:qsTr("Flèches pour daltoniens");checked:root.backend.preferences.distinctColors;onToggled:root.backend.setPreference("distinctColors",checked)}
+                TCheckBox {objectName:"childMode";text:qsTr("Mode enfant");checked:root.backend.preferences.childMode;onToggled:root.backend.setPreference("childMode",checked)
+                    ToolTip.visible:hovered;ToolTip.text:qsTr("Les leçons sont lues à voix haute, un indice vient tout seul quand une position dure, et chaque exercice rapporte des étoiles.")}
                 TCheckBox {objectName:"premove";text:qsTr("Coup anticipé contre l’ordinateur");checked:root.backend.preferences.premove;onToggled:root.backend.setPreference("premove",checked)
                     ToolTip.visible:hovered;ToolTip.text:qsTr("Jouez pendant que l’ordinateur réfléchit : votre coup part dès sa réponse, s’il est encore légal. Un clic ailleurs l’annule.")}
                 TCheckBox {objectName:"autoFlip";text:qsTr("Mes parties de mon côté");checked:root.backend.preferences.autoFlip;onToggled:root.backend.setPreference("autoFlip",checked)
@@ -155,7 +158,7 @@ TDialog {
             RowLayout {Layout.fillWidth:true;spacing:10
                 Label {text:qsTr("Taille de l’échiquier");color:root.backend.preferences.muted}
                 Slider {
-                    id:boardSizeSlider;Layout.fillWidth:true;Layout.maximumWidth:260
+                    id:boardSizeSlider;Accessible.name:Spoken.before(this);Layout.fillWidth:true;Layout.maximumWidth:260
                     from:.5;to:1;stepSize:.05;value:root.backend.preferences.boardScale
                     onMoved:root.backend.setPreference("boardScale",value)
                     ToolTip.visible:hovered||pressed;ToolTip.text:qsTr("Réglable aussi à la molette, en maintenant Ctrl au-dessus de l’échiquier.")
@@ -180,7 +183,7 @@ TDialog {
                     onActivated:function(index){if(index>=keys.length){soundFolder.open();return}
                         root.backend.setPreference("soundTheme",keys[index]);root.backend.previewSound(keys[index])}}
                 Label {text:qsTr("Volume");height:28*root.backend.preferences.uiScale;verticalAlignment:Text.AlignVCenter;color:root.backend.preferences.muted}
-                Slider {objectName:"soundVolume";width:160;from:0;to:100;stepSize:5;enabled:root.backend.preferences.sounds
+                Slider {objectName:"soundVolume";Accessible.name:Spoken.before(this);width:160;from:0;to:100;stepSize:5;enabled:root.backend.preferences.sounds
                     value:root.backend.preferences.soundVolume;onMoved:root.backend.setPreference("soundVolume",value)}
                 Label {text:Math.round(root.backend.preferences.soundVolume)+" %";height:28*root.backend.preferences.uiScale;verticalAlignment:Text.AlignVCenter;color:root.backend.preferences.muted}
                 TButton {text:qsTr("Écouter");enabled:root.backend.preferences.sounds&&root.backend.preferences.soundVolume>0

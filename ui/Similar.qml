@@ -4,6 +4,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import "Spoken.js" as Spoken
 TDialog {
     id:root
     property var backend
@@ -24,7 +25,7 @@ TDialog {
             id:list;objectName:"similarList";Layout.fillWidth:true;Layout.fillHeight:true;clip:true;spacing:6
             model:root.found.rows||[]
             ScrollBar.vertical:ScrollBar {}
-            delegate:ItemDelegate {
+            delegate:ItemDelegate { Accessible.name:Spoken.inside(contentItem)
                 required property var modelData
                 width:ListView.view.width-12;padding:6
                 onClicked:{root.backend.openSimilar(modelData.id,modelData.node);root.close()}

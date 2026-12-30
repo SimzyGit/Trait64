@@ -5,6 +5,7 @@
 #include "explorer.h"
 #include "fide.h"
 #include "lichess_login.h"
+#include "lichess_play.h"
 #include "online.h"
 #include "puzzles.h"
 #include "remotefolder.h"
@@ -965,6 +966,119 @@ int main(int argc, char **argv) {
             check(network.requests.size() == 2 && network.requests[0].url().path() == "/api/token" &&
                       network.requests[1].rawHeader("Authorization") == "Bearer lip_abcdef123",
                   "The token exchange and the account lookup go to Lichess, the second with the token");
+        }
+        {
+            // Une partie entière contre un faux Lichess : recherche, coups, pendule, coupure du
+            // flux, nulle proposée, abandon adverse.
+            QTcpServer site;
+            check(site.listen(QHostAddress::LocalHost), "A stand-in for Lichess");
+            QPointer<QTcpSocket> events, game, seek;
+            QStringList asked;
+            QByteArray authorization;
+            bool refuseMove = false;
+            const auto say = [](QTcpSocket *to, const QByteArray &line) {
+                to->write(line + "\n");
+                to->flush();
+            };
+            const auto state = [](const QByteArray &moves, const QByteArray &more = {}) {
+                return R"({"type":"gameState","moves":")" + moves +
+                       R"(","wtime":600000,"btime":590000,"winc":0,"binc":0,"status":"started")" + more + "}";
+            };
+            QByteArray played;
+            QObject::connect(&site, &QTcpServer::newConnection, [&] {
+                auto *socket = site.nextPendingConnection();
+                QObject::connect(socket, &QTcpSocket::readyRead, socket, [&, socket] {
+                    const auto text = socket->readAll();
+                    const auto target = QString::fromLatin1(text.left(text.indexOf(" HTTP")));
+                    if (target.isEmpty() || !(target.startsWith("GET ") || target.startsWith("POST ")))
+                        return; // la suite d'une requête déjà lue
+                    asked << target;
+                    if (const auto at = text.toLower().indexOf("authorization: "); at >= 0)
+                        authorization = text.mid(at + 15, text.indexOf('\r', at) - at - 15);
+                    const bool stream = target.startsWith("GET ") || target == "POST /api/board/seek";
+                    const bool refused = refuseMove && target.contains("/move/");
+                    const QByteArray body = refused ? R"({"error":"Not your turn"})" : R"({"ok":true})";
+                    socket->write((refused ? QByteArray("HTTP/1.1 400 Bad Request\r\n") : QByteArray("HTTP/1.1 200 OK\r\n")) + "Connection: close\r\n" +
+                                  (stream ? QByteArray() : "Content-Length: " + QByteArray::number(body.size()) + "\r\n") + "\r\n");
+                    if (target == "GET /api/stream/event")
+                        events = socket;
+                    else if (target == "POST /api/board/seek")
+                        seek = socket;
+                    else if (target.startsWith("GET /api/board/game/stream/")) {
+                        game = socket;
+                        say(socket, R"({"type":"gameFull","id":"abcd1234","rated":false,"createdAt":1796185037532,"white":{"id":"simzy","name":"Simzy","title":null,"rating":1700},"black":{"id":"rival","name":"Rival","title":"FM","rating":2100},"initialFen":"startpos","clock":{"initial":600000,"increment":0},"state":)" +
+                                        state(played) + "}");
+                    } else {
+                        socket->write(body);
+                        socket->disconnectFromHost();
+                    }
+                });
+            });
+            t64::LichessPlay play;
+            play.setBase("http://127.0.0.1:" + QString::number(site.serverPort()));
+            play.setAccount("Simzy", "lip_jeu12345");
+            const auto until = [](const std::function<bool()> &done) {
+                for (int i = 0; i < 1000 && !done(); ++i)
+                    QTest::qWait(5);
+                return done();
+            };
+            QSignalSpy started(&play, &t64::LichessPlay::started), finished(&play, &t64::LichessPlay::finished);
+            check(t64::LichessPlay::seekable(10, 0) && !t64::LichessPlay::seekable(5, 0) && !t64::LichessPlay::seekable(3, 2),
+                  "Public seeks are rapid or slower");
+            play.seek(3, 0, false);
+            check(play.state()["phase"] == "idle" && asked.isEmpty(), "A blitz seek is never sent");
+            play.seek(10, 0, false);
+            check(until([&] { return events && seek; }) && play.state()["phase"] == "waiting" && authorization == "Bearer lip_jeu12345",
+                  "The account stream opens, then the seek");
+            say(events, R"({"type":"challenge","challenge":{"id":"defi0001","challenger":{"name":"Ami","rating":1500},"variant":{"key":"standard"},"rated":true,"timeControl":{"type":"clock","show":"5+3"}}})");
+            check(until([&] { return play.state()["challenges"].toList().size() == 1; }) &&
+                      play.state()["challenges"].toList()[0].toMap()["clock"] == "5+3",
+                  "An incoming challenge is offered");
+            say(events, R"({"type":"challengeCanceled","challenge":{"id":"defi0001"}})");
+            check(until([&] { return play.state()["challenges"].toList().isEmpty(); }), "A withdrawn challenge goes away");
+            say(events, R"({"type":"gameStart","game":{"gameId":"lente123","color":"white","speed":"correspondence","compat":{"board":true}}})");
+            say(events, R"({"type":"gameStart","game":{"gameId":"abcd1234","color":"white","speed":"rapid","compat":{"board":true}}})");
+            check(until([&] { return play.playing(); }) && started.size() == 1 && play.state()["myWhite"].toBool() &&
+                      play.state()["black"].toMap()["title"] == "FM" && asked.filter("lente123").isEmpty(),
+                  "The game found opens; a correspondence game does not");
+            check(play.targets("e2") == QStringList({"e3", "e4"}) && play.targets("e7").isEmpty() && play.clockMs(true) == 600000,
+                  "Only legal moves of my side, and the clock waits for the first moves");
+            play.move("e2e5");
+            check(asked.filter("/move/").isEmpty(), "An illegal move is not sent");
+            play.move("e2e4");
+            check(until([&] { return asked.contains("POST /api/board/game/abcd1234/move/e2e4"); }) && play.state()["sent"] == "e2e4",
+                  "My move leaves");
+            say(game, state("e2e4 c7c5"));
+            check(until([&] { return play.state()["moves"].toStringList() == QStringList({"e4", "c5"}); }) && play.state()["myTurn"].toBool(),
+                  "The answer is played");
+            QTest::qWait(120);
+            check(play.clockMs(true) < 599950 && play.clockMs(false) == 590000, "My clock runs, not the other");
+            refuseMove = true;
+            play.move("g1f3");
+            check(until([&] { return play.state()["error"].toString().contains("Not your turn"); }) && play.playing() &&
+                      play.state()["sent"].toString().isEmpty(),
+                  "A refused move can be tried again");
+            refuseMove = false;
+            // La liaison tombe : la partie continue, on y revient avec ce qui s'est joué entre-temps.
+            played = "e2e4 c7c5 g1f3 d7d6";
+            game->disconnectFromHost();
+            game.clear();
+            check(until([&] { return play.state()["moves"].toStringList().size() == 4; }) && started.size() == 1 &&
+                      play.state()["error"].toString().isEmpty(),
+                  "A dropped stream reconnects to the same game");
+            say(game, state(played, R"(,"bdraw":true)"));
+            check(until([&] { return play.state()["drawOffer"].toBool(); }), "A draw offer is shown");
+            play.leave();
+            check(play.playing(), "A game cannot be left by closing the window");
+            say(game, QByteArray(state(played, R"(,"winner":"white")")).replace("started", "resign"));
+            check(until([&] { return play.state()["phase"] == "over"; }) && finished.size() == 1 && play.clockMs(true) == 600000, "The end is announced once");
+            const auto kept = t64::parsePgn(play.pgn());
+            check(kept.size() == 1 && kept[0].nodes.size() == 5 && kept[0].tags.at("Result") == "1-0" &&
+                      kept[0].tags.at("BlackElo") == "2100" && kept[0].tags.at("TimeControl") == "600+0" &&
+                      kept[0].tags.at("Site") == "https://lichess.org/abcd1234",
+                  "The game is ready to analyse");
+            play.leave();
+            check(play.state()["phase"] == "idle", "Then the window is free again");
         }
         std::cout << checks << " online checks passed\n";
         return 0;

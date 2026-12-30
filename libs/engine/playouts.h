@@ -22,7 +22,13 @@ class Playouts : public QObject {
         double points = 0; // du point de vue des Blancs
         QStringList sample; // les coups d'une de ses parties
     };
+    struct Played {
+        QString result;
+        QStringList uci, san;
+    };
     int white = 0, draws = 0, black = 0;
+    const std::vector<Played> &games() const { return games_; }
+    bool chess960() const { return chess960_; }
     const std::vector<First> &moves() const { return moves_; }
   signals:
     void changed();
@@ -32,12 +38,13 @@ class Playouts : public QObject {
     struct Table {
         Uci *engine = nullptr;
         QString fen, first;
-        QStringList line;
+        QStringList line, uci;
         std::vector<std::string> seen; // positions passées, pour la répétition
         int decided = 0;
     };
     std::vector<Table> tables_;
     std::vector<First> moves_;
+    std::vector<Played> games_;
     QString startFen_;
     bool chess960_ = false;
     int target_ = 0, launched_ = 0;

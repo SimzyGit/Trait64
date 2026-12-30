@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import QtQuick
 import QtQuick.Controls
+import "Spoken.js" as Spoken
 // Compteur compact : la valeur au centre, « − » et « + » de part et d'autre dans le même
 // cadre. Les nombres suivent la langue de l'interface (« 1 024 » en français, et non
 // « 1,024 »). Groupés seulement au-delà de 9 999 : un Elo ou une année ne se coupent pas.
 SpinBox {
     id: control
+    Accessible.name: Spoken.before(control)
     readonly property real unit: controller.preferences.uiScale
     property bool grouping: to >= 10000
     // « auto » n'est pas une langue : Qt.locale("auto") retombait sur la locale C, à

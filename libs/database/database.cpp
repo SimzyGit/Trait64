@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "database.h"
+#include "scheduling.h"
 #include "writing.h"
 #include "cancellation.h"
 #include "crosstable.h"
@@ -207,6 +208,9 @@ Database::Database(const QString &path) : connection_(QUuid::createUuid().toStri
             "game INTEGER NOT NULL REFERENCES games(id) ON DELETE CASCADE,"
             "terrain INTEGER NOT NULL,side INTEGER NOT NULL,ply INTEGER NOT NULL,"
             "PRIMARY KEY(game,terrain)) WITHOUT ROWID");
+        // La cadence de chaque partie, lue à la première question posée (speeds.cpp).
+        sql("CREATE TABLE IF NOT EXISTS game_speeds("
+            "game_id INTEGER PRIMARY KEY REFERENCES games(id) ON DELETE CASCADE,speed INTEGER NOT NULL)");
         sql("CREATE TABLE IF NOT EXISTS player_countries(name TEXT PRIMARY KEY COLLATE NOCASE,country TEXT NOT "
             "NULL,checked TEXT NOT NULL DEFAULT (date('now'))) WITHOUT ROWID");
         // Les joueurs écartés d'une base : ajoutée sans changer de version, comme la précédente.
@@ -217,6 +221,12 @@ Database::Database(const QString &path) : connection_(QUuid::createUuid().toStri
             "game INTEGER REFERENCES games(id) ON DELETE SET NULL,path TEXT NOT NULL)");
         if (!db_.record("sources").contains("folder"))
             sql("ALTER TABLE sources ADD COLUMN folder TEXT NOT NULL DEFAULT ''");
+        // La mémoire de chaque révision (fsrs.h) ; 0 : planifiée par l'ancienne règle.
+        for (const char *table : {"cards", "repertoire_positions"})
+            if (const auto known = db_.record(table); !known.isEmpty() && !known.contains("stability")) {
+                sql(QString("ALTER TABLE %1 ADD COLUMN stability REAL NOT NULL DEFAULT 0").arg(table));
+                sql(QString("ALTER TABLE %1 ADD COLUMN difficulty REAL NOT NULL DEFAULT 0").arg(table));
+            }
         fts_ = db_.tables().contains("games_fts");
         sql("PRAGMA foreign_keys=ON");
         sql("PRAGMA journal_mode=WAL");
@@ -377,9 +387,12 @@ qint64 Database::write(const Prepared &game, qint64 id, const QString &collectio
     q.bindValue(slot++, game.blackElo);
     q.bindValue(slot++, game.plies);
     q.bindValue(slot++, game.fingerprint);
-    if (id)
+    if (id) {
         q.bindValue(slot++, id);
-    else {
+        auto &speed = statement("DELETE FROM game_speeds WHERE game_id=?");
+        speed.bindValue(0, id);
+        run(speed);
+    } else {
         q.bindValue(slot++, QUuid::createUuid().toString(QUuid::WithoutBraces));
         q.bindValue(slot++, collection);
     }
@@ -1171,8 +1184,13 @@ void Database::setTags(const QString &table, qint64 id, const QStringList &tags)
     run(q);
 }
 QVariantMap Database::openingReport(const QString &fen, int models,
-                                    const std::shared_ptr<std::atomic_bool> &canceled) const {
+                                    const std::shared_ptr<std::atomic_bool> &canceled,
+                                    const QStringList &speeds) const {
     const auto key = hashKey(fen.toStdString());
+    if (const auto clause = speedClause(speeds); !clause.isEmpty()) {
+        readSpeeds(key, canceled);
+        return computeOpeningReport(key, models, canceled, clause);
+    }
     {
         QSqlQuery cached(db_);
         cached.prepare("SELECT payload FROM report_cache WHERE key=? AND models=?");
@@ -1182,12 +1200,12 @@ QVariantMap Database::openingReport(const QString &fen, int models,
             QVariantMap report;
             QDataStream in(cached.value(0).toByteArray());
             in >> report;
-            if (in.status() == QDataStream::Ok && !report.isEmpty())
+            if (in.status() == QDataStream::Ok && report.contains("years")) // sinon, gardé par une version d'avant
                 return report;
         }
     }
     const auto before = changeMark();
-    auto report = computeOpeningReport(key, models, canceled);
+    auto report = computeOpeningReport(key, models, canceled, {});
     // En dessous de quelques milliers de lignes, le calcul est plus rapide que la lecture.
     if (report["total"].toLongLong() >= 5000) {
         QByteArray payload;
@@ -1215,7 +1233,8 @@ QVariantMap Database::openingReport(const QString &fen, int models,
     return report;
 }
 QVariantMap Database::computeOpeningReport(qint64 key, int models,
-                                           const std::shared_ptr<std::atomic_bool> &canceled) const {
+                                           const std::shared_ptr<std::atomic_bool> &canceled,
+                                           const QString &speeds) const {
     QueryCancellation cancellation(db_, canceled);
     // Les tranches sont celles que l'on distingue réellement : le club, le joueur de
     // tournoi, le maître. Une partie dont un seul Elo manque n'est pas rangée de force.
@@ -1232,8 +1251,13 @@ QVariantMap Database::computeOpeningReport(qint64 key, int models,
         QString san, last;
         qint64 count = 0, white = 0, draw = 0, black = 0;
         QMap<QString, qint64> bands;
+        QMap<int, qint64> years;
     };
     QHash<QString, Tally> tallies;
+    struct Season {
+        qint64 count = 0, white = 0, draw = 0, black = 0;
+    };
+    QMap<int, Season> seasons;
     struct Model {
         int strength;
         QString date;
@@ -1243,13 +1267,14 @@ QVariantMap Database::computeOpeningReport(qint64 key, int models,
         }
     };
     std::vector<Model> strongest; // gardé trié, du plus fort au moins fort
+    std::vector<std::pair<QString, qint64>> pioneers; // les plus anciennes, dans l'ordre
     const size_t wanted = models > 0 ? size_t(std::clamp(models, 1, 50)) : 0;
     QVariantMap bandTotals;
     qint64 total = 0, white = 0, draw = 0, black = 0, previous = -1;
     QSqlQuery q(db_);
     q.setForwardOnly(true);
     q.prepare("SELECT p.uci,p.san,g.id,g.white_elo,g.black_elo,g.result,g.date FROM positions p"
-              " JOIN games g" + facts() + " ON g.id=p.game_id WHERE p.key=? AND g.deleted=0");
+              " JOIN games g" + facts() + " ON g.id=p.game_id WHERE p.key=? AND g.deleted=0" + speeds);
     q.addBindValue(key);
     run(q);
     while (q.next()) {
@@ -1265,6 +1290,16 @@ QVariantMap Database::computeOpeningReport(qint64 key, int models,
                 strongest.insert(std::upper_bound(strongest.begin(), strongest.end(), model), model);
                 if (strongest.size() > wanted)
                     strongest.pop_back();
+            }
+        }
+        const int season = date.left(4).toInt(); // 0 : année inconnue
+        if (wanted && id != previous && season > 0) {
+            // « 1851.??.?? » passe avant « 1851.06.21 » : l'année seule est la plus ancienne connue.
+            const std::pair mark{QString(date).replace('?', '0'), id};
+            if (pioneers.size() < 5 || mark < pioneers.back()) {
+                pioneers.insert(std::upper_bound(pioneers.begin(), pioneers.end(), mark), mark);
+                if (pioneers.size() > 5)
+                    pioneers.pop_back();
             }
         }
         previous = id;
@@ -1284,12 +1319,27 @@ QVariantMap Database::computeOpeningReport(qint64 key, int models,
             ++tally.black, ++black;
         if (year > tally.last)
             tally.last = year;
+        if (season > 0) {
+            ++tally.years[season];
+            auto &all = seasons[season];
+            ++all.count;
+            ++(result == "1-0" ? all.white : result == "0-1" ? all.black : all.draw);
+        }
         if (const auto name = bandOf(whiteElo, blackElo); !name.isEmpty()) {
             ++tally.bands[name];
             bandTotals[name] = bandTotals[name].toLongLong() + 1;
         }
     }
     check(!q.lastError().isValid() && (!canceled || !canceled->load()), "Recherche annulée.");
+    // La mode : la part du coup dans les trois dernières années, comparée à celle d'avant.
+    const int recentFrom = seasons.isEmpty() ? 0 : seasons.lastKey() - 2;
+    qint64 recentAll = 0, olderAll = 0;
+    QVariantList years;
+    for (auto it = seasons.cbegin(); it != seasons.cend(); ++it) {
+        (it.key() >= recentFrom ? recentAll : olderAll) += it->count;
+        years << QVariantMap{{"year", it.key()},    {"count", it->count}, {"white", it->white},
+                             {"draw", it->draw}, {"black", it->black}};
+    }
     QVariantList moves;
     for (auto it = tallies.cbegin(); it != tallies.cend(); ++it) {
         QVariantMap move{{"uci", it.key()},    {"san", it->san},   {"count", it->count},
@@ -1302,6 +1352,14 @@ QVariantMap Database::computeOpeningReport(qint64 key, int models,
                 bands[band.key()] = band.value();
             move["bands"] = bands;
         }
+        if (!it->years.isEmpty())
+            move["first"] = it->years.firstKey();
+        if (recentAll >= 20 && olderAll >= 20) {
+            qint64 recent = 0, older = 0;
+            for (auto y = it->years.cbegin(); y != it->years.cend(); ++y)
+                (y.key() >= recentFrom ? recent : older) += y.value();
+            move["trend"] = qRound(100. * double(recent) / double(recentAll) - 100. * double(older) / double(olderAll));
+        }
         moves.append(move);
     }
     // Du plus joué au moins joué : c'est l'ordre dans lequel on lit une position. À
@@ -1311,14 +1369,14 @@ QVariantMap Database::computeOpeningReport(qint64 key, int models,
         const auto x = left["count"].toLongLong(), y = right["count"].toLongLong();
         return x != y ? x > y : left["uci"].toString() < right["uci"].toString();
     });
-    QVariantList best;
+    QVariantList best, first;
     QSqlQuery games(db_);
     games.prepare("SELECT white,black,result,date,event,white_elo,black_elo FROM games WHERE id=?");
-    for (const auto &model : strongest) {
-        games.bindValue(0, model.id);
+    const auto card = [&games](qint64 id, QVariantList &list) {
+        games.bindValue(0, id);
         run(games);
         if (games.next())
-            best.append(QVariantMap{{"id", model.id},
+            list.append(QVariantMap{{"id", id},
                                     {"white", games.value(0)},
                                     {"black", games.value(1)},
                                     {"result", games.value(2)},
@@ -1326,9 +1384,13 @@ QVariantMap Database::computeOpeningReport(qint64 key, int models,
                                     {"event", games.value(4)},
                                     {"whiteElo", games.value(5)},
                                     {"blackElo", games.value(6)}});
-    }
-    return {{"total", total}, {"whiteWins", white},  {"draws", draw}, {"blackWins", black},
-            {"moves", moves}, {"bands", bandTotals}, {"models", best}};
+    };
+    for (const auto &model : strongest)
+        card(model.id, best);
+    for (const auto &pioneer : pioneers)
+        card(pioneer.second, first);
+    return {{"total", total}, {"whiteWins", white},  {"draws", draw},  {"blackWins", black}, {"moves", moves},
+            {"bands", bandTotals}, {"models", best}, {"years", years}, {"pioneers", first}};
 }
 QVariantList Database::positionStatistics(const QString &fen, const QVariantMap &filters,
                                           const std::shared_ptr<std::atomic_bool> &canceled) const {
@@ -1360,6 +1422,10 @@ QVariantList Database::positionStatistics(const QString &fen, const QVariantMap 
     }
     if (const auto bases = sourceList(filters); !bases.isEmpty())
         statement += " AND EXISTS(SELECT 1 FROM source_games s WHERE s.game_id=g.id AND s.source_id IN(" + bases + "))";
+    if (const auto speeds = speedClause(filters["speeds"].toStringList()); !speeds.isEmpty()) {
+        readSpeeds(hashKey(fen.toStdString()), canceled);
+        statement += speeds;
+    }
     if (from || to)
         statement += " AND substr(g.date,1,4) GLOB '[0-9][0-9][0-9][0-9]'";
     if (from) {
@@ -1688,33 +1754,22 @@ void Database::review(qint64 id, bool success) {
     lockFor("review_card");
     try {
         QSqlQuery read(db_);
-        read.prepare("SELECT interval,reviews,successes FROM cards WHERE id=?");
+        read.prepare("SELECT interval,reviews,successes,due,stability,difficulty FROM cards WHERE id=?");
         read.addBindValue(id);
         run(read);
         check(read.next(), "Carte introuvable.");
-        const int interval = read.value(0).toInt(), reviews = read.value(1).toInt() + 1,
-                  successes = read.value(2).toInt() + (success ? 1 : 0);
+        const auto next = afterReview(read, success);
         read.finish();
-        // Répétition adaptée à la difficulté, à la manière d'Anki : l'intervalle croît d'un
-        // facteur qui va de 1,3 pour une carte souvent ratée à 2,5 pour une carte toujours
-        // réussie. Un échec ramène à un jour. Les deux premiers pas sont fixes : 1, puis 3 jours.
-        const double ease = 1.3 + 1.2 * double(successes) / double(reviews);
-        const int next = !success       ? 1
-                         : interval < 1 ? 1
-                         : interval < 3 ? 3
-                                        : std::min(365, int(std::lround(interval * ease)));
         QSqlQuery q(db_);
-        q.prepare("UPDATE cards SET interval=?,reviews=?,successes=? WHERE id=?");
-        q.addBindValue(next);
-        q.addBindValue(reviews);
-        q.addBindValue(successes);
+        q.prepare("UPDATE cards SET interval=?,stability=?,difficulty=?,reviews=reviews+1,successes=successes+?,"
+                  "due=date('now','localtime','+'||?||' days') WHERE id=?");
+        q.addBindValue(next.days);
+        q.addBindValue(next.memory.stability);
+        q.addBindValue(next.memory.difficulty);
+        q.addBindValue(success ? 1 : 0);
+        q.addBindValue(next.days);
         q.addBindValue(id);
         run(q);
-        check(q.numRowsAffected() == 1, "Carte introuvable.");
-        QSqlQuery d(db_);
-        d.prepare("UPDATE cards SET due=date('now','localtime','+'||interval||' days') WHERE id=?");
-        d.addBindValue(id);
-        run(d);
         QSqlQuery log(db_);
         log.prepare(
             "INSERT INTO review_log(card_id,reviewed,success) VALUES(?,datetime('now','localtime'),?)");

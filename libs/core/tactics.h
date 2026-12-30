@@ -19,7 +19,19 @@ enum class TacticalKind {
     MateThreat,
     // Surcharge : `attackers` est la seule pièce à défendre plusieurs pièces attaquées de son
     // camp (`targets`) ; elle ne peut pas toutes les reprendre, et la dévier en gagne une.
-    Overloaded
+    Overloaded,
+    // `targets` : la pièce clouée, puis celle, plus chère, qu'elle découvrirait en bougeant.
+    RelativePin,
+    // `targets` : la pièce de valeur attaquée, puis celle qu'elle laisserait prendre en fuyant.
+    Skewer,
+    // Une pièce adverse attaquée n'a aucune case où elle ne soit pas perdue.
+    TrappedPiece,
+    // Un pion à une case de la promotion, que l'adversaire ne peut ni prendre ni arrêter d'une prise.
+    PromotionThreat,
+    // Le coup a pris le défenseur de `targets`, que `attackers` gagne désormais.
+    RemovedDefender,
+    // Le coup s'est posé entre `targets` et la pièce qui la défendait.
+    Interference
 };
 struct TacticalPiece {
     std::string square;

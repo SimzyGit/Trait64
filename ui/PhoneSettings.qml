@@ -59,7 +59,13 @@ TDialog {
             Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; color: root.prefs.muted; font.pixelSize: Math.round(12 * root.unit); text: qsTr("Moins de cœurs : la batterie dure plus longtemps.") }
             Heading { text: qsTr("Jeu et entraînement") }
             Toggle { key: "playCoach"; text: qsTr("Le coach me prévient des gaffes") }
+            Toggle { key: "childMode"; text: qsTr("Mode enfant : leçons lues, indices, étoiles") }
             Toggle { key: "reviewAfterGame"; text: qsTr("Bilan de la partie à la fin") }
+            RowLayout {
+                Layout.fillWidth: true
+                Label { Layout.fillWidth: true; text: qsTr("Rappel visé, en %"); wrapMode: Text.WordWrap }
+                TSpinBox { from: 70; to: 97; value: root.prefs.recallTarget; onValueModified: root.backend.setPreference("recallTarget", value) }
+            }
             RowLayout {
                 Layout.fillWidth: true
                 Label { Layout.fillWidth: true; text: qsTr("Objectif de révisions par jour"); wrapMode: Text.WordWrap }

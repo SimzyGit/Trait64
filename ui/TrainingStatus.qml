@@ -7,7 +7,8 @@ QtObject {
     readonly property var state: backend.state
     readonly property var puzzles: backend.puzzles
     readonly property var rush: puzzles.rush || ({})
-    readonly property string text: rush.active ? rushLine(rush)
+    readonly property string text: line + (line && backend.preferences.childMode ? "  ·  ★ " + backend.preferences.childStars : "")
+    readonly property string line: rush.active ? rushLine(rush)
         : puzzles.active ? (puzzles.current.review ? qsTr("Révision d’un puzzle manqué · ") : "") + qsTr("Puzzle %1 · votre classement %2").arg(puzzles.current.rating).arg(puzzles.rating) + originLine(puzzles.current.origin)
         : state.questions ? controller.counted(qsTr("Questions · %1 point(s) sur %2").arg(state.guessFound).arg(state.guessAsked))
         : state.lessonCount > 0 ? controller.counted(qsTr("Leçon · chapitre %1 sur %2 · %3 coup(s) trouvé(s) sur %4").arg(state.lessonIndex).arg(state.lessonCount).arg(state.lessonFound).arg(state.lessonAsked))

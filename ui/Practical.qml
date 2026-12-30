@@ -3,6 +3,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import "Spoken.js" as Spoken
 
 TDialog {
     id: root
@@ -29,7 +30,7 @@ TDialog {
         ListView {
             objectName: "practicalMoves"; Layout.fillWidth: true; Layout.fillHeight: true; clip: true; model: root.moves
             ScrollBar.vertical: ScrollBar {}
-            delegate: ItemDelegate {
+            delegate: ItemDelegate { Accessible.name:Spoken.inside(contentItem)
                 id: row
                 required property var modelData
                 width: ListView.view.width - 10

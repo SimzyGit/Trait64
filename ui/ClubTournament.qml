@@ -33,7 +33,7 @@ TDialog {
             TButton { objectName: "newClubTournament"; text: qsTr("Nouveau tournoi"); accent: root.selected < 0; Layout.fillWidth: true; onClicked: root.select(-1) }
             ListView {
                 Layout.fillWidth: true; Layout.fillHeight: true; clip: true; model: root.all
-                delegate: ItemDelegate {
+                delegate: ItemDelegate { Accessible.name:text
                     required property var modelData; required property int index
                     width: ListView.view.width; highlighted: index === root.selected
                     height: 48 * root.ui; text: modelData.name
@@ -139,7 +139,7 @@ TDialog {
                             Label { visible: board.modelData.black >= 0; text: root.playerName(board.modelData.black); Layout.fillWidth: true; Layout.preferredWidth: 1; elide: Text.ElideRight }
                             }
                             RowLayout { Layout.alignment: Qt.AlignRight; spacing: 8
-                            TButton { visible: board.modelData.black >= 0; text: "♞"; flat: true
+                            TButton { visible: board.modelData.black >= 0; text: "♞"; flat: true; Accessible.name: ToolTip.text
                                 ToolTip.visible: hovered; ToolTip.text: qsTr("Saisir la partie : son résultat sera reporté à l’enregistrement")
                                 onClicked: { root.backend.playClubGame(root.selected, root.shownRound, board.index); root.close() } }
                             Repeater {

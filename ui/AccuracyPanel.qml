@@ -5,6 +5,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import "Spoken.js" as Spoken
 
 ColumnLayout {
     id: root
@@ -177,7 +178,7 @@ ColumnLayout {
         }
         Repeater {
             model: root.story.moments || []
-            delegate: ItemDelegate {
+            delegate: ItemDelegate { Accessible.name:Spoken.inside(contentItem)
                 required property var modelData
                 Layout.fillWidth: true
                 leftPadding: 6; rightPadding: 6; topPadding: 4; bottomPadding: 4

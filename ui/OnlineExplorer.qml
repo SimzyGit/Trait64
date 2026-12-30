@@ -5,6 +5,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import "Spoken.js" as Spoken
 
 ColumnLayout {
     id: root
@@ -176,7 +177,7 @@ ColumnLayout {
             Label {text: qsTr("Parties en vue"); color: root.p.muted; font.pixelSize: root.s(11)}
             Repeater {
                 model: root.report.games || []
-                ItemDelegate {
+                ItemDelegate { Accessible.name:Spoken.inside(contentItem)
                     required property var modelData
                     width: list.width; padding: 3
                     onClicked: root.backend.importOnlineGame(String(modelData.id))

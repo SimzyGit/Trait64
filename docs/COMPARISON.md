@@ -2,7 +2,7 @@
 
 Trait64 ne cherche pas à reproduire un logiciel existant à l’identique : son objectif est de combiner **travail local, bases de parties, analyse moteur, préparation et entraînement** dans une interface moderne et libre. Ce tableau compare les orientations et fonctions principales ; il ne remplace pas une comparaison exhaustive des milliers de détails de chaque logiciel.
 
-| Fonction / philosophie | **Trait64 1.13** | **ChessBase 18** | **Scid vs. PC** | **En Croissant** |
+| Fonction / philosophie | **Trait64** | **ChessBase 18** | **Scid vs. PC** | **En Croissant** |
 |---|:---:|:---:|:---:|:---:|
 | Logiciel libre / code source ouvert | ✅ AGPL-3.0+ | ❌ Propriétaire | ✅ GPLv2 | ✅ Open source |
 | Gratuit | ✅ | ❌ | ✅ | ✅ |
@@ -74,7 +74,7 @@ Ce relevé ajoute aux trois logiciels du tableau ChessX, Lucas Chess, Nibbler, L
 ### Où Trait64 est au niveau
 
 - **Base de parties** : SQLite local, import reprenable, ChessBase `.cbh` et SCID 4/5 lus directement, recherche multicritère, médailles, corbeille, sauvegardes.
-- **Recherche** : position exacte, structure de pions, pièces sur des cases, manœuvres, finales atteintes, clés stratégiques, sous-ensemble de CQL. C'est le niveau de ChessBase et de Scid, sans le format propriétaire.
+- **Recherche** : position exacte, structure de pions, pièces sur des cases, manœuvres, finales atteintes, clés stratégiques, l’essentiel de CQL 6 ([liste](CQL.md)). C'est le niveau de ChessBase et de Scid, sans le format propriétaire.
 - **Analyse** : plusieurs moteurs UCI, bilan en deux passages, flèches, relations d'attaque, analyse assistée, analyse dans le nuage de Lichess, tables de Syzygy.
 - **Préparation** : contre un adversaire depuis la bibliothèque et ses parties en ligne, fiche joueur avec style et liens. C'est l'équivalent des rapports de ChessBase 18.
 - **Entraînement** : puzzles Lichess et puzzles tirés des gaffes, mats tirés de la bibliothèque, répétition espacée façon Chessable, exercice de Stoyko, coordonnées, finales.
@@ -105,7 +105,7 @@ Le tour s'étend aux autres familles d'outils : interfaces de moteurs, suites co
 | **Shredder GUI** | interface de moteur, payant | analyse intégrée en parcourant une base | analyse depuis la bibliothèque, partie suivante/précédente |
 | **Arena**, **Banksia** | interfaces de moteurs, gratuites | tournois de moteurs, nombreux protocoles | tournoi toutes rondes UCI, livre Polyglot, Elo et sa marge, LOS (20 nov.) |
 | **Cute Chess**, **fastchess** | matchs de moteurs, libres | Elo ± marge à 95 %, LOS, SPRT | Elo ± marge et LOS (20 nov.) ; SPRT non, Trait64 n'est pas un banc de test de moteurs |
-| **PyChess** | interface libre | jeu en ligne (FICS), variantes | Chess960 ; jeu en ligne non, Lichess et Chess.com servent à cela |
+| **PyChess** | interface libre | jeu en ligne (FICS), variantes | Chess960 ; parties sur Lichess (décembre 2026) |
 | **Chessbook**, **Listudy** | répertoires, en ligne | couverture du répertoire, répétition espacée | couverture estimée, réponses à préparer, cartes à répétition espacée |
 | **Aimchess** | rapports de progression, en ligne | points faibles par thème, sur vos parties | bilan de compétences, force estimée, profils réunissant les comptes |
 | **ChessTempo** | tactique, en ligne | puzzles classés, finales | puzzles Lichess classés, puzzles tirés des gaffes, finales à jouer |

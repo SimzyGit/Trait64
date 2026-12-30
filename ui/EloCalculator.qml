@@ -73,7 +73,7 @@ TDialog {
                         readonly property var game: root.games[index] || ({})
                         width: list.width - 12; columnSpacing: 6; rowSpacing: 4; columns: root.width < 620 ? 4 : 7
                         Label { text: row.index + 1; Layout.preferredWidth: 20 * root.ui; color: palette.placeholderText; horizontalAlignment: Text.AlignRight }
-                        TSpinBox { objectName: "gameElo" + row.index; from: 0; to: 3000; stepSize: 10; editable: true; value: row.game.elo || 0; onValueModified: root.change(row.index, "elo", value) }
+                        TSpinBox { objectName: "gameElo" + row.index; Accessible.name: qsTr("Adversaire") + " " + (row.index + 1) + ", Elo"; from: 0; to: 3000; stepSize: 10; editable: true; value: row.game.elo || 0; onValueModified: root.change(row.index, "elo", value) }
                         TComboBox { Layout.preferredWidth: 72 * root.ui; model: root.titles.map(t => t || "—"); currentIndex: Math.max(0, root.titles.indexOf(row.game.title)); onActivated: i => root.change(row.index, "title", root.titles[i]); Accessible.name: qsTr("Titre") }
                         TTextField { Layout.preferredWidth: 52 * root.ui; maximumLength: 3; text: row.game.federation || ""; placeholderText: qsTr("Féd."); font.capitalization: Font.AllUppercase; onEditingFinished: root.change(row.index, "federation", text.toUpperCase()) }
                         Row {

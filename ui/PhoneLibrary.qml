@@ -3,6 +3,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import "Spoken.js" as Spoken
 ColumnLayout {
     id: root
     required property var backend
@@ -43,7 +44,7 @@ ColumnLayout {
         objectName: "mobileGames"
         Layout.fillWidth: true; Layout.fillHeight: true; Layout.topMargin: 6; clip: true; model: root.backend.games; reuseItems: true
         ScrollBar.vertical: ScrollBar { }
-        delegate: ItemDelegate {
+        delegate: ItemDelegate { Accessible.name:Spoken.inside(contentItem)
             id: row
             required property var modelData
             width: ListView.view.width; height: 66 * root.unit; leftPadding: 14; rightPadding: 14

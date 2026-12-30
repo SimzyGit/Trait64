@@ -34,7 +34,7 @@ ColumnLayout {width:repertoiresViewport.availableWidth;height:Math.max(repertoir
         GridLayout {
             Layout.fillWidth:true;columns:root.width<620?2:9
             TComboBox {
-                translateOptions:false; id: selector; objectName:"repertoireSelector"; enabled:!root.backend.busy
+                translateOptions:false; id: selector; objectName:"repertoireSelector"; Accessible.name:displayText||qsTr("Répertoires"); enabled:!root.backend.busy
                 Layout.fillWidth:true; Layout.columnSpan:root.width<620?2:1; textRole:"name"; valueRole:"id"; model:root.backend.repertoires
                 onActivated:root.backend.selectRepertoire(currentValue)
                 onModelChanged:root.syncSelection()

@@ -370,7 +370,7 @@ Item {
                     visible: !!row.modelData.initial
                     width: row.width
                     height: visible ? Math.max(30 * root.textScale, contentItem.implicitHeight + 12) : 0
-                    text: qsTr("Position initiale")
+                    text: qsTr("Position initiale"); Accessible.name: text
                     contentItem: Label {
                         text: initialButton.text; wrapMode: Text.Wrap
                         font.pixelSize: 11 * root.textScale; color: root.foreground

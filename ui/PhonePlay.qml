@@ -72,8 +72,8 @@ PhonePage {
     }
     TComboBox {
         objectName: "phoneRule"; Layout.fillWidth: true
-        readonly property var rules: ["", "tiring", "generous"]
-        model: [qsTr("Sans règle spéciale"), qsTr("Il se fatigue : 50 Elo de moins à chaque coup"), qsTr("Beau joueur : vos bons coups l’affaiblissent")]
+        readonly property var rules: ["", "tiring", "generous", "attacker", "trapper", "defender"]
+        model: [qsTr("Sans règle spéciale"), qsTr("Il se fatigue : 50 Elo de moins à chaque coup"), qsTr("Beau joueur : vos bons coups l’affaiblissent"), qsTr("Attaquant : il vise votre roi, quitte à sacrifier"), qsTr("Piégeur : il tend des appâts"), qsTr("Défenseur : il échange et se met à l’abri")]
         currentIndex: Math.max(0, rules.indexOf(root.prefs.playRule))
         onActivated: root.backend.setPreference("playRule", rules[currentIndex])
     }
@@ -83,5 +83,6 @@ PhonePage {
     TButton { Layout.fillWidth: true; visible: root.busy; text: qsTr("Revenir à la partie en cours"); onClicked: root.shell.page = 2 }
     Label { Layout.fillWidth: true; visible: !root.prefs.enginePath; wrapMode: Text.WordWrap; color: root.prefs.muted; text: qsTr("Aucun moteur trouvé : installez-en un pour jouer contre l’ordinateur.") }
     TButton { Layout.fillWidth: true; enabled: !root.busy && root.cadence > 0; text: root.cadence ? qsTr("Deux joueurs sur ce téléphone") : qsTr("Deux joueurs : choisissez une cadence"); onClicked: root.start(0) }
+    TButton { objectName: "phoneLichess"; Layout.fillWidth: true; enabled: !root.busy; text: qsTr("Jouer sur Lichess…"); onClicked: root.shell.open("lichess") }
     PhoneTools { Layout.fillWidth: true; heading: qsTr("Autrement"); tools: root.shell.group("play") }
 }

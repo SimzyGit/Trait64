@@ -7,6 +7,7 @@
 #include "croissant.h"
 #include "crosstable.h"
 #include "database.h"
+#include "fsrs.h"
 #include "legacy_positions.h"
 #include "moveorder.h"
 #include "names.h"
@@ -532,6 +533,45 @@ int main(int argc, char **argv) {
             const auto models = report["models"].toList();
             check(models.size() == 5 && models[0].toMap()["white"] == "A",
                   "Model games come best rated first");
+            // Année par année, les premiers à l'avoir jouée, et une cadence à la fois.
+            const auto years = report["years"].toList();
+            check(years.size() == 5 && years[0].toMap()["year"].toInt() == 2020 && years[4].toMap()["white"].toInt() == 1,
+                  "The report counts the games of every year");
+            const auto pioneers = report["pioneers"].toList();
+            check(pioneers.size() == 5 && pioneers[0].toMap()["white"] == "I" && pioneers[4].toMap()["white"] == "A",
+                  "The earliest games come first");
+            {
+                QTemporaryDir fresh;
+                t64::Database clock(fresh.filePath("speeds.sqlite"));
+                const auto timed = [](const char *white, const char *control, const char *moves) {
+                    return QString("[Event \"x\"]\n[White \"%1\"]\n[Black \"B\"]\n[Result \"1-0\"]\n[TimeControl \"%2\"]\n"
+                                   "[WhiteElo \"2500\"]\n[BlackElo \"2500\"]\n\n%3 1-0\n\n")
+                        .arg(white, control, moves);
+                };
+                const char *spanish = "1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Ba4 Nf6 5.O-O Be7 6.Re1 b5 7.Bb3 d6 8.c3 O-O 9.h3 Nb8 10.d4 Nbd7";
+                clock.importGames(t64::parsePgn((timed("A", "60+0", "1.e4 c5") + timed("C", "180+2", "1.e4 e5") +
+                                                 timed("D", "900+10", spanish) + timed("E", "5400+30", spanish) +
+                                                 timed("F", "5400+30", spanish) + timed("G", "1/259200", "1.d4 d5"))
+                                                    .toStdString()));
+                const QString start = chess::constants::STARTPOS;
+                const auto total = [&](const QStringList &speeds) {
+                    return clock.openingReport(start, 6, {}, speeds)["total"].toInt();
+                };
+                check(total({}) == 6 && total({"bullet"}) == 1 && total({"blitz"}) == 1 && total({"rapid", "blitz"}) == 2 &&
+                          total({"classical"}) == 2 && total({"correspondence"}) == 1,
+                      "The report can keep one speed");
+                check(clock.positionStatistics(start, {{"speeds", QStringList{"classical"}}}).size() == 1,
+                      "So can the preparation");
+                // Trois Espagnoles : le cavalier b8 fait c6–b8–d7, la tour f1 va en e1 après le roque.
+                const auto routes = clock.pieceRoutes("r1bqkbnr/pppp1ppp/2n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3");
+                QHash<QString, QStringList> by;
+                for (const auto &route : routes["routes"].toList())
+                    by.insert(route.toMap()["squares"].toStringList().first(), route.toMap()["squares"].toStringList());
+                check(routes["games"].toInt() == 3 - 0 && by["c6"] == QStringList({"c6", "b8", "d7"}) &&
+                          by["b5"] == QStringList({"b5", "a4", "b3"}) && by["h1"] == QStringList({"h1", "e1"}) &&
+                          by["e1"] == QStringList({"e1", "g1"}),
+                      "The usual journeys of the pieces are read from the games");
+            }
             // Une position que personne n'a jouée n'est pas une erreur : c'est zéro.
             const auto empty = desk.openingReport("8/8/8/4k3/8/8/4K3/8 w - - 0 1");
             check(empty["total"].toLongLong() == 0 && empty["moves"].toList().isEmpty() &&
@@ -544,7 +584,7 @@ int main(int argc, char **argv) {
                 check(raw.open(), "Open the library a second time");
                 QByteArray payload;
                 QDataStream out(&payload, QIODevice::WriteOnly);
-                out << QVariantMap{{"total", 99}};
+                out << QVariantMap{{"total", 99}, {"years", QVariantList()}};
                 QSqlQuery q(raw);
                 q.prepare("INSERT INTO report_cache(key,models,payload) SELECT key,6,? FROM positions WHERE "
                           "uci='g1f3' LIMIT 1");
@@ -671,6 +711,31 @@ int main(int argc, char **argv) {
                               exported[0].nodes.size() == 2 && exported[0].nodes[0].comment.contains("Nf6") &&
                               exported[0].tags.at("White") == "B",
                           "The mistakes are counted by theme and leave as PGN");
+                }
+                {
+                    // Les finales : une tour de plus convertie une fois sur deux, une position
+                    // perdue sauvée, et l'évaluation écrite qui passe avant le matériel.
+                    t64::Database ends(dir.filePath("finales.sqlite"));
+                    const auto game = [](const char *white, const char *result, const char *fen, const char *eval) {
+                        return QString("[White \"%1\"]\n[Black \"%2\"]\n[WhiteElo \"1500\"]\n[BlackElo \"1500\"]\n[Result \"%3\"]\n"
+                                       "[SetUp \"1\"]\n[FEN \"%4\"]\n\n%5 1.Kd2 Kd7 2.Kd3 Kd6 3.Kd4 Ke6 4.Ke4 Kd6 5.Kd4 %3\n\n")
+                            .arg(white, QString(white) == "Moi" ? "Lui" : "Moi", result, fen, eval);
+                    };
+                    const auto rook = "4k3/p6p/8/8/8/8/P6P/R3K3 w - - 0 1", pawns = "4k3/p6p/8/8/8/8/P6P/4K3 w - - 0 1";
+                    ends.importGames(t64::parsePgn((game("Moi", "1-0", rook, "") + game("Moi", "1/2-1/2", rook, "") +
+                                                    game("Lui", "1/2-1/2", rook, "") + game("Moi", "0-1", pawns, "{[%eval -3.1]}"))
+                                                       .toStdString()));
+                    const auto report = ends.endingReport({"moi"});
+                    const auto rows = report["rows"].toList();
+                    const auto rooks = rows.value(0).toMap(), bare = rows.value(1).toMap();
+                    check(report["games"] == 4 && report["reached"] == 4 && rows.size() == 2 && rooks["type"] == "rooks" &&
+                              rooks["games"] == 3 && rooks["score"] == 67,
+                          "Endings are sorted by type");
+                    check(rooks["better"] == 2 && rooks["conversion"] == 50 && rooks["worse"] == 1 && rooks["saves"] == 100 &&
+                              rooks["lost"].toList().size() == 1 && !rooks["elo"].isValid(),
+                          "Conversions and saves, and no rating from three games");
+                    check(bare["type"] == "pawns" && bare["worse"] == 1 && bare["saves"] == 0, "The written evaluation decides");
+                    check(ends.endingReport({"Personne"})["games"] == 0, "Nobody has no endings");
                 }
                 {
                     // Le bilan par structure : gagnant avec les Blancs dans la Française d'échange,
@@ -1032,18 +1097,34 @@ int main(int argc, char **argv) {
         auto cardId = db.cards()[0].toMap()["id"].toLongLong();
         db.review(cardId, true);
         check(db.stats()["reviews"].toInt() == 1, "Training persists");
-        check(db.cards()[0].toMap()["interval"].toInt() == 1, "First SRS interval");
+        const auto wait = [&] { return db.cards()[0].toMap()["interval"].toInt(); };
+        check(wait() == 3, "A card known at first sight comes back in three days");
         db.review(cardId, true);
-        check(db.cards()[0].toMap()["interval"].toInt() == 3, "Second SRS step is three days");
-        db.review(cardId, true);
-        check(db.cards()[0].toMap()["interval"].toInt() == 8, "An always-known card grows by 2.5");
+        check(wait() == 4, "Seeing it again the same day proves little");
         db.review(cardId, false);
-        check(db.cards()[0].toMap()["interval"].toInt() == 1, "Failure resets interval");
-        db.review(cardId, true);
-        db.review(cardId, true);
-        // Après l'échec : 1 → 3 jours, puis 5 réussites sur 6, facteur 1,3 + 1,2 × 5/6 = 2,3,
-        // donc 3 → 7 jours au lieu de 8 pour une carte jamais ratée.
-        check(db.cards()[0].toMap()["interval"].toInt() == 7, "A card once failed grows more slowly");
+        check(wait() == 1, "Failure brings it back tomorrow");
+        {
+            // La mémoire, jour après jour : les intervalles s'allongent, plus vite pour une carte
+            // facile, et viser un rappel plus élevé les raccourcit.
+            using namespace t64::fsrs;
+            Memory easy, hard;
+            int previous = 0, late = 0;
+            for (int i = 0; i < 6; ++i) {
+                easy = review(easy, previous, Good);
+                const int days = interval(easy, .9);
+                check(days > previous, "Intervals grow with every success");
+                previous = days;
+                hard = review(hard, late, i == 1 ? Again : Good);
+                late = interval(hard, .9);
+            }
+            check(late < previous && hard.difficulty > easy.difficulty, "A card once failed grows more slowly");
+            check(interval(easy, .95) < interval(easy, .9) && interval(easy, .8) > interval(easy, .9) &&
+                      std::abs(recall(easy, easy.stability) - .9) < 1e-9,
+                  "The interval follows the recall aimed at");
+            const auto known = inherited(30, 8, 8), shaky = inherited(30, 8, 4);
+            check(known.stability == 30 && shaky.difficulty > known.difficulty && inherited(0, 0, 0).stability == 0,
+                  "Cards planned by the old rule keep their place");
+        }
         rejects([&] { db.addCard("bad", QString::fromStdString(chess::constants::STARTPOS), "e2e5"); });
         db.backup(dir.path() + "/backup.sqlite");
         t64::Database backup(dir.path() + "/backup.sqlite");
@@ -1112,9 +1193,9 @@ int main(int argc, char **argv) {
         rejects([&] { db.rebuildIndexes([](int count) { return count < 4; }); });
         check(db.exportPgn() == beforeCanceledRebuild && db.integrity() == "ok",
               "Cancellation at the final reindex checkpoint preserves the library");
-        check(db.stats()["todayReviews"].toInt() == 6, "Review history tracks today's work");
+        check(db.stats()["todayReviews"].toInt() == 3, "Review history tracks today's work");
         db.deleteCard(cardId);
-        check(db.stats()["todayReviews"].toInt() == 6, "Deleting card preserves activity history");
+        check(db.stats()["todayReviews"].toInt() == 3, "Deleting card preserves activity history");
         // Migration of a genuine v1 layout must back up, preserve data and rebuild variant indexes.
         // Schema 7 -> 8: FEN text keys become Zobrist keys, with a backup and identical results.
         {
@@ -1732,6 +1813,11 @@ int main(int argc, char **argv) {
                     cqlRefused = QString::fromUtf8(e.what()).startsWith("Requête CQL");
                 }
                 check(cqlRefused, "An unreadable CQL query says so");
+                check(t64::Database::placementMatches(
+                          t64::Database::parsePlacement("Pc4 -Pd4"), "4k3/8/8/8/2P5/8/8/4K3 w - - 0 1") &&
+                          !t64::Database::placementMatches(t64::Database::parsePlacement("Pc4 -Pd4"),
+                                                           "4k3/8/8/8/2PP4/8/8/4K3 w - - 0 1"),
+                      "A placement can ask for a piece not to be there");
                 const auto wanted = t64::Database::parsePlacement("Ke1, pd5");
                 check(t64::Database::placementMatches(wanted, "4k3/8/8/3p4/8/8/8/4K3 w - - 0 1") &&
                           !t64::Database::placementMatches(wanted, "4k3/8/8/3P4/8/8/8/4K3 w - - 0 1") &&

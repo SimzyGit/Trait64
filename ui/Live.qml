@@ -5,6 +5,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import "Spoken.js" as Spoken
 TDialog {
     id:root
     property var backend
@@ -41,7 +42,7 @@ TDialog {
                 id:tours;objectName:"liveTours";SplitView.preferredWidth:300*root.ui;SplitView.preferredHeight:200*root.ui;SplitView.minimumWidth:200;clip:true;spacing:2
                 model:root.list
                 ScrollBar.vertical:ScrollBar {}
-                delegate:ItemDelegate {
+                delegate:ItemDelegate { Accessible.name:Spoken.inside(contentItem)
                     required property var modelData;required property int index
                     readonly property bool chosen:(root.live.entry||{}).roundId===modelData.roundId
                     width:tours.width-8

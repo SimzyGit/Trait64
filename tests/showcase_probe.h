@@ -97,6 +97,10 @@ int showcaseProbe(const QString &directory, const QString &output) {
             window->setProperty("page", page);
             QTest::qWait(1200);
             grab(QString("page%1").arg(page));
+            QAccessible::setActive(true);
+            for (const auto &control : silentControls(window))
+                qInfo("muet : page %d, %s", page, qPrintable(control));
+            QAccessible::setActive(false);
         }
         return 0;
     }

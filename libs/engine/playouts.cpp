@@ -14,6 +14,7 @@ void Playouts::start(const QString &enginePath, const QString &fen, bool chess96
     target_ = std::clamp(games, 1, 1000);
     launched_ = white = draws = black = 0;
     moves_.clear();
+    games_.clear();
     tables_.resize(size_t(std::clamp(workers, 1, std::min(8, target_))));
     for (size_t i = 0; i < tables_.size(); ++i) {
         auto *engine = tables_[i].engine = new Uci(this);
@@ -62,6 +63,7 @@ void Playouts::deal(size_t index) {
     table.fen = startFen_;
     table.first.clear();
     table.line.clear();
+    table.uci.clear();
     table.seen.clear();
     table.decided = 0;
     table.engine->analyseToDepth(table.fen, "position fen " + table.fen, 9, 90, chess960_);
@@ -99,6 +101,7 @@ void Playouts::step(size_t index, const QVariantList &lines) {
             moves_.push_back({uci, san, 0, 0, {}});
     }
     table.line << san;
+    table.uci << uci;
     board.makeMove(move);
     const auto [reason, result] = gameResult(board);
     if (result == chess::GameResult::LOSE)
@@ -130,6 +133,7 @@ void Playouts::finish(size_t index, double points) {
             if (move.sample.isEmpty())
                 move.sample = table.line;
         }
+    games_.push_back({points == 1 ? "1-0" : points == 0 ? "0-1" : "1/2-1/2", table.uci, table.line});
     deal(index);
     emit changed();
 }

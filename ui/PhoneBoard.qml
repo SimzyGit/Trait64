@@ -5,6 +5,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import "Spoken.js" as Spoken
 Item {
     id: root
     required property var backend
@@ -116,7 +117,7 @@ Item {
             }
         }
         // Le moteur : une ligne quand on regarde les coups, toutes dans son onglet.
-        ItemDelegate {
+        ItemDelegate { Accessible.name:Spoken.inside(contentItem)
             readonly property var best: root.backend.engineLines.length && root.backend.engineLines[0].fen === root.backend.engineFen ? root.backend.engineLines[0] : null
             visible: !!root.state.analysis && !root.state.training && tabs.currentIndex !== 1
             Layout.fillWidth: true; implicitHeight: 36 * root.unit; leftPadding: 14; rightPadding: 14
@@ -149,7 +150,7 @@ Item {
                     objectName: "phoneEngineLines"
                     anchors.fill: parent; visible: !!root.state.analysis; clip: true; reuseItems: true; model: root.backend.engineLinesModel
                     footer: Label { width: ListView.view.width; padding: 14; wrapMode: Text.WordWrap; color: root.prefs.muted; font.pixelSize: Math.round(12 * root.unit); text: root.backend.uiText(root.backend.engineStatus) }
-                    delegate: ItemDelegate {
+                    delegate: ItemDelegate { Accessible.name:Spoken.inside(contentItem)
                         required property var modelData
                         required property int index
                         width: ListView.view.width; leftPadding: 12; rightPadding: 12; opacity: modelData.fen === root.backend.engineFen ? 1 : .4
@@ -175,7 +176,7 @@ Item {
                 id: book
                 clip: true; model: root.backend.openingsModel; reuseItems: true
                 header: Label { width: ListView.view.width; padding: 12; bottomPadding: 6; wrapMode: Text.WordWrap; font.weight: Font.DemiBold; text: root.state.opening || qsTr("Joué dans votre bibliothèque") }
-                delegate: ItemDelegate {
+                delegate: ItemDelegate { Accessible.name:Spoken.inside(contentItem)
                     required property var modelData
                     width: ListView.view.width; leftPadding: 12; rightPadding: 12
                     onClicked: root.backend.move(modelData.uci)

@@ -6,6 +6,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import "Spoken.js" as Spoken
 
 Rectangle {
     id: ribbon
@@ -167,7 +168,7 @@ Rectangle {
                         width: 13; height: parent.height
                         Rectangle { anchors.centerIn: parent; width: 1; height: parent.height * .5; color: ribbon.prefs.line }
                     }
-                    component SlimButton: AbstractButton {
+                    component SlimButton: AbstractButton { Accessible.name:Spoken.inside(contentItem)
                         id: slimButton
                         property string glyph
                         property bool ticked: false

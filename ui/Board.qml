@@ -125,6 +125,9 @@ Item {
         }
         return found
     }
+    // Les trajets habituels, déjà mis en forme par l'explorateur : même dessin.
+    property var routes: []
+    onRoutesChanged: drawing.requestPaint()
     onHintThreatChanged: drawing.requestPaint()
     onHintMovesChanged: drawing.requestPaint()
     // Repères du bilan sur un coup fautif : coup joué, meilleur coup, réfutation.
@@ -244,7 +247,7 @@ Item {
                 ctx.beginPath();ctx.moveTo(hx2,hy2);ctx.lineTo(hx2-hhead*Math.cos(hang-0.5),hy2-hhead*Math.sin(hang-0.5));ctx.lineTo(hx2-hhead*Math.cos(hang+0.5),hy2-hhead*Math.sin(hang+0.5));ctx.closePath();ctx.fill()
             }
             // Les trajets : les pièces qui voyagent le plus ressortent, un point à chaque étape.
-            var paths=root.pathLine?root.piecePaths(root.pathLine):[]
+            var paths=root.pathLine?root.piecePaths(root.pathLine):root.routes
             for(var p=0;p<paths.length;p++) {
                 var stops=paths[p].squares.map(s=>{var d=root.displayIndex(s);return {x:(d%8+.5)*root.cell,y:(Math.floor(d/8)+.5)*root.cell}})
                 var shift=(p%3-1)*root.cell*.09,end=stops[stops.length-1],prior=stops[stops.length-2],turn=Math.atan2(end.y-prior.y,end.x-prior.x),tip=root.cell*.26
@@ -289,6 +292,24 @@ Item {
             }
         }
     }
+    // Les mots posés sur les cases, sous la pièce plutôt que dessus.
+    Repeater {
+        model: root.squares || root.blind ? [] : (root.backend.state.squareTexts || [])
+        Rectangle {
+            required property var modelData
+            readonly property int at: root.displayIndex(modelData.square)
+            objectName: "squareText" + modelData.square
+            x: Math.max(0, Math.min(root.width - width, (at % 8 + .5) * root.cell - width / 2))
+            y: (Math.floor(at / 8) + 1) * root.cell - height - root.cell * .04
+            width: Math.min(words.implicitWidth + root.cell * .12, root.cell * 2.4); height: root.cell * .26; radius: height * .25
+            color: "#e6fbf7ea"; border.color: "#8a7d5a"; border.width: .5
+            Text {id: words; anchors.fill: parent; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                text: parent.modelData.text; textFormat: Text.PlainText; elide: Text.ElideRight; color: "#2b2720"
+                font.pixelSize: Math.max(7, root.cell * .17); font.weight: Font.Medium}
+        }
+    }
+    // Ctrl + Maj + clic droit : écrire sur la case.
+    signal textRequested(string square)
     MouseArea {
         id: input
         // Désactivée pour un aperçu : on y fait défiler des coups, on n'y joue pas.
@@ -320,7 +341,8 @@ Item {
         onReleased: function(mouse) {
             var to=root.squareAt(mouse.x,mouse.y)
             if(cleared){cleared=false;root.draggedFrom="";return}
-            if(mouse.button===Qt.RightButton && to!==""){root.backend.toggleAnnotation(root.arrowFrom,to,(mouse.modifiers & Qt.ShiftModifier)?"R":(mouse.modifiers & Qt.ControlModifier)?"B":(mouse.modifiers & Qt.AltModifier)?"Y":"G")}
+            if(mouse.button===Qt.RightButton && to!=="" && to===root.arrowFrom && (mouse.modifiers & Qt.ShiftModifier) && (mouse.modifiers & Qt.ControlModifier))root.textRequested(to)
+            else if(mouse.button===Qt.RightButton && to!==""){root.backend.toggleAnnotation(root.arrowFrom,to,(mouse.modifiers & Qt.ShiftModifier)?"R":(mouse.modifiers & Qt.ControlModifier)?"B":(mouse.modifiers & Qt.AltModifier)?"Y":"G")}
             else if(to!==""){if(moved){root.dropped=true;root.backend.tryMove(from,to);root.dropped=false}else root.backend.clickSquare(to)}
             root.draggedFrom=""
         }

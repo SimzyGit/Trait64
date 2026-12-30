@@ -120,6 +120,63 @@ std::vector<TacticalFact> matingMoves(Board board, Color us) {
     }
     return result;
 }
+// La pièce de devant partie, celle de derrière serait-elle perdue ? Non défendue, ou plus chère
+// que l'attaquant.
+bool behindIsLoose(const Board &board, Square from, Square front, Square rear) {
+    const auto occupied = board.occ() & ~Bitboard::fromSquare(front);
+    const auto defenders = attackersTo(board, rear, occupied) & board.us(board.at(rear).color()) & ~Bitboard::fromSquare(front);
+    return !defenders || worth(board.at(rear).type()) > worth(board.at(from).type());
+}
+// Les pièces de `side`, au trait, attaquées avec gain et que rien ne sauve : ni fuite, ni prise
+// de l'attaquant, ni défense. Le roi en échec a d'autres soucis : on n'en dit rien.
+std::vector<TacticalFact> trapped(const Board &board, Color side) {
+    std::vector<TacticalFact> result;
+    if (board.sideToMove() != side || board.inCheck())
+        return result;
+    Movelist moves;
+    for (const auto &loss : liabilities(board, side)) {
+        const auto &piece = loss.targets.front();
+        if (piece.type == PieceType::PAWN)
+            continue;
+        if (moves.empty())
+            movegen::legalmoves(moves, board);
+        const Square home(piece.square);
+        const bool safe = std::ranges::any_of(moves, [&](const Move &move) {
+            if (move.typeOf() == Move::CASTLING)
+                return false;
+            const int taken = board.at(move.to()) == Piece::NONE ? 0 : worth(board.at(move.to()).type());
+            Board next = board;
+            next.makeMove(move);
+            const Square at = move.from() == home ? move.to() : home;
+            const auto left = liabilities(next, side);
+            const auto still = std::ranges::find_if(left, [&](const auto &fact) { return Square(fact.targets.front().square) == at; });
+            if (still == left.end())
+                return true;
+            int cost = 0;
+            for (const auto &attacker : still->attackers)
+                cost = std::max(cost, exchangeValue(next, Square(attacker.square), at));
+            return taken >= cost;
+        });
+        if (!safe)
+            result.push_back({TacticalKind::TrappedPiece, loss.attackers, loss.targets});
+    }
+    return result;
+}
+// Les pions de `us` qui iront à dame au prochain coup, sans que la dame soit aussitôt prise.
+std::vector<TacticalFact> promotions(const Board &board, Color us) {
+    std::vector<TacticalFact> result;
+    const int row = us == Color::WHITE ? 6 : 1, last = us == Color::WHITE ? 7 : 0;
+    for (int file = 0; file < 8; ++file) {
+        const Square from(row * 8 + file), to(last * 8 + file);
+        if (board.at(from) != Piece(PieceType::PAWN, us) || board.at(to) != Piece::NONE)
+            continue;
+        const auto occupied = board.occ() & ~Bitboard::fromSquare(from);
+        if ((attackersTo(board, to, occupied) & board.us(~us)) || (attackersTo(board, from, board.occ()) & board.us(~us)))
+            continue;
+        result.push_back({TacticalKind::PromotionThreat, {describe(board, from)}, {{std::string(to), PieceType::QUEEN, us == Color::WHITE}}});
+    }
+    return result;
+}
 std::vector<TacticalFact> patterns(const Board &board, Color us) {
     std::vector<TacticalFact> result;
     auto pieces = board.us(us);
@@ -160,11 +217,18 @@ std::vector<TacticalFact> patterns(const Board &board, Color us) {
             if (hit.size() != 2)
                 continue;
             const auto front = board.at(hit[0]).type(), rear = board.at(hit[1]).type();
-            if (rear == PieceType::KING || front == PieceType::KING)
-                result.push_back(
-                    {rear == PieceType::KING ? TacticalKind::AbsolutePin : TacticalKind::KingSkewer,
-                     {describe(board, from)},
-                     {describe(board, hit[0]), describe(board, hit[1])}});
+            std::optional<TacticalKind> kind;
+            if (rear == PieceType::KING)
+                kind = TacticalKind::AbsolutePin;
+            else if (front == PieceType::KING)
+                kind = TacticalKind::KingSkewer;
+            else if (worth(rear) > worth(type) && worth(rear) > worth(front) && front != PieceType::PAWN)
+                kind = TacticalKind::RelativePin;
+            else if (worth(front) > worth(type) && rear != PieceType::PAWN && worth(front) >= worth(rear) &&
+                     captureKeepsKingSafe(board, from, hit[0]) && behindIsLoose(board, from, hit[0], hit[1]))
+                kind = TacticalKind::Skewer;
+            if (kind)
+                result.push_back({*kind, {describe(board, from)}, {describe(board, hit[0]), describe(board, hit[1])}});
         }
     }
     return result;
@@ -260,7 +324,13 @@ std::vector<TacticalFact> explainTactics(const chess::Board &before, const chess
         result.push_back(std::move(fact));
     for (auto &&fact : overloads(after, ~us))
         result.push_back(std::move(fact));
+    for (auto &&fact : trapped(after, ~us))
+        result.push_back(std::move(fact));
+    for (auto &&fact : promotions(after, us))
+        result.push_back(std::move(fact));
     auto previous = patterns(before, us);
+    for (auto &&fact : promotions(before, us))
+        previous.push_back(std::move(fact));
     for (auto &&fact : liabilities(before, us))
         previous.push_back(std::move(fact));
     for (auto &&fact : matingMoves(before, us))
@@ -272,6 +342,32 @@ std::vector<TacticalFact> explainTactics(const chess::Board &before, const chess
     std::erase_if(result, [&](const auto &fact) {
         return std::find(previous.begin(), previous.end(), fact) != previous.end();
     });
+    // La pièce qui vient de jouer a pris un défenseur, ou s'est mise entre lui et ce qu'il gardait.
+    const auto changed = before.occ() ^ after.occ();
+    auto landed = after.us(us) & ~before.us(us);
+    if (landed.count() == 1 && !after.inCheck()) {
+        const Square to(landed.lsb());
+        const bool capture = before.at(to) != Piece::NONE;
+        const auto weakened = liabilities(after, ~us), already = liabilities(before, ~us);
+        for (const auto &fact : weakened) {
+            const Square target(fact.targets.front().square);
+            if (before.at(target) != after.at(target) || std::ranges::find(already, fact) != already.end() ||
+                std::ranges::any_of(fact.attackers, [&](const auto &a) { return Square(a.square) == to; }) ||
+                std::ranges::any_of(already, [&](const auto &old) { return old.targets == fact.targets; }))
+                continue;
+            const auto held = attackersTo(before, target, before.occ()) & before.us(~us);
+            if (capture && held.check(to.index()))
+                result.push_back({TacticalKind::RemovedDefender, fact.attackers, fact.targets});
+            else if (!capture && changed.check(to.index())) {
+                auto cut = held & ~attackersTo(after, target, after.occ());
+                bool between = false;
+                while (cut)
+                    between |= slider(after.at(Square(cut.pop())).type());
+                if (between)
+                    result.push_back({TacticalKind::Interference, fact.attackers, fact.targets});
+            }
+        }
+    }
     // Une pièce à longue portée qui n'a pas bougé et atteint, par la ligne ouverte, une
     // pièce qu'elle gagnerait : attaque à la découverte. L'échec, lui, est traité plus bas.
     auto sliders = after.us(us);
@@ -311,11 +407,12 @@ std::string tacticalAnnotations(const std::vector<TacticalFact> &facts) {
             for (const auto &a : fact.attackers)
                 for (const auto &t : fact.targets)
                     arrows.insert("R" + a.square + t.square);
-        } else if (fact.kind == TacticalKind::MateThreat) {
+        } else if (fact.kind == TacticalKind::MateThreat || fact.kind == TacticalKind::TrappedPiece) {
             for (const auto &p : fact.targets)
                 squares.insert("R" + p.square);
         } else if (fact.kind == TacticalKind::AbsolutePin || fact.kind == TacticalKind::KingSkewer ||
-                   fact.kind == TacticalKind::Overloaded) {
+                   fact.kind == TacticalKind::Overloaded || fact.kind == TacticalKind::RelativePin ||
+                   fact.kind == TacticalKind::Skewer) {
             // Alignment marks do not imply an attack through the front piece.
             for (const auto &p : fact.attackers)
                 squares.insert("Y" + p.square);

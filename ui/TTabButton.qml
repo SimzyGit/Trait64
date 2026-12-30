@@ -8,6 +8,7 @@ TabButton {
     font.pixelSize: Math.round((touch?14:12)*controller.preferences.fontScale*controller.preferences.uiScale)
     readonly property bool touch: !!controller.preferences.touch
     hoverEnabled: true
+    Accessible.name: text // posé ici : un lecteur d’écran peut arriver après la fenêtre
     ToolTip.delay: 350
     ToolTip.visible:(hovered||visualFocus)&&ToolTip.text.length>0&&(contentItem.truncated||ToolTip.text!==text)
     ToolTip.text:text

@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Toutes les leçons livrées se lisent dans les trois langues, leurs questions ont une réponse,
 // les inscrits d'un tournoi se retrouvent et la roue d'un répertoire se referme.
+#include "accessibility.h"
 #include "controller.h"
 #include "sealed.h"
 #include "training.h"
+#include <QPointer>
 #include <QClipboard>
 #include <QDate>
 #include <QElapsedTimer>
@@ -20,6 +22,7 @@
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QTemporaryDir>
+#include <QScopeGuard>
 #include <QSignalSpy>
 #include <QTest>
 #include <iostream>
@@ -236,6 +239,37 @@ void lessonChecks(Controller &c) {
         check(!c.nearby()["on"].toBool(), "Sharing stops");
     }
 
+    // Un mot sur une case : dans le PGN, hors du texte du commentaire, effacé en le vidant.
+    c.setPosition("4k3/8/8/8/8/8/8/4K3 w - - 0 1", false);
+    c.setSquareText("e4", "avant-poste [fort]");
+    c.setSquareText("d5", "trou");
+    c.setSquareText("d5", "case faible");
+    check(c.state()["squareTexts"].toList().size() == 2 && c.studyPgn().contains("[%txt d5:case faible]") &&
+              c.studyPgn().contains("[%txt e4:avant-poste (fort)]") && c.state()["comment"].toString().isEmpty(),
+          "Words on squares travel in the PGN");
+    c.setSquareText("e4", "");
+    check(c.state()["squareTexts"].toList().size() == 1, "An empty word is erased");
+    c.clearAnnotations();
+    check(c.state()["squareTexts"].toList().isEmpty(), "Clearing the board clears the words");
+    c.findRoutes();
+    check(QTest::qWaitFor([&] { return !c.routes()["running"].toBool(); }, 10000) && c.routes()["routes"].toList().isEmpty(),
+          "No game, no usual journey");
+
+    // Le mode enfant : des étoiles, et le coach avec.
+    {
+        const bool coach = c.preferences()["playCoach"].toBool();
+        QSignalSpy told(&c, &Controller::message);
+        c.setPreference("childMode", true);
+        check(c.preferences()["playCoach"].toBool(), "Children's mode brings the coach");
+        c.giveStars(2);
+        check(c.preferences()["childStars"].toInt() == 2 && told.last().first().toString().startsWith("★★☆"), "Stars add up");
+        c.setPreference("childMode", false);
+        c.setPreference("playCoach", coach);
+        c.setPreference("playRule", "trapper");
+        check(c.preferences()["playRule"] == "trapper", "An opponent with a style");
+        c.setPreference("playRule", "");
+    }
+
     if (qEnvironmentVariableIsSet("T64_STOCKFISH")) {
         c.setPreference("enginePath", qEnvironmentVariable("T64_STOCKFISH"));
         c.setPosition("4k3/8/8/8/8/8/8/QQ2K3 w - - 0 1", false);
@@ -243,6 +277,15 @@ void lessonChecks(Controller &c) {
         check(QTest::qWaitFor([&] { return !c.playouts()["running"].toBool(); }, 60000) && c.playouts()["white"] == 6 &&
                   !c.playouts()["moves"].toList().isEmpty(),
               "Two queens win every simulated game");
+        check(c.playouts()["games"].toList().size() == 6, "Every simulated game is kept");
+        c.savePlayouts();
+        check(QTest::qWaitFor([&] { return !c.busy(); }, 20000), "Saving the simulated games ends");
+        bool shelved = false;
+        for (const auto &row : c.sources())
+            shelved |= row.toMap()["kind"] == "import" && row.toMap()["games"].toInt() >= 1; // deux parties pareilles n'en font qu'une
+        check(shelved, "The simulated games become a base");
+        c.openPlayout(2);
+        check(c.studyPgn().contains("QQ2K3") && c.state()["canForward"].toBool(), "A simulated game replays");
         c.setPosition("r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR b KQkq - 0 3", false);
         QElapsedTimer clock;
         clock.start();
@@ -257,6 +300,11 @@ void lessonChecks(Controller &c) {
 // Chaque nouvelle fenêtre s'ouvre remplie, sans avertissement ; avec T64_SHOTS, elle laisse
 // aussi son image dans ce dossier.
 void newWindows(Controller &c) {
+    const auto said = QObject::connect(&c, &Controller::message, [](const QString &text, bool error) {
+        if (error)
+            std::cerr << text.toStdString() << '\n';
+    });
+    const auto quiet = qScopeGuard([&] { QObject::disconnect(said); });
     QTemporaryDir folder;
     QFile file(folder.filePath("parties.pgn"));
     check(file.open(QIODevice::WriteOnly), "Games written");
@@ -287,11 +335,14 @@ void newWindows(Controller &c) {
     check(QTest::qWaitFor([&] { return !c.duel()["running"].toBool(); }, 10000) &&
               c.duel()["meetings"].toList().size() == 24 && !c.duel()["openings"].toList().isEmpty(),
           "Two players are compared");
+    for (int tab = 15; tab > 0; --tab)
+        c.closeTab(tab); // seize onglets au plus
     c.newGame();
     QGuiApplication::clipboard()->setText("1. e4 e5 (1... c5 2. Nf3 d6 (2... Nc6 3. d4) 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 (5... g6) (5... Nc6)) "
                "(1... e6 2. d4 d5 3. Nc3 Nf6 (3... Bb4)) 2. Nf3 Nc6 (2... Nf6 3. Nxe5 d6) 3. Bb5 a6 (3... Nf6 4. O-O Nxe4) "
                "4. Ba4 Nf6 5. O-O Be7 (5... Nxe4 6. d4) *");
     c.pasteClipboard();
+    check(QTest::qWaitFor([&] { return !c.busy(); }, 10000), "The library is free again");
     c.createRepertoire("Mes Blancs", true);
     check(QTest::qWaitFor([&] { return !c.busy() && !c.repertoires().isEmpty(); }, 10000), "A repertoire is made");
     const auto book = c.repertoires().first().toMap()["id"];
@@ -313,7 +364,9 @@ void newWindows(Controller &c) {
     const QList<std::pair<QString, QVariantMap>> all{
         {"OpeningWheel", {{"repertoireId", book}, {"repertoireName", "Mes Blancs"}}},
         {"YearReview", {{"profileIndex", profile}, {"playerName", "Durand, Zoé"}}},
-        {"ComparePlayers", {}}, {"Nearby", {}}, {"Playouts", {}}, {"Practical", {}}, {"Lessons", {}}, {"Entrants", {}}, {"Puzzles", {}}, {"Upcoming", {}}, {"Together", {}}};
+        {"ComparePlayers", {}}, {"Nearby", {}}, {"Playouts", {}}, {"Practical", {}}, {"Lessons", {}}, {"Entrants", {}}, {"Puzzles", {}}, {"Upcoming", {}}, {"Together", {}}, {"OnlinePlay", {}}};
+    QAccessible::setActive(true);
+    QStringList silent;
     for (const int width : {900, 380})
         for (const auto &[name, extra] : all) {
             window->resize(width, 800);
@@ -328,9 +381,110 @@ void newWindows(Controller &c) {
             }
             QMetaObject::invokeMethod(dialog.get(), "open");
             QTest::qWait(shots.isEmpty() ? 60 : 500);
+            for (const auto &control : silentControls(window))
+                silent << name + ": " + control;
             if (!shots.isEmpty())
                 window->grabWindow().save(shots + '/' + name + QString::number(width) + ".png");
         }
+    QAccessible::setActive(false);
+    silent.removeDuplicates();
+    if (!silent.isEmpty())
+        std::cerr << silent.join('\n').toStdString() << '\n';
+    check(silent.isEmpty(), "A screen reader names every control of the new windows");
+    // Une partie sur un faux Lichess : le moteur se tait, un clic joue, le site répond.
+    {
+        QTcpServer site;
+        check(site.listen(QHostAddress::LocalHost), "A stand-in for Lichess");
+        QPointer<QTcpSocket> stream;
+        const auto state = [](const QByteArray &moves, const QByteArray &rest) {
+            return R"({"type":"gameState","moves":")" + moves + R"(","wtime":594000,"btime":571000,"winc":0,"binc":0,)" + rest + "}";
+        };
+        QObject::connect(&site, &QTcpServer::newConnection, [&] {
+            auto *socket = site.nextPendingConnection();
+            QObject::connect(socket, &QTcpSocket::readyRead, socket, [&, socket] {
+                const auto asked = socket->readAll();
+                if (!asked.startsWith("GET ") && !asked.startsWith("POST "))
+                    return;
+                socket->write("HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n");
+                if (asked.startsWith("GET /api/board/game/stream/")) {
+                    stream = socket;
+                    socket->write(R"({"type":"gameFull","rated":false,"createdAt":1796185037532,"white":{"name":"Zoe","rating":1700},"black":{"aiLevel":3},"initialFen":"startpos","clock":{"initial":600000,"increment":0},"state":)" +
+                                  state("e2e4 c7c5", R"("status":"started")") + "}\n");
+                    return;
+                }
+                if (asked.contains("/move/"))
+                    stream->write(state("e2e4 c7c5 g1f3 d7d6", R"("status":"started")") + "\n");
+                socket->write(asked.contains("/challenge/ai") ? R"({"id":"abcd1234","player":"white"})" : R"({"ok":true})");
+                socket->disconnectFromHost();
+            });
+        });
+        auto *play = c.lichessPlay();
+        play->setBase("http://127.0.0.1:" + QString::number(site.serverPort()));
+        play->setAccount("Zoe", "lip_essai123");
+        play->playComputer(3, 10, 0, "white");
+        check(QTest::qWaitFor([&] { return play->playing(); }, 5000), "The game against the site's computer begins");
+        c.toggleAnalysis();
+        check(!c.state()["analysis"].toBool(), "No analysis during a game on Lichess");
+        for (const int width : {900, 380}) {
+            window->resize(width, 800);
+            QQmlComponent component(&engine, QUrl("qrc:/ui/OnlinePlay.qml"));
+            std::unique_ptr<QObject> dialog(component.createWithInitialProperties(
+                {{"backend", QVariant::fromValue<QObject *>(&c)}, {"parent", QVariant::fromValue(window->contentItem())}}));
+            check(dialog != nullptr, "The game window opens");
+            QMetaObject::invokeMethod(dialog.get(), "open");
+            QTest::qWait(400);
+            auto *board = dialog->findChild<QQuickItem *>("onlineBoard");
+            check(board && board->width() > 200, "The board has room");
+            const auto tap = [&](int file, int rank) {
+                const double cell = board->width() / 8;
+                QTest::mouseClick(window, Qt::LeftButton, {}, board->mapToScene({(file + .5) * cell, (7.5 - rank) * cell}).toPoint());
+            };
+            if (width == 900) {
+                tap(6, 0);
+                QTest::qWait(150);
+                if (!shots.isEmpty())
+                    window->grabWindow().save(shots + "/OnlineGame900.png");
+                tap(5, 2);
+                check(QTest::qWaitFor([&] { return play->state()["moves"].toStringList().size() == 4; }, 5000), "Two clicks play a move");
+            } else if (!shots.isEmpty())
+                window->grabWindow().save(shots + "/OnlineGame380.png");
+        }
+        stream->write(state("e2e4 c7c5 g1f3 d7d6", R"("status":"resign","winner":"white")") + "\n");
+        check(QTest::qWaitFor([&] { return play->state()["phase"] == "over"; }, 5000), "The game ends");
+        c.analyseLichessGame();
+        check(play->state()["phase"] == "idle" && c.studyPgn().contains("Nf3") && c.studyPgn().contains("1-0"), "The finished game opens for analysis");
+    }
+    // Les finales, un onglet du profil.
+    {
+        QSignalSpy read(&c, &Controller::endingsReady);
+        QFile extra(folder.filePath("finales.pgn"));
+        check(extra.open(QIODevice::WriteOnly), "Endings written");
+        for (int i = 0; i < 9; ++i)
+            extra.write(QString("[White \"Durand, Zoé\"]\n[Black \"Rival %1\"]\n[Date \"2025.01.0%2\"]\n[WhiteElo \"2000\"]\n[BlackElo \"2050\"]\n"
+                                "[Result \"%3\"]\n[SetUp \"1\"]\n[FEN \"%4 w - - 0 1\"]\n\n1. Kd2 Kd7 2. Kd3 Kd6 3. Kd4 Ke6 4. Ke4 Kd6 5. Kd4 %3\n\n")
+                            .arg(i).arg(i + 1).arg(i % 3 ? "1-0" : "1/2-1/2",
+                                                   QStringList{"4k3/p6p/8/8/8/8/P6P/R3K3", "1n2k3/p6p/8/8/8/8/P6P/4K3", "r3k3/p6p/8/8/8/8/P6P/R3K3"}[i % 3 ? 0 : i / 3])
+                            .toUtf8());
+        extra.close();
+        const int before = c.stats()["games"].toInt();
+        c.importResumable(QUrl::fromLocalFile(extra.fileName()).toString());
+        check(QTest::qWaitFor([&] { return !c.busy() && c.stats()["games"].toInt() == before + 9; }, 20000), "Endings imported");
+        for (const int width : {900, 380}) {
+            window->resize(width, 800);
+            read.clear();
+            QQmlComponent component(&engine, QUrl("qrc:/ui/EndingReport.qml"));
+            std::unique_ptr<QObject> page(component.createWithInitialProperties(
+                {{"backend", QVariant::fromValue<QObject *>(&c)}, {"parent", QVariant::fromValue(window->contentItem())},
+                 {"profileIndex", profile}, {"width", width}, {"height", 800}}));
+            check(page && read.wait(20000), "The endings come back");
+            check(read.last().at(1).toMap()["rows"].toList().size() == 2, "The endings of a profile are read");
+            QTest::qWait(300);
+            if (!shots.isEmpty())
+                window->grabWindow().save(shots + "/Endings" + QString::number(width) + ".png");
+        }
+    }
+    check(QStringList({"", "tactics", "strategy", "conversion", "defense", "endgame", "openingExit"}).contains(c.weakestSkill()),
+          "The day's session asks for the weakest skill");
     // Les structures : pas une fenêtre, un onglet.
     for (const int width : {900, 380}) {
         window->resize(width, 800);

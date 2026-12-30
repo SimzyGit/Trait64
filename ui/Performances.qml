@@ -5,6 +5,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import "Spoken.js" as Spoken
 
 ScrollView {
     id: root
@@ -51,7 +52,7 @@ ScrollView {
         Label { visible: list.rows.length === 0; text: "—"; color: palette.placeholderText; topPadding: 6 }
         Repeater {
             model: list.rows
-            ItemDelegate {
+            ItemDelegate { Accessible.name:Spoken.inside(contentItem)
                 id: win
                 required property var modelData
                 Layout.fillWidth: true; implicitHeight: 28 * root.ui; padding: 0

@@ -12,14 +12,15 @@ namespace t64 {
 // Connexion à Lichess comme dans En Croissant : Lichess s'ouvre dans le navigateur, on y
 // autorise Trait64, et Lichess renvoie vers un petit serveur local qui reçoit le code.
 // Le code s'échange contre un jeton (OAuth2 avec PKCE, sans secret), puis le jeton dit à
-// quel compte il appartient. Aucune autorisation n'est demandée : le jeton suffit à
+// quel compte il appartient. Sans `scope`, aucune autorisation n'est demandée : le jeton suffit à
 // l'explorateur d'ouvertures et accélère le téléchargement des parties du compte.
 class LichessLogin : public QObject {
     Q_OBJECT
   public:
     explicit LichessLogin(QObject *parent = nullptr, QNetworkAccessManager *network = nullptr);
     // Lance la connexion ; authorizeUrl() dit l'adresse à ouvrir dans le navigateur.
-    bool start();
+    bool start(const QString &scope = {});
+    const QString &scope() const { return scope_; }
     void cancel();
     bool running() const { return server_ != nullptr; }
     QUrl authorizeUrl() const { return authorize_; }
@@ -40,7 +41,7 @@ class LichessLogin : public QObject {
     void fail(const QString &message);
     QNetworkAccessManager *network_;
     QPointer<QTcpServer> server_;
-    QString base_ = QStringLiteral("https://lichess.org"), verifier_, state_, redirect_;
+    QString base_ = QStringLiteral("https://lichess.org"), verifier_, state_, redirect_, scope_;
     QUrl authorize_;
     QTimer timeout_;
 };

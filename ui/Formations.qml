@@ -5,6 +5,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import "Spoken.js" as Spoken
 TDialog {
     id: root
     property var backend
@@ -106,7 +107,7 @@ TDialog {
                 Label { visible: root.games.length > 0; text: qsTr("Parties modèles"); font.weight: Font.DemiBold }
                 Repeater {
                     model: root.games.slice(0, 12)
-                    ItemDelegate {
+                    ItemDelegate { Accessible.name:Spoken.inside(contentItem)
                         id: row
                         required property var modelData
                         Layout.fillWidth: true; implicitHeight: 26 * root.ui; padding: 0

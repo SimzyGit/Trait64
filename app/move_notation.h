@@ -114,16 +114,16 @@ inline bool hasDiagram(const Node &node) {
 // PGN command annotations ([%clk], [%eval], [%cal]…) are data, not prose: shown apart,
 // never edited. The stored comment keeps them so PGN exports stay lossless.
 // Les marques que Trait64 pose lui-même dans un commentaire — titre de rubrique, question
-// d'entraînement : la zone d'annotation ne les montre pas, et les garde quand on écrit.
+// d'entraînement, texte posé sur une case : la zone d'annotation ne les montre pas, et les garde quand on écrit.
 inline QString commentMarkers(const QString &comment) {
-    static const QRegularExpression marker("\\[%(title|tqu)\\s+[^\\]]*\\]");
+    static const QRegularExpression marker("\\[%(title|tqu|txt)\\s+[^\\]]*\\]");
     QStringList found;
     for (auto it = marker.globalMatch(comment); it.hasNext();)
         found << it.next().captured();
     return found.join(' ');
 }
 inline QString withoutMarkers(QString comment) {
-    static const QRegularExpression marker("\\s*\\[%(title|tqu)\\s+[^\\]]*\\]\\s?");
+    static const QRegularExpression marker("\\s*\\[%(title|tqu|txt)\\s+[^\\]]*\\]\\s?");
     return comment.remove(marker);
 }
 

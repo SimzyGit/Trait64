@@ -5,6 +5,7 @@ import QtQuick.Controls
 // deux fois plus grande, prenait plus de place que son libellé dans les dialogues.
 CheckBox {
     id: control
+    Accessible.name: text
     readonly property real unit: controller.preferences.uiScale
     hoverEnabled: true
     spacing: 8 * unit

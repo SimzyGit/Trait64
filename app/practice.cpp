@@ -6,15 +6,25 @@
 #include "move_notation.h"
 #include "playouts.h"
 #include "uci.h"
+#include <QDateTime>
+#include <QDir>
 #include <QFileInfo>
 #include <QFutureWatcher>
+#include <QLocale>
 #include <QRandomGenerator>
+#include <QSaveFile>
+#include <QStandardPaths>
 #include <QThread>
+#include <QUrl>
 #include <QtConcurrent>
 #include <algorithm>
 #include <cmath>
 
 namespace {
+void need(bool ok, const char *why) {
+    if (!ok)
+        throw std::runtime_error(why);
+}
 constexpr int candidates = 5;     // coups examinés
 constexpr double nearlyBest = .5; // perte admise, en pions, pour rester un bon coup
 
@@ -68,6 +78,12 @@ void Controller::startPlayouts(int games) {
             playouts_["target"] = run.target();
             playouts_["moves"] = moves;
             playouts_["running"] = run.running();
+            QVariantList games;
+            for (const auto &game : run.games())
+                games << QVariantMap{{"result", game.result},
+                                     {"length", (game.uci.size() + 1) / 2},
+                                     {"line", numbered(fen, game.san, frenchNotation(), 10)}};
+            playouts_["games"] = games;
             emit playoutsChanged();
         });
     }
@@ -90,6 +106,48 @@ void Controller::stopPlayouts() {
     playoutRunner_->stop();
     playouts_["running"] = false;
     emit playoutsChanged();
+}
+
+t64::Game Controller::playoutGame(int index) const {
+    const auto &played = playoutRunner_->games()[size_t(index)];
+    t64::Game game(playouts_["fen"].toString().toStdString(), playoutRunner_->chess960());
+    const auto name = QFileInfo(settings_.value("enginePath").toString()).completeBaseName().toStdString();
+    game.tags["Event"] = tr("Partie simulée").toStdString();
+    game.tags["Round"] = std::to_string(index + 1);
+    game.tags["Date"] = QDate::currentDate().toString("yyyy.MM.dd").toStdString();
+    game.tags["White"] = game.tags["Black"] = name;
+    game.tags["Result"] = played.result.toStdString();
+    int node = 0;
+    for (const auto &uci : played.uci)
+        node = game.play(node, uci.toStdString());
+    return game;
+}
+void Controller::openPlayout(int index) {
+    try {
+        need(playoutRunner_ && index >= 0 && size_t(index) < playoutRunner_->games().size(), "Partie introuvable.");
+        need(!trainingActive(), "Terminez l’entraînement.");
+        auto game = playoutGame(index);
+        replaceGame(std::move(game));
+        dirty_ = true;
+        refresh();
+    } catch (const std::exception &e) {
+        fail(e);
+    }
+}
+void Controller::savePlayouts() {
+    try {
+        need(playoutRunner_ && !playoutRunner_->running() && !playoutRunner_->games().empty(), "Aucune partie à enregistrer.");
+        const auto path = QDir(QStandardPaths::writableLocation(QStandardPaths::TempLocation)).filePath("trait64-simulees.pgn");
+        QSaveFile file(path);
+        need(file.open(QIODevice::WriteOnly), "Impossible d’écrire le fichier.");
+        for (int i = 0; i < int(playoutRunner_->games().size()); ++i)
+            file.write(QByteArray::fromStdString(playoutGame(i).pgn() + "\n\n"));
+        need(file.commit(), "Impossible d’écrire le fichier.");
+        importLabeled(QUrl::fromLocalFile(path).toString(),
+                      tr("Parties simulées du %1").arg(QLocale().toString(QDateTime::currentDateTime(), "d MMM yyyy, HH:mm")), false);
+    } catch (const std::exception &e) {
+        fail(e);
+    }
 }
 
 // D'abord les bons coups de la position, puis, pour chacun, les réponses de l'adversaire : un

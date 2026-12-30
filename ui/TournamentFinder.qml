@@ -4,6 +4,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import "Spoken.js" as Spoken
 TDialog {
     id:root
     property var backend
@@ -34,7 +35,7 @@ TDialog {
         ListView {
             id:list;objectName:"tournamentRows";Layout.fillWidth:true;Layout.fillHeight:true;clip:true;model:root.rows
             ScrollBar.vertical:ScrollBar {}
-            delegate:ItemDelegate {
+            delegate:ItemDelegate { Accessible.name:Spoken.inside(contentItem)
                 required property var modelData;required property int index
                 width:list.width;height:(root.backend.preferences.touch?44:28)*root.ui
                 background:Rectangle {color:parent.hovered?root.palette.alternateBase:index%2?"transparent":Qt.rgba(root.palette.highlight.r,root.palette.highlight.g,root.palette.highlight.b,.04)}

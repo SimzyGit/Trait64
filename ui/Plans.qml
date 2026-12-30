@@ -5,6 +5,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import "Spoken.js" as Spoken
 TDialog {
     id:root
     property var backend
@@ -24,7 +25,7 @@ TDialog {
             id:list;Layout.fillWidth:true;Layout.fillHeight:true;clip:true;spacing:2
             model:side.rows
             ScrollBar.vertical:ScrollBar {}
-            delegate:ItemDelegate {
+            delegate:ItemDelegate { Accessible.name:Spoken.inside(contentItem)
                 required property var modelData
                 width:list.width-10;padding:4
                 ToolTip.visible:hovered;ToolTip.delay:500

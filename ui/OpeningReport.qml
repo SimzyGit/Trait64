@@ -19,7 +19,10 @@ TDialog {
     readonly property var report: online ? (backend.onlineReport || ({}))
                                          : (backend.openingReport || ({}))
     readonly property var moves: report.moves || []
-    readonly property var games: online ? (report.games || []) : (report.models || [])
+    // Les pionniers suivent les parties modèles, sous leur propre titre.
+    readonly property var pioneers: online ? [] : (report.pioneers || [])
+    readonly property var games: online ? (report.games || [])
+        : (report.models || []).concat(pioneers.map((g, i) => Object.assign({heading: i === 0}, g)))
     readonly property real total: Number(report.total || 0)
 
     title: qsTr("Dossier de la position")
@@ -29,7 +32,7 @@ TDialog {
 
     function load() {
         if (!root.online) {
-            root.backend.buildOpeningReport()
+            root.backend.buildOpeningReport(ownSpeed.values[ownSpeed.currentIndex])
             return
         }
         root.backend.buildOnlineReport(root.source, {
@@ -45,6 +48,12 @@ TDialog {
     function w(base) { return Math.round(base * p.fontScale * p.uiScale) }
     function percent(part) {
         return root.total > 0 ? Math.round(100 * Number(part || 0) / root.total) + " %" : "—"
+    }
+    // La part du coup chez les joueurs de cette force : 40 parties de maîtres ne se comparent
+    // pas à 4 000 parties de club.
+    function share(move, band) {
+        const all = Number((root.report.bands || ({}))[band] || 0)
+        return all > 0 ? Math.round(100 * Number((move.bands || ({}))[band] || 0) / all) + " %" : "—"
     }
     // Le score du point de vue des Blancs, comme partout ailleurs dans le logiciel.
     function score(move) {
@@ -77,6 +86,22 @@ TDialog {
                 model: [qsTr("Ma bibliothèque"), qsTr("Lichess — toutes parties"),
                         qsTr("Lichess — maîtres (échiquier)")]
             }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 8
+            visible: !root.online
+            Label {text: qsTr("Cadence"); color: root.p.muted}
+            TComboBox {
+                id: ownSpeed
+                objectName: "reportOwnSpeeds"
+                Layout.preferredWidth: root.w(190)
+                readonly property var values: [[], ["classical"], ["rapid"], ["blitz"], ["bullet"], ["blitz", "rapid"], ["correspondence"]]
+                model: [qsTr("Toutes"), qsTr("Classique"), qsTr("Rapide"), qsTr("Blitz"), qsTr("Bullet"), qsTr("Blitz et rapide"), qsTr("Correspondance")]
+                onActivated: root.load()
+            }
+            Item {Layout.fillWidth: true}
         }
 
         // Les filtres de Lichess, et seulement les siens : les parties de maîtres ne sont
@@ -177,8 +202,10 @@ TDialog {
                            color: root.p.muted}
                     Label {visible: !root.online; text: qsTr("Maîtres"); Layout.preferredWidth: root.w(90)
                            color: root.p.muted}
-                    Label {visible: !root.online; text: qsTr("Dernière"); Layout.fillWidth: true
+                    Label {visible: !root.online; text: qsTr("Dernière"); Layout.preferredWidth: root.w(80)
                            color: root.p.muted}
+                    Label {visible: !root.online; text: qsTr("Tendance"); Layout.fillWidth: true
+                           color: root.p.muted; elide: Text.ElideRight}
                     Item {visible: root.online; Layout.fillWidth: true}
                 }
                 Repeater {
@@ -193,15 +220,86 @@ TDialog {
                         Label {visible: root.online
                                text: Number(modelData.rating || 0) > 0 ? modelData.rating : "—"
                                Layout.preferredWidth: root.w(150); color: root.p.muted}
-                        Label {visible: !root.online; text: (modelData.bands && modelData.bands.club) || "—"
+                        Label {visible: !root.online; text: root.share(modelData, "club")
                                Layout.preferredWidth: root.w(70); color: root.p.muted}
-                        Label {visible: !root.online; text: (modelData.bands && modelData.bands.tournoi) || "—"
+                        Label {visible: !root.online; text: root.share(modelData, "tournoi")
                                Layout.preferredWidth: root.w(110); color: root.p.muted}
-                        Label {visible: !root.online; text: (modelData.bands && modelData.bands.maitre) || "—"
+                        Label {visible: !root.online; text: root.share(modelData, "maitre")
                                Layout.preferredWidth: root.w(90); color: root.p.muted}
-                        Label {visible: !root.online; text: modelData.last || "—"; Layout.fillWidth: true
+                        Label {visible: !root.online; text: modelData.last || "—"; Layout.preferredWidth: root.w(80)
                                color: root.p.muted; elide: Text.ElideRight}
+                        // En points de pourcentage : les trois dernières années contre celles d'avant.
+                        Label {
+                            readonly property int trend: Number(modelData.trend || 0)
+                            visible: !root.online; Layout.fillWidth: true; elide: Text.ElideRight
+                            text: modelData.trend === undefined ? "—" : trend > 1 ? "▲ +" + trend : trend < -1 ? "▼ −" + -trend : "="
+                            color: trend > 1 ? "#3f9a5a" : trend < -1 ? "#c0553f" : root.p.muted
+                        }
                         Item {visible: root.online; Layout.fillWidth: true}
+                    }
+                }
+
+                // Année par année : la hauteur dit combien de parties, la couleur qui gagne.
+                Label {
+                    Layout.topMargin: 8
+                    visible: years.count > 1
+                    text: qsTr("Année par année")
+                    font.weight: Font.DemiBold
+                    color: root.p.foreground
+                }
+                Row {
+                    id: chart
+                    objectName: "reportYears"
+                    visible: years.count > 1
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: root.w(74)
+                    spacing: years.count > 40 ? 1 : 3
+                    // Les années sans partie laissent un creux : une mode qui revient se voit.
+                    readonly property var seasons: {
+                        const found = root.online ? [] : (root.report.years || [])
+                        if (found.length < 2)
+                            return []
+                        const last = found[found.length - 1].year, by = ({}), out = []
+                        found.forEach(y => by[y.year] = y)
+                        for (let y = Math.max(found[0].year, last - 59); y <= last; ++y)
+                            out.push(by[y] || {year: y, count: 0, white: 0, draw: 0, black: 0})
+                        return out
+                    }
+                    readonly property real most: Math.max(1, ...seasons.map(y => y.count))
+                    Repeater {
+                        id: years
+                        model: chart.seasons
+                        Item {
+                            required property var modelData
+                            required property int index
+                            width: Math.min(root.w(34), (chart.width - (years.count - 1) * chart.spacing) / years.count)
+                            height: chart.height
+                            readonly property real tall: (height - root.w(16)) * modelData.count / chart.most
+                            HoverHandler {id: over}
+                            ToolTip.visible: over.hovered && modelData.count > 0
+                            ToolTip.text: root.backend.counted(qsTr("%1 : %2 partie(s), Blancs %3 %").arg(modelData.year).arg(modelData.count)
+                                .arg(Math.round(100 * (modelData.white + modelData.draw / 2) / Math.max(1, modelData.count))))
+                            Column {
+                                anchors.bottom: tick.top; width: parent.width
+                                Repeater {
+                                    model: [{n: parent.parent.modelData.black, c: "#33302c"}, {n: parent.parent.modelData.draw, c: "#9d978a"},
+                                            {n: parent.parent.modelData.white, c: "#f3efe4"}]
+                                    Rectangle {
+                                        required property var modelData
+                                        width: parent.width; color: modelData.c
+                                        height: Math.max(0, parent.parent.tall * modelData.n / Math.max(1, parent.parent.modelData.count))
+                                    }
+                                }
+                            }
+                            Rectangle {anchors.bottom: tick.top; width: parent.width; height: 1; color: root.p.line}
+                            Label {
+                                id: tick
+                                anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter
+                                height: root.w(15)
+                                font.pixelSize: Math.round(10 * root.p.fontScale * root.p.uiScale); color: root.p.muted
+                                text: parent.index === 0 || parent.index === years.count - 1 || (parent.modelData.year % 10 === 0 && parent.index > 3 && parent.index < years.count - 4) ? parent.modelData.year : ""
+                            }
+                        }
                     }
                 }
 
@@ -219,6 +317,11 @@ TDialog {
                     Label {
                         required property var modelData
                         Layout.fillWidth: true
+                        Layout.topMargin: modelData.heading ? 30 * root.p.uiScale : 0
+                        Label {
+                            visible: !!parent.modelData.heading; anchors.bottom: parent.top; anchors.bottomMargin: 6
+                            text: qsTr("Les premiers à l’avoir jouée"); font.weight: Font.DemiBold; color: root.p.foreground
+                        }
                         // Le PGN note une date inconnue « ????.??.?? » ; un tiret se lit mieux.
                         readonly property string day: modelData.date && modelData.date.indexOf("?") < 0
                                                       ? modelData.date : "—"

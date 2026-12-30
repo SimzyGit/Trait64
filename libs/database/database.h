@@ -42,6 +42,10 @@ struct Puzzle {
 };
 // Copie un fichier de toute taille par morceaux ; lève une erreur, et ne laisse rien, si elle échoue.
 void copyFile(const QString &from, const QString &to, const std::atomic_bool *canceled = nullptr);
+enum GameSpeed { Bullet = 1, Blitz, Rapid, Classical, Correspondence };
+// La cadence d'une partie d'après son tournoi et l'en-tête de son PGN.
+int gameSpeed(const QString &event, const QString &header);
+
 class Database {
   public:
     explicit Database(const QString &path);
@@ -274,8 +278,16 @@ class Database {
     // avec leur score, le même découpage par force des joueurs — un coup qui réussit chez
     // les amateurs et disparaît au-dessus de 2300 ne se voit pas autrement — et les
     // parties les mieux classées qui y sont passées.
+    // `speeds` : les cadences gardées (bullet, blitz, rapid, classical, correspondence), ou
+    // toutes. Il y a aussi `years` (parties et résultats par année) et `pioneers`, les
+    // premières parties datées à être passées par là.
     QVariantMap openingReport(const QString &fen, int models = 6,
-                              const std::shared_ptr<std::atomic_bool> &canceled = {}) const;
+                              const std::shared_ptr<std::atomic_bool> &canceled = {},
+                              const QStringList &speeds = {}) const;
+    // Les trajets habituels des pièces depuis une position : pour chaque pièce, le chemin que
+    // les `limit` parties les mieux classées lui ont fait suivre (routes.cpp).
+    QVariantMap pieceRoutes(const std::string &fen, int limit = 300,
+                            const std::shared_ptr<std::atomic_bool> &canceled = {}) const;
     QVariantList positionStatistics(const QString &fen, const QVariantMap &filters = {},
                                     const std::shared_ptr<std::atomic_bool> &canceled = {}) const;
     void favorite(qint64 id, bool value);
@@ -316,6 +328,7 @@ class Database {
     QVariantMap duePuzzle(const QString &theme = {}, const QString &source = {},
                           const QDateTime &now = QDateTime::currentDateTimeUtc()) const;
     int duePuzzles(const QDateTime &now = QDateTime::currentDateTimeUtc()) const;
+    QList<qint64> puzzlesToReview(const QDateTime &now) const;
     QVariantMap nextPuzzle(int rating, int spread = 150, const QString &theme = {},
                            const QString &source = {}) const;
     // Une série fixe pour la méthode Woodpecker : `count` puzzles tirés au hasard près de
@@ -323,7 +336,7 @@ class Database {
     QList<qint64> pickPuzzles(int count, int rating, int spread = 200, const QString &theme = {},
                               const QString &source = {}) const;
     QVariantMap puzzle(qint64 id) const;
-    void recordPuzzle(qint64 id, bool success, double seconds, int ratingAfter);
+    void recordPuzzle(qint64 id, bool success, double seconds, int ratingAfter, const QDateTime &at = QDateTime::currentDateTimeUtc());
     QVariantMap puzzleStats() const;
     // Les fautes de ces joueurs dans les bilans terminés, rendues en exercices « mine » : une
     // faute déjà connue compte une fois de plus au lieu de se doubler. {games, found, again}.
@@ -423,6 +436,9 @@ class Database {
     // compte de l'Elo des adversaires. Les parties pas encore classées le sont, `budget` par appel.
     QVariantMap terrainReport(const QStringList &names, int budget = 20000,
                               const std::atomic_bool *stop = nullptr);
+    // Ses finales par type (endings.h) : {games, reached, rows:[{type, games, score, better,
+    // conversion, worse, saves, elo, low, high, lost, samples}]}.
+    QVariantMap endingReport(const QStringList &names, const std::shared_ptr<std::atomic_bool> &canceled = {}) const;
     // Les `weeks` dernières semaines (lundi à dimanche, la plus ancienne d'abord) : parties,
     // score, précision et gaffes par partie au moteur, part de zeitnot, exercices réussis.
     // Une mesure sans donnée de la semaine vaut null.
@@ -480,8 +496,8 @@ class Database {
     // Placement partiel : « Ke1 Pd4 pd5 » — une lettre de pièce (majuscule pour les
     // Blancs, comme dans une FEN) et sa case. Rend, par case de 0 (a8) à 63 (h1) dans
     // l'ordre d'une FEN, la pièce exigée ou 0 ; lève une erreur si le texte ne se lit pas.
-    static std::array<char, 64> parsePlacement(const QString &text);
-    static bool placementMatches(const std::array<char, 64> &wanted, std::string_view fen);
+    static std::array<signed char, 64> parsePlacement(const QString &text);
+    static bool placementMatches(const std::array<signed char, 64> &wanted, std::string_view fen);
 
   private:
     QHash<QString, qint64> headerCounts(const QString &header, int newest = 0) const;
@@ -509,8 +525,11 @@ class Database {
     void upgradeV18(int originalVersion);
     void upgradeV19(int originalVersion);
     void upgradeV20(int originalVersion);
-    QVariantMap computeOpeningReport(qint64 key, int models,
-                                     const std::shared_ptr<std::atomic_bool> &canceled) const;
+    QVariantMap computeOpeningReport(qint64 key, int models, const std::shared_ptr<std::atomic_bool> &canceled,
+                                     const QString &speeds) const;
+    // La cadence des parties passées par cette position, lue une fois (speeds.cpp).
+    void readSpeeds(qint64 key, const std::shared_ptr<std::atomic_bool> &canceled) const;
+    static QString speedClause(const QStringList &speeds);
     // Schéma 12 : index allégé. Voir lightindex.cpp.
     bool light_ = false;
     // Voir incoming.cpp : un import dépose ses positions au lieu de les ranger une à une.
@@ -566,7 +585,7 @@ class Database {
     // La partie commune : rejoue la bibliothèque une fois par `key`, garde les parties où
     // `matches` accepte une position, et les range dans la table temporaire `table`.
     void collectReplayMatches(const QString &key, const char *table,
-                              const std::function<bool(const Game &, const Node &)> &matches,
+                              const std::function<bool(const Game &)> &matches,
                               const std::shared_ptr<std::atomic_bool> &canceled) const;
     static constexpr int sparseMatches = 20000;
     QSqlQuery &statement(const QString &text) const;

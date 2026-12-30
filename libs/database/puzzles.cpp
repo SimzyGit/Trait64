@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Tactical puzzles: a local bank (Lichess CC0 export, own mistakes) and the attempt history.
 #include "database.h"
+#include "scheduling.h"
 #include "writing.h"
 #include <QDate>
 #include <QHash>
 #include <QRandomGenerator>
 #include <QSqlError>
 #include <QSqlQuery>
+#include <algorithm>
 #include <stdexcept>
 
 namespace t64 {
@@ -155,56 +157,91 @@ QVariantMap Database::puzzle(qint64 id) const {
 }
 
 namespace {
-// Les puzzles manqués au moins une fois, avec la date de leur dernière tentative et le
-// nombre de réussites depuis le dernier échec ; n'en reste que ceux dont le délai est passé.
-const char *const dueRows =
-    "SELECT a.puzzle AS id,MAX(a.at) AS last,(SELECT COUNT(*) FROM puzzle_attempts b WHERE b.puzzle=a.puzzle "
-    "AND b.id>(SELECT MAX(c.id) FROM puzzle_attempts c WHERE c.puzzle=a.puzzle AND c.success=0)) AS streak "
-    "FROM puzzle_attempts a WHERE a.puzzle IN(SELECT puzzle FROM puzzle_attempts WHERE success=0) "
-    "GROUP BY a.puzzle HAVING streak<3 AND julianday(?)-julianday(last)>=CASE streak WHEN 0 THEN 1 WHEN 1 "
-    "THEN 3 ELSE 7 END";
 QString utc(const QDateTime &now) {
     return now.toUTC().toString("yyyy-MM-dd HH:mm:ss");
 }
 } // namespace
 
+// Les puzzles manqués au moins une fois et dont le délai est passé, du plus oublié au moins
+// oublié. La mémoire se relit dans les tentatives depuis le premier échec : rien d'autre à garder.
+QList<qint64> Database::puzzlesToReview(const QDateTime &now) const {
+    QSqlQuery q(db_);
+    q.setForwardOnly(true);
+    q.prepare("SELECT puzzle,success,julianday(?)-julianday(at) FROM puzzle_attempts WHERE puzzle IN(SELECT puzzle "
+              "FROM puzzle_attempts WHERE success=0) ORDER BY puzzle,id");
+    q.addBindValue(utc(now));
+    run(q);
+    constexpr double learned = 21; // jours : au-delà, le puzzle est acquis
+    std::vector<std::pair<double, qint64>> waiting;
+    qint64 current = 0;
+    fsrs::Memory memory;
+    double age = 0; // jours depuis la dernière tentative
+    bool missed = false, solved = false;
+    const auto close = [&] {
+        if (!missed || (solved && memory.stability >= learned))
+            return;
+        // Un puzzle manqué revient le lendemain, quoi que dise la formule.
+        if (age >= (solved ? fsrs::interval(memory, recallTarget) : 1))
+            waiting.emplace_back(fsrs::recall(memory, age), current);
+    };
+    while (q.next()) {
+        const auto id = q.value(0).toLongLong();
+        if (id != current) {
+            close();
+            current = id;
+            memory = {};
+            missed = false;
+        }
+        const bool success = solved = q.value(1).toBool();
+        const double back = q.value(2).toDouble();
+        if (!success)
+            missed = true;
+        if (missed)
+            memory = fsrs::review(memory, std::max(0., age - back), success ? fsrs::Good : fsrs::Again);
+        age = back;
+    }
+    close();
+    std::ranges::sort(waiting);
+    QList<qint64> ids;
+    for (const auto &[left, id] : waiting)
+        ids << id;
+    return ids;
+}
+
 QVariantMap Database::duePuzzle(const QString &theme, const QString &source, const QDateTime &now) const {
-    QString statement =
-        QString("SELECT p.id,p.fen,p.solution,p.rating,p.themes,p.source FROM (%1) d JOIN puzzles "
-                "p ON p.id=d.id WHERE 1")
-            .arg(dueRows);
-    QVariantList args{utc(now)};
+    QString statement = "SELECT id,fen,solution,rating,themes,source FROM puzzles WHERE id=?";
+    QVariantList args{0};
     if (!source.isEmpty()) {
-        statement += " AND p.source=?";
+        statement += " AND source=?";
         args << source;
     }
-    filterTheme(statement, args, theme, "p.");
+    filterTheme(statement, args, theme);
     QSqlQuery q(db_);
-    q.prepare(statement + " ORDER BY d.last LIMIT 1");
-    for (const auto &arg : args)
-        q.addBindValue(arg);
-    run(q);
-    if (!q.next())
-        return {};
-    return {{"id", q.value(0)},     {"fen", q.value(1)},    {"solution", q.value(2)}, {"rating", q.value(3)},
-            {"themes", q.value(4)}, {"source", q.value(5)}, {"review", true}};
+    q.prepare(statement);
+    for (const auto id : puzzlesToReview(now)) {
+        args[0] = id;
+        for (int i = 0; i < args.size(); ++i)
+            q.bindValue(i, args[i]);
+        run(q);
+        if (q.next())
+            return {{"id", q.value(0)},     {"fen", q.value(1)},    {"solution", q.value(2)}, {"rating", q.value(3)},
+                    {"themes", q.value(4)}, {"source", q.value(5)}, {"review", true}};
+    }
+    return {};
 }
 
 int Database::duePuzzles(const QDateTime &now) const {
-    QSqlQuery q(db_);
-    q.prepare(QString("SELECT COUNT(*) FROM (%1)").arg(dueRows));
-    q.addBindValue(utc(now));
-    run(q);
-    return q.next() ? q.value(0).toInt() : 0;
+    return int(puzzlesToReview(now).size());
 }
 
-void Database::recordPuzzle(qint64 id, bool success, double seconds, int ratingAfter) {
+void Database::recordPuzzle(qint64 id, bool success, double seconds, int ratingAfter, const QDateTime &at) {
     QSqlQuery q(db_);
-    q.prepare("INSERT INTO puzzle_attempts(puzzle,success,seconds,rating_after) VALUES(?,?,?,?)");
+    q.prepare("INSERT INTO puzzle_attempts(puzzle,success,seconds,rating_after,at) VALUES(?,?,?,?,?)");
     q.addBindValue(id);
     q.addBindValue(success ? 1 : 0);
     q.addBindValue(std::max(0.0, seconds));
     q.addBindValue(ratingAfter);
+    q.addBindValue(utc(at));
     run(q);
 }
 
