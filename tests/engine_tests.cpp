@@ -4,6 +4,7 @@
 #include "desk.h"
 #include "game.h"
 #include "tournament.h"
+#include "hardware.h"
 #include "uci.h"
 #include <QCoreApplication>
 #include <QDir>
@@ -144,6 +145,52 @@ int main(int argc, char **argv) {
             sent = commands();
             check(plain.appliedElo() == 0 && sent.contains("Skill Level value 7"),
                   "Engines without UCI_Elo fall back to Skill Level");
+        }
+        {
+            // Deux moteurs à la fois : celui du fond prend ce que l'autre laisse, et tous deux
+            // passent après le reste de l'ordinateur.
+            QTemporaryDir dir;
+            const auto fixture = [&](const QString &name) {
+                QFile fake(dir.path() + "/" + name);
+                check(fake.open(QIODevice::WriteOnly), "Create a sharing UCI fixture");
+                fake.write(QString("#!/bin/sh\nnice > '%1.nice'\nwhile IFS= read -r line; do\nprintf '%s\\n' \"$line\" >> '%1.log'\n"
+                                   "case \"$line\" in\nuci) printf '%s\\n' 'option name Threads type spin default 1 min 1 max 64' 'uciok';;\n"
+                                   "isready) echo readyok;;\nstop) echo 'bestmove e2e4';;\nquit) exit;;\nesac\ndone\n")
+                               .arg(fake.fileName())
+                               .toUtf8());
+                fake.close();
+                fake.setPermissions(QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+                return fake.fileName();
+            };
+            const auto read = [&](const QString &name) {
+                QFile file(dir.path() + "/" + name);
+                file.open(QIODevice::ReadOnly);
+                return QString::fromUtf8(file.readAll());
+            };
+            const QString fen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+            t64::setWorkShare(4);
+            t64::Uci shown, background;
+            background.setBackground(true);
+            shown.start(fixture("shown"), 3, 16, 1);
+            background.start(fixture("background"), 4, 16, 1);
+            check(waitFor([&] { return shown.ready() && background.ready(); }), "Both engines start");
+            background.analyse(fen, "position startpos");
+            check(waitFor([&] { return read("background.log").count("go ") == 1; }) && read("background.log").count("Threads value") == 1,
+                  "Alone, the background work takes the whole share");
+            shown.analyse(fen, "position startpos");
+            check(waitFor([&] { return read("shown.log").contains("go "); }) && t64::Uci::spareThreads() == 1,
+                  "A watched search takes its threads first");
+            background.analyse(fen, "position startpos moves e2e4");
+            check(waitFor([&] { return read("background.log").count("go ") == 2; }) && read("background.log").contains("Threads value 1\n"),
+                  "The background work shrinks to what is left");
+            shown.shutdown();
+            check(t64::Uci::spareThreads() == 4, "A stopped engine gives its threads back");
+            background.analyse(fen, "position startpos moves d2d4");
+            check(waitFor([&] { return read("background.log").count("go ") == 3; }) && read("background.log").count("Threads value 4") == 2,
+                  "And the background work takes them again");
+            check(read("shown.nice").toInt() >= 10, "Engines run after everything else");
+            background.shutdown();
+            t64::setWorkShare(t64::recommendedThreads());
         }
         QSignalSpy best(&engine, &t64::Uci::bestMove), lines(&engine, &t64::Uci::lines),
             complete(&engine, &t64::Uci::completed);

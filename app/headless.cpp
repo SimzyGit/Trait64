@@ -3,6 +3,7 @@
 #include "database.h"
 #include "desk.h"
 #include "game.h"
+#include "hardware.h"
 #include "ui_translator.h"
 #include <QCommandLineParser>
 #include <QCoreApplication>
@@ -11,7 +12,7 @@
 #include <QSaveFile>
 #include <QSettings>
 #include <QTextStream>
-#include <QThread>
+#include <algorithm>
 #include <fstream>
 
 namespace t64 {
@@ -53,7 +54,7 @@ void analyse(const QString &input, QIODevice &output, const QString &engine, int
     std::ifstream file(std::filesystem::path(input.toStdU16String()), std::ios::binary);
     if (!file)
         throw std::runtime_error("Impossible de lire : " + input.toStdString());
-    EngineDesk desk(engine, std::max(1, QThread::idealThreadCount() - 1), 256, 1);
+    EngineDesk desk(engine, workShare(), 256, 1);
     std::string text((std::istreambuf_iterator<char>(file)), {});
     int number = 0;
     for (auto &game : parsePgn(text)) {
@@ -80,6 +81,8 @@ bool isHeadless(const QStringList &arguments) {
 
 int runHeadless(const QStringList &arguments, const QString &data) {
     UiTranslator translator;
+    // Le même effort que dans la fenêtre.
+    setWorkShare(std::clamp(QSettings().value("threads", recommendedThreads()).toInt(), 1, recommendedThreads(EngineShare::Full) + 1));
     translator.setLanguage(QSettings().value("language", "auto").toString());
     QCommandLineParser parser;
     parser.setApplicationDescription(

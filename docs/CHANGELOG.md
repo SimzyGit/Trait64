@@ -54,6 +54,7 @@
 **Plus léger**
 
 - **Effort de l'ordinateur** (*Paramètres*) : Économe, Équilibré ou Maximum. Le moteur prenait d'office tous les cœurs sauf un et le quart de la mémoire ; il part maintenant de la moitié des cœurs et de 512 Mio au plus. Des valeurs que vous aviez choisies sont gardées.
+- **L'ordinateur reste utilisable pendant les calculs** : le réglage vaut maintenant pour tout (imports, bilans, parties simulées, comparaisons, tournois de moteurs, commandes sans fenêtre). Les analyses en arrière-plan prennent les cœurs que l'analyse affichée leur laisse, au lieu de s'y ajouter, et les moteurs passent après vos autres programmes.
 - **Fenêtre réduite, moteur en pause.**
 - Un échiquier demande presque trois fois moins d'éléments à l'écran.
 - Une bibliothèque neuve prend **jusqu'à 5 % de place en moins** ; le gain est plus faible quand les parties portent beaucoup de commentaires. *Base → Compacter* y fait passer une bibliothèque existante.

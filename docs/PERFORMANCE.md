@@ -17,6 +17,12 @@ Le moteur est de loin le premier consommateur : il part de la moitié des cœurs
 (512 Mio au plus), au lieu de tous les cœurs sauf un et du quart. Une case d'échiquier est passée de treize
 éléments à cinq.
 
+Le processeur occupé par une analyse sans fenêtre, sur 4 cœurs : 2,93 cœurs avec trois fils (la valeur d'avant),
+1,97 au réglage Équilibré. Les moteurs tournent en priorité basse : face à quatre programmes ordinaires qui
+veulent chacun un cœur, Stockfish à trois fils leur laissait 57 % de leur vitesse ; en priorité basse ils la
+gardent à peu près entière (médianes de cinq essais, sur une machine partagée dont la vitesse varie beaucoup).
+Un import de 10 000 parties occupe 1,5 cœur, quel que soit le réglage : la lecture des parties va plus vite que leur écriture.
+
 ## Cinq millions de parties — 30 décembre 2026
 
 Base fabriquée, 6,2 Go :

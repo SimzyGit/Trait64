@@ -878,8 +878,7 @@ void Controller::analyseGame(int milliseconds, bool twoPasses, int depth) {
     reviewing_ = true;
     auto options = settings_.value("uciOptions").toMap();
     options["UCI_LimitStrength"] = false;
-    // Tous les cœurs sauf un, comme l'analyse : réglage jamais touché, le bilan tournait
-    // sur un seul fil et 128 Mo, quatre à huit fois plus lentement qu'il ne le pouvait.
+    // La part de Trait64, comme l'analyse.
     reviewer_.start(settings_.value("enginePath").toString(), engineThreads(), engineHashMb(), 1, 20,
                     settings_.value("syzygyPath").toString(), options);
     if (reviewing_)

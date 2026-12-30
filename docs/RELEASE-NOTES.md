@@ -7,7 +7,7 @@
 - **Toutes les bases au même endroit** : la page *Bases* réunit les vôtres et celles à télécharger.
 - **Lire et annoter vos livres** : un vrai lecteur PDF dans *Études*, avec surligneur, notes et crayon. Les coups cliqués s'ajoutent à l'étude, et un livre entier se convertit en étude.
 - **Un guide qui répond** : installation, réglages selon l'ordinateur, questions fréquentes, et une recherche où l'on tape sa question.
-- **Un ordinateur qui respire** : le moteur prend deux fois moins de cœurs au départ, se met en pause quand la fenêtre est réduite, et se règle en un clic (Économe, Équilibré, Maximum).
+- **Un ordinateur qui respire** : le moteur prend deux fois moins de cœurs au départ, se met en pause quand la fenêtre est réduite, et se règle en un clic (Économe, Équilibré, Maximum). Imports et bilans suivent le même réglage, et tout cela passe après vos autres programmes.
 - **Sécurité** renforcée face aux fichiers et aux liens venus d'ailleurs.
 - **Analyse profonde** : le moteur construit seul l'arbre des suites qui comptent, se met en pause et se reprend.
 - **Moteur** : aperçu d'une ligne au survol, recherche limitée à quelques coups, moteur d'un autre ordinateur, test SPRT entre deux moteurs.

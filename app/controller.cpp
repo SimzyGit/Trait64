@@ -343,6 +343,16 @@ Controller::Controller(const QString &path, QObject *parent)
     initFeatures();
     unleashEngineOnce();
     calmEngineOnce();
+    t64::setWorkShare(engineThreads());
+    connect(this, &Controller::preferencesChanged, this, [this] { t64::setWorkShare(engineThreads()); });
+    // Pendant un bilan, l'analyse affichée se contente d'un fil : les deux ne s'additionnent pas.
+    connect(this, &Controller::reviewChanged, this, [this] {
+        if (const int cap = reviewing_ ? 1 : 0; cap != engine_.threadCap()) {
+            engine_.setThreadCap(cap);
+            if (analysis_ && !playing_)
+                requestEngine();
+        }
+    });
     initReliability();
     initContent();
     initLibrarySearch();

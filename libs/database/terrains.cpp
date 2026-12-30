@@ -2,6 +2,7 @@
 // Le bilan par terrain : ce que rapportent à un joueur ses structures de pions et ses types
 // de position, comparé à ce que son niveau laissait attendre.
 #include "database.h"
+#include "hardware.h"
 #include "terrains.h"
 #include <QHash>
 #include <QSqlError>
@@ -66,8 +67,11 @@ QVariantMap Database::terrainReport(const QStringList &names, int budget, const 
                 }
         };
         std::vector<std::thread> helpers;
-        for (unsigned i = 1; i < std::min(4u, std::thread::hardware_concurrency()); ++i)
-            helpers.emplace_back(classify);
+        for (unsigned i = 1; i < unsigned(std::min(4, workShare())); ++i)
+            helpers.emplace_back([&classify] {
+                yieldToOthers();
+                classify();
+            });
         classify();
         for (auto &helper : helpers)
             helper.join();

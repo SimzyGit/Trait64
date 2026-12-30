@@ -52,6 +52,7 @@ void Deepening::run(const QString &executable, int threads, int hash, int lines,
     milliseconds_ = milliseconds;
     most_ = most;
     running_ = true;
+    engine_.setBackground(true);
     engine_.start(executable, threads, hash, lines);
     if (running_) // un moteur introuvable a déjà tout arrêté
         step();

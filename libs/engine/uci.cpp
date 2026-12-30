@@ -1,10 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "uci.h"
 #include "game.h"
+#include "hardware.h"
 #include <QFileInfo>
 #include <QRegularExpression>
 #include <QSet>
 #include <algorithm>
+#include <atomic>
+#if defined(Q_OS_WIN)
+#define NOMINMAX
+#include <windows.h>
+#elif defined(Q_OS_UNIX)
+#include <unistd.h>
+#endif
 
 namespace t64 {
 QVariantMap Uci::parseOption(const QString &line) {
@@ -98,7 +106,27 @@ static QVariantList distinctLines(const QVariantList &lines) {
             out << lines[i];
     return out;
 }
+namespace {
+std::atomic_int watched{0}; // les fils des recherches en cours que quelqu'un regarde
+}
+int Uci::spareThreads() {
+    return std::max(1, workShare() - watched);
+}
+void Uci::occupy(bool on) {
+    if (background_ || on == counted_)
+        return;
+    counted_ = on;
+    watched += on ? applied_ : -applied_;
+}
 Uci::Uci(QObject *parent) : QObject(parent) {
+    // Un moteur passe après tout le reste : la fenêtre et les autres programmes restent vifs,
+    // et il ne perd rien quand l'ordinateur est libre.
+#if defined(Q_OS_WIN)
+    process_.setCreateProcessArgumentsModifier(
+        [](QProcess::CreateProcessArguments *made) { made->flags |= BELOW_NORMAL_PRIORITY_CLASS; });
+#elif defined(Q_OS_UNIX)
+    process_.setChildProcessModifier([] { [[maybe_unused]] const int now = nice(10); });
+#endif
     timeout_.setSingleShot(true);
     publish_.setSingleShot(true);
     publish_.setInterval(100);
@@ -118,6 +146,7 @@ Uci::Uci(QObject *parent) : QObject(parent) {
         if (state_ == Off)
             return; // c'est nous qui l'arrêtons
         state_ = Off;
+        occupy(false);
         timeout_.stop();
         emit status("Moteur : " + process_.errorString());
         emit failed(process_.errorString());
@@ -126,6 +155,7 @@ Uci::Uci(QObject *parent) : QObject(parent) {
             [this](int, QProcess::ExitStatus) {
                 bool unexpected = state_ != Off;
                 state_ = Off;
+                occupy(false);
                 timeout_.stop();
                 if (unexpected)
                     emit failed("Le moteur s’est arrêté pendant son travail.");
@@ -146,7 +176,7 @@ void Uci::start(const QString &executable, int threads, int hash, int multiPV, i
     options_.clear();
     emit optionsChanged();
     customOptions_ = customOptions;
-    threads_ = std::clamp(threads, 1, 32);
+    threads_ = applied_ = std::clamp(threads, 1, 32);
     hash_ = std::clamp(hash, 16, 4096);
     multiPV_ = std::clamp(multiPV, 1, maxLines);
     skill_ = std::clamp(skill, 0, 20);
@@ -171,6 +201,7 @@ void Uci::start(const QString &executable, int threads, int hash, int multiPV, i
 void Uci::shutdown() {
     ++generation_;
     state_ = Off;
+    occupy(false);
     timeout_.stop();
     pending_ = false;
     if (process_.state() != QProcess::NotRunning) {
@@ -252,6 +283,12 @@ void Uci::beginSearch() {
     active960_ = pending960_;
     if (options_.contains("UCI_Chess960"))
         command(QString("setoption name UCI_Chess960 value ") + (active960_ ? "true" : "false"));
+    const int allowed = std::clamp(background_ ? spareThreads() : cap_ > 0 ? cap_ : threads_, 1, threads_);
+    if (allowed != applied_ && options_.contains("Threads")) {
+        command("setoption name Threads value " + QString::number(allowed));
+        applied_ = allowed;
+    }
+    occupy(true);
     activeFen_ = pendingFen_;
     activePlay_ = pendingPlay_;
     activeDepthCeiling_ = pendingDepthCeiling_;
@@ -362,6 +399,7 @@ void Uci::parse(const QString &line) {
         const auto completedFen = activeFen_;
         timeout_.stop();
         state_ = Ready;
+        occupy(false);
         // Les dernières lignes reçues s'affichent avant que la recherche suivante ne les efface.
         if (publish_.isActive()) {
             publish_.stop();

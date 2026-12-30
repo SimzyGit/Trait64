@@ -15,7 +15,7 @@
 #include <QRandomGenerator>
 #include <QSaveFile>
 #include <QStandardPaths>
-#include <QThread>
+#include "hardware.h"
 #include <QUrl>
 #include <QtConcurrent>
 #include <algorithm>
@@ -83,7 +83,7 @@ void Controller::startPlayouts(int games) {
         emit message(tr("La partie est finie dans cette position."));
         return;
     }
-    playoutRunner_->start(path, playouts_["fen"].toString(), game_.chess960, games, std::max(1, QThread::idealThreadCount() - 1));
+    playoutRunner_->start(path, playouts_["fen"].toString(), game_.chess960, games, t64::workShare());
 }
 
 void Controller::stopPlayouts() {

@@ -2,14 +2,18 @@
 #include "hardware.h"
 
 #include <algorithm>
+#include <atomic>
 #include <thread>
 
 #if defined(_WIN32)
 #include <windows.h>
 #elif defined(__APPLE__)
+#include <pthread/qos.h>
 #include <sys/sysctl.h>
 #include <sys/types.h>
 #else
+#include <sys/resource.h>
+#include <sys/syscall.h>
 #include <unistd.h>
 #endif
 
@@ -48,8 +52,28 @@ int recommendedThreads(EngineShare effort) {
     return std::clamp(effort == EngineShare::Full ? cores - 1 : cores / (effort == EngineShare::Light ? 4 : 2), 1, 1024);
 }
 
+namespace {
+std::atomic_int share{0};
+}
+void setWorkShare(int threads) {
+    share = std::max(1, threads);
+}
+int workShare() {
+    const int chosen = share;
+    return chosen > 0 ? chosen : recommendedThreads();
+}
+void yieldToOthers() {
+#if defined(_WIN32)
+    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL);
+#elif defined(__APPLE__)
+    pthread_set_qos_class_self_np(QOS_CLASS_UTILITY, 0);
+#elif defined(__linux__)
+    setpriority(PRIO_PROCESS, id_t(syscall(SYS_gettid)), 10); // sous Linux, la priorité est celle du fil
+#endif
+}
+
 int recommendedImportWorkers() {
-    return std::min(8, recommendedThreads(EngineShare::Full));
+    return std::min(8, workShare());
 }
 
 int legacyHashMb() {

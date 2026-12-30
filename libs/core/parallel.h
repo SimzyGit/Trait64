@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 #include "game.h"
+#include "hardware.h"
 #include <condition_variable>
 #include <deque>
 #include <future>
@@ -57,6 +58,7 @@ void transformPgnParallel(std::istream &input, int workers, const Transform &tra
     } pool;
     for (int i = 0; i < workers; ++i)
         pool.threads.emplace_back([&] {
+            yieldToOthers();
             for (;;) {
                 std::packaged_task<Result()> task;
                 {

@@ -337,6 +337,7 @@ class AnalysisWorker : public QObject {
     Slot &addSlot() {
         auto &slot = *slots_.emplace_back(std::make_unique<Slot>());
         auto *s = &slot;
+        s->engine->setBackground(true);
         connect(s->engine.get(), &Uci::initialized, this, [this, s] {
             if (!s->active)
                 return;
@@ -367,7 +368,7 @@ class AnalysisWorker : public QObject {
     int parallelism(const QVariantMap &config) const {
         if (config["depth"].toInt() <= 0 || config["multiPV"].toInt() != 1)
             return 1;
-        return std::clamp(std::min(config["threads"].toInt(), db_->pendingAnalyses()), 1, 8);
+        return std::clamp(std::min({config["threads"].toInt(), db_->pendingAnalyses(), Uci::spareThreads()}), 1, 8);
     }
     void publish() {
         if (notify_)
@@ -465,7 +466,7 @@ class AnalysisWorker : public QObject {
         require(int(slot.nodes.size()) == job["total"].toInt() && slot.index <= int(slot.nodes.size()),
                 "Copie de la partie incohérente.");
         const auto config = job["config"].toMap();
-        const int threads = std::max(1, config["threads"].toInt() / width),
+        const int threads = std::max(1, std::min(config["threads"].toInt(), Uci::spareThreads()) / width),
                   hash = std::max(16, config["hash"].toInt() / width);
         const bool reuse = slot.warm && slot.engine->ready() && config == slot.config && threads == slot.threads &&
                            hash == slot.hash && !slot.identity.isEmpty();
@@ -514,6 +515,15 @@ class AnalysisWorker : public QObject {
             // tombait à chaque partie, des centaines de fois.
             if (!db_->nextQueuedAnalysis() && !busy())
                 emit message("Analyse en arrière-plan terminée.", false);
+            schedule();
+            return;
+        }
+        if (busy() > Uci::spareThreads()) {
+            // Une analyse regardée vient de reprendre des cœurs : cette partie attend, là où elle en est.
+            const auto id = std::exchange(slot.active, 0);
+            slot.warm = true;
+            db_->setAnalysisStatus(id, "queued");
+            publish();
             schedule();
             return;
         }

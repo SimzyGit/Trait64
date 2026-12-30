@@ -3,7 +3,7 @@
 #include "game.h"
 #include <QDate>
 #include <QFileInfo>
-#include <QThread>
+#include "hardware.h"
 #include <cmath>
 
 namespace t64 {
@@ -89,8 +89,8 @@ void Tournament::start(const QVariantList &profiles, const Settings &settings) {
             board.makeMove(*it);
         }
     }
-    // Only two engines think at once; give each half of the processors.
-    const int threads = std::max(1, std::min(32, QThread::idealThreadCount()) / 2);
+    // Only two engines think at once; give each half of our share.
+    const int threads = std::max(1, std::min(32, workShare()) / 2);
     const int hash = std::max(16, 1024 / int(profiles.size()));
     players_.clear();
     for (int i = 0; i < profiles.size(); ++i) {

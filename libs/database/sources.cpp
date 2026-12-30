@@ -7,7 +7,7 @@
 #include <QSqlError>
 #include <QSqlQuery>
 #include <QSqlRecord>
-#include <QThread>
+#include "hardware.h"
 #include <QUuid>
 #include <algorithm>
 #include <optional>
@@ -681,9 +681,9 @@ int Database::exportTo(BaseWriter &writer, qint64 source, const std::function<bo
     if (source)
         q.addBindValue(source);
     run(q);
-    // Relire les coups coûte bien plus que les écrire : on les relit par paquets, sur tous
-    // les cœurs, et ils reviennent dans l'ordre.
-    const int workers = std::clamp(QThread::idealThreadCount() - 1, 1, 8);
+    // Relire les coups coûte bien plus que les écrire : on les relit par paquets, sur
+    // plusieurs cœurs, et ils reviennent dans l'ordre.
+    const int workers = recommendedImportWorkers();
     int skipped = 0, read = 0;
     for (bool more = q.next(); more;) {
         std::string batch;

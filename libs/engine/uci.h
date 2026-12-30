@@ -41,6 +41,13 @@ class Uci : public QObject {
     // Autant de positions calculées, et pas une de plus : un réseau comme Maia donne son
     // avis au premier coup d'œil. 0 : pas de limite.
     void setNodeLimit(int nodes) { nodes_ = std::max(0, nodes); }
+    // Un travail de fond prend les cœurs que les recherches regardées laissent dans la part de
+    // Trait64 (hardware.h), un au moins ; il s'ajuste à chaque position.
+    void setBackground(bool on) { background_ = on; }
+    static int spareThreads();
+    // Jamais plus de fils que cela dès la recherche suivante ; 0 : ceux demandés au démarrage.
+    void setThreadCap(int most) { cap_ = most; }
+    int threadCap() const { return cap_; }
     bool running() const { return state_ != Off; }
     void stop();
     void shutdown();
@@ -90,5 +97,8 @@ class Uci : public QObject {
     void consume();
     void parse(const QString &line);
     void beginSearch();
+    void occupy(bool on); // compte ses fils parmi ceux des recherches regardées
+    bool background_ = false, counted_ = false;
+    int cap_ = 0, applied_ = 1;
 };
 } // namespace t64

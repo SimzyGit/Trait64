@@ -79,6 +79,8 @@ Tout tient dans *Paramètres → Effort de l'ordinateur* :
 
 *Économe* prend un quart des cœurs et s'arrête à la profondeur 22, déjà bien au-dessus du niveau humain. Aucun de ces réglages ne change la force de l'analyse à profondeur égale : seulement le temps pour y arriver.
 
+Le réglage vaut pour tout : analyse, bilans, imports, tournois de moteurs. Les analyses en arrière-plan se contentent des cœurs que l'analyse affichée laisse libres, et les moteurs passent toujours après vos autres programmes. Un moniteur système peut donc montrer un processeur occupé sans que l'ordinateur ralentisse.
+
 ### L'ordinateur chauffe, ventile ou rame. Que faire ?
 <!-- lent lenteur lag saccade ventilateur bruit chaud batterie ressource processeur cpu mémoire freeze gèle -->
 1. Arrêtez le moteur quand vous ne lisez pas ses lignes : c'est lui qui consomme, pas l'échiquier. Fenêtre réduite, il se met en pause tout seul.
@@ -303,7 +305,7 @@ Chaque étude ouverte a son onglet, jusqu'à seize ; ils sont retrouvés au red�
 
 ## Comprendre ses erreurs
 
-*Bilan* analyse la partie et classe chaque coup. Choisissez d'abord la **profondeur** : 18 pour un aperçu rapide, 22 pour un bilan comparable à celui de Lichess, 26 ou 30 pour aller plus loin. Le moteur prend tous les cœurs de la machine sauf un ; avec *Deux passages*, il parcourt la partie du début à la fin, puis de la fin vers le début en profitant de ce qu'il a appris. La profondeur réellement atteinte s'affiche sous la barre de progression, et les trois moments clés de la partie sont numérotés sur la courbe.
+*Bilan* analyse la partie et classe chaque coup. Choisissez d'abord la **profondeur** : 18 pour un aperçu rapide, 22 pour un bilan comparable à celui de Lichess, 26 ou 30 pour aller plus loin. Le moteur prend les cœurs prévus par *Paramètres → Effort de l'ordinateur* ; avec *Deux passages*, il parcourt la partie du début à la fin, puis de la fin vers le début en profitant de ce qu'il a appris. La profondeur réellement atteinte s'affiche sous la barre de progression, et les trois moments clés de la partie sont numérotés sur la courbe.
 
  En ouvrant l'explication d'un coup, un encadré dit **pourquoi** il est moins bon que celui du moteur : mat permis ou manqué, matériel perdu ou manqué (avec la pièce, la case et le coup qui le montre), pièce laissée en prise, sinon écart positionnel. Les motifs (fourchette, clouage, attaque à la découverte, menace de mat…) et ce que le coup change aux pions et à l'abri du roi sont donnés à côté.
 

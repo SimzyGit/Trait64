@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "comparison.h"
 #include <QFileInfo>
-#include <QThread>
+#include "hardware.h"
 #include <algorithm>
 #include <stdexcept>
 namespace t64 {
@@ -95,7 +95,7 @@ void Comparison::start(const QVariantList &profiles, const QString &fen, const Q
     stop();
     slots_.clear();
     running_ = true;
-    const int cpuShare = std::max(1, std::min(32, QThread::idealThreadCount()) / int(profiles.size()));
+    const int cpuShare = std::max(1, std::min(32, workShare()) / int(profiles.size()));
     const int memoryShare = 1024 / profiles.size();
     for (const auto &profile : profiles) {
         const auto p = profile.toMap();

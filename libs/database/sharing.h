@@ -27,7 +27,10 @@ inline void shareOut(size_t count, const std::shared_ptr<std::atomic_bool> &canc
                 other.join();
         });
         for (int i = 1; i < recommendedImportWorkers() && size_t(i) < count; ++i)
-            others.emplace_back(work);
+            others.emplace_back([&work] {
+                yieldToOthers();
+                work();
+            });
         work();
     }
     if (canceled && canceled->load())

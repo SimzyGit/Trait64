@@ -79,6 +79,8 @@ It all comes down to *Settings → Computer effort*:
 
 *Light* takes a quarter of the cores and stops at depth 22, already far above human level. None of these settings changes the strength of the analysis at equal depth, only the time it takes to get there.
 
+The setting covers everything: analysis, reviews, imports, engine tournaments. Background analyses make do with the cores the analysis on screen leaves free, and engines always run after your other programs. A system monitor can therefore show a busy processor while the computer stays responsive.
+
 ### My computer gets hot, loud or slow. What can I do?
 <!-- lag laggy stutter fan noise heat battery resource processor cpu memory freeze -->
 1. Stop the engine when you are not reading its lines: it does the consuming, not the board. It pauses by itself when the window is minimised.
@@ -303,7 +305,7 @@ Each open study has its own tab, up to sixteen; they come back after a restart.
 
 ## Understanding your mistakes
 
-*Review* analyses the game and grades each move. First choose the **depth**: 18 for a quick look, 22 for a review comparable to Lichess's, 26 or 30 to go further. The engine uses every core but one; with *Two passes*, it goes through the game from start to end, then from the end back to the start, using what it learnt. The depth actually reached is shown under the progress bar, and the game's three key moments are numbered on the graph.
+*Review* analyses the game and grades each move. First choose the **depth**: 18 for a quick look, 22 for a review comparable to Lichess's, 26 or 30 to go further. The engine uses the cores allowed by *Settings → Computer effort*; with *Two passes*, it goes through the game from start to end, then from the end back to the start, using what it learnt. The depth actually reached is shown under the progress bar, and the game's three key moments are numbered on the graph.
 
  Opening a move's explanation shows **why** it is worse than the engine's: mate allowed or missed, material lost or missed (with the piece, the square and the move that shows it), a piece left en prise, or otherwise a positional gap. Patterns (fork, pin, discovered attack, threat of mate…) and what the move changes to the pawns and the king's shelter are given alongside.
 
