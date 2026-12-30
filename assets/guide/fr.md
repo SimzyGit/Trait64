@@ -89,6 +89,43 @@ Le réglage vaut pour tout : analyse, bilans, imports, tournois de moteurs. Les 
 4. Cochez *Réduire les animations* dans *Affichage → Pièces, échiquier et couleurs*.
 5. Si l'affichage lui-même saccade, essayez *Paramètres → Affichage sans la carte graphique*.
 
+### Bien régler son moteur : Stockfish, Lc0 et Maia
+<!-- tuto tutoriel pas à pas réglage engine moteur configurer stockfish lc0 leela maia profil variantes multipv niveau conseillé optimal -->
+Chaque moteur a son usage : **Stockfish** pour analyser, **Lc0** pour un second avis plus stratégique, **Maia** pour jouer contre un adversaire qui se trompe comme un humain. Tout se règle dans *Moteur → Paramètres du moteur…*
+
+**Installer.** Sous Linux, *Moteur → Télécharger un moteur* les propose tous les trois. Sous Windows et sur Mac, ces téléchargements ne conviennent pas : prenez le moteur sur son site officiel, puis désignez-le avec *Parcourir*. Sur Android, Stockfish est déjà dans l'application.
+
+**Stockfish, pour analyser**
+
+1. *Effort de l'ordinateur* : *Équilibré*, ou *Économe* sur un portable. Les cœurs et la mémoire suivent.
+2. *Variantes* et *Profondeur d'analyse*, selon ce que vous cherchez :
+
+| Vous voulez | Variantes | Profondeur |
+|---|---|---|
+| Revoir une partie | 3 | sans limite |
+| Trouver le meilleur coup d'une position difficile | 1 | sans limite |
+| Préparer une ouverture | 4 ou 5 | 25 à 30 |
+| Ménager la batterie | 1 ou 2 | 20 à 22 |
+
+3. Pour les finales, *Télécharger 3 à 5 pièces* (939 Mio) : le moteur connaît alors leur résultat exact.
+4. *Démarrer / appliquer*, puis donnez un nom au réglage et choisissez *Mémoriser*. Vous le retrouverez avec *Charger*.
+
+**Lc0, pour un second avis**
+
+1. Mémorisez d'abord votre réglage de Stockfish : charger un autre profil remplace les valeurs affichées.
+2. Choisissez le profil *Lc0*, puis *Charger*. Hors de Linux, il lui faut aussi un fichier de réseau, à placer dans son dossier.
+3. Laissez-lui du temps. Sans carte graphique, il examine bien moins de positions que Stockfish : ne comparez pas leurs profondeurs, et fiez-vous à Stockfish pour la tactique.
+4. *Moteur → Comparer plusieurs moteurs…* les montre côte à côte.
+
+**Maia, pour jouer**
+
+1. Prenez le niveau proche de votre classement Lichess : 1100, 1300, 1500, 1700 ou 1900.
+2. Chargez son profil. Il règle déjà *Variantes* sur 1 et *Réflexion* sur 200 ms : n'augmentez pas, Maia ressemble à un humain quand elle réfléchit peu.
+3. Dans *Partie → Jouer une partie…*, choisissez *Maximum*, *Moteur bridé* et *Sans règle spéciale*. Son niveau vient de son réseau : l'affaiblir en plus fausserait son jeu.
+4. Pour analyser ensuite, rechargez Stockfish : les évaluations de Maia ne sont pas fiables.
+
+Les autres options du moteur, en bas des *Paramètres*, peuvent rester telles quelles.
+
 ### Comment régler les cœurs et la mémoire à la main ?
 <!-- threads fils hash table hachage mio avancé -->
 Dans *Paramètres*, *Fils de calcul* est le nombre de cœurs du moteur : jamais plus que la machine n'en a. *Mémoire* est sa table de travail : 256 à 512 Mio suffisent pour quelques minutes d'analyse, davantage ne sert que pour des heures sur une même position. Gardez au moins la moitié de la mémoire de l'ordinateur libre. *Démarrer / appliquer* prend en compte les changements.

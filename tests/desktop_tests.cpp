@@ -3673,6 +3673,7 @@ int main(int argc, char **argv) {
                         };
                         const auto spoken = c.preferences()["language"];
                         c.setPreference("language", "fr");
+                        expect("tuto pour régler stockfish", "Bien régler son moteur");
                         expect("mon ordinateur est lent", "rame");
                         expect("ordi qui chauffe", "chauffe");
                         expect("stokfish", "moteur");

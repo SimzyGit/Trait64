@@ -89,6 +89,43 @@ The setting covers everything: analysis, reviews, imports, engine tournaments. B
 4. Tick *Reduce motion* in *View → Pieces, board and colours*.
 5. If the display itself stutters, try *Settings → Display without the graphics card*.
 
+### Setting up your engine: Stockfish, Lc0 and Maia
+<!-- tutorial step by step setup engine configure stockfish lc0 leela maia profile variations multipv level recommended best -->
+Each engine has its use: **Stockfish** to analyse, **Lc0** for a second, more strategic opinion, **Maia** to play against an opponent who errs like a human. Everything is set in *Engine → Engine settings…*
+
+**Installing.** On Linux, *Engine → Download an engine* offers all three. On Windows and Mac those downloads do not fit: get the engine from its official site, then point to it with *Browse*. On Android, Stockfish is already in the app.
+
+**Stockfish, to analyse**
+
+1. *Computer effort*: *Balanced*, or *Light* on a laptop. Cores and memory follow.
+2. *Variations* and *Analysis depth*, depending on what you are after:
+
+| You want to | Variations | Depth |
+|---|---|---|
+| Go through a game | 3 | no limit |
+| Find the best move in a hard position | 1 | no limit |
+| Prepare an opening | 4 or 5 | 25 to 30 |
+| Spare the battery | 1 or 2 | 20 to 22 |
+
+3. For endgames, *Download 3 to 5 pieces* (939 MiB): the engine then knows their exact result.
+4. *Start / apply*, then name the setup and choose *Remember*. *Load* brings it back.
+
+**Lc0, for a second opinion**
+
+1. Remember your Stockfish setup first: loading another profile replaces the values shown.
+2. Choose the *Lc0* profile, then *Load*. Outside Linux it also needs a network file, placed in its folder.
+3. Give it time. Without a graphics card it examines far fewer positions than Stockfish: do not compare their depths, and trust Stockfish for tactics.
+4. *Engine → Compare engines…* shows them side by side.
+
+**Maia, to play**
+
+1. Take the level closest to your Lichess rating: 1100, 1300, 1500, 1700 or 1900.
+2. Load its profile. It already sets *Variations* to 1 and *Thinking time* to 200 ms: do not raise it, Maia is most human when it thinks little.
+3. In *Game → Play a game…*, choose *Maximum*, *Limited engine* and *No special rule*. Its level comes from its network: weakening it further would distort its play.
+4. To analyse afterwards, load Stockfish again: Maia's evaluations are not reliable.
+
+The other engine options, at the bottom of the *Settings*, can stay as they are.
+
 ### How do I set cores and memory by hand?
 <!-- threads hash table mib advanced -->
 In the *Settings*, *Threads* is the number of cores the engine uses: never more than the machine has. *Memory* is its working table: 256 to 512 MiB is enough for a few minutes of analysis; more only helps for hours on one position. Keep at least half of the computer's memory free. *Start / apply* takes the changes into account.

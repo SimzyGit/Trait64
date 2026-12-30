@@ -1,5 +1,9 @@
 # Changements
 
+## À venir
+
+- **Guide** : un tuto pour bien régler Stockfish, Lc0 et Maia, du téléchargement aux valeurs conseillées selon ce que l'on veut faire.
+
 ## Version 1.16.0 — décembre 2026
 
 **Mises à jour**
