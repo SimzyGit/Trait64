@@ -58,7 +58,7 @@ Rectangle {
                     readonly property bool line: mark.modelData.kind === "underline"
                     x: modelData[0] * sheet.width; width: modelData[2] * sheet.width
                     y: (modelData[1] + (line ? modelData[3] : 0)) * sheet.height; height: line ? 2 : modelData[3] * sheet.height
-                    color: mark.modelData.color; opacity: line ? 1 : .42
+                    color: mark.modelData.color; opacity: line ? 1 : .33
                 }
             }
             // Un surlignage commenté se signale, et s'ouvre d'un clic.

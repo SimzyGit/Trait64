@@ -191,10 +191,21 @@ class BookFile {
         const auto chosen = document.getSelection(page, points(from), points(to));
         if (!chosen.isValid())
             return {};
-        for (const auto &line : chosen.bounds()) {
-            const auto box = line.boundingRect();
-            keep({box.x() / size.width(), box.y() / size.height(), box.width() / size.width(), box.height() / size.height()});
+        // Pdfium rend une boîte par lettre : celles d'une même ligne n'en font qu'une, sinon le
+        // surlignage est une rangée de dents.
+        QRectF line;
+        const auto close = [&] { keep({line.x() / size.width(), line.y() / size.height(), line.width() / size.width(), line.height() / size.height()}); };
+        for (const auto &polygon : chosen.bounds()) {
+            const auto box = polygon.boundingRect();
+            if (box.isEmpty())
+                continue;
+            const bool same = !line.isEmpty() && std::min(line.bottom(), box.bottom()) > std::max(line.top(), box.top()) &&
+                              box.x() >= line.x() && box.x() - line.right() < 3 * line.height();
+            if (!same && !line.isEmpty())
+                close();
+            line = same ? line.united(box) : box;
         }
+        close();
         return {{"text", QString::fromStdString(plain(chosen.text()))}, {"boxes", boxes}};
     }
     QVariantList outline() {

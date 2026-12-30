@@ -5,6 +5,7 @@
 #include "bookfile.h"
 #include "scanned.h"
 #include "diagram_reader.h"
+#include <QJsonDocument>
 #include <QDir>
 #include <QElapsedTimer>
 #include <QFile>
@@ -398,6 +399,8 @@ void window(Controller &c, const QString &folder) {
         QTest::mouseRelease(root, Qt::LeftButton, {}, at(x1, y1));
         QTest::qWait(60);
     };
+    QMetaObject::invokeMethod(alone, "show", Q_ARG(QVariant, 0)); // le livre s'est rouvert où on l'avait laissé
+    QTest::qWait(300);
     const auto had = c.reader()->annotationsOn(0).size();
     drag(62. / 595, 76. / 842, 300. / 595, 76. / 842);
     check(c.reader()->annotationsOn(0).size() == had + 1 && c.reader()->annotationsOn(0).last().toMap()["quote"].toString().startsWith("Chapitre"),

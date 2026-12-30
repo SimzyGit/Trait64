@@ -880,7 +880,7 @@ ApplicationWindow {
         return "  ·  "+(exit.mine?qsTr("Vous quittez « %1 » avec %2 (prévu : %3)"):qsTr("L’adversaire sort de « %1 » avec %2 (prévu : %3)")).arg(exit.name).arg(exit.move).arg(expected)
     }
     property int windowedState:Window.Windowed // fenêtre ou agrandie, à retrouver en quittant le plein écran
-    onVisibilityChanged: controller.setWindowAway(visibility === Window.Minimized || visibility === Window.Hidden)
+    onVisibilityChanged: controller.setWindowAway(win.visibility === Window.Minimized || win.visibility === Window.Hidden)
     function setFullScreen(on){
         if(on===(visibility===Window.FullScreen))return
         if(on)windowedState=visibility===Window.Maximized?Window.Maximized:Window.Windowed

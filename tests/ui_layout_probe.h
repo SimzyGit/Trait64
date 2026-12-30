@@ -39,6 +39,7 @@ int uiLayoutProbe(const QString &directory) {
         for(auto *field:items) {
             if(!field->inherits("QQuickTextField")||!field->isVisible())continue;
             auto left=field->mapToItem(content,QPointF());
+            if(left.x()<-1||left.x()+field->width()>available+1)std::fprintf(stderr,"%s : %s\n",qPrintable(dialog->objectName()),qPrintable(field->objectName()+field->property("placeholderText").toString()));
             check(left.x()>=-1&&left.x()+field->width()<=available+1,"Layout: dialog field stays inside its dialog");
             check(field->width()>=std::min(200.0,available-1),"Layout: dialog field is wide enough to type a name");
             if(qEnvironmentVariableIsSet("T64_FIELD_REPORT"))

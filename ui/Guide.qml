@@ -14,7 +14,8 @@ TDialog {
     readonly property real scale_:backend?backend.preferences.textScale:1
     readonly property var sections:{
         const result=[]
-        for(const part of (backend?backend.userGuide():"").split(/^## /m)){
+        const spoken=backend?backend.preferences.language:"" // relu quand la langue change
+        for(const part of (spoken?backend.userGuide():"").split(/^## /m)){
             const cut=part.indexOf("\n")
             if(cut<=0)continue
             const blocks=blocksOf(part.slice(cut+1))
@@ -191,7 +192,7 @@ TDialog {
                                 width:parent.width-x-(block.code?copy.width+14:4)
                                 wrapMode:block.code?Text.WrapAnywhere:Text.WordWrap;textFormat:block.code||block.question?Text.PlainText:Text.MarkdownText
                                 text:block.question&&root.section.folds?(block.folded?"▸  ":"▾  ")+block.modelData.text:block.modelData.text
-                                color:root.appearance.foreground;linkColor:root.appearance.accent;lineHeight:block.question?1:1.12
+                                color:root.appearance.foreground;linkColor:root.accent;lineHeight:block.question?1:1.12
                                 font.family:block.code?"monospace":root.font.family;font.bold:block.question
                                 font.pixelSize:Math.round((block.code?13:15)*root.scale_)
                             }

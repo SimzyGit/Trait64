@@ -56,8 +56,8 @@ TDialog {
                 Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: qsTr("Cœurs utilisés") }
                 TSpinBox { from: 1; to: Math.max(1, root.prefs.cpuCores); value: root.prefs.threads; onValueModified: root.backend.setPreference("threads", value) }
             }
-            Row {
-                spacing: 6
+            Flow {
+                Layout.fillWidth: true; spacing: 6
                 Repeater {
                     model: [["light", qsTr("Économe")], ["balanced", qsTr("Équilibré")], ["full", qsTr("Maximum")]]
                     TButton { required property var modelData; text: modelData[1]; accent: root.prefs.effort === modelData[0]; onClicked: root.backend.setEffort(modelData[0]) }

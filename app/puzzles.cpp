@@ -542,8 +542,8 @@ void Controller::continueDuel() {
 void Controller::launchRush(int seconds, const QVariantList &ids) {
     try {
         require(!busy_, "Un traitement est déjà en cours.");
-        require(!ids.isEmpty() || db_->pickPuzzles(1, 1500, 3000, {}, "lichess").size() == 1,
-             "La course demande la base de puzzles Lichess : importez-la d’abord.");
+        const bool stocked = !ids.isEmpty() || !db_->pickPuzzles(1, 1500, 3000, {}, "lichess").isEmpty();
+        require(stocked, "La course demande la base de puzzles Lichess : importez-la d’abord.");
         woodpecker_ = daily_ = false;
         if (rushActive())
             endRush({});

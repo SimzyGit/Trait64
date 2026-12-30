@@ -32,13 +32,12 @@ TDialog {id:settingsDialog;required property var shell;signal chooseEngine();sig
         TCheckBox {objectName:"softwareRendering";text:qsTr("Affichage sans la carte graphique");checked:controller.preferences.softwareRendering;onToggled:controller.setPreference("softwareRendering",checked)
             ToolTip.visible:hovered;ToolTip.text:qsTr("Au prochain lancement. Plus lent, mais sûr : à essayer si Trait64 se ferme tout seul, clignote ou reste noir.")}
         TButton {text:qsTr("Créer une sauvegarde automatique maintenant");onClicked:controller.automaticBackup()}
-        RowLayout {Layout.fillWidth:true;spacing:8
-            Label {text:qsTr("Effort de l’ordinateur");color:shell.muted}
+        Label {text:qsTr("Effort de l’ordinateur");color:shell.muted}
+        Flow {Layout.fillWidth:true;spacing:8
             Repeater {
                 model:[["light",qsTr("Économe")],["balanced",qsTr("Équilibré")],["full",qsTr("Maximum")]]
                 TButton {required property var modelData;objectName:"effort-"+modelData[0];text:modelData[1];accent:controller.preferences.effort===modelData[0];onClicked:controller.setEffort(modelData[0])}
             }
-            Item {Layout.fillWidth:true}
         }
         Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;color:shell.muted;font.pixelSize:Math.round(11*controller.preferences.textScale)
             text:qsTr("Économe : un quart des cœurs, peu de mémoire, l’analyse s’arrête à la profondeur 22. Équilibré : la moitié des cœurs. Maximum : tout sauf un cœur. Le moteur se met en pause quand la fenêtre est réduite.")}

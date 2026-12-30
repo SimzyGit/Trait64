@@ -787,6 +787,28 @@ int main(int argc, char **argv) {
                   "Stockfish comes before the others");
             check(t64::findEngines({machine.path() + "/nowhere"}).isEmpty(),
                   "A missing folder yields nothing");
+            const auto installed = t64::engineSearchFolders(machine.path() + "/home", machine.path() + "/usr/games", {}, false);
+            check(installed.contains(machine.path() + "/usr/games") && !installed.contains(machine.path() + "/home/Downloads"),
+                  "A program merely downloaded is never chosen on its own");
+        }
+        {
+            // Ce qui vient d'une page web ou d'un fichier reçu ne commande rien.
+            char program[] = "trait64", plugin[] = "-platformpluginpath", place[] = "/tmp/x", link[] = "trait64://fen/x";
+            char *hostile[] = {program, plugin, place, link, nullptr}, *plain[] = {program, plugin, place, nullptr};
+            check(Controller::trustedArguments(4, hostile) == 2 && hostile[1] == link && Controller::trustedArguments(3, plain) == 3,
+                  "A web link brings no option with it");
+            check(!Controller::openLink(QUrl("file:///etc/passwd")) && !Controller::openLink(QUrl("smb://host/share")) &&
+                      !Controller::openLink(QUrl("javascript:alert(1)")) && !Controller::openLink(QUrl("https:")),
+                  "Only web addresses open outside");
+            using Net = t64::LocalOnlyNetwork;
+            check(Net::allowed(QUrl("qrc:/ui/Main.qml")) && Net::allowed(QUrl("file:///home/x.png")) && !Net::allowed(QUrl("file://server/share/x.png")) &&
+                      !Net::allowed(QUrl("https://example.org/x.png")),
+                  "The interface reads nothing over the network, Windows shares included");
+            QQmlEngine engine;
+            QQmlComponent component(&engine);
+            component.setData("import QtQuick.Controls\nLabel { text: '<img src=\"file:///etc/hostname\"> <b>Nom</b>' }", {});
+            const std::unique_ptr<QObject> label(component.create());
+            check(label && label->property("textFormat").toInt() == Qt::PlainText, "A name that looks like HTML is shown as it is written");
         }
         if (!qEnvironmentVariable("T64_STOCKFISH").isEmpty()) {
             {
@@ -2702,7 +2724,10 @@ int main(int argc, char **argv) {
                 QTest::qWait(10);
             }
             // Les bases à télécharger vivent dans la page des bases.
-            QMetaObject::invokeMethod(window, "downloadBase");
+            QMetaObject::invokeMethod(window, "downloadBase", Q_ARG(QVariant, "reference"));
+            QTest::qWait(60);
+            auto *references = window->findChild<QObject *>("referenceShelf");
+            check(references && references->property("visible").toBool(), "The reference databases have their shelf with the others");
             auto *bases = window->findChild<QObject *>("basesPage");
             for (const auto &[shelf, least, most] : {std::tuple("Grandes bases", 7, 7), std::tuple("Bases par année", 28, 999),
                                                      std::tuple("Champions du monde", 23, 23)}) {

@@ -44,6 +44,7 @@ int showcaseProbe(const QString &directory, const QString &output) {
     const int node = c.state()["node"].toInt();
     QQmlApplicationEngine engine;
     engine.rootContext()->setContextProperty("controller", &c);
+    t64::BookReader::attach(&engine, *c.reader());
     engine.load(QUrl("qrc:/ui/Main.qml"));
     check(!engine.rootObjects().isEmpty(), "Showcase QML loads");
     auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
@@ -107,6 +108,20 @@ int showcaseProbe(const QString &directory, const QString &output) {
             QMetaObject::invokeMethod(window->findChild<QObject *>("basesPage"), "download", Q_ARG(QVariant, QString(shelf)));
             QTest::qWait(400);
             grab(QString("download-%1").arg(QString(shelf).section(' ', 0, 0)));
+        }
+        // Le guide : ses sections, puis une question.
+        window->setProperty("preloadDialogs", true);
+        QTest::qWait(500);
+        if (auto *guide = window->findChild<QObject *>("guideDialog")) {
+            for (const auto &[name, section] : {std::pair("guide", 1), std::pair("guide-faq", 3)}) {
+                QMetaObject::invokeMethod(guide, "openAt", Q_ARG(QVariant, section));
+                QTest::qWait(400);
+                window->grabWindow().save(output + "/" + name + ".png");
+            }
+            window->findChild<QObject *>("guideSearch")->setProperty("text", "mon ordinateur est lent");
+            QTest::qWait(500);
+            window->grabWindow().save(output + "/guide-recherche.png");
+            QMetaObject::invokeMethod(guide, "close");
         }
         // T64_BOOK : un livre ouvert depuis les études, à côté de la partie.
         if (const QFileInfo book(qEnvironmentVariable("T64_BOOK")); book.isFile()) {
