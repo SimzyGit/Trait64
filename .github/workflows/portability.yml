@@ -63,16 +63,11 @@ jobs:
           $ErrorActionPreference='Continue'; $PSNativeCommandUseErrorActionPreference=$false
           $exe = (Resolve-Path build/Release/desktop_tests.exe).Path
           $env:PATH = "$env:QT_ROOT_DIR\bin;$env:VCPKG_INSTALLATION_ROOT\installed\x64-windows\bin;$env:PATH"
-          $bad=0; $sw=[Diagnostics.Stopwatch]::StartNew(); $n=0
-          while ($sw.Elapsed.TotalSeconds -lt 240) { $n++; & $exe --random-clicks --phone *> o.txt; if ($LASTEXITCODE -ne 0) { $bad++; "passage $n code $LASTEXITCODE"; Get-Content o.txt -Tail 5 } }
-          "SANS DEBOGUEUR : $n passages, $bad echecs"
-          $dbg="C:\Program Files (x86)\Windows Kits\10\Debuggers\x64"; Test-Path "$dbg\cdb.exe"
-          function Voir($secondes,$titre) { $sw.Restart(); $n=0; $vu=0
-            while ($sw.Elapsed.TotalSeconds -lt $secondes -and $vu -lt 2) { $n++
-              & "$dbg\cdb.exe" -hd -y (Split-Path $exe) -c "sxd av; g; .echo ARRET; .lastevent; .ecxr; kn 60; .echo FILS; ~*kn 25; q" $exe --random-clicks --phone *> d.txt
-              if (Select-String -Quiet "Access violation|second chance" d.txt) { $vu++; $t=Get-Content d.txt; $k=($t|Select-String "^ARRET").LineNumber|Select-Object -First 1; $t[$k..($k+230)] } }
-            "$titre : $n passages, $vu arrets" }
-          Voir 300 "AVEC DEBOGUEUR"
-          & "$dbg\gflags.exe" /p /enable desktop_tests.exe /full
-          Voir 400 "MEMOIRE GARDEE"
+          $dbg="C:\Program Files (x86)\Windows Kits\10\Debuggers\x64"
+          & "$dbg\cdb.exe" -hd -y (Split-Path $exe) -c "sxe -c `".echo ARRET; .lastevent; kf 400; q`" c00000fd; g; q" $exe --random-clicks --phone *> d.txt
+          $t=Get-Content d.txt; "LIGNES $($t.Count)"; $k=($t|Select-String "ARRET"|Select-Object -Last 1).LineNumber; $t[[Math]::Max(0,$k-3)..($k+410)]
+          $vs=& "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -find "VC\Tools\MSVC\**\Hostx64\x64\editbin.exe" | Select-Object -First 1
+          & (Join-Path (Split-Path $vs) dumpbin.exe) /headers $exe | Select-String "stack"
+          foreach ($mo in 2,8) { Copy-Item $exe "build/Release/pile$mo.exe"; & $vs /STACK:$($mo*1048576) "build/Release/pile$mo.exe"; foreach ($m in "phone","desktop") { & "build/Release/pile$mo.exe" --random-clicks "--$m" *> o.txt; "PILE $mo Mo $m : $LASTEXITCODE"; Get-Content o.txt -Tail 2 } }
+          foreach ($a in "--desktop","--phone") { & $exe --random-clicks $a *> o.txt; "PILE 1 Mo $a : $LASTEXITCODE" }
           exit 0
