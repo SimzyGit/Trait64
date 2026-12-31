@@ -1,3 +1,18 @@
+## 1.17.0 — décembre 2026
+
+**Jouez contre des humains, même sans connexion, et sachez ce que votre niveau aurait joué.**
+
+- **Maia-3** joue les coups d'un vrai joueur, de 600 à 2600, sans connexion et sur tous les systèmes. C'est un nouveau style d'adversaire dans *Jouer une partie*.
+- **Panneau Humains** à côté du moteur : les coups que jouent les joueurs de votre niveau, la difficulté de la position et l'issue probable entre humains.
+- **S'entraîner avec Maia** : répéter une ouverture ou une finale, jouer à *Main et cerveau*, reconnaître l'humain de la machine, et revoir d'abord les fautes que votre niveau évite d'ordinaire.
+- **Vos statistiques** : filtres par période, cadence, couleur et force de l'adversaire, vos pires ouvertures avec un bouton pour les travailler, la façon dont vos parties finissent et la carte du monde de vos adversaires. Le calcul est trois fois plus rapide et ne fige plus la page.
+- **Arbre de vos parties** dans l'analyse, tous comptes réunis, et nouvelles parties cherchées chaque jour si vous le voulez.
+- **Guide** : un tuto pour bien régler Stockfish, Lc0 et Maia.
+- **Fermeture brutale corrigée** : redimensionner la fenêtre juste après la mise à jour d'une liste pouvait fermer le logiciel sous certains Linux.
+- **Fichiers abîmés** : une position ou un fichier de puzzles mal formé ne ferme plus le logiciel.
+- **Sécurité** : programme durci, jeton Lichess mieux protégé, et sous Android OpenSSL 3.5 et Stockfish 19.
+- **Windows** : les pièces personnalisées s'affichent, et le bouton du dossier des extensions l'ouvre.
+
 ## 1.16.0 — décembre 2026
 
 **Des mises à jour qui arrivent vraiment, une seule navigation, et un moteur qui travaille pour vous.**

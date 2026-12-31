@@ -1,6 +1,6 @@
 # Changements
 
-## À venir
+## Version 1.17.0 — décembre 2026
 
 **Jouer et se comparer à des humains : Maia-3**
 

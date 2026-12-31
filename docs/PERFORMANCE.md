@@ -4,7 +4,7 @@
 
 Fenêtre ouverte sur l'accueil, moteur arrêté, 4 cœurs, rendu logiciel :
 
-| | 1.15.0 | 1.16.0 | à venir |
+| | 1.15.0 | 1.16.0 | 1.17.0 |
 |---|---:|---:|---:|
 | Mémoire propre | 109 à 112 Mo | 109 Mo | 107 à 110 Mo |
 | Processeur au repos, sur 15 s | 0 ms | 0 ms | 0 ms |
