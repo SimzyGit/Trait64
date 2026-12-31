@@ -121,7 +121,7 @@ TButton { text: "←"; enabled: (root.queue.state.offset || 0) > 0; onClicked: r
     }
 }
     FileDialog { id: exportDialog; property var jobId: 0; title: qsTr("Exporter l’analyse"); fileMode: FileDialog.SaveFile; nameFilters: ["Partie PGN (*.pgn)"]; defaultSuffix: "pgn"; onAccepted: root.queue.exportPgn(jobId, selectedFile.toString()) }
-    TDialog { id: removeDialog; width:Math.min(580,root.width-32); property var jobId: 0; title: qsTr("Retirer cette analyse ?"); modal: true; anchors.centerIn: parent; standardButtons: Dialog.Ok | Dialog.Cancel
+    TDialog { id: removeDialog; width: 450; property var jobId: 0; title: qsTr("Retirer cette analyse ?"); modal: true; anchors.centerIn: parent; standardButtons: Dialog.Ok | Dialog.Cancel
         Label { text: qsTr("Les résultats seront retirés de la file. La partie d’origine est conservée."); wrapMode: Text.WordWrap; width: removeDialog.availableWidth }
         onAccepted: root.queue.forget(jobId)
     }

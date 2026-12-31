@@ -249,7 +249,9 @@ Rectangle {
                         arrow: true
                         Accessible.role: Accessible.ButtonMenu
                         Accessible.name: text
-                        onClicked: foldedMenu.popup(foldedButton, 0, foldedButton.height + 2)
+                        // Posé sur le ruban et non sur ce bouton : si la page change sous le menu, le
+                        // bouton s'en va, et un clic sur un menu sans fenêtre arrête Qt.
+                        onClicked: foldedMenu.popup(ribbon, foldedButton.mapToItem(ribbon, 0, foldedButton.height + 2))
                         Menu {
                             id: foldedMenu
                             width: Math.round(300 * ribbon.textScale)
