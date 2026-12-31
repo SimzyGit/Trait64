@@ -74,6 +74,9 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="1.17.1" date="2026-12-31">
+      <description><p>The Profiles page and startup no longer freeze the window on slow disks or with many games: these readings now run aside. Profiles use less memory, and three-minute Chess.com games count as blitz again.</p></description>
+    </release>
     <release version="1.17.0" date="2026-12-31">
       <description><p>Play and compare yourself with humans: Maia-3, offline, plays like a real player from 600 to 2600 and shows what players of your level would do in any position. Statistics gain filters, your worst openings and a world map of your opponents, and compute three times faster. A sudden close when resizing the window is fixed, and damaged files can no longer stop the program.</p></description>
     </release>

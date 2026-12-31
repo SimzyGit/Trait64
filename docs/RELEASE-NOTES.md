@@ -1,3 +1,12 @@
+## 1.17.1 — décembre 2026
+
+**La page Profils et le démarrage ne figent plus le logiciel.**
+
+- **Profils** : le bilan du moteur, les tournois, les performances FIDE et le bilan de l'année se calculent sans bloquer la fenêtre. Sur un disque lent ou avec beaucoup de parties, Trait64 cessait de répondre et pouvait être fermé de force.
+- **Démarrage** : votre niveau et vos objectifs sont lus à part, eux aussi.
+- **Moins de mémoire** : environ 160 Mo de moins après un moment passé sur la page Profils.
+- **Gestion de la pendule** : les parties Chess.com en trois minutes comptent bien en blitz, et non plus en bullet.
+
 ## 1.17.0 — décembre 2026
 
 **Jouez contre des humains, même sans connexion, et sachez ce que votre niveau aurait joué.**

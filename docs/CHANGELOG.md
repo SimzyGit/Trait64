@@ -1,8 +1,8 @@
 # Changements
 
-## À venir
+## Version 1.17.1 — décembre 2026
 
-- **La fenêtre ne se fige plus sur Profils, ni au démarrage.** Tournois, performances FIDE, bilan du moteur, bilan de l'année, objectifs de l'accueil et niveau de Maia-3 relisaient toutes vos parties en bloquant la fenêtre : sur un disque lent ou occupé, Trait64 ne répondait plus et finissait fermé de force. Ces lectures se font maintenant à part, et le niveau n'est plus recalculé à chaque partie importée.
+- **La fenêtre ne se fige plus sur Profils, ni au démarrage.** Tournois, performances FIDE, bilan du moteur, bilan de l'année, objectifs de l'accueil et niveau de Maia-3 relisaient toutes vos parties en bloquant la fenêtre : sur un disque lent ou occupé, Trait64 ne répondait plus et pouvait être fermé de force. Ces lectures se font maintenant à part, et le niveau n'est plus recalculé à chaque partie importée.
 - **Grosses bibliothèques** : les bilans d'un joueur passent toujours par l'index des joueurs, même avant que la base ait ses statistiques. SQLite pouvait relire toute la bibliothèque.
 - **Profils : moins de mémoire.** Les bilans calculés en arrière-plan gardaient chacun des dizaines de mégaoctets de pages déjà lues. Après une centaine de secondes à changer de profil et de filtre : 740 Mo au lieu de 900, à la même vitesse.
 - **Gestion de la pendule** : une partie Chess.com en trois minutes était comptée en bullet, alors que sa carte la disait en blitz. La cadence suit maintenant partout la même règle.
