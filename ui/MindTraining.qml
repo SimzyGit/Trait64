@@ -132,10 +132,12 @@ TDialog {
                 // Plan
                 Label {visible:root.mode===1;text:qsTr("Quelle est la bonne idée ?");font.bold:true}
                 Repeater {
-                    model:root.mode===1?(root.quiz.choices||[]):[]
+                    // Toujours trois : refaire les boutons pendant la mise en page fermait le logiciel.
+                    model:3
                     TButton {
-                        required property var modelData;required property int index
-                        objectName:"mindChoice"+index;Layout.fillWidth:true;text:modelData.text
+                        required property int index
+                        readonly property var choice:root.mode===1?(root.quiz.choices||[])[index]:null
+                        objectName:"mindChoice"+index;visible:!!choice;Layout.fillWidth:true;text:choice?choice.text:""
                         enabled:root.picked==="";accent:root.picked!==""&&index===root.quiz.answer
                         onClicked:root.answer(index)
                     }

@@ -179,7 +179,7 @@ QVariantMap Controller::maiaGame() const {
         chess::Movelist legal;
         chess::movegen::legalmoves(legal, board);
         for (int type = 0; type < 6; ++type) {
-            const QString letter(QChar(pieceLetters[type]));
+            const QString letter{QChar(pieceLetters[type])};
             if (std::any_of(legal.begin(), legal.end(), [&](const auto &m) { return int(board.at(m.from()).type()) == type; }))
                 pieces << QVariantMap{{"piece", letter}, {"name", pieceName(letter)}};
         }
