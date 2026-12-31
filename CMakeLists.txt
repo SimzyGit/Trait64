@@ -231,6 +231,10 @@ if(T64_BUILD_GUI)
   target_compile_options(t64app PRIVATE ${T64_SHADOW_WARNING})
   qt_add_executable(trait64 app/main.cpp app/startup.cpp app/startup.h)
   target_link_libraries(trait64 PRIVATE t64app)
+  # Windows ne donne qu'un mégaoctet de pile : autant que Linux, pour les pages très imbriquées.
+  if(MSVC)
+    target_link_options(trait64 PRIVATE /STACK:8388608)
+  endif()
   # Les sons passent par le système (app/sounds.cpp). Sous Linux, le client PulseAudio vit
   # dans un module chargé à l'exécution : le programme ne s'y lie pas et démarre sans lui.
   set(T64_SOUND_LIBRARIES)
@@ -408,7 +412,10 @@ if(T64_BUILD_GUI)
     qt_add_executable(desktop_tests tests/desktop_tests.cpp tests/workshop_checks.cpp tests/training_checks.cpp tests/reading_checks.cpp tests/comfort_checks.cpp tests/lesson_checks.cpp tests/absurd_checks.cpp)
     target_compile_definitions(desktop_tests PRIVATE T64_TEST_DATA="${CMAKE_CURRENT_SOURCE_DIR}/tests")
     target_link_libraries(desktop_tests PRIVATE t64app Qt6::Test)
-    if(NOT MSVC)
+    if(MSVC)
+        # Cette même fonction y prend 935 Ko de pile à elle seule.
+        target_link_options(desktop_tests PRIVATE /STACK:8388608)
+    else()
         # Une seule fonction de cinq mille lignes : l'optimiser prenait des minutes pour rien.
         set_source_files_properties(tests/desktop_tests.cpp PROPERTIES COMPILE_OPTIONS "-O0")
     endif()
