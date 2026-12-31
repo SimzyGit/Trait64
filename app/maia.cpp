@@ -59,7 +59,9 @@ int Controller::humanLevel() {
     if (std::exchange(ownLevelStale_, false)) {
         readSheet(4, [names = ownNames()](t64::Database &db) { return QVariantMap{{"rating", db.recentRating(names)}}; },
                   [this](const QVariantMap &found) {
-            if (levelFor(std::exchange(ownLevel_, found["rating"].toInt())) == levelFor(ownLevel_))
+            const int before = levelFor(ownLevel_);
+            ownLevel_ = found["rating"].toInt();
+            if (levelFor(ownLevel_) == before)
                 return;
             if (human_.isEmpty())
                 emit humanChanged();

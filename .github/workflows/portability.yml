@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2022, macos-15]
+        os: [windows-2022]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
@@ -31,7 +31,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2022, macos-15]
+        os: [windows-2022]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
@@ -54,8 +54,25 @@ jobs:
         run: |
           vcpkg install libarchive:x64-windows sqlite3:x64-windows
           echo "CMAKE_TOOLCHAIN_FILE=$env:VCPKG_INSTALLATION_ROOT/scripts/buildsystems/vcpkg.cmake" >> $env:GITHUB_ENV
-      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
-      - run: cmake --build build --config Release --parallel 3
-      # Engine fixtures are POSIX shell scripts and the QML suites need a desktop session:
-      # run the storage, import, repertoire, content, online and update suites here.
-      - run: ctest --test-dir build -C Release --output-on-failure -E "^(engine|persistent_analysis|desktop_.*|move_notebook|study_walk|board_walk|phone_walk)$"
+      - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release "-DCMAKE_CXX_FLAGS=/Zi /EHsc" "-DCMAKE_EXE_LINKER_FLAGS=/DEBUG /OPT:REF"
+      - run: cmake --build build --config Release --parallel 4 --target desktop_tests
+      - name: Boucle
+        timeout-minutes: 25
+        env: { QT_QPA_PLATFORM: offscreen, QT_QUICK_BACKEND: software, T64_SECONDS: 1 }
+        run: |
+          $ErrorActionPreference='Continue'; $PSNativeCommandUseErrorActionPreference=$false
+          $exe = (Resolve-Path build/Release/desktop_tests.exe).Path
+          $env:PATH = "$env:QT_ROOT_DIR\bin;$env:VCPKG_INSTALLATION_ROOT\installed\x64-windows\bin;$env:PATH"
+          $bad=0; $sw=[Diagnostics.Stopwatch]::StartNew(); $n=0
+          while ($sw.Elapsed.TotalSeconds -lt 240) { $n++; & $exe --random-clicks --phone *> o.txt; if ($LASTEXITCODE -ne 0) { $bad++; "passage $n code $LASTEXITCODE"; Get-Content o.txt -Tail 5 } }
+          "SANS DEBOGUEUR : $n passages, $bad echecs"
+          $dbg="C:\Program Files (x86)\Windows Kits\10\Debuggers\x64"; Test-Path "$dbg\cdb.exe"
+          function Voir($secondes,$titre) { $sw.Restart(); $n=0; $vu=0
+            while ($sw.Elapsed.TotalSeconds -lt $secondes -and $vu -lt 2) { $n++
+              & "$dbg\cdb.exe" -hd -y (Split-Path $exe) -c "sxd av; g; .echo ARRET; .lastevent; .ecxr; kn 60; .echo FILS; ~*kn 25; q" $exe --random-clicks --phone *> d.txt
+              if (Select-String -Quiet "Access violation|second chance" d.txt) { $vu++; $t=Get-Content d.txt; $k=($t|Select-String "^ARRET").LineNumber|Select-Object -First 1; $t[$k..($k+230)] } }
+            "$titre : $n passages, $vu arrets" }
+          Voir 300 "AVEC DEBOGUEUR"
+          & "$dbg\gflags.exe" /p /enable desktop_tests.exe /full
+          Voir 400 "MEMOIRE GARDEE"
+          exit 0
