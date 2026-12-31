@@ -89,7 +89,7 @@ TDialog {
             Layout.fillWidth: true; spacing: 8
             TButton { text: qsTr("Tous les mats"); onClicked: root.current = -1 }
             Item { Layout.fillWidth: true }
-            TButton { visible: !root.solved; text: qsTr("Montrer"); onClicked: { const move = root.patterns[root.current].move; root.from = move.slice(0, 2); root.click(move.slice(2, 4), true) } }
+            TButton { visible: !root.solved; text: qsTr("Montrer"); onClicked: { if (root.current < 0) return; const move = root.patterns[root.current].move; root.from = move.slice(0, 2); root.click(move.slice(2, 4), true) } }
             TButton { accent: root.solved; text: qsTr("Suivant"); onClicked: root.show((root.current + 1) % root.patterns.length) }
         }
     }

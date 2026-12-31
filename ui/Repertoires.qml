@@ -36,7 +36,7 @@ ColumnLayout {width:repertoiresViewport.availableWidth;height:Math.max(repertoir
             TComboBox {
                 translateOptions:false; id: selector; objectName:"repertoireSelector"; Accessible.name:displayText||qsTr("Répertoires"); enabled:!root.backend.busy
                 Layout.fillWidth:true; Layout.columnSpan:root.width<620?2:1; textRole:"name"; valueRole:"id"; model:root.backend.repertoires
-                onActivated:root.backend.selectRepertoire(currentValue)
+                onActivated:if (currentValue) root.backend.selectRepertoire(currentValue) // rien à choisir dans une liste vide
                 onModelChanged:root.syncSelection()
                 Component.onCompleted:root.syncSelection()
             }

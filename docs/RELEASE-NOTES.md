@@ -19,6 +19,7 @@
 - **Thèmes à partager** et police pour la dyslexie.
 - **Douze langues complètes**, avec l'allemand, l'italien, le portugais et le néerlandais relus et réécrits.
 - **Blocage corrigé** : changer vite de structure de pions pouvait figer l'application, surtout sur un appareil à peu de cœurs.
+- **Calcul de tête** : fermer la fenêtre pendant « Trouver le plan » pouvait, rarement, fermer le logiciel.
 
 **À faire une fois sous Linux** : si vous avez installé le `.deb` sous Ubuntu, Mint ou Voyager, installez cette version à la main. Les suivantes vous seront proposées.
 
