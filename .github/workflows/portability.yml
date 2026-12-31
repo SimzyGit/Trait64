@@ -58,12 +58,4 @@ jobs:
       - run: cmake --build build --config Release --parallel 3
       # Engine fixtures are POSIX shell scripts and the QML suites need a desktop session:
       # run the storage, import, repertoire, content, online and update suites here.
-      - run: ctest --test-dir build -C Release --output-on-failure -E "^(engine|persistent_analysis|desktop_.*|move_notebook|study_walk|board_walk|phone_walk)$"
-      - name: Bureau
-        if: runner.os == 'Windows'
-        env: { QT_QPA_PLATFORM: offscreen, QT_QUICK_BACKEND: software }
-        run: |
-          $ErrorActionPreference='Continue'; $PSNativeCommandUseErrorActionPreference=$false
-          $env:PATH = "$env:QT_ROOT_DIR\bin;$env:VCPKG_INSTALLATION_ROOT\installed\x64-windows\bin;$env:PATH"
-          foreach ($g in 64,65,66) { $env:T64_SEED=$g; & build/Release/desktop_tests.exe --random-clicks --desktop *> o.txt; "BUREAU $g : $LASTEXITCODE"; Get-Content o.txt | Select-Object -Last 20 }
-          exit 0
+      - run: ctest --test-dir build -C Release --output-on-failure -E "^(engine|persistent_analysis|desktop_(layout|interactions|workshop|training|reading|absurd)|move_notebook|study_walk|board_walk|phone_walk)$"
