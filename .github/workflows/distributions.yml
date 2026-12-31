@@ -173,13 +173,17 @@ jobs:
               # Par bibliothèque fournie, pas par nom de paquet : libOpenGL0 existe sur
               # Tumbleweed, pas sur Leap 15.6, où libglvnd la contient.
               # Un miroir muet bloque zypper sans fin : on l'arrête et on reprend.
+              # Code 106 : un dépôt de mise à jour n'a pas répondu, les paquets sont là.
               installed=
               for attempt in 1 2 3; do
+                status=0
                 timeout 300 zypper --non-interactive install 'libOpenGL.so.0()(64bit)' 'libEGL.so.1()(64bit)' \
                   'libGLX.so.0()(64bit)' fontconfig 'libX11-xcb.so.1()(64bit)' 'libxcb.so.1()(64bit)' \
                   'libX11.so.6()(64bit)' 'libwayland-client.so.0()(64bit)' 'libharfbuzz.so.0()(64bit)' \
                   'libfreetype.so.6()(64bit)' 'libSM.so.6()(64bit)' 'libICE.so.6()(64bit)' \
-                  'libcom_err.so.2()(64bit)' 'libgpg-error.so.0()(64bit)' dejavu-fonts && installed=1 && break
+                  'libcom_err.so.2()(64bit)' 'libgpg-error.so.0()(64bit)' dejavu-fonts || status=$?
+                case $status in 0|106) installed=1; break ;; esac
+                echo "zypper : code $status"
               done
               [ -n "$installed" ] ;;
           esac
