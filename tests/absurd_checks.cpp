@@ -61,6 +61,7 @@ class Alone {
     Deaf deaf_;
 };
 QStringList complaints; // ce que l'interface reproche à ses propres fichiers
+int gestures = 0;       // le geste en cours, pour situer le premier reproche
 } // namespace
 
 // Des clics, des glissés et des touches au hasard, sur toutes les pages de la vraie fenêtre.
@@ -76,8 +77,11 @@ int randomClicks(const QString &folder) {
     engine.rootContext()->setContextProperty("controller", &c);
     qInstallMessageHandler([](QtMsgType, const QMessageLogContext &, const QString &text) {
         static const QRegularExpression wrong("TypeError|ReferenceError|Binding loop|Unable to assign|is not a function");
-        if (text.contains(wrong))
-            complaints << text;
+        if (!text.contains(wrong))
+            return;
+        if (complaints.isEmpty())
+            std::cerr << "  premier reproche au geste " << gestures << std::endl;
+        complaints << text;
     });
     const bool phone = QCoreApplication::arguments().contains("--phone");
     engine.load(QUrl(phone ? "qrc:/ui/MobileMain.qml" : "qrc:/ui/Main.qml"));
@@ -102,7 +106,7 @@ int randomClicks(const QString &folder) {
     }
     QElapsedTimer clock;
     clock.start();
-    int gestures = 0;
+    gestures = 0;
     qint64 longest = 0;
     while (clock.elapsed() < (seconds > 0 ? seconds : 20) * 1000) {
         const QPoint at(chance.bounded(window->width()), chance.bounded(window->height()));
