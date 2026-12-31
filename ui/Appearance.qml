@@ -110,7 +110,7 @@ TDialog {
                 }
             }
             GridLayout {columns:3;Layout.fillWidth:true;columnSpacing:12;rowSpacing:9
-                Repeater {id:tints;property var rows:[{key:"boardLight",label:qsTr("Cases claires")},{key:"boardDark",label:qsTr("Cases foncées")},{key:"boardHighlight",label:qsTr("Dernier coup")},{key:"backgroundColor",label:qsTr("Fond de l’application")},{key:"accentColor",label:qsTr("Couleur d’accent")}];model:rows.length
+                Rows {id:tints;property var rows:[{key:"boardLight",label:qsTr("Cases claires")},{key:"boardDark",label:qsTr("Cases foncées")},{key:"boardHighlight",label:qsTr("Dernier coup")},{key:"backgroundColor",label:qsTr("Fond de l’application")},{key:"accentColor",label:qsTr("Couleur d’accent")}];model:rows.length
                     delegate:RowLayout {
                         required property int index; readonly property var modelData: tints.rows[index]
                         Layout.columnSpan:3;Layout.fillWidth:true

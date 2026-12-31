@@ -64,7 +64,7 @@ ColumnLayout {
     GridLayout {
         visible: root.steps; Layout.fillWidth: true
         columns: Math.max(1, Math.floor(root.width / 230)); columnSpacing: 14; rowSpacing: 10
-        Repeater {
+        Rows {
             model: root.steps ? root.milestones.length : 0
             ColumnLayout {
                 id: row
@@ -79,7 +79,7 @@ ColumnLayout {
                 // Une barre par palier : pleine s'il est franchi, en cours pour le suivant.
                 RowLayout {
                     Layout.fillWidth: true; spacing: 3
-                    Repeater {
+                    Rows {
                         model: row.modelData.levels
                         Rectangle {
                             id: bar

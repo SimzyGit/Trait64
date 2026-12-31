@@ -48,7 +48,7 @@ ScrollView {
             Layout.fillWidth: true
             columns: root.availableWidth > 900 * root.look.textScale ? 2 : 1
             columnSpacing: 14; rowSpacing: 14
-            Repeater {
+            Rows {
                 model: root.groups.length
                 Rectangle {
                     id: card
@@ -67,7 +67,7 @@ ScrollView {
                             T64Icon { source: "qrc:/assets/icons/" + card.info.icon + ".svg"; color: root.look.accent; Layout.preferredWidth: Math.round(20 * root.look.textScale); Layout.preferredHeight: Layout.preferredWidth }
                             Label { text: card.info.title; font.pixelSize: Math.round(15 * root.look.textScale); font.weight: Font.DemiBold }
                         }
-                        Repeater {
+                        Rows {
                             model: card.info.rows.length
                             ItemDelegate {
                                 id: tool

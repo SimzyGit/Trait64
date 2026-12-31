@@ -30,7 +30,7 @@ PhonePage {
     Label { Layout.fillWidth: true; text: qsTr("Choisissez votre adversaire"); font.weight: Font.DemiBold; font.pixelSize: Math.round(20 * root.unit); wrapMode: Text.WordWrap }
     GridLayout {
         Layout.fillWidth: true; columns: Math.max(2, Math.floor(root.width / 190)); columnSpacing: 10; rowSpacing: 10
-        Repeater {
+        Rows {
             model: root.rivals.length
             AbstractButton {
                 id: rival

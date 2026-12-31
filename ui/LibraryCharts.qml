@@ -24,7 +24,7 @@ TDialog {
         readonly property real most:Math.max.apply(null,[1].concat(rows.map(function(r){return r.count})))
         Layout.fillWidth:true;spacing:3
         Label {text:bars.heading;font.weight:Font.DemiBold;visible:bars.rows.length>0}
-        Repeater {model:bars.rows.length
+        Rows {model:bars.rows.length
             delegate:RowLayout {required property int index;readonly property var row:bars.rows[index]
                 Layout.fillWidth:true;spacing:8
                 Label {text:row.label;Layout.preferredWidth:92*root.ui;horizontalAlignment:Text.AlignRight;opacity:.75}

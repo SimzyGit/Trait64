@@ -207,7 +207,7 @@ ScrollView {
                 Repeater {model:goals.report
                     delegate:ColumnLayout {required property var modelData;readonly property var entry:modelData;Layout.fillWidth:true;spacing:6
                         Label {visible:goals.report.length>1;text:entry.profile;color:root.p.muted;font.pixelSize:Math.round(11*root.p.textScale)}
-                        Repeater {model:entry.goals
+                        Rows {model:entry.goals
                             delegate:RowLayout {id:goalRow;required property var modelData;Layout.fillWidth:true;spacing:8
                                 readonly property var now:modelData.values[modelData.values.length-1]
                                 ColumnLayout {Layout.fillWidth:true;spacing:2

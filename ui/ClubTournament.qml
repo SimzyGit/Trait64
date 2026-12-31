@@ -142,7 +142,7 @@ TDialog {
                             TButton { visible: board.modelData.black >= 0; text: "♞"; flat: true; Accessible.name: ToolTip.text
                                 ToolTip.visible: hovered; ToolTip.text: qsTr("Saisir la partie : son résultat sera reporté à l’enregistrement")
                                 onClicked: { root.backend.playClubGame(root.selected, root.shownRound, board.index); root.close() } }
-                            Repeater {
+                            Rows {
                                 model: board.modelData.black >= 0 ? [{v: 1, t: "1-0"}, {v: 0.5, t: "½-½"}, {v: 0, t: "0-1"}] : []
                                 TButton {
                                     required property var modelData
@@ -219,7 +219,7 @@ TDialog {
         title: member; standardButtons: Dialog.Close; width: Math.min(520, root.width - 32)
         ColumnLayout {
             width: history.availableWidth; spacing: 4
-            Repeater {
+            Rows {
                 model: history.visible ? root.backend.clubPlayerHistory(history.member) : []
                 Label { required property var modelData; Layout.fillWidth: true; wrapMode: Text.WordWrap
                     text: qsTr("%1 (%2) : %3 / %4, %5ᵉ sur %6").arg(modelData.tournament).arg(modelData.date).arg(root.scoreText(modelData.score))

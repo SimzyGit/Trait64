@@ -114,7 +114,7 @@ TDialog {
                     text: qsTr("Performance %1, adversaires à %2 de moyenne").arg(root.forecast.performance).arg(root.forecast.average) }
                 Label { text: qsTr("Normes"); font.weight: Font.DemiBold; Layout.topMargin: 12 }
                 Label { visible: !root.enoughForNorm; Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText; text: qsTr("Une norme se joue en neuf parties : le détail apparaît dès la cinquième.") }
-                Repeater {
+                Rows {
                     objectName: "calculatorNorms"
                     model: root.enoughForNorm ? root.forecast.norms : []
                     ColumnLayout {

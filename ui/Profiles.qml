@@ -37,7 +37,7 @@ ColumnLayout {
         text: qsTr("Un profil rassemble vos comptes Lichess et Chess.com et votre profil FIDE sous un seul nom, pour que vos statistiques portent sur l’ensemble de vos parties.")
     }
 
-    Repeater {
+    Rows {
         model: root.backend.profiles
         delegate: Rectangle {
             id: card
@@ -278,7 +278,7 @@ ColumnLayout {
                     visible: (editor.current.accounts || []).length === 0
                     text: qsTr("Aucun compte pour l’instant. Ajoutez-en autant que vous voulez : un compte Lichess, deux comptes Chess.com…")
                 }
-                Repeater {
+                Rows {
                     model: editor.current.accounts || []
                     delegate: RowLayout {
                         required property var modelData

@@ -17,7 +17,7 @@ ColumnLayout {
               : qsTr("Appliquez les changements avec « Démarrer / appliquer », puis mémorisez le profil. La limitation de force est réservée au jeu.")
         font.pixelSize:Math.round(11*controller.preferences.textScale)
     }
-    Repeater {
+    Rows {
         model: root.backend.engineOptions
         delegate: RowLayout {
             id: row

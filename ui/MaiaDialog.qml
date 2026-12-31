@@ -35,7 +35,7 @@ TDialog {
         anchors.fill: parent; contentWidth: availableWidth; clip: true
         ColumnLayout {
             width: page.availableWidth; spacing: 12
-            Repeater {
+            Rows {
                 model: root.modes
                 TRadio {
                     required property var modelData

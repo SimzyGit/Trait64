@@ -100,7 +100,7 @@ TDialog {
             id:extra;visible:tabs.currentIndex>0;Layout.fillWidth:true;Layout.fillHeight:true;clip:true;contentWidth:availableWidth
             ColumnLayout {
                 width:extra.availableWidth-10;spacing:0
-                Repeater {
+                Rows {
                     model:tabs.currentIndex===3?root.games:tabs.currentIndex>0?root.advantages:[]
                     Entry {
                         required property var modelData

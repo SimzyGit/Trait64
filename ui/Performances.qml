@@ -50,7 +50,7 @@ ScrollView {
         Heading { text: list.title; Layout.bottomMargin: 4 }
         Rule {}
         Label { visible: list.rows.length === 0; text: "—"; color: palette.placeholderText; topPadding: 6 }
-        Repeater {
+        Rows {
             model: list.rows
             ItemDelegate { Accessible.name:Spoken.inside(contentItem)
                 id: win
@@ -72,7 +72,7 @@ ScrollView {
         width: root.availableWidth; spacing: 0
         RowLayout {
             Layout.fillWidth: true; Layout.topMargin: 6; spacing: 22
-            Repeater {
+            Rows {
                 id: ratings
                 property var rows: [{name: qsTr("Standard"), key: "fideStandard"}, {name: qsTr("Rapide"), key: "fideRapid"}, {name: qsTr("Blitz"), key: "fideBlitz"}]
                 model: rows.length
@@ -103,7 +103,7 @@ ScrollView {
             Cell { text: qsTr("Performance"); color: palette.placeholderText; span: 80 }
             Cell { text: qsTr("Marge à 95 %"); color: palette.placeholderText; span: 96 }
         }
-        Repeater {
+        Rows {
             objectName: "performancePeriods"
             model: root.ready ? root.report.periods.concat([Object.assign({key: "white"}, root.report.white), Object.assign({key: "black"}, root.report.black)]) : []
             ColumnLayout {
@@ -189,7 +189,7 @@ ScrollView {
             Victories { title: qsTr("Plus grandes surprises"); rows: root.report.upsets || [] }
         }
         Heading { visible: root.ready; text: qsTr("Adversaires les plus rencontrés"); Layout.bottomMargin: 4 }
-        Repeater {
+        Rows {
             model: root.report.opponents || []
             ColumnLayout {
                 id: rival

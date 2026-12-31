@@ -28,7 +28,7 @@ ColumnLayout {
             : qsTr("%1 de vos %2 défaites (%3 %) ont été décidées par une seule faute, dans une position encore égale ou meilleure.")
                   .arg(root.decided).arg(root.losses).arg(root.percent(root.decided, root.losses))
     }
-    Repeater {
+    Rows {
         id: causes
         property var rows: [
             {key: "undefended", label: qsTr("Pièce laissée sans défense"),

@@ -12,7 +12,7 @@ Rectangle {
     Rectangle { width: root.rail ? 1 : parent.width; height: root.rail ? parent.height : 1; x: root.rail ? parent.width - 1 : 0; color: root.win.prefs.line }
     GridLayout {
         anchors.fill: parent; rowSpacing: 0; columnSpacing: 0; columns: root.rail ? 1 : 6
-        Repeater {
+        Rows {
             model: root.tabs.length
             AbstractButton {
                 id: tab

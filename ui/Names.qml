@@ -36,7 +36,7 @@ TDialog {
                 ColumnLayout {
                     id:content;anchors.fill:parent;anchors.margins:8;spacing:2
                     ButtonGroup {id:choice}
-                    Repeater {
+                    Rows {
                         model:group.modelData.names
                         TRadio {
                             required property var modelData;required property int index

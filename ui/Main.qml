@@ -1357,7 +1357,7 @@ ApplicationWindow {
                                 // chaque cran de Ctrl + molette recréait les titres pendant que la rangée
                                 // les plaçait. Qt 6.4 gardait alors un pointeur mort (plantage vu sous
                                 // ASan, une fois sur trois). Les largeurs se calculent dans chaque titre.
-                                Repeater {
+                                Rows {
                                     id: headings
                                     property var rows: [{t:qsTr("N°"),c:"number",k:"updated"},{t:qsTr("Blancs"),c:"",k:"white"},{t:"Elo",c:"elo",k:"whiteElo"},
                                            {t:qsTr("Noirs"),c:"",k:"black"},{t:"Elo",c:"elo",k:"blackElo"},{t:qsTr("Résultat"),c:"result",k:"result"},
@@ -1598,7 +1598,7 @@ objectName:"analysisSplit"
                             ColumnLayout {id:coachText;anchors.fill:parent;anchors.margins:8;spacing:2
                                 Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;font.weight:Font.DemiBold
                                     text:controller.state.coach.text||qsTr("Trouvez le meilleur coup.")}
-                                Repeater {model:controller.state.coach.hints||[]
+                                Rows {model:controller.state.coach.hints||[]
                                     Label {required property string modelData;Layout.fillWidth:true;wrapMode:Text.WordWrap;text:"• "+modelData}}
                                 Label {color:win.muted;text:qsTr("Points à prendre : %1 · essais restants : %2").arg(controller.state.coach.points||0).arg(controller.state.coach.tries||0)}
                             }
@@ -2016,7 +2016,7 @@ objectName:"analysisSplit"
     LazyDialog {id:tagsDialog;TDialog {id:tagsDialog;objectName:"tagsDialog";title:qsTr("Informations sur la partie");anchors.centerIn:parent;width:Math.min(700,win.width-32);height:Math.min(740,win.height-32);modal:true;standardButtons:Dialog.Close
         ScrollView {id:tagsDialogViewport;anchors.fill:parent;contentWidth:availableWidth;clip:true;ScrollBar.horizontal.policy:ScrollBar.AlwaysOff
         GridLayout {width:tagsDialogViewport.availableWidth;columns:2;columnSpacing:16;rowSpacing:10
-            Repeater {model:["White","Black","Event","Site","Date","Round","Result","ECO","WhiteElo","BlackElo","Annotator"]
+            Rows {model:["White","Black","Event","Site","Date","Round","Result","ECO","WhiteElo","BlackElo","Annotator"]
                 delegate:ColumnLayout {required property string modelData;Layout.fillWidth:true;spacing:4
                     Label {text:({White:qsTr("Blancs"),Black:qsTr("Noirs"),Event:qsTr("Événement"),Site:qsTr("Lieu"),Date:qsTr("Date (AAAA.MM.JJ)"),Round:qsTr("Ronde"),Result:qsTr("Résultat : 1-0 / 0-1 / 1/2-1/2 / *"),ECO:qsTr("Code ECO"),WhiteElo:qsTr("Elo Blancs"),BlackElo:qsTr("Elo Noirs"),Annotator:qsTr("Annotateur")})[modelData];font.pixelSize:Math.round(10*controller.preferences.textScale);color:win.muted;wrapMode:Text.WordWrap;Layout.fillWidth:true}
                     RowLayout {
@@ -2162,7 +2162,7 @@ objectName:"analysisSplit"
                 TButton {objectName:"saveLayout";text:qsTr("Enregistrer");accent:true;enabled:layoutName.text.trim().length>0
                     onClicked:{controller.saveLayout(win.currentLayout(layoutName.text));layoutName.text=""}}
             }
-            Repeater {model:controller.layouts
+            Rows {model:controller.layouts
                 RowLayout {required property var modelData;required property int index;Layout.fillWidth:true;spacing:6
                     Label {text:modelData.name;Layout.fillWidth:true;elide:Text.ElideRight}
                     TButton {text:qsTr("Appliquer");onClicked:{win.applyLayout(modelData);layoutsDialog.close()}}

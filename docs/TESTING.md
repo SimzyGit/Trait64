@@ -73,6 +73,7 @@ Résultats, échecs initiaux et limites : [DEBUG-AUDIT.md](notes/DEBUG-AUDIT.md)
 | Rien ne tourne au repos, rien ne fige la fenêtre | [PERFORMANCE.md](PERFORMANCE.md) : processeur au repos, et toute lecture de plus de 100 ms hors du fil de l'interface |
 | Les dépendances livrées reçoivent encore des correctifs | OpenSSL (`packaging/android/openssl.sh`), Stockfish, Qt, SQLite, libarchive |
 | Aucun secret dans l'historique, actions GitHub fixées par empreinte | recherche de clés dans `git log -p`, `actionlint` |
+| Une liste dans une mise en page passe par `Rows` (Qt 6.4 lisait sinon une ligne détruite) | `python3 tests/test_layouts.py` |
 | Les douze langues sont complètes | `python3 tests/test_translations.py` |
 | Les trois systèmes et Android se construisent | workflows « Windows and macOS », Android et Debian sur la branche |
 

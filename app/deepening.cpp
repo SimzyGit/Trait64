@@ -225,13 +225,13 @@ void Controller::requestTreeEvals() {
         return;
     if (!treeEngine_) {
         treeEngine_ = new t64::Uci(this);
-        const auto take = [this](const QString &fen, const QVariantList &lines) {
+        const auto take = [this](const QString &searched, const QVariantList &lines) {
             QVariantMap moves;
             for (const auto &each : lines) {
                 const auto line = each.toMap();
                 moves[line["uci"].toString().section(' ', 0, 0)] = QVariantMap{{"eval", line["eval"]}, {"score", line["score"]}, {"depth", line["depth"]}};
             }
-            if (treeEvals_["fen"] != fen || moves.isEmpty())
+            if (treeEvals_["fen"] != searched || moves.isEmpty())
                 return;
             treeEvals_["moves"] = moves;
             emit treeEvalsChanged();
@@ -240,12 +240,12 @@ void Controller::requestTreeEvals() {
             if (!lines.isEmpty())
                 take(lines.first().toMap()["fen"].toString(), lines);
         });
-        connect(treeEngine_, &t64::Uci::completed, this, [this, take](const QString &fen, const QVariantList &lines) {
-            take(fen, lines);
+        connect(treeEngine_, &t64::Uci::completed, this, [this, take](const QString &searched, const QVariantList &lines) {
+            take(searched, lines);
             if (treeEvalCache_.size() > 2000)
                 treeEvalCache_.clear();
-            if (treeEvals_["fen"] == fen)
-                treeEvalCache_[fen] = treeEvals_["moves"].toMap();
+            if (treeEvals_["fen"] == searched)
+                treeEvalCache_[searched] = treeEvals_["moves"].toMap();
         });
     }
     constexpr int most = 12;

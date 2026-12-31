@@ -85,7 +85,7 @@ Item {
             width:navScroll.availableWidth
             Layout.fillWidth: true
             spacing: 4
-            Repeater {
+            Rows {
                 // Un nombre, pas les libellés traduits : changer de langue ne doit pas
                 // recréer les boutons (ni perdre le focus ou une infobulle ouverte).
                 model: root.sections.length

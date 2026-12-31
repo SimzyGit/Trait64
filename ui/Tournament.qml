@@ -98,13 +98,13 @@ TDialog {
             GridLayout {
                 Layout.fillWidth: true; columns: 8; columnSpacing: 12; rowSpacing: 6
                 visible: root.tournament.standings.length > 0
-                Repeater {
+                Rows {
                     id: columns
                     property var rows: [qsTr("Rang"), qsTr("Moteur"), qsTr("Points"), "+", "=", "−", qsTr("Elo ±"), qsTr("LOS")]
                     model: rows.length
                     Label { required property int index; readonly property var modelData: columns.rows[index]; text: modelData; font.bold: true }
                 }
-                Repeater {
+                Rows {
                     model: root.tournament.standings
                     delegate: Repeater {
                         required property int index

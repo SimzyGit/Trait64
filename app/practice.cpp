@@ -64,12 +64,12 @@ void Controller::startPlayouts(int games) {
             playouts_["target"] = run.target();
             playouts_["moves"] = moves;
             playouts_["running"] = run.running();
-            QVariantList games;
+            QVariantList played;
             for (const auto &game : run.games())
-                games << QVariantMap{{"result", game.result},
+                played << QVariantMap{{"result", game.result},
                                      {"length", (game.uci.size() + 1) / 2},
                                      {"line", t64::numberedLine(fen, game.san, frenchNotation(), 10)}};
-            playouts_["games"] = games;
+            playouts_["games"] = played;
             emit playoutsChanged();
         });
     }

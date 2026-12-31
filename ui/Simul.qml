@@ -87,7 +87,7 @@ TDialog {
             RowLayout {
                 spacing: 6
                 Label { text: qsTr("Résultat"); color: palette.placeholderText }
-                Repeater { model: ["1-0", "1/2-1/2", "0-1"]
+                Rows { model: ["1-0", "1/2-1/2", "0-1"]
                     TButton { required property string modelData; text: modelData === "1/2-1/2" ? "½-½" : modelData; accent: root.table.result === modelData
                         onClicked: root.simul.setResult(root.current, root.table.result === modelData ? "" : modelData) } }
                 TCheckBox { id: follow; text: qsTr("Passer à la suivante après mon coup"); checked: true }

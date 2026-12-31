@@ -84,7 +84,7 @@ Flickable {
             visible: !!root.state.playing || !!root.state.training || !!root.view.error; Layout.fillWidth: true; wrapMode: Text.WordWrap; color: root.prefs.muted; font.pixelSize: root.s(12)
             text: root.view.error || qsTr("L’avis des humains revient après la partie ou l’exercice.")
         }
-        Repeater {
+        Rows {
             model: root.moves.filter((m, i) => i < 6 && m.share >= .01)
             ItemDelegate {
                 id: row

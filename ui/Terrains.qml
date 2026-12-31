@@ -67,7 +67,7 @@ Item {
             spacing: 5
             Label { text: card.title; font.weight: Font.DemiBold }
             Label { visible: card.entries.length === 0; Layout.fillWidth: true; wrapMode: Text.WordWrap; color: root.p.muted; text: card.none }
-            Repeater {
+            Rows {
                 model: card.entries.length
                 RowLayout {
                     id: line
@@ -126,7 +126,7 @@ Item {
             }
             ColumnLayout {
                 Layout.fillWidth: true; spacing: 0
-                Repeater {
+                Rows {
                     objectName: "terrainRows"; model: root.rows.length
                     ColumnLayout {
                         id: entry
@@ -161,7 +161,7 @@ Item {
                                 visible: entry.row.accuracy !== undefined && entry.row.accuracy !== null; color: root.p.muted
                                 text: qsTr("Précision : %1 % (%2 % en moyenne)").arg(entry.row.accuracy).arg(root.report.accuracy)
                             }
-                            Repeater {
+                            Rows {
                                 model: root.open === entry.key ? (entry.row.samples || []).length : 0
                                 ItemDelegate { Accessible.name:Spoken.inside(contentItem)
                                     id: sample

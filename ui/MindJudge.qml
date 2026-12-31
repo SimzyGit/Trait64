@@ -30,7 +30,7 @@ GridLayout {
     ColumnLayout {
         Layout.fillWidth: true; Layout.alignment: Qt.AlignTop; spacing: 8
         Label { font.bold: true; text: (root.quiz.fen || "").split(" ")[1] === "b" ? qsTr("Trait aux Noirs") : qsTr("Trait aux Blancs") }
-        Repeater {
+        Rows {
             model: root.choices
             TButton {
                 required property string modelData

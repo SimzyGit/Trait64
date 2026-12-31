@@ -111,7 +111,7 @@ TDialog {
                     Layout.fillWidth: true
                     Label { Layout.fillWidth: true; elide: Text.ElideRight; text: qsTr("Compte : %1").arg(root.game.user || ""); color: root.p.muted }
                 }
-                Repeater {
+                Rows {
                     model: root.game.challenges || []
                     Rectangle {
                         id: offer

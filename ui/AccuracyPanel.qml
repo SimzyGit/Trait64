@@ -56,7 +56,7 @@ ColumnLayout {
     // d'abord, en grand, le détail ensuite.
     RowLayout {
         Layout.fillWidth: true; spacing: 10
-        Repeater {
+        Rows {
             model: [{key: "white", name: controller.state.whiteName, fill: "#f4f1ea", ink: "#2b2925"},
                     {key: "black", name: controller.state.blackName, fill: "#2b2925", ink: "#f4f1ea"}]
             delegate: Rectangle {
@@ -113,7 +113,7 @@ ColumnLayout {
             RowLayout {
                 Layout.fillWidth: true; spacing: 8
                 Item { Layout.preferredWidth: 62 }
-                Repeater {
+                Rows {
                     model: root.parts
                     delegate: Label {
                         required property var modelData
@@ -123,7 +123,7 @@ ColumnLayout {
                     }
                 }
             }
-            Repeater {
+            Rows {
                 id: sides
                 property var rows: [{key: "white", label: qsTr("Blancs")}, {key: "black", label: qsTr("Noirs")}]
                 model: rows.length
@@ -136,7 +136,7 @@ ColumnLayout {
                         Layout.preferredWidth: 62; text: line.modelData.label; font.bold: true
                         font.pixelSize: Math.round(12 * root.uiZoom)
                     }
-                    Repeater {
+                    Rows {
                         model: root.parts
                         delegate: Label {
                             required property var modelData
@@ -176,7 +176,7 @@ ColumnLayout {
             visible: (root.story.moments || []).length === 0 && root.story.openingExit !== undefined
             text: qsTr("Aucun coup n’a fait basculer la partie : pas de perte de 15 % de chances ou plus.")
         }
-        Repeater {
+        Rows {
             model: root.story.moments || []
             delegate: ItemDelegate { Accessible.name:Spoken.inside(contentItem)
                 required property var modelData

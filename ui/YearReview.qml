@@ -77,7 +77,7 @@ TDialog {
                             }
                         }
                     }
-                    Repeater {
+                    Rows {
                         model: root.facts.length
                         ColumnLayout {
                             required property int index

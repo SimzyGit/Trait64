@@ -56,7 +56,7 @@ TDialog {
                 text: root.others.length > 0
                       ? qsTr("Les variantes écrites sur ce coup. Acceptez celles qui sont justes aussi ; pour une erreur, dites pourquoi : l’élève le lira, avec la réfutation de la variante.")
                       : qsTr("Pour accepter un autre coup ou expliquer une erreur, écrivez-le d’abord en variante sur ce coup.")}
-            Repeater {
+            Rows {
                 model: root.others.length
                 delegate: RowLayout {
                     id: line

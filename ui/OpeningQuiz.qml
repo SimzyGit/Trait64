@@ -32,7 +32,7 @@ TDialog {
                 Layout.fillWidth: true; Layout.preferredHeight: Math.min(width, root.height * .46)
                 MiniBoard { anchors.horizontalCenter: parent.horizontalCenter; width: parent.height; height: width; fen: root.question.fen || ""; flipped: (root.question.fen || "").split(" ")[1] === "b" }
             }
-            Repeater {
+            Rows {
                 model: (root.question.choices || []).length
                 TButton {
                     required property int index

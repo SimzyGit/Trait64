@@ -13,7 +13,8 @@
 #include <stdexcept>
 
 // Le même code en AVX2 quand le processeur le permet : trois fois plus vite.
-#if defined(__x86_64__) && defined(__linux__) && defined(__GNUC__) && !defined(__clang__) && !defined(__SANITIZE_ADDRESS__)
+// ThreadSanitizer ne supporte pas un choix fait avant main().
+#if defined(__x86_64__) && defined(__linux__) && defined(__GNUC__) && !defined(__clang__) && !defined(__SANITIZE_ADDRESS__) && !defined(__SANITIZE_THREAD__)
 #define T64_FAST __attribute__((target_clones("arch=haswell", "default")))
 #else
 #define T64_FAST

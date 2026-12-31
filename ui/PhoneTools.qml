@@ -14,7 +14,7 @@ ColumnLayout {
     GridLayout {
         Layout.fillWidth: true
         columns: Math.max(2, Math.min(root.tools.length === 4 ? 4 : 6, Math.floor(root.width / (root.tools.length === 4 ? 150 : 210)))); columnSpacing: 10; rowSpacing: 10
-        Repeater {
+        Rows {
             // Un nombre et non la liste : reconstruire les tuiles au changement de langue
             // laissait Qt mettre en page des tuiles déjà détruites, et l'application tombait.
             model: root.tools.length

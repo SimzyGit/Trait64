@@ -29,7 +29,7 @@ GridLayout {
         Layout.fillWidth: true; Layout.alignment: Qt.AlignTop; spacing: 8
         Label { font.bold: true; text: (root.quiz.fen || "").split(" ")[1] === "b" ? qsTr("Trait aux Noirs") : qsTr("Trait aux Blancs") }
         ProgressBar { Layout.fillWidth: true; value: Math.max(0, root.remaining / 10); visible: root.ready && !root.answered }
-        Repeater {
+        Rows {
             model: root.quiz.choices || []
             TButton {
                 required property var modelData

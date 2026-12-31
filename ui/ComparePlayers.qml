@@ -45,7 +45,7 @@ TDialog {
                     text: !root.ready ? "" : (root.info.meetings || []).length === 0 ? qsTr("Ils ne se sont jamais rencontrés dans vos parties")
                         : root.info.first.name + "  " + root.points(root.info.wins, root.info.draws) + " – " + root.points(root.info.losses, root.info.draws) + "  " + root.info.second.name
                 }
-                Repeater {
+                Rows {
                     model: root.lines.length
                     RowLayout {
                         required property int index
@@ -57,7 +57,7 @@ TDialog {
                     }
                 }
                 Label { visible: (root.info.openings || []).length > 0; Layout.topMargin: 10; text: qsTr("Où leurs répertoires se croisent"); font.weight: Font.DemiBold }
-                Repeater {
+                Rows {
                     model: root.info.openings || []
                     Label {
                         required property var modelData
@@ -67,7 +67,7 @@ TDialog {
                     }
                 }
                 Label { visible: (root.info.meetings || []).length > 0; Layout.topMargin: 10; text: qsTr("Leurs parties"); font.weight: Font.DemiBold }
-                Repeater {
+                Rows {
                     model: (root.info.meetings || []).slice(0, 60)
                     ItemDelegate { Accessible.name:text
                         required property var modelData

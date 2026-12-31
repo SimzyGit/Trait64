@@ -4,6 +4,7 @@
 #include "scheduling.h"
 #include "sounds.h"
 #include <limits>
+#include <QQuickItem>
 #include <QColor>
 #include <QDir>
 #include <QFile>
@@ -872,4 +873,10 @@ void Controller::removeCustomPieceSet(int index) {
     }
     emit preferencesChanged();
     emit message(tr("Jeu de pièces retiré."));
+}
+
+void Controller::settleLayout(QObject *layout) {
+    // Dans la file avant la destruction de la ligne, que Repeater y met juste après ce signal.
+    if (auto *item = qobject_cast<QQuickItem *>(layout))
+        QMetaObject::invokeMethod(item, [item] { item->ensurePolished(); }, Qt::QueuedConnection);
 }

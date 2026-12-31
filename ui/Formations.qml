@@ -105,7 +105,7 @@ TDialog {
                         : qsTr("Dans vos bases : %1 pour le camp qui l’a. Vous : %2 avec, %3 contre.").arg(root.record(root.report.library)).arg(root.record(root.report.mine)).arg(root.record(root.report.against))
                 }
                 Label { visible: root.games.length > 0; text: qsTr("Parties modèles"); font.weight: Font.DemiBold }
-                Repeater {
+                Rows {
                     model: root.games.slice(0, 12)
                     ItemDelegate { Accessible.name:Spoken.inside(contentItem)
                         id: row

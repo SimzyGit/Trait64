@@ -217,7 +217,7 @@ TDialog {
                            color: root.p.muted; elide: Text.ElideRight}
                     Item {visible: root.online; Layout.fillWidth: true}
                 }
-                Repeater {
+                Rows {
                     model: root.moves
                     RowLayout {
                         required property var modelData
@@ -321,7 +321,7 @@ TDialog {
                     font.weight: Font.DemiBold
                     color: root.p.foreground
                 }
-                Repeater {
+                Rows {
                     model: root.games
                     Label {
                         required property var modelData

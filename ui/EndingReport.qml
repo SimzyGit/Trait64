@@ -74,7 +74,7 @@ Item {
                 text: controller.counted(qsTr("%1 partie(s) sur %2 arrivent en finale.").arg(root.report.reached || 0).arg(root.report.games || 0)) + " "
                       + qsTr("Gagnante ou difficile : deux pions d’écart en y entrant, d’après l’évaluation de la partie ou, à défaut, le matériel.")
             }
-            Repeater {
+            Rows {
                 objectName: "endingRows"; model: root.rows.length
                 Rectangle {
                     id: card
@@ -111,7 +111,7 @@ Item {
                             text: card.unfolded ? qsTr("Masquer les parties") : (card.row.lost || []).length ? qsTr("Avantages laissés filer") : qsTr("Dernières parties")
                             onClicked: root.open = card.unfolded ? "" : card.row.type
                         }
-                        Repeater {
+                        Rows {
                             model: card.unfolded ? ((card.row.lost || []).length ? card.row.lost : card.row.samples || []) : []
                             ItemDelegate { Accessible.name:Spoken.inside(contentItem)
                                 id: sample

@@ -139,7 +139,7 @@ ScrollView {
         // série, et l'écart entre sites mesuré sur vos propres parties.
         Label { text: qsTr("Historique du classement"); font.weight: Font.DemiBold
                 visible: (root.stats.cadences || []).some(c => (c.history || []).length > 1) }
-        Repeater {
+        Rows {
             model: (root.stats.cadences || []).filter(c => (c.history || []).length > 1 || c.peak > 0)
             ColumnLayout {
                 required property var modelData
@@ -221,7 +221,7 @@ ScrollView {
             readonly property var rows: (root.stats.habits || {}).gaps || []
             visible: rows.some(r => r.games > 0)
             Layout.fillWidth: true; spacing: 3
-            Repeater {
+            Rows {
                 model: gapRows.rows
                 RowLayout {
                     id: gapRow
@@ -268,7 +268,7 @@ ScrollView {
             visible: clockRows.count > 0
             text: qsTr("Secondes par coup en ouverture, milieu de partie et finale ; la barre montre la part du temps dépensée dans chaque phase.")
         }
-        Repeater {
+        Rows {
             id: clockRows
             objectName: "clockRows"
             model: (root.stats.clock || {}).cadences || []
@@ -306,7 +306,7 @@ ScrollView {
         }
         // Comment les parties finissent : gagnées d'un côté, perdues de l'autre.
         Label { text: qsTr("Comment vos parties finissent"); font.weight: Font.DemiBold; visible: (root.stats.endings || []).length > 0 }
-        Repeater {
+        Rows {
             model: root.stats.endings || []
             ColumnLayout {
                 id: fate
@@ -316,7 +316,7 @@ ScrollView {
                 objectName: "endings_" + modelData.cadence
                 Layout.fillWidth: true; Layout.maximumWidth: 620; spacing: 2
                 Label { text: root.names[fate.modelData.cadence] || fate.modelData.cadence; color: palette.placeholderText }
-                Repeater {
+                Rows {
                     model: fate.rows
                     RowLayout {
                         id: how
@@ -345,7 +345,7 @@ ScrollView {
         }
         // Rivaux : les adversaires rencontrés au moins trois fois.
         Label { text: qsTr("Rivaux"); font.weight: Font.DemiBold; visible: (root.stats.rivals || []).length > 0 }
-        Repeater {
+        Rows {
             model: root.stats.rivals || []
             RowLayout {
                 required property var modelData
@@ -368,7 +368,7 @@ ScrollView {
                         text: controller.counted(qsTr("%1 · %2 partie(s) · %3 %").arg(modelData.title).arg(modelData.games).arg(modelData.score)) }
             }
         }
-        Repeater {
+        Rows {
             model: root.stats.titled || []
             RowLayout {
                 required property var modelData
@@ -397,7 +397,7 @@ ScrollView {
             text: qsTr("Pays inconnus pour l’instant : les PGN de Lichess et Chess.com ne les donnent pas.")
         }
         WorldMap { objectName: "worldMap"; Layout.fillWidth: true; Layout.maximumWidth: 900; visible: countries.length > 0; backend: root.backend; countries: root.stats.countries || [] }
-        Repeater {
+        Rows {
             model: (root.stats.countries || []).slice(0, 15)
             RowLayout {
                 required property var modelData
@@ -439,14 +439,14 @@ ScrollView {
             color: palette.placeholderText; font.pixelSize: Math.round(11 * controller.preferences.textScale)
             text: qsTr("Mesuré dans vos %1 dernières parties, comparé à %2 parties de la bibliothèque.").arg(root.style.games || 0).arg(root.style.referenceGames || 0)
         }
-        Repeater {
+        Rows {
             model: root.style.ready ? root.style.traits : []
             Label { required property string modelData; objectName: "styleTrait"; Layout.fillWidth: true; wrapMode: Text.WordWrap
                     text: "• " + (root.traitLabels[modelData] || modelData) }
         }
         GridLayout {
             visible: !!root.style.ready; columns: 3; columnSpacing: 12; rowSpacing: 2; Layout.fillWidth: true
-            Repeater {
+            Rows {
                 model: root.style.ready ? root.style.metrics : []
                 delegate: Label {
                     required property var modelData
@@ -455,7 +455,7 @@ ScrollView {
                     text: root.styleLabels[modelData.key] || modelData.key
                 }
             }
-            Repeater {
+            Rows {
                 model: root.style.ready ? root.style.metrics : []
                 delegate: Label {
                     required property var modelData
@@ -465,7 +465,7 @@ ScrollView {
                     text: modelData.value
                 }
             }
-            Repeater {
+            Rows {
                 model: root.style.ready ? root.style.metrics : []
                 delegate: Label {
                     required property var modelData
@@ -477,7 +477,7 @@ ScrollView {
         }
         // Celles qui coûtent le plus : les points promis par l'écart d'Elo, moins les points marqués.
         Label { text: qsTr("Vos pires ouvertures"); font.weight: Font.DemiBold; visible: (root.stats.leaks || []).length > 0 }
-        Repeater {
+        Rows {
             model: root.stats.leaks || []
             RowLayout {
                 required property var modelData
@@ -499,7 +499,7 @@ ScrollView {
             color: palette.placeholderText; font.pixelSize: Math.round(11 * controller.preferences.textScale)
             text: qsTr("Cliquez sur une ouverture pour voir les lignes jouées, leur fréquence et votre score sur chacune.")
         }
-        Repeater {
+        Rows {
             model: root.stats.openings || []
             ColumnLayout {
                 required property var modelData

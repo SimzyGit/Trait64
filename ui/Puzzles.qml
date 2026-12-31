@@ -337,7 +337,7 @@ TDialog {
             }
             Rectangle { Layout.fillWidth: true; implicitHeight: 1; opacity: .4; color: palette.mid; visible: root.worked.length > 0 }
             Label { text: qsTr("Vos résultats par thème"); font.bold: true; visible: root.worked.length > 0 }
-            Repeater {
+            Rows {
                 model: root.worked
                 RowLayout {
                     required property var modelData
@@ -353,7 +353,7 @@ TDialog {
                 }
             }
             Label { text: qsTr("Vos résultats par ouverture"); font.bold: true; visible: root.workedOpenings.length > 0 }
-            Repeater {
+            Rows {
                 model: root.workedOpenings.slice(0, 12)
                 RowLayout {
                     required property var modelData

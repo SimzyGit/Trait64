@@ -859,7 +859,7 @@ ColumnLayout {
                 ColumnLayout {
                     width: parent.width
                     spacing: 6
-                    Repeater {
+                    Rows {
                         model: gap.found.rows || []
                         Label {
                             required property var modelData

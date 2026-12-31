@@ -1,14 +1,18 @@
 # Mesures de lecture et limites de qualification
 
-## Ce que Trait64 prend à l'ordinateur — 30 décembre 2026
+## Ce que Trait64 prend à l'ordinateur — 31 décembre 2026
 
 Fenêtre ouverte sur l'accueil, moteur arrêté, 4 cœurs, rendu logiciel :
 
-| | 1.15.0 | 1.16.0 |
-|---|---:|---:|
-| Mémoire propre | 109 à 112 Mo | 109 Mo |
-| Processeur au repos, sur 15 s | 0 ms | 0 ms |
-| Processeur au lancement | 1,2 à 1,3 s | 1,1 à 1,2 s |
+| | 1.15.0 | 1.16.0 | à venir |
+|---|---:|---:|---:|
+| Mémoire propre | 109 à 112 Mo | 109 Mo | 107 à 110 Mo |
+| Processeur au repos, sur 15 s | 0 ms | 0 ms | 0 ms |
+| Processeur au lancement | 1,2 à 1,3 s | 1,1 à 1,2 s | 1,1 s |
+
+Maia-3 ne coûte rien tant qu'il ne sert pas : 32 Mo à la première position regardée, puis 80 ms d'un cœur par
+niveau de jeu, hors du fil de l'interface et abandonnés dès que la position change. La page Statistiques d'un
+joueur de 20 000 parties se calcule en 0,46 s au lieu de 1,7 s, elle aussi hors de ce fil.
 
 La mémoire n'a donc pas baissé d'une version à l'autre : le lecteur, le guide et les nouvelles pages en
 demandaient une dizaine de Mo de plus, que des échiquiers plus légers ont rendus.

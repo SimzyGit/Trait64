@@ -3,6 +3,10 @@
 #include "controller.h"
 #include "counted.h"
 #include "opening_names.h"
+#include <QQmlComponent>
+#include <QQmlContext>
+#include <QQmlEngine>
+#include <QQuickItem>
 #include <QSignalSpy>
 #include <QTest>
 
@@ -30,8 +34,31 @@ static void wordingChecks() {
           "English names stay as they are");
 }
 
+// Une ligne part, puis la page change de largeur avant d'avoir été réaffichée : Qt 6.4 lisait
+// alors la ligne détruite et le logiciel se fermait. Rows refait la mise en page à temps.
+static void vanishingRowChecks(Controller &c) {
+    QQmlEngine engine;
+    engine.rootContext()->setContextProperty("controller", &c);
+    QQmlComponent component(&engine);
+    component.setData("import QtQuick\nimport QtQuick.Layouts\n"
+                      "ColumnLayout { property var lines: []; width: 300\n"
+                      "  Rows { model: parent.lines; Rectangle { required property var modelData; Layout.fillWidth: true; height: 10 } } }",
+                      QUrl("qrc:/ui/Essai.qml"));
+    const std::unique_ptr<QObject> made(component.create());
+    auto *page = qobject_cast<QQuickItem *>(made.get());
+    check(page, qPrintable("The list page loads: " + component.errorString()));
+    for (int i = 0; i < 200; ++i) {
+        page->setProperty("lines", i % 2 ? QVariantList() : QVariantList{1, 2, 3, 4});
+        QCoreApplication::processEvents();
+        QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+        page->setWidth(200 + i);
+    }
+    check(page->childItems().size() <= 1, "Rows that left are gone, and resizing never reads them");
+}
+
 void comfortChecks(Controller &c) {
     wordingChecks();
+    vanishingRowChecks(c);
     const auto until = [](const std::function<bool()> &ready) { return QTest::qWaitFor(ready, 15000); };
     const auto turn = [&c] { return c.state()["fen"].toString().section(' ', 1, 1); };
     if (qEnvironmentVariableIsSet("T64_STOCKFISH")) {

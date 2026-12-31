@@ -178,6 +178,8 @@ class Controller : public QObject {
     // Le dernier diagramme cliqué dont le livre donne la solution, à trouver soi-même.
     // Une adresse reçue d'un site ou d'un fichier : du web, et rien d'autre.
     Q_INVOKABLE static bool openLink(const QUrl &url);
+    // Refait une mise en page dont une ligne vient de partir, avant que celle-ci ne soit détruite (ui/Rows.qml).
+    Q_INVOKABLE static void settleLayout(QObject *layout);
     Q_INVOKABLE void solvePrinted();
     // Les coups lus dans le livre rejoignent, en variante, l'étude qu'on travaillait.
     Q_INVOKABLE void keepPrinted();

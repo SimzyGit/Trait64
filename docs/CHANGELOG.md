@@ -34,6 +34,7 @@
 **Plus rapide, et corrigé**
 
 - **Statistiques** : trois fois plus rapides, et calculées à part ; la page ne fige plus avec des milliers de parties.
+- **Fermeture brutale corrigée** : redimensionner la fenêtre ou un panneau juste après la mise à jour d'une liste pouvait fermer le logiciel, avec le Qt des Debian et Ubuntu actuels.
 - La fermeture n'attend plus la fin du calcul des fautes à travailler.
 - **Windows** : les pièces personnalisées s'affichent et le bouton du dossier des extensions l'ouvre.
 

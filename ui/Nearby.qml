@@ -24,7 +24,7 @@ TDialog {
                 Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText
                 text: qsTr("L’autre ouvre l’échiquier dans le navigateur de son téléphone ou de son ordinateur, sans rien installer. Il doit être relié au même réseau Wi-Fi que cet appareil.")
             }
-            Repeater {
+            Rows {
                 model: [qsTr("Jouer une partie contre moi"), qsTr("Proposer un coup, que vous seul verrez"), qsTr("Regarder l’échiquier")]
                 TRadio {
                     required property string modelData
@@ -44,7 +44,7 @@ TDialog {
                 visible: !!root.info.on; Layout.fillWidth: true; font.weight: Font.DemiBold; wrapMode: Text.WordWrap
                 text: root.guests.length ? controller.counted(qsTr("%1 personne(s) connectée(s)").arg(root.guests.length)) : qsTr("En attente d’une connexion…")
             }
-            Repeater {
+            Rows {
                 model: root.guests
                 RowLayout {
                     required property var modelData

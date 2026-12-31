@@ -102,7 +102,7 @@ Rectangle {
         StackLayout {
             Layout.fillWidth: true; Layout.fillHeight: true
             currentIndex: stack.current
-            Repeater {
+            Rows {
                 model: stack.panels
                 Loader {
                     required property string modelData

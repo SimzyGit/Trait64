@@ -55,7 +55,7 @@ ScrollView {
                             onClicked: root.session.begin(root.plan.session())
                         }
                     }
-                    Repeater {
+                    Rows {
                         model: root.plan.items.length
                         ItemDelegate {
                             id: step
@@ -119,7 +119,7 @@ ScrollView {
             Layout.fillWidth: true
             columns: root.availableWidth > 1180 * root.look.textScale ? 4 : root.availableWidth > 620 * root.look.textScale ? 2 : 1
             columnSpacing: 14; rowSpacing: 14;
-            Repeater {
+            Rows {
                 id: families
                 readonly property var rows: [
                     {title: qsTr("Tactique et calcul"), icon: "puzzle", text: qsTr("Trouver le coup, et le voir venir de loin."), items: [
@@ -153,7 +153,7 @@ ScrollView {
                             Heading { text: family.info.title; Layout.fillWidth: true; wrapMode: Text.WordWrap }
                         }
                         Label { text: family.info.text; color: root.look.muted; wrapMode: Text.WordWrap; Layout.fillWidth: true; Layout.bottomMargin: 6 }
-                        Repeater {
+                        Rows {
                             // Par nombre : refaire la liste au changement de langue plantait la mise en page.
                             model: family.info.items.length
                             ItemDelegate {

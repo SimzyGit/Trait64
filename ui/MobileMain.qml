@@ -298,7 +298,7 @@ ApplicationWindow {
             title: qsTr("Choisir la promotion"); modal: true; anchors.centerIn: parent; standardButtons: Dialog.NoButton; width: Math.min(340, parent.width - 48)
             RowLayout {
                 width: parent.width; spacing: 8
-                Repeater {
+                Rows {
                     model: ["q", "r", "b", "n"]
                     AbstractButton {
                         required property string modelData

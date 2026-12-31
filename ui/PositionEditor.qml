@@ -60,7 +60,7 @@ TDialog {
             ColumnLayout {width:editorScroll.availableWidth;spacing:12
                 Label {text:qsTr("Pièce à placer");font.bold:true}
                 GridLayout {columns:6;rowSpacing:3;columnSpacing:1
-                    Repeater {model:["wK","wQ","wR","wB","wN","wP","bK","bQ","bR","bB","bN","bP"]
+                    Rows {model:["wK","wQ","wR","wB","wN","wP","bK","bQ","bR","bB","bN","bP"]
                         delegate:Button {required property string modelData;Layout.preferredWidth:38;Layout.preferredHeight:42
                             background:Rectangle {color:root.brush===modelData?root.backend.preferences.boardHighlight:root.backend.preferences.panel;radius:4}
                             contentItem:Item {Piece {anchors.fill:parent;code:modelData;pieceStyle:root.backend.preferences.pieceStyle;customPath:root.backend.preferences.customPiecePath}}

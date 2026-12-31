@@ -70,7 +70,7 @@ ColumnLayout {
     RowLayout {
         spacing: 8
         Label { text: qsTr("Notation des coups") }
-        Repeater {
+        Rows {
             id: notations
             property var rows: [{key: "table", text: qsTr("En liste")}, {key: "flow", text: qsTr("En ligne")}]
             model: rows.length

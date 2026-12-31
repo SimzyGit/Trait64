@@ -174,7 +174,7 @@ Item {
                 Label { text: qsTr("Par phase de la partie"); font.bold: true }
                 RowLayout {
                     Layout.fillWidth: true; spacing: 8
-                    Repeater {
+                    Rows {
                         id: phases
                         property var rows: [{key: "opening", label: qsTr("Ouverture")},
                                 {key: "middlegame", label: qsTr("Milieu de jeu")},
@@ -226,7 +226,7 @@ Item {
                     Layout.fillWidth: true
                     columns: Math.max(1, Math.min(3, Math.floor(width / (200 * root.uiZoom))))
                     columnSpacing: 8; rowSpacing: 8
-                    Repeater {
+                    Rows {
                         id: skills
                         property var rows: [
                             {key: "tactics", label: qsTr("Tactique"), unit: " %",
@@ -334,7 +334,7 @@ Item {
                 Label { text: qsTr("Fautes pour cent coups"); font.bold: true }
                 RowLayout {
                     Layout.fillWidth: true; spacing: 8
-                    Repeater {
+                    Rows {
                         id: faults
                         property var rows: [{key: "blunderRate", label: qsTr("Gaffes"), total: "blunders"},
                                 {key: "mistakeRate", label: qsTr("Erreurs"), total: "mistakes"},
@@ -374,7 +374,7 @@ Item {
                     color: root.backend.preferences.panel; radius:8
                     RowLayout {
                         anchors.fill: parent; anchors.margins: 10; spacing: 4
-                        Repeater {
+                        Rows {
                             model: (root.report.history || []).slice().reverse()
                             delegate: ColumnLayout {
                                 required property var modelData

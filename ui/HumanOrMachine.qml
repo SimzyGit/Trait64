@@ -40,7 +40,7 @@ TDialog {
             Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: qsTr("Les deux suites partent de la même position. L’une vient d’une vraie partie, l’autre du moteur : touchez celle des humains.") }
             GridLayout {
                 Layout.fillWidth: true; columns: page.availableWidth < 480 ? 1 : 2; columnSpacing: 16; rowSpacing: 12
-                Repeater {
+                Rows {
                     model: root.lines
                     ColumnLayout {
                         id: side

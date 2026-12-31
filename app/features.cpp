@@ -2149,10 +2149,10 @@ QByteArray Controller::diagramSvg() const {
             const auto prefix = QString("p%1-").arg(pieceIndex++);
             static const QRegularExpression sheet("<style[^>]*>.*?</style>", QRegularExpression::DotMatchesEverythingOption),
                 selector("\\.([A-Za-z_][\\w-]*)(?=[^{}]*\\{)"), classes("\\bclass=\"([^\"]+)\"");
-            if (const auto style = sheet.match(piece_svg); style.hasMatch()) {
-                auto rules = style.captured();
+            if (const auto css = sheet.match(piece_svg); css.hasMatch()) {
+                auto rules = css.captured();
                 rules.replace(selector, "." + prefix + "\\1");
-                piece_svg.replace(style.capturedStart(), style.capturedLength(), rules);
+                piece_svg.replace(css.capturedStart(), css.capturedLength(), rules);
                 QList<QRegularExpressionMatch> named;
                 for (auto all = classes.globalMatch(piece_svg); all.hasNext();)
                     named.prepend(all.next());

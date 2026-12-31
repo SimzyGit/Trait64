@@ -13,7 +13,7 @@ ColumnLayout {
     signal opened()
     readonly property var lines: eco ? backend.openingLines(profileIndex, eco) : []
     spacing: 2
-    Repeater {
+    Rows {
         model: root.lines
         Rectangle {
             required property var modelData

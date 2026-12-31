@@ -28,7 +28,7 @@ ScrollView {
             Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText
             text: qsTr("Aucun tournoi à la pendule : ajoutez vos parties depuis le profil (feuille de partie ou fichier PGN) avec le nom du tournoi.")
         }
-        Repeater {
+        Rows {
             objectName: "tournamentLogRows"
             model: root.events
             Rectangle {
@@ -76,7 +76,7 @@ ScrollView {
                         }
                         TButton { text: card.open ? "▴" : "▾"; flat: true; onClicked: root.opened = card.open ? "" : card.key }
                     }
-                    Repeater {
+                    Rows {
                         model: card.open ? card.modelData.rounds : []
                         ItemDelegate { Accessible.name:Spoken.inside(contentItem)
                             id: round
