@@ -1,6 +1,6 @@
 # Maintainer: SimzyGit
 pkgname=trait64-bin
-pkgver=1.17.0
+pkgver=1.17.1
 pkgrel=1
 pkgdesc="Free chess database, analysis and training (AppImage build)"
 arch=('x86_64' 'aarch64')
@@ -13,8 +13,8 @@ conflicts=('trait64')
 options=('!strip' '!debug')
 source_x86_64=("$url/releases/download/v$pkgver/Trait64-$pkgver-linux-x86_64.AppImage")
 source_aarch64=("$url/releases/download/v$pkgver/Trait64-$pkgver-linux-aarch64.AppImage")
-sha256sums_x86_64=('908c5086b9d48e03b93e5f6e9d115181c39d5af84e65abacb9ee94918a12469d')
-sha256sums_aarch64=('868ef351ac61d199be978e1324555b0af1979cad581e7ed7b379a2dd4546d0ba')
+sha256sums_x86_64=('39aabd7c25d69324367ecfd7603eb9c55b85db3af06e31db633c37d0be236be3')
+sha256sums_aarch64=('cdd261e8b3f1fad67e63ef80f295b65d4123d9c61474b1ddce64a286484352a5')
 
 prepare() {
   chmod +x "Trait64-$pkgver-linux-$CARCH.AppImage"

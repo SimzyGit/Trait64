@@ -6,7 +6,7 @@ Ce document présente **le code fusionné dans `main` et les versions réellemen
 
 ## Dernière version publiée
 
-**[v1.17.0](https://github.com/SimzyGit/Trait64/releases/tag/v1.17.0)** — décembre 2026. Maia-3 (adversaire et avis humains de 600 à 2600, sans connexion), statistiques filtrables et trois fois plus rapides, carte des adversaires, arbre de vos parties, fermeture brutale corrigée, formats abîmés sans danger, OpenSSL 3.5 et Stockfish 19 sous Android. Douze fichiers publiés, sommes de contrôle vérifiées. ([Notes de version](RELEASE-NOTES.md)).
+**[v1.17.1](https://github.com/SimzyGit/Trait64/releases/tag/v1.17.1)** — décembre 2026. La page Profils et le démarrage ne figent plus le logiciel, environ 160 Mo de mémoire en moins, cadence des parties Chess.com en trois minutes corrigée ; Maia-3, statistiques filtrables et arbre de vos parties depuis la 1.17.0. Douze fichiers publiés, sommes de contrôle vérifiées. ([Notes de version](RELEASE-NOTES.md)).
 
 Les versions précédentes sont dans les [notes de version](RELEASE-NOTES.md).
 

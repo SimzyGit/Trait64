@@ -1,5 +1,5 @@
 PackageIdentifier: SimzyGit.Trait64
-PackageVersion: 1.17.0
+PackageVersion: 1.17.1
 PackageLocale: en-US
 Publisher: SimzyGit
 PublisherUrl: https://github.com/SimzyGit
@@ -17,6 +17,6 @@ Tags:
   - pgn
   - stockfish
   - uci
-ReleaseNotesUrl: https://github.com/SimzyGit/Trait64/releases/tag/v1.17.0
+ReleaseNotesUrl: https://github.com/SimzyGit/Trait64/releases/tag/v1.17.1
 ManifestType: defaultLocale
 ManifestVersion: 1.9.0
