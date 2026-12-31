@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "portraits.h"
+#include "replies.h"
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QNetworkAccessManager>
@@ -209,10 +210,7 @@ QNetworkReply *PortraitLoader::get(const QUrl &url) {
     request.setRawHeader("User-Agent", "Trait64-portraits/1.0");
     request.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
     auto *reply = network_->get(request);
-    connect(reply, &QNetworkReply::downloadProgress, reply, [reply](qint64 received, qint64 total) {
-        if (std::max(received, total) > imageLimit)
-            reply->abort();
-    });
+    limitReply(reply, imageLimit);
     return reply;
 }
 

@@ -280,7 +280,7 @@ Les exécutables restent des téléchargements externes depuis les publications 
 
 ## OpenSSL (paquet Android)
 
-- Source : https://github.com/openssl/openssl, version 3.1.8, compilée par KDAB : https://github.com/KDAB/android_openssl (révision `b71f1470962019bd89534a2919f5925f93bc5779`).
-- Fichiers : `libcrypto_3.so` et `libssl_3.so`, livrés dans l'APK seulement ; empreintes vérifiées à la construction (`.github/workflows/android.yml`).
+- Source : https://github.com/openssl/openssl, version 3.5.10, compilée depuis l'archive officielle par `packaging/android/openssl.sh`.
+- Fichiers : `libcrypto_3.so` et `libssl_3.so`, livrés dans l'APK seulement ; empreinte de l'archive vérifiée à la construction. Seule modification : le suffixe `_3` que Qt attend dans le nom des fichiers.
 - Utilisé par Qt pour les connexions https : bases, comptes, mises à jour.
 - Licence Apache 2.0 : https://www.apache.org/licenses/LICENSE-2.0

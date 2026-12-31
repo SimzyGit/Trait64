@@ -24,6 +24,19 @@
 - **Noms des pays** dans votre langue, dans les statistiques et les tournois à venir.
 - **Guide** : un tuto pour bien régler Stockfish, Lc0 et Maia, du téléchargement aux valeurs conseillées selon ce que l'on veut faire.
 
+**Sécurité et solidité**
+
+- **Android** : OpenSSL 3.5, encore suivi, remplace une version qui ne recevait plus de correctifs ; Stockfish passe de 17.1 à 19 ; le jeton Lichess ne part plus dans la sauvegarde Google.
+- Votre jeton Lichess ne suit plus une redirection vers un autre site, et une réponse démesurée est coupée.
+- Une position ou un fichier de puzzles mal formé ne peut plus fermer le logiciel ni fausser une partie de Crazyhouse.
+- Programme durci sous Linux et Windows.
+
+**Plus rapide, et corrigé**
+
+- **Statistiques** : trois fois plus rapides, et calculées à part ; la page ne fige plus avec des milliers de parties.
+- La fermeture n'attend plus la fin du calcul des fautes à travailler.
+- **Windows** : les pièces personnalisées s'affichent et le bouton du dossier des extensions l'ouvre.
+
 ## Version 1.16.0 — décembre 2026
 
 **Mises à jour**

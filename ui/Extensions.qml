@@ -42,7 +42,7 @@ TDialog {
         RowLayout {
             TTextField {id: name; objectName: "extensionName"; Layout.fillWidth: true; maximumLength: 60; placeholderText: qsTr("Nom d’une nouvelle extension"); onAccepted: create.clicked()}
             TButton {id: create; objectName: "extensionCreate"; text: qsTr("Créer un modèle"); enabled: name.text.trim().length > 0; onClicked: {root.backend.createExtension(name.text); name.clear()}}
-            TButton {text: qsTr("Ouvrir le dossier"); onClicked: Qt.openUrlExternally("file://" + root.backend.extensionsFolder())}
+            TButton {text: qsTr("Ouvrir le dossier"); onClicked: root.backend.openExtensionsFolder()}
         }
     }
 }

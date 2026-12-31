@@ -126,6 +126,8 @@ void Controller::lookHuman() {
 namespace {
 constexpr auto pieceLetters = "pnbrqk";
 QString pieceAt(const chess::Board &board, const QString &uci) {
+    if (uci.size() < 4)
+        return {};
     const auto square = chess::Square(uci.left(2).toStdString());
     return QString(QChar(pieceLetters[int(board.at(square).type())]));
 }
@@ -288,10 +290,12 @@ void Controller::lookMistakes() {
     emit peersChanged();
     if (slips.empty())
         return;
-    humanPool_.start([this, slips = std::move(slips), nodes, elo] {
+    humanPool_.start([this, slips = std::move(slips), nodes, elo, closing = closing_] {
         QVariantList rows;
         try {
             for (const auto &slip : slips) {
+                if (*closing)
+                    return;
                 const auto view = t64::Maia::instance().look(slip.fen, elo, elo);
                 rows << QVariantMap{{"node", slip.node}, {"found", view.share(slip.best)}, {"same", view.share(slip.played)}};
             }

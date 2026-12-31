@@ -659,50 +659,69 @@ QVariantMap Controller::ratingForecast(const QVariantMap &player, const QVariant
             {"average", performance.average},
             {"norms", norms}};
 }
-QVariantMap Controller::personalStats(int profileIndex, const QVariantMap &filter) const {
+namespace {
+QVariantMap measureStats(const QString &path, const QStringList &names, const t64::StatsFilter &filter) {
     try {
-        const auto all = profiles();
-        if (profileIndex < 0 || profileIndex >= all.size())
-            return {{"ready", false}};
-        const auto profile = all[profileIndex].toMap();
-        const auto known = profileNames(profileIndex);
-        const auto account = filter["account"].toString();
-        const auto names = known.contains(account, Qt::CaseInsensitive) ? QStringList{account} : known;
-        const t64::StatsFilter kept{filter["days"].toInt(), filter["side"].toInt(), filter["cadence"].toString(),
-                                    filter["ending"].toString(), filter["strength"].toString()};
-        auto stats = db_->personalStats(names, QDate::currentDate(), kept);
-        stats["accounts"] = known;
-        // Le nom de chaque ouverture, pas seulement son code ECO.
-        QVariantList openings;
-        for (const auto &row : stats["openings"].toList()) {
-            auto opening = row.toMap();
-            opening["name"] = t64::openingName(ecoName(opening["eco"].toString()), translator_->language());
-            openings << opening;
-        }
-        stats["openings"] = openings;
-        QVariantList leaks;
-        for (const auto &row : stats["leaks"].toList()) {
-            auto leak = row.toMap();
-            leak["name"] = t64::openingName(ecoName(leak["eco"].toString()), translator_->language());
-            leaks << leak;
-        }
-        stats["leaks"] = leaks;
+        t64::Database db(path);
+        auto stats = db.personalStats(names, QDate::currentDate(), filter);
         // La pendule, lue dans les [%clk] : temps par phase, zeitnot, parties perdues au temps.
         // Elle se compte sur toutes les parties : un filtre la rendrait trompeuse.
-        if (kept.empty())
-            stats["clock"] = db_->clockReport(names);
+        if (filter.empty())
+            stats["clock"] = db.clockReport(names);
         stats["ready"] = true;
+        return stats;
+    } catch (const std::exception &e) {
+        return {{"ready", false}, {"error", QString::fromUtf8(e.what())}};
+    }
+}
+} // namespace
+
+void Controller::requestStats(int profileIndex, const QVariantMap &filter) {
+    const auto all = profiles();
+    if (profileIndex < 0 || profileIndex >= all.size()) {
+        emit statsReady(profileIndex, {{"ready", false}});
+        return;
+    }
+    if (statsWorker_.isRunning()) { // un seul calcul à la fois ; le dernier demandé suit
+        statsNext_ = {profileIndex, filter};
+        return;
+    }
+    const auto profile = all[profileIndex].toMap();
+    const auto known = profileNames(profileIndex);
+    const auto account = filter["account"].toString();
+    const auto names = known.contains(account, Qt::CaseInsensitive) ? QStringList{account} : known;
+    const t64::StatsFilter kept{filter["days"].toInt(), filter["side"].toInt(), filter["cadence"].toString(),
+                                filter["ending"].toString(), filter["strength"].toString()};
+    disconnect(&statsWorker_, nullptr, this, nullptr);
+    connect(&statsWorker_, &QFutureWatcher<QVariantMap>::finished, this, [this, profileIndex, profile, known] {
+        // Un filtre changé entre-temps : cette réponse ne vaut plus rien.
+        if (const auto next = std::exchange(statsNext_, std::nullopt)) {
+            requestStats(next->first, next->second);
+            return;
+        }
+        auto stats = statsWorker_.result();
+        stats["accounts"] = known;
+        // Le nom de chaque ouverture, pas seulement son code ECO.
+        for (const auto *list : {"openings", "leaks"}) {
+            QVariantList rows;
+            for (const auto &item : stats[list].toList()) {
+                auto row = item.toMap();
+                row["name"] = t64::openingName(ecoName(row["eco"].toString()), translator_->language());
+                rows << row;
+            }
+            stats[list] = rows;
+        }
         stats["name"] = profile["name"].toString().trimmed();
         QVariantMap fide;
         for (const auto &speed : QStringList{"Standard", "Rapid", "Blitz"})
             if (profile.contains("fide" + speed))
                 fide[speed.toLower()] = profile["fide" + speed];
         stats["fide"] = fide;
-        return stats;
-    } catch (const std::exception &e) {
-        return {{"ready", false}, {"error", QString::fromUtf8(e.what())}};
-    }
+        emit statsReady(profileIndex, stats);
+    });
+    statsWorker_.setFuture(QtConcurrent::run(measureStats, db_->path(), names, kept));
 }
+
 namespace {
 // Le style mesuré sur sept cents parties relues : calculé hors du fil de l'interface.
 QVariantMap measureStyle(const QString &path, const QStringList &names) {

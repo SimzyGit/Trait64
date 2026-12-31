@@ -24,14 +24,14 @@ jobs:
     timeout-minutes: 60
     continue-on-error: ${{ inputs.optional || false }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
       - name: Tests, installed package and AppImage
         run: |
           mkdir packages
           docker run --rm --mount "type=bind,source=$PWD,target=/source,readonly" --mount "type=bind,source=$PWD/packages,target=/packages" --workdir /source ${{ matrix.image }} bash packaging/ci-linux.sh ${{ matrix.debian }} "$RELEASE_VERSION"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: debian${{ matrix.debian }}-arm-package
           path: packages/
@@ -42,7 +42,7 @@ jobs:
     timeout-minutes: 90
     continue-on-error: ${{ inputs.optional || false }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
         with:
           version: '6.8.3'
@@ -67,7 +67,7 @@ jobs:
           cp LICENSE THIRD_PARTY_NOTICES.md build/trait64.app/Contents/Resources/
           macdeployqt build/trait64.app -qmldir=ui -dmg
           mv build/trait64.dmg "Trait64-${RELEASE_VERSION}-macos-x86_64.dmg"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: mac-intel-package
           path: Trait64-*-macos-x86_64.dmg

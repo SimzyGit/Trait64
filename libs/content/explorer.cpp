@@ -2,6 +2,7 @@
 #include "explorer.h"
 #include "game.h"
 #include "syzygy.h"
+#include "replies.h"
 #include <QHash>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -311,8 +312,9 @@ void OpeningExplorer::query(const QString &source, const QString &fen, const QVa
     request.setRawHeader("User-Agent", "Trait64-explorer/1.0");
     const bool explorer = url.host() == "explorer.lichess.ovh";
     if (explorer && !token_.isEmpty())
-        request.setRawHeader("Authorization", "Bearer " + token_.toUtf8());
+        authorize(request, token_);
     reply_ = network_->get(request);
+    limitReply(reply_, 8 * 1024 * 1024);
     connect(reply_, &QNetworkReply::finished, this, [this, tables, cloud, chessdb, fen, explorer] {
         if (!reply_)
             return;

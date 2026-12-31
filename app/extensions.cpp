@@ -3,6 +3,7 @@
 // texte, des flèches ou des commentaires. Le script tourne dans un moteur JavaScript nu, dans
 // son propre fil : ni fichier, ni réseau, ni accès au logiciel, et dix secondes au plus.
 #include "controller.h"
+#include <QDesktopServices>
 #include <QDir>
 #include <QFileInfo>
 #include <QFutureWatcher>
@@ -59,6 +60,8 @@ QString Controller::extensionsFolder() const {
     QDir().mkpath(path);
     return path;
 }
+
+void Controller::openExtensionsFolder() const { QDesktopServices::openUrl(QUrl::fromLocalFile(extensionsFolder())); }
 
 QVariantList Controller::extensions() const {
     QVariantList rows;

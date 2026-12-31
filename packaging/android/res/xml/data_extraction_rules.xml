@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 et après : même règle pour la copie dans le nuage. D'un téléphone à l'autre,
+     tout passe : rien ne quitte les deux appareils. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path=".config"/>
+        <exclude domain="file" path="settings"/>
+    </cloud-backup>
+</data-extraction-rules>

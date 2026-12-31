@@ -91,14 +91,14 @@ void Controller::harvestMistakes(bool announce) {
         mistakeTimer_.start(1000);
         return;
     }
-    mistakeWorker_.setFuture(QtConcurrent::run([path = db_->path(), names, elo = humanLevel()] {
+    mistakeWorker_.setFuture(QtConcurrent::run([path = db_->path(), names, elo = humanLevel(), closing = closing_] {
         try {
             t64::Database db(path);
             const auto found = db.harvestMistakes(names);
             // Ce que trouve plus d'un joueur sur deux de ce niveau se travaille d'abord.
             db.labelPeers([elo](const QString &fen, const QString &uci) {
                 return t64::Maia::instance().look(fen, elo, elo).share(uci) >= .5;
-            });
+            }, *closing);
             return found;
         } catch (const std::exception &e) {
             return QVariantMap{{"error", QString::fromUtf8(e.what())}};

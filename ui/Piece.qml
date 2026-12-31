@@ -7,7 +7,7 @@ Image {
     property string code: ""
     property string pieceStyle: "cburnett"
     property string customPath: ""
-    source: !code || pieceStyle === "unicode" ? "" : pieceStyle === "custom" ? "file://"+customPath+"/"+code+".svg" : "qrc:/assets/pieces/"+pieceStyle+"/"+code+".svg"
+    source: !code || pieceStyle === "unicode" ? "" : pieceStyle === "custom" ? (customPath.startsWith("/")?"file://":"file:///")+customPath+"/"+code+".svg" : "qrc:/assets/pieces/"+pieceStyle+"/"+code+".svg"
     // Qt redessine le SVG dès que sourceSize change d'un seul pixel : en tirant la
     // poignée d'un panneau, c'était soixante-quatre pièces redécodées à chaque
     // image. On arrondit au palier supérieur — la netteté est la même, le

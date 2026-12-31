@@ -4503,5 +4503,6 @@
   "À la portée de ce niveau : %1 % trouvent un bon coup.": "По силам этому уровню: хороший ход находят %1 %.",
   "À travailler d’abord": "Над чем работать сначала",
   "Être la main": "Быть рукой",
-  "Être le cerveau": "Быть мозгом"
+  "Être le cerveau": "Быть мозгом",
+  "Trois pièces donnent échec à la fois : aucune partie n’y mène.": "Три фигуры объявляют шах одновременно: такая позиция невозможна в партии."
 }

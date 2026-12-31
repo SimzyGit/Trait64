@@ -166,14 +166,15 @@ void Database::labelCauses() {
     writeLabels(labelled);
 }
 
-void Database::labelPeers(const std::function<bool(const QString &, const QString &)> &found, int budget) {
+void Database::labelPeers(const std::function<bool(const QString &, const QString &)> &found, const std::atomic_bool &stop,
+                          int budget) {
     std::vector<std::pair<qint64, QString>> labelled;
     QSqlQuery q(db_);
     q.setForwardOnly(true);
     q.prepare("SELECT id,fen,moves FROM puzzles WHERE source='mine' AND themes NOT LIKE '%peers%' ORDER BY id DESC LIMIT ?");
     q.addBindValue(budget);
     run(q);
-    while (q.next())
+    while (!stop && q.next())
         labelled.emplace_back(q.value(0).toLongLong(),
                               found(q.value(1).toString(), q.value(2).toString().section(' ', 0, 0)) ? "peersFind" : "peersMiss");
     q.finish();

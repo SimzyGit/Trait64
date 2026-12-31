@@ -25,7 +25,7 @@ jobs:
       publish: ${{ steps.version.outputs.publish }}
       prerelease: ${{ steps.version.outputs.prerelease }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - id: version
         env:
           REQUESTED: ${{ inputs.version }}
@@ -51,7 +51,7 @@ jobs:
   core-sanitizers:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Test publication and storage safeguards
         run: |
           python3 -m unittest discover -s tests -p 'test_publish_release.py' -v
@@ -64,7 +64,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 50
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Install desktop and engine test dependencies
         run: |
           packaging/ci-apt.sh cmake ninja-build libarchive-dev libsqlite3-dev qt6-base-dev qt6-declarative-dev qt6-pdf-dev libpulse-dev fairy-stockfish qml6-module-qtqml qml6-module-qtqml-models qml6-module-qtqml-workerscript qml6-module-qtquick qml6-module-qtquick-controls qml6-module-qtquick-layouts qml6-module-qtquick-dialogs qml6-module-qt-labs-folderlistmodel qml6-module-qtquick-templates qml6-module-qtquick-window libqt6sql6-sqlite libqt6svg6 fonts-dejavu-core stockfish
@@ -84,7 +84,7 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
         with:
           version: '6.8.3'
@@ -109,7 +109,7 @@ jobs:
           windeployqt --qmldir ui --release --no-translations stage/Trait64/trait64.exe
           Copy-Item LICENSE, THIRD_PARTY_NOTICES.md stage/Trait64
           Compress-Archive -Path stage/Trait64 -DestinationPath "Trait64-$env:RELEASE_VERSION-windows-x86_64.zip"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: windows-package
           path: Trait64-*-windows-x86_64.zip
@@ -123,7 +123,7 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
         with:
           version: '6.8.3'
@@ -148,7 +148,7 @@ jobs:
           cp LICENSE THIRD_PARTY_NOTICES.md build/trait64.app/Contents/Resources/
           macdeployqt build/trait64.app -qmldir=ui -dmg
           mv build/trait64.dmg "Trait64-${RELEASE_VERSION}-macos-arm64.dmg"
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: macos-package
           path: Trait64-*-macos-arm64.dmg
@@ -182,7 +182,7 @@ jobs:
       group: trait64-delivery-${{ needs.version.outputs.publish == 'true' && 'publish' || github.ref }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
       - name: Debian 12 tests, installed package, AppImage and sources
@@ -193,7 +193,7 @@ jobs:
           docker run --rm --pull always --mount "type=bind,source=$PWD,target=/source,readonly" --mount "type=bind,source=$PWD/packages,target=/packages" --mount "type=bind,source=$PWD/captures,target=/captures" --workdir /source debian:bookworm bash packaging/ci-linux.sh 12 "$RELEASE_VERSION"
       # Les captures servent à relire la mise en page après coup ; elles ne conditionnent
       # rien et ne doivent jamais faire échouer une livraison saine.
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
           name: interface-captures
@@ -205,7 +205,7 @@ jobs:
         run: |
           docker run --rm --pull always --mount "type=bind,source=$PWD,target=/source,readonly" --mount "type=bind,source=$PWD/packages,target=/packages" --workdir /source debian:trixie bash packaging/ci-linux.sh 13 "$RELEASE_VERSION"
       - name: Récupérer les paquets Windows et macOS
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           path: packages
           pattern: '*-package'
@@ -216,7 +216,7 @@ jobs:
         run: python3 scripts/publish-release.py packages "$RELEASE_VERSION" --check-only
       - name: Sign the packages (Sigstore build provenance)
         if: needs.version.outputs.publish == 'true'
-        uses: actions/attest-build-provenance@v4
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4
         with:
           subject-path: 'packages/*'
       - name: Publish tested version directly to GitHub Releases

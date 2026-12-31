@@ -61,6 +61,33 @@ Le stress conserve 80 études et 3 000 mutations pour tous les builds. Son déla
 
 Résultats, échecs initiaux et limites : [DEBUG-AUDIT.md](notes/DEBUG-AUDIT.md) ; mesures exactes : [verification-debug-2026-10-22.json](notes/VALIDATION.md).
 
+## Avant de publier : la liste du développeur
+
+| À vérifier | Comment |
+|---|---|
+| Toutes les suites passent | `ctest --test-dir build -j3 --output-on-failure` |
+| Aucune erreur mémoire ni comportement indéfini | construction `-DT64_SANITIZERS=ON`, puis les mêmes suites |
+| Aucune course entre fils | construction avec `-fsanitize=thread`, suites `core`, `storage`, `resumable_import`, `persistent_analysis`, `repertoires`, `content` |
+| Les fichiers et réponses hostiles sont refusés sans planter | essais aléatoires guidés, ci-dessous |
+| Le binaire est durci | `readelf -lW -d build/trait64` : `BIND_NOW`, `PIE`, `GNU_RELRO`, pile non exécutable |
+| Rien ne tourne au repos, rien ne fige la fenêtre | [PERFORMANCE.md](PERFORMANCE.md) : processeur au repos, et toute lecture de plus de 100 ms hors du fil de l'interface |
+| Les dépendances livrées reçoivent encore des correctifs | OpenSSL (`packaging/android/openssl.sh`), Stockfish, Qt, SQLite, libarchive |
+| Aucun secret dans l'historique, actions GitHub fixées par empreinte | recherche de clés dans `git log -p`, `actionlint` |
+| Les douze langues sont complètes | `python3 tests/test_translations.py` |
+| Les trois systèmes et Android se construisent | workflows « Windows and macOS », Android et Debian sur la branche |
+
+## Essais aléatoires guidés
+
+`tests/fuzz.cpp` déforme sans fin un fichier de départ et garde ce qui atteint du code nouveau (libFuzzer, avec ASan et UBSan). Il couvre ce que Trait64 lit sans l'avoir écrit : PGN, FEN, variantes, EPD, CQL, SCID, ChessBase, livres d'ouvertures, EPUB, archives, HTML, réponses des sites, lignes d'un moteur. Il faut clang et sa bibliothèque d'exécution (`libclang-rt-18-dev`).
+
+```bash
+cmake -S . -B build-fuzz -G Ninja -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_C_COMPILER=clang -DT64_FUZZING=ON -DBUILD_TESTING=OFF
+cmake --build build-fuzz --target fuzz
+mkdir -p corpus/pgn && T64_FUZZ=pgn ./build-fuzz/fuzz corpus/pgn -max_total_time=60
+```
+
+`T64_FUZZ` choisit le format ; sans lui, le programme donne la liste. Quelques vrais fichiers posés dans le dossier du corpus font gagner beaucoup de temps. Une entrée qui fait tomber le programme est gardée dans `crash-…` : la rejouer avec `T64_FUZZ=pgn ./build-fuzz/fuzz crash-…`, corriger, puis en tirer un test ordinaire. Les fuites se cherchent à part (`-detect_leaks=0` ici) : Qt PDF en a une à lui sur un fichier illisible.
+
 ## Suites actuelles
 
 `ctest --test-dir build --output-on-failure` exécute douze suites par défaut. Avec `-DT64_BENCHMARKS=ON`, une treizième suite `pgn_benchmark_safety` est ajoutée (Python 3 requis). La CI Debian active cette option :

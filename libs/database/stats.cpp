@@ -38,16 +38,41 @@ QString cadenceOf(const QString &header) {
     static const char *names[] = {"", "bullet", "blitz", "rapid", "classical", "correspondence"};
     return names[gameSpeed(tag(header, "Event"), header)];
 }
+// « AAAA.MM.JJ » et « HH:MM:SS » lus chiffre à chiffre : QDate::fromString relit son modèle
+// à chaque appel, et ces deux lectures reviennent pour chaque partie du profil.
+std::array<int, 3> threeNumbers(QStringView text, qsizetype first, QChar separator) {
+    std::array<int, 3> out{-1, -1, -1};
+    if (text.size() != first + 6 || text[first] != separator || text[first + 3] != separator)
+        return out;
+    const auto number = [&](qsizetype from, qsizetype size) {
+        int value = 0;
+        for (const auto c : text.sliced(from, size)) {
+            if (c < u'0' || c > u'9')
+                return -1;
+            value = value * 10 + (c.unicode() - u'0');
+        }
+        return value;
+    };
+    return {number(0, first), number(first + 1, 2), number(first + 4, 2)};
+}
+QDate dayOf(QStringView text) {
+    const auto [year, month, day] = threeNumbers(text.left(10), 4, u'.');
+    return QDate(year, month, day);
+}
+QTime timeOf(QStringView text) {
+    const auto [hour, minute, second] = threeNumbers(text, 2, u':');
+    return QTime(hour, minute, second);
+}
 // Le début de la partie en heure locale, quand le PGN le dit : UTCDate/UTCTime (Lichess,
 // Chess.com), à défaut Date/StartTime sans fuseau. Invalide sinon : une heure devinée
 // fausserait les habitudes.
 QDateTime startOf(const QString &header, const QString &date) {
-    auto day = QDate::fromString(tag(header, "UTCDate"), "yyyy.MM.dd");
-    auto time = QTime::fromString(tag(header, "UTCTime"), "HH:mm:ss");
+    auto day = dayOf(tag(header, "UTCDate"));
+    auto time = timeOf(tag(header, "UTCTime"));
     if (day.isValid() && time.isValid())
         return QDateTime(day, time, QTimeZone::utc()).toLocalTime();
-    day = QDate::fromString(date.left(10), "yyyy.MM.dd");
-    time = QTime::fromString(tag(header, "StartTime"), "HH:mm:ss");
+    day = dayOf(date);
+    time = timeOf(tag(header, "StartTime"));
     return day.isValid() && time.isValid() ? QDateTime(day, time) : QDateTime();
 }
 QString platformOf(const QString &site) {
@@ -85,6 +110,7 @@ struct Played {
     int rating;    // celui du joueur, 0 s'il n'est pas inscrit
     int gap;       // classement adverse moins le sien, si les deux sont inscrits ; sinon noGap
     QString title, country; // de l'adversaire : son titre (GM, IM…) et son pays, s'ils sont connus
+    QString order = {};     // ce qui le range dans le temps, préparé une fois avant le tri
 };
 QVariantMap score(int games, double points) {
     return {{"games", games}, {"score", games ? QVariant(qRound(100 * points / games)) : QVariant()}};
@@ -97,11 +123,9 @@ constexpr qint64 sessionGap = 45 * 60;
 // habitudes (heure, jour, rang dans la session, partie qui suit une défaite), les rivaux
 // et l'écart entre les classements d'un site à l'autre.
 QVariantMap timeline(std::vector<Played> &games, QVariantList &cadenceRows) {
-    std::stable_sort(games.begin(), games.end(), [](const Played &a, const Played &b) {
-        const auto x = a.start.isValid() ? a.start.toString(Qt::ISODate) : a.date;
-        const auto y = b.start.isValid() ? b.start.toString(Qt::ISODate) : b.date;
-        return a.date.left(10) != b.date.left(10) ? a.date < b.date : x < y;
-    });
+    for (auto &g : games)
+        g.order = g.date.left(10) + u'\t' + (g.start.isValid() ? g.start.toString(Qt::ISODate) : g.date);
+    std::ranges::stable_sort(games, {}, &Played::order);
     struct Track {
         QMap<QString, int> months; // « AAAA.MM » → dernier classement du mois
         int peak = 0, low = 0, streak = 0, best = 0;
@@ -118,7 +142,11 @@ QVariantMap timeline(std::vector<Played> &games, QVariantList &cadenceRows) {
     Tally gaps[7];
     double expected[7]{}; // ce que la formule d'Elo prédisait
     Tally hours[24], weekdays[7], ranks[4], afterLoss, afterWin, overall;
-    QMap<QString, std::array<int, 3>> rivals; // gains, nulles, pertes
+    struct Rival {
+        QString name; // tel qu'écrit dans ses parties
+        std::array<int, 3> results{}; // gains, nulles, pertes
+    };
+    QHash<QString, Rival> rivals;
     QMap<QString, Tally> titles, countries;
     QMap<QString, QSet<QString>> countryPlayers;
     QMap<QString, std::pair<QString, Tally>> titled; // adversaire titré → titre, bilan
@@ -159,7 +187,9 @@ QVariantMap timeline(std::vector<Played> &games, QVariantList &cadenceRows) {
             countryPlayers[g.country].insert(g.opponent.toLower());
         }
         auto &rival = rivals[g.opponent.toLower()];
-        ++rival[g.points == 1 ? 0 : g.points == 0 ? 2 : 1];
+        if (rival.name.isEmpty())
+            rival.name = g.opponent;
+        ++rival.results[g.points == 1 ? 0 : g.points == 0 ? 2 : 1];
         if (!g.start.isValid()) {
             previous = nullptr;
             continue;
@@ -216,26 +246,18 @@ QVariantMap timeline(std::vector<Played> &games, QVariantList &cadenceRows) {
         rankRows << score(r.games, r.points);
     // Les rivaux : au moins trois parties, les plus fréquents d'abord.
     QVariantList rivalRows;
-    for (auto it = rivals.cbegin(); it != rivals.cend(); ++it) {
-        const auto &[wins, draws, losses] = it.value();
+    for (const auto &rival : std::as_const(rivals)) {
+        const auto &[wins, draws, losses] = rival.results;
         if (wins + draws + losses >= 3)
-            rivalRows << QVariantMap{{"name", it.key()}, {"wins", wins}, {"draws", draws}, {"losses", losses},
+            rivalRows << QVariantMap{{"name", rival.name}, {"wins", wins}, {"draws", draws}, {"losses", losses},
                                      {"games", wins + draws + losses},
                                      {"score", qRound(100 * (wins + .5 * draws) / (wins + draws + losses))}};
     }
     std::sort(rivalRows.begin(), rivalRows.end(), [](const QVariant &a, const QVariant &b) {
-        return a.toMap()["games"].toInt() > b.toMap()["games"].toInt();
+        const auto x = a.toMap(), y = b.toMap();
+        const int more = x["games"].toInt() - y["games"].toInt();
+        return more ? more > 0 : x["name"].toString().compare(y["name"].toString(), Qt::CaseInsensitive) < 0;
     });
-    // Le vrai nom de chaque rival, tel qu'écrit dans ses parties.
-    for (auto &row : rivalRows) {
-        auto map = row.toMap();
-        for (const auto &g : games)
-            if (g.opponent.compare(map["name"].toString(), Qt::CaseInsensitive) == 0) {
-                map["name"] = g.opponent;
-                break;
-            }
-        row = map;
-    }
     // Les titres affrontés, du plus prestigieux au moins, et les titrés les plus joués.
     static const QStringList ranking{"GM", "WGM", "IM", "WIM", "FM", "WFM", "CM", "WCM", "NM", "WNM", "LM"};
     QVariantList titleRows, titledRows, countryRows;
@@ -374,7 +396,10 @@ QVariantMap Database::personalStats(const QStringList &names, const QDate &today
         const auto date = q.value(3).toString();
         const int mine = (white ? q.value(4) : q.value(5)).toInt(),
                   theirs = (white ? q.value(5) : q.value(4)).toInt();
-        const auto header = q.value(6).toString();
+        // Les en-têtes seuls : une balise absente se cherchait jusque dans les coups.
+        auto header = q.value(6).toString();
+        if (const auto moves = header.indexOf("]\n\n"); moves > 0)
+            header.truncate(moves + 2);
         const auto cadence = cadenceOf(header);
         const auto ending = endingOf(header, q.value(9).toString(), result);
         const int gap = mine > 0 && theirs > 0 ? theirs - mine : noGap;
@@ -419,7 +444,7 @@ QVariantMap Database::personalStats(const QStringList &names, const QDate &today
             if (theirs > 0)
                 ++o.rated, o.opponents += theirs;
         }
-        const auto day = QDate::fromString(date.left(10), "yyyy.MM.dd");
+        const auto day = dayOf(date);
         if (day.isValid()) {
             const int ago = int(day.daysTo(today) / 7);
             if (ago >= 0 && ago < 12)
@@ -502,11 +527,12 @@ QVariantMap Database::clockReport(const QStringList &names, int budget) {
             for (const auto &n : names)
                 q.addBindValue(n);
     };
-    // Les parties pas encore lues : une fois chacune, pendule ou non.
+    // Les parties pas encore lues : une fois chacune, pendule ou non, les récentes d'abord.
     QSqlQuery pending(db_);
     pending.setForwardOnly(true);
-    pending.prepare("SELECT id,pgn FROM games g WHERE +deleted=0 AND (white" + in + " OR black" + in +
-                    ") AND NOT EXISTS(SELECT 1 FROM clock_stats c WHERE c.game=g.id) LIMIT ?");
+    pending.prepare("SELECT id,pgn FROM games WHERE id IN (SELECT id FROM games g WHERE +deleted=0 AND (white" + in +
+                    " OR black" + in + ") AND NOT EXISTS(SELECT 1 FROM clock_stats c WHERE c.game=g.id) "
+                    "ORDER BY date DESC LIMIT ?)");
     bind(pending, 2);
     pending.addBindValue(budget);
     if (!pending.exec())
@@ -606,7 +632,7 @@ QVariantList Database::weeklyProgress(const QStringList &names, const QDate &tod
         return offset < 0 || offset >= 7 * weeks ? -1 : int(offset / 7);
     };
     if (!names.isEmpty()) {
-        clockReport(names, 2000); // la pendule des parties récentes, si elle n'est pas encore lue
+        clockReport(names, 500); // la pendule des parties récentes, si elle n'est pas encore lue
         QStringList marks;
         for (qsizetype i = 0; i < names.size(); ++i)
             marks << "?";

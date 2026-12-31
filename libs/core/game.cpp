@@ -161,9 +161,13 @@ chess::Board checkedBoard(const std::string &fen, bool variant960) {
         require(i == 4 ? value <= 255 : (value >= 1 && value <= 32000), "Compteur FEN hors limites.");
     }
     chess::Board board(chess::constants::STARTPOS, variant960);
-    require(board.setFen(fen), "FEN invalide.");
+    // Les champs relus, et non le texte reçu : la bibliothèque ne coupe qu'aux espaces, et
+    // prendrait un retour à la ligne ou une tabulation pour un droit de roque.
+    require(board.setFen(f[0] + ' ' + f[1] + ' ' + f[2] + ' ' + f[3] + ' ' + f[4] + ' ' + f[5]), "FEN invalide.");
     require(!board.isAttacked(board.kingSq(~board.sideToMove()), board.sideToMove()),
             "Le roi du camp qui vient de jouer est en échec.");
+    require(chess::attacks::attackers(board, ~board.sideToMove(), board.kingSq(board.sideToMove())).count() <= 2,
+            "Trois pièces donnent échec à la fois : aucune partie n’y mène.");
     return board;
 }
 

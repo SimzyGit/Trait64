@@ -4503,5 +4503,6 @@
   "À la portée de ce niveau : %1 % trouvent un bon coup.": "Під силу цьому рівню: хороший хід знаходять %1 %.",
   "À travailler d’abord": "Над чим працювати спершу",
   "Être la main": "Бути рукою",
-  "Être le cerveau": "Бути мозком"
+  "Être le cerveau": "Бути мозком",
+  "Trois pièces donnent échec à la fois : aucune partie n’y mène.": "Три фігури дають шах одночасно: така позиція неможлива в партії."
 }

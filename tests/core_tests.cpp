@@ -104,6 +104,10 @@ int main() {
             v::parseFen(v::Kind::Atomic, "rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 2");
         check(v::perft(v::Kind::Crazyhouse, zh, 3) == 185250 && v::perft(v::Kind::Atomic, atomic, 3) == 27247,
               "Variant perft with drops and explosions");
+        // Une position reçue où le roi se laisse prendre : la réserve n'écrit pas hors de sa place.
+        const auto open = v::parseFen(v::Kind::Crazyhouse, "4k3/8/8/8/8/8/8/4RK2[] w - - 0 7");
+        const auto taken = v::play(v::Kind::Crazyhouse, open, {4, 60});
+        check(taken.pocket == open.pocket && taken.fullmove == open.fullmove, "A captured king never lands in the pocket");
     }
     {
         // Tournoi de club : toutes-rondes, suisse et classement.
@@ -538,6 +542,9 @@ int main() {
         check(stationary.nodes[castled].san == "O-O", "960 castle SAN");
         check(t64::parsePgn(stationary.pgn()).at(0).pgn() == stationary.pgn(), "960 castling PGN round trip");
         rejects([] { t64::Game bad("k7/8/8/8/8/8/8/1K4RR w HG - 0 1", true); });
+        rejects([] { t64::Game bad("rk6/P2rp2p/pR1Q4/3p4/8/1N1P2R1/pqp2bPP/7K b - - 0 24"); }); // trois échecs à la fois
+        check(t64::checkedBoard("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNKBBRQN w KQkq\r\t- 0 1", true).getCastleString() == "FAha",
+              "A FEN pasted with a line break keeps its castling rights");
         auto epds = t64::parseEpd("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - id \"Start; "
                                   "position\"; bm e4 d4; hmvc 0; fmvn 1;\n");
         check(epds.size() == 1 && epds[0].tags.at("EPD_id") == "\"Start; position\"", "EPD quoted semicolon");

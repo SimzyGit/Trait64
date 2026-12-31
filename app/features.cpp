@@ -630,6 +630,7 @@ bool Controller::replaceLibrary(const QString &staged) {
     statisticsWorker_.waitForFinished();
     classifier_.waitForFinished();
     terrainStop_->store(true);
+    statsWorker_.waitForFinished();
     styleWorker_.waitForFinished();
     mistakeWorker_.waitForFinished();
     backupWorker_.waitForFinished();

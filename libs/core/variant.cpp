@@ -197,8 +197,8 @@ Position apply(Kind k, const Position &p, const Move &m) {
         if (kind(piece) == 'P' && m.to == p.enPassant && !p.board[m.to])
             captured = m.to + (us ? -8 : 8);
         if (captured >= 0) {
-            if (k == Kind::Crazyhouse) {
-                const char type = p.promoted[captured] ? 'P' : kind(p.board[captured]);
+            // Un roi « pris » vient d'une position reçue déjà illégale : il n'a pas de place en réserve.
+            if (const char type = p.promoted[captured] ? 'P' : kind(p.board[captured]); k == Kind::Crazyhouse && type != 'K') {
                 ++n.pocket[(us ? 0 : 5) + int(pocketOrder.find(type))];
             }
             n.board[captured] = 0;

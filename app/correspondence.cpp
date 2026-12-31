@@ -2,6 +2,7 @@
 // Les parties par correspondance : les relever sur le serveur, les ouvrir, envoyer un coup.
 #include "controller.h"
 #include "xfcc.h"
+#include "replies.h"
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QUrl>
@@ -28,10 +29,7 @@ void Controller::xfccCall(const QByteArray &body, bool move, std::function<void(
     xfccBusy_ = true;
     emit correspondenceChanged();
     auto *reply = xfccNetwork_->post(request, body);
-    connect(reply, &QNetworkReply::downloadProgress, reply, [reply](qint64 received) {
-        if (received > 32 * 1024 * 1024)
-            reply->abort();
-    });
+    t64::limitReply(reply, 32 * 1024 * 1024);
     connect(reply, &QNetworkReply::finished, this, [this, reply, done = std::move(done)] {
         reply->deleteLater();
         xfccBusy_ = false;

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "broadcasts.h"
+#include "replies.h"
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -99,6 +100,7 @@ void Broadcasts::get(const QString &url, const QByteArray &accept,
     request.setRawHeader("User-Agent", "Trait64-broadcasts/1.0");
     auto *reply = network_->get(request);
     replies_ << reply;
+    limitReply(reply, 64 * 1024 * 1024);
     connect(reply, &QNetworkReply::finished, this, [this, reply, done] {
         replies_.removeAll(reply);
         reply->deleteLater();

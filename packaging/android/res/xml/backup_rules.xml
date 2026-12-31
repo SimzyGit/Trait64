@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 et avant : la bibliothèque se sauvegarde, pas les réglages, qui portent les
+     jetons Lichess. Qt les range dans l'un ou l'autre de ces dossiers selon sa version. -->
+<full-backup-content>
+    <exclude domain="file" path=".config"/>
+    <exclude domain="file" path="settings"/>
+</full-backup-content>

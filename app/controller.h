@@ -334,7 +334,8 @@ class Controller : public QObject {
     // Extensions des utilisateurs (extensions.cpp).
     QVariantList extensions() const;
     bool extensionRunning() const { return extensionRunning_; }
-    Q_INVOKABLE QString extensionsFolder() const;
+    QString extensionsFolder() const;
+    Q_INVOKABLE void openExtensionsFolder() const;
     Q_INVOKABLE void createExtension(const QString &name);
     Q_INVOKABLE void runExtension(const QString &id);
     Q_INVOKABLE void addBookmark(const QString &name = {});
@@ -524,7 +525,8 @@ class Controller : public QObject {
     Q_INVOKABLE QString weakestSkill() const;
     // Statistiques d'un profil, tous ses comptes réunis, plus ses classements FIDE.
     // `filter` : {days, side, cadence, ending, strength, account} ; un champ absent garde tout.
-    Q_INVOKABLE QVariantMap personalStats(int profileIndex, const QVariantMap &filter = {}) const;
+    // Répond par statsReady : vingt mille parties prennent une demi-seconde, hors du fil de l'interface.
+    Q_INVOKABLE void requestStats(int profileIndex, const QVariantMap &filter = {});
     // Le style de jeu du profil, mesuré dans ses 300 dernières parties et comparé à un
     // échantillon de la bibliothèque : métriques et traits marquants (codes traduits par l'interface).
     Q_INVOKABLE void requestStyle(int profileIndex); // répond par styleReady
@@ -1290,6 +1292,7 @@ class Controller : public QObject {
     void importsChanged();
     void repertoiresChanged();
     void wastedWinsReady(int profileIndex, const QVariantList &games);
+    void statsReady(int profileIndex, const QVariantMap &stats);
     void styleReady(int profileIndex, const QVariantMap &style);
     void terrainsReady(int profileIndex, const QVariantMap &report);
     void endingsReady(int profileIndex, const QVariantMap &report);
@@ -1911,6 +1914,8 @@ class Controller : public QObject {
     void updateStatistics();
     QFutureWatcher<bool> statisticsWorker_;
     bool classifyAnnounces_ = false;
+    QFutureWatcher<QVariantMap> statsWorker_;
+    std::optional<std::pair<int, QVariantMap>> statsNext_; // demandé pendant le calcul précédent
     QFutureWatcher<QVariantMap> styleWorker_;
     int styleNext_ = -1;
     int terrainAsked_ = 0, endingAsked_ = 0;

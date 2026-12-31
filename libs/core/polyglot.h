@@ -9,7 +9,7 @@
 
 namespace t64 {
 struct BookMove {
-    chess::Move move;
+    chess::Move move = chess::Move::NO_MOVE;
     std::uint32_t weight = 0;
 };
 

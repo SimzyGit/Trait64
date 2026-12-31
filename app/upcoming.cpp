@@ -3,6 +3,7 @@
 // tant qu'on n'ouvre pas la fenêtre, et seule la fédération demandée est envoyée.
 #include "controller.h"
 #include "upcoming.h"
+#include "replies.h"
 #include <QLocale>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
@@ -64,10 +65,7 @@ void Controller::fetchTournaments(const QString &federation) {
     request.setRawHeader("X-Requested-With", "XMLHttpRequest");
     request.setTransferTimeout(20000);
     auto *reply = upcomingNetwork_->get(request);
-    connect(reply, &QNetworkReply::downloadProgress, reply, [reply](qint64 received, qint64) {
-        if (received > 8 * 1024 * 1024)
-            reply->abort();
-    });
+    t64::limitReply(reply, 8 * 1024 * 1024);
     connect(reply, &QNetworkReply::finished, this, [this, reply, federation] {
         reply->deleteLater();
         upcoming_ = {{"running", false}, {"federation", federation}, {"at", QDateTime::currentDateTime()}};

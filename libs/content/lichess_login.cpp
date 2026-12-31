@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "lichess_login.h"
+#include "replies.h"
 #include <QCryptographicHash>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -146,7 +147,7 @@ void LichessLogin::exchange(const QString &code) {
 
 void LichessLogin::identify(const QString &token) {
     QNetworkRequest request(QUrl(base_ + "/api/account"));
-    request.setRawHeader("Authorization", "Bearer " + token.toUtf8());
+    authorize(request, token);
     request.setTransferTimeout(30000);
     auto *reply = network_->get(request);
     connect(reply, &QNetworkReply::finished, this, [this, reply, token] {

@@ -448,7 +448,11 @@ int main(int argc, char **argv) {
                 return 0;
             time("sortie de répertoire", [&] { c.repertoireExit(); });
             time("style de jeu (demande)", [&] { c.requestStyle(0); });
-            time("statistiques du profil", [&] { c.personalStats(0); });
+            time("statistiques (demande)", [&] { c.requestStats(0); });
+            {
+                QSignalSpy ready(&c, &Controller::statsReady);
+                time("statistiques (réponse)", [&] { ready.wait(30000); });
+            }
             time("tableau de bord", [&] { c.skillDashboard(0); });
             time("performances FIDE", [&] { c.performanceReport(0); });
             time("journal des tournois", [&] { c.tournamentLog(0); });
@@ -1652,6 +1656,16 @@ int main(int argc, char **argv) {
                           return false;
                       }, 10000),
                       "A repertoire is built from one's own games");
+                {
+                    QSignalSpy stats(&q, &Controller::statsReady);
+                    q.requestStats(0);
+                    q.requestStats(0, {{"side", -1}}); // pendant le premier calcul : seul ce filtre compte
+                    q.requestStats(7);
+                    check(QTest::qWaitFor([&] { return stats.size() == 2; }, 10000) &&
+                              !stats[0][1].toMap()["ready"].toBool() && stats[1][0].toInt() == 0 &&
+                              stats[1][1].toMap()["ready"].toBool() && !stats[1][1].toMap().contains("clock"),
+                          "Statistics are measured in the background, for the last filter asked");
+                }
                 {
                     QSignalSpy style(&q, &Controller::styleReady);
                     q.requestStyle(0);

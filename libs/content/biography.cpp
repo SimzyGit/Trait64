@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "biography.h"
+#include "replies.h"
 #include <QHash>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -92,6 +93,7 @@ void Biography::fetch(const QString &name, const QString &language) {
     request.setRawHeader("Accept", "application/json");
     auto *reply = network_->get(request);
     reply_ = reply;
+    limitReply(reply, 4 * 1024 * 1024);
     connect(reply, &QNetworkReply::finished, this, [this, reply, name, spoken] {
         reply->deleteLater();
         if (reply != reply_)

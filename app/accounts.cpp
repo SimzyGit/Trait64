@@ -3,6 +3,7 @@
 // each sync only asks for the games played since the previous one.
 #include "controller.h"
 #include "sounds.h"
+#include "replies.h"
 #include <QClipboard>
 #include <QDesktopServices>
 #include <QGuiApplication>
@@ -324,7 +325,7 @@ void Controller::sendLichessBatch(const QStringList &batches, const QString &tit
     const auto request = [this](const QString &path) {
         QNetworkRequest r(QUrl("https://lichess.org/api/study" + path));
         r.setRawHeader("User-Agent", "Trait64 (https://github.com/SimzyGit/Trait64)");
-        r.setRawHeader("Authorization", "Bearer " + lichessToken().toUtf8());
+        t64::authorize(r, lichessToken());
         r.setHeader(QNetworkRequest::ContentTypeHeader, "application/x-www-form-urlencoded");
         r.setTransferTimeout(30000);
         return r;

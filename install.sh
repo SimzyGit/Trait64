@@ -31,7 +31,7 @@ if [[ "${mode}" == "uninstall" ]]; then
     done
     # Le paquet Debian ne se retire pas en effaçant des fichiers : sans ce passage, qui
     # l'avait installé s'entendait dire « désinstallé » avec le logiciel toujours en place.
-    if command -v dpkg-query >/dev/null && dpkg-query -W -f='${Status}' trait64 2>/dev/null | grep -q "^install ok installed$"; then
+    if [[ "$(dpkg-query -W -f='${Status}' trait64 2>/dev/null || true)" == "install ok installed" ]]; then
         echo "Paquet Debian trait64 détecté : retrait avec apt-get, votre mot de passe peut être demandé."
         if command -v sudo >/dev/null; then
             sudo apt-get remove --assume-yes trait64

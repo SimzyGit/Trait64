@@ -637,6 +637,8 @@ Controller::~Controller() {
         cancelReport_->store(true);
     reportWorker_.waitForFinished();
     terrainStop_->store(true);
+    disconnect(&statsWorker_, nullptr, this, nullptr);
+    statsWorker_.waitForFinished();
     disconnect(&styleWorker_, nullptr, this, nullptr);
     styleWorker_.waitForFinished();
     mistakeWorker_.waitForFinished();

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "online.h"
+#include "replies.h"
 #include <QDateTime>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -154,13 +155,10 @@ void OnlineGames::get(const QUrl &url, const char *accept, const std::function<v
     request.setRawHeader("User-Agent", userAgent);
     request.setRawHeader("Accept", accept);
     if (!token_.isEmpty() && url.host() == "lichess.org")
-        request.setRawHeader("Authorization", "Bearer " + token_.toUtf8());
+        authorize(request, token_);
     request.setTransferTimeout(60000);
     reply_ = network_->get(request);
-    connect(reply_, &QNetworkReply::downloadProgress, this, [this](qint64 received, qint64) {
-        if (received > maxBytes && reply_)
-            reply_->abort();
-    });
+    limitReply(reply_, maxBytes);
     connect(reply_, &QNetworkReply::finished, this, [this, reply = reply_.data(), done] {
         reply->deleteLater();
         const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();

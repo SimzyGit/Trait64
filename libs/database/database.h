@@ -352,8 +352,9 @@ class Database {
     // faute déjà connue compte une fois de plus au lieu de se doubler. {games, found, again}.
     QVariantMap harvestMistakes(const QStringList &names, int budget = 200);
     // Marque « peersFind » les fautes que les joueurs de son niveau évitent, « peersMiss » les
-    // autres. `found` reçoit la position et le bon coup.
-    void labelPeers(const std::function<bool(const QString &fen, const QString &uci)> &found, int budget = 500);
+    // autres. `found` reçoit la position et le bon coup ; `stop` garde ce qui est déjà jugé.
+    void labelPeers(const std::function<bool(const QString &fen, const QString &uci)> &found, const std::atomic_bool &stop,
+                    int budget = 500);
     // La partie d'où vient un exercice : {game, ply, played, white, black, date, times}.
     QVariantMap puzzleOrigin(qint64 puzzle) const;
     // Où ces fautes se commettent : {tag, count, left} par thème, le plus fréquent d'abord.

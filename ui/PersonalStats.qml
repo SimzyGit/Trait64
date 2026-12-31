@@ -20,8 +20,8 @@ ScrollView {
     // Ce qu'on garde des parties ; vide, tout.
     property var filter: ({})
     readonly property bool filtered: Object.keys(filter).some(k => !!filter[k])
-    function keep(key, value) { filter = Object.assign({}, filter, {[key]: value}); stats = backend.personalStats(profileIndex, filter) }
-    function refresh() { stale = false; stats = backend.personalStats(profileIndex, filter); backend.requestStyle(profileIndex) }
+    function keep(key, value) { filter = Object.assign({}, filter, {[key]: value}); backend.requestStats(profileIndex, filter) }
+    function refresh() { stale = false; backend.requestStats(profileIndex, filter); backend.requestStyle(profileIndex) }
     onVisibleChanged: if (visible && stale) refresh()
     readonly property var styleLabels: ({
         checks: qsTr("Échecs donnés, pour 100 coups"), captures: qsTr("Prises, pour 100 coups"),
@@ -43,8 +43,12 @@ ScrollView {
     Component.onCompleted: refresh()
     Connections { target: root.backend
         function onLibraryChanged() { if (root.visible) root.refresh(); else root.stale = true }
+        function onStatsReady(index, stats) { if (index === root.profileIndex) root.stats = stats }
         function onStyleReady(index, style) { if (index === root.profileIndex) root.style = style }
     }
+    // La page remplit sa place et défile : la hauteur du contenu, qui change quand les chiffres
+    // arrivent, n'a pas à remettre en forme ce qui l'entoure.
+    implicitHeight: 0
     contentWidth: availableWidth; clip: true
     ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
     ColumnLayout {
@@ -71,7 +75,7 @@ ScrollView {
             text: qsTr("Aucune partie ne correspond à ces choix.")
         }
         Label {
-            visible: !root.filtered && (!root.stats.ready || ((root.stats.cadences || []).length === 0))
+            visible: !root.filtered && root.stats.ready !== undefined && (!root.stats.ready || ((root.stats.cadences || []).length === 0))
             Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText
             text: qsTr("Aucune partie de ce profil dans la bibliothèque : rattachez-lui un compte et synchronisez-le.")
         }
