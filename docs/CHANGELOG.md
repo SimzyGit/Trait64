@@ -50,6 +50,7 @@
 
 - **Sans fenêtre** : `trait64 import`, `trait64 export` et `trait64 analyse`, pour un terminal ou une tâche planifiée ; `trait64 --help` donne les options.
 - **Ouvrir un PGN depuis le gestionnaire de fichiers**, et les liens `trait64://`.
+- **Blocage corrigé** : changer vite de structure de pions pouvait figer l'application, surtout sur un appareil à peu de cœurs.
 
 **Plus léger**
 

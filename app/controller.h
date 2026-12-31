@@ -1553,6 +1553,7 @@ class Controller : public QObject {
     mutable QVariantMap dayGame_;
     mutable std::pair<QDate, QString> dayGameKey_;
     QVariantList formationGames_;
+    std::shared_ptr<std::atomic_int> formationRun_ = std::make_shared<std::atomic_int>(0);
     QVariantMap novelties_;
     t64::Simul *simul_ = nullptr;
     QTcpServer *overlay_ = nullptr;
