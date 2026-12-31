@@ -11,8 +11,12 @@
 #include <QSGRendererInterface>
 #include <QScopeGuard>
 #include <functional>
+#ifdef __GLIBC__
+#include <malloc.h>
+#endif
 #include <QDebug>
 #include <QDir>
+#include <QMouseEvent>
 #include <QFile>
 #include <QElapsedTimer>
 #include <QFont>
@@ -244,6 +248,17 @@ static int openTrait64(Application &app, const QString &data, bool smoke, const 
                     if (menu)
                         opened->setProperty("currentIndex", 0);
                 }
+            // Une disposition des panneaux, en JSON comme dans les préférences.
+            if (const auto dock = qEnvironmentVariable("T64_SCREENSHOT_DOCK"); !dock.isEmpty()) {
+                QVariant layout;
+                QMetaObject::invokeMethod(window, "parseDock", Q_RETURN_ARG(QVariant, layout), Q_ARG(QVariant, dock));
+                window->setProperty("dockLayout", layout);
+            }
+            // Le pointeur de l'écran virtuel attend en haut à gauche, sur un bouton dont l'infobulle
+            // se retrouvait sur chaque image.
+            const QPointF corner(window->width() - 1, window->height() - 1);
+            QMouseEvent away(QEvent::MouseMove, corner, corner, Qt::NoButton, Qt::NoButton, Qt::NoModifier);
+            QCoreApplication::sendEvent(window, &away);
             // Un panneau de l'analyse : « human », « graph »…
             if (const auto panel = qEnvironmentVariable("T64_SCREENSHOT_PANEL"); !panel.isEmpty())
                 QMetaObject::invokeMethod(window, "showPanel", Q_ARG(QVariant, panel));
@@ -305,6 +320,11 @@ static int headless(int argc, char *argv[]) {
 int main(int argc, char *argv[]) {
     QElapsedTimer launch;
     launch.start();
+#ifdef __GLIBC__
+    // Chaque fil garde sinon pour lui la mémoire de ses calculs : après quelques filtres sur les
+    // statistiques, le double de ce qui sert.
+    mallopt(M_ARENA_MAX, 2);
+#endif
     argc = Controller::trustedArguments(argc, argv);
     if (argc > 1 && t64::isHeadless({QString(), QString::fromLocal8Bit(argv[1])}))
         return headless(argc, argv);

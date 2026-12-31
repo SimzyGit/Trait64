@@ -68,8 +68,18 @@ void openJournal(const QString &folder) {
     journalHandle = file.handle();
     void *warm[1];
     backtrace(warm, 1); // la première fois charge une bibliothèque : pas dans le gestionnaire
+    // Une pile à part : quand c'est un appel sans fin qui a rempli l'autre, il en faut une
+    // pour l'écrire.
+    static char spare[64 * 1024];
+    stack_t stack{};
+    stack.ss_sp = spare;
+    stack.ss_size = sizeof spare;
+    sigaltstack(&stack, nullptr);
+    struct sigaction action {};
+    action.sa_handler = onFatalSignal;
+    action.sa_flags = SA_ONSTACK;
     for (int number : {SIGSEGV, SIGABRT, SIGBUS, SIGFPE, SIGILL})
-        std::signal(number, onFatalSignal);
+        sigaction(number, &action, nullptr);
 #endif
 }
 QFileInfoList automaticCopies(const QString &data) {

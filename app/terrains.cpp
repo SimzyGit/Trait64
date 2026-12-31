@@ -86,7 +86,7 @@ void Controller::requestTerrains(int profileIndex) {
     });
     watcher->setFuture(QtConcurrent::run([path = db_->path(), names, mine, stop = terrainStop_]() -> QVariantMap {
         try {
-            t64::Database db(path);
+            t64::Database db(path, t64::Database::readOnceKib);
             auto report = db.terrainReport(names, 20000, stop.get());
             if (!mine.isEmpty())
                 report.insert(terrainPlan(db.terrainReport(mine, 20000, stop.get()), report));
@@ -114,7 +114,7 @@ void Controller::requestEndings(int profileIndex) {
     });
     watcher->setFuture(QtConcurrent::run([path = db_->path(), names, stop = endingStop_]() -> QVariantMap {
         try {
-            return t64::Database(path).endingReport(names, stop);
+            return t64::Database(path, t64::Database::readOnceKib).endingReport(names, stop);
         } catch (const std::exception &e) {
             return {{"games", 0}, {"error", QString::fromUtf8(e.what())}};
         }

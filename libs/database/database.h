@@ -58,7 +58,10 @@ int gameSpeed(const QString &event, const QString &header);
 
 class Database {
   public:
-    explicit Database(const QString &path);
+    static constexpr int defaultCacheKib = 32 * 1024;
+    // Un bilan lit chaque partie une seule fois : garder ses pages ne servirait à personne.
+    static constexpr int readOnceKib = 4 * 1024;
+    explicit Database(const QString &path, int cacheKib = defaultCacheKib);
     ~Database();
     Database(const Database &) = delete;
     Database &operator=(const Database &) = delete;
@@ -515,7 +518,6 @@ class Database {
     static constexpr int indexedPlies = 40;
     // Cache de pages d'une connexion ordinaire. Celui de SQLite, 2 Mo, fait relire le
     // disque à chaque recherche dès que la bibliothèque compte quelques milliers de parties.
-    static constexpr int defaultCacheKib = 32 * 1024;
     static qint64 materialCode(std::string_view fen);
     static qint64 materialCode(const QString &pieces);
     // Placement partiel : « Ke1 Pd4 pd5 » — une lettre de pièce (majuscule pour les

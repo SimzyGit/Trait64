@@ -81,6 +81,10 @@ int showcaseProbe(const QString &directory, const QString &output) {
         int shot = 0;
         const auto film = [&](int count) {
             for (int i = 0; i < count; ++i) {
+                // Loin du bouton du coin, dont l'infobulle restait sur toute l'animation.
+                const QPointF corner(window->width() - 1, window->height() - 1);
+                QMouseEvent away(QEvent::MouseMove, corner, corner, Qt::NoButton, Qt::NoButton, Qt::NoModifier);
+                QCoreApplication::sendEvent(window, &away);
                 QTest::qWait(60);
                 window->grabWindow().save(QString("%1/%2.png").arg(frames).arg(++shot, 4, 10, QChar('0')));
             }

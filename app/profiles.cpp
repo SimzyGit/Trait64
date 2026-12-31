@@ -662,7 +662,7 @@ QVariantMap Controller::ratingForecast(const QVariantMap &player, const QVariant
 namespace {
 QVariantMap measureStats(const QString &path, const QStringList &names, const t64::StatsFilter &filter) {
     try {
-        t64::Database db(path);
+        t64::Database db(path, t64::Database::readOnceKib);
         auto stats = db.personalStats(names, QDate::currentDate(), filter);
         // La pendule, lue dans les [%clk] : temps par phase, zeitnot, parties perdues au temps.
         // Elle se compte sur toutes les parties : un filtre la rendrait trompeuse.
@@ -726,7 +726,7 @@ namespace {
 // Le style mesuré sur sept cents parties relues : calculé hors du fil de l'interface.
 QVariantMap measureStyle(const QString &path, const QStringList &names) {
     try {
-        const t64::Database db(path);
+        const t64::Database db(path, t64::Database::readOnceKib);
         t64::StyleCounts mine, others;
         for (const auto &[pgn, white] : db.playerPgns(names, 300))
             for (const auto &game : t64::parsePgn(pgn.toStdString(), 1))

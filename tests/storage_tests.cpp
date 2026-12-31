@@ -671,6 +671,11 @@ int main(int argc, char **argv) {
                           blitz["flaggedShare"].toInt() == 100 && blitz["perMove"].toList()[0].toDouble() == 88,
                       "The clock report groups games by time control, with time trouble and losses on time");
                 check(clocks.clockReport({"Moi"})["games"].toInt() == 4, "Clock readings are kept, not counted twice");
+                // Chess.com écrit l'heure après le coup : 2:59,9 reste une partie en trois minutes.
+                games.replace("1. e4 {[%clk 0:03:00]}", "1. e4 {[%clk 0:02:59.9]}").replace("180+2", "180").replace("\"Moi\"", "\"Autre\"");
+                clocks.importGames(t64::parsePgn(games.toStdString()));
+                check(clocks.clockReport({"Autre"})["cadences"].toList().value(0).toMap()["cadence"] == "blitz",
+                      "A three-minute game stays blitz when its first clock reads 2:59.9");
                 {
                     // La même faute dans deux parties : un seul exercice, qui repasse en tête.
                     t64::Database faults(dir.filePath("fautes.sqlite"));

@@ -572,47 +572,60 @@ QVariantMap Database::clockReport(const QStringList &names, int budget) {
             throw;
         }
     }
-    // Par cadence, d'après le temps initial : bullet, blitz, rapide, lente.
+    // La cadence est celle des cartes et des filtres : la première pendule lue ne la donne pas,
+    // Chess.com écrit 2:59,9 après le premier coup d'une partie en trois minutes.
     QSqlQuery q(db_);
     q.setForwardOnly(true);
-    q.prepare("SELECT CASE WHEN c.start<180 THEN 0 WHEN c.start<600 THEN 1 WHEN c.start<1800 THEN 2 ELSE 3 END k,"
-              "COUNT(*),SUM(c.spent0),SUM(c.spent1),SUM(c.spent2),SUM(c.moves0),SUM(c.moves1),SUM(c.moves2),"
-              "SUM(c.zeitnot),SUM(c.flagged),SUM(c.long_thinks),MAX(c.longest),"
-              "SUM(CASE WHEN g.result=(CASE c.side WHEN 0 THEN '0-1' ELSE '1-0' END) THEN 1 ELSE 0 END) "
+    q.prepare("SELECT substr(g.pgn,1,1500),c.spent0,c.spent1,c.spent2,c.moves0,c.moves1,c.moves2,c.zeitnot,c.flagged,"
+              "c.long_thinks,c.longest,g.result=(CASE c.side WHEN 0 THEN '0-1' ELSE '1-0' END) "
               "FROM clock_stats c JOIN games g ON g.id=c.game WHERE g.deleted=0 AND c.start>0 AND "
-              "c.side=CASE WHEN g.white" + in + " THEN 0 ELSE 1 END AND (g.white" + in + " OR g.black" + in +
-              ") GROUP BY k ORDER BY k");
+              "c.side=CASE WHEN g.white" + in + " THEN 0 ELSE 1 END AND (g.white" + in + " OR g.black" + in + ")");
     bind(q, 3);
     if (!q.exec())
         throw std::runtime_error(q.lastError().text().toStdString());
-    static const char *const keys[] = {"bullet", "blitz", "rapid", "classical"};
-    QVariantList cadences;
+    struct Clocked {
+        int games = 0, zeitnot = 0, flagged = 0, longThinks = 0, losses = 0;
+        double spent[3]{}, longest = 0;
+        int moves[3]{};
+    };
+    QHash<QString, Clocked> speeds;
     int clocked = 0;
     while (q.next()) {
-        const int games = q.value(1).toInt();
-        clocked += games;
-        if (games < 3) // trop peu pour dire quoi que ce soit
+        auto header = q.value(0).toString();
+        if (const auto moves = header.indexOf("]\n\n"); moves > 0)
+            header.truncate(moves + 2);
+        auto &s = speeds[cadenceOf(header)];
+        ++clocked, ++s.games;
+        for (int p = 0; p < 3; ++p) {
+            s.spent[p] += q.value(1 + p).toDouble();
+            s.moves[p] += q.value(4 + p).toInt();
+        }
+        s.zeitnot += q.value(7).toInt();
+        s.flagged += q.value(8).toInt();
+        s.longThinks += q.value(9).toInt();
+        s.longest = std::max(s.longest, q.value(10).toDouble());
+        s.losses += q.value(11).toInt();
+    }
+    QVariantList cadences;
+    for (const auto *key : {"bullet", "blitz", "rapid", "classical"}) {
+        const auto s = speeds.value(key);
+        if (s.games < 3) // trop peu pour dire quoi que ce soit
             continue;
-        double spent[3], total = 0;
+        const double total = s.spent[0] + s.spent[1] + s.spent[2];
         QVariantList perMove, share;
         for (int p = 0; p < 3; ++p) {
-            spent[p] = q.value(2 + p).toDouble();
-            total += spent[p];
-            const int moves = q.value(5 + p).toInt();
-            perMove << (moves > 0 ? QVariant(std::round(10 * spent[p] / moves) / 10) : QVariant());
+            perMove << (s.moves[p] > 0 ? QVariant(std::round(10 * s.spent[p] / s.moves[p]) / 10) : QVariant());
+            share << (total > 0 ? int(std::lround(100 * s.spent[p] / total)) : 0);
         }
-        for (const double part : spent)
-            share << (total > 0 ? int(std::lround(100 * part / total)) : 0);
-        const int losses = q.value(12).toInt(), flagged = q.value(9).toInt();
-        cadences << QVariantMap{{"cadence", keys[std::clamp(q.value(0).toInt(), 0, 3)]},
-                                {"games", games},
+        cadences << QVariantMap{{"cadence", key},
+                                {"games", s.games},
                                 {"perMove", perMove},
                                 {"share", share},
-                                {"zeitnot", int(std::lround(100. * q.value(8).toInt() / games))},
-                                {"flagged", flagged},
-                                {"flaggedShare", losses > 0 ? int(std::lround(100. * flagged / losses)) : 0},
-                                {"longThinks", std::round(10. * q.value(10).toInt() / games) / 10},
-                                {"longest", int(std::lround(q.value(11).toDouble()))}};
+                                {"zeitnot", int(std::lround(100. * s.zeitnot / s.games))},
+                                {"flagged", s.flagged},
+                                {"flaggedShare", s.losses > 0 ? int(std::lround(100. * s.flagged / s.losses)) : 0},
+                                {"longThinks", std::round(10. * s.longThinks / s.games) / 10},
+                                {"longest", int(std::lround(s.longest))}};
     }
     return {{"games", clocked}, {"cadences", cadences}};
 }

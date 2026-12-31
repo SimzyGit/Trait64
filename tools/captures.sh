@@ -30,8 +30,11 @@ shot() { # nom page variables…
     wait
 }
 shot analysis 2 T64_SCREENSHOT_GAME="$game" T64_SCREENSHOT_ANALYSE=1
+shot humans 2 T64_SCREENSHOT_GAME="$game" T64_SCREENSHOT_ANALYSE=1 T64_SCREENSHOT_WAIT=5000 \
+    T64_SCREENSHOT_DOCK='{"right": [{"panels": ["notation", "notes"], "current": 0}, {"panels": ["human", "engine", "graph"], "current": 0}]}'
 shot analysis-dark 2 T64_SCREENSHOT_GAME="$game" T64_SCREENSHOT_ANALYSE=1 T64_SCREENSHOT_THEME=dark
 shot croissant 2 T64_SCREENSHOT_GAME="$game" T64_SCREENSHOT_ANALYSE=1 T64_SCREENSHOT_STYLE=croissant
+shot chessbase 2 T64_SCREENSHOT_GAME="$game" T64_SCREENSHOT_ANALYSE=1 T64_SCREENSHOT_STYLE=chessbase
 shot library 1
 shot openings 3 T64_SCREENSHOT_MOVES="e2e4 e7e5 g1f3"
 shot players 6 T64_SCREENSHOT_PLAYER="Nakamura,Hi"
@@ -39,6 +42,7 @@ shot charts 1 T64_PREVIEW=libraryCharts
 shot appearance 1 T64_PREVIEW=appearance
 shot palette 1 T64_PREVIEW=commands
 shot formations 4 T64_PREVIEW=formations T64_SCREENSHOT_WAIT=6000
+shot statistics 7 T64_SCREENSHOT_PROFILE="Carlsen,M" T64_SCREENSHOT_CLICK=profileStatsTab T64_SCREENSHOT_WAIT=4000
 shot performances 7 T64_SCREENSHOT_PROFILE="Carlsen,M" T64_SCREENSHOT_CLICK=profilePerformancesTab
 # Le téléphone, au double de sa taille pour rester net.
 phone="T64_MOBILE=1 QT_SCALE_FACTOR=2 T64_SCREENSHOT_WIDTH=390 T64_SCREENSHOT_HEIGHT=780"

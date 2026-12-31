@@ -33,7 +33,9 @@ Sans compte, sans cloud, sans publicité, sans télémétrie.
 | 🗂️ **Une vraie base de parties** | Import PGN de centaines de milliers de parties, reprenable s’il est interrompu ; trier plus d’un million de parties prend une fraction de seconde. Lit directement les bases **ChessBase** (`.cbh`, `.2cbh` de ChessBase 18, archives `.cbv` et `.cbz`) et **SCID** (`.si3`, `.si4`, `.si5`), et sait en écrire. Les tournois retransmis, TWIC et la base élite de Lichess se téléchargent d’un clic. |
 | 🔍 **Une recherche de pro** | Joueur, ouverture, Elo, date, position exacte, structure de pions, manœuvre d’une pièce, finale atteinte, requêtes CQL. |
 | 📈 **L’analyse expliquée** | Stockfish ou tout moteur UCI, plusieurs lignes, probabilités gain/nulle/perte. Le bilan de partie donne votre précision par phase et explique chaque faute. |
+| 🧠 **Ce qu’un humain jouerait** | **Maia-3** est intégré et marche sans connexion : il prédit le coup d’un vrai joueur, de 600 à 2600. Jouez contre lui, ou voyez à côté de Stockfish ce que choisissent les joueurs de votre niveau, si la position est difficile et qui la gagne d’ordinaire. |
 | 🎯 **Votre préparation, vérifiée** | Vos répertoires et vos parties sont au même endroit : Trait64 vous montre où vous quittez votre préparation, et ce que ça vous coûte. Avant une partie, une fiche d’une page résume l’adversaire et votre plan, jusqu’aux structures de pions à viser contre lui. |
+| 📊 **Vos parties, comprises** | Statistiques par période, cadence, couleur et force de l’adversaire, vos pires ouvertures avec un bouton pour les travailler, la façon dont vos parties finissent et la carte du monde de vos adversaires. |
 | 🏋️ **Un entraînement qui vous suit** | Une séance de 20 minutes prête chaque jour, seize structures de pions au choix, visualisation, conversion d’un avantage. Vos parties Lichess et Chess.com sont relues, et vos propres fautes reviennent juste avant d’être oubliées, jusqu’à être acquises. Dix mille puzzles inclus. |
 | 📚 **Vos livres à côté de l’échiquier** | Votre dossier de PDF et d’EPUB, rangé comme vos études : un clic sur un diagramme le pose sur l’échiquier, un clic sur les coups les joue. On surligne et on annote sans toucher au fichier. Et 50 parties commentées par Capablanca et Tarrasch, 36 finales à jouer. |
 | 🧑‍🏫 **Un mode entraîneur** | Transformez une étude en exercice : une question, des indices, des points, des erreurs expliquées. Exportez-le en page web pour vos élèves. |
@@ -45,9 +47,28 @@ Sans compte, sans cloud, sans publicité, sans télémétrie.
 
 ## En images
 
-![Trait64 : échiquier, notation, Stockfish et arbre d’ouvertures de la bibliothèque](docs/screenshots/analysis.png)
+### À vous de choisir
+
+Trois présentations toutes faites, un thème clair et un thème sombre, ou votre propre disposition des barres et des panneaux. On en change quand on veut dans les paramètres : vos parties ne bougent pas.
 
 <table>
+<tr>
+<td width="50%"><img src="docs/screenshots/analysis.png" alt="Présentation Trait64"><br><b>Trait64</b> — barre latérale repliable, et en haut les commandes de la page ouverte.</td>
+<td width="50%"><img src="docs/screenshots/croissant.png" alt="Présentation En Croissant"><br><b>En Croissant</b> — barre latérale à gauche et barre de menus classique.</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/chessbase.png" alt="Présentation ChessBase"><br><b>ChessBase</b> — ruban de commandes et fenêtres en onglets.</td>
+<td width="50%"><img src="docs/screenshots/analysis-dark.png" alt="Thème sombre"><br><b>Thème sombre</b> — avec n’importe laquelle des trois, pour les longues soirées d’analyse.</td>
+</tr>
+</table>
+
+### Page par page
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/humans.png" alt="Humains"><br><b>Humains</b> — ce que jouent ici les joueurs de votre niveau, à côté du moteur.</td>
+<td width="50%"><img src="docs/screenshots/statistics.png" alt="Vos statistiques"><br><b>Vos statistiques</b> — classement par cadence, filtres, ouvertures à travailler.</td>
+</tr>
 <tr>
 <td width="50%"><img src="docs/screenshots/library.png" alt="Bibliothèque de parties"><br><b>Bibliothèque</b> — 7 819 parties, triées et filtrées à la volée.</td>
 <td width="50%"><img src="docs/screenshots/openings.png" alt="Explorateur d’ouvertures"><br><b>Ouvertures</b> — chaque suite jouée dans votre base, avec ses scores.</td>
@@ -55,10 +76,6 @@ Sans compte, sans cloud, sans publicité, sans télémétrie.
 <tr>
 <td><img src="docs/screenshots/charts.png" alt="Graphiques de la bibliothèque"><br><b>Statistiques</b> — résultats, années et niveau de la sélection.</td>
 <td><img src="docs/screenshots/players.png" alt="Joueurs de la bibliothèque"><br><b>Joueurs</b> — une fiche par joueur : scores, ouvertures, adversaires.</td>
-</tr>
-<tr>
-<td><img src="docs/screenshots/analysis-dark.png" alt="Thème sombre"><br><b>Thème sombre</b> — pour les longues soirées d’analyse.</td>
-<td><img src="docs/screenshots/croissant.png" alt="Interface avec barre latérale"><br><b>Deux interfaces</b> — ruban façon ChessBase ou barre latérale façon En Croissant.</td>
 </tr>
 <tr>
 <td><img src="docs/screenshots/appearance.png" alt="Apparence"><br><b>Apparence</b> — jeux de pièces, une vingtaine de plateaux, vos propres pièces SVG.</td>
@@ -147,7 +164,7 @@ Sur un système trop ancien, ou s’il manque une bibliothèque graphique, l’A
 Le paquet Debian s’installe depuis un terminal : le double-clic ne mène nulle part, Debian n’installant plus d’installateur graphique de `.deb` par défaut.
 </details>
 
-**Un moteur, ensuite.** Aucun n’est imposé ni incorporé. Installez Stockfish depuis votre distribution (`sudo apt install stockfish`), ou prenez Stockfish, Arasan ou PlentyChess dans **Moteur → Télécharger un moteur**.
+**Un moteur, ensuite.** Maia-3, qui joue comme un humain, est inclus ; pour l’analyse la plus forte, ajoutez le moteur de votre choix. Installez Stockfish depuis votre distribution (`sudo apt install stockfish`), ou prenez Stockfish, Arasan ou PlentyChess dans **Moteur → Télécharger un moteur**.
 
 ## Premiers pas
 
@@ -175,11 +192,13 @@ Le paquet Debian s’installe depuis un terminal : le double-clic ne mène nulle
 <summary><b>Analyse</b></summary>
 
 - **Moteurs** — Stockfish ou tout moteur UCI, plusieurs variantes avec probabilités gain/nulle/perte, comparaison de moteurs côte à côte, file d’analyse en arrière-plan reprenable, évaluation du nuage Lichess sur demande.
+- **Humains** — Maia-3 dit quels coups choisissent les joueurs d’un Elo donné, si la position est difficile ou piégeuse, et à partir de quel niveau le bon coup se trouve d’ordinaire.
 - **Bilan de partie** — le moteur passe dans un sens puis dans l’autre ; graphe d’évaluation, précision par phase, gaffes et imprécisions expliquées, motifs tactiques reconnus, récit de la partie, annotation du PGN, et un point coloré par coup dans la notation.
 - **Rapport d’analyse en PDF**, **profil de style** comparé à votre bibliothèque, **analyse de nuit** des nouvelles parties et **arbre graphique des variantes**.
 - **Trajets des pièces** — le chemin de chaque pièce dans la ligne du moteur, dessiné sur l’échiquier.
 - **Mon analyse d’abord** — notez vos doutes, le moteur ne répond qu’à la fin. **Radiographie** de la position : cases faibles, colonnes ouvertes, pression sur les rois.
 - **Bilan de toute une base** — après une synchronisation ou un import, un bouton passe en revue le lot entier, sans refaire ce qui a déjà été vu.
+- **Statistiques** — vos parties, tous comptes réunis, filtrées par période, cadence, couleur, force de l’adversaire, fin de partie ou compte ; pires ouvertures par rapport à ce que l’Elo promettait, adversaires par pays, et l’arbre de vos parties dans l’analyse.
 - **Tableau de bord** — précision, fautes pour cent coups, réussite tactique, progression mois par mois : la comparaison se fait avec vous-même, pas avec une moyenne inventée.
 </details>
 
@@ -199,14 +218,14 @@ Le paquet Debian s’installe depuis un terminal : le double-clic ne mène nulle
 - **Études** — notation avec titres de rubrique, diagrammes (PNG, SVG, ou toute la partie en GIF animé ou en vidéo verticale), position lue dans une capture d’écran, étiquettes, lecteur PDF avec surligneur, notes et crayon, livres (EPUB, HTML, PDF) convertis en études.
 - **Mode entraîneur** — *Rédiger la question…* sur un coup : énoncé, deux indices, points en jeu, autres réponses acceptées. L’élève voit la question, chaque essai raté ou indice coûte un point, et un coup faux est expliqué par la variante de l’étude et sa réfutation. Les questions s’écrivent au format de ChessBase et s’exportent en page HTML interactive.
 - **Entraînement** — puzzles notés par thème ou par ouverture (dix mille inclus, base Lichess complète à télécharger, vos propres fautes, mats tirés de votre bibliothèque), puzzle du jour et sa série, cartes à répétition espacée, course aux puzzles contre la montre et duel à deux, calcul de tête (visualisation, trouver le plan, juger une position, tactique ou coup calme, trouver la menace, gaffe ou bon coup ?), **structures de pions au choix**, avantage à convertir ou nulle à tenir contre le moteur, mini-jeux de pions, *séance de 20 minutes* prête chaque jour, finales théoriques avec records, révision de répertoire, exercice de Stoyko, méthode Woodpecker.
-- **Jeu** — contre le moteur avec huit adversaires nommés du débutant au maître ou à un Elo choisi, un coach et des indices, contre un adversaire qui se fatigue ou s’affaiblit quand vous jouez bien, ou contre un adversaire « humain » qui peut imiter un joueur de votre bibliothèque ; une ligue de rivaux inventés, avec son propre classement ; à deux avec pendule (Fischer, Bronstein, délai, périodes) ; handicap, partie à l’aveugle, annonce vocale des coups pour jouer sur un vrai échiquier, reprise de n’importe quelle position contre le moteur ; **variantes** Crazyhouse, Roi de la colline, Trois échecs et Atomique, à deux ou contre Fairy-Stockfish ; tournois entre moteurs avec Elo, marge d’erreur et LOS ; organisation d’un tournoi de club (suisse ou toutes-rondes, équipes, départages, impression, export PGN et FIDE TRF, saisie liée aux appariements, affichage plein écran, page web du tournoi) ; simultanée ; incrustation de l’échiquier dans OBS pour le direct.
+- **Jeu** — contre le moteur avec huit adversaires nommés du débutant au maître ou à un Elo choisi, un coach et des indices, contre un adversaire qui se fatigue ou s’affaiblit quand vous jouez bien, ou contre un adversaire humain : Maia-3 de 600 à 2600, ou l’imitation d’un joueur de votre bibliothèque ; *Main et cerveau*, *Humain ou machine ?*, ouvertures et finales répétées contre des réponses de votre niveau ; une ligue de rivaux inventés, avec son propre classement ; à deux avec pendule (Fischer, Bronstein, délai, périodes) ; handicap, partie à l’aveugle, annonce vocale des coups pour jouer sur un vrai échiquier, reprise de n’importe quelle position contre le moteur ; **variantes** Crazyhouse, Roi de la colline, Trois échecs et Atomique, à deux ou contre Fairy-Stockfish ; tournois entre moteurs avec Elo, marge d’erreur et LOS ; organisation d’un tournoi de club (suisse ou toutes-rondes, équipes, départages, impression, export PGN et FIDE TRF, saisie liée aux appariements, affichage plein écran, page web du tournoi) ; simultanée ; incrustation de l’échiquier dans OBS pour le direct.
 - **Au-delà de l’écran** — échiquiers électroniques DGT, Chessnut et Millennium (écrits d’après leurs protocoles publics, pas encore essayés sur un vrai plateau), parties par correspondance ICCF, extensions écrites par vous.
 </details>
 
 <details>
 <summary><b>Confort</b></summary>
 
-- Interface façon ChessBase (ruban et onglets), façon En Croissant (barre latérale) ou personnalisée ; échiquier redimensionnable ; notation en liste ou en ligne ; treize jeux de sons (et vos MP3) ; thème clair ou sombre ; taille d’interface réglable ; français, anglais, espagnol, allemand, italien, portugais, néerlandais, russe, ukrainien, turc, grec, ouzbek et chinois ; **Ctrl K** pour la palette de commandes.
+- Barre latérale et une seule ligne de commandes, menus classiques, ou votre propre disposition ; échiquier redimensionnable ; notation en liste ou en ligne ; treize jeux de sons (et vos MP3) ; thème clair ou sombre ; taille d’interface réglable ; français, anglais, espagnol, allemand, italien, portugais, néerlandais, russe, ukrainien, turc, grec, ouzbek et chinois ; **Ctrl K** pour la palette de commandes.
 - **Synchronisation entre appareils** par un dossier, un serveur WebDAV (Nextcloud…) ou FTP, toujours chiffrée par votre phrase de passe.
 - **Version portable** : le logiciel et vos bases sur une clé USB.
 - Démarrage en une demi-seconde environ ; l’interface ne consomme que 1,5 % d’un cœur pendant que le moteur calcule.
@@ -277,4 +296,4 @@ Les signalements de bugs, les idées et les contributions sont bienvenus : lisez
 
 Code Trait64 : **GNU AGPL v3 ou ultérieure** — [LICENSE](LICENSE), [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). Le nom et l’identité visuelle restent distincts de la licence du code ; voir [TRADEMARKS.md](TRADEMARKS.md).
 
-Trait64 réutilise `chess-library`, Fathom, CityHash et le générateur de QR codes de Nayuki sous MIT, et lie Qt dynamiquement. Les moteurs UCI restent des programmes séparés : le catalogue télécharge des versions vérifiées de Stockfish, Arasan et PlentyChess, mais aucun moteur n’est incorporé au binaire. Les collections PGN proviennent de leurs sources d’origine. Un moteur que vous choisissez s’exécute avec vos droits : ne lancez que des exécutables de confiance.
+Trait64 réutilise `chess-library`, Fathom, CityHash et le générateur de QR codes de Nayuki sous MIT, et lie Qt dynamiquement. Les moteurs UCI restent des programmes séparés : le catalogue télécharge des versions vérifiées de Stockfish, Arasan et PlentyChess ; aucun n’est incorporé au binaire. Seule exception : le réseau Maia-3, du CSSLab de l’université de Toronto (AGPL-3.0), que Trait64 calcule lui-même. Les collections PGN proviennent de leurs sources d’origine. Un moteur que vous choisissez s’exécute avec vos droits : ne lancez que des exécutables de confiance.

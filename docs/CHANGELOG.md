@@ -1,5 +1,11 @@
 # Changements
 
+## À venir
+
+- **Profils : moins de mémoire.** Les bilans calculés en arrière-plan gardaient chacun des dizaines de mégaoctets de pages déjà lues. Après une centaine de secondes à changer de profil et de filtre : 740 Mo au lieu de 900, à la même vitesse.
+- **Gestion de la pendule** : une partie Chess.com en trois minutes était comptée en bullet, alors que sa carte la disait en blitz. La cadence suit maintenant partout la même règle.
+- **Journal** : la pile d'appels est notée aussi quand c'est un appel sans fin qui ferme le logiciel.
+
 ## Version 1.17.0 — décembre 2026
 
 **Jouer et se comparer à des humains : Maia-3**

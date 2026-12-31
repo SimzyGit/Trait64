@@ -70,7 +70,7 @@ QString materialKey(QStringView pieces) {
     return key;
 }
 } // namespace
-Database::Database(const QString &path) : connection_(QUuid::createUuid().toString()), path_(path) {
+Database::Database(const QString &path, int cacheKib) : connection_(QUuid::createUuid().toString()), path_(path) {
     try {
         QDir().mkpath(QFileInfo(path).absolutePath());
         db_ = QSqlDatabase::addDatabase("QSQLITE", connection_);
@@ -231,7 +231,7 @@ Database::Database(const QString &path) : connection_(QUuid::createUuid().toStri
         fts_ = db_.tables().contains("games_fts");
         sql("PRAGMA foreign_keys=ON");
         sql("PRAGMA synchronous=FULL");
-        sql(QString("PRAGMA cache_size=-%1").arg(defaultCacheKib));
+        sql(QString("PRAGMA cache_size=-%1").arg(cacheKib));
     } catch (...) {
         db_.close();
         db_ = QSqlDatabase();

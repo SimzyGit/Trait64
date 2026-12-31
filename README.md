@@ -33,7 +33,9 @@ No account, no cloud, no ads, no telemetry.
 | 🗂️ **A real game database** | PGN import of hundreds of thousands of games, resumable if interrupted; sorting over a million games takes a fraction of a second. Reads **ChessBase** databases directly (`.cbh`, ChessBase 18 `.2cbh`, `.cbv` and `.cbz` archives) and **SCID** (`.si3`, `.si4`, `.si5`), and writes both. Broadcast tournaments, TWIC and the Lichess elite database download in one click. |
 | 🔍 **Professional search** | Player, opening, rating, date, exact position, pawn structure, piece manoeuvre, endgame reached, CQL queries. |
 | 📈 **Analysis that explains** | Stockfish or any UCI engine, multiple lines, win/draw/loss odds. The game review gives your accuracy per phase and explains every mistake. |
+| 🧠 **What a human would play** | **Maia-3** is built in and works offline: it predicts the move of a real player rated 600 to 2600. Play against it, or see beside Stockfish what players of your level choose, how hard the position is and who usually wins it. |
 | 🎯 **Your preparation, checked** | Your repertoires and your games live in the same place: Trait64 shows where you leave your preparation, and what it costs you. Before a game, a one-page sheet sums up your opponent and your plan, down to the pawn structures to aim for against them. |
+| 📊 **Your games, understood** | Statistics by period, time control, colour and opponent strength, your worst openings with a button to work on them, how your games end, and a world map of your opponents. |
 | 🏋️ **Training that follows you** | A 20-minute session ready every day, sixteen pawn structures to choose from, visualisation, converting an advantage. Your Lichess and Chess.com games are reviewed, and your own mistakes come back just before you forget them, until you master them. Ten thousand puzzles included. |
 | 📚 **Your books beside the board** | Your folder of PDFs and EPUBs, browsed like your studies: click a diagram to set it up, click the moves to play them, highlight and take notes without touching the file. Plus 50 games annotated by Capablanca and Tarrasch and 36 endgames to play. |
 | 🧑‍🏫 **A coach mode** | Turn a study into an exercise: a question, hints, points, explained mistakes. Export it as a web page for your students. |
@@ -45,9 +47,28 @@ No account, no cloud, no ads, no telemetry.
 
 ## Screenshots
 
-![Trait64: board, notation, Stockfish and the library’s opening tree](docs/screenshots/analysis-en.png)
+### Pick your look
+
+Three ready-made looks, a light and a dark theme, or your own arrangement of bars and panels. Switch whenever you like in the settings: your games stay as they are.
 
 <table>
+<tr>
+<td width="50%"><img src="docs/screenshots/analysis-en.png" alt="Trait64 look"><br><b>Trait64</b> — foldable sidebar, and at the top the commands of the open page.</td>
+<td width="50%"><img src="docs/screenshots/croissant-en.png" alt="En Croissant look"><br><b>En Croissant</b> — sidebar on the left and a classic menu bar.</td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/chessbase-en.png" alt="ChessBase look"><br><b>ChessBase</b> — a ribbon of commands and windows in tabs.</td>
+<td width="50%"><img src="docs/screenshots/analysis-dark-en.png" alt="Dark theme"><br><b>Dark theme</b> — with any of the three, for long evenings of analysis.</td>
+</tr>
+</table>
+
+### Page by page
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/humans-en.png" alt="Humans"><br><b>Humans</b> — what players of your level would play here, next to the engine.</td>
+<td width="50%"><img src="docs/screenshots/statistics-en.png" alt="Your statistics"><br><b>Your statistics</b> — rating by time control, filters, openings to work on.</td>
+</tr>
 <tr>
 <td width="50%"><img src="docs/screenshots/library-en.png" alt="Game library"><br><b>Library</b> — 7,819 games, sorted and filtered instantly.</td>
 <td width="50%"><img src="docs/screenshots/openings-en.png" alt="Opening explorer"><br><b>Openings</b> — every continuation played in your database, with its score.</td>
@@ -55,10 +76,6 @@ No account, no cloud, no ads, no telemetry.
 <tr>
 <td><img src="docs/screenshots/charts-en.png" alt="Library charts"><br><b>Statistics</b> — results, years and strength of the selection.</td>
 <td><img src="docs/screenshots/players-en.png" alt="Players in the library"><br><b>Players</b> — a card per player: scores, openings, opponents.</td>
-</tr>
-<tr>
-<td><img src="docs/screenshots/analysis-dark-en.png" alt="Dark theme"><br><b>Dark theme</b> — for long evenings of analysis.</td>
-<td><img src="docs/screenshots/croissant-en.png" alt="Sidebar interface"><br><b>Two layouts</b> — a ChessBase-style ribbon or an En Croissant-style sidebar.</td>
 </tr>
 <tr>
 <td><img src="docs/screenshots/appearance-en.png" alt="Appearance"><br><b>Appearance</b> — piece sets, some twenty boards, your own SVG pieces.</td>
@@ -147,7 +164,7 @@ On a system that is too old, or missing a graphics library, the AppImage says so
 Install the Debian package from a terminal: double-clicking leads nowhere, as Debian no longer ships a graphical `.deb` installer by default.
 </details>
 
-**Then, an engine.** None is imposed or bundled. Install Stockfish from your distribution (`sudo apt install stockfish`), or get Stockfish, Arasan or PlentyChess from **Engine → Download an engine**.
+**Then, an engine.** Maia-3, which plays like a human, is included; for the strongest analysis, add an engine of your choice. Install Stockfish from your distribution (`sudo apt install stockfish`), or get Stockfish, Arasan or PlentyChess from **Engine → Download an engine**.
 
 ## Getting started
 
@@ -175,10 +192,12 @@ Install the Debian package from a terminal: double-clicking leads nowhere, as De
 <summary><b>Analysis</b></summary>
 
 - **Engines** — Stockfish or any UCI engine, multiple lines with win/draw/loss odds, side-by-side engine comparison, resumable background analysis queue, Lichess cloud evaluation on request.
+- **Humans** — Maia-3 tells which moves players of a given rating choose, whether the position is hard or full of traps, and from what level the good move is usually found.
 - **Game review** — the engine goes through the game forwards then backwards; evaluation graph, accuracy per phase, blunders and inaccuracies explained, tactical motifs recognised, a story of the game, PGN annotation, and a coloured dot per move in the notation.
 - **Piece routes** — the way each piece takes in the engine line, drawn on the board.
 - **My analysis first** — write down your doubts, the engine only answers at the end. **X-ray** of the position: weak squares, open files, pressure on the kings.
 - **Review a whole database** — after a sync or an import, one button reviews the whole batch, without redoing what has already been seen.
+- **Statistics** — your games from every account, filtered by period, time control, colour, opponent strength, ending or account; worst openings compared with what the ratings promised, opponents by country, and the tree of your own games inside the analysis.
 - **Dashboard** — accuracy, mistakes per hundred moves, tactical success, month-by-month progress: you are compared with yourself, not with a made-up average.
 </details>
 
@@ -197,14 +216,14 @@ Install the Debian package from a terminal: double-clicking leads nowhere, as De
 - **Studies** — notation with section titles, diagrams, the game as a GIF or a vertical video, tags, a PDF reader with highlights, notes and pen, books (EPUB, HTML, PDF) turned into studies.
 - **Coach mode** — *Write the question…* on a move: a prompt, two hints, points at stake, other accepted answers. The student sees the question, each missed try or hint costs a point, and a wrong move is explained by the study’s variation and its refutation. Questions are written in ChessBase format and export to an interactive HTML page.
 - **Training** — rated puzzles by theme or opening (ten thousand included, the full Lichess database to download, your own mistakes, mates taken from your library), spaced-repetition cards, puzzle rush, mental calculation (visualisation, find the plan, judge a position, tactic or quiet move, find the threat, blunder or good move?), **pawn structures of your choice**, an advantage to convert or a draw to hold against the engine, pawn mini-games, a *20-minute session* ready every day, theoretical endgames, repertoire review, Stoyko exercise, Woodpecker method.
-- **Play** — against eight named opponents from beginner to master or at a chosen rating, with a coach and hints, against one that tires or weakens when you play well, or against a “human” opponent that can imitate a player from your library; a league of invented rivals with its own ratings; two players with a clock; variants (Crazyhouse, King of the Hill, Three-check, Atomic); engine tournaments with Elo, error margin and LOS; club tournaments (Swiss or round robin) with their web page; simultaneous exhibitions; board overlay for OBS.
+- **Play** — against eight named opponents from beginner to master or at a chosen rating, with a coach and hints, against one that tires or weakens when you play well, or against a human-like opponent: Maia-3 from 600 to 2600, or one that imitates a player from your library; *Hand and brain*, *Human or machine?*, and openings or endgames rehearsed against replies of your level; a league of invented rivals with its own ratings; two players with a clock; variants (Crazyhouse, King of the Hill, Three-check, Atomic); engine tournaments with Elo, error margin and LOS; club tournaments (Swiss or round robin) with their web page; simultaneous exhibitions; board overlay for OBS.
 - **Beyond the screen** — DGT, Chessnut and Millennium electronic boards (written from their public protocols, not yet tried on a real board), ICCF correspondence games, extensions you write yourself.
 </details>
 
 <details>
 <summary><b>Comfort</b></summary>
 
-- ChessBase-style (ribbon and tabs), En Croissant-style (sidebar) or custom interface; resizable board; list or inline notation; thirteen sound sets (and your own MP3s); light or dark theme; adjustable interface size; English, French, Spanish, German, Italian, Portuguese, Dutch, Russian, Ukrainian, Turkish, Greek, Uzbek and Chinese; **Ctrl K** for the command palette.
+- Sidebar and a single line of commands, classic menus, or your own arrangement; resizable board; list or inline notation; thirteen sound sets (and your own MP3s); light or dark theme; adjustable interface size; English, French, Spanish, German, Italian, Portuguese, Dutch, Russian, Ukrainian, Turkish, Greek, Uzbek and Chinese; **Ctrl K** for the command palette.
 - **Sync between devices** through a folder, a WebDAV server (Nextcloud…) or FTP, always encrypted with your passphrase.
 - **Portable version**: the app and your databases on a USB stick.
 - Starts in about half a second; the interface uses only 1.5 % of a core while the engine is thinking.
@@ -275,4 +294,4 @@ Bug reports, ideas and contributions are welcome: read [CONTRIBUTING.md](CONTRIB
 
 Trait64 code: **GNU AGPL v3 or later** — [LICENSE](LICENSE), [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The name and visual identity are separate from the code licence; see [TRADEMARKS.md](TRADEMARKS.md).
 
-Trait64 reuses `chess-library`, Fathom, CityHash and Nayuki’s QR code generator under MIT, and links Qt dynamically. UCI engines remain separate programs: the catalogue downloads verified releases of Stockfish, Arasan and PlentyChess, but no engine is built into the binary. PGN collections come from their original sources. An engine you choose runs with your permissions: only run executables you trust.
+Trait64 reuses `chess-library`, Fathom, CityHash and Nayuki’s QR code generator under MIT, and links Qt dynamically. UCI engines remain separate programs: the catalogue downloads verified releases of Stockfish, Arasan and PlentyChess; none is built into the binary. The one exception is the Maia-3 network, from the University of Toronto’s CSSLab (AGPL-3.0), which Trait64 runs itself. PGN collections come from their original sources. An engine you choose runs with your permissions: only run executables you trust.
