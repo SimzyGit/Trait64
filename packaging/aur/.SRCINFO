@@ -1,6 +1,6 @@
 pkgbase = trait64-bin
 	pkgdesc = Free chess database, analysis and training (AppImage build)
-	pkgver = 1.16.0
+	pkgver = 1.17.0
 	pkgrel = 1
 	url = https://github.com/SimzyGit/Trait64
 	arch = x86_64
@@ -17,9 +17,9 @@ pkgbase = trait64-bin
 	conflicts = trait64
 	options = !strip
 	options = !debug
-	source_x86_64 = https://github.com/SimzyGit/Trait64/releases/download/v1.16.0/Trait64-1.16.0-linux-x86_64.AppImage
-	sha256sums_x86_64 = 3955744ebe4bb6fbd654abc4b696fea37516960ea03749793d3f7c2e7df0b4d5
-	source_aarch64 = https://github.com/SimzyGit/Trait64/releases/download/v1.16.0/Trait64-1.16.0-linux-aarch64.AppImage
-	sha256sums_aarch64 = bbfe1bdacc04ee136803797b56eb7c59a0ef1a29b955d8e23dfc08269994d3dc
+	source_x86_64 = https://github.com/SimzyGit/Trait64/releases/download/v1.17.0/Trait64-1.17.0-linux-x86_64.AppImage
+	sha256sums_x86_64 = 908c5086b9d48e03b93e5f6e9d115181c39d5af84e65abacb9ee94918a12469d
+	source_aarch64 = https://github.com/SimzyGit/Trait64/releases/download/v1.17.0/Trait64-1.17.0-linux-aarch64.AppImage
+	sha256sums_aarch64 = 868ef351ac61d199be978e1324555b0af1979cad581e7ed7b379a2dd4546d0ba
 
 pkgname = trait64-bin

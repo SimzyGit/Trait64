@@ -37,8 +37,8 @@ modules:
     sources:
       - type: git
         url: https://github.com/SimzyGit/Trait64.git
-        tag: v1.16.0
-        commit: 9639a15b6d57795bfb8f99f7fff59d300551e71c
+        tag: v1.17.0
+        commit: 2ebb9afedc970137dfa3fbc423c50f06114809ad
         x-checker-data:
           type: git
           tag-pattern: ^v([\d.]+(?:-beta\.\d+)?)$
