@@ -1,12 +1,12 @@
-# Trait64 — état du projet au 30 décembre 2026
+# Trait64 — état du projet au 31 décembre 2026
 
-> **Version 1.15 · C++23 / Qt6/QML · SQLite · Linux, Windows, macOS et Android · AGPL-3.0-or-later**
+> **Version 1.16 · C++23 / Qt6/QML · SQLite · Linux, Windows, macOS et Android · AGPL-3.0-or-later**
 
 Ce document présente **le code fusionné dans `main` et les versions réellement publiées**. Le détail des changements est dans le [journal](CHANGELOG.md), ce qui reste à faire dans la [feuille de route](ROADMAP.md), les mesures dans [PERFORMANCE.md](PERFORMANCE.md). L'interface, le moteur et les données restent utilisables localement, sans compte ni connexion obligatoire.
 
 ## Dernière version publiée
 
-**[v1.15.0](https://github.com/SimzyGit/Trait64/releases/tag/v1.15.0)** — décembre 2026. Parties sur Lichess depuis Trait64, interface allégée, révisions mieux espacées, bilan des finales, mode enfant, écriture des bases SCID et ChessBase, recherches plus rapides dans les grandes bases. Douze fichiers publiés, sommes de contrôle vérifiées. ([Notes de version](RELEASE-NOTES.md)).
+**[v1.16.0](https://github.com/SimzyGit/Trait64/releases/tag/v1.16.0)** — décembre 2026. Mises à jour réparées sous Linux et automatiques sous Windows et macOS, une seule navigation, bases réunies sur une page, lecteur PDF avec annotations, guide avec recherche, moteur moins gourmand, analyse profonde, sécurité renforcée. Douze fichiers publiés, sommes de contrôle vérifiées. ([Notes de version](RELEASE-NOTES.md)).
 
 Les versions précédentes sont dans les [notes de version](RELEASE-NOTES.md).
 
