@@ -159,6 +159,14 @@ TDialog {
                             }
                         }
                     }
+                    // Celles que la plupart des joueurs de son niveau évitent : le plus à gagner.
+                    TButton {
+                        readonly property var easy: (root.state.mistakes || []).find(m => m.tag === "peersFind") || ({count: 0})
+                        objectName: "peerMistakes"; visible: easy.count > 0; accent: true
+                        text: qsTr("D’abord celles que votre niveau évite · %1").arg(easy.count)
+                        ToolTip.visible: hovered || visualFocus; ToolTip.text: qsTr("Plus d’un joueur sur deux de votre niveau trouve le bon coup, d’après Maia-3.")
+                        onClicked: { root.backend.startPuzzle("peersFind", "mine"); if (root.backend.puzzles.active) root.close() }
+                    }
                     // Où elles se commettent : un clic ne donne que celles-là.
                     Flow {
                         Layout.fillWidth: true; spacing: 6

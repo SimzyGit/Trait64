@@ -177,24 +177,8 @@ QVariantMap Controller::sparPlan() const {
     } catch (const std::exception &) {
         // Sans classement lisible : pas de Maia, le moteur réglé prend le relais.
     }
-    // Le Maia installé le plus proche de son niveau ; au-delà de 2100, aucun Maia ne lui
-    // ressemble et le moteur « humain » joue à son Elo.
-    QString engine, title;
-    int gap = 1 << 30;
-    static const QRegularExpression level("^Maia (\\d{4})");
-    for (const auto &value : settings_.value("engineProfiles").toList()) {
-        const auto profile = value.toMap();
-        const auto match = level.match(profile["name"].toString());
-        if (!match.hasMatch() || elo > 2100)
-            continue;
-        const int distance = std::abs(match.captured(1).toInt() - (elo > 0 ? elo : 1500));
-        if (distance < gap) {
-            gap = distance;
-            engine = profile["enginePath"].toString();
-            title = profile["name"].toString();
-        }
-    }
-    return {{"name", opponent_["name"]}, {"elo", elo}, {"engine", engine}, {"engineName", title}};
+    // Au-delà de ce que Maia a appris, le moteur « humain » joue à son Elo.
+    return {{"name", opponent_["name"]}, {"elo", elo}, {"engineName", elo <= t64::Maia::highest ? "Maia-3" : ""}};
 }
 
 void Controller::sparOpponent(bool humanWhite, int minutes, int increment) {
@@ -207,7 +191,6 @@ void Controller::sparOpponent(bool humanWhite, int minutes, int increment) {
         // Son niveau inconnu : un adversaire de club plutôt qu'un moteur à pleine force.
         const int elo = plan["elo"].toInt();
         sparElo_ = elo > 0 ? elo : 1500;
-        sparEngine_ = plan["engine"].toString();
         const auto name = opponent_["name"].toString().toStdString();
         game_.tags[humanWhite ? "Black" : "White"] = name;
         game_.tags["Event"] = tr("Entraînement contre %1").arg(opponent_["name"].toString()).toStdString();
@@ -216,7 +199,7 @@ void Controller::sparOpponent(bool humanWhite, int minutes, int increment) {
         else
             playComputer(humanWhite, true);
         emit showAnalysis();
-        emit message(sparEngine_.isEmpty()
+        emit message(sparElo_ > t64::Maia::highest
                          ? tr("%1 joue ses ouvertures, puis le moteur prend le relais à %2 Elo.")
                                .arg(opponent_["name"].toString()).arg(sparElo_)
                          : tr("%1 joue ses ouvertures, puis %2 prend le relais.")
@@ -303,21 +286,22 @@ void Controller::nextChesscomCountry() {
     });
 }
 QString Controller::countryName(const QString &code) const {
-    // Les codes à deux lettres ont un nom ; les autres
-    // (GB-ENG, _earth, codes FIDE à trois lettres) restent tels quels.
-    const auto upper = code.toUpper();
-    if (upper.size() == 2) {
-        const auto territory = QLocale::codeToTerritory(upper);
-        if (territory != QLocale::AnyTerritory) {
-            // Le nom du pays dans sa langue (« Deutschland », « España ») : Qt ne le traduit pas.
-            const auto native = QLocale(QLocale::AnyLanguage, territory).nativeTerritoryName();
-            return native.isEmpty() ? QLocale::territoryToString(territory) : native;
-        }
-    }
-    static const QHash<QString, QString> known{{"GB-ENG", "England"}, {"GB-SCT", "Scotland"},
-                                               {"GB-WLS", "Wales"},   {"_EARTH", "—"},
-                                               {"XE", "England"},     {"XS", "Scotland"}};
-    return known.value(upper, code);
+    // Une ligne par pays, une colonne par langue (CLDR, par tools/pays.py).
+    static const auto table = [] {
+        QHash<QString, QStringList> rows;
+        QFile file(":/assets/names/pays.tsv");
+        if (file.open(QIODevice::ReadOnly))
+            for (const auto &line : QString::fromUtf8(file.readAll()).split('\n', Qt::SkipEmptyParts)) {
+                const auto cells = line.split('\t');
+                rows.insert(cells[0], cells);
+            }
+        return rows;
+    }();
+    // Chess.com range à part les nations du Royaume-Uni.
+    static const QHash<QString, QString> nations{{"XE", "GB-ENG"}, {"XS", "GB-SCT"}, {"XW", "GB-WLS"}};
+    const auto iso = t64::isoCountry(code);
+    const auto at = table["code"].indexOf(lessonLanguage());
+    return table.value(nations.value(iso, iso)).value(at, code == "_earth" ? QStringLiteral("—") : code);
 }
 QVariantList Controller::openingLines(int profileIndex, const QString &eco) const {
     try {

@@ -12,6 +12,7 @@
 #include <QFileInfo>
 #include <QFutureWatcher>
 #include <QRandomGenerator>
+#include <QThreadPool>
 #include <QtConcurrent>
 #include <algorithm>
 #include <array>
@@ -168,13 +169,17 @@ void Controller::requestFormation(int index, int profileIndex) {
         return;
     const auto names = profileNames(profileIndex);
     auto *watcher = new QFutureWatcher<QVariantMap>(this);
-    connect(watcher, &QFutureWatcher<QVariantMap>::finished, this, [this, watcher] {
+    // Une structure chasse la précédente : sa lecture s'arrête et sa réponse se perd.
+    const int run = ++*formationRun_;
+    connect(watcher, &QFutureWatcher<QVariantMap>::finished, this, [this, watcher, run] {
         watcher->deleteLater();
+        if (run != *formationRun_)
+            return;
         const auto report = watcher->result();
         formationGames_ = report["games"].toList();
         emit formationReady(report);
     });
-    watcher->setFuture(QtConcurrent::run([path = db_->path(), index, names]() -> QVariantMap {
+    watcher->setFuture(QtConcurrent::run([path = db_->path(), index, names, run, latest = formationRun_]() -> QVariantMap {
         const auto formation = Formation(index);
         QVariantList games;
         struct Record {
@@ -191,6 +196,10 @@ void Controller::requestFormation(int index, int profileIndex) {
             };
             // La base se lit dans ce fil ; relire les coups, qui prend tout le temps, se partage
             // entre les cœurs par paquets.
+            // Une réserve à part : attendre des tâches de la réserve commune depuis l'une d'elles
+            // bloquerait tout dès que quatre lectures l'occupent.
+            QThreadPool workers;
+            workers.setMaxThreadCount(std::max(1, QThread::idealThreadCount() / 2));
             struct Candidate {
                 Database::ScannedGame row;
                 FormationSpan span;
@@ -200,7 +209,7 @@ void Controller::requestFormation(int index, int profileIndex) {
                 time.start();
                 std::vector<Candidate> batch;
                 const auto flush = [&] {
-                    QtConcurrent::blockingMap(batch, [formation](Candidate &game) {
+                    QtConcurrent::blockingMap(&workers, batch, [formation](Candidate &game) {
                         try {
                             game.span = findFormation(parsePgn(game.row.pgn.toStdString()).front(), formation);
                         } catch (const std::exception &) {
@@ -216,7 +225,7 @@ void Controller::requestFormation(int index, int profileIndex) {
                     batch.push_back({row, {}});
                     if (batch.size() == 256)
                         flush();
-                    return time.elapsed() < 2500;
+                    return time.elapsed() < 2500 && run == *latest;
                 });
                 flush();
             };

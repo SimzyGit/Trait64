@@ -192,6 +192,16 @@ https://github.com/RuruChess/ruru-chess (révision `5de3684`), GPL-3.0-or-later.
 - `assets/lessons/lessons.json` : 50 parties commentées par Capablanca (*Chess Fundamentals*, 1921 ; *My Chess Career*, 1920) et Tarrasch (*Der Schachwettkampf Lasker–Tarrasch*, 1908), œuvres du domaine public, mises en notation moderne, traduites en anglais et en portugais et pourvues de questions par Ruru Chess ; 36 finales, dont la plupart adaptées d'articles de Wikipédia en anglais sous CC BY-SA 4.0 (l'article et sa révision sont liés dans chaque leçon), les autres de *Chess Fundamentals* ou écrites par Ruru Chess. La version française des présentations, des questions, des bilans et des solutions a été écrite pour Trait64 ; celle des finales tirées de Wikipédia reste sous CC BY-SA 4.0.
 - `assets/names/players.txt` : noms de joueurs d'échecs tirés de Wikidata (https://www.wikidata.org/), CC0 1.0.
 
+## Maia-3
+
+`assets/maia/maia3-5m.bin` : les poids de [Maia3-5M](https://huggingface.co/UofTCSSLab/Maia3-5M), du Computational Social Science Lab de l'université de Toronto ([CSSLab](https://github.com/CSSLab)), AGPL-3.0. SHA-256 du fichier d'origine : `ba14208b2992d85502f5fb501934abf6aaaeb355e9f3fdf90e326911f562524f`. Seule modification : les nombres sont ramenés en demi-précision par `tools/convert_maia3.py`. Le calcul (`libs/engine/maia.cpp`) est écrit pour Trait64.
+
+## Contours des pays
+
+`ui/World.js` : Natural Earth au 1:110 000 000 (https://www.naturalearthdata.com/), domaine public, par [world-atlas](https://github.com/topojson/world-atlas) (Michael Bostock, ISC), arrondis au demi-degré.
+
+`assets/names/pays.tsv` : noms des pays tirés du [CLDR](https://cldr.unicode.org/) d'Unicode (Unicode License v3, https://www.unicode.org/license.txt), par `tools/pays.py`.
+
 ## Stockfish
 
 https://stockfishchess.org/ et https://github.com/official-stockfish/Stockfish — GPL-3.0. Moteur externe, non incorporé et non modifié. L’installateur demande le paquet `stockfish` de la distribution. La communication utilise UCI. Le niveau « Skill Level » est spécifique aux moteurs qui exposent cette option. Les sources correspondantes au paquet installé sont disponibles dans les dépôts source de la distribution.

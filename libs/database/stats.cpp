@@ -20,6 +20,7 @@
 #include <QSqlError>
 #include <QSqlQuery>
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <stdexcept>
 
@@ -53,6 +54,26 @@ QString platformOf(const QString &site) {
     return site.contains("lichess", Qt::CaseInsensitive)   ? QString("lichess")
            : site.contains("chess.com", Qt::CaseInsensitive) ? QString("chesscom")
                                                              : QString();
+}
+// Comment la partie a fini. Chess.com l'écrit en toutes lettres, Lichess ne dit que « Normal »
+// ou « Time forfeit » : le mat se lit alors sur le dernier coup, et le reste est un abandon.
+QString endingOf(const QString &header, const QString &end, const QString &result) {
+    const auto said = tag(header, "Termination").toLower();
+    const auto has = [&](const char *word) { return said.contains(QLatin1String(word)); };
+    static const QRegularExpression mate("[a-h1-8QRBN]#");
+    if (result == "1/2-1/2")
+        return has("repetition")                       ? "repetition"
+               : has("stalemate")                      ? "stalemate"
+               : has("insufficient") || has("50")      ? "material"
+               : has("agreement") || said == "normal"  ? "agreement"
+                                                       : "draw";
+    if (result != "1-0" && result != "0-1")
+        return {};
+    return has("checkmate") || end.contains(mate)      ? "mate"
+           : has("abandoned")                          ? "left"
+           : has("time")                               ? "time"
+           : has("resign") || said == "normal"         ? "resign"
+                                                       : "unknown";
 }
 // Ce qu'il faut garder de chaque partie pour la relire dans l'ordre où elle a été jouée :
 // la date seule ne départage pas les dizaines de parties d'une soirée.
@@ -301,7 +322,7 @@ std::vector<LogGame> Database::boardGames(const QStringList &names) const {
     return games;
 }
 
-QVariantMap Database::personalStats(const QStringList &names, const QDate &today) const {
+QVariantMap Database::personalStats(const QStringList &names, const QDate &today, const StatsFilter &filter) const {
     QVariantMap out{{"cadences", QVariantList()}, {"openings", QVariantList()}, {"weeks", QVariantList()}};
     if (names.isEmpty())
         return out;
@@ -311,7 +332,7 @@ QVariantMap Database::personalStats(const QStringList &names, const QDate &today
     QSqlQuery q(db_);
     q.setForwardOnly(true);
     q.prepare(
-        "SELECT white,result,eco,date,white_elo,black_elo,substr(pgn,1,1500),black,site FROM games WHERE +deleted=0 AND "
+        "SELECT white,result,eco,date,white_elo,black_elo,substr(pgn,1,1500),black,site,substr(pgn,-160) FROM games WHERE +deleted=0 AND "
         "(white COLLATE NOCASE IN (" +
         marks.join(',') + ") OR black COLLATE NOCASE IN (" + marks.join(',') + ")) ORDER BY date,id");
     for (int i = 0; i < 2; ++i)
@@ -332,6 +353,14 @@ QVariantMap Database::personalStats(const QStringList &names, const QDate &today
     };
     QMap<QString, Cadence> cadences;
     QMap<QString, Opening> openings;
+    // Par ouverture et par couleur : les points marqués face à ceux que l'écart d'Elo promettait.
+    struct Leak {
+        int games = 0;
+        double points = 0, expected = 0;
+    };
+    QMap<std::pair<QString, bool>, Leak> leaks;
+    QMap<QString, QMap<QString, std::array<int, 3>>> endings; // cadence → fin → gains, nulles, pertes
+    const auto since = filter.days > 0 ? today.addDays(-filter.days).toString("yyyy.MM.dd") : QString();
     QMap<int, int> weeks; // semaines écoulées → parties
     std::vector<Played> played;
     const auto flags = playerCountries();
@@ -347,6 +376,16 @@ QVariantMap Database::personalStats(const QStringList &names, const QDate &today
                   theirs = (white ? q.value(5) : q.value(4)).toInt();
         const auto header = q.value(6).toString();
         const auto cadence = cadenceOf(header);
+        const auto ending = endingOf(header, q.value(9).toString(), result);
+        const int gap = mine > 0 && theirs > 0 ? theirs - mine : noGap;
+        if ((filter.side && (filter.side > 0) != white) || (!since.isEmpty() && date < since) ||
+            (!filter.cadence.isEmpty() && filter.cadence != cadence) ||
+            (!filter.ending.isEmpty() && filter.ending != ending) ||
+            (!filter.strength.isEmpty() &&
+             (gap == noGap || filter.strength != (gap > 100 ? "stronger" : gap < -100 ? "weaker" : "equal"))))
+            continue;
+        if (points >= 0)
+            ++endings[cadence][ending][points == 1 ? 0 : points == 0 ? 2 : 1];
         auto &c = cadences[cadence];
         const auto opponent = (white ? q.value(7) : q.value(0)).toString();
         // Le titre se lit dans le PGN (Lichess, TWIC) ; un compte BOT n'est pas un titre.
@@ -358,7 +397,7 @@ QVariantMap Database::personalStats(const QStringList &names, const QDate &today
         if (country.isEmpty())
             country = flags.value(opponent.toLower());
         played.push_back({cadence, date, opponent, platformOf(q.value(8).toString() + tag(header, "Site")),
-                          startOf(header, date), points, mine, mine > 0 && theirs > 0 ? theirs - mine : noGap, title, country});
+                          startOf(header, date), points, mine, gap, title, isoCountry(country)});
         ++c.games;
         if (points >= 0)
             ++c.finished, c.points += points;
@@ -373,6 +412,10 @@ QVariantMap Database::personalStats(const QStringList &names, const QDate &today
             o.points += points;
             o.wins += points == 1;
             o.losses += points == 0;
+            auto &leak = leaks[{eco, white}];
+            ++leak.games;
+            leak.points += points;
+            leak.expected += gap == noGap ? .5 : 1 / (1 + std::pow(10., std::clamp(gap, -400, 400) / 400.));
             if (theirs > 0)
                 ++o.rated, o.opponents += theirs;
         }
@@ -416,12 +459,31 @@ QVariantMap Database::personalStats(const QStringList &names, const QDate &today
     std::sort(openingRows.begin(), openingRows.end(), [](const QVariant &a, const QVariant &b) {
         return a.toMap()["games"].toInt() > b.toMap()["games"].toInt();
     });
+    QVariantList leakRows;
+    for (auto it = leaks.cbegin(); it != leaks.cend(); ++it)
+        if (const double lost = it->expected - it->points; it->games >= 5 && lost >= 1)
+            leakRows << QVariantMap{{"eco", it.key().first}, {"white", it.key().second}, {"games", it->games},
+                                    {"score", qRound(100 * it->points / it->games)}, {"lost", qRound(10 * lost) / 10.}};
+    std::sort(leakRows.begin(), leakRows.end(), [](const QVariant &a, const QVariant &b) {
+        return a.toMap()["lost"].toDouble() > b.toMap()["lost"].toDouble();
+    });
+    QVariantList endingRows;
+    for (const auto &name : order) {
+        if (!endings.contains(name))
+            continue;
+        QVariantMap kinds;
+        for (auto it = endings[name].cbegin(); it != endings[name].cend(); ++it)
+            kinds[it.key()] = QVariantList{it.value()[0], it.value()[1], it.value()[2]};
+        endingRows << QVariantMap{{"cadence", name}, {"kinds", kinds}};
+    }
     QVariantList weekRows;
     for (int w = 11; w >= 0; --w)
         weekRows << QVariantMap{{"weeksAgo", w}, {"games", weeks.value(w)}};
     out.insert(timeline(played, cadenceRows));
     out["cadences"] = cadenceRows;
     out["openings"] = openingRows.mid(0, 30);
+    out["leaks"] = leakRows.mid(0, 6);
+    out["endings"] = endingRows;
     out["weeks"] = weekRows;
     return out;
 }

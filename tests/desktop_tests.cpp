@@ -2378,8 +2378,8 @@ int main(int argc, char **argv) {
                 // Le sparring : lancé depuis la préparation, sans réglage à toucher.
                 const auto plan = c.sparPlan();
                 check(plan["name"] == "Rival, Jean" && plan["elo"].toInt() == 0 &&
-                          plan["engineName"].toString().isEmpty(),
-                      "The sparring plan names him, without rating nor Maia installed");
+                          plan["engineName"] == "Maia-3",
+                      "The sparring plan names him, and Maia plays when his rating is unknown");
                 c.sparOpponent(false, 0, 0);
                 check(QTest::qWaitFor([&] { return c.state()["node"].toInt() == 1; }, 5000) &&
                           c.state()["fen"].toString().startsWith("rnbqkbnr/pppppppp/8/8/4P3/") &&

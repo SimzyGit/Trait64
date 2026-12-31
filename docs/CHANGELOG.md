@@ -2,6 +2,28 @@
 
 ## À venir
 
+**Jouer et se comparer à des humains : Maia-3**
+
+- **Maia-3 est dans le logiciel**, sur tous les systèmes et sans connexion : un réseau qui joue les coups d'un vrai joueur, de 600 à 2600. C'est un nouveau style d'adversaire dans *Jouer une partie*.
+- **Panneau Humains**, à côté du moteur : la part des joueurs de votre niveau qui jouent chaque coup, la difficulté de la position, l'issue probable entre joueurs de cette force et la courbe du bon coup de 600 à 2600.
+- **À travailler d'abord** : dans le bilan et les puzzles tirés de vos fautes, celles que votre niveau évite d'ordinaire.
+- **Répéter** une ouverture ou une finale contre des réponses de votre niveau, puis la revoir.
+- **Main et cerveau** : Maia nomme la pièce et vous jouez, ou l'inverse.
+- **Humain ou machine ?** : reconnaître la suite jouée par des humains.
+
+**Vos statistiques**
+
+- **Filtres** par période, cadence, couleur, force de l'adversaire, fin de partie et compte.
+- **Vos pires ouvertures**, par rapport à ce que l'écart d'Elo promettait, avec un bouton pour les travailler.
+- **Comment vos parties finissent**, par cadence, et **carte du monde** de vos adversaires.
+- **Arbre de vos parties** dans l'analyse, tous comptes réunis, avec l'avis du moteur.
+- **Nouvelles parties cherchées chaque jour** sur Lichess et Chess.com, au choix.
+
+**Le reste**
+
+- **Blocage corrigé** : changer vite de position pendant la recherche de structures pouvait figer l'application, surtout sur un appareil à peu de cœurs.
+- **Plantage corrigé** : changer de langue après avoir ouvert la page *Entraînement* pouvait fermer l'application.
+- **Noms des pays** dans votre langue, dans les statistiques et les tournois à venir.
 - **Guide** : un tuto pour bien régler Stockfish, Lc0 et Maia, du téléchargement aux valeurs conseillées selon ce que l'on veut faire.
 
 ## Version 1.16.0 — décembre 2026

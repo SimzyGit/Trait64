@@ -3,10 +3,10 @@
 // qu'un adversaire humain jouerait sans qu'on les ait préparées.
 #include "controller.h"
 #include "desk.h"
+#include "maia.h"
 #include "move_notation.h"
 #include <QFileInfo>
 #include <QFutureWatcher>
-#include <QRegularExpression>
 #include <QtConcurrent>
 #include <algorithm>
 #include <cmath>
@@ -151,22 +151,8 @@ void Controller::suggestRepertoire(const QVariantMap &options) {
 void Controller::findHumanGaps(qint64 repertoireId, int elo) {
     if (humanGaps_["running"].toBool())
         return;
-    elo = std::clamp(elo, 0, 4000);
-    // Le Maia installé le plus proche de ce niveau.
-    QString maia, title;
-    int distance = 1 << 30;
-    static const QRegularExpression level("^Maia (\\d{4})");
-    for (const auto &value : settings_.value("engineProfiles").toList()) {
-        const auto profile = value.toMap();
-        const auto match = level.match(profile["name"].toString());
-        const auto path = profile["enginePath"].toString();
-        if (const int gap = std::abs(match.captured(1).toInt() - elo); match.hasMatch() && gap < distance && QFileInfo(path).isExecutable()) {
-            distance = gap;
-            maia = path;
-            title = profile["name"].toString();
-        }
-    }
-    humanGaps_ = {{"running", true}, {"repertoire", repertoireId}, {"source", title}};
+    elo = std::clamp(elo, t64::Maia::lowest, t64::Maia::highest);
+    humanGaps_ = {{"running", true}, {"repertoire", repertoireId}};
     emit humanGapsChanged();
     auto *watcher = new QFutureWatcher<QVariantMap>(this);
     connect(watcher, &QFutureWatcher<QVariantMap>::finished, this, [this, watcher] {
@@ -174,17 +160,11 @@ void Controller::findHumanGaps(qint64 repertoireId, int elo) {
         humanGaps_ = watcher->result();
         emit humanGapsChanged();
     });
-    watcher->setFuture(QtConcurrent::run([path = db_->path(), repertoireId, elo, maia, title, notation = frenchNotation()]() -> QVariantMap {
-        QVariantMap out{{"running", false}, {"repertoire", repertoireId}, {"source", title}, {"elo", elo}};
+    watcher->setFuture(QtConcurrent::run([path = db_->path(), repertoireId, elo, notation = frenchNotation()]() -> QVariantMap {
+        QVariantMap out{{"running", false}, {"repertoire", repertoireId}, {"elo", elo}};
         try {
             t64::Database db(path);
             const auto graph = db.repertoireGraph(repertoireId);
-            std::unique_ptr<t64::EngineDesk> desk;
-            if (!maia.isEmpty())
-                desk = std::make_unique<t64::EngineDesk>(maia, 1, 16, 1, QVariantMap{{"VerboseMoveStats", true}});
-            t64::Database::TreeFilter filter;
-            filter.eloMin = std::max(1, elo - 200);
-            filter.eloMax = elo + 200;
             std::priority_queue<Path> queue;
             queue.push({1, 0, {}, graph.root});
             QSet<QString> seen;
@@ -212,18 +192,8 @@ void Controller::findHumanGaps(qint64 repertoireId, int elo) {
                     continue; // la préparation s'arrête là, ce n'est pas un trou
                 ++asked;
                 QHash<QString, double> likely;
-                if (desk)
-                    likely = desk->policy(found->fen);
-                else {
-                    qint64 total = 0;
-                    const auto tree = db.filteredTree(found->fen, filter);
-                    for (const auto &row : tree)
-                        total += row.toMap()["count"].toLongLong();
-                    // Moins de vingt parties : trop peu pour parler de probabilité.
-                    for (const auto &row : tree)
-                        if (total >= 20)
-                            likely[row.toMap()["uci"].toString()] = row.toMap()["count"].toDouble() / double(total);
-                }
+                for (const auto &move : t64::Maia::instance().look(found->fen, elo, elo).moves)
+                    likely[move.uci] = move.share;
                 QSet<QString> ready;
                 for (const auto &[uci, target] : found->moves) {
                     ready << uci;

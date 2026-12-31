@@ -118,7 +118,7 @@ Le tour s'étend aux autres familles d'outils : interfaces de moteurs, suites co
 |---|---|---|---|
 | **Marge d'erreur et LOS** dans les tournois de moteurs | Cute Chess, fastchess, Arena | petit | fait (20 nov.) |
 | **Position depuis une photo** ou une capture d'écran | Chessify, ChessBase 18 | grand (reconnaissance d'image) | écarté pour l'instant : il faudrait un modèle livré avec le programme |
-| **Adversaires « humains »** (réseaux Maia) | Lichess, Chessiverse, Fritz 20 | moyen (Lc0 et ses réseaux à télécharger) | à étudier : dépend de Lc0 sur la machine |
+| **Adversaires « humains »** (réseaux Maia) | Lichess, Chessiverse, Fritz 20 | moyen | fait (décembre) : Maia-3 intégrée, de 600 à 2600 |
 | **SPRT** pour arrêter un match quand l'écart est établi | fastchess, OpenBench | moyen | pas prioritaire hors développement de moteurs |
 
 ### Ce que demandent les joueurs — 21 novembre 2026

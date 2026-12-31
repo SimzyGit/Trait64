@@ -177,6 +177,11 @@ TDialog {
                     checked: !!root.backend.preferences.syncAtStartup
                     onToggled: root.backend.setPreference("syncAtStartup", checked)
                 }
+                TCheckBox {
+                    objectName: "syncDaily"; text: qsTr("Chercher les nouvelles parties chaque jour")
+                    checked: !!root.backend.preferences.syncDaily
+                    onToggled: root.backend.setPreference("syncDaily", checked)
+                }
                 TButton { text: qsTr("Tout synchroniser"); enabled: root.backend.onlineAccounts.length > 0 && !root.backend.busy; onClicked: root.backend.syncAllAccounts() }
             }
         }

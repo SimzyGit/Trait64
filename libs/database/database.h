@@ -35,6 +35,16 @@ struct ImportProgress {
     bool arranging = false;
     qint64 arranged = 0, toArrange = 0;
 };
+// Ce qu'on garde des parties d'un joueur ; un champ vide garde tout.
+struct StatsFilter {
+    int days = 0;                 // les derniers jours seulement
+    int side = 0;                 // 1 : avec les Blancs, -1 : avec les Noirs
+    QString cadence, ending;      // « blitz »… ; « mate », « time »…
+    QString strength;             // l'adversaire : « weaker », « equal » (± 100) ou « stronger »
+    bool empty() const { return !days && !side && cadence.isEmpty() && ending.isEmpty() && strength.isEmpty(); }
+};
+// Le pays en deux lettres, d'après un code FIDE, ISO ou celui d'un site.
+QString isoCountry(const QString &code);
 struct Puzzle {
     QString ref, fen, solution, themes, source;
     int rating = 1500, popularity = 0;
@@ -341,6 +351,9 @@ class Database {
     // Les fautes de ces joueurs dans les bilans terminés, rendues en exercices « mine » : une
     // faute déjà connue compte une fois de plus au lieu de se doubler. {games, found, again}.
     QVariantMap harvestMistakes(const QStringList &names, int budget = 200);
+    // Marque « peersFind » les fautes que les joueurs de son niveau évitent, « peersMiss » les
+    // autres. `found` reçoit la position et le bon coup.
+    void labelPeers(const std::function<bool(const QString &fen, const QString &uci)> &found, int budget = 500);
     // La partie d'où vient un exercice : {game, ply, played, white, black, date, times}.
     QVariantMap puzzleOrigin(qint64 puzzle) const;
     // Où ces fautes se commettent : {tag, count, left} par thème, le plus fréquent d'abord.
@@ -410,7 +423,9 @@ class Database {
     // Statistiques personnelles (stats.cpp) : {cadences : [{cadence, games, score, rating,
     // recent, date}], openings : [{eco, games, score, performance}], weeks : [{weeksAgo,
     // games}] sur douze semaines jusqu'à `today`}.
-    QVariantMap personalStats(const QStringList &names, const QDate &today) const;
+    // `openings` porte aussi `leaks`, celles qui coûtent le plus de points, et `endings` la
+    // façon dont les parties finissent, par cadence.
+    QVariantMap personalStats(const QStringList &names, const QDate &today, const StatsFilter &filter = {}) const;
     // Le PGN des dernières parties d'un joueur (et s'il avait les Blancs), puis un
     // échantillon de toute la bibliothèque : de quoi mesurer son style et le comparer.
     QList<QPair<QString, bool>> playerPgns(const QStringList &names, int limit) const;
@@ -612,6 +627,7 @@ class Database {
     QHash<int, MoveVerdict> jobVerdicts(qint64 job) const;
     std::pair<int, int> harvestGame(qint64 job, qint64 game, bool white);
     void labelCauses(); // pourquoi chaque faute : le temps, l'ouverture, la finale ou le calcul
+    void writeLabels(const std::vector<std::pair<qint64, QString>> &labelled);
     qint64 registerSource(const QVariantMap &source);
     void linkSource(qint64 source, qint64 game);
     void recordImport(qint64 source, const QString &file, const QString &digest, int processed, int added);

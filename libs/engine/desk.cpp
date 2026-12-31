@@ -51,31 +51,4 @@ QVariantList EngineDesk::search(const QString &fen, int depth, int milliseconds,
     engine_.setSearchMoves(only);
     return wait(fen, [&] { engine_.analyseToDepth(fen, "position fen " + fen, depth, milliseconds); }, milliseconds + 20000);
 }
-QHash<QString, double> EngineDesk::policy(const QString &fen) {
-    QHash<QString, double> raw;
-    const auto listening = QObject::connect(&engine_, &Uci::note, &engine_, [&](const QString &line) {
-        if (const auto [move, share] = parsePolicy(line); !move.isEmpty())
-            raw[move] = share;
-    });
-    engine_.setNodeLimit(1);
-    wait(fen, [&] { engine_.analyse(fen, "position fen " + fen); }, 30000);
-    QObject::disconnect(listening);
-    // Selon sa version, lc0 écrit le roque « e1g1 » ou « e1h1 » : on ramène tout au premier.
-    QHash<QString, double> clean;
-    const auto board = checkedBoard(fen.toStdString());
-    chess::Movelist legal;
-    chess::movegen::legalmoves(legal, board);
-    for (const auto move : legal) {
-        const auto plain = QString::fromStdString(chess::uci::moveToUci(move)),
-                   rook = QString::fromStdString(chess::uci::moveToUci(move, true));
-        if (const double share = raw.value(plain, raw.value(rook)); share > 0)
-            clean[plain] = share;
-    }
-    return clean;
-}
-QPair<QString, double> EngineDesk::parsePolicy(const QString &line) {
-    static const QRegularExpression stats(R"(^info string ([a-h][1-8][a-h][1-8][qrbn]?)\s.*\(P:\s*([\d.]+)%\))");
-    const auto match = stats.match(line);
-    return match.hasMatch() ? qMakePair(match.captured(1), match.captured(2).toDouble() / 100) : QPair<QString, double>();
-}
 } // namespace t64

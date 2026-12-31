@@ -309,8 +309,7 @@ void Uci::beginSearch() {
     // creuse tant qu'on regarde la position, au lieu de s'arrêter à la profondeur 24
     // qu'une machine d'aujourd'hui atteint en quelques secondes pour ne plus rien faire.
     const auto ceiling = depth_ > 0 ? "depth " + QString::number(depth_) : QString();
-    const auto limit = nodes_ > 0     ? "nodes " + QString::number(nodes_)
-                       : !activePlay_ ? (depth_ > 0 ? ceiling : QString("infinite"))
+    const auto limit = !activePlay_ ? (depth_ > 0 ? ceiling : QString("infinite"))
                        : activeDepthCeiling_ && depth_ > 0 ? ceiling + " movetime " + QString::number(moveTime_)
                                                            : "movetime " + QString::number(moveTime_);
     // « searchmoves » en dernier : il prend tout ce qui le suit.
@@ -451,8 +450,6 @@ void Uci::parse(const QString &line) {
         beginSearch();
         return;
     }
-    if (line.startsWith("info string ") && state_ == Searching)
-        emit note(line);
     if (!line.startsWith("info ") || state_ != Searching || !line.contains(" pv "))
         return;
     // Le rang seul, sans rien décoder : « multipv N » avant « pv ».

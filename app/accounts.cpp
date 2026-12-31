@@ -81,7 +81,18 @@ void Controller::syncOnlineAccount(int index) {
     emit accountsChanged();
 }
 
+void Controller::syncIfStale() {
+    if (!settings_.value("syncDaily", true).toBool() || settings_.value("onlineAccounts").toList().isEmpty() || busy() ||
+        !syncQueue_.isEmpty() || playing_ || localGame_ || lichessPlay_.playing() || trainingActive())
+        return;
+    const auto last = settings_.value("syncedAt").toDateTime();
+    if (last.isValid() && last.secsTo(QDateTime::currentDateTime()) < 24 * 3600)
+        return;
+    syncAllAccounts();
+}
+
 void Controller::syncAllAccounts() {
+    settings_.setValue("syncedAt", QDateTime::currentDateTime());
     const int count = int(settings_.value("onlineAccounts").toList().size());
     for (int i = 0; i < count; ++i)
         if (!syncQueue_.contains(i)) syncQueue_ << i;

@@ -14,8 +14,14 @@ ScrollView {
     readonly property var names: ({bullet: qsTr("Bullet"), blitz: qsTr("Blitz"), rapid: qsTr("Rapide"),
                                    classical: qsTr("Lente"), correspondence: qsTr("Par correspondance")})
     property var style: ({})
+    readonly property var endingKinds: [["mate", qsTr("Mat")], ["resign", qsTr("Abandon")], ["time", qsTr("Temps écoulé")], ["left", qsTr("Partie quittée")],
+        ["agreement", qsTr("Nulle convenue")], ["repetition", qsTr("Répétition")], ["stalemate", qsTr("Pat")], ["material", qsTr("Matériel ou 50 coups")], ["draw", qsTr("Autre nulle")], ["unknown", qsTr("Fin non précisée")]]
     property bool stale: false // la bibliothèque a changé pendant que la page était cachée
-    function refresh() { stale = false; stats = backend.personalStats(profileIndex); backend.requestStyle(profileIndex) }
+    // Ce qu'on garde des parties ; vide, tout.
+    property var filter: ({})
+    readonly property bool filtered: Object.keys(filter).some(k => !!filter[k])
+    function keep(key, value) { filter = Object.assign({}, filter, {[key]: value}); stats = backend.personalStats(profileIndex, filter) }
+    function refresh() { stale = false; stats = backend.personalStats(profileIndex, filter); backend.requestStyle(profileIndex) }
     onVisibleChanged: if (visible && stale) refresh()
     readonly property var styleLabels: ({
         checks: qsTr("Échecs donnés, pour 100 coups"), captures: qsTr("Prises, pour 100 coups"),
@@ -33,7 +39,7 @@ ScrollView {
         fighter: qsTr("Combatif : peu de nulles"),
         solid: qsTr("Solide : beaucoup de nulles"),
         longCastler: qsTr("Roque souvent du côté dame")})
-    onProfileIndexChanged: refresh()
+    onProfileIndexChanged: { filter = ({}); refresh() }
     Component.onCompleted: refresh()
     Connections { target: root.backend
         function onLibraryChanged() { if (root.visible) root.refresh(); else root.stale = true }
@@ -43,8 +49,29 @@ ScrollView {
     ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
     ColumnLayout {
         x: 10; width: root.availableWidth - 10; spacing: 12
+        Flow {
+            objectName: "statsFilters"; Layout.fillWidth: true; spacing: 8; visible: root.filtered || (root.stats.cadences || []).length > 0
+            component Choice: TComboBox {
+                required property string key
+                required property var options // [valeur, texte]
+                width: 170 * root.backend.preferences.uiScale; model: options.map(o => o[1])
+                currentIndex: Math.max(0, options.findIndex(o => o[0] === (root.filter[key] || options[0][0])))
+                onActivated: root.keep(key, options[currentIndex][0])
+            }
+            Choice { objectName: "filterDays"; key: "days"; options: [[0, qsTr("Depuis toujours")], [30, qsTr("30 derniers jours")], [90, qsTr("3 derniers mois")], [365, qsTr("12 derniers mois")]] }
+            Choice { objectName: "filterCadence"; key: "cadence"; options: [["", qsTr("Toutes les cadences")]].concat(Object.keys(root.names).map(k => [k, root.names[k]])) }
+            Choice { objectName: "filterSide"; key: "side"; options: [[0, qsTr("Les deux couleurs")], [1, qsTr("Avec les Blancs")], [-1, qsTr("Avec les Noirs")]] }
+            Choice { objectName: "filterStrength"; key: "strength"; options: [["", qsTr("Tous les adversaires")], ["weaker", qsTr("Plus faibles que moi")], ["equal", qsTr("De mon niveau")], ["stronger", qsTr("Plus forts que moi")]] }
+            Choice { objectName: "filterEnding"; key: "ending"; options: [["", qsTr("Toutes les fins")]].concat(root.endingKinds.filter(k => k[0] !== "unknown")) }
+            Choice { objectName: "filterAccount"; key: "account"; visible: (root.stats.accounts || []).length > 1; options: [["", qsTr("Tous les comptes")]].concat((root.stats.accounts || []).map(a => [a, a])) }
+            TButton { objectName: "filterReset"; visible: root.filtered; flat: true; text: qsTr("Tout afficher"); onClicked: { root.filter = ({}); root.refresh() } }
+        }
         Label {
-            visible: !root.stats.ready || ((root.stats.cadences || []).length === 0)
+            visible: root.filtered && (root.stats.cadences || []).length === 0; Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText
+            text: qsTr("Aucune partie ne correspond à ces choix.")
+        }
+        Label {
+            visible: !root.filtered && (!root.stats.ready || ((root.stats.cadences || []).length === 0))
             Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText
             text: qsTr("Aucune partie de ce profil dans la bibliothèque : rattachez-lui un compte et synchronisez-le.")
         }
@@ -273,6 +300,45 @@ ScrollView {
                 }
             }
         }
+        // Comment les parties finissent : gagnées d'un côté, perdues de l'autre.
+        Label { text: qsTr("Comment vos parties finissent"); font.weight: Font.DemiBold; visible: (root.stats.endings || []).length > 0 }
+        Repeater {
+            model: root.stats.endings || []
+            ColumnLayout {
+                id: fate
+                required property var modelData
+                readonly property var rows: root.endingKinds.map(k => ({name: k[1], n: modelData.kinds[k[0]] || [0, 0, 0]})).filter(r => r.n[0] + r.n[1] + r.n[2] > 0)
+                readonly property int most: Math.max(1, ...rows.map(r => Math.max(r.n[0], r.n[1], r.n[2])))
+                objectName: "endings_" + modelData.cadence
+                Layout.fillWidth: true; Layout.maximumWidth: 620; spacing: 2
+                Label { text: root.names[fate.modelData.cadence] || fate.modelData.cadence; color: palette.placeholderText }
+                Repeater {
+                    model: fate.rows
+                    RowLayout {
+                        id: how
+                        required property var modelData
+                        readonly property bool drawn: modelData.n[1] > 0
+                        Layout.fillWidth: true; spacing: 8
+                        component Bar: Item {
+                            property int count
+                            property color tint
+                            property bool leftward: false
+                            Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.preferredHeight: 12
+                            Rectangle { x: parent.leftward ? parent.width - width : 0; width: parent.width * parent.count / fate.most; height: parent.height; radius: 3; color: parent.tint }
+                        }
+                        Label { text: how.drawn ? "" : how.modelData.n[0]; Layout.preferredWidth: 40; horizontalAlignment: Text.AlignRight }
+                        Bar { count: how.drawn ? 0 : how.modelData.n[0]; tint: controller.preferences.good; leftward: true }
+                        Label { text: how.modelData.name + (how.drawn ? " · " + how.modelData.n[1] : ""); Layout.preferredWidth: 160 * root.backend.preferences.uiScale; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight }
+                        Bar { count: how.drawn ? 0 : how.modelData.n[2]; tint: controller.preferences.bad }
+                        Label { text: how.drawn ? "" : how.modelData.n[2]; Layout.preferredWidth: 40 }
+                    }
+                }
+            }
+        }
+        Label {
+            visible: (root.stats.endings || []).length > 0; Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText
+            font.pixelSize: Math.round(11 * controller.preferences.textScale); text: qsTr("À gauche, vos victoires ; à droite, vos défaites.")
+        }
         // Rivaux : les adversaires rencontrés au moins trois fois.
         Label { text: qsTr("Rivaux"); font.weight: Font.DemiBold; visible: (root.stats.rivals || []).length > 0 }
         Repeater {
@@ -326,6 +392,7 @@ ScrollView {
             Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText
             text: qsTr("Pays inconnus pour l’instant : les PGN de Lichess et Chess.com ne les donnent pas.")
         }
+        WorldMap { objectName: "worldMap"; Layout.fillWidth: true; Layout.maximumWidth: 900; visible: countries.length > 0; backend: root.backend; countries: root.stats.countries || [] }
         Repeater {
             model: (root.stats.countries || []).slice(0, 15)
             RowLayout {
@@ -362,7 +429,7 @@ ScrollView {
                 }
             }
         }
-        Label { text: qsTr("Style de jeu"); font.weight: Font.DemiBold; visible: !!root.style.ready }
+        Label { text: qsTr("Style de jeu"); font.weight: Font.DemiBold; visible: !!root.style.ready && !root.filtered }
         Label {
             visible: !!root.style.ready; Layout.fillWidth: true; wrapMode: Text.WordWrap
             color: palette.placeholderText; font.pixelSize: Math.round(11 * controller.preferences.textScale)
@@ -402,6 +469,24 @@ ScrollView {
                     Layout.row: index; Layout.column: 2; color: palette.placeholderText
                     text: qsTr("moyenne %1").arg(modelData.reference)
                 }
+            }
+        }
+        // Celles qui coûtent le plus : les points promis par l'écart d'Elo, moins les points marqués.
+        Label { text: qsTr("Vos pires ouvertures"); font.weight: Font.DemiBold; visible: (root.stats.leaks || []).length > 0 }
+        Repeater {
+            model: root.stats.leaks || []
+            RowLayout {
+                required property var modelData
+                required property int index
+                Layout.fillWidth: true; spacing: 12
+                Rectangle { Layout.preferredWidth: 12; Layout.preferredHeight: 12; radius: 6; color: modelData.white ? "#ffffff" : "#1d2125"; border.color: palette.mid }
+                ColumnLayout {
+                    Layout.fillWidth: true; spacing: 0
+                    Label { Layout.fillWidth: true; elide: Text.ElideRight; font.weight: Font.DemiBold; text: (modelData.name || modelData.eco) + " · " + modelData.eco }
+                    Label { Layout.fillWidth: true; elide: Text.ElideRight; color: palette.placeholderText
+                            text: controller.counted(qsTr("%1 partie(s) · %2 % · %3 point(s) de moins qu’attendu").arg(modelData.games).arg(modelData.score).arg(Number(modelData.lost).toLocaleString(Qt.locale(), "f", 1))) }
+                }
+                TButton { objectName: "leak" + index; text: qsTr("Travailler"); onClicked: ApplicationWindow.window.rehearseOpening(modelData.eco, modelData.white) }
             }
         }
         Label { text: qsTr("Performance par ouverture"); font.weight: Font.DemiBold; visible: (root.stats.openings || []).length > 0 }

@@ -137,11 +137,7 @@ QVariantMap Database::harvestMistakes(const QStringList &names, int budget) {
 }
 
 void Database::labelCauses() {
-    struct Mistake {
-        qint64 id;
-        QString cause;
-    };
-    std::vector<Mistake> labelled;
+    std::vector<std::pair<qint64, QString>> labelled;
     QSqlQuery q(db_);
     q.setForwardOnly(true);
     q.prepare("SELECT p.id,p.themes,o.ply,g.pgn FROM puzzles p JOIN puzzle_origins o ON o.puzzle=p.id JOIN games g ON "
@@ -164,24 +160,42 @@ void Database::labelCauses() {
         } catch (const std::exception &) {
             // Une partie illisible n'a pas de pendule.
         }
-        labelled.push_back({q.value(0).toLongLong(), cause});
+        labelled.emplace_back(q.value(0).toLongLong(), cause);
     }
     q.finish();
+    writeLabels(labelled);
+}
+
+void Database::labelPeers(const std::function<bool(const QString &, const QString &)> &found, int budget) {
+    std::vector<std::pair<qint64, QString>> labelled;
+    QSqlQuery q(db_);
+    q.setForwardOnly(true);
+    q.prepare("SELECT id,fen,moves FROM puzzles WHERE source='mine' AND themes NOT LIKE '%peers%' ORDER BY id DESC LIMIT ?");
+    q.addBindValue(budget);
+    run(q);
+    while (q.next())
+        labelled.emplace_back(q.value(0).toLongLong(),
+                              found(q.value(1).toString(), q.value(2).toString().section(' ', 0, 0)) ? "peersFind" : "peersMiss");
+    q.finish();
+    writeLabels(labelled);
+}
+
+void Database::writeLabels(const std::vector<std::pair<qint64, QString>> &labelled) {
     if (labelled.empty())
         return;
-    lockFor("causes");
+    lockFor("labels");
     try {
         QSqlQuery write(db_);
         write.prepare("UPDATE puzzles SET themes=themes||' '||? WHERE id=?");
-        for (const auto &[id, cause] : labelled) {
-            write.bindValue(0, cause);
+        for (const auto &[id, label] : labelled) {
+            write.bindValue(0, label);
             write.bindValue(1, id);
             run(write);
         }
-        sql("RELEASE causes");
+        sql("RELEASE labels");
     } catch (...) {
-        sql("ROLLBACK TO causes");
-        sql("RELEASE causes");
+        sql("ROLLBACK TO labels");
+        sql("RELEASE labels");
         throw;
     }
 }

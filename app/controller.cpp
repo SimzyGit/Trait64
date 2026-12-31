@@ -86,6 +86,9 @@ Controller::Controller(const QString &path, QObject *parent)
     connect(this, &Controller::preferencesChanged, this, &Controller::syncPreferences);
     connect(this, &Controller::preferencesChanged, this, &Controller::refreshPortraits);
     connect(this, &Controller::profilesChanged, this, &Controller::portraitsMoved);
+    humanPool_.setMaxThreadCount(1);
+    connect(this, &Controller::profilesChanged, this, [this] { ownLevel_ = -1; });
+    connect(this, &Controller::libraryChanged, this, [this] { ownLevel_ = -1; });
     preferencesMap_ = new QQmlPropertyMap(this);
     stateObject_ = new QQmlPropertyMap(this);
     cells_ = new QQmlPropertyMap(this);
@@ -98,7 +101,7 @@ Controller::Controller(const QString &path, QObject *parent)
     t64::recallTarget = std::clamp(settings_.value("recallTarget", 90).toInt(), 70, 97) / 100.;
     connect(&engine_, &t64::Uci::initialized, this, [this] {
         const int elo = playElo();
-        if (!playing_ || elo <= 0 || humanStyle() || sparring_)
+        if (!playing_ || elo <= 0 || humanStyle() || maiaStyle())
             return;
         if (engine_.appliedElo() > 0)
             emit message(tr("Force du moteur limitée à %1 Elo.").arg(engine_.appliedElo()));
@@ -213,6 +216,10 @@ Controller::Controller(const QString &path, QObject *parent)
     if (settings_.value("syncAtStartup", false).toBool() &&
         !settings_.value("onlineAccounts").toList().isEmpty())
         QTimer::singleShot(2500, this, &Controller::syncAllAccounts);
+    // Une fois par jour, tant que le logiciel est ouvert : les nouvelles parties arrivent seules.
+    connect(&dailySync_, &QTimer::timeout, this, &Controller::syncIfStale);
+    dailySync_.start(30 * 60 * 1000);
+    QTimer::singleShot(5 * 60 * 1000, this, &Controller::syncIfStale);
     if (settings_.value("followAtStartup", true).toBool() &&
         !settings_.value("followed/players").toList().isEmpty())
         QTimer::singleShot(8000, this, &Controller::checkFollowed);
@@ -572,6 +579,8 @@ void Controller::importFinished() {
 Controller::~Controller() {
     // La séance d'abord : la suite peut attendre un calcul long, que main() finira par couper.
     backupStop_->store(true);
+    ++humanRun_;
+    humanPool_.waitForDone();
     try {
         if (trainingActive())
             finishTraining();
@@ -951,7 +960,10 @@ void Controller::refresh(bool content) {
             {"assist", assist.value(i)}};
     }
     try {
-        openings_ = db_->explorer(s(current.fen));
+        const auto scope = settings_.value("treeScope").toString();
+        const auto names = scope.isEmpty() || scope == "all" ? QStringList() : ownNames();
+        t64::Database::TreeFilter own{names, scope == "white" ? 1 : scope == "black" ? -1 : 0};
+        openings_ = names.isEmpty() ? db_->explorer(s(current.fen)) : db_->filteredTree(s(current.fen), own);
         // Les coups de l'arbre dans la notation choisie, comme la notation : « Cf3 » en français.
         for (auto &value : openings_) {
             auto row = value.toMap();
@@ -2059,6 +2071,10 @@ void Controller::move(const QString &uci) {
         if (playing_) {
             auto b = game_.boardAt(node_);
             require((b.sideToMove() == chess::Color::WHITE) == humanWhite_, "Le moteur réfléchit.");
+            if (duoRefuses(uci)) {
+                selected_ = -1;
+                return refresh();
+            }
         }
         require(nearbyAnswering_ || !nearbyWaits(), "Votre adversaire réfléchit.");
         if (questions_) {
@@ -2547,9 +2563,13 @@ QString Controller::useDetectedEngine() {
     return found.first();
 }
 void Controller::startEngine() {
-    // En sparring, Maia remplace le moteur réglé : ni ses options ni sa force bridée.
-    const bool maia = playing_ && sparring_ && !sparEngine_.isEmpty();
-    auto options = maia ? QVariantMap() : settings_.value("uciOptions").toMap();
+    if (maiaStyle()) {
+        // Maia joue sans moteur : celui de l'analyse n'a plus rien à chercher.
+        engine_.stop();
+        requestEngine();
+        return;
+    }
+    auto options = settings_.value("uciOptions").toMap();
     // Une finale se joue contre un moteur sans retenue, un mini-jeu à la force choisie.
     const bool exercise = playing_ && !endgame_.isEmpty();
     const int exerciseElo = endgame_.value("elo").toInt();
@@ -2564,10 +2584,10 @@ void Controller::startEngine() {
     lineCache_.clear();
     lineCacheOrder_.clear();
     // L'adversaire « humain » joue à pleine force sur quatre suites, puis choisit lui-même.
-    engine_.setLimitElo(exercise ? exerciseElo : playing_ && !human && !maia ? playElo() : 0);
-    engine_.start(maia ? sparEngine_ : settings_.value("enginePath").toString(), engineThreads(), engineHashMb(),
-                  human ? (QStringList{"attacker", "trapper", "defender"}.contains(playRule()) ? 8 : 4) : maia ? 1 : settings_.value("multiPV", 3).toInt(),
-                  playing_ && !human && !maia && !exercise ? settings_.value("skill", 12).toInt() : 20,
+    engine_.setLimitElo(exercise ? exerciseElo : playing_ && !human ? playElo() : 0);
+    engine_.start(settings_.value("enginePath").toString(), engineThreads(), engineHashMb(),
+                  human ? (QStringList{"attacker", "trapper", "defender"}.contains(playRule()) ? 8 : 4) : settings_.value("multiPV", 3).toInt(),
+                  playing_ && !human && !exercise ? settings_.value("skill", 12).toInt() : 20,
                   settings_.value("syzygyPath").toString(), options);
     if (analysis_ || playing_)
         requestEngine();
@@ -2609,7 +2629,12 @@ void Controller::requestEngine() {
     engine_.setSearchMoves(playing_ || threatActive() ? QStringList() : searchMoves());
     if (playing_) {
         auto b = game_.boardAt(node_);
-        if ((b.sideToMove() == chess::Color::WHITE) != humanWhite_ && !playPersonaMove()) {
+        maiaTurn();
+        if ((b.sideToMove() == chess::Color::WHITE) != humanWhite_ && (!maiaGame_.kind.isEmpty() || !playPersonaMove())) {
+            if (maiaStyle()) {
+                playMaiaMove();
+                return;
+            }
             // L'adversaire « humain » calcule moins loin à bas niveau : il voit les menaces
             // immédiates, pas les combinaisons profondes.
             const int elo = playElo();
@@ -2642,8 +2667,7 @@ void Controller::requestEngine() {
 // À force limitée, le moteur joue à un rythme humain : de la moitié à une fois et demie
 // le temps réglé, au lieu d'un coup toutes les secondes pile.
 int Controller::playMoveTime() const {
-    // Maia joue d'instinct : une réflexion courte lui suffit et lui ressemble.
-    const int base = sparring_ && !sparEngine_.isEmpty() ? 300 : settings_.value("moveTime", 1000).toInt();
+    const int base = settings_.value("moveTime", 1000).toInt();
     if (playElo() <= 0)
         return base;
     return std::max(100, int(base * (0.5 + QRandomGenerator::global()->generateDouble())));
@@ -2684,7 +2708,7 @@ QString Controller::playerLabel(const std::string &name, bool white) const {
 }
 bool Controller::humanStyle() const {
     if (sparring_)
-        return playing_ && sparEngine_.isEmpty();
+        return playing_ && !maiaStyle();
     return playing_ && endgame_.isEmpty() &&
            (leagueGame_.elo || !playRule().isEmpty() || settings_.value("playStyle", "engine").toString() == "human");
 }
@@ -2913,6 +2937,10 @@ void Controller::playComputer(bool humanWhite, bool spar) {
         return;
     sparring_ = spar;
     leagueGame_ = std::exchange(nextLeague_, {});
+    maiaGame_ = std::exchange(nextMaia_, {});
+    maiaGame_.start = node_;
+    duoFen_.clear();
+    duoPiece_.clear();
     rulePraise_ = 0;
     ruleHeld_ = -1;
     comparison_.stop();
@@ -2941,6 +2969,7 @@ void Controller::stopPlaying() {
     playing_ = false;
     sparring_ = false;
     endgame_.clear();
+    maiaGame_ = {};
     personaFen_.clear();
     analysis_ = false;
     analysisTimer_.stop();

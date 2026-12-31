@@ -659,14 +659,19 @@ QVariantMap Controller::ratingForecast(const QVariantMap &player, const QVariant
             {"average", performance.average},
             {"norms", norms}};
 }
-QVariantMap Controller::personalStats(int profileIndex) const {
+QVariantMap Controller::personalStats(int profileIndex, const QVariantMap &filter) const {
     try {
         const auto all = profiles();
         if (profileIndex < 0 || profileIndex >= all.size())
             return {{"ready", false}};
         const auto profile = all[profileIndex].toMap();
-        const auto names = profileNames(profileIndex);
-        auto stats = db_->personalStats(names, QDate::currentDate());
+        const auto known = profileNames(profileIndex);
+        const auto account = filter["account"].toString();
+        const auto names = known.contains(account, Qt::CaseInsensitive) ? QStringList{account} : known;
+        const t64::StatsFilter kept{filter["days"].toInt(), filter["side"].toInt(), filter["cadence"].toString(),
+                                    filter["ending"].toString(), filter["strength"].toString()};
+        auto stats = db_->personalStats(names, QDate::currentDate(), kept);
+        stats["accounts"] = known;
         // Le nom de chaque ouverture, pas seulement son code ECO.
         QVariantList openings;
         for (const auto &row : stats["openings"].toList()) {
@@ -675,8 +680,17 @@ QVariantMap Controller::personalStats(int profileIndex) const {
             openings << opening;
         }
         stats["openings"] = openings;
+        QVariantList leaks;
+        for (const auto &row : stats["leaks"].toList()) {
+            auto leak = row.toMap();
+            leak["name"] = t64::openingName(ecoName(leak["eco"].toString()), translator_->language());
+            leaks << leak;
+        }
+        stats["leaks"] = leaks;
         // La pendule, lue dans les [%clk] : temps par phase, zeitnot, parties perdues au temps.
-        stats["clock"] = db_->clockReport(names);
+        // Elle se compte sur toutes les parties : un filtre la rendrait trompeuse.
+        if (kept.empty())
+            stats["clock"] = db_->clockReport(names);
         stats["ready"] = true;
         stats["name"] = profile["name"].toString().trimmed();
         QVariantMap fide;

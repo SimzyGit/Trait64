@@ -211,6 +211,7 @@ QVariantMap Controller::preferences() const {
                          {"multiPV", 3},
                          {"skill", 12},
                          {"playElo", 0},
+                         {"humanElo", 0},
                          {"playStyle", "engine"},
                          {"playPersona", ""},
                          {"playRule", ""},
@@ -256,6 +257,8 @@ QVariantMap Controller::preferences() const {
                          {"density", "comfortable"},
                          {"figurines", false},
                          {"syncAtStartup", false},
+                         {"syncDaily", true},
+                         {"treeScope", "all"},
                          {"highContrast", false},
                          {"boardTilt", 0},
                          {"reduceMotion", false},
@@ -517,7 +520,7 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
     try {
         const QMap<QString, QPair<int, int>> limits{{"threads", {1, 1024}},     {"hash", {16, 262144}},
                                                     {"multiPV", {1, 100}},      {"skill", {0, 20}},
-                                                    {"playElo", {0, 4000}},     {"coordinatesBest", {0, 1000}},     {"moveTime", {100, 10000}},
+                                                    {"playElo", {0, 4000}},     {"humanElo", {0, 2600}},     {"coordinatesBest", {0, 1000}},     {"moveTime", {100, 10000}},
                                                     {"analysisDepth", {0, 99}}, {"dailyGoal", {1, 1000}}, {"recallTarget", {70, 97}}, {"nightHour", {0, 23}}, {"boardTilt", {0, 40}}, {"nightGames", {1, 500}},
                                                     {"importWorkers", {1, 8}},  {"soundVolume", {0, 100}},
                                                     {"playRepertoire", {0, std::numeric_limits<int>::max()}}};
@@ -539,7 +542,9 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
                     : key == "boardScale"       ? std::clamp(number, .5, 1.0)
                                                 : std::clamp(number, .9, key == "fontScale" ? 1.5 : 1.25);
         } else if (key == "playStyle") {
-            clean = value.toString() == "human" ? "human" : "engine";
+            clean = QStringList{"human", "maia"}.contains(value.toString()) ? value.toString() : QString("engine");
+        } else if (key == "treeScope") {
+            clean = QStringList{"mine", "white", "black"}.contains(value.toString()) ? value.toString() : QString("all");
         } else if (key == "playRule") {
             clean = QStringList{"tiring", "generous", "attacker", "trapper", "defender"}.contains(value.toString()) ? value.toString() : QString();
         } else if (key == "playPersona") {
@@ -554,7 +559,7 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
             const auto text = value.toString();
             if (!text.isEmpty()) {
                 static const QStringList known{"notation", "tree",  "games",  "book",  "online",
-                                               "notes",    "graph", "engine", "board2"};
+                                               "notes",    "graph", "engine", "board2", "human"};
                 const auto doc = QJsonDocument::fromJson(text.toUtf8());
                 if (text.size() > 8192 || !doc.isObject())
                     return;
@@ -607,7 +612,7 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
         } else if (key == "language") {
             if (!QStringList{"auto", "fr", "en", "es", "de", "it", "pt", "nl", "ru", "uk", "tr", "el", "uz", "zh"}.contains(value.toString()))
                 return;
-        } else if (QStringList{"sidebarCompact", "ribbonMinimized", "ribbonFull", "figurines", "syncAtStartup", "followAtStartup", "highContrast", "reduceMotion",
+        } else if (QStringList{"sidebarCompact", "ribbonMinimized", "ribbonFull", "figurines", "syncAtStartup", "syncDaily", "followAtStartup", "highContrast", "reduceMotion",
                                "lightTheme", "coordinates", "legalMoves", "lastMove", "engineArrows", "enginePaths", "boardPortraits", "portraitsOnline",
                                "showHanging", "showAttacks", "showXray", "smartReview", "assistedAnalysis", "sounds", "announceMoves", "wheelMoves",
                                "autoFlip", "blindfold", "autoBackup", "playCoach", "childMode", "haptics", "softwareRendering", "reviewAfterGame", "reviewNewGames", "cloudEval", "treeEval", "variationArrows", "premove", "distinctColors"}

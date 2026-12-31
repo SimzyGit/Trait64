@@ -88,6 +88,18 @@ int randomClicks(const QString &folder) {
     static const QList<int> keys{Qt::Key_Escape, Qt::Key_Return, Qt::Key_Tab, Qt::Key_Left, Qt::Key_Right, Qt::Key_Up,
                                  Qt::Key_Down, Qt::Key_Space, Qt::Key_Delete, Qt::Key_A, Qt::Key_E, Qt::Key_4, Qt::Key_Z,
                                  Qt::Key_F, Qt::Key_N, Qt::Key_PageDown, Qt::Key_Home, Qt::Key_End, Qt::Key_F1};
+    // La langue change sur chaque page, puis la fenêtre de taille : une liste refaite à ce
+    // moment laissait à la mise en page un élément détruit.
+    for (int page = 0; page < (phone ? 5 : 10); ++page) {
+        window->setProperty("page", page);
+        QTest::qWait(40);
+        for (const char *language : {"de", "fr"}) {
+            c.setPreference("language", language);
+            QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+            window->resize(window->size() + QSize(page % 2 ? 60 : -60, 0));
+            QTest::qWait(40);
+        }
+    }
     QElapsedTimer clock;
     clock.start();
     int gestures = 0;

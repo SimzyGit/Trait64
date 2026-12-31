@@ -10,6 +10,10 @@ TDialog {
     width:Math.min(860,parent?parent.width-24:860)
     height:Math.min(700,parent?parent.height-24:700)
     anchors.centerIn:parent;modal:true;standardButtons:Dialog.Close
+    readonly property var avoidable:(backend.peers.rows||[]).filter(r=>r.found>=.4).slice(0,4)
+        .map(r=>Object.assign({},r,{move:(backend.review.find(x=>x.node===r.node)||{}).move||""})).filter(r=>r.move)
+    readonly property bool reviewed:visible&&!backend.reviewState.running&&backend.review.length>0
+    onReviewedChanged:if(reviewed)backend.lookMistakes()
     function average(white) {var sum=0,n=0;for(var i=0;i<backend.review.length;i++){var row=backend.review[i];if(row.white===white&&row.lossKnown){sum+=row.loss;n++}}return n?Math.round(sum/n):"—"}
     ScrollView {id:reviewViewport;anchors.fill:parent;contentWidth:availableWidth;clip:true;ScrollBar.horizontal.policy:ScrollBar.AlwaysOff
 ColumnLayout {width:reviewViewport.availableWidth;height:Math.max(reviewViewport.availableHeight,implicitHeight);
@@ -45,6 +49,15 @@ ColumnLayout {width:reviewViewport.availableWidth;height:Math.max(reviewViewport
                     text:(index+1)+".  "+row.move+"  "+row.eval
                     ToolTip.text:qsTr("%1 · %2 centipions perdus").arg(row.label).arg(row.loss)
                     onClicked:root.backend.navigate(row.node)}}
+        }
+        // Une faute que tout le monde évite à son niveau rapporte plus que la finesse d'un maître.
+        Flow {objectName:"peerMistakes";Layout.fillWidth:true;Layout.preferredWidth:1;spacing:6;visible:root.avoidable.length>0
+            Label {text:qsTr("À travailler d’abord");font.bold:true;height:26*root.backend.preferences.uiScale;verticalAlignment:Text.AlignVCenter
+                HoverHandler {id:peersHover} ToolTip.visible:peersHover.hovered;ToolTip.text:qsTr("Les fautes que les joueurs de %1 Elo évitent d’ordinaire, d’après Maia-3.").arg(root.backend.peers.elo||"")}
+            Repeater {model:root.avoidable
+                delegate:TButton {required property var modelData
+                    text:modelData.move+" · "+qsTr("%1 % trouvent mieux").arg(Math.round(100*modelData.found))
+                    onClicked:root.backend.navigate(modelData.node)}}
         }
         AccuracyPanel {Layout.fillWidth:true;backend:root.backend}
         Label {text:qsTr("Perte moyenne (centipions) — Blancs : ")+root.average(true)+qsTr(" · Noirs : ")+root.average(false);Layout.fillWidth:true;wrapMode:Text.WordWrap;font.bold:true}

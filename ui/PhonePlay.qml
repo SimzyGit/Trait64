@@ -40,7 +40,7 @@ PhonePage {
                 objectName: "rival" + modelData.elo
                 Layout.fillWidth: true; Layout.preferredWidth: 1; implicitHeight: 62 * root.unit
                 Accessible.name: modelData.name + " " + modelData.elo
-                onClicked: { root.backend.setPreference("playElo", modelData.elo); root.backend.setPreference("playStyle", modelData.elo ? "human" : "engine") }
+                onClicked: { root.backend.setPreference("playElo", modelData.elo); root.backend.setPreference("playStyle", !modelData.elo ? "engine" : modelData.elo > 2600 ? "human" : "maia") }
                 background: Rectangle { radius: 16; color: rival.down ? root.prefs.raised : root.prefs.panel; border.width: rival.chosen ? 2 : 1; border.color: rival.chosen ? root.prefs.accentColor : root.prefs.line }
                 contentItem: Item {
                     Rectangle {

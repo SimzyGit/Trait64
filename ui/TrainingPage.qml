@@ -133,6 +133,7 @@ ScrollView {
                         {name: "openEndgames", text: qsTr("Positions à jouer"), open: "endgames"}]},
                     {title: qsTr("Jeux et suivi"), icon: "trophy", text: qsTr("Cinq minutes pour garder la main."), items: [
                         {name: "openCoordinates", text: qsTr("Coordonnées"), open: "coordinates"}, {name: "openGuessElo", text: qsTr("Devinez l’Elo"), open: "guessElo"},
+                        {name: "openTuring", text: qsTr("Humain ou machine ?"), open: "turing"},
                         {name: "openChallenges", text: qsTr("Défis de l’échiquier"), open: "challenges"}, {name: "openActivity", text: qsTr("Mon activité"), open: "activity"}]}]
                 model: rows.length
                 Panel {
@@ -153,17 +154,19 @@ ScrollView {
                         }
                         Label { text: family.info.text; color: root.look.muted; wrapMode: Text.WordWrap; Layout.fillWidth: true; Layout.bottomMargin: 6 }
                         Repeater {
-                            model: family.info.items
+                            // Par nombre : refaire la liste au changement de langue plantait la mise en page.
+                            model: family.info.items.length
                             ItemDelegate {
                                 id: exercise
-                                required property var modelData
-                                objectName: modelData.name
+                                required property int index
+                                readonly property var info: family.info.items[index]
+                                objectName: info.name
                                 Layout.fillWidth: true
                                 implicitHeight: Math.max(30, 30 * root.look.textScale)
                                 leftPadding: 8; rightPadding: 8
-                                text: modelData.text
+                                text: info.text
                                 Accessible.name: text
-                                onClicked: root.open(modelData.open)
+                                onClicked: root.open(info.open)
                                 background: Rectangle { radius: 4; color: exercise.hovered ? root.look.raised : "transparent"; border.width: exercise.visualFocus ? 2 : 0; border.color: root.look.accent }
                                 contentItem: Label { text: exercise.text; elide: Text.ElideRight; verticalAlignment: Text.AlignVCenter; color: root.look.fg }
                             }

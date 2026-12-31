@@ -868,6 +868,18 @@ int main(int argc, char **argv) {
             check(opening["eco"] == "B20" && opening["score"].toInt() == 75 &&
                       opening["performance"].toInt() == 1993,
                   "Performance per opening follows the FIDE formula");
+            t64::StatsFilter black, recent, bullet;
+            black.side = -1;
+            recent.days = 200;
+            bullet.cadence = "bullet";
+            const auto count = [&](const t64::StatsFilter &filter) {
+                int games = 0;
+                for (const auto &row : mine.personalStats({"Moi"}, QDate(2026, 11, 20), filter)["cadences"].toList())
+                    games += row.toMap()["games"].toInt();
+                return games;
+            };
+            check(count({}) == 5 && count(black) == 1 && count(recent) == 5 && count(bullet) == 0,
+                  "Statistics keep only the games asked for");
             const auto weeks = stats["weeks"].toList();
             check(weeks.size() == 12 && weeks.last().toMap()["games"].toInt() == 0 &&
                       weeks[10].toMap()["games"].toInt() == 4,
@@ -906,6 +918,27 @@ int main(int argc, char **argv) {
                       rivals[0].toMap()["losses"].toInt() == 1,
                   "Rivals met at least three times come with their record");
             {
+                // La fin des parties : écrite par Chess.com, devinée pour Lichess.
+                t64::Database ended(dir.filePath("ended.sqlite"));
+                QString games;
+                const char *kinds[][3] = {{"Normal", "1-0", "1.e4 e5 2.Qh5 Nc6 3.Bc4 Nf6 4.Qxf7#"}, {"Normal", "0-1", "1.e4 e5"},
+                                          {"Time forfeit", "0-1", "1.d4 d5"}, {"Moi won by resignation", "1-0", "1.c4 c5"},
+                                          {"Game drawn by repetition", "1/2-1/2", "1.Nf3 Nf6"}, {"Autre won on time", "0-1", "1.f4 d5"}};
+                for (const auto &k : kinds)
+                    games += QString("[White \"Moi\"]\n[Black \"Autre\"]\n[TimeControl \"180+0\"]\n[Termination \"%1\"]\n[Result \"%2\"]\n\n%3 %2\n\n")
+                                 .arg(k[0], k[1], k[2]);
+                ended.importGames(t64::parsePgn(games.toStdString()));
+                const auto fates = ended.personalStats({"Moi"}, QDate(2026, 11, 20))["endings"].toList();
+                const auto by = fates.value(0).toMap()["kinds"].toMap();
+                const auto at = [&](const char *kind, int side) { return by[kind].toList().value(side).toInt(); };
+                check(fates.size() == 1 && at("mate", 0) == 1 && at("resign", 0) == 1 && at("resign", 2) == 1 && at("time", 2) == 2 &&
+                          at("repetition", 1) == 1,
+                      "How the games end, from both sites");
+                check(t64::isoCountry("GER") == "DE" && t64::isoCountry("DEU") == "DE" && t64::isoCountry("de") == "DE" &&
+                          t64::isoCountry("ENG") == "GB-ENG" && t64::isoCountry("_earth") == "_EARTH",
+                      "One country, one code");
+            }
+            {
                 // Les titres se lisent dans le PGN, les pays dans le PGN ou dans le cache des sites.
                 t64::Database titled(dir.filePath("titled.sqlite"));
                 titled.importGames(t64::parsePgn(
@@ -920,7 +953,7 @@ int main(int argc, char **argv) {
                 check(titles.size() == 1 && titles[0].toMap()["title"] == "GM" && titles[0].toMap()["score"].toInt() == 0 &&
                           seen["titled"].toList().value(0).toMap()["name"] == "Magnus",
                       "Titled opponents are counted, BOT accounts are not");
-                check(countries.size() == 1 && countries[0].toMap()["country"] == "FRA" &&
+                check(countries.size() == 1 && countries[0].toMap()["country"] == "FR" &&
                           countries[0].toMap()["players"].toInt() == 2 && countries[0].toMap()["score"].toInt() == 75,
                       "Opponents are grouped by country, from the PGN or the cached site answer");
             }

@@ -165,12 +165,12 @@ ColumnLayout {width:repertoiresViewport.availableWidth;height:Math.max(repertoir
                 Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;text:qsTr("Les réponses que joueraient des adversaires de ce niveau et que votre répertoire ne prévoit pas, de la plus à la moins probable.")}
                 Flow {Layout.fillWidth:true;spacing:8
                     Label {text:qsTr("Niveau des adversaires");height:humanElo.height;verticalAlignment:Text.AlignVCenter}
-                    TSpinBox {id:humanElo;from:800;to:2600;stepSize:100;value:1500;editable:true;Accessible.name:qsTr("Niveau des adversaires")}
+                    TSpinBox {id:humanElo;from:600;to:2600;stepSize:100;value:1500;editable:true;Accessible.name:qsTr("Niveau des adversaires")}
                     TButton {objectName:"findHumanGaps";accent:true;text:qsTr("Chercher les trous");enabled:root.selectedId>0&&!root.backend.humanGaps.running;onClicked:root.backend.findHumanGaps(root.selectedId,humanElo.value)}
                     BusyIndicator {running:!!human.found.running;visible:running;implicitWidth:20;implicitHeight:20}
                 }
                 Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;color:palette.placeholderText;visible:human.found.rows!==undefined
-                    text:human.found.source?qsTr("D’après %1").arg(human.found.source):qsTr("D’après les parties de la bibliothèque ; un réseau Maia (Téléchargements) voit aussi les positions rares.")}
+                    text:qsTr("D’après %1").arg("Maia-3")}
                 Label {visible:!!human.found.error;text:human.found.error||"";color:controller.preferences.bad;Layout.fillWidth:true;wrapMode:Text.WordWrap}
                 ListView {
                     id:humanList;objectName:"humanGapsList";Layout.fillWidth:true;Layout.fillHeight:true;Layout.minimumHeight:170;clip:true;spacing:4;model:human.found.rows||[]

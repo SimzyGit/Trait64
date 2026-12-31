@@ -104,6 +104,12 @@ void Controller::offerDraw() {
         if (humanWhite_)
             score = -score;
     }
+    if (maiaStyle()) {
+        // Maia juge à ses propres chances : une demi-unité d'espérance vaut deux pions.
+        const auto view = t64::Maia::instance().look(QString::fromStdString(game_.nodes[size_t(node_)].fen), maiaElo(), maiaElo());
+        known = true;
+        score = int(400 * (view.loss + view.draw / 2 - .5));
+    }
     const bool endgame = board.occ().count() <= 8;
     // Mal en point, il accepte toujours ; à égalité, seulement une fois la partie avancée.
     const bool accepted = known && (score <= -80 || (score <= 20 && (ply >= 60 || endgame)));

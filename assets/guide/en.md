@@ -117,12 +117,12 @@ Each engine has its use: **Stockfish** to analyse, **Lc0** for a second, more st
 3. Give it time. Without a graphics card it examines far fewer positions than Stockfish: do not compare their depths, and trust Stockfish for tactics.
 4. *Engine → Compare engines…* shows them side by side.
 
-**Maia, to play**
+**Maia, to play and to compare yourself**
 
-1. Take the level closest to your Lichess rating: 1100, 1300, 1500, 1700 or 1900.
-2. Load its profile. It already sets *Variations* to 1 and *Thinking time* to 200 ms: do not raise it, Maia is most human when it thinks little.
-3. In *Game → Play a game…*, choose *Maximum*, *Limited engine* and *No special rule*. Its level comes from its network: weakening it further would distort its play.
-4. To analyse afterwards, load Stockfish again: Maia's evaluations are not reliable.
+1. Nothing to install: Maia-3 is part of the program, on every system. It learned from Lichess games, from 600 to 2600.
+2. In *Game → Play a game…*, choose a strength and the *Maia* style. It plays the moves of a real player of that level, mistakes included.
+3. In the analysis, the *Humans* tab, next to *Engine*, shows what your level would play. Let Stockfish search at the same time: it is the one that says whether those moves are good.
+4. The Maia 1100 to 1900 networks can still be downloaded for engine tournaments.
 
 The other engine options, at the bottom of the *Settings*, can stay as they are.
 
@@ -162,7 +162,7 @@ Yes: board, engine, library, ten thousand puzzles, lessons and books. You need a
 
 ### How do I get my Lichess or Chess.com games?
 <!-- account sync import username download my online games -->
-*File → Lichess and Chess.com accounts*: type your username, choose the period, synchronise. No password is asked. After that, only new games are fetched.
+*File → Lichess and Chess.com accounts*: type your username, choose the period, synchronise. No password is asked. After that, only new games are fetched. *Look for new games every day* does it by itself.
 
 ### How do I enter a game played at the club?
 <!-- otb over the board paper scoresheet type tournament clock photo -->
@@ -178,7 +178,7 @@ Open the game, then *Review*. Every move is graded, the graph shows where the ga
 
 ### Which engine should I choose?
 <!-- best stockfish maia lc0 plentychess arasan level strong -->
-To analyse: Stockfish. To practise against something that plays like a human: Maia, from level 1100 to 1900.
+To analyse: Stockfish. To practise against something that plays like a human: Maia, part of the program, from 600 to 2600.
 
 ### What does +1.5 or −0.8 mean?
 <!-- evaluation score number bar advantage meaning mate -->
@@ -222,7 +222,7 @@ Reading shows the pages as printed. *Convert into a study* only takes the moves 
 
 ### How do I play against the computer at my level?
 <!-- game elo strength easy beginner opponent bot level -->
-*Game → Play a game…* and set the Elo. The coach warns you of blunders if you tick its option. The *League* offers rivals of your strength.
+*Game → Play a game…* and set the Elo. The *Maia* style gives the moves of a real player of that level. The coach warns you of blunders if you tick its option. The *League* offers rivals of your strength.
 
 ### Can I play someone online?
 <!-- lichess friend challenge multiplayer internet wifi -->
@@ -339,6 +339,7 @@ Each open study has its own tab, up to sixteen; they come back after a restart.
 - **Deep analysis** (engine menu, or *Ctrl K*): the engine builds the tree of lines that matter on its own, for as long as you let it. It can be paused, survives closing the program, and can be saved as a study.
 - **SPRT test**: in *Engine tournament*, between two engines, choose an Elo gap; the match stops as soon as the answer is 95 % certain.
 - **Engine on another computer** (*Settings*): it calculates there over SSH, the lines appear here. The SSH key must already be set up.
+- **Humans** (tab next to *Engine*): what players of your level would play according to Maia-3, with the share of each move. Once the analysis runs, it says whether the position is easy, hard or a trap, gives the likely result between players of that strength, and plots from which Elo the good move is found. *Players rated…* changes the level.
 
 ## Understanding your mistakes
 
@@ -347,6 +348,8 @@ Each open study has its own tab, up to sixteen; they come back after a restart.
  Opening a move's explanation shows **why** it is worse than the engine's: mate allowed or missed, material lost or missed (with the piece, the square and the move that shows it), a piece left en prise, or otherwise a positional gap. Patterns (fork, pin, discovered attack, threat of mate…) and what the move changes to the pawns and the king's shelter are given alongside.
 
 On a faulty move, the board shows the move played (red arrow), the best move (green) and the engine's refutation (orange), named under the board. A mistake that lets the opponent's own mistake go unpunished is a *missed chance*.
+
+**Work on these first**: in the *Game review*, the mistakes that players of your level usually avoid. They are the ones worth the most. *Puzzles → Your own mistakes* also offers them as exercises.
 
 These explanations come from the lines the engine computed: a longer calculation may say otherwise.
 
@@ -392,6 +395,7 @@ The *Studies* page shows the tree of your PGN folder: folders to expand, search,
 
 ## Openings and repertoires
 
+- **My games**: at the top of the *Tree* panel in the analysis, choose the whole library or your own games, all accounts together, with White or Black. *Engine* adds the computer's opinion on each move.
 - The *Openings* page shows the move tree of your games, Polyglot books and each position's ECO name.
 - A **repertoire** gathers the lines you play. Its gaps tab gives the **estimated coverage** — the share of your library's games that stay within the repertoire — and the unprepared opponent replies, from most to least frequent.
 - **Position dossier**: what is played there by time control, level and year, and the usual journeys of each piece drawn on the board.
@@ -458,6 +462,10 @@ The *Profiles* page gathers your Lichess and Chess.com accounts (*File → Liche
 **Statistics**: clicking an opening unfolds the lines actually played, with their share and your score. Titled opponents (GM, IM…) and opponents by country get their own record; *Look up their country* fills in missing countries from Lichess and Chess.com.
 
 - **Profile statistics** (Profiles page, *Statistics* tab): all the profile's accounts combined, strength by time control (latest recorded rating and average of the last twenty, plus FIDE ratings), performance by opening (FIDE formula) and activity week by week over twelve weeks.
+- **Filters**: period, time control, colour, opponent's strength, ending, account. The whole page is recomputed; *Show everything* goes back.
+- **Your worst openings**: those where you score less than the Elo gap promised, with at least five games. *Work on it* rehearses them against Maia.
+- **How your games end**: mate, time, resignation or draw, by time control. Lichess does not record resignations: a game that ends without mate or a flag is one.
+- **World map** of your opponents, under *Opponents by country*.
 - **Endgames** (Profiles page): your results by type of endgame, wins let slip and draws saved; a click opens the position.
 - **Structures** (Profiles page and opponent preparation): where a player wins and where they lose. Nearly thirty grounds are counted — isolated pawn, Carlsbad, opposite-side castling, early queen trades, rook endgames… The gap is measured against what the opponents' Elo led to expect; in grey, too few games to conclude. *Practise* opens the exercise for that structure. In preparation, *To aim for against them* crosses their weaknesses with your strengths.
 
@@ -466,6 +474,8 @@ The *Profiles* page gathers your Lichess and Chess.com accounts (*File → Liche
 *Play a game* sets you against an engine at the chosen strength (in Elo for engines that support it), or two people on the same computer, with a clock and increment.
 
 - **The coach warns me about blunders**: when your move loses a lot, it says so and offers to take it back.
+- **Play with Maia** (*Ctrl K*): *Rehearse* plays a few moves of an opening or of the position shown against replies of your level, then opens the review. *Be the hand*: Maia names the piece, you choose the move. *Be the brain*: the other way round.
+- **Human or machine?** (*Training*): two continuations of the same position; which one was played by humans?
 - **League**: nine made-up rivals of about your strength, one game per round whenever you like, and a rating that moves. The top two go up, the bottom two go down.
 - **Special rule** (*Play* window): an opponent that loses 50 Elo with every move, or one that your good moves weaken.
 - **Style** (same list): the attacker goes for your king, the defender trades, the trapper sets out bait.

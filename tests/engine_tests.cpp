@@ -2,6 +2,7 @@
 #include "comparison.h"
 #include "deepening.h"
 #include "desk.h"
+#include "maia.h"
 #include "game.h"
 #include "tournament.h"
 #include "hardware.h"
@@ -41,6 +42,36 @@ void check(bool ok, const char *message) {
 int main(int argc, char **argv) {
     QCoreApplication app(argc, argv);
     try {
+        {
+            // Maia-3 contre des valeurs calculées par un autre programme (ONNX Runtime) : départ,
+            // promotions des deux camps, roques vus des Noirs, prise en passant.
+            struct Known {
+                const char *fen;
+                int elo, opponent;
+                double win;
+                const char *first;
+                double firstShare;
+                const char *second;
+                double secondShare;
+            };
+            const auto near = [](double a, double b) { return std::abs(a - b) < .002; };
+            for (const auto &k : std::initializer_list<Known>{
+                {"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1", 1500, 1500, 0.504094, "e2e4", 0.642814, "d2d4", 0.241653},
+                {"8/P6k/8/8/8/8/p6K/1N6 b - - 0 1", 2600, 1500, 0.228073, "a2b1q", 0.493773, "a2a1q", 0.454159},
+                {"1n5k/P7/8/8/8/8/7K/8 w - - 0 1", 2600, 800, 0.631320, "a7a8q", 0.439064, "a7b8q", 0.409724},
+                {"r3k2r/pppq1ppp/2npbn2/2b1p3/2B1P3/2NPBN2/PPPQ1PPP/R3K2R b KQkq - 4 8", 600, 800, 0.271444, "e8c8", 0.392231, "e8g8", 0.257187},
+                {"rnbqkbnr/ppp1p1pp/8/3pPp2/8/8/PPPP1PPP/RNBQKBNR w KQkq f6 0 3", 600, 2400, 0.013336, "f1b5", 0.165602, "d1h5", 0.150851},
+            }) {
+                const auto view = t64::Maia::instance().look(k.fen, k.elo, k.opponent);
+                double sum = 0;
+                for (const auto &move : view.moves)
+                    sum += move.share;
+                check(near(view.win, k.win) && view.moves[0].uci == k.first && near(view.moves[0].share, k.firstShare) &&
+                          near(view.share(k.second), k.secondShare) && near(sum, 1) && near(view.win + view.draw + view.loss, 1),
+                      (std::string("Maia-3 agrees with the reference: ") + k.fen).c_str());
+                check(view.pick(0) == k.first && view.share(view.pick(.9999)) >= .01, "Maia never picks a slip of the mouse");
+            }
+        }
         const auto spin =
             t64::Uci::parseOption("option name UCI_Elo type spin default 1320 min 1320 max 3190");
         check(spin["name"] == "UCI_Elo" && t64::Uci::optionValue(spin, 1500) == "1500", "Parse spin bounds");
@@ -326,11 +357,6 @@ int main(int argc, char **argv) {
                 firsts << line.toMap()["uci"].toString().section(' ', 0, 0);
             check(firsts == QSet<QString>{"a2a4", "h2h4"}, "searchmoves restricts the first moves");
             check(desk.search(start, 6, 1000).size() == 4, "Without a restriction every move is back");
-            const auto [move, share] = t64::EngineDesk::parsePolicy(
-                "info string e2e4  (322 ) N:       0 (+ 0) (P: 11.85%) (WL:  -.-----) (D: -.---)");
-            check(move == "e2e4" && std::abs(share - .1185) < 1e-9 &&
-                      t64::EngineDesk::parsePolicy("info string node  (20) N: 1 (P: 100%)").first.isEmpty(),
-                  "lc0 move statistics are read as probabilities");
             bool missing = false;
             try {
                 t64::EngineDesk("/nulle/part", 1, 16, 1).search(start, 4, 200);

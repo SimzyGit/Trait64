@@ -40,7 +40,6 @@ class Uci : public QObject {
     void setSearchMoves(const QStringList &moves);
     // Autant de positions calculées, et pas une de plus : un réseau comme Maia donne son
     // avis au premier coup d'œil. 0 : pas de limite.
-    void setNodeLimit(int nodes) { nodes_ = std::max(0, nodes); }
     // Un travail de fond prend les cœurs que les recherches regardées laissent dans la part de
     // Trait64 (hardware.h), un au moins ; il s'ajuste à chaque position.
     void setBackground(bool on) { background_ = on; }
@@ -57,7 +56,6 @@ class Uci : public QObject {
     void initialized();
     void status(const QString &text);
     void lines(const QVariantList &lines);
-    void note(const QString &line); // une ligne « info string », telle quelle
     void bestMove(const QString &uci, const QString &fen);
     void completed(const QString &fen, const QVariantList &lines);
     void failed(const QString &reason);
@@ -73,7 +71,7 @@ class Uci : public QObject {
     bool pending_ = false, pendingPlay_ = false, activePlay_ = false;
     bool pendingDepthCeiling_ = false, activeDepthCeiling_ = false;
     bool pending960_ = false, active960_ = false;
-    int depth_ = 24, nodes_ = 0;
+    int depth_ = 24;
     QStringList searchMoves_;
     int threads_ = 1, hash_ = 128, multiPV_ = 3, skill_ = 20, moveTime_ = 800;
     // Les dernières lignes « info » reçues, brutes, par rang : le moteur en envoie des

@@ -75,9 +75,10 @@ TDialog {id:playDialog;required property var shell;objectName:"playDialog";title
         // Le style : la force bridée du moteur, ou un adversaire qui choisit parmi
         // plusieurs coups et se trompe à la mesure de son niveau.
         TComboBox {objectName:"playStyle";visible:opponent.currentIndex===1;Layout.fillWidth:true
-            model:[qsTr("Moteur bridé : la force Elo du moteur"),qsTr("Humain : il hésite et se trompe à la mesure du niveau")]
-            currentIndex:controller.preferences.playStyle==="human"?1:0
-            onActivated:controller.setPreference("playStyle",currentIndex?"human":"engine")}
+            model:[qsTr("Moteur bridé : la force Elo du moteur"),qsTr("Humain : il hésite et se trompe à la mesure du niveau"),qsTr("Maia : les coups d’un vrai joueur de ce niveau, de 600 à 2600")]
+            readonly property var styles:["engine","human","maia"]
+            currentIndex:Math.max(0,styles.indexOf(controller.preferences.playStyle))
+            onActivated:controller.setPreference("playStyle",styles[currentIndex])}
         // Une règle de plus : elle passe par l'adversaire « humain », qui choisit ses coups lui-même.
         TComboBox {objectName:"playRule";visible:opponent.currentIndex===1;Layout.fillWidth:true
             readonly property var rules:["","tiring","generous","attacker","trapper","defender"]

@@ -10,35 +10,21 @@
 #include <QUrlQuery>
 
 namespace {
-// Le code FIDE, et celui du pays pour en écrire le nom dans sa langue.
-constexpr std::pair<const char *, const char *> kFederations[] = {
-    {"ALB", "AL"}, {"ALG", "DZ"}, {"AND", "AD"}, {"ARG", "AR"}, {"ARM", "AM"}, {"AUS", "AU"}, {"AUT", "AT"}, {"AZE", "AZ"},
-    {"BAN", "BD"}, {"BEL", "BE"}, {"BIH", "BA"}, {"BLR", "BY"}, {"BOL", "BO"}, {"BRA", "BR"}, {"BUL", "BG"}, {"CAN", "CA"},
-    {"CHI", "CL"}, {"CHN", "CN"}, {"CIV", "CI"}, {"COL", "CO"}, {"CRC", "CR"}, {"CRO", "HR"}, {"CUB", "CU"}, {"CYP", "CY"},
-    {"CZE", "CZ"}, {"DEN", "DK"}, {"DOM", "DO"}, {"ECU", "EC"}, {"EGY", "EG"}, {"ENG", "GB"}, {"ESP", "ES"}, {"EST", "EE"},
-    {"FIN", "FI"}, {"FRA", "FR"}, {"GEO", "GE"}, {"GER", "DE"}, {"GRE", "GR"}, {"HUN", "HU"}, {"INA", "ID"}, {"IND", "IN"},
-    {"IRI", "IR"}, {"IRL", "IE"}, {"ISL", "IS"}, {"ISR", "IL"}, {"ITA", "IT"}, {"JPN", "JP"}, {"KAZ", "KZ"}, {"KGZ", "KG"},
-    {"KOR", "KR"}, {"KOS", "XK"}, {"LAT", "LV"}, {"LTU", "LT"}, {"LUX", "LU"}, {"MAD", "MG"}, {"MAR", "MA"}, {"MAS", "MY"},
-    {"MDA", "MD"}, {"MEX", "MX"}, {"MGL", "MN"}, {"MKD", "MK"}, {"MLT", "MT"}, {"MNC", "MC"}, {"MNE", "ME"}, {"NED", "NL"},
-    {"NGR", "NG"}, {"NOR", "NO"}, {"NZL", "NZ"}, {"PER", "PE"}, {"PHI", "PH"}, {"POL", "PL"}, {"POR", "PT"}, {"ROU", "RO"},
-    {"RSA", "ZA"}, {"RUS", "RU"}, {"SCO", "GB"}, {"SEN", "SN"}, {"SGP", "SG"}, {"SLO", "SI"}, {"SRB", "RS"}, {"SRI", "LK"},
-    {"SUI", "CH"}, {"SVK", "SK"}, {"SWE", "SE"}, {"THA", "TH"}, {"TKM", "TM"}, {"TUN", "TN"}, {"TUR", "TR"}, {"UAE", "AE"},
-    {"UKR", "UA"}, {"URU", "UY"}, {"USA", "US"}, {"UZB", "UZ"}, {"VEN", "VE"}, {"VIE", "VN"}, {"WLS", "GB"}};
+constexpr const char *kFederations[] = {
+    "ALB", "ALG", "AND", "ARG", "ARM", "AUS", "AUT", "AZE", "BAN", "BEL", "BIH", "BLR", "BOL", "BRA", "BUL", "CAN",
+    "CHI", "CHN", "CIV", "COL", "CRC", "CRO", "CUB", "CYP", "CZE", "DEN", "DOM", "ECU", "EGY", "ENG", "ESP", "EST",
+    "FIN", "FRA", "GEO", "GER", "GRE", "HUN", "INA", "IND", "IRI", "IRL", "ISL", "ISR", "ITA", "JPN", "KAZ", "KGZ",
+    "KOR", "KOS", "LAT", "LTU", "LUX", "MAD", "MAR", "MAS", "MDA", "MEX", "MGL", "MKD", "MLT", "MNC", "MNE", "NED",
+    "NGR", "NOR", "NZL", "PER", "PHI", "POL", "POR", "ROU", "RSA", "RUS", "SCO", "SEN", "SGP", "SLO", "SRB", "SRI",
+    "SUI", "SVK", "SWE", "THA", "TKM", "TUN", "TUR", "UAE", "UKR", "URU", "USA", "UZB", "VEN", "VIE", "WLS"};
 } // namespace
 
 QVariantList Controller::federations() const {
     QVariantList list;
-    for (const auto &[code, country] : kFederations) {
-        const QString id = code;
-        // Les fédérations britanniques partagent un pays ; elles gardent leur propre nom.
-        const QString name = id == "ENG"   ? QStringLiteral("England")
-                          : id == "SCO" ? QStringLiteral("Scotland")
-                          : id == "WLS" ? QStringLiteral("Wales")
-                                        : QLocale::territoryToString(QLocale::codeToTerritory(QString::fromLatin1(country)));
-        list << QVariantMap{{"code", id}, {"name", QString(name + " · " + id)}};
-    }
+    for (const QString code : kFederations)
+        list << QVariantMap{{"code", code}, {"name", QString(countryName(code) + " · " + code)}};
     std::sort(list.begin(), list.end(), [](const QVariant &a, const QVariant &b) {
-        return a.toMap()["name"].toString() < b.toMap()["name"].toString();
+        return a.toMap()["name"].toString().localeAwareCompare(b.toMap()["name"].toString()) < 0;
     });
     return list;
 }
@@ -50,14 +36,14 @@ QString Controller::homeFederation() const {
         if (const auto code = profile.toMap()["fideCountry"].toString(); !code.isEmpty())
             return code;
     const auto country = QLocale::territoryToCode(QLocale::system().territory());
-    for (const auto &[code, own] : kFederations)
-        if (country == QLatin1String(own))
+    for (const QString code : kFederations)
+        if (t64::isoCountry(code).left(2) == country)
             return code;
     return "FRA";
 }
 
 void Controller::fetchTournaments(const QString &federation) {
-    const auto known = std::ranges::any_of(kFederations, [&](const auto &f) { return federation == QLatin1String(f.first); });
+    const auto known = std::ranges::any_of(kFederations, [&](const char *code) { return federation == QLatin1String(code); });
     if (!known || upcoming_["running"].toBool())
         return;
     settings_.setValue("tournamentFederation", federation);

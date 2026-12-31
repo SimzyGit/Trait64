@@ -116,6 +116,7 @@ Item {
                 }
             }
         }
+        MaiaBanner { backend: root.backend; Layout.fillWidth: true; Layout.margins: 8 }
         // Le moteur : une ligne quand on regarde les coups, toutes dans son onglet.
         ItemDelegate { Accessible.name:Spoken.inside(contentItem)
             readonly property var best: root.backend.engineLines.length && root.backend.engineLines[0].fen === root.backend.engineFen ? root.backend.engineLines[0] : null
@@ -133,6 +134,7 @@ Item {
             Layout.fillWidth: true; background: null
             TTabButton { text: qsTr("Coups") }
             TTabButton { text: qsTr("Moteur") }
+            TTabButton { objectName: "phoneHumanTab"; text: qsTr("Humains") }
             TTabButton { text: qsTr("Livre") }
             TTabButton { text: qsTr("Notes") }
             TTabButton { text: qsTr("Courbe") }
@@ -172,6 +174,7 @@ Item {
                     TButton { accent: true; text: qsTr("Analyser"); onClicked: root.backend.toggleAnalysis() }
                 }
             }
+            HumanPanel { backend: root.backend; active: root.visible && tabs.visible && tabs.currentIndex === 2 }
             ListView {
                 id: book
                 clip: true; model: root.backend.openingsModel; reuseItems: true

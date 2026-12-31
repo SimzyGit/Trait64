@@ -117,12 +117,12 @@ Chaque moteur a son usage : **Stockfish** pour analyser, **Lc0** pour un second 
 3. Laissez-lui du temps. Sans carte graphique, il examine bien moins de positions que Stockfish : ne comparez pas leurs profondeurs, et fiez-vous à Stockfish pour la tactique.
 4. *Moteur → Comparer plusieurs moteurs…* les montre côte à côte.
 
-**Maia, pour jouer**
+**Maia, pour jouer et pour se comparer**
 
-1. Prenez le niveau proche de votre classement Lichess : 1100, 1300, 1500, 1700 ou 1900.
-2. Chargez son profil. Il règle déjà *Variantes* sur 1 et *Réflexion* sur 200 ms : n'augmentez pas, Maia ressemble à un humain quand elle réfléchit peu.
-3. Dans *Partie → Jouer une partie…*, choisissez *Maximum*, *Moteur bridé* et *Sans règle spéciale*. Son niveau vient de son réseau : l'affaiblir en plus fausserait son jeu.
-4. Pour analyser ensuite, rechargez Stockfish : les évaluations de Maia ne sont pas fiables.
+1. Rien à installer : Maia-3 est dans le logiciel, sur tous les systèmes. Elle a appris sur des parties de Lichess, de 600 à 2600.
+2. Dans *Partie → Jouer une partie…*, choisissez une force et le style *Maia*. Elle joue les coups d'un vrai joueur de ce niveau, fautes comprises.
+3. Dans l'analyse, l'onglet *Humains*, à côté de *Moteur*, montre ce que jouerait votre niveau. Laissez Stockfish chercher en même temps : c'est lui qui dit si ces coups sont bons.
+4. Les réseaux Maia 1100 à 1900 à télécharger restent là pour les tournois entre moteurs.
 
 Les autres options du moteur, en bas des *Paramètres*, peuvent rester telles quelles.
 
@@ -162,7 +162,7 @@ Oui : échiquier, moteur, bibliothèque, dix mille puzzles, leçons et livres. I
 
 ### Comment récupérer mes parties Lichess ou Chess.com ?
 <!-- compte synchroniser import pseudo télécharger mes parties en ligne -->
-*Fichier → Comptes Lichess et Chess.com* : tapez votre pseudo, choisissez la période, synchronisez. Aucun mot de passe n'est demandé. Les fois suivantes, seules les nouvelles parties arrivent.
+*Fichier → Comptes Lichess et Chess.com* : tapez votre pseudo, choisissez la période, synchronisez. Aucun mot de passe n'est demandé. Les fois suivantes, seules les nouvelles parties arrivent. *Chercher les nouvelles parties chaque jour* s'en charge seul.
 
 ### Comment saisir une partie jouée en club ?
 <!-- otb feuille papier entrer noter tournoi pendule photo -->
@@ -178,7 +178,7 @@ Ouvrez la partie, puis *Bilan*. Chaque coup est classé, la courbe montre où la
 
 ### Quel moteur choisir ?
 <!-- meilleur stockfish maia lc0 plentychess arasan niveau fort -->
-Pour analyser : Stockfish. Pour s'entraîner contre quelqu'un qui joue comme un humain : Maia, du niveau 1100 à 1900.
+Pour analyser : Stockfish. Pour s'entraîner contre quelqu'un qui joue comme un humain : Maia, comprise dans le logiciel, de 600 à 2600.
 
 ### Que veut dire +1,5 ou −0,8 ?
 <!-- évaluation score chiffre barre avantage signification mat -->
@@ -222,7 +222,7 @@ Lire montre les pages telles qu'imprimées. *Convertir en étude* en tire seulem
 
 ### Comment jouer contre l'ordinateur à mon niveau ?
 <!-- partie elo force facile débutant adversaire bot niveau -->
-*Partie → Jouer une partie…* et réglez l'Elo. Le coach prévient des gaffes si vous cochez son option. La *Ligue* propose des rivaux de votre force.
+*Partie → Jouer une partie…* et réglez l'Elo. Le style *Maia* donne les coups d'un vrai joueur de ce niveau. Le coach prévient des gaffes si vous cochez son option. La *Ligue* propose des rivaux de votre force.
 
 ### Puis-je jouer en ligne contre quelqu'un ?
 <!-- lichess ami défi multijoueur internet wifi -->
@@ -339,6 +339,7 @@ Chaque étude ouverte a son onglet, jusqu'à seize ; ils sont retrouvés au red�
 - **Analyse profonde** (menu du moteur, ou *Ctrl K*) : le moteur construit seul l'arbre des suites qui comptent, aussi longtemps que vous le laissez. Elle se met en pause, survit à la fermeture, et s'enregistre en étude.
 - **Test SPRT** : dans *Tournoi de moteurs*, entre deux moteurs, choisissez un écart d'Elo ; le match s'arrête dès que la réponse est sûre à 95 %.
 - **Moteur d'un autre ordinateur** (*Paramètres*) : il calcule là-bas par SSH, les lignes s'affichent ici. La clé SSH doit déjà être en place.
+- **Humains** (onglet à côté de *Moteur*) : ce que joueraient des joueurs de votre niveau d'après Maia-3, avec la part de chaque coup. L'analyse lancée, il dit si la position est facile, difficile ou piégeuse, donne l'issue probable entre joueurs de cette force, et trace à partir de quel Elo le bon coup est trouvé. *Joueurs de…* change de niveau.
 
 ## Comprendre ses erreurs
 
@@ -347,6 +348,8 @@ Chaque étude ouverte a son onglet, jusqu'à seize ; ils sont retrouvés au red�
  En ouvrant l'explication d'un coup, un encadré dit **pourquoi** il est moins bon que celui du moteur : mat permis ou manqué, matériel perdu ou manqué (avec la pièce, la case et le coup qui le montre), pièce laissée en prise, sinon écart positionnel. Les motifs (fourchette, clouage, attaque à la découverte, menace de mat…) et ce que le coup change aux pions et à l'abri du roi sont donnés à côté.
 
 Sur un coup fautif, l'échiquier montre le coup joué (flèche rouge), le meilleur coup (vert) et la réfutation du moteur (orange), nommés sous l'échiquier. Une faute qui laisse passer celle de l'adversaire est une *occasion manquée*.
+
+**À travailler d'abord** : dans le *Bilan*, les fautes que les joueurs de votre niveau évitent d'ordinaire. Ce sont elles qui rapportent le plus. *Puzzles → Vos propres fautes* les propose aussi en exercices.
 
 Ces explications viennent des suites calculées par le moteur : un calcul plus long peut dire autre chose.
 
@@ -392,6 +395,7 @@ La page *Études* montre l'arborescence de votre dossier de PGN : dossiers à d�
 
 ## Ouvertures et répertoires
 
+- **Mes parties** : en haut du panneau *Arbre* de l'analyse, choisissez la bibliothèque entière ou vos parties, tous comptes réunis, avec les Blancs ou les Noirs. *Moteur* y ajoute l'avis de l'ordinateur sur chaque coup.
 - La page *Ouvertures* montre l'arbre des coups de vos parties, les livres Polyglot et le nom ECO de chaque position.
 - Un **répertoire** rassemble les lignes que vous jouez. Son onglet des lacunes donne la **couverture estimée** — la part des parties de votre bibliothèque qui restent dans le répertoire — et les réponses adverses non préparées, de la plus fréquente à la plus rare.
 - **Dossier de la position** : ce qu'on y joue selon la cadence, le niveau et l'année, et les trajets habituels de chaque pièce dessinés sur l'échiquier.
@@ -458,6 +462,10 @@ La page *Profils* réunit sous un seul nom vos comptes Lichess et Chess.com (*Fi
 **Statistiques** : un clic sur une ouverture déplie les lignes réellement jouées, avec leur part et votre score. Les adversaires titrés (GM, MI…) et les adversaires par pays ont leur bilan ; *Chercher leur pays* complète les pays manquants depuis Lichess et Chess.com.
 
 - **Statistiques d'un profil** (page Profils, onglet *Statistiques*) : tous les comptes du profil réunis, sa force par cadence (dernier classement inscrit et moyenne des vingt derniers, plus ses classements FIDE), sa performance par ouverture (formule FIDE) et sa régularité semaine par semaine sur douze semaines.
+- **Filtres** : période, cadence, couleur, force de l'adversaire, fin de partie, compte. Toute la page se recalcule ; *Tout afficher* revient en arrière.
+- **Vos pires ouvertures** : celles où vous marquez moins de points que l'écart d'Elo ne le promettait, au moins cinq parties jouées. *Travailler* les fait répéter contre Maia.
+- **Comment vos parties finissent** : mat, temps, abandon ou nulle, par cadence. Lichess n'écrit pas les abandons : une partie finie sans mat ni chute au temps en est un.
+- **Carte du monde** de vos adversaires, sous *Adversaires par pays*.
 - **Finales** (page Profils) : vos résultats par type de finale, les gains laissés filer et les nulles sauvées ; un clic ouvre la position.
 - **Structures** (page Profils et préparation d'un adversaire) : où un joueur gagne et où il perd. Près de trente terrains sont comptés — pion isolé, Carlsbad, roques opposés, dames échangées tôt, finales de tours… L'écart se lit par rapport à ce que l'Elo des adversaires laissait attendre ; en gris, trop peu de parties pour conclure. *Travailler* ouvre l'exercice de la structure. Dans la préparation, *À viser contre lui* croise ses faiblesses avec vos forces.
 
@@ -466,6 +474,8 @@ La page *Profils* réunit sous un seul nom vos comptes Lichess et Chess.com (*Fi
 *Jouer une partie* oppose à un moteur à la force choisie (en Elo pour les moteurs qui le permettent), ou deux personnes sur le même ordinateur, avec pendule et incrément.
 
 - **Le coach me prévient des gaffes** : quand votre coup perd gros, il le dit et propose de le reprendre.
+- **Jouer avec Maia** (*Ctrl K*) : *Répéter* joue quelques coups d'une ouverture ou de la position affichée contre des réponses de votre niveau, puis ouvre le bilan. *Être la main* : Maia annonce la pièce, vous choisissez le coup. *Être le cerveau* : l'inverse.
+- **Humain ou machine ?** (*Entraînement*) : deux suites de la même position, laquelle a été jouée par des humains ?
 - **Ligue** : neuf rivaux inventés à peu près de votre force, une partie par ronde quand vous voulez, un classement qui bouge. Les deux premiers montent, les deux derniers descendent.
 - **Règle spéciale** (fenêtre *Jouer*) : un adversaire qui perd 50 Elo à chaque coup, ou un autre que vos bons coups affaiblissent.
 - **Style** (même liste) : l'attaquant vise votre roi, le défenseur échange, le piégeur tend des appâts.

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
 #include "accuracy.h"
+#include "maia.h"
 #include "broadcasts.h"
 #include "comparison.h"
 #include "content.h"
@@ -32,8 +33,10 @@
 #include <QProcess>
 #include <QQmlPropertyMap>
 #include <QSettings>
+#include <QThreadPool>
 #include <QTimer>
 #include <atomic>
+#include <functional>
 #include <deque>
 #include <memory>
 #include <mutex>
@@ -122,6 +125,11 @@ class Controller : public QObject {
     Q_PROPERTY(QString engineFen READ engineFen NOTIFY engineChanged)
     // L'évaluation du nuage de Lichess pour la position analysée : {fen, depth, eval, line}.
     Q_PROPERTY(QVariantMap cloudEval READ cloudEval NOTIFY engineChanged)
+    // Ce que jouerait un humain (Maia-3) : coups et parts, issue probable, courbe par niveau.
+    Q_PROPERTY(QVariantMap human READ human NOTIFY humanChanged)
+    Q_PROPERTY(QVariantMap maiaGame READ maiaGame NOTIFY changed)
+    // Les fautes du bilan vues par des joueurs de son niveau : {elo, rows[{node, found, same}]}.
+    Q_PROPERTY(QVariantMap peers READ peers NOTIFY peersChanged)
     // La dernière évaluation reçue, gardée pendant que le moteur change de position : il
     // vide ses lignes à chaque nouvelle recherche, et la barre retombait à l'équilibre le
     // temps que la première évaluation du coup joué revienne.
@@ -515,7 +523,8 @@ class Controller : public QObject {
     // vide s'il n'y a pas de quoi le dire. La séance du jour s'en sert.
     Q_INVOKABLE QString weakestSkill() const;
     // Statistiques d'un profil, tous ses comptes réunis, plus ses classements FIDE.
-    Q_INVOKABLE QVariantMap personalStats(int profileIndex) const;
+    // `filter` : {days, side, cadence, ending, strength, account} ; un champ absent garde tout.
+    Q_INVOKABLE QVariantMap personalStats(int profileIndex, const QVariantMap &filter = {}) const;
     // Le style de jeu du profil, mesuré dans ses 300 dernières parties et comparé à un
     // échantillon de la bibliothèque : métriques et traits marquants (codes traduits par l'interface).
     Q_INVOKABLE void requestStyle(int profileIndex); // répond par styleReady
@@ -759,6 +768,17 @@ class Controller : public QObject {
     // Les coups presque aussi bons qui laissent à l'adversaire le moins de bonnes réponses.
     QVariantMap practical() const { return practical_; }
     Q_INVOKABLE void findPractical();
+    QVariantMap human() const { return human_; }
+    Q_INVOKABLE void lookHuman();
+    QVariantMap maiaGame() const;
+    // Depuis la position affichée ; `copy` joue dans un nouvel onglet.
+    Q_INVOKABLE void startMaia(const QString &kind, bool humanWhite, int elo, int moves, bool copy);
+    Q_INVOKABLE void choosePiece(const QString &piece);
+    QVariantMap peers() const { return peers_; }
+    Q_INVOKABLE void lookMistakes();
+    Q_INVOKABLE void askTuring(); // la réponse vient par turingReady
+    // Le niveau regardé : celui choisi, sinon le sien.
+    Q_INVOKABLE int humanLevel() const;
     // L'analyse profonde de la position affichée : un arbre qui se construit seul, gardé
     // d'une séance à l'autre. {fen, running, studied, depth, eval, rows}
     QVariantMap deepAnalysis() const { return deep_; }
@@ -982,6 +1002,7 @@ class Controller : public QObject {
     // Fait entendre un jeu de sons (coup, prise, échec), pour le choisir à l'oreille.
     Q_INVOKABLE void previewSound(const QString &theme);
     Q_INVOKABLE void syncAllAccounts();
+    void syncIfStale(); // si la dernière synchronisation date d'hier
     bool onlineFetching() const { return online_->busy(); }
     Q_INVOKABLE void exportFile(const QString &url, bool all = false);
     Q_INVOKABLE void backup(const QString &url);
@@ -1250,6 +1271,10 @@ class Controller : public QObject {
     void practicalChanged();
     void deepAnalysisChanged();
     void treeEvalsChanged();
+    void humanChanged();
+    void peersChanged();
+    void rehearsalEnded();
+    void turingReady(const QVariantMap &found);
     void humanGapsChanged();
     void sideTreesChanged();
     void duelChanged();
@@ -1727,6 +1752,13 @@ class Controller : public QObject {
     // Adversaire « humain » : choix parmi plusieurs suites du moteur, ouvertures d'un
     // joueur de la bibliothèque s'il en imite un.
     bool humanStyle() const;
+    bool maiaStyle() const;
+    int maiaElo() const;
+    void playMaiaMove();
+    void askMaia(const QString &fen, const std::function<void(const t64::Maia::View &)> &then);
+    void maiaTurn();
+    int rehearsed() const;
+    bool duoRefuses(const QString &uci);
     // Le niveau joué : celui du réglage, ou celui du joueur imité en sparring.
     int playElo() const;
     // Le nom d'un camp à l'écran : « Blancs » et « Noirs », les noms par défaut d'une
@@ -1784,11 +1816,23 @@ class Controller : public QObject {
     double ruleHeld_ = -1;
     QString playRule() const;
     int ruleElo(int base) const;
-    QString sparEngine_;
     t64::OpeningExplorer *cloud_ = nullptr;
     QTimer cloudTimer_;
     QString cloudFen_;
-    QVariantMap cloudEval_;
+    QVariantMap cloudEval_, human_;
+    // Une partie avec Maia : « rehearse » (répéter une position), « hand » ou « brain » (en équipe).
+    struct MaiaGame {
+        QString kind;
+        int elo = 0, moves = 0, start = 0;
+    } maiaGame_, nextMaia_;
+    QString duoPiece_, duoFen_; // la pièce annoncée, et la position où elle vaut
+    bool duoMoving_ = false;
+    QVariantMap peers_;
+    QThreadPool humanPool_;
+    QTimer dailySync_;
+    std::shared_ptr<std::atomic_int> formationRun_ = std::make_shared<std::atomic_int>(0);
+    std::atomic_int humanRun_{0};
+    mutable int ownLevel_ = -1; // −1 : pas encore cherché
     QHash<QString, QVariantMap> cloudCache_;
     int forkChoice_ = 0; // le coup que → jouera à une bifurcation
     // Les lignes de chaque position analysée, la plus profonde gardée : revenir sur une

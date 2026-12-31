@@ -244,6 +244,9 @@ static int openTrait64(Application &app, const QString &data, bool smoke, const 
                     if (menu)
                         opened->setProperty("currentIndex", 0);
                 }
+            // Un panneau de l'analyse : « human », « graph »…
+            if (const auto panel = qEnvironmentVariable("T64_SCREENSHOT_PANEL"); !panel.isEmpty())
+                QMetaObject::invokeMethod(window, "showPanel", Q_ARG(QVariant, panel));
             // Un onglet ou un bouton de la page, par son nom.
             if (auto *button = window->findChild<QObject *>(qEnvironmentVariable("T64_SCREENSHOT_CLICK", "-"))) {
                 button->setProperty("checked", true);

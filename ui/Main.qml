@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Dialogs as Native
+import "Chances.js" as Chances
 
 ApplicationWindow {
     id: win
@@ -222,6 +223,7 @@ ApplicationWindow {
                 {text: qsTr("Coordonnées…"), icon: "coordinates", run: function() { coordinatesDialog.open() }},
                 {text: qsTr("Mats types…"), icon: "trophy", run: function() { matesDialog.open() }},
                 {text: qsTr("Quelle ouverture ?"), icon: "openings", run: function() { openingQuizDialog.open() }},
+                {text: qsTr("Humain ou machine ?"), icon: "engine", run: function() { turingDialog.open() }},
                 {text: qsTr("Devinez l’Elo"), icon: "guess", run: function() { guessEloDialog.open() }},
                 {text: qsTr("Défis de l’échiquier"), icon: "grid", run: function() { challengesDialog.open() }},
                 {text: qsTr("Pendule d’échecs"), icon: "resume", run: function() { clockDialog.open() }},
@@ -331,7 +333,7 @@ ApplicationWindow {
     // et le moteur. Sous l'échiquier, les panneaux le réduisaient au tiers de la fenêtre.
     readonly property var dockDefault: ({left: [], bottom: [],
         right: [{panels: ["notation", "notes"], current: 0}, {panels: ["tree", "games", "book", "online"], current: 0},
-                {panels: ["engine", "graph"], current: 0}]})
+                {panels: ["engine", "human", "graph"], current: 0}]})
     // Lue une fois : liée aux préférences, elle recréerait tous les panneaux au moindre
     // réglage changé (la langue, une couleur), et chacun perdrait son défilement.
     property var dockLayout: dockDefault
@@ -354,15 +356,15 @@ ApplicationWindow {
     function copyDock() { return JSON.parse(JSON.stringify(dockLayout)) }
     function panelTitle(id) {
         return ({notation: qsTr("Notation"), tree: qsTr("Arbre"), games: qsTr("Parties"), book: qsTr("Livre"), online: qsTr("Lichess"),
-                 notes: qsTr("Notes"), graph: qsTr("Courbe"), engine: qsTr("Moteur"), board2: qsTr("Second échiquier"),
+                 notes: qsTr("Notes"), graph: qsTr("Courbe"), engine: qsTr("Moteur"), human: qsTr("Humains"), board2: qsTr("Second échiquier"),
                  reader: qsTr("Lecteur")})[id] || id
     }
     function panelComponent(id) {
         return ({notation: panelNotation, tree: panelTree, games: panelGames, book: panelBook, online: panelOnline,
-                 notes: panelNotes, graph: panelGraph, engine: panelEngine, board2: panelSecondBoard,
+                 notes: panelNotes, graph: panelGraph, engine: panelEngine, human: panelHuman, board2: panelSecondBoard,
                  reader: panelReader})[id] || null
     }
-    function panelHeight(id) { return Math.round((({notes: 104, graph: 140, engine: 165, tree: 185, games: 185, book: 185, online: 185})[id] || 280) * win.textScale) }
+    function panelHeight(id) { return Math.round((({notes: 104, graph: 140, engine: 165, human: 240, tree: 185, games: 185, book: 185, online: 185})[id] || 280) * win.textScale) }
     function detachable(id) { return id === "notation" || id === "graph" }
     function detachName(id) { return id }
     function locate(d, id) {
@@ -526,7 +528,14 @@ ApplicationWindow {
                                             TButton {objectName:"similarHere";width:parent.width;flat:true;text:qsTr("Positions semblables")+"  →";onClicked:similarDialog.open()}
                                             TButton {objectName:"sideTreesHere";width:parent.width;flat:true;text:qsTr("Trois arbres côte à côte")+"  →";onClicked:sideTreesDialog.open()}
                                         }
-                                        header:RowLayout {width:miniExplorer.width;spacing:8
+                                        header:ColumnLayout {width:miniExplorer.width;spacing:2
+                                        // Toute la bibliothèque, ou ses propres parties, tous comptes réunis.
+                                        TComboBox {objectName:"treeScope";visible:controller.profiles.length>0;Layout.fillWidth:true
+                                            readonly property var scopes:["all","mine","white","black"]
+                                            model:[qsTr("Toute la bibliothèque"),qsTr("Mes parties"),qsTr("Mes parties avec les Blancs"),qsTr("Mes parties avec les Noirs")]
+                                            currentIndex:Math.max(0,scopes.indexOf(controller.preferences.treeScope))
+                                            onActivated:controller.setPreference("treeScope",scopes[currentIndex])}
+                                        RowLayout {Layout.fillWidth:true;spacing:8
                                             Label {text:qsTr("Coup");Layout.preferredWidth:58;color:win.muted;font.pixelSize:Math.round(11*controller.preferences.textScale)}
                                             Label {text:qsTr("Parties");Layout.preferredWidth:58;horizontalAlignment:Text.AlignRight;color:win.muted;font.pixelSize:Math.round(11*controller.preferences.textScale)}
                                             Label {text:qsTr("Blancs · nulles · Noirs");Layout.fillWidth:true;Layout.minimumWidth:0;elide:Text.ElideRight;color:win.muted;font.pixelSize:Math.round(11*controller.preferences.textScale)}
@@ -534,6 +543,7 @@ ApplicationWindow {
                                             TButton {objectName:"treeEval";visible:!!controller.preferences.enginePath;flat:true;Layout.preferredWidth:Math.round(58*win.textScale);font.pixelSize:Math.round(11*win.textScale)
                                                 text:qsTr("Moteur");accent:miniExplorer.judged;onClicked:controller.setPreference("treeEval",!controller.preferences.treeEval)
                                                 ToolTip.visible:hovered;ToolTip.text:qsTr("L’évaluation du moteur pour chaque coup de l’arbre, à côté de son score.")}
+                                        }
                                         }
                                         delegate:ItemDelegate {
                                             id:treeRow
@@ -660,6 +670,12 @@ ApplicationWindow {
         Item {
             OnlineExplorer {objectName:"onlineExplorer";backend:controller;anchors.fill:parent;anchors.margins:6
                             active:!!parent.parent&&!!parent.parent.panelActive&&win.page===2}
+        }
+    }
+    Component {id:panelHuman
+        Item {
+            HumanPanel {objectName:"humanPanel";backend:controller;anchors.fill:parent
+                        active:!!parent.parent&&!!parent.parent.panelActive&&win.page===2}
         }
     }
     Component {id:panelReader
@@ -797,9 +813,9 @@ ApplicationWindow {
                                 // La difficulté : combien de coups gardent l'essentiel des chances du meilleur.
                                 Label {objectName:"positionDifficulty";Layout.fillWidth:true;elide:Text.ElideRight;color:kept===1?win.accent:win.muted;font.pixelSize:Math.round(11*win.textScale)
                                     readonly property var lines:controller.engineLines
-                                    readonly property int kept:win.goodMoves(lines,!!controller.state.whiteTurn)
+                                    readonly property int kept:Chances.good(lines,!!controller.state.whiteTurn).length
                                     visible:controller.state.analysis&&kept>0&&lines[0].fen===controller.engineFen
-                                    text:kept===1?qsTr("Un seul bon coup : le suivant perd %1 % de chances de gain.").arg(Math.round(win.moverChances(lines[0],controller.state.whiteTurn)-win.moverChances(lines[1],controller.state.whiteTurn)))
+                                    text:kept===1?qsTr("Un seul bon coup : le suivant perd %1 % de chances de gain.").arg(Math.round(Chances.mover(lines[0],controller.state.whiteTurn)-Chances.mover(lines[1],controller.state.whiteTurn)))
                                         :kept===lines.length?qsTr("Au moins %1 coups se valent.").arg(kept):qsTr("%1 bons coups.").arg(kept)
                                     ToolTip.visible:goodHover.hovered;ToolTip.text:qsTr("Un bon coup garde au moins neuf dixièmes des chances de gain du meilleur, à cinq points près. Trois lignes ou plus donnent une idée plus juste.")
                                     HoverHandler {id:goodHover}}
@@ -866,7 +882,7 @@ ApplicationWindow {
     // Un style prédéfini : ses barres, et la disposition des panneaux qui va avec.
     readonly property var croissantDock: ({left: [], bottom: [],
         right: [{panels: ["notation", "tree", "games", "book", "online"], current: 0},
-                {panels: ["notes"], current: 0}, {panels: ["engine", "graph"], current: 0}]})
+                {panels: ["notes"], current: 0}, {panels: ["engine", "human", "graph"], current: 0}]})
     function applyStyle(style) {
         controller.setPreference("interfaceStyle", style)
         saveDock(JSON.parse(JSON.stringify(style === "croissant" ? croissantDock : dockDefault)))
@@ -1047,6 +1063,7 @@ ApplicationWindow {
             MenuItem {text: qsTr("Coordonnées…"); onTriggered: coordinatesDialog.open()}
             MenuItem {text: qsTr("Mats types…"); onTriggered: matesDialog.open()}
             MenuItem {text: qsTr("Quelle ouverture ?"); onTriggered: openingQuizDialog.open()}
+            MenuItem {text: qsTr("Humain ou machine ?"); onTriggered: turingDialog.open()}
             MenuItem {text: qsTr("Devinez l’Elo"); onTriggered: guessEloDialog.open()}
             MenuItem {text: qsTr("Défis de l’échiquier"); onTriggered: challengesDialog.open()}
             MenuItem {text: qsTr("Pendule d’échecs"); onTriggered: clockDialog.open()}
@@ -1079,7 +1096,7 @@ ApplicationWindow {
             }
             Menu { title: qsTr("Panneaux")
                 Repeater {
-                    model: ["notation", "tree", "games", "book", "online", "notes", "engine", "graph", "board2", "reader"]
+                    model: ["notation", "tree", "games", "book", "online", "notes", "engine", "human", "graph", "board2", "reader"]
                     MenuItem {required property string modelData
                         text: win.panelTitle(modelData); checkable: true
                         checked: !!win.locate(win.dockLayout, modelData); onTriggered: win.togglePanel(modelData)}
@@ -1574,6 +1591,7 @@ objectName:"analysisSplit"
                                 TButton {text:qsTr("Continuer");onClicked:win.coachWarning=null}
                             }
                         }
+                        MaiaBanner {backend:controller;Layout.fillWidth:true;Layout.leftMargin:Math.max(0,(parent.width-chessboard.width)/2);Layout.rightMargin:Layout.leftMargin}
                         Rectangle {objectName:"coachPanel";visible:controller.state.coach.points!==undefined
                             Layout.fillWidth:true;Layout.leftMargin:Math.max(0,(parent.width-chessboard.width)/2);Layout.rightMargin:Layout.leftMargin
                             implicitHeight:coachText.implicitHeight+16;radius:8;color:"transparent";border.color:win.accent
@@ -1841,7 +1859,7 @@ objectName:"analysisSplit"
             TrainingPage {
                 backend: controller; plan: dayPlan; session: session; look: win
                 onOpen: name => ({puzzles: puzzlesDialog, coordinates: coordinatesDialog, lessons: lessonsDialog, endgames: endgamesDialog,
-                                  mates: matesDialog, openingQuiz: openingQuizDialog, guessElo: guessEloDialog, challenges: challengesDialog,
+                                  mates: matesDialog, openingQuiz: openingQuizDialog, guessElo: guessEloDialog, turing: turingDialog, maia: maiaDialog, challenges: challengesDialog,
                                   activity: activityDialog, formations: formationsDialog, repertoires: repertoiresDialog, mind: mindDialog,
                                   stoyko: stoykoDialog, card: cardDialog})[name].open()
                 onBoardRequested: win.page = 2
@@ -2242,6 +2260,10 @@ objectName:"analysisSplit"
     LazyDialog {id:tourDialog;QuickTour {objectName:"tourDialog";backend:controller;onGuideRequested:guideDialog.load().openAt(0)}}
     LazyDialog {id:clockDialog;ChessClock {objectName:"clockDialog";backend:controller}}
     LazyDialog {id:openingQuizDialog;OpeningQuiz {objectName:"openingQuizDialog";backend:controller;onExplore:fen=>{controller.setFen(fen);win.page=2}}}
+    LazyDialog {id:turingDialog;HumanOrMachine {objectName:"turingDialog";backend:controller;onOpenGame:id=>controller.loadGame(id)}}
+    LazyDialog {id:maiaDialog;MaiaDialog {objectName:"maiaDialog";backend:controller;onStarted:win.page=2}}
+    Connections {target:controller;function onRehearsalEnded(){reviewDialog.open()}}
+    function rehearseOpening(eco,white){maiaDialog.load().prepare(eco,white);maiaDialog.open()}
     LazyDialog {id:guessEloDialog;GuessElo {objectName:"guessEloDialog";backend:controller;onOpenGame:id=>controller.loadGame(id)}}
     LazyDialog {id:matesDialog;MatePatterns {objectName:"matesDialog";backend:controller}}
     LazyDialog {id:challengesDialog;BoardChallenges {objectName:"challengesDialog";backend:controller}}
@@ -2397,6 +2419,8 @@ objectName:"analysisSplit"
             {title:qsTr("Pendule d’échecs"),run:function(){clockDialog.open()}},
             {title:qsTr("Mats types"),run:function(){matesDialog.open()}},
             {title:qsTr("Quelle ouverture ?"),run:function(){openingQuizDialog.open()}},
+            {title:qsTr("Humain ou machine ?"),run:function(){turingDialog.open()}},
+            {title:qsTr("Jouer avec Maia"),run:function(){maiaDialog.open()}},
             {title:qsTr("Devinez l’Elo"),run:function(){guessEloDialog.open()}},
             {title:qsTr("Défis de l’échiquier"),run:function(){challengesDialog.open()}},
             {title:qsTr("Mon activité"),run:function(){activityDialog.open()}}
@@ -2425,15 +2449,6 @@ objectName:"analysisSplit"
     Shortcut {sequence:"Ctrl+D";enabled:win.page===2&&!controller.state.training;onActivated:controller.addBookmark()}
     Shortcut {sequence:"Ctrl+Backspace";enabled:controller.state.playing;onActivated:controller.takeBack()}
     // Ce qu'un camp a pris, puis son avance en points s'il en a une.
-    // Les chances de gain de celui qui joue, sur 100 (même formule que la précision).
-    function moverChances(line,white){
-        var chances=line.scoreType==="mate"?(line.winner>0?100:0):50+50*(2/(1+Math.exp(-0.00368208*line.cp))-1)
-        return white?chances:100-chances}
-    // Les coups qui valent le meilleur ; 0 s'il n'y a pas de quoi comparer.
-    function goodMoves(lines,white){
-        if(!lines||lines.length<2||lines[0].depth<10)return 0
-        var best=moverChances(lines[0],white)
-        return lines.filter(l=>moverChances(l,white)>=best-Math.max(5,best*.1)).length}
     // Une fenêtre par son nom, pour les essais.
     function openDialog(name){
         var all={electronicDialog:electronicDialog,opponentPrep:opponentPrep,correspondenceDialog:correspondenceDialog,extensionsDialog:extensionsDialog,bookmarksDialog:bookmarksDialog,

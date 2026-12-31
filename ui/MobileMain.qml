@@ -14,6 +14,7 @@ ApplicationWindow {
     width: 412
     height: 860
     title: "Trait64"
+    function rehearseOpening(eco, white) { maiaDialog.load().prepare(eco, white); maiaDialog.open() }
     readonly property var prefs: controller.preferences
     readonly property color accent: prefs.accentColor
     readonly property real textScale: (prefs.fontScale || 1) * (prefs.uiScale || 1)
@@ -53,6 +54,8 @@ ApplicationWindow {
         {key: "mates", group: "train", icon: "trophy", title: qsTr("Mats types"), detail: qsTr("Seize images à connaître"), run: () => matesDialog.open()},
         {key: "mind", group: "train", icon: "bulb", title: qsTr("De tête"), detail: qsTr("Visualiser, juger, défendre"), run: () => mindDialog.open()},
         {key: "openingQuiz", group: "train", icon: "openings", title: qsTr("Quelle ouverture ?"), detail: qsTr("La reconnaître à sa position"), run: () => openingQuizDialog.open()},
+        {key: "turing", group: "train", icon: "engine", title: qsTr("Humain ou machine ?"), detail: qsTr("Deux suites, une seule jouée par des humains"), run: () => turingDialog.open()},
+        {key: "maia", group: "play", icon: "players", title: qsTr("Jouer avec Maia"), detail: qsTr("Répéter une ouverture, main et cerveau"), run: () => maiaDialog.open()},
         {key: "guessElo", group: "train", icon: "guess", title: qsTr("Devinez l’Elo"), detail: qsTr("Une partie, un niveau"), run: () => guessEloDialog.open()},
         {key: "challenges", group: "train", icon: "grid", title: qsTr("Défis de l’échiquier"), detail: qsTr("Cavalier, huit dames, course"), run: () => challengesDialog.open()},
         {key: "coordinates", group: "train", icon: "coordinates", title: qsTr("Coordonnées"), detail: qsTr("Nommer les cases en 30 s"), run: () => coordinatesDialog.open()},
@@ -213,6 +216,9 @@ ApplicationWindow {
         LazyDialog { id: summaryDialog; objectName: "mobileSummaryDialog"; GameSummary { backend: controller; onRematch: { controller.rematch(); win.page = 2 } onReviewRequested: reviewDialog.open() } }
         LazyDialog { id: clockDialog; objectName: "mobileClockDialog"; ChessClock { backend: controller } }
         LazyDialog { id: openingQuizDialog; objectName: "mobileOpeningQuizDialog"; OpeningQuiz { backend: controller; onExplore: fen => { controller.setFen(fen); win.page = 2 } } }
+        LazyDialog { id: turingDialog; objectName: "mobileTuringDialog"; HumanOrMachine { backend: controller; onOpenGame: id => { controller.loadGame(id); win.page = 2 } } }
+        LazyDialog { id: maiaDialog; objectName: "mobileMaiaDialog"; MaiaDialog { backend: controller; onStarted: win.page = 2 } }
+        Connections { target: controller; function onRehearsalEnded() { reviewDialog.open() } }
         LazyDialog { id: guessEloDialog; objectName: "mobileGuessEloDialog"; GuessElo { backend: controller; onOpenGame: id => { controller.loadGame(id); win.page = 2 } } }
         LazyDialog { id: matesDialog; objectName: "mobileMatesDialog"; MatePatterns { backend: controller } }
         LazyDialog { id: challengesDialog; objectName: "mobileChallengesDialog"; BoardChallenges { backend: controller } }

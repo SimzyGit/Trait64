@@ -420,6 +420,54 @@ void league(Controller &c) {
     c.resignGame();
     c.setPreference("playRule", "");
 }
+// Maia-3 : elle joue sans moteur, tient les trois rôles, et dit ce que ferait un humain.
+void humanPlay(Controller &c) {
+    const auto before = c.preferences()["enginePath"];
+    const auto plies = [&] { return c.state()["fen"].toString().section(' ', 5).toInt(); };
+    const auto mine = [&] { return c.state()["fen"].toString().contains(" w "); };
+    c.setPreference("enginePath", "");
+    c.setPreference("humanElo", 1500);
+    while (c.tabs().size() > 1)
+        c.closeTab(0);
+    c.newGame();
+    c.lookHuman();
+    check(until([&] { return c.human()["fen"] == c.state()["fen"] && !c.human()["curve"].toList().isEmpty(); }),
+          "Maia-3 answers for the position shown");
+    const auto moves = c.human()["moves"].toList();
+    check(moves.size() == 20 && moves[0].toMap()["uci"] == "e2e4" && moves[0].toMap()["share"].toDouble() > .5 &&
+              c.human()["elo"].toInt() == 1500 && c.human()["curve"].toList().size() == 11,
+          "Every move with its share, at eleven levels");
+    c.startMaia("rehearse", true, 1200, 2, false);
+    c.lookHuman();
+    check(c.human().isEmpty() && c.maiaGame()["left"].toInt() == 2, "Nothing is whispered while playing");
+    c.move("e2e4");
+    check(until([&] { return mine() && plies() == 2; }), "Maia plays without any engine");
+    QSignalSpy ended(&c, &Controller::rehearsalEnded);
+    c.move("d2d3");
+    check(until([&] { return ended.size() == 1; }) && c.maiaGame().isEmpty() && !c.state()["playing"].toBool(),
+          "A rehearsal stops after the moves asked for");
+    c.newGame();
+    c.startMaia("hand", true, 1500, 1, false);
+    check(until([&] { return !c.maiaGame()["piece"].toString().isEmpty(); }), "The brain names a piece");
+    // Le premier coup est de pion ou de cavalier : l'autre pièce est refusée.
+    const bool pawn = c.maiaGame()["piece"] == Controller::tr("pion");
+    const auto start = c.state()["fen"].toString();
+    c.move(pawn ? "g1f3" : "e2e4");
+    check(c.state()["fen"].toString() == start, "The hand moves only the piece it was told");
+    c.move(pawn ? "e2e4" : "g1f3");
+    check(c.state()["fen"].toString() != start, "And moves it where it likes");
+    c.resignGame();
+    c.newGame();
+    c.startMaia("brain", true, 1500, 1, false);
+    check(c.maiaGame()["pieces"].toList().size() == 2, "Only pawns and knights can start");
+    c.move("e2e4");
+    check(c.state()["fen"].toString() == start, "The brain does not touch the pieces");
+    c.choosePiece("n");
+    check(until([&] { return c.state()["fen"].toString() != start; }), "Maia moves the piece chosen");
+    c.resignGame();
+    c.setPreference("humanElo", 0);
+    c.setPreference("enginePath", before);
+}
 } // namespace
 
 int workshopChecks(const QString &folder) {
@@ -436,6 +484,7 @@ int workshopChecks(const QString &folder) {
 #ifndef Q_OS_WIN
     hurriedEngine(c, folder);
 #endif
+    humanPlay(c);
     dialogs(c);
     std::cout << checks << " workshop checks passed\n";
     return 0;
