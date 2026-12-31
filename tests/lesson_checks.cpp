@@ -333,7 +333,16 @@ void newWindows(Controller &c) {
     check(QTest::qWaitFor([&] { return !c.busy() && c.stats()["games"].toInt() >= 24; }, 20000), "Games imported");
     c.addProfile("Durand, Zoé");
     const int profile = int(c.profiles().size()) - 1;
-    check(c.yearReview(profile, year)["games"] == 24, "The year of a profile is found");
+    QSignalSpy reviewed(&c, &Controller::yearReviewReady);
+    c.requestYearReview(profile, year);
+    check(reviewed.wait(10000) && reviewed[0][2].toMap()["games"] == 24, "The year of a profile is found");
+    QSignalSpy events(&c, &Controller::tournamentsReady), skills(&c, &Controller::skillsReady);
+    c.requestTournaments(profile);
+    c.requestTournaments(profile); // demandée pendant la première : elle suit, sans se perdre
+    c.requestSkills(profile);
+    check(QTest::qWaitFor([&] { return events.size() == 2 && !skills.isEmpty(); }, 10000) &&
+              events[0] == events[1] && skills[0][1].toMap()["reason"] == "noReview",
+          "The pages of a profile are read aside and always answer");
     c.comparePlayers("Durand, Zoé", "Martin, Ulysse");
     check(QTest::qWaitFor([&] { return !c.duel()["running"].toBool(); }, 10000) &&
               c.duel()["meetings"].toList().size() == 24 && !c.duel()["openings"].toList().isEmpty(),

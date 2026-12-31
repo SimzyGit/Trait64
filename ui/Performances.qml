@@ -12,6 +12,7 @@ ScrollView {
     required property var backend
     property int profileIndex: 0
     property var report: ({})
+    property bool answered: false
     readonly property bool ready: (report.periods || []).length > 0
     readonly property var profile: backend.profiles[profileIndex] || ({})
     readonly property real ui: backend.preferences.uiScale
@@ -22,7 +23,7 @@ ScrollView {
         "1m": qsTr("Dernier mois"), event: qsTr("Dernier tournoi"), last10: qsTr("10 dernières parties"), last25: qsTr("25 dernières parties"),
         last50: qsTr("50 dernières parties"), all: qsTr("Toutes les parties")})
     signal calculatorRequested()
-    function refresh() { if (visible) report = backend.performanceReport(profileIndex) }
+    function refresh() { if (visible) backend.requestPerformances(profileIndex) }
     function percent(row) { return row.games ? Math.round(100 * (row.wins + row.draws / 2) / row.games) + " %" : "—" }
     // « 1867 », « ≥ 1650 » quand le score est parfait, « ≤ 2100 » quand il est nul.
     function level(row) {
@@ -30,9 +31,13 @@ ScrollView {
         return row.high === 0 ? "≥ " + row.low : row.low === 0 ? "≤ " + row.high : String(row.performance)
     }
     onVisibleChanged: refresh()
-    onProfileIndexChanged: refresh()
+    onProfileIndexChanged: { report = {}; answered = false; refresh() }
     Component.onCompleted: refresh()
-    Connections { target: root.backend; function onLibraryChanged() { root.refresh() } }
+    Connections {
+        target: root.backend
+        function onPerformancesReady(profile, report) { if (profile === root.profileIndex) { root.report = report; root.answered = true } }
+        function onLibraryChanged() { root.refresh() }
+    }
     contentWidth: availableWidth; leftPadding: 12 * ui; clip: true
     ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
 
@@ -86,8 +91,9 @@ ScrollView {
             Item { Layout.fillWidth: true }
             TButton { objectName: "openEloCalculator"; text: qsTr("Calculer mon Elo…"); onClicked: root.calculatorRequested() }
         }
+        BusyIndicator { Layout.alignment: Qt.AlignHCenter; Layout.topMargin: 40; running: root.visible && !root.answered; visible: running }
         Label {
-            visible: !root.ready
+            visible: root.answered && !root.ready
             Layout.fillWidth: true; Layout.topMargin: 14; wrapMode: Text.WordWrap; color: palette.placeholderText
             text: qsTr("Aucune partie à la pendule : ajoutez les vôtres depuis le profil (feuille de partie ou fichier PGN), ou reprenez votre nom FIDE pour trouver celles des bases.")
         }

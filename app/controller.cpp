@@ -87,8 +87,8 @@ Controller::Controller(const QString &path, QObject *parent)
     connect(this, &Controller::preferencesChanged, this, &Controller::refreshPortraits);
     connect(this, &Controller::profilesChanged, this, &Controller::portraitsMoved);
     humanPool_.setMaxThreadCount(1);
-    connect(this, &Controller::profilesChanged, this, [this] { ownLevel_ = -1; });
-    connect(this, &Controller::libraryChanged, this, [this] { ownLevel_ = -1; });
+    connect(this, &Controller::profilesChanged, this, [this] { ownLevelStale_ = true; });
+    connect(this, &Controller::libraryChanged, this, [this] { ownLevelStale_ = true; });
     preferencesMap_ = new QQmlPropertyMap(this);
     stateObject_ = new QQmlPropertyMap(this);
     cells_ = new QQmlPropertyMap(this);

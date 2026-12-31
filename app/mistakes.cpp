@@ -91,11 +91,12 @@ void Controller::harvestMistakes(bool announce) {
         mistakeTimer_.start(1000);
         return;
     }
-    mistakeWorker_.setFuture(QtConcurrent::run([path = db_->path(), names, elo = humanLevel(), closing = closing_] {
+    mistakeWorker_.setFuture(QtConcurrent::run([path = db_->path(), names, chosen = settings_.value("humanElo", 0).toInt(), closing = closing_] {
         try {
             t64::Database db(path);
             const auto found = db.harvestMistakes(names);
             // Ce que trouve plus d'un joueur sur deux de ce niveau se travaille d'abord.
+            const int elo = chosen > 0 ? chosen : levelFor(db.recentRating(names));
             db.labelPeers([elo](const QString &fen, const QString &uci) {
                 return t64::Maia::instance().look(fen, elo, elo).share(uci) >= .5;
             }, *closing);

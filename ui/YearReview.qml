@@ -12,6 +12,7 @@ TDialog {
     property string playerName: ""
     property int year: new Date().getFullYear()
     property var info: ({})
+    property bool answered: false
     readonly property real ui: backend.preferences.uiScale
     readonly property int busiest: info.months ? Math.max(1, ...info.months) : 1
     title: qsTr("Bilan de l’année")
@@ -19,7 +20,11 @@ TDialog {
     anchors.centerIn: parent; modal: true; standardButtons: Dialog.Close
     // En janvier, c'est l'année passée qu'on regarde.
     onOpened: { const now = new Date(); year = now.getMonth() === 0 ? now.getFullYear() - 1 : now.getFullYear(); refresh() }
-    function refresh() { info = backend.yearReview(profileIndex, year) }
+    function refresh() { info = {}; answered = false; backend.requestYearReview(profileIndex, year) }
+    Connections {
+        target: root.backend
+        function onYearReviewReady(profile, year, review) { if (profile === root.profileIndex && year === root.year) { root.info = review; root.answered = true } }
+    }
     function opening(o) { return o && o.games ? o.eco + " " + o.name + " · " + controller.counted(qsTr("%1 % sur %2 partie(s)").arg(o.score).arg(o.games)) : "—" }
     readonly property var facts: info.games ? [
         [qsTr("Jours d’échecs"), String(info.days)],
@@ -56,8 +61,9 @@ TDialog {
                     Label {
                         Layout.fillWidth: true; wrapMode: Text.WordWrap; font.weight: Font.DemiBold
                         font.pixelSize: Math.round(24 * root.backend.preferences.fontScale * root.ui)
-                        text: root.info.games ? qsTr("%1 : %2 parties, %3 %").arg(root.year).arg(root.info.games).arg(root.info.score) : qsTr("Aucune partie en %1").arg(root.year)
+                        text: root.info.games ? qsTr("%1 : %2 parties, %3 %").arg(root.year).arg(root.info.games).arg(root.info.score) : root.answered ? qsTr("Aucune partie en %1").arg(root.year) : String(root.year)
                     }
+                    BusyIndicator { Layout.alignment: Qt.AlignHCenter; Layout.topMargin: 40; running: root.visible && !root.answered; visible: running }
                     ResultBar {
                         visible: !!root.info.games; Layout.fillWidth: true
                         fontSize: 12 * root.ui

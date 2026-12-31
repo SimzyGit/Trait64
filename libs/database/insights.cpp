@@ -419,7 +419,7 @@ QVariantList Database::gamesToReviewFor(const QStringList &names, int depth, int
     // en revue de la plus ancienne à la plus récente, comme un import.
     // Un bilan antérieur aux domaines de jeu se refait, même assez profond : sans lui,
     // la partie compterait dans la précision mais jamais dans la tactique ou le temps.
-    q.prepare("SELECT id FROM games WHERE deleted=0 AND (reviewed_depth<? OR (EXISTS(SELECT 1 FROM "
+    q.prepare("SELECT id FROM games WHERE +deleted=0 AND (reviewed_depth<? OR (EXISTS(SELECT 1 FROM "
               "game_reviews r WHERE r.game=games.id) AND NOT EXISTS(SELECT 1 FROM review_skills s WHERE "
               "s.game=games.id))) AND NOT EXISTS(SELECT 1 FROM analysis_jobs j WHERE j.game=games.id AND "
               "j.status IN ('queued','running','paused') AND json_extract(j.config,'$.depth')>=?) AND (white COLLATE NOCASE IN (" +
@@ -681,7 +681,7 @@ QVariantList Database::wastedWins(const QStringList &names, int limit) const {
     q.setForwardOnly(true);
     q.prepare("SELECT g.id,g.white,g.black,g.date,p.ply,p.chances,p.side FROM games g JOIN review_peaks p ON "
               "p.game=g.id AND p.side=CASE WHEN g.white COLLATE NOCASE IN (" + marks +
-              ") THEN 0 ELSE 1 END WHERE g.deleted=0 AND p.ply>=0 AND (g.white COLLATE NOCASE IN (" + marks +
+              ") THEN 0 ELSE 1 END WHERE +g.deleted=0 AND p.ply>=0 AND (g.white COLLATE NOCASE IN (" + marks +
               ") OR g.black COLLATE NOCASE IN (" + marks +
               ")) AND g.result IN('1/2-1/2',CASE p.side WHEN 0 THEN '0-1' ELSE '1-0' END) "
               "ORDER BY g.date DESC,g.id DESC LIMIT ?");
@@ -1116,7 +1116,7 @@ QVariantMap Database::repertoireGap(qint64 repertoire, const QStringList &names,
               " m.uci=p.uci WHERE p.game_id=g.id AND p.ply%" +
                   QString("2=") + ownSide + ")";
     QSqlQuery counts(db_);
-    counts.prepare("SELECT COUNT(*),SUM(" + entered + ") FROM games g WHERE g.deleted=0 AND " + mine);
+    counts.prepare("SELECT COUNT(*),SUM(" + entered + ") FROM games g WHERE +g.deleted=0 AND " + mine);
     bindNames(counts, 1);
     run(counts);
     qint64 played = 0, touched = 0;

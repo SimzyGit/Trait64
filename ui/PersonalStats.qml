@@ -53,6 +53,7 @@ ScrollView {
     ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
     ColumnLayout {
         x: 10; width: root.availableWidth - 10; spacing: 12
+        BusyIndicator { Layout.alignment: Qt.AlignHCenter; Layout.topMargin: 40; running: root.visible && root.stats.cadences === undefined && root.stats.ready === undefined; visible: running }
         Flow {
             objectName: "statsFilters"; Layout.fillWidth: true; spacing: 8; visible: root.filtered || (root.stats.cadences || []).length > 0
             component Choice: TComboBox {

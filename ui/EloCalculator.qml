@@ -25,11 +25,12 @@ TDialog {
     function signed(value) { return (value > 0 ? "+" : value < 0 ? "−" : "") + Math.abs(value).toLocaleString(Qt.locale(), "f", 1) }
     function scoreText(value) { return Number.isInteger(value) ? String(value) : value === .5 ? "½" : Math.floor(value) + "½" }
     onAboutToShow: {
-        events = backend.tournamentLog(profileIndex)
+        events = []; backend.requestTournaments(profileIndex)
         if (profile.fideStandard) elo.value = profile.fideStandard
         if (profile.fideCountry) federation.text = profile.fideCountry
         if (!games.length) games = [{elo: elo.value, title: "", federation: "", score: -1}]
     }
+    Connections { target: root.backend; function onTournamentsReady(profile, events) { if (profile === root.profileIndex) root.events = events } }
     function useEvent(event) {
         games = event.rounds.map(r => ({elo: r.opponentElo, title: "", federation: "", score: r.points}))
         if (event.elo > 0) elo.value = event.elo

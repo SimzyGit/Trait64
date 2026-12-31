@@ -48,20 +48,28 @@ void Controller::playMaiaMove() {
     }));
 }
 
-int Controller::humanLevel() const {
+int Controller::levelFor(int rating) {
+    return rating > 0 ? std::clamp(rating, t64::Maia::lowest, t64::Maia::highest) : 1500;
+}
+int Controller::humanLevel() {
     if (const int chosen = settings_.value("humanElo", 0).toInt(); chosen > 0)
         return chosen;
-    // Le sien, d'après ses dernières parties classées ; 1500 pour qui n'en a pas.
-    if (ownLevel_ < 0) {
-        try {
-            const auto names = ownNames();
-            ownLevel_ = names.isEmpty() ? 0 : db_->recentRating(names);
-        } catch (const std::exception &e) {
-            qWarning("humanLevel : %s", e.what());
-            ownLevel_ = 0;
-        }
+    // Le sien, d'après ses dernières parties classées ; 1500 pour qui n'en a pas. Il faut lire
+    // toutes ses parties pour les trouver : le dernier connu sert en attendant.
+    if (std::exchange(ownLevelStale_, false)) {
+        readSheet(4, [names = ownNames()](t64::Database &db) { return QVariantMap{{"rating", db.recentRating(names)}}; },
+                  [this](const QVariantMap &found) {
+            if (levelFor(std::exchange(ownLevel_, found["rating"].toInt())) == levelFor(ownLevel_))
+                return;
+            if (human_.isEmpty())
+                emit humanChanged();
+            else
+                lookHuman();
+            if (!peers_.isEmpty())
+                lookMistakes();
+        });
     }
-    return ownLevel_ > 0 ? std::clamp(ownLevel_, t64::Maia::lowest, t64::Maia::highest) : 1500;
+    return levelFor(ownLevel_);
 }
 
 void Controller::lookHuman() {

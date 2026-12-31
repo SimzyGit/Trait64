@@ -11,20 +11,27 @@ ScrollView {
     required property var backend
     property int profileIndex: 0
     property var events: []
+    property bool answered: false // rien à annoncer tant que la lecture n'est pas finie
     property string opened: "" // le tournoi dont on lit les rondes
     readonly property real ui: backend.preferences.uiScale
-    function refresh() { events = backend.tournamentLog(profileIndex) }
+    function refresh() { if (visible) backend.requestTournaments(profileIndex) }
     function points(p) { return p < 0 ? "*" : p === 0.5 ? "½" : String(p) }
     function scoreText(s) { return String(Math.floor(s)) + (s % 1 ? "½" : "") }
-    onProfileIndexChanged: refresh()
+    onVisibleChanged: refresh()
+    onProfileIndexChanged: { events = []; answered = false; refresh() }
     Component.onCompleted: refresh()
-    Connections { target: root.backend; function onLibraryChanged() { root.refresh() } }
+    Connections {
+        target: root.backend
+        function onTournamentsReady(profile, events) { if (profile === root.profileIndex) { root.events = events; root.answered = true } }
+        function onLibraryChanged() { root.refresh() }
+    }
     contentWidth: availableWidth; clip: true
     ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
     ColumnLayout {
         width: root.availableWidth; spacing: 8
+        BusyIndicator { Layout.alignment: Qt.AlignHCenter; Layout.topMargin: 40; running: root.visible && !root.answered; visible: running }
         Label {
-            visible: root.events.length === 0
+            visible: root.answered && root.events.length === 0
             Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText
             text: qsTr("Aucun tournoi à la pendule : ajoutez vos parties depuis le profil (feuille de partie ou fichier PGN) avec le nom du tournoi.")
         }

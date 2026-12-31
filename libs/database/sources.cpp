@@ -368,7 +368,7 @@ QStringList Database::opponentsWithoutCountry(const QStringList &names, const QS
     QSqlQuery q(db_);
     q.setForwardOnly(true);
     q.prepare("SELECT o,COUNT(*) n FROM(SELECT CASE WHEN white COLLATE NOCASE IN (" + in +
-              ") THEN black ELSE white END o FROM games WHERE deleted=0 AND site LIKE ? AND (white COLLATE NOCASE "
+              ") THEN black ELSE white END o FROM games WHERE +deleted=0 AND site LIKE ? AND (white COLLATE NOCASE "
               "IN (" + in + ") OR black COLLATE NOCASE IN (" + in +
               "))) WHERE o<>'' AND o NOT IN (SELECT name FROM player_countries) GROUP BY o ORDER BY n DESC "
               "LIMIT ?");

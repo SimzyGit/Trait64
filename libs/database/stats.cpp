@@ -316,7 +316,7 @@ std::vector<LogGame> Database::boardGames(const QStringList &names) const {
     QSqlQuery q(db_);
     q.setForwardOnly(true);
     q.prepare("SELECT id,white,black,result,event,date,white_elo,black_elo,substr(pgn,1,1500) FROM games WHERE "
-              "deleted=0 AND event NOT IN ('','?','Étude Trait64') AND site NOT LIKE '%lichess%' AND site NOT "
+              "+deleted=0 AND event NOT IN ('','?','Étude Trait64') AND site NOT LIKE '%lichess%' AND site NOT "
               "LIKE '%chess.com%' AND (white COLLATE NOCASE IN (" +
               marks.join(',') + ") OR black COLLATE NOCASE IN (" + marks.join(',') + "))");
     for (int i = 0; i < 2; ++i)
@@ -578,7 +578,7 @@ QVariantMap Database::clockReport(const QStringList &names, int budget) {
     q.setForwardOnly(true);
     q.prepare("SELECT substr(g.pgn,1,1500),c.spent0,c.spent1,c.spent2,c.moves0,c.moves1,c.moves2,c.zeitnot,c.flagged,"
               "c.long_thinks,c.longest,g.result=(CASE c.side WHEN 0 THEN '0-1' ELSE '1-0' END) "
-              "FROM clock_stats c JOIN games g ON g.id=c.game WHERE g.deleted=0 AND c.start>0 AND "
+              "FROM clock_stats c JOIN games g ON g.id=c.game WHERE +g.deleted=0 AND c.start>0 AND "
               "c.side=CASE WHEN g.white" + in + " THEN 0 ELSE 1 END AND (g.white" + in + " OR g.black" + in + ")");
     bind(q, 3);
     if (!q.exec())
@@ -837,7 +837,7 @@ int Database::reviewedGames() const {
     return q.next() ? q.value(0).toInt() : 0;
 }
 void Database::scanGames(const QStringList &names, const std::function<bool(const ScannedGame &)> &visit) const {
-    const QString columns = "SELECT id,pgn,white,black,result,white_elo+black_elo FROM games WHERE deleted=0 AND length(pgn)>120";
+    const QString columns = "SELECT id,pgn,white,black,result,white_elo+black_elo FROM games WHERE +deleted=0 AND length(pgn)>120";
     QSqlQuery q(db_);
     q.setForwardOnly(true);
     const auto walk = [&] {
@@ -874,7 +874,7 @@ QList<qint64> Database::gameIdsAfter(qint64 after, const QStringList &names, int
     const auto marks = QStringList(names.size(), "?").join(',');
     QSqlQuery q(db_);
     q.setForwardOnly(true);
-    q.prepare("SELECT id FROM games WHERE deleted=0 AND id>?" +
+    q.prepare("SELECT id FROM games WHERE +deleted=0 AND id>?" +
               (names.isEmpty() ? QString() : " AND (white COLLATE NOCASE IN (" + marks + ") OR black COLLATE NOCASE IN (" + marks + "))") +
               " ORDER BY id LIMIT ?");
     q.addBindValue(after);

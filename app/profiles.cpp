@@ -97,48 +97,54 @@ void Controller::setProfileGoal(int index, const QString &metric, double target)
     }
 }
 
-QVariantList Controller::goalReport() const {
-    QVariantList report;
+void Controller::requestGoals() {
+    struct Aim {
+        QStringList names;
+        QVariantMap goals, head;
+    };
+    std::vector<Aim> aims;
     const auto all = profiles();
-    for (int index = 0; index < all.size(); ++index) {
-        const auto profile = all[index].toMap();
-        const auto goals = profile["goals"].toMap();
-        if (goals.isEmpty())
-            continue;
-        const auto names = profileNames(index);
-        QVariantList weeks;
-        try {
-            weeks = db_->weeklyProgress(names, QDate::currentDate(), 8);
-        } catch (const std::exception &e) {
-            qWarning("goalReport : %s", e.what());
-            continue;
-        }
-        QVariantList rows;
-        for (auto it = goals.cbegin(); it != goals.cend(); ++it) {
-            const bool lower = goalMetrics().value(it.key());
-            const double target = it.value().toDouble();
-            QVariantList values, met;
-            int streak = 0;
-            for (const auto &week : weeks) {
-                const auto value = week.toMap()[it.key()];
-                values << value;
-                const bool ok = value.isValid() && !value.isNull() &&
-                                (lower ? value.toDouble() <= target : value.toDouble() >= target);
-                met << ok;
-            }
-            // La série en cours, semaine passée comprise : la semaine entamée ne la casse pas.
-            for (qsizetype i = met.size() - 1; i >= 0; --i) {
-                if (met[i].toBool())
-                    ++streak;
-                else if (i != met.size() - 1)
-                    break;
-            }
-            rows << QVariantMap{{"metric", it.key()}, {"target", target}, {"lower", lower},
-                                {"values", values}, {"met", met}, {"streak", streak}};
-        }
-        report << QVariantMap{{"profile", profile["name"].toString().trimmed()}, {"profileIndex", index}, {"goals", rows}};
+    for (int index = 0; index < all.size(); ++index)
+        if (const auto profile = all[index].toMap(); !profile["goals"].toMap().isEmpty())
+            aims.push_back({profileNames(index), profile["goals"].toMap(),
+                            {{"profile", profile["name"].toString().trimmed()}, {"profileIndex", index}}});
+    if (aims.empty() && !sheets_[5].running) {
+        emit goalsReady({});
+        return;
     }
-    return report;
+    readSheet(5, [aims = std::move(aims)](t64::Database &db) {
+        QVariantList report;
+        for (const auto &[names, goals, head] : aims) {
+            const auto weeks = db.weeklyProgress(names, QDate::currentDate(), 8);
+            QVariantList rows;
+            for (auto it = goals.cbegin(); it != goals.cend(); ++it) {
+                const bool lower = goalMetrics().value(it.key());
+                const double target = it.value().toDouble();
+                QVariantList values, met;
+                int streak = 0;
+                for (const auto &week : weeks) {
+                    const auto value = week.toMap()[it.key()];
+                    values << value;
+                    const bool ok = value.isValid() && !value.isNull() &&
+                                    (lower ? value.toDouble() <= target : value.toDouble() >= target);
+                    met << ok;
+                }
+                // La série en cours, semaine passée comprise : la semaine entamée ne la casse pas.
+                for (qsizetype i = met.size() - 1; i >= 0; --i) {
+                    if (met[i].toBool())
+                        ++streak;
+                    else if (i != met.size() - 1)
+                        break;
+                }
+                rows << QVariantMap{{"metric", it.key()}, {"target", target}, {"lower", lower},
+                                    {"values", values}, {"met", met}, {"streak", streak}};
+            }
+            auto one = head;
+            one["goals"] = rows;
+            report << one;
+        }
+        return QVariantMap{{"report", report}};
+    }, [this](const QVariantMap &found) { emit goalsReady(found["report"].toList()); });
 }
 
 void Controller::renameProfile(int index, const QString &name) {
@@ -595,22 +601,52 @@ QVariantList Controller::profileNameSuggestions(int index) const {
     }
     return out.mid(0, 12);
 }
-QVariantList Controller::tournamentLog(int profileIndex) const {
-    try {
-        return t64::tournamentLog(db_->boardGames(profileNames(profileIndex)));
-    } catch (const std::exception &e) {
-        qWarning("tournamentLog : %s", e.what());
-        return {};
+void Controller::readSheet(int sheet, std::function<QVariantMap(t64::Database &)> read, std::function<void(QVariantMap)> deliver) {
+    auto &line = sheets_[size_t(sheet)];
+    if (line.running) { // une lecture à la fois par fiche ; la dernière demandée suit
+        line.next = [this, sheet, read = std::move(read), deliver = std::move(deliver)] { readSheet(sheet, read, deliver); };
+        return;
     }
+    line.running = true;
+    auto *watcher = new QFutureWatcher<QVariantMap>(this);
+    connect(watcher, &QFutureWatcher<QVariantMap>::finished, this, [this, watcher, sheet, deliver = std::move(deliver)] {
+        watcher->deleteLater();
+        auto &done = sheets_[size_t(sheet)];
+        done.running = false;
+        deliver(watcher->result());
+        if (const auto next = std::exchange(done.next, nullptr))
+            next();
+    });
+    watcher->setFuture(QtConcurrent::run([path = db_->path(), read = std::move(read)]() -> QVariantMap {
+        try {
+            t64::Database db(path, t64::Database::readOnceKib);
+            return read(db);
+        } catch (const std::exception &e) {
+            qWarning("readSheet : %s", e.what());
+            return {{"ready", false}, {"reason", QString::fromUtf8(e.what())}};
+        }
+    }));
 }
-QVariantMap Controller::performanceReport(int profileIndex) const {
-    try {
-        return t64::performanceReport(db_->boardGames(profileNames(profileIndex)),
-                                      QDate::currentDate().toString("yyyy.MM.dd"));
-    } catch (const std::exception &e) {
-        qWarning("performanceReport : %s", e.what());
-        return {};
-    }
+void Controller::requestTournaments(int profileIndex) {
+    readSheet(0, [names = profileNames(profileIndex)](t64::Database &db) {
+        return QVariantMap{{"events", t64::tournamentLog(db.boardGames(names))}};
+    }, [this, profileIndex](const QVariantMap &log) { emit tournamentsReady(profileIndex, log["events"].toList()); });
+}
+void Controller::requestPerformances(int profileIndex) {
+    readSheet(1, [names = profileNames(profileIndex)](t64::Database &db) {
+        return t64::performanceReport(db.boardGames(names), QDate::currentDate().toString("yyyy.MM.dd"));
+    }, [this, profileIndex](const QVariantMap &report) { emit performancesReady(profileIndex, report); });
+}
+void Controller::requestYearReview(int profileIndex, int year) {
+    readSheet(2, [names = profileNames(profileIndex), year](t64::Database &db) { return db.yearReview(names, year); },
+              [this, profileIndex, year](QVariantMap review) {
+        for (const auto *key : {"whiteOpening", "blackOpening"}) {
+            auto opening = review[key].toMap();
+            opening["name"] = t64::openingName(ecoName(opening["eco"].toString()), translator_->language());
+            review[key] = opening;
+        }
+        emit yearReviewReady(profileIndex, year, review);
+    });
 }
 QVariantMap Controller::ratingForecast(const QVariantMap &player, const QVariantList &rows) const {
     const int elo = player["elo"].toInt();
@@ -842,84 +878,90 @@ QString Controller::weakestSkill() const {
     }
 }
 
-QVariantMap Controller::skillDashboard(int profileIndex) const {
-    try {
-        const auto all = profiles();
-        if (profileIndex < 0 || profileIndex >= all.size())
-            // Un code plutôt qu'une phrase : ces trois cas se produisent sur une
-            // installation neuve, et l'interface doit pouvoir les dire dans sa langue.
-            return {{"ready", false}, {"reason", "noProfile"}};
-        const auto profile = all[profileIndex].toMap();
-        // Comme les statistiques : les comptes en ligne, plus le nom du profil, sous lequel
-        // sont souvent rangées les parties jouées sur l'échiquier.
-        const auto names = profileNames(profileIndex);
-        if (names.isEmpty())
-            return {{"ready", false}, {"reason", "noAccount"}, {"name", profile["name"]}};
-        const auto summary = db_->reviewSummary(names);
-        if (summary["games"].toInt() == 0)
-            return {{"ready", false}, {"reason", "noReview"}, {"name", profile["name"]}, {"accounts", names}};
-        auto history = db_->reviewHistory(names, 13);
-        // Comparaison à soi-même : le mois le plus récent contre la moyenne, pondérée par
-        // les coups, des mois antérieurs. Sans passé, il n'y a rien à comparer, et un
-        // écart inventé vaudrait moins que pas d'écart du tout.
-        QVariant trend;
-        if (history.size() >= 2) {
-            const auto latest = history.first().toMap();
-            double weighted = 0;
-            qint64 moves = 0;
-            for (int i = 1; i < history.size(); ++i) {
-                const auto row = history[i].toMap();
-                if (row["accuracy"].isValid()) {
-                    weighted += row["accuracy"].toDouble() * row["moves"].toDouble();
-                    moves += row["moves"].toLongLong();
-                }
+namespace {
+QVariantMap skillSheet(const t64::Database &db, const QStringList &names, const QString &name) {
+    const auto summary = db.reviewSummary(names);
+    if (summary["games"].toInt() == 0)
+        return {{"ready", false}, {"reason", "noReview"}, {"name", name}, {"accounts", names}};
+    auto history = db.reviewHistory(names, 13);
+    // Comparaison à soi-même : le mois le plus récent contre la moyenne, pondérée par
+    // les coups, des mois antérieurs. Sans passé, il n'y a rien à comparer, et un
+    // écart inventé vaudrait moins que pas d'écart du tout.
+    QVariant trend;
+    if (history.size() >= 2) {
+        const auto latest = history.first().toMap();
+        double weighted = 0;
+        qint64 moves = 0;
+        for (int i = 1; i < history.size(); ++i) {
+            const auto row = history[i].toMap();
+            if (row["accuracy"].isValid()) {
+                weighted += row["accuracy"].toDouble() * row["moves"].toDouble();
+                moves += row["moves"].toLongLong();
             }
-            if (moves > 0 && latest["accuracy"].isValid())
-                trend = qRound(10 * (latest["accuracy"].toDouble() - weighted / double(moves))) / 10.;
         }
-        auto result = summary;
-        result["ready"] = true;
-        // Le bilan ne porte que sur les parties passées par le moteur : dire sur combien
-        // en tout, pour qu'un compte de 670 parties ne semble pas réduit à 19.
-        result["profileGames"] = db_->gamesCountFor(names);
-        result["name"] = profile["name"];
-        result["accounts"] = names;
-        result["history"] = history;
-        result["trend"] = trend;
-        // Les fautes se lisent par cent coups : un total brut ne dit rien tant qu'on ne
-        // sait pas sur combien de coups il porte.
-        const auto moves = summary["moves"].toLongLong();
-        auto rate = [moves](qint64 count) {
-            return moves > 0 ? QVariant(qRound(1000.0 * double(count) / double(moves)) / 10.) : QVariant();
-        };
-        result["blunderRate"] = rate(summary["blunders"].toLongLong());
-        result["mistakeRate"] = rate(summary["mistakes"].toLongLong());
-        result["inaccuracyRate"] = rate(summary["inaccuracies"].toLongLong());
-        // L'« Elo des gaffes » : la précision du joueur ramenée à l'Elo qu'ont, dans la
-        // bibliothèque, les joueurs aussi précis. Sans étalonnage possible, rien.
-        const auto fit = t64::fitStrength(db_->accuracyEloSamples());
-        QVariantMap strength{{"samples", fit.samples}};
-        if (fit.ok && summary["all"].isValid()) {
-            strength["elo"] = t64::estimateElo(fit, summary["all"].toDouble());
-            strength["spread"] = int(std::lround(fit.spread / 10)) * 10;
-        }
-        result["strength"] = strength;
-        // La tactique ne vient pas des parties mais des exercices résolus : c'est la
-        // seule mesure directe d'une compétence, les parties n'en donnant que le reflet.
-        result["tactics"] = db_->puzzleStats();
-        // Ce qui a décidé les défaites, à la manière de BlunderFind.
-        result["findings"] = db_->lossFindings(names);
-        // Où tombent ses fautes, ses pièces perdues et ses mats, case par case.
-        result["heatmaps"] = db_->squareHeatmaps(names);
-        // Domaines de jeu : le point fort et le point faible sont ceux qui s'écartent le plus
-        // des adversaires des mêmes parties.
-        auto skills = db_->skillProfile(names);
-        rankSkills(skills);
-        result["skills"] = skills;
-        return result;
-    } catch (const std::exception &e) {
-        return {{"ready", false}, {"reason", QString::fromUtf8(e.what())}};
+        if (moves > 0 && latest["accuracy"].isValid())
+            trend = qRound(10 * (latest["accuracy"].toDouble() - weighted / double(moves))) / 10.;
     }
+    auto result = summary;
+    result["ready"] = true;
+    // Le bilan ne porte que sur les parties passées par le moteur : dire sur combien
+    // en tout, pour qu'un compte de 670 parties ne semble pas réduit à 19.
+    result["profileGames"] = db.gamesCountFor(names);
+    result["name"] = name;
+    result["accounts"] = names;
+    result["history"] = history;
+    result["trend"] = trend;
+    // Les fautes se lisent par cent coups : un total brut ne dit rien tant qu'on ne
+    // sait pas sur combien de coups il porte.
+    const auto moves = summary["moves"].toLongLong();
+    auto rate = [moves](qint64 count) {
+        return moves > 0 ? QVariant(qRound(1000.0 * double(count) / double(moves)) / 10.) : QVariant();
+    };
+    result["blunderRate"] = rate(summary["blunders"].toLongLong());
+    result["mistakeRate"] = rate(summary["mistakes"].toLongLong());
+    result["inaccuracyRate"] = rate(summary["inaccuracies"].toLongLong());
+    // L'« Elo des gaffes » : la précision du joueur ramenée à l'Elo qu'ont, dans la
+    // bibliothèque, les joueurs aussi précis. Sans étalonnage possible, rien.
+    const auto fit = t64::fitStrength(db.accuracyEloSamples());
+    QVariantMap strength{{"samples", fit.samples}};
+    if (fit.ok && summary["all"].isValid()) {
+        strength["elo"] = t64::estimateElo(fit, summary["all"].toDouble());
+        strength["spread"] = int(std::lround(fit.spread / 10)) * 10;
+    }
+    result["strength"] = strength;
+    // La tactique ne vient pas des parties mais des exercices résolus : c'est la
+    // seule mesure directe d'une compétence, les parties n'en donnant que le reflet.
+    result["tactics"] = db.puzzleStats();
+    // Ce qui a décidé les défaites, à la manière de BlunderFind.
+    result["findings"] = db.lossFindings(names);
+    // Où tombent ses fautes, ses pièces perdues et ses mats, case par case.
+    result["heatmaps"] = db.squareHeatmaps(names);
+    // Domaines de jeu : le point fort et le point faible sont ceux qui s'écartent le plus
+    // des adversaires des mêmes parties.
+    auto skills = db.skillProfile(names);
+    rankSkills(skills);
+    result["skills"] = skills;
+    return result;
+}
+} // namespace
+void Controller::requestSkills(int profileIndex) {
+    const auto all = profiles();
+    // Un code plutôt qu'une phrase : ces trois cas se produisent sur une
+    // installation neuve, et l'interface doit pouvoir les dire dans sa langue.
+    if (profileIndex < 0 || profileIndex >= all.size()) {
+        emit skillsReady(profileIndex, {{"ready", false}, {"reason", "noProfile"}});
+        return;
+    }
+    const auto name = all[profileIndex].toMap()["name"].toString();
+    // Comme les statistiques : les comptes en ligne, plus le nom du profil, sous lequel
+    // sont souvent rangées les parties jouées sur l'échiquier.
+    const auto names = profileNames(profileIndex);
+    if (names.isEmpty()) {
+        emit skillsReady(profileIndex, {{"ready", false}, {"reason", "noAccount"}, {"name", name}});
+        return;
+    }
+    readSheet(3, [names, name](t64::Database &db) { return skillSheet(db, names, name); },
+              [this, profileIndex](const QVariantMap &report) { emit skillsReady(profileIndex, report); });
 }
 
 QVariantMap Controller::repertoireGap(qint64 repertoireId, int profileIndex) const {

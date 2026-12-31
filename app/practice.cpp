@@ -256,21 +256,6 @@ void Controller::comparePlayers(const QString &first, const QString &second) {
     }));
 }
 
-QVariantMap Controller::yearReview(int profileIndex, int year) const {
-    try {
-        auto review = db_->yearReview(profileNames(profileIndex), year);
-        for (const auto *key : {"whiteOpening", "blackOpening"}) {
-            auto opening = review[key].toMap();
-            opening["name"] = t64::openingName(ecoName(opening["eco"].toString()), translator_->language());
-            review[key] = opening;
-        }
-        return review;
-    } catch (const std::exception &e) {
-        qWarning("yearReview : %s", e.what());
-        return {};
-    }
-}
-
 // Deux coups, l'un gagne, l'autre a l'air bon : prises, échecs et coups de la même pièce
 // d'abord, pour que l'œil hésite.
 QVariantMap Controller::intuitionQuiz() const {

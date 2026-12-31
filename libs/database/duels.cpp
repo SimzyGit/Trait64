@@ -120,8 +120,9 @@ QVariantMap Database::yearReview(const QStringList &names, int year) const {
     if (names.isEmpty())
         return {};
     QSqlQuery q(db_);
+    // Les « + » écartent l'index des dates : sans statistiques, SQLite lisait toute l'année de la base.
     const auto column = [&](const char *side, const char *other, int white) {
-        return QString("SELECT %4,result,eco,date,%1_elo,%2_elo,%2,id FROM games WHERE deleted=0 AND date>=? AND date<? AND "
+        return QString("SELECT %4,result,eco,date,%1_elo,%2_elo,%2,id FROM games WHERE +deleted=0 AND +date>=? AND +date<? AND "
                        "%1 COLLATE NOCASE IN (%3)").arg(side, other, marks(names.size())).arg(white);
     };
     q.prepare(column("white", "black", 1) + " UNION ALL " + column("black", "white", 0) + " ORDER BY date,id");

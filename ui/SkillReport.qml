@@ -24,12 +24,13 @@ Item {
 
     readonly property var skills: report.skills || ({})
     readonly property var rivals: skills.opponents || ({})
-    function refresh() { report = backend.skillDashboard(profileIndex); backend.requestWastedWins(profileIndex) }
+    function refresh() { backend.requestSkills(profileIndex); backend.requestWastedWins(profileIndex) }
     onVisibleChanged: if (visible) refresh()
     Component.onCompleted: if (visible) refresh()
-    onProfileIndexChanged: refresh()
+    onProfileIndexChanged: { report = {}; wasted = []; if (visible) refresh() }
     Connections {
         target: root.backend
+        function onSkillsReady(profile, report) { if (profile === root.profileIndex) root.report = report }
         function onWastedWinsReady(profile, games) { if (profile === root.profileIndex) root.wasted = games }
         // Inutile de recalculer un écran masqué : la lecture parcourt toute la base.
         function onLibraryChanged() { if (root.visible) root.refresh() }
@@ -73,9 +74,10 @@ Item {
                 Item { Layout.fillWidth: true }
             }
 
+            BusyIndicator { Layout.alignment: Qt.AlignHCenter; Layout.topMargin: 40; running: root.visible && root.report.ready === undefined; visible: running }
             Label {
                 Layout.fillWidth: true; wrapMode: Text.WordWrap
-                visible: !root.report.ready
+                visible: root.report.ready === false
                 // Les trois cas attendus arrivent sous forme de code ; tout autre texte
                 // est le message d'une erreur, que l'on affiche tel quel.
                 text: ({

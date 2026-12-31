@@ -294,7 +294,7 @@ QVariantList Database::opponentWeaknesses(const QStringList &names, int minimum)
         return {};
     QSqlQuery q(db_);
     q.prepare(
-        "SELECT white,result,eco FROM games WHERE deleted=0 AND eco<>'' AND (white COLLATE NOCASE IN (" +
+        "SELECT white,result,eco FROM games WHERE +deleted=0 AND eco<>'' AND (white COLLATE NOCASE IN (" +
         marks(names.size()) + ") OR black COLLATE NOCASE IN (" + marks(names.size()) + "))");
     for (int i = 0; i < 2; ++i)
         for (const auto &n : names)
@@ -336,7 +336,7 @@ QVariantList Database::openingLines(const QStringList &names, const QString &eco
     QSqlQuery q(db_);
     q.setForwardOnly(true);
     q.prepare("SELECT p.game_id,p.san,g.white COLLATE NOCASE IN (" + marks(names.size()) +
-              "),g.result FROM positions p JOIN games g ON g.id=p.game_id WHERE g.deleted=0 AND g.eco LIKE ? AND "
+              "),g.result FROM positions p JOIN games g ON g.id=p.game_id WHERE +g.deleted=0 AND g.eco LIKE ? AND "
               "(g.white COLLATE NOCASE IN (" + marks(names.size()) + ") OR g.black COLLATE NOCASE IN (" +
               marks(names.size()) + ")) AND p.ply<? AND p.san IS NOT NULL ORDER BY p.game_id,p.ply");
     for (const auto &n : names)

@@ -453,9 +453,21 @@ int main(int argc, char **argv) {
                 QSignalSpy ready(&c, &Controller::statsReady);
                 time("statistiques (réponse)", [&] { ready.wait(30000); });
             }
-            time("tableau de bord", [&] { c.skillDashboard(0); });
-            time("performances FIDE", [&] { c.performanceReport(0); });
-            time("journal des tournois", [&] { c.tournamentLog(0); });
+            time("tableau de bord", [&] {
+                QSignalSpy ready(&c, &Controller::skillsReady);
+                c.requestSkills(0);
+                ready.wait(30000);
+            });
+            time("performances FIDE", [&] {
+                QSignalSpy ready(&c, &Controller::performancesReady);
+                c.requestPerformances(0);
+                ready.wait(30000);
+            });
+            time("journal des tournois", [&] {
+                QSignalSpy ready(&c, &Controller::tournamentsReady);
+                c.requestTournaments(0);
+                ready.wait(30000);
+            });
             time("structure (demande)", [&] { c.requestFormation(0, 0); });
             {
                 QSignalSpy ready(&c, &Controller::formationReady);
@@ -2030,7 +2042,10 @@ int main(int argc, char **argv) {
             // Objectifs : gardés dans le profil, suivis sur huit semaines, retirés à zéro.
             c.setProfileGoal(0, "blunders", 1.5);
             {
-                const auto report = c.goalReport();
+                QSignalSpy measured(&c, &Controller::goalsReady);
+                c.requestGoals();
+                measured.wait(10000);
+                const auto report = measured.value(0).value(0).toList();
                 const auto goal = report.value(0).toMap()["goals"].toList().value(0).toMap();
                 check(report.size() == 1 && goal["metric"] == "blunders" && goal["target"].toDouble() == 1.5 &&
                           goal["lower"].toBool() && goal["values"].toList().size() == 8,
@@ -2038,7 +2053,9 @@ int main(int argc, char **argv) {
             }
             c.setProfileGoal(0, "inconnu", 3);
             c.setProfileGoal(0, "blunders", 0);
-            check(c.goalReport().isEmpty() && messages.size() == 3, "An unknown goal is refused, a zero target removes one");
+            QSignalSpy emptied(&c, &Controller::goalsReady);
+            c.requestGoals();
+            check((!emptied.isEmpty() || emptied.wait(10000)) && emptied.last()[0].toList().isEmpty() && messages.size() == 3, "An unknown goal is refused, a zero target removes one");
             // Étude Lichess : sans jeton, rien ne part ; au-delà de 63 chapitres, une seconde étude.
             c.sendToLichessStudy("unlisted");
             check(messages.size() == 4, "Sending to Lichess without a token is refused");

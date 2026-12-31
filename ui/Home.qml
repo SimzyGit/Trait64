@@ -188,10 +188,10 @@ ScrollView {
             MovableCard {
                 id:goals;objectName:"homeGoalsCard";key:"goals";heading:qsTr("Objectifs")
                 property var report:[]
-                function refresh(){report=root.backend.profiles.length?root.backend.goalReport():[]}
+                function refresh(){root.backend.requestGoals()}
                 Component.onCompleted:refresh()
                 onVisibleChanged:if(visible)refresh()
-                Connections {target:root.backend;function onProfilesChanged(){goals.refresh()}function onLibraryChanged(){goals.refresh()}}
+                Connections {target:root.backend;function onGoalsReady(report){goals.report=report}function onProfilesChanged(){goals.refresh()}function onLibraryChanged(){goals.refresh()}}
                 readonly property var metrics:({
                     games:{label:qsTr("Parties par semaine"),unit:"",step:1,start:10},
                     score:{label:qsTr("Score"),unit:" %",step:5,start:55},

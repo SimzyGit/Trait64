@@ -36,6 +36,7 @@
 #include <QThreadPool>
 #include <QTimer>
 #include <atomic>
+#include <array>
 #include <functional>
 #include <deque>
 #include <memory>
@@ -521,7 +522,8 @@ class Controller : public QObject {
     QVariantMap fideSync() const { return fideSync_; }
     // Tableau de bord d'un profil : notes d'ensemble et par phase, fautes, tactique, et
     // l'évolution mois par mois. Un profil sans compte rattaché ne mesure rien.
-    Q_INVOKABLE QVariantMap skillDashboard(int profileIndex) const;
+    // Répond par skillsReady.
+    Q_INVOKABLE void requestSkills(int profileIndex);
     // Le domaine où le premier profil cède le plus à ses adversaires (« defense », « endgame »…),
     // vide s'il n'y a pas de quoi le dire. La séance du jour s'en sert.
     Q_INVOKABLE QString weakestSkill() const;
@@ -538,10 +540,10 @@ class Controller : public QObject {
     Q_INVOKABLE QString terrainName(int index) const;
     // Ses finales, type par type : répond par endingsReady (voir Database::endingReport).
     Q_INVOKABLE void requestEndings(int profileIndex);
-    // Son carnet de tournois à la pendule : voir t64::tournamentLog.
-    Q_INVOKABLE QVariantList tournamentLog(int profileIndex) const;
-    // La fiche de performances du même joueur : voir t64::performanceReport.
-    Q_INVOKABLE QVariantMap performanceReport(int profileIndex) const;
+    // Son carnet de tournois à la pendule (t64::tournamentLog) : répond par tournamentsReady.
+    Q_INVOKABLE void requestTournaments(int profileIndex);
+    // La fiche de performances du même joueur (t64::performanceReport) : répond par performancesReady.
+    Q_INVOKABLE void requestPerformances(int profileIndex);
     // Le calculateur Elo : `player` {elo, k (0 : d'après le règlement), newcomer, junior,
     // reached2400, federation}, `games` [{elo, title, federation, score (-1 : à jouer)}]. Rend
     // {k, change, rating, performance, low, high, average, expected, norms}.
@@ -553,7 +555,7 @@ class Controller : public QObject {
     // blunders, zeitnot, puzzles) et une cible par semaine. Une cible nulle retire l'objectif.
     Q_INVOKABLE void setProfileGoal(int index, const QString &metric, double target);
     // Chaque profil qui a des objectifs, avec les huit dernières semaines de chacun.
-    Q_INVOKABLE QVariantList goalReport() const;
+    Q_INVOKABLE void requestGoals(); // répond par goalsReady
     Q_INVOKABLE QVariantList profileNameSuggestions(int index) const;
     // Une partie à la pendule recopiée d'une feuille (ou jouée sur l'échiquier, `fromBoard`),
     // rangée dans la base OTB d'un profil (profileIndex ≥ 0) ou dans la préparation de
@@ -782,7 +784,8 @@ class Controller : public QObject {
     Q_INVOKABLE void lookMistakes();
     Q_INVOKABLE void askTuring(); // la réponse vient par turingReady
     // Le niveau regardé : celui choisi, sinon le sien.
-    Q_INVOKABLE int humanLevel() const;
+    Q_INVOKABLE int humanLevel();
+    static int levelFor(int rating);
     // L'analyse profonde de la position affichée : un arbre qui se construit seul, gardé
     // d'une séance à l'autre. {fen, running, studied, depth, eval, rows}
     QVariantMap deepAnalysis() const { return deep_; }
@@ -803,7 +806,7 @@ class Controller : public QObject {
     QVariantMap duel() const { return duel_; }
     Q_INVOKABLE void comparePlayers(const QString &first, const QString &second);
     // L'année d'un profil : parties, score, plus belle victoire, ouvertures, mois le plus joué.
-    Q_INVOKABLE QVariantMap yearReview(int profileIndex, int year) const;
+    Q_INVOKABLE void requestYearReview(int profileIndex, int year); // répond par yearReviewReady
     // La ligue fictive : {season, round, rounds, players, last, history}, vide sans ligue.
     Q_PROPERTY(QVariantMap league READ league NOTIFY leagueChanged)
     QVariantMap league() const;
@@ -1298,6 +1301,11 @@ class Controller : public QObject {
     void styleReady(int profileIndex, const QVariantMap &style);
     void terrainsReady(int profileIndex, const QVariantMap &report);
     void endingsReady(int profileIndex, const QVariantMap &report);
+    void skillsReady(int profileIndex, const QVariantMap &report);
+    void tournamentsReady(int profileIndex, const QVariantList &events);
+    void performancesReady(int profileIndex, const QVariantMap &report);
+    void goalsReady(const QVariantList &report);
+    void yearReviewReady(int profileIndex, int year, const QVariantMap &review);
     void repertoireTaskChanged();
     void repertoireScanChanged();
     void followedChanged();
@@ -1837,7 +1845,8 @@ class Controller : public QObject {
     QThreadPool humanPool_;
     QTimer dailySync_;
     std::atomic_int humanRun_{0};
-    mutable int ownLevel_ = -1; // −1 : pas encore cherché
+    int ownLevel_ = 0; // 0 : inconnu
+    bool ownLevelStale_ = true;
     QHash<QString, QVariantMap> cloudCache_;
     int forkChoice_ = 0; // le coup que → jouera à une bifurcation
     // Les lignes de chaque position analysée, la plus profonde gardée : revenir sur une
@@ -1920,6 +1929,14 @@ class Controller : public QObject {
     std::optional<std::pair<int, QVariantMap>> statsNext_; // demandé pendant le calcul précédent
     QFutureWatcher<QVariantMap> styleWorker_;
     int styleNext_ = -1;
+    // Les fiches d'un profil se lisent hors du fil de la fenêtre : sur un disque lent ou une
+    // très grosse base, elle restait figée jusqu'à ce que le système propose de la fermer.
+    struct Sheet {
+        bool running = false;
+        std::function<void()> next;
+    };
+    std::array<Sheet, 6> sheets_;
+    void readSheet(int sheet, std::function<QVariantMap(t64::Database &)> read, std::function<void(QVariantMap)> deliver);
     int terrainAsked_ = 0, endingAsked_ = 0;
     std::shared_ptr<std::atomic_bool> endingStop_ = std::make_shared<std::atomic_bool>(false);
     std::shared_ptr<std::atomic_bool> terrainStop_ = std::make_shared<std::atomic_bool>(false);
