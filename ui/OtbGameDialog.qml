@@ -16,7 +16,7 @@ TDialog {
     property int saved: 0
     title: qsTr("Ajouter des parties à la pendule")
     parent: Overlay.overlay
-    width: Math.min(640, parent.width - 32); height: Math.min(720, parent.height - 32)
+    width: parent ? Math.min(640, parent.width - 32) : 640; height: parent ? Math.min(720, parent.height - 32) : 720
     anchors.centerIn: parent; modal: true
     standardButtons: Dialog.Close
     readonly property var cadences: [{label: qsTr("Lente"), control: "5400+30"}, {label: qsTr("Rapide"), control: "900+10"},

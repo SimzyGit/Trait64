@@ -21,8 +21,6 @@
 
 **Le reste**
 
-- **Blocage corrigé** : changer vite de position pendant la recherche de structures pouvait figer l'application, surtout sur un appareil à peu de cœurs.
-- **Plantage corrigé** : changer de langue après avoir ouvert la page *Entraînement* pouvait fermer l'application.
 - **Noms des pays** dans votre langue, dans les statistiques et les tournois à venir.
 - **Guide** : un tuto pour bien régler Stockfish, Lc0 et Maia, du téléchargement aux valeurs conseillées selon ce que l'on veut faire.
 
@@ -76,6 +74,7 @@
 
 - **Sans fenêtre** : `trait64 import`, `trait64 export` et `trait64 analyse`, pour un terminal ou une tâche planifiée ; `trait64 --help` donne les options.
 - **Ouvrir un PGN depuis le gestionnaire de fichiers**, et les liens `trait64://`.
+- **Blocage corrigé** : changer vite de structure de pions pouvait figer l'application, surtout sur un appareil à peu de cœurs.
 
 **Plus léger**
 

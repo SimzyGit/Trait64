@@ -59,7 +59,7 @@ Flickable {
 
     ColumnLayout {
         id: column
-        x: 8; y: 6; width: root.width - 16; spacing: 6
+        x: 8; y: 4; width: root.width - 16; spacing: 3
         RowLayout {
             Layout.fillWidth: true; spacing: 8
             Label { text: qsTr("Joueurs de"); color: root.prefs.muted; font.pixelSize: root.s(12) }
@@ -92,7 +92,7 @@ Flickable {
                 required property int index
                 readonly property bool fine: root.good.indexOf(modelData.uci) >= 0
                 objectName: "humanMove" + index; Accessible.name: Spoken.inside(contentItem)
-                Layout.fillWidth: true; implicitHeight: root.s(26); leftPadding: 4; rightPadding: 4; topPadding: 0; bottomPadding: 0
+                Layout.fillWidth: true; implicitHeight: root.s(root.prefs.touch ? 32 : 24); leftPadding: 4; rightPadding: 4; topPadding: 0; bottomPadding: 0
                 onClicked: root.backend.move(modelData.uci)
                 contentItem: RowLayout {
                     spacing: 8
