@@ -1831,7 +1831,6 @@ class Controller : public QObject {
     QVariantMap peers_;
     QThreadPool humanPool_;
     QTimer dailySync_;
-    std::shared_ptr<std::atomic_int> formationRun_ = std::make_shared<std::atomic_int>(0);
     std::atomic_int humanRun_{0};
     mutable int ownLevel_ = -1; // −1 : pas encore cherché
     QHash<QString, QVariantMap> cloudCache_;

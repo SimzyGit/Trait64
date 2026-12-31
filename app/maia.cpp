@@ -323,11 +323,12 @@ void Controller::askTuring() {
         watcher->deleteLater();
         emit turingReady(watcher->result());
     });
-    watcher->setFuture(QtConcurrent::run([path = db_->path(), engine, threads = engineThreads(), notation = frenchNotation()]() -> QVariantMap {
+    // Dans la réserve que la fermeture attend : le moteur a besoin de l'application pour s'arrêter.
+    watcher->setFuture(QtConcurrent::run(&humanPool_, [path = db_->path(), engine, threads = engineThreads(), notation = frenchNotation(), closing = closing_]() -> QVariantMap {
         constexpr int plies = 12;
         try {
             const t64::Database db(path);
-            t64::EngineDesk desk(engine, threads, 32, 1);
+            t64::EngineDesk desk(engine, threads, 32, 1, {}, closing);
             for (int attempt = 0; attempt < 4; ++attempt) {
                 const auto id = db.randomRatedGame();
                 if (!id)

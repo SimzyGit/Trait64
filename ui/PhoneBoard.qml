@@ -42,8 +42,8 @@ Item {
         Label { visible: root.state.ruleElo > 0 && parent.white === !!root.state.flipped; color: root.prefs.muted; font.pixelSize: Math.round(13 * root.unit); text: qsTr("Adversaire : %1 Elo").arg(root.state.ruleElo || 0) }
         Label { visible: !!root.state.clockRunning; font.weight: Font.DemiBold; font.pixelSize: Math.round(18 * root.unit); text: (parent.white ? root.state.whiteClock : root.state.blackClock) || "" }
     }
-    // Chaque onglet prend la place de son nom, et une part égale du reste.
-    component Tab: TTabButton { width: implicitWidth + tabs.spare }
+    // Chaque onglet a la largeur que demande son nom, serrée ou élargie comme les autres.
+    component Tab: TTabButton { width: Math.floor(implicitWidth * tabs.fit) }
     component Tool: TButton { flat: true; Layout.fillWidth: true; Layout.preferredWidth: 1; implicitHeight: 46 }
 
     Item {
@@ -134,10 +134,10 @@ Item {
             objectName: "phoneBoardTabs"
             visible: !root.state.training && !root.state.playing
             Layout.fillWidth: true; implicitWidth: 0; background: null
-            readonly property real spare: {
+            readonly property real fit: {
                 let names = 0
                 for (let i = 0; i < count; ++i) names += itemAt(i).implicitWidth
-                return Math.max(0, (width - names) / Math.max(1, count))
+                return names ? (width - spacing * (count - 1)) / names : 1
             }
             Tab { text: qsTr("Coups") }
             Tab { text: qsTr("Moteur") }

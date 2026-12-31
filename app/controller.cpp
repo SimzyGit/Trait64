@@ -579,6 +579,7 @@ void Controller::importFinished() {
 Controller::~Controller() {
     // La séance d'abord : la suite peut attendre un calcul long, que main() finira par couper.
     backupStop_->store(true);
+    closing_->store(true);
     ++humanRun_;
     humanPool_.waitForDone();
     try {
@@ -601,7 +602,6 @@ Controller::~Controller() {
     disconnect(&repertoireWriter_, nullptr, this, nullptr);
     if (cancelRepertoireRead_)
         cancelRepertoireRead_->store(true);
-    closing_->store(true);
     cancelTask_->store(true);
     repertoireReader_.waitForFinished();
     repertoireWriter_.waitForFinished();

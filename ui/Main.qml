@@ -528,7 +528,7 @@ ApplicationWindow {
                                             TButton {objectName:"similarHere";width:parent.width;flat:true;text:qsTr("Positions semblables")+"  →";onClicked:similarDialog.open()}
                                             TButton {objectName:"sideTreesHere";width:parent.width;flat:true;text:qsTr("Trois arbres côte à côte")+"  →";onClicked:sideTreesDialog.open()}
                                         }
-                                        header:ColumnLayout {width:miniExplorer.width;spacing:2;onHeightChanged:miniExplorer.positionViewAtBeginning()
+                                        header:ColumnLayout {width:miniExplorer.width;spacing:2;onHeightChanged:Qt.callLater(miniExplorer.positionViewAtBeginning)
                                         // Toute la bibliothèque, ou ses propres parties, tous comptes réunis.
                                         TComboBox {objectName:"treeScope";visible:controller.profiles.length>0;Layout.fillWidth:true
                                             readonly property var scopes:["all","mine","white","black"]
