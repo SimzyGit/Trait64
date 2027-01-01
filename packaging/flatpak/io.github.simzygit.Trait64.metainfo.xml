@@ -74,6 +74,9 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="1.18.0" date="2027-01-01">
+      <description><p>Pick an engine for each job, ask a second one for its opinion and see the time spent on each move. Prepare a tournament over several weeks, exchange homework with a coach by file, hold lost positions, play on a 3D board. Polish and Czech are new, and Windows on ARM has a native build.</p></description>
+    </release>
     <release version="1.17.1" date="2026-12-31">
       <description><p>The Profiles page and startup no longer freeze the window on slow disks or with many games: these readings now run aside. Profiles use less memory, and three-minute Chess.com games count as blitz again.</p></description>
     </release>

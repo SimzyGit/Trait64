@@ -1,6 +1,6 @@
-# Trait64 — état du projet au 31 décembre 2026
+# Trait64 — état du projet au 1er janvier 2027
 
-> **Version 1.17 · C++23 / Qt6/QML · SQLite · Linux, Windows, macOS et Android · AGPL-3.0-or-later**
+> **Version 1.18 · C++23 / Qt6/QML · SQLite · Linux, Windows, macOS et Android · AGPL-3.0-or-later**
 
 Ce document présente **le code fusionné dans `main` et les versions réellement publiées**. Le détail des changements est dans le [journal](CHANGELOG.md), ce qui reste à faire dans la [feuille de route](ROADMAP.md), les mesures dans [PERFORMANCE.md](PERFORMANCE.md). L'interface, le moteur et les données restent utilisables localement, sans compte ni connexion obligatoire.
 

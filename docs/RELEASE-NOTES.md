@@ -1,3 +1,20 @@
+## 1.18.0 — janvier 2027
+
+**Choisissez vos moteurs, préparez un tournoi et travaillez avec votre entraîneur.**
+
+- **Mes moteurs** : un moteur pour l'analyse, un pour les bilans, un pour jouer. Un bilan peut se faire avec n'importe quel moteur installé, et une mesure de vitesse dit combien de fils prendre.
+- **Second avis** : un autre moteur refait la partie, et vous ne voyez que les coups qu'ils jugent autrement.
+- **Temps par coup** sous la courbe du bilan, avec les fautes jouées trop vite.
+- **Répertoire** : feuille à imprimer avant une ronde, entraînement contre la montre, et nouveautés des forts joueurs signalées à chaque import.
+- **Entraînement** : finales au hasard selon le matériel, position perdue à tenir le plus longtemps possible, puzzles tirés des parties récentes, duel de puzzles entre deux appareils, exercices à l'oreille.
+- **Tournois** : programme de plusieurs semaines avant une première ronde, carnet de tournoi, interclubs et arènes Lichess.
+- **Entraîneur et élèves** : des devoirs échangés par fichier, sans compte ni serveur.
+- **Études** : mise à jour d'un chapitre depuis Lichess, et retour à une version précédente.
+- **Échiquier 3D**, avec des pièces en volume.
+- **Android** : rappel quotidien des cartes à réviser et disposition pour tablette. Sur les petits téléphones, les textes longs ne sortent plus de l'écran.
+- **Polonais et tchèque** : le logiciel parle maintenant quinze langues.
+- **Windows ARM** : une version native pour les PC Snapdragon.
+
 ## 1.17.1 — décembre 2026
 
 **La page Profils et le démarrage ne figent plus le logiciel.**

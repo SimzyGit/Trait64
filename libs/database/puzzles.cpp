@@ -123,6 +123,7 @@ QList<qint64> Database::pickPuzzles(int count, int rating, int spread, const QSt
     QList<qint64> ids;
     // Élargie tant que la série n'est pas complète : un thème rare n'a pas cent puzzles à
     // ± 200 points.
+    rating = std::clamp(rating, 0, 4000); // un niveau absurde ferait déborder les bornes
     for (int width = spread; ids.size() < count && width <= 3400; width *= 2) {
         QString statement = "SELECT id FROM puzzles WHERE rating BETWEEN ? AND ?";
         QVariantList args{rating - width, rating + width};

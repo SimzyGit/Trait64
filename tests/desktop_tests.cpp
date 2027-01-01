@@ -949,6 +949,23 @@ int main(int argc, char **argv) {
                         QTest::qWait(200);
                     }
                 };
+                {
+                    // La liste relue pendant que la sauvegarde se termine : les annotations
+                    // doivent quand même se trouver dans le fichier, pas dans son journal.
+                    const auto watched = dir.path() + "/watched.sqlite", alone = dir.path() + "/alone.sqlite";
+                    QFile::copy(list[0].toMap()["file"].toString(), watched);
+                    {
+                        auto reader = QSqlDatabase::addDatabase("QSQLITE", "reader");
+                        reader.setDatabaseName(watched);
+                        check(reader.open() && !reader.exec("SELECT COUNT(*) FROM games").lastError().isValid(), "A backup is being listed");
+                        check(annotate("pendant"), "A book is annotated meanwhile");
+                        t64::Annotations::enclose(watched, dir.path() + "/vault");
+                        QFile::copy(watched, alone);
+                        check(annotate("après") && t64::Annotations::unpack(alone, dir.path() + "/vault", true) == 1 && annotated("pendant"),
+                              "A backup listed while it ends keeps its annotations");
+                    }
+                    QSqlDatabase::removeDatabase("reader");
+                }
                 check(annotate("après"), "And annotated again after it");
                 restore(list[0].toMap()["file"].toString());
                 check(annotated("avant"), "Restoring brings the book annotations back too");

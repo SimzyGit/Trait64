@@ -249,6 +249,10 @@ void Annotations::enclose(const QString &library, const QString &folder) {
                 q.lastError().text());
         q.addBindValue(QString::fromUtf8(QJsonDocument::fromVariant(books).toJson(QJsonDocument::Compact)));
         require(q.exec(), q.lastError().text());
+        q.finish();
+        // Dans le fichier lui-même : si la liste des sauvegardes l'ouvre au même instant, elles
+        // resteraient dans le journal à côté, que la restauration ne copie pas.
+        q.exec("PRAGMA wal_checkpoint(TRUNCATE)");
     });
 }
 int Annotations::unpack(const QString &library, const QString &folder, bool replace) {

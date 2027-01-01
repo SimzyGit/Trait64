@@ -1,6 +1,6 @@
 # Changements
 
-## À venir
+## Version 1.18.0 — janvier 2027
 
 - **Choisir le moteur d'un bilan** : Bilan, page Profils, Joueurs, imports, file d'analyses et répertoires proposent tous les moteurs installés, profils enregistrés ou programmes trouvés sur la machine. Le choix est retenu, et l'analyse affichée peut garder un autre moteur.
 - **Changer de moteur en pleine analyse** : bouton *Moteur* du panneau d'analyse. Un moteur réglé à la main est gardé en profil avant d'être remplacé.
@@ -21,6 +21,7 @@
 - **Polonais et tchèque** : tout le logiciel est traduit.
 - **Petits téléphones** : les textes longs ne sortent plus de l'écran, quelle que soit la langue.
 - **Changer de langue** : une fenêtre déjà ouverte une fois ne coupe plus ses boutons.
+- **Sauvegardes** : les annotations de vos livres pouvaient manquer à la restauration si la liste des sauvegardes était lue au moment où l'une se terminait.
 - **Windows ARM** : une version native pour les PC Snapdragon.
 
 ## Version 1.17.1 — décembre 2026
