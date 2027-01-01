@@ -77,6 +77,9 @@ jobs:
     runs-on: windows-11-arm
     timeout-minutes: 90
     continue-on-error: ${{ inputs.optional || false }}
+    env:
+      QTPDF_URL: https://download.qt.io/online/qtsdkrepository/windows_arm64/extensions/qtpdf/693/msvc2022_arm64/extensions.qtpdf.693.win64_msvc2022_arm64/6.9.3-0-202509261208qtpdf-Windows-Windows_11_23H2-MSVC2022-Windows-Windows_11_23H2-AARCH64.7z
+      QTPDF_SHA256: cda298e273b25a9f34e23cb9a72cefda5ddd2aad1ac95e216516ddfd094ea846
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
@@ -85,8 +88,18 @@ jobs:
           version: '6.9.3'
           host: 'windows_arm64'
           arch: 'win64_msvc2022_arm64'
-          modules: 'qtspeech qtserialport qtconnectivity qtpdf'
+          modules: 'qtspeech qtserialport qtconnectivity'
           cache: true
+      # L'installateur ne connaît pas encore les extensions de Windows ARM.
+      - name: Qt PDF
+        shell: bash
+        run: |
+          curl --retry 6 --retry-all-errors --retry-delay 10 -sSLfo qtpdf.7z "$QTPDF_URL"
+          echo "$QTPDF_SHA256  qtpdf.7z" | sha256sum -c -
+          7z x -y -oqtpdf qtpdf.7z > /dev/null
+          root=$(dirname "$(dirname "$(find qtpdf -name Qt6Pdf.dll | head -1)")")
+          cp -r "$root"/. "$(cygpath "$QT_ROOT_DIR")"/
+          rm -rf qtpdf qtpdf.7z
       - name: Bibliothèques Windows
         run: |
           vcpkg install libarchive:arm64-windows sqlite3:arm64-windows
