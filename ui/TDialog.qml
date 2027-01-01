@@ -51,6 +51,13 @@ Dialog {
     onUiLanguageChanged:Qt.callLater(translateButtons)
     onStandardButtonsChanged:Qt.callLater(translateButtons)
     Component.onCompleted:Qt.callLater(translateButtons)
+    // Une langue changée fenêtre fermée : les rangées gardaient la largeur des anciens textes.
+    property string laidOut
+    onOpened:if(laidOut!==uiLanguage){
+        const edge=rightPadding
+        laidOut=uiLanguage
+        rightPadding=edge+1;rightPadding=edge
+    }
     // Au téléphone, une grande fenêtre prend tout l'écran ; une question garde ses marges.
     property bool sheet:false
     onAboutToShow:if(appearance.touch&&parent&&!sheet){

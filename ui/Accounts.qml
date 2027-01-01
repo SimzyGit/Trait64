@@ -84,7 +84,7 @@ TDialog {
                                 tokenField.text = ""
                             }
                         }
-                        TButton { text: qsTr("Créer un jeton sur Lichess")
+                        TButton { Layout.fillWidth: true; Layout.maximumWidth: implicitWidth; text: qsTr("Créer un jeton sur Lichess")
                                   onClicked: controller.openLink("https://lichess.org/account/oauth/token/create?description=Trait64") }
                     }
                 }
@@ -165,7 +165,7 @@ TDialog {
                 }
                 TComboBox { id: period; objectName: "newAccountPeriod"; Layout.preferredWidth: 110; model: root.periodNames; currentIndex: 4 }
                 TButton {
-                    id: add; objectName: "addAccount"; text: qsTr("Ajouter et synchroniser"); accent: true
+                    id: add; objectName: "addAccount"; Layout.fillWidth: true; Layout.maximumWidth: implicitWidth; text: qsTr("Ajouter et synchroniser"); accent: true
                     enabled: user.text.trim().length > 1 && !root.backend.busy
                     onClicked: { root.backend.addOnlineAccount(site.currentIndex === 0 ? "lichess" : "chesscom", user.text, root.periods[period.currentIndex]); user.text = "" }
                 }

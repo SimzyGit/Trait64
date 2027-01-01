@@ -298,6 +298,9 @@ int main(int argc, char **argv) {
             QTest::qWait(60);
             check(visualItem(window->contentItem(), "phoneTool_play")->property("title").toString() == "Play",
                   "Open pages follow the language back");
+            // La suite de la visite, dans la langue demandée : les textes longs s'y voient.
+            c.setPreference("language", qEnvironmentVariable("T64_LANGUAGE", "en"));
+            QTest::qWait(60);
             // Clair puis sombre, debout puis couché : chaque page, puis chaque fenêtre une fois.
             const std::pair<QSize, bool> looks[]{{{360, 740}, true}, {{740, 360}, false}, {{820, 1100}, true}};
             for (const auto &[size, light] : looks) {

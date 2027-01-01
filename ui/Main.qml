@@ -1655,6 +1655,8 @@ objectName:"analysisSplit"
                                         Rectangle {required property int index
                                             anchors.centerIn:parent;anchors.verticalCenterOffset:2+index
                                             width:boardArea.side+4*(index+1);height:width;radius:8+3*index
+                                            // Elle se couche avec le plateau incliné : droite, elle restait derrière lui.
+                                            transform:Rotation {origin.x:width/2;origin.y:height;axis.x:1;axis.y:0;axis.z:0;angle:controller.preferences.boardTilt||0}
                                             color:"#000000";opacity:(win.light?.07:.22)/(index+1)}}
                                     // La poignée de Lichess : tirer le coin agrandit ou réduit l'échiquier.
                                     // Au-delà de la place disponible, la colonne de l'échiquier s'élargit

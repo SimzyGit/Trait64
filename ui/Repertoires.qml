@@ -41,8 +41,8 @@ ColumnLayout {width:repertoiresViewport.availableWidth;height:Math.max(repertoir
                 Component.onCompleted:root.syncSelection()
             }
             Connections {target:root.backend;function onRepertoiresChanged(){root.syncSelection()}}
-            TButton {objectName:"createRepertoire";text:qsTr("Créer depuis l’étude");enabled:root.editable;onClicked:{createName.clear();createDialog.open()}}
-            TButton {objectName:"repertoireFromGames";text:qsTr("Depuis mes parties…");enabled:root.editable;onClicked:fromGamesDialog.open()}
+            TButton {objectName:"createRepertoire";Layout.fillWidth:true;Layout.maximumWidth:implicitWidth;text:qsTr("Créer depuis l’étude");enabled:root.editable;onClicked:{createName.clear();createDialog.open()}}
+            TButton {objectName:"repertoireFromGames";Layout.fillWidth:true;Layout.maximumWidth:implicitWidth;text:qsTr("Depuis mes parties…");enabled:root.editable;onClicked:fromGamesDialog.open()}
             TButton {objectName:"suggestRepertoire";Layout.columnSpan:root.width<620?2:1;Layout.fillWidth:root.width<620;text:qsTr("Me proposer un répertoire…");enabled:root.editable;onClicked:suggestDialog.open()}
         }
         RowLayout {
@@ -67,7 +67,7 @@ ColumnLayout {width:repertoiresViewport.availableWidth;height:Math.max(repertoir
             TButton {text:qsTr("Exporter…");onClicked:{exportPgn.repertoireId=root.selectedId;exportPgn.open()}}
             TButton {objectName:"repertoireSheet";text:qsTr("Fiche à imprimer…");enabled:(root.detail.positions||0)>0;onClicked:{sheetFile.repertoireId=root.selectedId;sheetFile.open()}
                 ToolTip.visible:hovered;ToolTip.text:qsTr("Vos lignes sur une ou deux pages, à relire avant une ronde, et les positions que vous oubliez.")}
-            TButton {objectName:"analyseRepertoire";text:qsTr("Analyser le répertoire");enabled:!!root.backend.analysisQueue.state.ready;onClicked:analysisDialog.open()}
+            TButton {objectName:"analyseRepertoire";Layout.fillWidth:true;Layout.maximumWidth:implicitWidth;text:qsTr("Analyser le répertoire");enabled:!!root.backend.analysisQueue.state.ready;onClicked:analysisDialog.open()}
             TButton {objectName:"compareRepertoires";text:qsTr("Comparer…");enabled:root.backend.repertoires.length>1;onClicked:compareDialog.open()}
             TButton {text:qsTr("Renommer");onClicked:{renameField.text=root.detail.name;renameDialog.open()}}
             TButton {text:qsTr("Supprimer");onClicked:deleteDialog.open()}

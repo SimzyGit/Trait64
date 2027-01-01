@@ -28,7 +28,7 @@ TDialog {
                 id: field; objectName: "followName"; Layout.fillWidth: true; selectByMouse: true
                 placeholderText: site.currentIndex === 0 ? "Carlsen, Magnus" : "DrNykterstein"; onAccepted: root.add()
             }
-            TButton {objectName: "followAdd"; text: qsTr("Suivre"); accent: true; onClicked: root.add()}
+            TButton {objectName: "followAdd"; Layout.fillWidth: true; Layout.maximumWidth: implicitWidth; text: qsTr("Suivre"); accent: true; onClicked: root.add()}
         }
         Label {
             Layout.fillWidth: true; wrapMode: Text.WordWrap; color: root.p.muted
@@ -71,7 +71,7 @@ TDialog {
                 Layout.fillWidth: true; text: qsTr("Vérifier au lancement"); checked: root.p.followAtStartup
                 onToggled: root.backend.setPreference("followAtStartup", checked)
             }
-            TButton {objectName: "followCheck"; text: qsTr("Vérifier maintenant"); enabled: list.count > 0 && !root.backend.busy; onClicked: root.backend.checkFollowed()}
+            TButton {objectName: "followCheck"; Layout.fillWidth: true; Layout.maximumWidth: implicitWidth; text: qsTr("Vérifier maintenant"); enabled: list.count > 0 && !root.backend.busy; onClicked: root.backend.checkFollowed()}
         }
     }
 }

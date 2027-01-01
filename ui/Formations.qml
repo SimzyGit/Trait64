@@ -91,12 +91,12 @@ TDialog {
                 GridLayout {
                     columns: root.narrow ? 2 : 4; columnSpacing: 8; rowSpacing: 6
                     Label { text: qsTr("Jouer avec"); Layout.columnSpan: root.narrow ? 2 : 1 }
-                    TButton { objectName: "formationGuess"; text: qsTr("Deviner les coups"); accent: true; enabled: root.games.length > 0 && !root.searching; onClicked: root.train(true, true) }
-                    TButton { objectName: "formationPlay"; text: qsTr("Contre le moteur"); enabled: root.games.length > 0 && !root.searching && !!root.backend.preferences.enginePath; onClicked: root.train(true, false) }
+                    TButton { objectName: "formationGuess"; Layout.fillWidth: true; Layout.maximumWidth: implicitWidth; text: qsTr("Deviner les coups"); accent: true; enabled: root.games.length > 0 && !root.searching; onClicked: root.train(true, true) }
+                    TButton { objectName: "formationPlay"; Layout.fillWidth: true; Layout.maximumWidth: implicitWidth; text: qsTr("Contre le moteur"); enabled: root.games.length > 0 && !root.searching && !!root.backend.preferences.enginePath; onClicked: root.train(true, false) }
                     Item { visible: !root.narrow; Layout.fillWidth: true }
                     Label { text: qsTr("Jouer contre"); Layout.columnSpan: root.narrow ? 2 : 1 }
-                    TButton { text: qsTr("Deviner les coups"); enabled: root.games.length > 0 && !root.searching; onClicked: root.train(false, true) }
-                    TButton { text: qsTr("Contre le moteur"); enabled: root.games.length > 0 && !root.searching && !!root.backend.preferences.enginePath; onClicked: root.train(false, false) }
+                    TButton { Layout.fillWidth: true; Layout.maximumWidth: implicitWidth; text: qsTr("Deviner les coups"); enabled: root.games.length > 0 && !root.searching; onClicked: root.train(false, true) }
+                    TButton { Layout.fillWidth: true; Layout.maximumWidth: implicitWidth; text: qsTr("Contre le moteur"); enabled: root.games.length > 0 && !root.searching && !!root.backend.preferences.enginePath; onClicked: root.train(false, false) }
                 }
                 Label {
                     objectName: "formationSummary"; Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText

@@ -55,7 +55,7 @@ TDialog {
             Layout.fillWidth: true; spacing: 8
             TComboBox { objectName: "homeworkChoice"; visible: root.works.length > 0; Layout.fillWidth: true; model: root.works.map(w => w.title); currentIndex: root.current; onActivated: root.current = currentIndex }
             Item { visible: !root.works.length; Layout.fillWidth: true }
-            TButton { text: qsTr("Ouvrir un devoir…"); onClicked: opening.open() }
+            TButton { Layout.minimumWidth: implicitWidth; text: qsTr("Ouvrir un devoir…"); onClicked: opening.open() }
             TButton { visible: !!root.work; text: qsTr("Retirer"); flat: true; onClicked: { root.backend.dropHomework(root.work.uuid); root.current = 0; root.go(0) } }
         }
         GridLayout {

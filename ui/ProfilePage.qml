@@ -53,6 +53,7 @@ ColumnLayout {
         }
         TButton {
             objectName: "reviewProfileButton"
+            Layout.fillWidth: true; Layout.maximumWidth: implicitWidth
             text: qsTr("Analyser le profil")
             accent: true
             enabled: root.backend.profiles.length > 0 && !root.backend.state.training
@@ -107,7 +108,7 @@ ColumnLayout {
             SplitView.fillWidth: true
             SplitView.minimumWidth: 320
             spacing: 6
-            TButton { objectName: "openYearReview"; Layout.alignment: Qt.AlignRight; text: qsTr("Bilan de l’année…"); onClicked: yearReview.open() }
+            TButton { objectName: "openYearReview"; Layout.fillWidth: true; Layout.maximumWidth: implicitWidth; Layout.alignment: Qt.AlignRight; text: qsTr("Bilan de l’année…"); onClicked: yearReview.open() }
             YearReview {
                 id: yearReview; objectName: "yearReview"; parent: Overlay.overlay
                 backend: root.backend; profileIndex: root.profileIndex

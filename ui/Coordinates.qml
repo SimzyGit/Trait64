@@ -91,8 +91,8 @@ TDialog {
         }
         RowLayout {
             Layout.fillWidth:true;spacing:8
-            TButton {objectName:"coordinateStart";text:root.running?qsTr("Arrêter"):qsTr("Commencer (30 s)");accent:!root.running;onClicked:root.running?root.stop():root.start()}
-            TButton {text:root.blackSide?qsTr("Vu des Noirs"):qsTr("Vu des Blancs");enabled:!root.running;onClicked:root.blackSide=!root.blackSide}
+            TButton {objectName:"coordinateStart";Layout.fillWidth:true;Layout.maximumWidth:implicitWidth;text:root.running?qsTr("Arrêter"):qsTr("Commencer (30 s)");accent:!root.running;onClicked:root.running?root.stop():root.start()}
+            TButton {Layout.fillWidth:true;Layout.maximumWidth:implicitWidth;text:root.blackSide?qsTr("Vu des Noirs"):qsTr("Vu des Blancs");enabled:!root.running;onClicked:root.blackSide=!root.blackSide}
             TCheckBox {objectName:"coordinateWeakest";visible:root.weak.length>=8;enabled:!root.running;text:qsTr("Mes cases faibles");checked:root.weakest;onToggled:root.weakest=checked
                 ToolTip.visible:hovered;ToolTip.text:qsTr("Vert : trouvée vite et sans faute. Rouge : à travailler.")}
             Item {Layout.fillWidth:true}

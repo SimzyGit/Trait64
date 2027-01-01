@@ -1007,7 +1007,7 @@ class Parser {
                            : name == "file"            ? Value::count((std::countr_zero(squares) & 7) + 1)
                                                        : Value::count((std::countr_zero(squares) >> 3) + 1);
                 long total = 0;
-                constexpr int values[]{1, 3, 3, 5, 9, 0, 0};
+                static constexpr int values[]{1, 3, 3, 5, 9, 0, 0};
                 each(squares & c.board().occ().getBits(), [&](int square) { total += values[int(c.board().at(chess::Square(square)).type())]; });
                 return Value::count(total);
             });

@@ -42,7 +42,10 @@ CheckBox {
             }
         }
     }
+    // Au doigt, un libellé plus long que l’écran passe à la ligne au lieu d’en sortir.
+    implicitWidth: Math.min(implicitContentWidth + leftPadding + rightPadding, touch && Window.width > 0 ? Window.width - 56 : Infinity)
     contentItem: Text {
+        wrapMode: control.touch ? Text.Wrap : Text.NoWrap
         text: control.text
         font: control.font
         color: control.palette.windowText
