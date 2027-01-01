@@ -1,5 +1,5 @@
 PackageIdentifier: SimzyGit.Trait64
-PackageVersion: 1.18.0
+PackageVersion: 1.19.0
 InstallerType: zip
 NestedInstallerType: portable
 NestedInstallerFiles:
@@ -11,7 +11,7 @@ MinimumOSVersion: 10.0.17763.0
 ReleaseDate: 2027-01-01
 Installers:
   - Architecture: x64
-    InstallerUrl: https://github.com/SimzyGit/Trait64/releases/download/v1.18.0/Trait64-1.18.0-windows-x86_64.zip
-    InstallerSha256: D13ED1B219EBF69EA55B97D3FA92E113A295B59EB74B8B84CD8BE99AE19BCE71
+    InstallerUrl: https://github.com/SimzyGit/Trait64/releases/download/v1.19.0/Trait64-1.19.0-windows-x86_64.zip
+    InstallerSha256: 3A07B1B29BB6CB3E33C1A0E4F61521E5A2FDF690487FF46C0D735496854AA64B
 ManifestType: installer
 ManifestVersion: 1.9.0

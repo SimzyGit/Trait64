@@ -48,7 +48,7 @@ changement.
 
 ## Homebrew, AUR et winget
 
-Après une version stable : `python3 packaging/stores.py 1.18.0` écrit les trois recettes avec
+Après une version stable : `python3 packaging/stores.py 1.19.0` écrit les trois recettes avec
 les empreintes de `SHA256SUMS`.
 
 - **Homebrew** : rien à déposer. Le dépôt sert lui-même de *tap* grâce à `Casks/trait64.rb` :

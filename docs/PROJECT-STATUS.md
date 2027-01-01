@@ -6,7 +6,7 @@ Ce document présente **le code fusionné dans `main` et les versions réellemen
 
 ## Dernière version publiée
 
-**[v1.18.0](https://github.com/SimzyGit/Trait64/releases/tag/v1.18.0)** — janvier 2027. Un moteur par usage et un second avis, préparation de tournoi, devoirs entre entraîneur et élèves, échiquier 3D, polonais et tchèque, version Windows ARM. Treize fichiers publiés, sommes de contrôle vérifiées. ([Notes de version](RELEASE-NOTES.md)).
+**[v1.19.0](https://github.com/SimzyGit/Trait64/releases/tag/v1.19.0)** — janvier 2027. Tournois FIDE comptés même sans parties retransmises, statistiques sur l'heure et la fatigue, plan de la semaine, examen du répertoire, leçons en français, widgets et livres scannés sous Android. Treize fichiers publiés, sommes de contrôle vérifiées. ([Notes de version](RELEASE-NOTES.md)).
 
 Les versions précédentes sont dans les [notes de version](RELEASE-NOTES.md).
 
