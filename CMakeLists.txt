@@ -311,7 +311,7 @@ if(T64_BUILD_GUI)
     qt_add_qml_module(${target} URI Trait64 VERSION 1.0 RESOURCE_PREFIX / NO_RESOURCE_TARGET_PATH
                       OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/qml/${target}" QML_FILES ${T64_QML})
     qt_add_resources(${target} "${target}_resources" PREFIX "/" BASE "${CMAKE_CURRENT_SOURCE_DIR}"
-                     FILES translations/en.json translations/es.json translations/de.json translations/it.json translations/pt.json translations/nl.json translations/ru.json translations/uk.json translations/tr.json translations/el.json translations/uz.json translations/zh.json ${T64_ASSETS} assets/trait64.svg assets/demo.pgn assets/extension.js)
+                     FILES translations/en.json translations/es.json translations/de.json translations/it.json translations/pt.json translations/nl.json translations/ru.json translations/uk.json translations/pl.json translations/cs.json translations/tr.json translations/el.json translations/uz.json translations/zh.json ${T64_ASSETS} assets/trait64.svg assets/demo.pgn assets/extension.js)
     # Notre étiquette, là où Qt cherche ses modules.
     qt_add_resources(${target} "${target}_style" PREFIX "/qt-project.org/imports" BASE "${CMAKE_CURRENT_SOURCE_DIR}/assets/style"
                      FILES assets/style/Trait64Style/qmldir assets/style/Trait64Style/Label.qml)

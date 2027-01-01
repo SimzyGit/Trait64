@@ -20,8 +20,8 @@ public:
         QCoreApplication::installTranslator(this);
     }
     ~UiTranslator() override { QCoreApplication::removeTranslator(this); }
-    // "fr", "en", "es", "de", "it", "pt", "nl", "ru", "uk", "tr", "el", "uz", "zh", or "auto" (the system language when it is
-    // one of these, else English).
+    // "fr", "en", "es", "de", "it", "pt", "nl", "ru", "uk", "pl", "cs", "tr", "el", "uz", "zh", or "auto" (the system
+    // language when it is one of these, else English).
     static QString resolve(const QString &language) {
         if (language != "auto")
             return language;
@@ -34,6 +34,8 @@ public:
         case QLocale::Dutch: return "nl";
         case QLocale::Russian: return "ru";
         case QLocale::Ukrainian: return "uk";
+        case QLocale::Polish: return "pl";
+        case QLocale::Czech: return "cs";
         case QLocale::Turkish: return "tr";
         case QLocale::Greek: return "el";
         case QLocale::Uzbek: return "uz";
@@ -107,6 +109,8 @@ private:
             {"nl", {{"Close","Sluiten"},{"Cancel","Annuleren"},{"Save","Opslaan"},{"Open","Openen"},{"Yes","Ja"},{"No","Nee"},{"Apply","Toepassen"},{"Reset","Herstellen"},{"Discard","Verwerpen"},{"Restore Defaults","Standaardwaarden herstellen"}}},
             {"ru", {{"Close","Закрыть"},{"Cancel","Отмена"},{"Save","Сохранить"},{"Open","Открыть"},{"Yes","Да"},{"No","Нет"},{"Apply","Применить"},{"Reset","Сбросить"},{"Discard","Не сохранять"},{"Restore Defaults","По умолчанию"}}},
             {"uk", {{"Close","Закрити"},{"Cancel","Скасувати"},{"Save","Зберегти"},{"Open","Відкрити"},{"Yes","Так"},{"No","Ні"},{"Apply","Застосувати"},{"Reset","Скинути"},{"Discard","Не зберігати"},{"Restore Defaults","Типові значення"}}},
+            {"pl", {{"Close","Zamknij"},{"Cancel","Anuluj"},{"Save","Zapisz"},{"Open","Otwórz"},{"Yes","Tak"},{"No","Nie"},{"Apply","Zastosuj"},{"Reset","Resetuj"},{"Discard","Odrzuć"},{"Restore Defaults","Przywróć domyślne"}}},
+            {"cs", {{"Close","Zavřít"},{"Cancel","Zrušit"},{"Save","Uložit"},{"Open","Otevřít"},{"Yes","Ano"},{"No","Ne"},{"Apply","Použít"},{"Reset","Obnovit"},{"Discard","Zahodit"},{"Restore Defaults","Obnovit výchozí"}}},
             {"tr", {{"Close","Kapat"},{"Cancel","İptal"},{"Save","Kaydet"},{"Open","Aç"},{"Yes","Evet"},{"No","Hayır"},{"Apply","Uygula"},{"Reset","Sıfırla"},{"Discard","Kaydetme"},{"Restore Defaults","Varsayılanlara dön"},{"OK","Tamam"}}},
             {"el", {{"Close","Κλείσιμο"},{"Cancel","Άκυρο"},{"Save","Αποθήκευση"},{"Open","Άνοιγμα"},{"Yes","Ναι"},{"No","Όχι"},{"Apply","Εφαρμογή"},{"Reset","Επαναφορά"},{"Discard","Απόρριψη"},{"Restore Defaults","Προεπιλογές"}}},
             {"uz", {{"Close","Yopish"},{"Cancel","Bekor qilish"},{"Save","Saqlash"},{"Open","Ochish"},{"Yes","Ha"},{"No","Yoʻq"},{"Apply","Qoʻllash"},{"Reset","Tiklash"},{"Discard","Saqlamaslik"},{"Restore Defaults","Standart holat"}}},

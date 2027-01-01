@@ -224,7 +224,7 @@ Install the Debian package from a terminal: double-clicking leads nowhere, as De
 <details>
 <summary><b>Comfort</b></summary>
 
-- Sidebar and a single line of commands, classic menus, or your own arrangement; resizable board; list or inline notation; thirteen sound sets (and your own MP3s); light or dark theme; adjustable interface size; English, French, Spanish, German, Italian, Portuguese, Dutch, Russian, Ukrainian, Turkish, Greek, Uzbek and Chinese; **Ctrl K** for the command palette.
+- Sidebar and a single line of commands, classic menus, or your own arrangement; resizable board; list or inline notation; thirteen sound sets (and your own MP3s); light or dark theme; adjustable interface size; English, French, Spanish, German, Italian, Portuguese, Dutch, Russian, Ukrainian, Polish, Czech, Turkish, Greek, Uzbek and Chinese; **Ctrl K** for the command palette.
 - **Sync between devices** through a folder, a WebDAV server (Nextcloud…) or FTP, always encrypted with your passphrase.
 - **Portable version**: the app and your databases on a USB stick.
 - Starts in about half a second; the interface uses only 1.5 % of a core while the engine is thinking.

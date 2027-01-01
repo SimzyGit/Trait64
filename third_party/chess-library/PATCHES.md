@@ -9,3 +9,5 @@ Motif constaté : la compilation C++23 avec GCC 12.2 sur Debian 12 provoque un i
 Licence du composant et de cette adaptation : MIT, voir LICENSE dans ce dossier.
 
 Audit du 20 octobre 2026 : compteurs `hfm_`, `State::half_moves` et `plies_` élargis à 32 bits pour empêcher leur remise à zéro silencieuse lors d’une longue suite. La recherche de répétitions borne explicitement le compteur à l’historique disponible avant la soustraction signée. Trait64 garde ses limites d’import FEN (255 demi-coups sans prise/pion et numéro de coup 32000) et refuse atomiquement une continuation qui les dépasserait. Les tests vérifient l’incrément, l’annulation du coup, les répétitions et l’absence d’étude partiellement modifiée. Aucun algorithme de génération des coups n’est modifié.
+
+Janvier 2027 : `nmmintrin.h` n'est inclus que sur x86 et x64. Visual Studio refuse cet en-tête sur Windows ARM, où le décompte des bits passe déjà par `std::popcount`.

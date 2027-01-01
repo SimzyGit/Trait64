@@ -4017,10 +4017,11 @@ int main(int argc, char **argv) {
                           c.explainReview(0, false)["steps"].toList().value(0).toMap()["side"] == "Blancas" &&
                           c.userGuide().startsWith("## Getting started"),
                       "Spanish: its catalogue, Qt's buttons, and the English guide");
-                // Les quatre langues ajoutées : leur catalogue, leurs boutons, l'anglais à défaut.
+                // Les langues ajoutées : leur catalogue, leurs boutons, l'anglais à défaut.
                 for (const auto &[code, library, close] :
                      {std::tuple{"de", "Bibliothek", "Schließen"}, {"it", "Libreria", "Chiudi"},
-                      {"pt", "Biblioteca", "Fechar"}, {"nl", "Bibliotheek", "Sluiten"}}) {
+                      {"pt", "Biblioteca", "Fechar"}, {"nl", "Bibliotheek", "Sluiten"},
+                      {"pl", "Biblioteka", "Zamknij"}, {"cs", "Knihovna", "Zavřít"}}) {
                     c.setPreference("language", code);
                     check(c.uiText("Bibliothèque") == library && c.uiText("Close") == close,
                           QString("Language %1: its catalogue and Qt's buttons").arg(code).toUtf8().constData());

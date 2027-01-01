@@ -21,7 +21,9 @@ const Words &words(const std::string &language) {
         {"de", {{"Bauer", "Springer", "Läufer", "Turm", "Dame", "König"}, "schlägt", "Schach", "Schachmatt", "kurze Rochade", "lange Rochade", "Umwandlung in"}},
         {"it", {{"pedone", "cavallo", "alfiere", "torre", "donna", "re"}, "prende", "scacco", "scacco matto", "arrocco corto", "arrocco lungo", "promozione a"}},
         {"pt", {{"peão", "cavalo", "bispo", "torre", "dama", "rei"}, "captura", "xeque", "xeque-mate", "roque pequeno", "roque grande", "promove a"}},
-        {"nl", {{"pion", "paard", "loper", "toren", "dame", "koning"}, "slaat", "schaak", "schaakmat", "korte rochade", "lange rochade", "promoveert tot"}}};
+        {"nl", {{"pion", "paard", "loper", "toren", "dame", "koning"}, "slaat", "schaak", "schaakmat", "korte rochade", "lange rochade", "promoveert tot"}},
+        {"pl", {{"pion", "skoczek", "goniec", "wieża", "hetman", "król"}, "bije", "szach", "szach i mat", "krótka roszada", "długa roszada", "promocja"}},
+        {"cs", {{"pěšec", "jezdec", "střelec", "věž", "dáma", "král"}, "bere", "šach", "šach mat", "malá rošáda", "velká rošáda", "proměna"}}};
     const auto it = table.find(language.substr(0, 2));
     return it == table.end() ? table.at("en") : it->second;
 }

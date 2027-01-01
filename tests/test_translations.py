@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Chaque phrase montrée au joueur doit être traduite dans les douze langues.
+"""Chaque phrase montrée au joueur doit être traduite dans les quatorze langues.
 
 Le logiciel est écrit en français ; l'anglais vient de translations/en.json, cherché
 par le texte source. Une phrase sans entrée retombe sur le français : l'interface
@@ -54,6 +54,7 @@ catalogues = {"anglaise": (translations, True), "espagnole": (catalogue("es"), T
               "allemande": (catalogue("de"), True), "italienne": (catalogue("it"), False),
               "portugaise": (catalogue("pt"), True), "néerlandaise": (catalogue("nl"), False),
               "russe": (catalogue("ru"), True), "ukrainienne": (catalogue("uk"), False),
+              "polonaise": (catalogue("pl"), True), "tchèque": (catalogue("cs"), True),
               "turque": (catalogue("tr"), True), "grecque": (catalogue("el"), False),
               "ouzbèke": (catalogue("uz"), True), "chinoise": (catalogue("zh"), False)}
 failed = 0

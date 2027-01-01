@@ -15,7 +15,8 @@ namespace {
 // Le mot qui, dans chaque langue, sépare un joueur d'échecs de ses homonymes.
 const QHash<QString, QString> &chessWords() {
     static const QHash<QString, QString> words{{"fr", "échecs"}, {"en", "chess"},  {"es", "ajedre"}, {"de", "schach"},
-                                               {"it", "scacch"}, {"pt", "xadre"}, {"nl", "schaak"}};
+                                               {"it", "scacch"}, {"pt", "xadre"}, {"nl", "schaak"},
+                                               {"pl", "szach"},  {"cs", "šach"}};
     return words;
 }
 QString bare(const QString &text) { // sans accents ni majuscules
@@ -40,7 +41,8 @@ QUrl Biography::buildUrl(const QString &name, const QString &language) {
     if (plain.size() < 3 || !chessWords().contains(language))
         return {};
     static const QHash<QString, QString> topics{{"fr", "échecs"}, {"en", "chess"},   {"es", "ajedrez"}, {"de", "Schach"},
-                                                {"it", "scacchi"}, {"pt", "xadrez"}, {"nl", "schaken"}};
+                                                {"it", "scacchi"}, {"pt", "xadrez"}, {"nl", "schaken"},
+                                                {"pl", "szachy"},  {"cs", "šachy"}};
     QUrl url("https://" + language + ".wikipedia.org/w/api.php");
     QUrlQuery query;
     for (const auto &[key, value] : std::initializer_list<std::pair<const char *, QString>>{

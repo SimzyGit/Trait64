@@ -22,7 +22,7 @@ inline QString counted(const QString &text, Counting counting = currentCounting)
     static const QRegularExpression mark(
         QString::fromUtf8("(?<number>\\d+(?:[\\x{202f}\\x{a0}.,’ ]\\d{3}(?!\\d))*(?:[.,]\\d+)?)"
                           "|(?<word>\\p{L}+)\\((?<ending>s|es|x|nt|ões|ies|i|n|en|e|ten|ken|’s|ες)\\)"
-                          "|(?<one>\\p{L}{3,})/(?<many>\\p{Ll}{1,2}(?!\\p{L})|\\p{L}{3,})"),
+                          "|(?<one>\\p{L}{3,})/(?!s\\b)(?<many>\\p{Ll}{1,2}(?!\\p{L})|\\p{L}{3,})"),
         QRegularExpression::UseUnicodePropertiesOption);
     QString out;
     bool single = false;

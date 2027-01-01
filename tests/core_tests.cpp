@@ -169,6 +169,7 @@ int main() {
         check(t64::spokenMove("Nxf3+", "fr") == "Cavalier prend f3, échec", "A capture with check is read in French");
         check(t64::spokenMove("O-O-O#", "en") == "Castles queenside, checkmate", "Long castling with mate is read in English");
         check(t64::spokenMove("exd8=Q", "fr") == "E prend d8 promotion dame", "A capturing promotion is read");
+        check(t64::spokenMove("Nxf3+", "pl") == "Skoczek bije f3, szach", "A capture is read in Polish");
         check(t64::spokenMove("Rae1", "de") == "Turm a e1", "A disambiguated move keeps its file");
         const chess::Board start;
         check(t64::moveFromSpeech(start, "e4", "fr") == "e2e4", "A bare square means a pawn");

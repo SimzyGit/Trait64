@@ -53,7 +53,9 @@ VERSION: 0.9.4
 
 #if defined(_MSC_VER)
 #    include <intrin.h>
-#    include <nmmintrin.h>
+#    if defined(_M_X64) || defined(_M_IX86)
+#        include <nmmintrin.h>
+#    endif
 #endif
 
 

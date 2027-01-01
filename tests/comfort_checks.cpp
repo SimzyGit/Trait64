@@ -26,6 +26,8 @@ static void wordingChecks() {
     says("1 partita/e, 2 partita/e", Counting::Plain, "1 partita, 2 partite");
     says("1 posição(ões), 2 posição(ões)", Counting::ZeroIsOne, "1 posição, 2 posições");
     says("1 Zug/Züge, 4 Zug/Züge, 1 Partie(n)", Counting::Germanic, "1 Zug, 4 Züge, 1 Partie");
+    says("1 250 positions/s", Counting::ZeroIsOne, "1 250 positions/s");
+    says("1 250 pozycji/s", Counting::Plain, "1 250 pozycji/s");
     says("Résultat (blanc) 1/2", Counting::ZeroIsOne, "Résultat (blanc) 1/2");
     check(t64::openingName("Sicilian Defense: Najdorf Variation, English Attack", "fr") ==
               QString::fromUtf8("Défense sicilienne : variante Najdorf, attaque anglaise"),

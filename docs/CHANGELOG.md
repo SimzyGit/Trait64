@@ -18,6 +18,7 @@
 - **Tables de finales à huit pièces** en ligne.
 - **Extensions** : chacune tourne dans un programme à part, arrêté au-delà de 400 Mio ou de dix secondes.
 - **Maia sous Windows** : le calcul se sert des instructions AVX2 du processeur, comme ailleurs.
+- **Polonais et tchèque** : tout le logiciel est traduit.
 - **Windows ARM** : une version native pour les PC Snapdragon.
 
 ## Version 1.17.1 — décembre 2026

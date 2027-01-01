@@ -14,7 +14,7 @@ Les versions précédentes sont dans les [notes de version](RELEASE-NOTES.md).
 
 | Domaine | Capacités réellement développées |
 | --- | --- |
-| Interface | Navigation latérale, panneaux adaptables, clavier, thèmes clair et sombre, contrôles communs à une seule mesure, treize langues, styles ChessBase et En Croissant |
+| Interface | Navigation latérale, panneaux adaptables, clavier, thèmes clair et sombre, contrôles communs à une seule mesure, quinze langues, styles ChessBase et En Croissant |
 | Échiquier | Glisser ou clic-clic, pièces animées, sons des coups, flèches du moteur, menace, pièces prises et avance matérielle, lecture automatique, molette en option |
 | Études | Variantes, Chess960, titres de rubrique, diagrammes, questions d'entraînement rédigées par l'entraîneur (énoncé, indices, plusieurs réponses, erreurs expliquées) et page HTML d'exercices interactive pour l'élève, étiquettes à l'import, PGN annoté, onglets, explorateur de fichiers avec arbre, corbeille du système, export PGN, EPD et page HTML autonome |
 | Moteurs | UCI, détection des moteurs installés, catalogue téléchargeable, MultiPV, comparaison de 2 à 4 moteurs, recherche sans plafond de profondeur, de fils ni de mémoire autre que la machine |

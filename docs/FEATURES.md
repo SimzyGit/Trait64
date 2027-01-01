@@ -44,7 +44,7 @@
 - **Conversion d'un livre en étude** : parties et variantes tirées du texte, un chapitre par partie.
 - **Guide intégré** avec tutoriels, questions fréquentes et recherche en langage courant (français et anglais).
 - **Tournois à venir** : liste FIDE par pays, fichier d'agenda.
-- **Treize langues** : français, anglais, espagnol, allemand, italien, portugais, néerlandais, russe, ukrainien, turc, grec, ouzbek et chinois.
+- **Quinze langues** : français, anglais, espagnol, allemand, italien, portugais, néerlandais, russe, ukrainien, polonais, tchèque, turc, grec, ouzbek et chinois.
 - **Pratique** : coups les plus durs à parer, parties simulées par le moteur, intuition en dix secondes, inscrits d'un tournoi Chess-Results, comparaison de deux joueurs, roue des ouvertures, bilan de l'année.
 - **Menace et jugement** : trouver en douze secondes la menace adverse ; juger un coup de ses propres parties, gaffe ou bon coup, avant de voir l'avis du moteur.
 - **Ligue** : dix joueurs dont vous, neuf rondes ; votre partie se joue contre le moteur réglé à la force du rival, les autres résultats sont tirés au sort d'après les classements (Glicko-1). Deux montées, deux descentes par saison.

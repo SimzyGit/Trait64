@@ -626,7 +626,7 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
             if (!QStringList{"comfortable", "compact"}.contains(value.toString()))
                 return;
         } else if (key == "language") {
-            if (!QStringList{"auto", "fr", "en", "es", "de", "it", "pt", "nl", "ru", "uk", "tr", "el", "uz", "zh"}.contains(value.toString()))
+            if (!QStringList{"auto", "fr", "en", "es", "de", "it", "pt", "nl", "ru", "uk", "pl", "cs", "tr", "el", "uz", "zh"}.contains(value.toString()))
                 return;
         } else if (QStringList{"sidebarCompact", "ribbonMinimized", "ribbonFull", "figurines", "syncAtStartup", "syncDaily", "followAtStartup", "highContrast", "reduceMotion",
                                "lightTheme", "coordinates", "legalMoves", "lastMove", "engineArrows", "enginePaths", "boardPortraits", "portraitsOnline",

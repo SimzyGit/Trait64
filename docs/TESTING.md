@@ -74,7 +74,7 @@ Résultats, échecs initiaux et limites : [DEBUG-AUDIT.md](notes/DEBUG-AUDIT.md)
 | Les dépendances livrées reçoivent encore des correctifs | OpenSSL (`packaging/android/openssl.sh`), Stockfish, Qt, SQLite, libarchive |
 | Aucun secret dans l'historique, actions GitHub fixées par empreinte | recherche de clés dans `git log -p`, `actionlint` |
 | Une liste dans une mise en page passe par `Rows` (Qt 6.4 lisait sinon une ligne détruite) | `python3 tests/test_layouts.py` |
-| Les douze langues sont complètes | `python3 tests/test_translations.py` |
+| Les quatorze traductions sont complètes | `python3 tests/test_translations.py` |
 | Les trois systèmes et Android se construisent | workflows « Windows and macOS », Android et Debian sur la branche |
 
 ## Essais aléatoires guidés
