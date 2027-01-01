@@ -22,6 +22,7 @@
 - **Petits téléphones** : les textes longs ne sortent plus de l'écran, quelle que soit la langue.
 - **Changer de langue** : une fenêtre déjà ouverte une fois ne coupe plus ses boutons.
 - **Sauvegardes** : les annotations de vos livres pouvaient manquer à la restauration si la liste des sauvegardes était lue au moment où l'une se terminait.
+- **Devoirs et exercices à l'oreille** : un niveau hors limites ne fausse plus le choix des puzzles.
 - **Windows ARM** : une version native pour les PC Snapdragon.
 
 ## Version 1.17.1 — décembre 2026
