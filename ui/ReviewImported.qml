@@ -26,6 +26,7 @@ ColumnLayout {
         Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText
         text: qsTr("Le calcul se fait en arrière-plan et peut être mis en pause. Comptez une soixantaine de positions par partie : un lot important demande plusieurs heures.")
     }
+    EnginePicker { Layout.fillWidth: true; backend: root.backend }
     RowLayout {
         Layout.fillWidth: true; spacing: 8
         TComboBox {

@@ -2554,6 +2554,7 @@ QStringList Controller::detectEngines(bool everywhere) const {
 }
 QString Controller::useDetectedEngine() {
     const auto found = detectEngines();
+    foundEngines_ = found;
     if (found.isEmpty()) {
         emit message(tr("Aucun moteur trouvé sur cette machine. Installez Stockfish, ou indiquez son "
                         "emplacement avec « Parcourir »."),

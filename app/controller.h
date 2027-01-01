@@ -209,7 +209,7 @@ class Controller : public QObject {
     QVariantMap repertoireTask() const;
     Q_INVOKABLE void cancelRepertoireOverview();
     Q_INVOKABLE void reloadRepertoires();
-    Q_INVOKABLE void analyseRepertoire(qint64 id, int milliseconds = 500, int profile = -1);
+    Q_INVOKABLE void analyseRepertoire(qint64 id, int milliseconds = 500);
     Q_INVOKABLE void selectRepertoire(qint64 id);
     Q_INVOKABLE void createRepertoire(const QString &name, bool white);
     Q_INVOKABLE void renameRepertoire(qint64 id, const QString &name);
@@ -480,15 +480,15 @@ class Controller : public QObject {
     Q_INVOKABLE void startTournament(const QVariantList &indices, int gamesPerPairing, int moveTime,
                                      int maxPlies, bool bookOpenings, int sprtElo = 0);
     t64::AnalysisQueue *analysisQueue() { return &analysisQueue_; }
-    Q_INVOKABLE void enqueueAnalysis(bool variations = true, int milliseconds = 500, int profile = -1);
+    Q_INVOKABLE void enqueueAnalysis(bool variations = true, int milliseconds = 500);
     // Every game matching the current library filters (main lines), up to `maxGames`.
-    Q_INVOKABLE void enqueueLibrary(int milliseconds = 500, int profile = -1, int maxGames = 200);
+    Q_INVOKABLE void enqueueLibrary(int milliseconds = 500, int maxGames = 200);
     // L'analyse de nuit : les parties arrivées depuis la dernière fois (celles des profils
     // s'il y en a), mises dans la file à l'heure choisie. Renvoie le nombre de parties.
     Q_INVOKABLE int runNightAnalysis();
     // Bilan du lot que la dernière synchronisation ou le dernier import vient d'ajouter.
     // Les parties déjà parcourues au moins aussi loin sont laissées de côté.
-    Q_INVOKABLE void reviewImported(int depth, int profile = -1);
+    Q_INVOKABLE void reviewImported(int depth);
     Q_INVOKABLE int reviewTimeCeiling(int depth) const;
     // Jumps to the first move of the study that no other library game played.
     Q_INVOKABLE void findNovelty();
@@ -599,9 +599,9 @@ class Controller : public QObject {
     Q_INVOKABLE void buildRepertoireFromGames(int profileIndex, bool white, int plies = 12, int minGames = 3);
     // Passe en revue les parties synchronisées de ce profil qui n'ont pas encore de
     // bilan, afin d'alimenter son tableau de bord.
-    Q_INVOKABLE void reviewProfile(int profileIndex, int depth, int enginePreset = -1);
+    Q_INVOKABLE void reviewProfile(int profileIndex, int depth);
     // Le même bilan pour n'importe quel joueur de la bibliothèque, sous son nom exact.
-    Q_INVOKABLE void reviewPlayer(const QString &name, int depth, int enginePreset = -1);
+    Q_INVOKABLE void reviewPlayer(const QString &name, int depth);
     // Traduit un nom d'ouverture en codes ECO. Fonction pure, exposée pour que ses deux
     // règles — une famille en début de nom, un fragment de variante n'importe où —
     // soient vérifiables sans monter une recherche complète.
@@ -1096,6 +1096,10 @@ class Controller : public QObject {
     Q_INVOKABLE QStringList detectEngines(bool everywhere = true) const;
     // Règle le premier trouvé comme moteur et rend son chemin, vide s'il n'y en a aucun.
     Q_INVOKABLE QString useDetectedEngine();
+    // Profils et moteurs trouvés sur la machine : [{key, name, current}].
+    Q_INVOKABLE QVariantList engineChoices() const;
+    // Passe l'analyse affichée à ce moteur, en gardant l'effort et le nombre de lignes.
+    Q_INVOKABLE void useEngine(const QString &key);
     Q_INVOKABLE void importOnlineGame(const QString &id);
     // L'identifiant d'une partie dans un lien Lichess, vide si le texte n'en est pas un.
     static QString lichessGameId(const QString &text);
@@ -1395,7 +1399,12 @@ class Controller : public QObject {
         std::function<RepertoireResult(t64::Database &, const t64::RepertoireProgress &)> work);
     // depth 0 : la durée par position décide seule, comme pour une analyse ponctuelle.
     // Au-delà, c'est la profondeur qui décide et la durée devient un plafond.
-    QVariantMap analysisConfig(int milliseconds, int profile, int depth = 0) const;
+    // Le moteur est celui choisi pour les bilans (préférence « reviewEngine »).
+    QVariantMap analysisConfig(int milliseconds, int depth = 0) const;
+    QVariantMap engineSetup(const QString &key) const;
+    const QStringList &foundEngines() const;
+    void keepCurrentEngine();
+    mutable std::optional<QStringList> foundEngines_;
     // Les pseudos sous lesquels ce profil joue. Partagé par le tableau de bord et par la
     // mise en revue : deux résolutions distinctes finiraient par désigner deux lots.
     QStringList profileAccountNames(int profileIndex) const;
@@ -1901,7 +1910,7 @@ class Controller : public QObject {
     void receiveTogether(const QByteArray &packed);
     void applyTogether();
     // L'étude de la partie ouverte et ses chapitres, relus quand la partie ou la base change.
-    void reviewNames(const QStringList &names, int depth, int enginePreset);
+    void reviewNames(const QStringList &names, int depth);
     QVariantMap studyNav_;
     qint64 studyHint_ = 0, navGame_ = -1;
     void updateStudyNav(bool force = false);

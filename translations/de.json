@@ -4554,5 +4554,8 @@
   "À travailler d’abord": "Zuerst daran arbeiten",
   "Être la main": "Die Hand sein",
   "Être le cerveau": "Das Hirn sein",
-  "Trois pièces donnent échec à la fois : aucune partie n’y mène.": "Drei Figuren geben gleichzeitig Schach: Keine Partie führt dorthin."
+  "Trois pièces donnent échec à la fois : aucune partie n’y mène.": "Drei Figuren geben gleichzeitig Schach: Keine Partie führt dorthin.",
+  "Changer de moteur…": "Engine wechseln…",
+  "Choisir le moteur qui analyse la position.": "Die Engine wählen, die die Stellung analysiert.",
+  "Le moteur qui juge les parties. Maia et Lc0 raisonnent autrement : pour repérer les fautes, Stockfish reste le plus sûr.": "Die Engine, die die Partien beurteilt. Maia und Lc0 denken anders: Um Fehler zu finden, bleibt Stockfish die sicherste Wahl."
 }

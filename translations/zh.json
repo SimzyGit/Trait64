@@ -4504,5 +4504,8 @@
   "À travailler d’abord": "优先练习",
   "Être la main": "当手",
   "Être le cerveau": "当大脑",
-  "Trois pièces donnent échec à la fois : aucune partie n’y mène.": "三个棋子同时将军：任何对局都不会出现此局面。"
+  "Trois pièces donnent échec à la fois : aucune partie n’y mène.": "三个棋子同时将军：任何对局都不会出现此局面。",
+  "Changer de moteur…": "更换引擎…",
+  "Choisir le moteur qui analyse la position.": "选择分析当前局面的引擎。",
+  "Le moteur qui juge les parties. Maia et Lc0 raisonnent autrement : pour repérer les fautes, Stockfish reste le plus sûr.": "评判对局的引擎。Maia 和 Lc0 的思考方式不同：要找出错误，Stockfish 仍是最可靠的选择。"
 }

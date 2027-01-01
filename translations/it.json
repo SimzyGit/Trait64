@@ -4554,5 +4554,8 @@
   "À travailler d’abord": "Su cui lavorare prima",
   "Être la main": "Essere la mano",
   "Être le cerveau": "Essere il cervello",
-  "Trois pièces donnent échec à la fois : aucune partie n’y mène.": "Tre pezzi danno scacco insieme: nessuna partita porta qui."
+  "Trois pièces donnent échec à la fois : aucune partie n’y mène.": "Tre pezzi danno scacco insieme: nessuna partita porta qui.",
+  "Changer de moteur…": "Cambia motore…",
+  "Choisir le moteur qui analyse la position.": "Scegli il motore che analizza la posizione.",
+  "Le moteur qui juge les parties. Maia et Lc0 raisonnent autrement : pour repérer les fautes, Stockfish reste le plus sûr.": "Il motore che giudica le partite. Maia e Lc0 ragionano diversamente: per trovare gli errori, Stockfish resta il più sicuro."
 }

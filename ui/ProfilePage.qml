@@ -18,7 +18,7 @@ ColumnLayout {
 
     GridLayout {
         Layout.fillWidth: true
-        columns: root.width < 620 ? 2 : 6; columnSpacing: 8; rowSpacing: 6
+        columns: root.width < 620 ? 2 : 8; columnSpacing: 8; rowSpacing: 6
 
         Label { text: qsTr("Profil"); color: root.preferences.muted }
         TComboBox {
@@ -31,6 +31,9 @@ ColumnLayout {
         }
 
         Item { visible: root.width >= 620; Layout.fillWidth: true }
+
+        Label { text: qsTr("Moteur"); color: root.preferences.muted; visible: reviewEngine.useful }
+        EnginePicker { id: reviewEngine; backend: root.backend; Layout.fillWidth: true; Layout.preferredWidth: 190; Layout.maximumWidth: 190 }
 
         Label { text: qsTr("Profondeur"); color: root.preferences.muted }
         TComboBox {

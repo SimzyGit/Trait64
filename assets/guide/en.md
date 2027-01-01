@@ -343,7 +343,7 @@ Each open study has its own tab, up to sixteen; they come back after a restart.
 
 ## Understanding your mistakes
 
-*Review* analyses the game and grades each move. First choose the **depth**: 18 for a quick look, 22 for a review comparable to Lichess's, 26 or 30 to go further. The engine uses the cores allowed by *Settings → Computer effort*; with *Two passes*, it goes through the game from start to end, then from the end back to the start, using what it learnt. The depth actually reached is shown under the progress bar, and the game's three key moments are numbered on the graph.
+*Review* analyses the game and grades each move. If you have several engines, **Engine** picks the one that judges; the choice applies to all your reviews, including those of profiles and imports. For the position on the board, the *Engine* button of the analysis panel switches engines at once. First choose the **depth**: 18 for a quick look, 22 for a review comparable to Lichess's, 26 or 30 to go further. The engine uses the cores allowed by *Settings → Computer effort*; with *Two passes*, it goes through the game from start to end, then from the end back to the start, using what it learnt. The depth actually reached is shown under the progress bar, and the game's three key moments are numbered on the graph.
 
  Opening a move's explanation shows **why** it is worse than the engine's: mate allowed or missed, material lost or missed (with the piece, the square and the move that shows it), a piece left en prise, or otherwise a positional gap. Patterns (fork, pin, discovered attack, threat of mate…) and what the move changes to the pawns and the king's shelter are given alongside.
 

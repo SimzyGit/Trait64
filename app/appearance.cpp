@@ -295,6 +295,7 @@ QVariantMap Controller::preferences() const {
                          {"showAttacks", false},
                          {"showXray", false},
                          {"smartReview", true},
+                         {"reviewEngine", ""}, // vide : celui de l'analyse
                          {"assistedAnalysis", false},
                          // Le bilan lancé de lui-même à la fin d'une partie jouée.
                          {"reviewAfterGame", true},
@@ -548,6 +549,8 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
             clean = QStringList{"mine", "white", "black"}.contains(value.toString()) ? value.toString() : QString("all");
         } else if (key == "playRule") {
             clean = QStringList{"tiring", "generous", "attacker", "trapper", "defender"}.contains(value.toString()) ? value.toString() : QString();
+        } else if (key == "reviewEngine") {
+            clean = value.toString().left(4096);
         } else if (key == "playPersona") {
             clean = value.toString().simplified().left(100);
         } else if (key == "fontFamily") {

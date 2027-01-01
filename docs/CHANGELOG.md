@@ -1,5 +1,11 @@
 # Changements
 
+## À venir
+
+- **Choisir le moteur d'un bilan** : Bilan, page Profils, Joueurs, imports, file d'analyses et répertoires proposent tous les moteurs installés, profils enregistrés ou programmes trouvés sur la machine. Le choix est retenu, et l'analyse affichée peut garder un autre moteur.
+- **Changer de moteur en pleine analyse** : bouton *Moteur* du panneau d'analyse. Un moteur réglé à la main est gardé en profil avant d'être remplacé.
+- **Lc0 et Maia en bilan** : leur temps par position est borné, car ils n'atteignent jamais la profondeur demandée à Stockfish.
+
 ## Version 1.17.1 — décembre 2026
 
 - **La fenêtre ne se fige plus sur Profils, ni au démarrage.** Tournois, performances FIDE, bilan du moteur, bilan de l'année, objectifs de l'accueil et niveau de Maia-3 relisaient toutes vos parties en bloquant la fenêtre : sur un disque lent ou occupé, Trait64 ne répondait plus et pouvait être fermé de force. Ces lectures se font maintenant à part, et le niveau n'est plus recalculé à chaque partie importée.

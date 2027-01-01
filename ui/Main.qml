@@ -759,6 +759,9 @@ ApplicationWindow {
                                              // D'abord chercher : la plupart du temps Stockfish est déjà là.
                                              onClicked:{if(controller.useDetectedEngine()==="")settingsDialog.open()}
                                              ToolTip.visible:hovered||visualFocus;ToolTip.text:qsTr("Stockfish depuis votre distribution, ou un moteur du catalogue dans Moteur → Télécharger un moteur.")}
+                                    TButton {objectName:"chooseEngine";visible:!!controller.preferences.enginePath&&!engineHeader.narrow;text:qsTr("Moteur");enabled:!controller.state.training&&!controller.state.playing
+                                             onClicked:engineMenu.popup(engineHeader,mapToItem(engineHeader,0,height+2))
+                                             ToolTip.visible:hovered||visualFocus;ToolTip.text:qsTr("Choisir le moteur qui analyse la position.")}
                                     // Le nombre de lignes, comme les boutons − / + de ChessBase.
                                     RowLayout {visible:!!controller.preferences.enginePath;spacing:0
                                         TButton {objectName:"fewerLines";text:"−";flat:true;implicitWidth:26;visible:!engineHeader.narrow;enabled:controller.preferences.multiPV>1
@@ -778,6 +781,8 @@ ApplicationWindow {
                                                    MenuSeparator {}
                                                    MenuItem {text:qsTr("Choisir les coups à étudier…");enabled:!controller.state.training&&!controller.state.playing;onTriggered:movePicker.open()}
                                                    MenuItem {text:qsTr("Analyse profonde…");onTriggered:deepDialog.open()}
+                                                   MenuItem {visible:engineHeader.narrow;height:visible?implicitHeight:0;text:qsTr("Changer de moteur…");enabled:!controller.state.training&&!controller.state.playing
+                                                       onTriggered:engineMenu.popup(engineHeader)}
                                                    // Panneau étroit : le nuage et la menace quittent la rangée pour ce menu.
                                                    MenuSeparator {visible:engineHeader.narrow;height:visible?implicitHeight:0}
                                                    MenuItem {visible:engineHeader.narrow;height:visible?implicitHeight:0;text:qsTr("Nuage");checkable:true;checked:!!controller.preferences.cloudEval
@@ -795,6 +800,7 @@ ApplicationWindow {
                                     TButton {objectName:"toggleEngineAnalysis";visible:!!controller.preferences.enginePath;text:controller.state.analysis?qsTr("Arrêter"):qsTr("Analyser");accent:!controller.state.analysis;enabled:!controller.state.training;onClicked:controller.toggleAnalysis()}
                                     }
                                 }
+                                EngineMenu {id:engineMenu;onMore:engineCatalog.open();onSettings:settingsDialog.open()}
                                 // Le nuage de Lichess, tant qu'il voit plus loin que le moteur local.
                                 RowLayout {objectName:"cloudEvalRow";Layout.fillWidth:true;spacing:8
                                     readonly property var c:controller.cloudEval

@@ -4504,5 +4504,8 @@
   "À travailler d’abord": "Над чим працювати спершу",
   "Être la main": "Бути рукою",
   "Être le cerveau": "Бути мозком",
-  "Trois pièces donnent échec à la fois : aucune partie n’y mène.": "Три фігури дають шах одночасно: така позиція неможлива в партії."
+  "Trois pièces donnent échec à la fois : aucune partie n’y mène.": "Три фігури дають шах одночасно: така позиція неможлива в партії.",
+  "Changer de moteur…": "Змінити рушій…",
+  "Choisir le moteur qui analyse la position.": "Вибрати рушій, який аналізує позицію.",
+  "Le moteur qui juge les parties. Maia et Lc0 raisonnent autrement : pour repérer les fautes, Stockfish reste le plus sûr.": "Рушій, який оцінює партії. Maia та Lc0 міркують інакше: щоб знаходити помилки, найнадійніший Stockfish."
 }

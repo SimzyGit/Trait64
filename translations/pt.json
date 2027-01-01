@@ -4554,5 +4554,8 @@
   "À travailler d’abord": "Para trabalhar primeiro",
   "Être la main": "Ser a mão",
   "Être le cerveau": "Ser o cérebro",
-  "Trois pièces donnent échec à la fois : aucune partie n’y mène.": "Três peças dão xeque ao mesmo tempo: nenhuma partida chega aí."
+  "Trois pièces donnent échec à la fois : aucune partie n’y mène.": "Três peças dão xeque ao mesmo tempo: nenhuma partida chega aí.",
+  "Changer de moteur…": "Trocar de motor…",
+  "Choisir le moteur qui analyse la position.": "Escolher o motor que analisa a posição.",
+  "Le moteur qui juge les parties. Maia et Lc0 raisonnent autrement : pour repérer les fautes, Stockfish reste le plus sûr.": "O motor que julga as partidas. Maia e Lc0 raciocinam de outra forma: para encontrar erros, o Stockfish continua a ser o mais seguro."
 }

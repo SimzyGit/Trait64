@@ -4554,5 +4554,8 @@
   "À travailler d’abord": "Para trabajar primero",
   "Être la main": "Ser la mano",
   "Être le cerveau": "Ser el cerebro",
-  "Trois pièces donnent échec à la fois : aucune partie n’y mène.": "Tres piezas dan jaque a la vez: ninguna partida llega ahí."
+  "Trois pièces donnent échec à la fois : aucune partie n’y mène.": "Tres piezas dan jaque a la vez: ninguna partida llega ahí.",
+  "Changer de moteur…": "Cambiar de motor…",
+  "Choisir le moteur qui analyse la position.": "Elegir el motor que analiza la posición.",
+  "Le moteur qui juge les parties. Maia et Lc0 raisonnent autrement : pour repérer les fautes, Stockfish reste le plus sûr.": "El motor que juzga las partidas. Maia y Lc0 razonan de otro modo: para detectar errores, Stockfish sigue siendo lo más seguro."
 }

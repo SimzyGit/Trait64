@@ -152,6 +152,7 @@ ColumnLayout {width:root.availableWidth;height:Math.max(root.availableHeight,imp
                                                  :qsTr("Aucune partie de ce joueur n’est encore passée au moteur.")}
                     TButton {objectName:"reviewPlayer";text:qsTr("Analyser ses parties");enabled:!root.backend.busy
                              onClicked:root.backend.reviewPlayer(root.profile.name,14)}
+                    EnginePicker {backend:root.backend;width:190}
                 }
                 Flow {id:playerSkills;objectName:"playerSkills";x:20;width:Math.max(1,profileBody.width-20);spacing:8
                     readonly property var skills:root.profile.skills||({})

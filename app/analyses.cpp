@@ -32,7 +32,7 @@ void Controller::initAnalyses() {
 int Controller::runNightAnalysis() {
     try {
         const auto names = ownNames();
-        const auto config = analysisConfig(1000, -1);
+        const auto config = analysisConfig(1000);
         if (!QFileInfo(config["enginePath"].toString()).isExecutable())
             throw std::runtime_error(tr("Choisissez un moteur UCI dans les paramètres.").toStdString());
         const auto ids = db_->gameIdsAfter(settings_.value("nightAnalysisLastId", 0).toLongLong(), names,
@@ -49,22 +49,22 @@ int Controller::runNightAnalysis() {
         return 0;
     }
 }
-void Controller::enqueueAnalysis(bool variations, int milliseconds, int profile) {
+void Controller::enqueueAnalysis(bool variations, int milliseconds) {
     try {
         if (trainingActive())
             throw std::runtime_error("Terminez l’entraînement avant de créer une analyse.");
-        const auto config = analysisConfig(milliseconds, profile);
+        const auto config = analysisConfig(milliseconds);
         analysisQueue_.enqueue(QString::fromStdString(game_.pgn()), config, variations);
     } catch (const std::exception &e) {
         fail(e);
     }
 }
 
-void Controller::enqueueLibrary(int milliseconds, int profile, int maxGames) {
+void Controller::enqueueLibrary(int milliseconds, int maxGames) {
     try {
         if (trainingActive())
             throw std::runtime_error("Terminez l’entraînement avant de créer une analyse.");
-        const auto config = analysisConfig(milliseconds, profile);
+        const auto config = analysisConfig(milliseconds);
         // One clear message instead of one failed job per game.
         if (!QFileInfo(config["enginePath"].toString()).isExecutable())
             throw std::runtime_error("Choisissez un moteur UCI dans les paramètres.");
@@ -90,14 +90,14 @@ int Controller::reviewTimeCeiling(int depth) const {
     depth = std::clamp(depth, 0, 50);
     return std::clamp(depth * depth * 4, 200, 10000);
 }
-void Controller::reviewImported(int depth, int profile) {
+void Controller::reviewImported(int depth) {
     try {
         if (trainingActive())
             throw std::runtime_error("Terminez l’entraînement avant de lancer un bilan.");
         const int wanted = std::clamp(depth, 1, 40);
         if (importedGames_ <= 0)
             throw std::runtime_error("Aucune partie récemment importée à passer en revue.");
-        auto config = analysisConfig(reviewTimeCeiling(wanted), profile, wanted);
+        auto config = analysisConfig(reviewTimeCeiling(wanted), wanted);
         // Le bilan ne lit que la meilleure suite de chaque position : en demander trois
         // triplait le travail du moteur pour rien.
         config["multiPV"] = 1;
@@ -120,20 +120,20 @@ void Controller::reviewImported(int depth, int profile) {
         fail(e);
     }
 }
-void Controller::reviewProfile(int profileIndex, int depth, int enginePreset) {
-    reviewNames(profileAccountNames(profileIndex), depth, enginePreset);
+void Controller::reviewProfile(int profileIndex, int depth) {
+    reviewNames(profileAccountNames(profileIndex), depth);
 }
-void Controller::reviewPlayer(const QString &name, int depth, int enginePreset) {
-    reviewNames(name.trimmed().isEmpty() ? QStringList{} : QStringList{name.trimmed()}, depth, enginePreset);
+void Controller::reviewPlayer(const QString &name, int depth) {
+    reviewNames(name.trimmed().isEmpty() ? QStringList{} : QStringList{name.trimmed()}, depth);
 }
-void Controller::reviewNames(const QStringList &names, int depth, int enginePreset) {
+void Controller::reviewNames(const QStringList &names, int depth) {
     try {
         if (trainingActive())
             throw std::runtime_error("Terminez l’entraînement avant de lancer un bilan.");
         if (names.isEmpty())
             throw std::runtime_error("Rattachez un compte à ce profil avant d’analyser ses parties.");
         const int wanted = std::clamp(depth, 1, 40);
-        auto config = analysisConfig(reviewTimeCeiling(wanted), enginePreset, wanted);
+        auto config = analysisConfig(reviewTimeCeiling(wanted), wanted);
         config["multiPV"] = 1; // une seule suite suffit au bilan (voir reviewImported)
         // Un seul message clair, plutôt qu'un échec par partie.
         if (!QFileInfo(config["enginePath"].toString()).isExecutable())
@@ -188,19 +188,8 @@ void Controller::findNovelty() {
         fail(e);
     }
 }
-QVariantMap Controller::analysisConfig(int milliseconds, int profile, int depth) const {
-    QVariantMap config;
-    if (profile < 0) {
-        for (const auto &key :
-             QStringList{"enginePath", "threads", "hash", "multiPV", "syzygyPath", "uciOptions"})
-            if (settings_.contains(key))
-                config[key] = settings_.value(key);
-    } else {
-        const auto profiles = settings_.value("engineProfiles").toList();
-        if (profile >= profiles.size())
-            throw std::runtime_error("Profil moteur introuvable.");
-        config = profiles[profile].toMap();
-    }
+QVariantMap Controller::analysisConfig(int milliseconds, int depth) const {
+    auto config = engineSetup(settings_.value("reviewEngine").toString());
     config["milliseconds"] = milliseconds;
     config["depth"] = depth;
     return config;

@@ -1804,13 +1804,13 @@ int main(int argc, char **argv) {
             // moteur » se demande explicitement.
             c.setPreference("enginePath", "");
             QSignalSpy refused(&c, &Controller::message);
-            c.enqueueLibrary(100, -1, 2);
+            c.enqueueLibrary(100, 2);
             check(refused.size() == 1 && refused.first().at(1).toBool() &&
                       c.analysisQueue()->jobs().size() == jobs,
                   "Batch analysis without an engine fails once, clearly");
             if (!qEnvironmentVariable("T64_STOCKFISH").isEmpty()) {
                 c.setPreference("enginePath", qEnvironmentVariable("T64_STOCKFISH"));
-                c.enqueueLibrary(100, -1, 2);
+                c.enqueueLibrary(100, 2);
                 wait.restart();
                 while (c.analysisQueue()->jobs().size() < jobs + 2 && wait.elapsed() < 5000)
                     QTest::qWait(10);
@@ -3598,6 +3598,60 @@ int main(int argc, char **argv) {
                 check(c.review().size() == 2 && c.reviewState()["depth"] == 12 &&
                           c.reviewState()["reachedDepth"].toDouble() >= 12,
                       "A depth-targeted review reaches the requested depth and reports it");
+#ifdef Q_OS_UNIX
+                {
+                    // Un second moteur, reconnaissable à son nom : il juge la partie sans prendre
+                    // la place de celui de l'analyse, puis la prend quand on le demande.
+                    const auto own = c.preferences()["enginePath"].toString();
+                    const auto other = dir.path() + "/doublure";
+                    QFile script(other);
+                    check(script.open(QIODevice::WriteOnly), "The stand-in engine can be written");
+                    script.write("#!/bin/sh\n'" + own.toUtf8() +
+                                 "' | while IFS= read -r l; do case \"$l\" in 'id name'*) l='id name Doublure';; esac; "
+                                 "printf '%s\\n' \"$l\"; done\n");
+                    script.close();
+                    script.setPermissions(QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+                    c.setPreference("enginePath", other);
+                    c.saveEngineProfile("Doublure");
+                    c.loadEngineProfile(1);
+                    const auto key = [&](const QString &name) {
+                        for (const auto &entry : c.engineChoices())
+                            if (entry.toMap()["name"] == name)
+                                return entry.toMap()["key"].toString();
+                        return QString();
+                    };
+                    const auto current = [&] {
+                        QStringList names;
+                        for (const auto &entry : c.engineChoices())
+                            if (entry.toMap()["current"].toBool())
+                                names << entry.toMap()["name"].toString();
+                        return names;
+                    };
+                    const auto reviewedBy = [&] {
+                        c.analyseGame(100, false);
+                        timer.restart();
+                        while (c.reviewState()["running"].toBool() && timer.elapsed() < 12000)
+                            QTest::qWait(20);
+                        return c.review().isEmpty() ? QString() : c.review()[0].toMap()["engine"].toString();
+                    };
+                    check(current() == QStringList{"Second test"}, "The engine list marks the one in use, options included");
+                    c.setPreference("reviewEngine", key("Doublure"));
+                    check(reviewedBy() == "Doublure" && c.preferences()["enginePath"] == own,
+                          "A review uses the engine chosen for it and leaves the analysis engine alone");
+                    c.useEngine(key("Doublure"));
+                    check(c.preferences()["enginePath"] == other && current() == QStringList{"Doublure"},
+                          "The analysis engine changes from the list");
+                    c.useEngine(key("Second test"));
+                    check(c.preferences()["uciOptions"].toMap()["UCI_Elo"].toInt() == 2000 &&
+                              c.preferences()["engineProfiles"].toList().size() == 3,
+                          "Coming back restores the engine's options without piling up profiles");
+                    // Le moteur choisi a disparu : le bilan revient à celui de l'analyse.
+                    c.removeEngineProfile(2);
+                    check(reviewedBy().contains("Stockfish"), "A missing review engine falls back to the analysis engine");
+                    c.setPreference("reviewEngine", "");
+                    reviewedBy();
+                }
+#endif
                 {
                     // Une gaffe montrée sur l'échiquier : 2…Dh4 offre la dame, Cxh4 la prend.
                     // Le coup joué, le meilleur coup et la réfutation y sont fléchés, et une

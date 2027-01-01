@@ -4554,5 +4554,8 @@
   "À travailler d’abord": "Eerst aan te werken",
   "Être la main": "De hand zijn",
   "Être le cerveau": "Het brein zijn",
-  "Trois pièces donnent échec à la fois : aucune partie n’y mène.": "Drie stukken geven tegelijk schaak: geen enkele partij leidt daarheen."
+  "Trois pièces donnent échec à la fois : aucune partie n’y mène.": "Drie stukken geven tegelijk schaak: geen enkele partij leidt daarheen.",
+  "Changer de moteur…": "Andere engine…",
+  "Choisir le moteur qui analyse la position.": "Kies de engine die de stelling analyseert.",
+  "Le moteur qui juge les parties. Maia et Lc0 raisonnent autrement : pour repérer les fautes, Stockfish reste le plus sûr.": "De engine die de partijen beoordeelt. Maia en Lc0 denken anders: om fouten te vinden blijft Stockfish de veiligste keuze."
 }

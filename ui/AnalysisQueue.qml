@@ -18,12 +18,6 @@ TDialog {
     function status(value) {
         return ({queued:qsTr("En attente"), running:qsTr("En cours"), paused:qsTr("En pause"), completed:qsTr("Terminée"), failed:qsTr("À reprendre")})[value] || value
     }
-    function profiles() {
-        var names = ["Moteur courant"]
-        var saved = backend.preferences.engineProfiles || []
-        for (var i = 0; i < saved.length; ++i) names.push(saved[i].name)
-        return names
-    }
     ScrollView {id:analysisqueueViewport;anchors.fill:parent;contentWidth:availableWidth;clip:true;ScrollBar.horizontal.policy:ScrollBar.AlwaysOff
 ColumnLayout {width:analysisqueueViewport.availableWidth;height:Math.max(analysisqueueViewport.availableHeight,implicitHeight);
         spacing: 8
@@ -47,7 +41,7 @@ ColumnLayout {width:analysisqueueViewport.availableWidth;height:Math.max(analysi
         Label { text: qsTr("Ajouter une copie de l’étude ouverte à la file"); font.bold: true }
         RowLayout {
             Layout.fillWidth: true
-            TComboBox { id: profile; onlyFirstOption:true; model: root.profiles(); Layout.fillWidth: true }
+            EnginePicker { backend: root.backend; Layout.fillWidth: true }
             TComboBox { id: budget; Layout.preferredWidth: 190; model: ["0,1 s / position", "0,5 s / position", "1 s / position", "2 s / position", "5 s / position", "10 s / position"]; currentIndex: 1 }
         }
         RowLayout {
@@ -57,11 +51,11 @@ ColumnLayout {width:analysisqueueViewport.availableWidth;height:Math.max(analysi
             TButton { objectName: "enqueueLibrary"; text: qsTr("Parties affichées de la bibliothèque")
                 enabled: !!root.queue.state.ready && !root.backend.state.training
                 ToolTip.visible: hovered; ToolTip.text: qsTr("Ajoute jusqu’à 200 parties correspondant aux filtres actuels de la bibliothèque (lignes principales).")
-                onClicked: root.backend.enqueueLibrary([100,500,1000,2000,5000,10000][budget.currentIndex], profile.currentIndex - 1, 200)
+                onClicked: root.backend.enqueueLibrary([100,500,1000,2000,5000,10000][budget.currentIndex], 200)
             }
             TButton { objectName: "enqueueAnalysis"; text: qsTr("Ajouter à la file"); accent: true
                 enabled: !!root.queue.state.ready && !root.backend.state.training
-                onClicked: root.backend.enqueueAnalysis(branches.checked, [100,500,1000,2000,5000,10000][budget.currentIndex], profile.currentIndex - 1)
+                onClicked: root.backend.enqueueAnalysis(branches.checked, [100,500,1000,2000,5000,10000][budget.currentIndex])
             }
         }
         Label { text: root.queue.state.error || qsTr("Calcul local. Vous pouvez fermer cette fenêtre et poursuivre votre travail."); Layout.fillWidth: true; wrapMode: Text.WordWrap }

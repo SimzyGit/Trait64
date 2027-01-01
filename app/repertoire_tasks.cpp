@@ -358,10 +358,10 @@ void Controller::exportRepertoire(qint64 id, const QString &url) {
     }
 }
 
-void Controller::analyseRepertoire(qint64 id, int milliseconds, int profile) {
+void Controller::analyseRepertoire(qint64 id, int milliseconds) {
     try {
         require(analysisQueue_.state()["ready"].toBool(), "La file d’analyses n’est pas encore disponible.");
-        const auto config = analysisConfig(milliseconds, profile);
+        const auto config = analysisConfig(milliseconds);
         startRepertoireTask(tr("Préparation de l’analyse du répertoire…"),
                             [id, config](auto &db, const auto &progress) {
                                 const auto game = db.exportRepertoire(id, progress);

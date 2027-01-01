@@ -292,16 +292,13 @@ ColumnLayout {width:repertoiresViewport.availableWidth;height:Math.max(repertoir
         standardButtons:Dialog.Ok|Dialog.Cancel;width:500
         ColumnLayout {
             anchors.fill:parent
-            Label {text:qsTr("Profil moteur")}
-            TComboBox {
-                onlyFirstOption:true; id:analysisProfile;Layout.fillWidth:true
-                model: { var names=["Réglages actuels"];var saved=root.backend.preferences.engineProfiles||[];for(var i=0;i<saved.length;++i) names.push(saved[i].name);return names }
-            }
+            Label {text:qsTr("Moteur");visible:repertoireEngine.useful}
+            EnginePicker {id:repertoireEngine;backend:root.backend;Layout.fillWidth:true}
             Label {text:qsTr("Temps par position")}
             TComboBox {id:analysisBudget;Layout.fillWidth:true;model:["0,1 seconde","0,5 seconde","1 seconde","2 secondes","5 secondes","10 secondes"];currentIndex:1}
             Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;text:qsTr("Une copie de toutes les variantes est transmise à la file d’analyses. Chaque position de transposition est développée une seule fois. Vos notes et vos révisions restent conservées.")}
         }
-        onAccepted:root.backend.analyseRepertoire(root.selectedId,[100,500,1000,2000,5000,10000][analysisBudget.currentIndex],analysisProfile.currentIndex-1)
+        onAccepted:root.backend.analyseRepertoire(root.selectedId,[100,500,1000,2000,5000,10000][analysisBudget.currentIndex])
     }
     Native.FileDialog {id:importPgn;property double repertoireId:0;title:qsTr("Ajouter un PGN au répertoire");nameFilters:["PGN (*.pgn *.PGN)"];onAccepted:root.backend.importRepertoire(repertoireId,selectedFile.toString())}
     Native.FileDialog {id:exportPgn;property double repertoireId:0;title:qsTr("Exporter le répertoire");fileMode:Native.FileDialog.SaveFile;defaultSuffix:selectedNameFilter.index===1?"txt":"pgn";nameFilters:["PGN (*.pgn)",qsTr("Cartes Anki")+" (*.txt)"];onAccepted:root.backend.exportRepertoire(repertoireId,selectedFile.toString())}

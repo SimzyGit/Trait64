@@ -882,11 +882,15 @@ void Controller::analyseGame(int milliseconds, bool twoPasses, int depth) {
     reviewMilliseconds_ = std::clamp(milliseconds, 100, 60000);
     reviewDepth_ = std::clamp(depth, 0, 60);
     reviewing_ = true;
-    auto options = settings_.value("uciOptions").toMap();
+    const auto setup = engineSetup(settings_.value("reviewEngine").toString());
+    const auto path = setup["enginePath"].toString();
+    // Lc0 et Maia comptent leur profondeur autrement : ils n'atteignent jamais 22, et chaque
+    // position irait au bout du plafond. Celui des bilans en file leur suffit.
+    if (reviewDepth_ > 0 && QFileInfo(path).fileName().contains("lc0", Qt::CaseInsensitive))
+        reviewMilliseconds_ = std::min(reviewMilliseconds_, reviewTimeCeiling(reviewDepth_));
+    auto options = setup["uciOptions"].toMap();
     options["UCI_LimitStrength"] = false;
-    // La part de Trait64, comme l'analyse.
-    reviewer_.start(settings_.value("enginePath").toString(), engineThreads(), engineHashMb(), 1, 20,
-                    settings_.value("syzygyPath").toString(), options);
+    reviewer_.start(path, setup["threads"].toInt(), setup["hash"].toInt(), 1, 20, setup["syzygyPath"].toString(), options);
     if (reviewing_)
         requestReviewPosition();
     emit reviewChanged();

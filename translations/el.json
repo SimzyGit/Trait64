@@ -4504,5 +4504,8 @@
   "À travailler d’abord": "Πρώτα για δουλειά",
   "Être la main": "Να είμαι το χέρι",
   "Être le cerveau": "Να είμαι το μυαλό",
-  "Trois pièces donnent échec à la fois : aucune partie n’y mène.": "Τρία κομμάτια δίνουν σαχ ταυτόχρονα: καμία παρτίδα δεν οδηγεί εκεί."
+  "Trois pièces donnent échec à la fois : aucune partie n’y mène.": "Τρία κομμάτια δίνουν σαχ ταυτόχρονα: καμία παρτίδα δεν οδηγεί εκεί.",
+  "Changer de moteur…": "Αλλαγή μηχανής…",
+  "Choisir le moteur qui analyse la position.": "Επιλέξτε τη μηχανή που αναλύει τη θέση.",
+  "Le moteur qui juge les parties. Maia et Lc0 raisonnent autrement : pour repérer les fautes, Stockfish reste le plus sûr.": "Η μηχανή που κρίνει τις παρτίδες. Το Maia και το Lc0 σκέφτονται διαφορετικά: για τον εντοπισμό λαθών, το Stockfish παραμένει η πιο ασφαλής επιλογή."
 }

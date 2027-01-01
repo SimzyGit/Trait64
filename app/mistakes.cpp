@@ -110,7 +110,7 @@ void Controller::harvestMistakes(bool announce) {
 
 int Controller::queueRecentReviews(int count) {
     constexpr int depth = 14; // assez pour voir une faute, quelques secondes par partie
-    auto config = analysisConfig(1500, -1, depth);
+    auto config = analysisConfig(1500, depth);
     config["multiPV"] = 1;
     if (!QFileInfo(config["enginePath"].toString()).isExecutable())
         throw std::runtime_error("Choisissez un moteur UCI dans les paramètres.");

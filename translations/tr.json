@@ -4504,5 +4504,8 @@
   "À travailler d’abord": "Önce bunlara çalışın",
   "Être la main": "El ol",
   "Être le cerveau": "Beyin ol",
-  "Trois pièces donnent échec à la fois : aucune partie n’y mène.": "Üç taş aynı anda şah çekiyor: hiçbir oyun buraya varmaz."
+  "Trois pièces donnent échec à la fois : aucune partie n’y mène.": "Üç taş aynı anda şah çekiyor: hiçbir oyun buraya varmaz.",
+  "Changer de moteur…": "Motoru değiştir…",
+  "Choisir le moteur qui analyse la position.": "Konumu analiz eden motoru seçin.",
+  "Le moteur qui juge les parties. Maia et Lc0 raisonnent autrement : pour repérer les fautes, Stockfish reste le plus sûr.": "Partileri değerlendiren motor. Maia ve Lc0 farklı düşünür: hataları bulmak için en güvenilir seçenek Stockfish’tir."
 }

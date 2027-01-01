@@ -4554,5 +4554,8 @@
   "À travailler d’abord": "Work on these first",
   "Être la main": "Be the hand",
   "Être le cerveau": "Be the brain",
-  "Trois pièces donnent échec à la fois : aucune partie n’y mène.": "Three pieces give check at once: no game can lead there."
+  "Trois pièces donnent échec à la fois : aucune partie n’y mène.": "Three pieces give check at once: no game can lead there.",
+  "Changer de moteur…": "Change engine…",
+  "Choisir le moteur qui analyse la position.": "Choose the engine that analyses the position.",
+  "Le moteur qui juge les parties. Maia et Lc0 raisonnent autrement : pour repérer les fautes, Stockfish reste le plus sûr.": "The engine that judges the games. Maia and Lc0 think differently: to spot mistakes, Stockfish remains the safest choice."
 }

@@ -22,6 +22,8 @@ ColumnLayout {width:reviewViewport.availableWidth;height:Math.max(reviewViewport
             // Une profondeur visée plutôt qu'un temps : c'est ce que donnent Lichess (vers
             // 22) et les services d'analyse, et ce qui se compare d'une machine à l'autre.
             // Le temps n'est qu'un plafond par position, pour qu'aucune ne bloque le bilan.
+            Label {text:qsTr("Moteur");visible:reviewEngine.useful}
+            EnginePicker {id:reviewEngine;objectName:"reviewEngine";backend:root.backend;Layout.fillWidth:true;Layout.columnSpan:root.width<620?1:19;Layout.maximumWidth:360;enabled:!root.backend.reviewState.running}
             Label {text:qsTr("Profondeur")}
             TComboBox {id:budget;objectName:"reviewDepthPreset";model:["18 · rapide", "22 · comme Lichess", "26 · approfondi", "30 · maximal"];currentIndex:1;enabled:!root.backend.reviewState.running
                 readonly property int depth:[18,22,26,30][currentIndex]}
