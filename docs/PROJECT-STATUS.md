@@ -6,7 +6,7 @@ Ce document présente **le code fusionné dans `main` et les versions réellemen
 
 ## Dernière version publiée
 
-**[v1.17.1](https://github.com/SimzyGit/Trait64/releases/tag/v1.17.1)** — décembre 2026. La page Profils et le démarrage ne figent plus le logiciel, environ 160 Mo de mémoire en moins, cadence des parties Chess.com en trois minutes corrigée ; Maia-3, statistiques filtrables et arbre de vos parties depuis la 1.17.0. Douze fichiers publiés, sommes de contrôle vérifiées. ([Notes de version](RELEASE-NOTES.md)).
+**[v1.18.0](https://github.com/SimzyGit/Trait64/releases/tag/v1.18.0)** — janvier 2027. Un moteur par usage et un second avis, préparation de tournoi, devoirs entre entraîneur et élèves, échiquier 3D, polonais et tchèque, version Windows ARM. Treize fichiers publiés, sommes de contrôle vérifiées. ([Notes de version](RELEASE-NOTES.md)).
 
 Les versions précédentes sont dans les [notes de version](RELEASE-NOTES.md).
 
