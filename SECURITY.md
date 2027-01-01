@@ -22,6 +22,6 @@ Protections en place :
 
 Points sensibles connus : Trait64 lance les moteurs UCI que vous choisissez avec vos droits, télécharge moteurs, bases et mises à jour en vérifiant leur empreinte SHA-256, et lit des fichiers PGN, EPD et `.t64` potentiellement hostiles (limites de taille et de profondeur décrites dans le README).
 
-Limites connues : l'incrustation pour la diffusion (OBS) n'écoute que cet ordinateur, sans mot de passe ; une extension est isolée et arrêtée après 10 s, mais sa mémoire n'est pas bornée.
+Limites connues : l'incrustation pour la diffusion (OBS) n'écoute que cet ordinateur, sans mot de passe ; une extension tourne dans son propre processus, arrêté après 10 s ou 400 Mio (sous Android, qui ne permet pas de lancer un processus, seules les 10 s s'appliquent).
 
 *Security reports in English are welcome.*

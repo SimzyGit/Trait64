@@ -64,7 +64,7 @@ Packaging packagingFor(const QString &os, const QString &arch, bool appImage, bo
     if (os == "store")
         return {"store", {}};
     if (os == "windows")
-        return {"manual", arch == "x86_64" ? "-windows-x86_64.zip" : QString()};
+        return {"manual", arch == "x86_64" ? "-windows-x86_64.zip" : arch == "arm64" ? "-windows-arm64.zip" : QString()};
     if (os == "macos")
         return {"manual", arch == "arm64" ? "-macos-arm64.dmg" : arch == "x86_64" ? "-macos-x86_64.dmg" : QString()};
     // Un APK se remplace par l'installateur d'Android : on le pose, on ne l'installe pas.

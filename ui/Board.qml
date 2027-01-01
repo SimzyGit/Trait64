@@ -56,7 +56,7 @@ Item {
         for (i = 0; i < sliders.length; ++i) sliders[i].destroy()
         sliders = []
         if (Object.keys(hidden).length) hidden = ({})
-        var quiet = dropped || prefs.reduceMotion || before.length !== 64
+        var quiet = dropped || prefs.reduceMotion || prefs.moveSpeed === 0 || before.length !== 64
         dropped = false
         if (quiet) return
         for (i = 0; i < 64; ++i) {
@@ -76,6 +76,12 @@ Item {
         }
         if (sliders.length) hidden = mask
     }
+    // Les pièces en volume tiennent debout : leur pied est dans la case, leur tête dépasse sur la
+    // rangée du fond, et l'inclinaison du plateau ne les écrase pas.
+    readonly property bool upright: prefs.pieceStyle === "relief"
+    readonly property real pieceSize: cell*(upright ? 1.14 : .91)
+    readonly property real pieceTop: upright ? cell*.96-pieceSize : (cell-pieceSize)/2
+    readonly property real stretch: upright ? 1/Math.cos((prefs.boardTilt || 0)*Math.PI/180) : 1
     Component {
         id: slider
         Piece {
@@ -83,14 +89,15 @@ Item {
             property int from: 0
             property int to: 0
             z: 2; visible: !root.blind
-            width: root.cell*.91; height: width
+            width: root.pieceSize; height: width
+            transform: Scale { origin.y: sliding.height; yScale: root.stretch }
             pieceStyle: root.prefs.pieceStyle; customPath: root.prefs.customPiecePath
             x: root.place(from).x + (root.cell-width)/2
-            y: root.place(from).y + (root.cell-height)/2
+            y: root.place(from).y + root.pieceTop
             ParallelAnimation {
                 running: true
-                NumberAnimation { target: sliding; property: "x"; to: root.place(sliding.to).x + (root.cell-sliding.width)/2; duration: 140; easing.type: Easing.OutCubic }
-                NumberAnimation { target: sliding; property: "y"; to: root.place(sliding.to).y + (root.cell-sliding.height)/2; duration: 140; easing.type: Easing.OutCubic }
+                NumberAnimation { target: sliding; property: "x"; to: root.place(sliding.to).x + (root.cell-sliding.width)/2; duration: root.prefs.moveSpeed ?? 140; easing.type: Easing.OutCubic }
+                NumberAnimation { target: sliding; property: "y"; to: root.place(sliding.to).y + root.pieceTop; duration: root.prefs.moveSpeed ?? 140; easing.type: Easing.OutCubic }
                 // La pièce reste en place, invisible, jusqu'au prochain coup : la détruire
                 // ici, en pleine animation, ferait disparaître l'objet qui s'exécute.
                 onFinished: {
@@ -205,8 +212,10 @@ Item {
                     }
                 }
                 Piece {
-                    anchors.centerIn: parent
-                    width:root.cell*.91;height:width
+                    id: standing
+                    x: (root.cell-width)/2; y: root.pieceTop
+                    width:root.pieceSize;height:width
+                    transform: Scale { origin.y: standing.height; yScale: root.stretch }
                     code: tile.cellData.code || ""
                     pieceStyle:root.prefs.pieceStyle;customPath:root.prefs.customPiecePath
                     opacity: root.draggedFrom!=="" && root.draggedFrom===tile.cellData.square ? 0.35 : 1

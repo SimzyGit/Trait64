@@ -37,6 +37,10 @@ TDialog {
                 : root.rows.length ? controller.counted(qsTr("%1 nouveauté(s). Un point signale celles qui passent par vos répertoires.").arg(root.rows.length))
                 : qsTr("Rien de nouveau : importez les parties de la semaine, ou baissez l’Elo.")
         }
+        TCheckBox {
+            text: qsTr("Me prévenir à chaque import quand une nouveauté tombe dans mes lignes")
+            checked: root.backend.preferences.watchNovelties; onToggled: root.backend.setPreference("watchNovelties", checked)
+        }
         RowLayout {
             Layout.fillWidth: true; Layout.fillHeight: true; spacing: 16
             ListView {

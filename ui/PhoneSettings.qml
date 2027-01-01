@@ -64,6 +64,13 @@ TDialog {
                 }
             }
             Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; color: root.prefs.muted; font.pixelSize: Math.round(12 * root.unit); text: qsTr("Moins de cœurs : la batterie dure plus longtemps.") }
+            Heading { text: qsTr("Rappel quotidien") }
+            Toggle { key: "reminderOn"; text: qsTr("Me prévenir des cartes à réviser") }
+            RowLayout {
+                visible: !!root.prefs.reminderOn; Layout.fillWidth: true
+                Label { Layout.fillWidth: true; text: qsTr("Chaque jour à"); wrapMode: Text.WordWrap }
+                TSpinBox { objectName: "reminderHour"; from: 0; to: 23; value: root.prefs.reminderHour; textFromValue: v => String(v).padStart(2, "0") + ":00"; valueFromText: t => parseInt(t) || 0; onValueModified: root.backend.setPreference("reminderHour", value) }
+            }
             Heading { text: qsTr("Jeu et entraînement") }
             Toggle { key: "playCoach"; text: qsTr("Le coach me prévient des gaffes") }
             Toggle { key: "childMode"; text: qsTr("Mode enfant : leçons lues, indices, étoiles") }

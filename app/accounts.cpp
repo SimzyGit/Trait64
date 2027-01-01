@@ -209,7 +209,7 @@ void Controller::setAccountToken(int index, const QString &token) {
 }
 
 void Controller::connectLichess(bool toPlay) {
-    if (!lichessLogin_->start(toPlay ? "board:play challenge:read challenge:write" : ""))
+    if (!lichessLogin_->start(toPlay ? "board:play challenge:read challenge:write tournament:write" : ""))
         return;
     QDesktopServices::openUrl(lichessLogin_->authorizeUrl());
     emit accountsChanged();

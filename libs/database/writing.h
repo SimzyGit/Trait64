@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
+#include "require.h"
+#include <QJsonDocument>
 #include <QSqlError>
 #include <QSqlQuery>
 #include <QString>
+#include <QVariant>
 #include <atomic>
 #include <stdexcept>
 
@@ -35,6 +38,16 @@ class WriterTurn {
 // jointe ou un champ absent en donnent une.
 inline QString filled(const QString &text) {
     return text.isNull() ? QStringLiteral("") : text;
+}
+// Une fiche rangée dans une colonne de texte, et relue.
+inline QString json(const QVariant &value) {
+    return QString::fromUtf8(QJsonDocument::fromVariant(value).toJson(QJsonDocument::Compact));
+}
+inline QVariant decoded(const QVariant &value) {
+    QJsonParseError error;
+    auto doc = QJsonDocument::fromJson(value.toString().toUtf8(), &error);
+    require(error.error == QJsonParseError::NoError, "Résultat d’analyse illisible.");
+    return doc.toVariant();
 }
 inline void run(QSqlQuery &q) {
     const WriterTurn turn(q.lastQuery());

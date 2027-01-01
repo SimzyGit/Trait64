@@ -1286,6 +1286,8 @@ int main() {
                           clocks[1].zeitnot && clocks[1].flagged,
                       "Black thinks long twice, falls into time trouble and loses on time");
                 check(t64::clockUse(t64::parsePgn("1.e4 e5 *")[0])[0].start < 0, "No clock, no measurement");
+                const auto spent = t64::moveTimes(t64::parsePgn("[TimeControl \"180+2\"]\n\n1. e4 {[%clk 0:03:00]} e5 2. Nf3 {[%clk 0:02:50]} Nc6 {[%clk 0:02:20]} 3. Bb5 {[%clk 0:02:55]} a6 {[%clk 0:02:12]} *")[0]);
+                check(spent == std::vector<double>{-1, -1, -1, 12, -1, 0, 10}, "The time of a move counts the increment, and is unknown without a clock");
             }
             {
                 // Adversaire « humain » : sur mille tirages, le maître joue presque toujours le

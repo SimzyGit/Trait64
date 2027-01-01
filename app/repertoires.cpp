@@ -186,6 +186,14 @@ bool Controller::playRepertoireAnswer(const QString &uci) {
             accepted = value.toMap();
     if (accepted.isEmpty()) {
         trainingFailed_ = true;
+        if (sprint_["active"].toBool()) {
+            trainingComplete_ = true;
+            db_->reviewRepertoire(repertoireExercise_["repertoire"].toLongLong(), repertoireExercise_["fen"].toString(), false);
+            revealRepertoireAnswer();
+            refresh();
+            sprintAnswered(false);
+            return true;
+        }
         emit message(tr("Ce coup ne figure pas dans les réponses préparées. Réessayez ; cela ne signifie pas "
                         "qu’il est mauvais."));
         return true;
@@ -200,6 +208,11 @@ bool Controller::playRepertoireAnswer(const QString &uci) {
     selected_ = -1;
     solutionIndex_ = 1;
     trainingComplete_ = true;
+    if (sprint_["active"].toBool()) {
+        refresh();
+        sprintAnswered(true);
+        return true;
+    }
     refreshRepertoires();
     refresh();
     emit message(trainingFailed_ ? tr("Position terminée. Nouveau rappel programmé demain.")

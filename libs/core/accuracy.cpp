@@ -102,37 +102,49 @@ double clockSeconds(const std::string &comment) {
     return digits ? total + part : -1;
 }
 
-std::array<ClockUse, 2> clockUse(const Game &game) {
-    std::array<ClockUse, 2> out;
+std::vector<double> moveTimes(const Game &game) {
     // L'incrément vient de la balise « 300+3 » ; sans elle, on le suppose nul.
     double increment = 0;
     if (const auto tag = game.tags.find("TimeControl"); tag != game.tags.end())
         if (const auto plus = tag->second.find('+'); plus != std::string::npos)
             increment = std::max(0., std::atof(tag->second.c_str() + plus + 1));
-    double last[2]{-1, -1};
     const auto line = game.mainline();
+    std::vector<double> times(line.size(), -1);
+    double last[2]{-1, -1};
     for (size_t i = 1; i < line.size(); ++i) {
-        const auto board = game.boardAt(line[i - 1]);
-        const int side = board.sideToMove() == chess::Color::WHITE ? 0 : 1;
         const double clock = clockSeconds(game.nodes[size_t(line[i])].comment);
         if (clock < 0)
             continue;
-        auto &use = out[size_t(side)];
+        // Ce qu'il avait, plus l'incrément gagné, moins ce qui lui reste.
+        if (last[i % 2] >= 0)
+            times[i] = std::max(0., last[i % 2] + increment - clock);
+        last[i % 2] = clock;
+    }
+    return times;
+}
+
+std::array<ClockUse, 2> clockUse(const Game &game) {
+    std::array<ClockUse, 2> out;
+    const auto line = game.mainline();
+    const auto times = moveTimes(game);
+    for (size_t i = 1; i < line.size(); ++i) {
+        const double clock = clockSeconds(game.nodes[size_t(line[i])].comment);
+        if (clock < 0)
+            continue;
+        const auto board = game.boardAt(line[i - 1]);
+        auto &use = out[board.sideToMove() == chess::Color::WHITE ? 0 : 1];
         if (use.start < 0)
             use.start = clock;
-        else if (last[side] >= 0) {
-            // Ce qu'il avait, plus l'incrément gagné, moins ce qui lui reste.
-            const double spent = std::max(0., last[side] + increment - clock);
+        else if (times[i] >= 0) {
             const auto phase = size_t(phaseOf(board, int(i) - 1));
-            use.spent[phase] += spent;
+            use.spent[phase] += times[i];
             ++use.moves[phase];
-            use.longest = std::max(use.longest, spent);
-            if (use.start > 0 && spent > use.start * .1)
+            use.longest = std::max(use.longest, times[i]);
+            if (use.start > 0 && times[i] > use.start * .1)
                 ++use.longThinks;
         }
         if (use.start > 0 && clock < std::clamp(use.start * .1, 10., 30.))
             use.zeitnot = true;
-        last[side] = clock;
     }
     // Perdu au temps : la terminaison le dit (« Time forfeit », « won on time »).
     const auto tag = [&](const char *name) {

@@ -110,6 +110,7 @@ void Controller::tryDrill() {
                 return;
             }
         }
+        const bool resist = drill_.kind == "resist";
         const bool material = drill_.kind == "convert" || drill_.kind == "hold";
         const auto fen = drillPosition(*db_, [&](const chess::Board &board) {
             if (board.inCheck() || board.occ().count() < 8)
@@ -117,7 +118,7 @@ void Controller::tryDrill() {
             return material ? advantaged(board, drill_.theme) != 0 : drill_.kind != "calm" || bestCaptureGain(board) == 0;
         });
         requirePosition(fen);
-        probe(QString::fromStdString(fen), [this, fen, material](const QVariantList &lines) {
+        probe(QString::fromStdString(fen), [this, fen, material, resist](const QVariantList &lines) {
             const auto best = lines.value(0).toMap();
             const double score = best["score"].toDouble();
             const auto board = checkedBoard(fen);
@@ -136,6 +137,10 @@ void Controller::tryDrill() {
                 const double second = lines.size() > 1 ? lines[1].toMap()["score"].toDouble() : 100;
                 out["tactic"] = false;
                 fits = std::abs(score) < 1.5 && std::abs(score - second) < .4;
+            } else if (resist) {
+                // Perdu, mais pas mat dans trois coups : il doit rester de quoi lutter.
+                fits = std::abs(score) >= 2.5 && std::abs(score) <= 7;
+                out["white"] = score < 0;
             } else if (material) {
                 const int side = advantaged(board, drill_.theme);
                 const double lead = side * score;
@@ -150,9 +155,9 @@ void Controller::tryDrill() {
                 emit message(tr("Aucune position de ce genre pour l’instant : une bibliothèque plus fournie en donnera."), true);
                 return;
             }
-            if (material)
-                startEndgame(drill_.kind + ":" + drill_.theme, out["fen"].toString(), out["white"].toBool(),
-                             drill_.kind == "convert" ? "win" : "hold", 0, drill_.elo);
+            if (material || resist)
+                startEndgame(resist ? "resist:" + QString::number(drill_.elo) : drill_.kind + ":" + drill_.theme, out["fen"].toString(),
+                             out["white"].toBool(), drill_.kind == "convert" ? "win" : resist ? "resist" : "hold", 0, drill_.elo);
             emit drillReady(out);
         });
     } catch (const std::exception &e) {

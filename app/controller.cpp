@@ -150,6 +150,7 @@ Controller::Controller(const QString &path, QObject *parent)
             auto account = list[index].toMap();
             account["token"] = token;
             account["play"] = lichessLogin_->scope().contains("board:play");
+            account["arenas"] = lichessLogin_->scope().contains("tournament:write");
             list[index] = account;
             settings_.setValue("onlineAccounts", list);
             emit accountsChanged();
@@ -165,6 +166,7 @@ Controller::Controller(const QString &path, QObject *parent)
                            settings_.value("soundVolume", 80).toInt());
     });
     connect(online_, &t64::OnlineGames::failed, this, [this](const QString &text) {
+        updatedStudy_.clear();
         emit busyChanged();
         emit message(text, true);
         followedChecked();
@@ -200,7 +202,10 @@ Controller::Controller(const QString &path, QObject *parent)
             const auto pgn = file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray();
             file.close();
             QFile::remove(downloaded);
-            importBytes(pgn);
+            if (const auto study = std::exchange(updatedStudy_, {}); !study.isEmpty())
+                mergeLichessStudy(study, pgn);
+            else
+                importBytes(pgn);
             emit busyChanged();
             return;
         }
@@ -531,6 +536,7 @@ void Controller::importFinished() {
         updateStatistics();
         classifyQuietly(false);
         refreshFollowed();
+        watchPreparation(r.count);
     }
     if (r.operation == "arrange" && r.error.isEmpty()) {
         classifyQuietly(false);
@@ -645,6 +651,8 @@ Controller::~Controller() {
     comparison_.stop();
     backupWorker_.waitForFinished();
     reviewer_.shutdown();
+    gauge_.shutdown();
+    scoutEngine_.shutdown();
     cancelTask_->store(true);
     importer_.waitForFinished();
 }
@@ -1827,6 +1835,10 @@ void Controller::importSourceFile(const QString &url, const QVariantMap &source)
             }));
             return;
         }
+        if (path.endsWith(".t64d", Qt::CaseInsensitive)) {
+            openHomework(url);
+            return;
+        }
         if (path.endsWith(".t64", Qt::CaseInsensitive)) {
             importBytes(t64::Archive::read(path));
             return;
@@ -2572,7 +2584,9 @@ void Controller::startEngine() {
         requestEngine();
         return;
     }
-    auto options = settings_.value("uciOptions").toMap();
+    // L'adversaire peut être un autre moteur que celui de l'analyse.
+    const auto setup = engineSetup(playing_ && endgame_.isEmpty() ? settings_.value("playEngine").toString() : QString());
+    auto options = setup["uciOptions"].toMap();
     // Une finale se joue contre un moteur sans retenue, un mini-jeu à la force choisie.
     const bool exercise = playing_ && !endgame_.isEmpty();
     const int exerciseElo = endgame_.value("elo").toInt();
@@ -2588,10 +2602,10 @@ void Controller::startEngine() {
     lineCacheOrder_.clear();
     // L'adversaire « humain » joue à pleine force sur quatre suites, puis choisit lui-même.
     engine_.setLimitElo(exercise ? exerciseElo : playing_ && !human ? playElo() : 0);
-    engine_.start(settings_.value("enginePath").toString(), engineThreads(), engineHashMb(),
+    engine_.start(setup["enginePath"].toString(), setup["threads"].toInt(), setup["hash"].toInt(),
                   human ? (QStringList{"attacker", "trapper", "defender"}.contains(playRule()) ? 8 : 4) : settings_.value("multiPV", 3).toInt(),
                   playing_ && !human && !exercise ? settings_.value("skill", 12).toInt() : 20,
-                  settings_.value("syzygyPath").toString(), options);
+                  setup["syzygyPath"].toString(), options);
     if (analysis_ || playing_)
         requestEngine();
 }
@@ -3465,10 +3479,7 @@ void Controller::revealCard() {
     }
     trainingFailed_ = true;
     if (!repertoireExercise_.isEmpty()) {
-        QStringList answers;
-        for (const auto &answer : repertoireExercise_["answers"].toList())
-            answers << answer.toMap()["san"].toString();
-        emit message(tr("Réponses préparées : ") + answers.join(", "));
+        revealRepertoireAnswer();
         return;
     }
     QStringList san;
@@ -3479,6 +3490,12 @@ void Controller::revealCard() {
         san << s(g.nodes[n].san);
     }
     emit message(tr("Solution : ") + san.join(' '));
+}
+void Controller::revealRepertoireAnswer() {
+    QStringList answers;
+    for (const auto &answer : repertoireExercise_["answers"].toList())
+        answers << answer.toMap()["san"].toString();
+    emit message(tr("Réponses préparées : ") + answers.join(", "));
 }
 void Controller::retryTraining() {
     trainingMistake_.clear();
@@ -3496,6 +3513,8 @@ void Controller::finishTraining() {
     studiedLesson_.clear();
     if (rushActive())
         endRush(tr("Course arrêtée."));
+    if (sprint_["active"].toBool())
+        endSprint(tr("Course arrêtée."));
     // Arrêter l'entraînement arrête la leçon ; passer au chapitre suivant, non.
     if (!lessonAdvancing_)
         lesson_.clear();

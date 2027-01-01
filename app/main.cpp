@@ -2,6 +2,7 @@
 #include "controller.h"
 #include "headless.h"
 #include "portable.h"
+#include "extension_worker.h"
 #include "startup.h"
 #include "install.h"
 #include "local_network.h"
@@ -318,6 +319,8 @@ static int headless(int argc, char *argv[]) {
 }
 
 int main(int argc, char *argv[]) {
+    if (t64::isExtensionWorker(argc, argv))
+        return t64::extensionWorker(argc, argv);
     QElapsedTimer launch;
     launch.start();
 #ifdef __GLIBC__

@@ -234,13 +234,13 @@ TDialog {
                 TComboBox {
                     id: source; objectName: "puzzleSource"; Layout.fillWidth: true
                     model: [qsTr("Toutes"), qsTr("Base Lichess"), qsTr("Mes erreurs (%1)").arg(root.state.mine || 0),
-                            qsTr("Mats de la bibliothèque (%1)").arg(root.state.library || 0)]
+                            qsTr("Mats de la bibliothèque (%1)").arg(root.state.library || 0), qsTr("Parties récentes (%1)").arg(root.state.recent || 0)]
                 }
             }
             TButton {
                 objectName: "startPuzzle"; text: qsTr("Commencer"); accent: true; enabled: !root.backend.busy
                 onClicked: {
-                    root.backend.startPuzzle(root.chosenTheme(), ["", "lichess", "mine", "library"][source.currentIndex])
+                    root.backend.startPuzzle(root.chosenTheme(), ["", "lichess", "mine", "library", "recent"][source.currentIndex])
                     if (root.backend.puzzles.active) root.close()
                 }
             }
@@ -314,7 +314,7 @@ TDialog {
                 TButton {
                     objectName: "startWoodpecker"; text: parent.series ? qsTr("Nouvelle série") : qsTr("Créer la série"); enabled: !root.backend.busy
                     onClicked: {
-                        root.backend.startWoodpecker(seriesSize.value, root.chosenTheme(), ["", "lichess", "mine", "library"][source.currentIndex])
+                        root.backend.startWoodpecker(seriesSize.value, root.chosenTheme(), ["", "lichess", "mine", "library", "recent"][source.currentIndex])
                         if (root.backend.puzzles.active) root.close()
                     }
                 }
@@ -330,6 +330,21 @@ TDialog {
                 ToolTip.visible: hovered
                 ToolTip.text: qsTr("Les mats en un, deux ou trois coups qui terminent vos parties, quand chaque coup du vainqueur était le seul à forcer le mat.")
                 onClicked: root.backend.harvestLibraryMates()
+            }
+            Flow {
+                Layout.fillWidth: true; spacing: 8
+                readonly property var scout: root.backend.scout
+                TButton {
+                    objectName: "harvestRecent"; enabled: !root.backend.busy
+                    text: parent.scout.running ? qsTr("Arrêter la recherche") : qsTr("Chercher dans les parties récentes")
+                    ToolTip.visible: hovered
+                    ToolTip.text: qsTr("Les tactiques des 300 dernières parties entrées dans vos bases, jouées ou manquées. Le moteur vérifie qu’un seul coup gagne.")
+                    onClicked: parent.scout.running ? root.backend.stopScout() : root.backend.harvestRecentTactics(300)
+                }
+                Label {
+                    visible: !!parent.scout.running; height: 28 * root.backend.preferences.uiScale; verticalAlignment: Text.AlignVCenter; color: palette.placeholderText
+                    text: parent.scout.total ? root.backend.counted(qsTr("%1 position(s) sur %2 · %3 puzzle(s)").arg(parent.scout.seen).arg(parent.scout.total).arg(parent.scout.found)) : qsTr("Lecture des parties…")
+                }
             }
             Label {
                 Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText

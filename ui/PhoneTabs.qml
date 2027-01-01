@@ -38,6 +38,6 @@ Rectangle {
             }
         }
         // Couché, le bandeau du haut s'efface : la recherche vient ici.
-        TButton { visible: root.rail; flat: true; Layout.fillWidth: true; implicitHeight: 44; glyph: "search"; text: qsTr("Rechercher une fonction"); onClicked: root.win.openSearch() }
+        TButton { visible: root.win.lying; flat: true; Layout.fillWidth: true; implicitHeight: 44; glyph: "search"; text: qsTr("Rechercher une fonction"); onClicked: root.win.openSearch() }
     }
 }

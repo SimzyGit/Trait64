@@ -754,6 +754,17 @@ QStringList Database::samplePgns(int limit) const {
         out << q.value(0).toString();
     return out;
 }
+QStringList Database::recentPgns(int count) const {
+    QSqlQuery q(db_);
+    q.setForwardOnly(true);
+    q.prepare("SELECT pgn FROM games WHERE deleted=0 ORDER BY id DESC LIMIT ?");
+    q.addBindValue(count);
+    run(q);
+    QStringList out;
+    while (q.next())
+        out << q.value(0).toString();
+    return out;
+}
 QStringList Database::randomPgns(int count, int plies) const {
     QSqlQuery bounds(db_);
     if (!bounds.exec("SELECT (SELECT MIN(id) FROM games),(SELECT MAX(id) FROM games)") || !bounds.next() || bounds.value(0).isNull())

@@ -403,6 +403,8 @@ int main(int argc, char **argv) {
             check(board.gamesToReviewFor({"alice"}, 24).size() == 2,
                   "Games to review are matched without regard to case");
             check(board.gamesToReviewFor({"Carol"}, 24).isEmpty(), "Another player's games are left alone");
+            check(board.gamesToReviewFor({"Alice"}, 18, 1000, "/moteurs/autre").size() == 2,
+                  "Another engine may judge the games again");
             check(board.gamesToReviewFor({}, 24).isEmpty(), "No nickname means nothing to queue");
         }
         {
@@ -1318,7 +1320,7 @@ int main(int argc, char **argv) {
                 v8.setDatabaseName(v7Path);
                 check(v8.open(), "Open migrated library");
                 QSqlQuery q(v8);
-                check(q.exec("PRAGMA user_version") && q.next() && q.value(0).toInt() == 20,
+                check(q.exec("PRAGMA user_version") && q.next() && q.value(0).toInt() == 21,
                       "Schema version 20");
                 check(q.exec("EXPLAIN QUERY PLAN SELECT id FROM games WHERE white COLLATE NOCASE IN ('a') OR "
                              "black COLLATE NOCASE IN ('a')") &&
@@ -2998,7 +3000,7 @@ int main(int argc, char **argv) {
                     raw.setDatabaseName(path);
                     raw.open();
                     QSqlQuery q(raw);
-                    expect(q.exec("PRAGMA user_version") && q.next() && q.value(0).toInt() == 20,
+                    expect(q.exec("PRAGMA user_version") && q.next() && q.value(0).toInt() == 21,
                            "An old library reaches the current schema");
                 }
                 QSqlDatabase::removeDatabase("fixture-check");
@@ -3336,6 +3338,61 @@ int main(int argc, char **argv) {
             write(first, 1);
             other.join();
             check(refused == 0 && first.stats()["games"].toInt() == 300, "Two writers take turns");
+        }
+        {
+            // Les versions : l'état d'avant est gardé quand la séance précédente a plus de dix minutes.
+            const auto path = dir.filePath("notebooks.sqlite");
+            t64::Database db(path);
+            t64::Game game;
+            const auto tip = game.play(0, "e2e4");
+            const auto id = db.save(game);
+            game.play(tip, "e7e5");
+            db.save(game, id);
+            check(db.gameVersions(id).isEmpty(), "Two saves in a row make no version");
+            const auto age = [&] {
+                auto side = QSqlDatabase::addDatabase("QSQLITE", "age");
+                side.setDatabaseName(path);
+                if (side.open())
+                    QSqlQuery(side).exec("UPDATE games SET updated='2020-01-01T00:00:00Z'");
+                side.close();
+                side = {};
+                QSqlDatabase::removeDatabase("age");
+            };
+            age();
+            db.save(game, id);
+            check(db.gameVersions(id).isEmpty(), "Saving without a change makes no version either");
+            game.nodes[1].comment = "nouvelle idée";
+            age();
+            db.save(game, id);
+            const auto versions = db.gameVersions(id);
+            check(versions.size() == 1 && !db.versionPgn(versions[0].toMap()["id"].toLongLong()).contains("nouvelle idée") &&
+                      db.versionPgn(versions[0].toMap()["id"].toLongLong()).contains("e5"),
+                  "The former state is kept");
+            check(db.recentPgns(5).size() == 1 && db.dueForecast(3).size() == 3, "Recent games and the days ahead");
+
+            const auto page = db.saveJournalEntry({{"date", "2026-11-02"}, {"event", "Open"}, {"sleep", 6.5}, {"mood", 9}, {"result", 0.5}});
+            auto row = db.journal()[0].toMap();
+            check(row["id"].toLongLong() == page && row["sleep"] == 6.5 && row["mood"] == 5 && row["energy"].isNull(), "A journal page keeps blanks blank and scales bounded");
+            row["result"] = 1;
+            db.saveJournalEntry(row);
+            check(db.journal().size() == 1 && db.journal()[0].toMap()["result"] == 1, "It can be corrected");
+            db.removeJournalEntry(page);
+            check(db.journal().isEmpty(), "And removed");
+
+            const auto pupil = db.saveStudent({{"name", " Zoé "}, {"elo", 1300}});
+            db.addHomework(pupil, "u-1", "Fourchettes", "2026-12-01", {{"items", QVariantList{QVariantMap{{"fen", "x"}}}}});
+            check(db.returnHomework("inconnu", {}) == 0 && db.returnHomework("u-1", {{"answers", QVariantList{QVariantMap{{"ok", true}}}}}) == pupil,
+                  "Answers find the homework they belong to");
+            const auto work = db.homework(pupil)[0].toMap();
+            check(!work["returned"].toString().isEmpty() && work["answers"].toMap()["answers"].toList().size() == 1, "They are read back");
+            db.removeStudent(pupil);
+            check(db.students().isEmpty() && db.homework(pupil).isEmpty(), "A pupil leaves with their homework");
+
+            t64::Game chapter;
+            chapter.tags["Site"] = "https://lichess.org/study/abcdefgh/ijklmnop";
+            const auto study = db.save(chapter);
+            check(db.lichessChapters("abcdefgh").value("abcdefgh/ijklmnop") == study && db.lichessChapters("zzzzzzzz").isEmpty(),
+                  "A Lichess chapter is found by its address");
         }
         std::cout << checks << " storage checks passed\n";
         return 0;

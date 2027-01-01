@@ -3,6 +3,7 @@
 // puis son arbre, ses choix au fil des ans, ses faiblesses observées et ses sorties de
 // mon répertoire.
 #include "controller.h"
+#include "diagram_html.h"
 #include "move_notation.h"
 #include <QFutureWatcher>
 #include <QJsonArray>
@@ -377,9 +378,8 @@ void Controller::loadGameAtPly(qint64 id, int ply) {
         navigate(line[size_t(ply)]);
 }
 
-namespace {
 // Un diagramme en HTML depuis une FEN, pour le PDF : cases colorées, pièces Unicode.
-QString diagram(const QString &fen, int cell = 24) {
+QString t64::diagramHtml(const QString &fen, int cell) {
     static const QString glyphs = "PNBRQKpnbrqk", unicode = "♙♘♗♖♕♔♟♞♝♜♛♚";
     QString html = "<table cellspacing='0' cellpadding='0' style='margin:4px 0'>";
     const auto ranks = fen.section(' ', 0, 0).split('/');
@@ -402,7 +402,6 @@ QString diagram(const QString &fen, int cell = 24) {
     }
     return html + "</table>";
 }
-} // namespace
 
 void Controller::exportOpponentPdf(const QString &url) {
     try {
@@ -450,7 +449,7 @@ void Controller::exportOpponentPdf(const QString &url) {
                             if (!move.isEmpty())
                                 node = g.playSan(node, move.toStdString());
                         }
-                        html += diagram(QString::fromStdString(g.nodes[node].fen));
+                        html += t64::diagramHtml(QString::fromStdString(g.nodes[node].fen));
                     } catch (const std::exception &) {
                         // Une ligne illisible perd son diagramme, pas le rapport entier.
                     }
@@ -567,7 +566,7 @@ QString Controller::matchSheet(bool white, qint64 repertoire, const QString &rem
             } catch (const std::exception &) {
                 // Une ligne illisible garde son texte, sans diagramme juste.
             }
-            html += "<td width='33%' valign='top'>" + diagram(QString::fromStdString(game.nodes[size_t(node)].fen), 21) + "<b>" +
+            html += "<td width='33%' valign='top'>" + t64::diagramHtml(QString::fromStdString(game.nodes[size_t(node)].fen), 21) + "<b>" +
                     esc(row["line"].toString()) + "</b><br>" +
                     esc(counted(tr("%1 partie(s) · %2 %").arg(row["games"].toInt()).arg(row["score"].toInt()))) +
                     (repertoire > 0 ? "<br>" + esc(answer.isEmpty() ? tr("Rien de prévu dans votre répertoire")

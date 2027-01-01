@@ -46,6 +46,16 @@ TDialog {
         {key:"piece",name:qsTr("Une pièce contre des pions"),detail:qsTr("Une pièce légère de plus, avec ou sans compensation en pions.")},
         {key:"bishops",name:qsTr("La paire de fous"),detail:qsTr("Deux fous contre fou et cavalier, à pions égaux.")}
     ]
+    readonly property string kind:["","convert","hold","resist","random","mini"][tabs.currentIndex]
+    // Le matériel, côté fort d'abord ; « draw » donne le camp qui se défend.
+    readonly property var materials:[
+        ["KPvK",qsTr("Roi et pion contre roi"),1],["KPPvKP",qsTr("Deux pions contre un"),1],["KQvKP",qsTr("Dame contre pion"),0],
+        ["KRvKP",qsTr("Tour contre pion"),0],["KRPvKR",qsTr("Tour et pion contre tour"),1],["KRPPvKRP",qsTr("Tours, deux pions contre un"),1],
+        ["KBPvKB",qsTr("Fou et pion contre fou"),1],["KNPvKN",qsTr("Cavalier et pion contre cavalier"),1],["KBPvKN",qsTr("Fou et pion contre cavalier"),1],
+        ["KRBvKR",qsTr("Tour et fou contre tour"),1],["KQvKR",qsTr("Dame contre tour"),0],["KQPvKQ",qsTr("Dame et pion contre dame"),1],
+        ["KBNvK",qsTr("Fou et cavalier contre roi"),0]].reduce((all,m)=>all.concat([{key:m[0]+":win",material:m[0],goal:"win",name:m[1],detail:qsTr("à gagner")}],
+            m[2]?[{key:m[0]+":draw",material:m[0],goal:"draw",name:m[1],detail:qsTr("à tenir nulle")}]:[]),[])
+    function resisted(){const r=results["resist:"+strengths[strength.currentIndex]];return r&&r.tries?[controller.counted(qsTr("%1 essai(s)").arg(r.tries)),controller.counted(qsTr("record : %1 coup(s)").arg(r.best||0)),r.wins?controller.counted(qsTr("%1 sauvée(s)").arg(r.wins)):""].filter(Boolean).join(" · "):""}
     readonly property var strengths:[1000,1400,1800,2200,0]
     readonly property bool playable:!!(backend&&backend.preferences.enginePath)&&!backend.busy
     property bool searching:false
@@ -81,19 +91,29 @@ TDialog {
     ColumnLayout {
         anchors.fill:parent;spacing:10
         TabBar {
-            id:tabs;objectName:"playTabs";Layout.fillWidth:true
+            id:tabs;objectName:"playTabs";visible:!choice.visible;Layout.fillWidth:true
             TTabButton {text:qsTr("Finales")}
             TTabButton {objectName:"convertTab";text:qsTr("Convertir")}
             TTabButton {objectName:"holdTab";text:qsTr("Tenir la nulle")}
+            TTabButton {objectName:"resistTab";text:qsTr("Résister")}
+            TTabButton {objectName:"randomTab";text:qsTr("Au hasard")}
             TTabButton {objectName:"miniTab";text:qsTr("Mini-jeux")}
+        }
+        // Six onglets ne tiennent pas sur un téléphone.
+        TComboBox {
+            id:choice;visible:!!controller.preferences.touch;Layout.fillWidth:true
+            model:Array.from(tabs.contentChildren,t=>t.text)
+            currentIndex:tabs.currentIndex;onActivated:i=>tabs.currentIndex=i
         }
         RowLayout {
             visible:tabs.currentIndex>0;Layout.fillWidth:true;spacing:8
             Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;color:palette.placeholderText
                 text:root.searching?qsTr("Recherche d’une position dans vos bases…"):tabs.currentIndex===1?qsTr("Une position tirée de vos bases, où vous avez l’avantage : il reste à gagner.")
-                    :tabs.currentIndex===2?qsTr("Vous avez un peu moins : la nulle suffit."):qsTr("De courtes parties pour apprendre à compter les temps et à coordonner ses pièces.")}
+                    :tabs.currentIndex===2?qsTr("Vous avez un peu moins : la nulle suffit.")
+                    :tabs.currentIndex===3?qsTr("Une position perdue de vos bases. Tenez le plus longtemps possible : chaque coup compte pour votre record.")
+                    :tabs.currentIndex===4?qsTr("Une position nouvelle à chaque fois, avec le matériel choisi. Les tables de finales garantissent qu’elle se gagne, ou se tient."):qsTr("De courtes parties pour apprendre à compter les temps et à coordonner ses pièces.")}
             Label {text:qsTr("Force")}
-            TComboBox {id:strength;objectName:"exerciseStrength";implicitWidth:130*root.backend.preferences.uiScale;currentIndex:tabs.currentIndex===3?1:3
+            TComboBox {id:strength;objectName:"exerciseStrength";implicitWidth:130*root.backend.preferences.uiScale;currentIndex:root.kind==="mini"?1:3
                 model:root.strengths.map(e=>e?qsTr("Elo %1").arg(e):qsTr("Sans retenue"))}
         }
         ScrollView {
@@ -101,14 +121,15 @@ TDialog {
             ColumnLayout {
                 width:extra.availableWidth-10;spacing:0
                 Rows {
-                    model:tabs.currentIndex===3?root.games:tabs.currentIndex>0?root.advantages:[]
+                    model:({convert:root.advantages,hold:root.advantages,resist:[{key:"any",name:qsTr("Une position perdue"),detail:""}],random:root.materials,mini:root.games})[root.kind]||[]
                     Entry {
                         required property var modelData
                         required property int index
-                        readonly property string kind:tabs.currentIndex===3?"mini":tabs.currentIndex===1?"convert":"hold"
+                        readonly property string kind:root.kind
                         objectName:kind+index;Layout.fillWidth:true;name:modelData.name
-                        detail:[modelData.detail,root.tally(kind+":"+modelData.key)].filter(Boolean).join(" · ")
+                        detail:[modelData.detail,kind==="resist"?root.resisted():root.tally(kind+":"+modelData.key)].filter(Boolean).join(" · ")
                         onChosen:{
+                            if(kind==="random"){root.searching=true;root.backend.requestRandomEndgame(modelData.material,modelData.goal,root.strengths[strength.currentIndex]);return}
                             if(kind!=="mini"){root.search(kind,modelData.key);return}
                             root.backend.startEndgame("mini:"+modelData.key,modelData.fen,modelData.white,modelData.goal,0,root.strengths[strength.currentIndex]);root.close()
                         }

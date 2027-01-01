@@ -15,15 +15,6 @@
 
 namespace t64 {
 namespace {
-QString json(const QVariant &value) {
-    return QString::fromUtf8(QJsonDocument::fromVariant(value).toJson(QJsonDocument::Compact));
-}
-QVariant decoded(const QVariant &value) {
-    QJsonParseError error;
-    auto doc = QJsonDocument::fromJson(value.toString().toUtf8(), &error);
-    require(error.error == QJsonParseError::NoError, "Résultat d’analyse illisible.");
-    return doc.toVariant();
-}
 } // namespace
 void Database::upgradeV7(int originalVersion) {
     if (originalVersion >= 7)
@@ -156,7 +147,37 @@ void Database::upgradeV20(int originalVersion) {
         throw;
     }
 }
-void Database::recordGameReview(qint64 job, qint64 game, int depth) {
+// Le moteur qui a jugé chaque partie, les versions d'une étude, le carnet et les élèves.
+void Database::upgradeV21(int originalVersion) {
+    if (originalVersion >= 21)
+        return;
+    sql("SAVEPOINT schema21");
+    try {
+        if (!db_.record("game_reviews").contains("engine"))
+            sql("ALTER TABLE game_reviews ADD COLUMN engine TEXT");
+        // Les états passés d'une étude qu'on retravaille, pour pouvoir y revenir.
+        sql("CREATE TABLE IF NOT EXISTS game_versions(id INTEGER PRIMARY KEY,"
+            "game INTEGER NOT NULL REFERENCES games(id) ON DELETE CASCADE,saved TEXT NOT NULL,pgn TEXT NOT NULL)");
+        sql("CREATE INDEX IF NOT EXISTS game_versions_game ON game_versions(game,id)");
+        // Le carnet de tournoi : ce que la partie ne dit pas, sommeil, humeur, heure d'arrivée.
+        sql("CREATE TABLE IF NOT EXISTS journal(id INTEGER PRIMARY KEY,date TEXT NOT NULL,event TEXT NOT NULL,"
+            "round TEXT NOT NULL,sleep REAL,mood INTEGER,energy INTEGER,result REAL,opponent INTEGER,note TEXT NOT NULL)");
+        // L'entraîneur : ses élèves, et les devoirs donnés avec ce qui en est revenu.
+        sql("CREATE TABLE IF NOT EXISTS students(id INTEGER PRIMARY KEY,name TEXT NOT NULL,elo INTEGER NOT NULL DEFAULT 0,"
+            "note TEXT NOT NULL DEFAULT '')");
+        sql("CREATE TABLE IF NOT EXISTS homework(id INTEGER PRIMARY KEY,uuid TEXT NOT NULL UNIQUE,"
+            "student INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,title TEXT NOT NULL,created TEXT NOT NULL,"
+            "due TEXT NOT NULL DEFAULT '',content TEXT NOT NULL,answers TEXT NOT NULL DEFAULT '',returned TEXT NOT NULL DEFAULT '')");
+        sql("CREATE INDEX IF NOT EXISTS homework_student ON homework(student,id)");
+        sql("PRAGMA user_version=21");
+        sql("RELEASE schema21");
+    } catch (...) {
+        sql("ROLLBACK TO schema21");
+        sql("RELEASE schema21");
+        throw;
+    }
+}
+void Database::recordGameReview(qint64 job, qint64 game, int depth, const QString &engine) {
     const auto stored = analysisJob(job, true);
     auto games = parsePgn(stored["pgn"].toString().toStdString());
     if (games.size() != 1)
@@ -195,7 +216,7 @@ void Database::recordGameReview(qint64 job, qint64 game, int depth) {
     write.prepare("INSERT INTO game_reviews(game,depth,white_all,white_opening,white_middlegame,"
                   "white_endgame,black_all,black_opening,black_middlegame,black_endgame,white_moves,"
                   "black_moves,white_blunders,white_mistakes,white_inaccuracies,black_blunders,"
-                  "black_mistakes,black_inaccuracies) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) "
+                  "black_mistakes,black_inaccuracies,engine) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) "
                   "ON CONFLICT(game) DO UPDATE SET depth=excluded.depth,"
                   "reviewed=strftime('%Y-%m-%dT%H:%M:%fZ','now'),white_all=excluded.white_all,"
                   "white_opening=excluded.white_opening,white_middlegame=excluded.white_middlegame,"
@@ -205,7 +226,7 @@ void Database::recordGameReview(qint64 job, qint64 game, int depth) {
                   "black_moves=excluded.black_moves,white_blunders=excluded.white_blunders,"
                   "white_mistakes=excluded.white_mistakes,white_inaccuracies=excluded.white_inaccuracies,"
                   "black_blunders=excluded.black_blunders,black_mistakes=excluded.black_mistakes,"
-                  "black_inaccuracies=excluded.black_inaccuracies");
+                  "black_inaccuracies=excluded.black_inaccuracies,engine=excluded.engine");
     write.addBindValue(game);
     write.addBindValue(depth);
     for (int side = 0; side < 2; ++side) {
@@ -220,6 +241,7 @@ void Database::recordGameReview(qint64 job, qint64 game, int depth) {
         write.addBindValue(summary.mistakes[side]);
         write.addBindValue(summary.inaccuracies[side]);
     }
+    write.addBindValue(engine.isEmpty() ? QVariant() : QVariant(engine));
     run(write);
     QSqlQuery skills(db_);
     skills.prepare("INSERT OR REPLACE INTO review_skills VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)");
@@ -278,14 +300,20 @@ void Database::recordGameReview(qint64 job, qint64 game, int depth) {
 }
 void Database::fillWinningPositions() {
     QSqlQuery q(db_);
-    require(q.exec("SELECT MAX(j.id),j.game,r.depth FROM analysis_jobs j JOIN game_reviews r ON r.game=j.game "
+    require(q.exec("SELECT MAX(j.id),j.game,r.depth,j.config FROM analysis_jobs j JOIN game_reviews r ON r.game=j.game "
                    "WHERE j.status='completed' AND j.game NOT IN(SELECT game FROM review_peaks) GROUP BY j.game"),
             q.lastError().text());
-    std::vector<std::array<qint64, 3>> jobs;
+    struct Job {
+        qint64 id, game;
+        int depth;
+        QString engine;
+    };
+    std::vector<Job> jobs;
     while (q.next())
-        jobs.push_back({q.value(0).toLongLong(), q.value(1).toLongLong(), q.value(2).toLongLong()});
-    for (const auto &[job, game, depth] : jobs)
-        together("game_review", [&] { recordGameReview(job, game, int(depth)); });
+        jobs.push_back({q.value(0).toLongLong(), q.value(1).toLongLong(), q.value(2).toInt(),
+                        decoded(q.value(3)).toMap().value("enginePath").toString()});
+    for (const auto &job : jobs)
+        together("game_review", [&] { recordGameReview(job.id, job.game, job.depth, job.engine); });
 }
 qint64 Database::createAnalysisJob(const QString &pgn, const QVariantMap &config, bool variations,
                                    int total, qint64 gameId) {
@@ -414,7 +442,8 @@ void Database::writeAnalysisStatus(qint64 id, const QString &status, const QStri
     if (!origin.next())
         return;
     const auto game = origin.value(0).toLongLong();
-    const int depth = decoded(origin.value(1)).toMap().value("depth").toInt();
+    const auto config = decoded(origin.value(1)).toMap();
+    const int depth = config.value("depth").toInt();
     if (game <= 0 || depth <= 0)
         return;
     // Une analyse menée à son terme fait avancer la profondeur de sa partie d'origine,
@@ -428,7 +457,7 @@ void Database::writeAnalysisStatus(qint64 id, const QString &status, const QStri
     // Le bilan chiffré est calculé ici, une fois, pendant que les évaluations sont sous
     // la main. Un échec ne doit pas annuler l'analyse elle-même, qui est bien terminée.
     try {
-        together("game_review", [&] { recordGameReview(id, game, depth); });
+        together("game_review", [&] { recordGameReview(id, game, depth, config.value("enginePath").toString()); });
     } catch (const std::exception &) {
     }
 }

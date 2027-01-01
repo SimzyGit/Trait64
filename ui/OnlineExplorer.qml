@@ -67,7 +67,7 @@ ColumnLayout {
             id: base
             objectName: "onlineBase"
             width: root.s(150)
-            model: [qsTr("Lichess"), qsTr("Maîtres"), qsTr("Finales (7 pièces)"), qsTr("Analyse dans le nuage"), "chessdb.cn"]
+            model: [qsTr("Lichess"), qsTr("Maîtres"), qsTr("Finales (8 pièces)"), qsTr("Analyse dans le nuage"), "chessdb.cn"]
             onActivated: root.ask()
         }
         TComboBox {

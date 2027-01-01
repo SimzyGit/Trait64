@@ -83,7 +83,8 @@ ApplicationWindow {
     onPlayingNowChanged:if(!playingNow)coachWarning=null
     LazyDialog {id:commandsMenu; CommandsMenu {objectName:"commandsMenu"; tabs:win.ribbonTabs; prefs:controller.preferences}}
     DayPlan {id:dayPlan;backend:controller;themeLabel:tag=>puzzlesDialog.themeLabel(tag)
-        onTool:name=>({stoyko:stoykoDialog,mind:mindDialog,formations:formationsDialog,endgames:endgamesDialog})[name]?({stoyko:stoykoDialog,mind:mindDialog,formations:formationsDialog,endgames:endgamesDialog})[name].open():mindDialog.load().openMode("MindJudge.qml")}
+        onTool:name=>{const dialog=({stoyko:stoykoDialog,mind:mindDialog,formations:formationsDialog,endgames:endgamesDialog,repertoires:repertoiresDialog,play:playDialog,review:reviewDialog,programme:programmeDialog})[name]
+            if(dialog)dialog.open();else mindDialog.load().openMode("MindJudge.qml")}}
     // Le handicap : la position de départ sans une pièce du camp du moteur (pion f,
     // cavalier b, tour a, dame), le roque perdu avec la tour.
     function applyOdds(kind, engineWhite) {
@@ -134,6 +135,7 @@ ApplicationWindow {
             {title: qsTr("Édition"), items: [
                 {text: qsTr("Annuler", "modification"), icon: "undo", quick: true, on: function() { return controller.state.canUndo }, run: function() { controller.undo() }},
                 {text: qsTr("Rétablir"), icon: "redo", quick: true, on: function() { return controller.state.canRedo }, run: function() { controller.redo() }},
+                {name: "ribbonVersions", text: qsTr("Versions de l’étude…"), icon: "restore", run: function() { versionsDialog.open() }},
                 {text: qsTr("Marque-pages…"), icon: "tag", hint: qsTr("Ctrl+D marque la position affichée"), run: function() { bookmarksDialog.open() }},
                 {text: qsTr("Éditer la position…"), icon: "board", run: function() { positionEditor.open() }}]},
             {title: qsTr("Partie"), items: [
@@ -178,6 +180,9 @@ ApplicationWindow {
                 {text: qsTr("Tournois de la bibliothèque…"), icon: "trophy", run: function() { tournamentFinder.open() }},
                 {text: qsTr("Organiser un tournoi…"), icon: "trophy", run: function() { clubTournament.open() }},
                 {name: "ribbonLichess", text: qsTr("Jouer sur Lichess…"), icon: "play", run: function() { onlinePlay.open() }},
+                {name: "ribbonArenas", text: qsTr("Arènes Lichess…"), icon: "trophy", run: function() { arenasDialog.open() }},
+                {name: "ribbonTeams", text: qsTr("Interclubs…"), icon: "players", run: function() { teamsDialog.open() }},
+                {name: "ribbonJournal", text: qsTr("Carnet de tournoi…"), icon: "note", run: function() { journalDialog.open() }},
                 {name: "ribbonLeague", text: qsTr("Ligue…"), icon: "trophy", run: function() { leagueDialog.open() }},
                 {name: "ribbonSimul", text: qsTr("Simultanée…"), icon: "grid", run: function() { simulDialog.open() }},
                 {text: qsTr("Graphiques de la sélection…"), icon: "chart", run: function() { libraryCharts.open() }},
@@ -203,6 +208,7 @@ ApplicationWindow {
                 {text: qsTr("Animer la partie en GIF…"), icon: "play", run: function() { gifDialog.open() }},
                 {text: qsTr("Partie en vidéo verticale…"), icon: "play", run: function() { videoDialog.open() }},
                 {text: qsTr("Exporter l’étude en PDF…"), icon: "pdf", run: function() { pdfOptions.open() }},
+                {name: "ribbonStudyUpdate", text: qsTr("Actualiser depuis Lichess"), icon: "import", on: function() { return controller.state.fen !== "" && controller.openLichessStudy() !== "" }, run: function() { controller.updateLichessStudy() }},
                 {text: qsTr("Envoyer vers une étude Lichess…"), icon: "export", run: function() { lichessStudyDialog.open() }},
                 {text: qsTr("Exporter cette étude"), icon: "export", run: function() { win.openExport(false) }}]}]},
         {title: qsTr("Moteur"), groups: [
@@ -212,6 +218,7 @@ ApplicationWindow {
                 {name: "ribbonDeep", text: qsTr("Analyse profonde…"), icon: "openings", large: true, run: function() { deepDialog.open() }},
                 {text: qsTr("Analyses en arrière-plan…"), icon: "queue", large: true, run: function() { analysisQueueDialog.open() }}]},
             {title: qsTr("Moteurs"), items: [
+                {name: "ribbonEngines", text: qsTr("Mes moteurs…"), icon: "engine", large: true, run: function() { enginesDialog.open() }},
                 {text: qsTr("Comparer plusieurs moteurs…"), icon: "compare", run: function() { compareDialog.open() }},
                 {text: qsTr("Tournoi de moteurs…"), icon: "trophy", run: function() { tournamentDialog.open() }},
                 {text: qsTr("Télécharger un moteur…"), icon: "download", run: function() { engineCatalog.open() }}]},
@@ -240,6 +247,10 @@ ApplicationWindow {
                 // Le mode entraîneur : sans ce bouton, le ruban n'y donnait aucun accès.
                 {text: qsTr("Rédiger la question…"), icon: "pencil", on: function() { return !controller.state.training && controller.state.node > 0 }, run: function() { questionEditor.load().edit() }},
                 {text: qsTr("Répondre aux questions de l’étude"), icon: "help", on: function() { return !controller.busy }, run: function() { controller.startQuestions() }}]},
+            {title: qsTr("Entraîneur"), items: [
+                {name: "ribbonCoach", text: qsTr("Mes élèves…"), icon: "players", large: true, run: function() { coachDialog.open() }},
+                {name: "ribbonHomework", text: qsTr("Mes devoirs…"), icon: "pencil", run: function() { homeworkDialog.open() }},
+                {name: "ribbonProgramme", text: qsTr("Préparer un tournoi…"), icon: "trophy", run: function() { programmeDialog.open() }}]},
             {title: qsTr("Révision"), items: [
                 {text: qsTr("Réviser la prochaine carte"), icon: "cards", large: true, on: function() { return (controller.stats.due || 0) > 0 }, run: function() { controller.nextDueCard() }},
                 {text: qsTr("Réviser un répertoire…"), icon: "studies", run: function() { repertoiresDialog.open() }},
@@ -800,7 +811,7 @@ ApplicationWindow {
                                     TButton {objectName:"toggleEngineAnalysis";visible:!!controller.preferences.enginePath;text:controller.state.analysis?qsTr("Arrêter"):qsTr("Analyser");accent:!controller.state.analysis;enabled:!controller.state.training;onClicked:controller.toggleAnalysis()}
                                     }
                                 }
-                                EngineMenu {id:engineMenu;onMore:engineCatalog.open();onSettings:settingsDialog.open()}
+                                EngineMenu {id:engineMenu;onMore:engineCatalog.open();onSettings:enginesDialog.open()}
                                 // Le nuage de Lichess, tant qu'il voit plus loin que le moteur local.
                                 RowLayout {objectName:"cloudEvalRow";Layout.fillWidth:true;spacing:8
                                     readonly property var c:controller.cloudEval
@@ -1985,7 +1996,7 @@ objectName:"analysisSplit"
     Native.FileDialog {id:diagnosticDialog;title:qsTr("Enregistrer le journal de diagnostic");fileMode:Native.FileDialog.SaveFile;defaultSuffix:"txt";nameFilters:[qsTr("Texte (*.txt)")];onAccepted:controller.exportDiagnostic(selectedFile.toString())}
     Native.FileDialog {id:backupDialog;title:qsTr("Créer une sauvegarde complète");fileMode:Native.FileDialog.SaveFile;defaultSuffix:"sqlite";nameFilters:[qsTr("Bibliothèque Trait64 (*.sqlite)")];onAccepted:controller.backup(selectedFile.toString())}
     Native.FileDialog {id:openDatabaseDialog;title:qsTr("Ouvrir une bibliothèque Trait64");nameFilters:[qsTr("Bibliothèque Trait64 (*.sqlite)")];onAccepted:controller.openBackup(selectedFile.toString())}
-    Native.FileDialog {id:engineFileDialog;title:qsTr("Choisir l’exécutable Stockfish ou UCI");onAccepted:controller.setPreference("enginePath",selectedFile.toString())}
+    Native.FileDialog {id:engineFileDialog;title:qsTr("Choisir l’exécutable Stockfish ou UCI");onAccepted:controller.addEngineFile(selectedFile.toString())}
 
     TDialog {id:fenDialog;objectName:"fenDialog";title:qsTr("Charger une position FEN");anchors.centerIn:parent;width:Math.min(650,win.width-32);height:Math.min(340,win.height-32);modal:true;standardButtons:Dialog.Ok|Dialog.Cancel
         ScrollView {id:fenDialogViewport;anchors.fill:parent;contentWidth:availableWidth;clip:true;ScrollBar.horizontal.policy:ScrollBar.AlwaysOff
@@ -2181,6 +2192,16 @@ objectName:"analysisSplit"
     LazyDialog {id:namesDialog;Names {objectName:"namesDialog";backend:controller}}
     LazyDialog {id:liveDialog;Live {objectName:"liveDialog";backend:controller}}
     LazyDialog {id:togetherDialog;Together {objectName:"togetherDialog";backend:controller}}
+    LazyDialog {id:coachDialog;Coach {objectName:"coachDialog";backend:controller;themes:puzzlesDialog.themes.filter(t=>t.tag)}}
+    LazyDialog {id:homeworkDialog;Homework {objectName:"homeworkDialog";backend:controller}}
+    Connections {target:controller
+        function onHomeworkOpened(index){homeworkDialog.load().show(index)}
+        function onHomeworkReturned(student){coachDialog.load().show(student)}}
+    LazyDialog {id:journalDialog;Journal {objectName:"journalDialog";backend:controller}}
+    LazyDialog {id:teamsDialog;ClubTeams {objectName:"teamsDialog";backend:controller}}
+    LazyDialog {id:arenasDialog;Arenas {objectName:"arenasDialog";backend:controller;onPlay:onlinePlay.open()}}
+    LazyDialog {id:versionsDialog;Versions {objectName:"versionsDialog";backend:controller}}
+    LazyDialog {id:programmeDialog;Programme {objectName:"programmeDialog";backend:controller;plan:dayPlan}}
     LazyDialog {id:upcomingDialog;Upcoming {objectName:"upcomingTournaments";backend:controller}}
     LazyDialog {id:nearbyDialog;Nearby {objectName:"nearbyDialog";backend:controller}}
     LazyDialog {id:movePicker;MovePicker {objectName:"movePicker";backend:controller}}
@@ -2190,6 +2211,7 @@ objectName:"analysisSplit"
     LazyDialog {id:duelDialog;ComparePlayers {objectName:"duelDialog";backend:controller}}
     LazyDialog {id:plansDialog;Plans {objectName:"plansDialog";backend:controller}}
     LazyDialog {id:sideTreesDialog;SideTrees {objectName:"sideTreesDialog";backend:controller}}
+    LazyDialog {id:enginesDialog;EnginesDialog {objectName:"enginesDialog";backend:controller;onBrowse:engineFileDialog.open();onDownload:engineCatalog.open();onRemote:remoteEngineDialog.open();onSettings:settingsDialog.open()}}
     LazyDialog {id:remoteEngineDialog;RemoteEngine {objectName:"remoteEngineDialog";backend:controller}}
     LazyDialog {id:similarDialog;Similar {objectName:"similarDialog";backend:controller}}
     // La suppression d'une base, confirmée : son nom, son nombre de parties, ce qui part à
@@ -2324,7 +2346,7 @@ objectName:"analysisSplit"
     }
     LazyDialog {id:appearanceDialog;Appearance {objectName:"appearanceDialog";backend:controller}}
     LazyDialog {id:settingsDialog;SettingsDialog {objectName:"settingsDialog";shell:win
-        onChooseEngine:engineFileDialog.open();onRemoteEngine:remoteEngineDialog.open();onMoreEngines:engineCatalog.open()
+        onChooseEngine:engineFileDialog.open();onRemoteEngine:remoteEngineDialog.open();onAllEngines:enginesDialog.open();onMoreEngines:engineCatalog.open()
         onGuide:guideDialog.load().openAt(0);onTour:tourDialog.open()}}
     LazyDialog {id:helpDialog;TDialog {id:helpDialog;objectName:"helpDialog";title:qsTr("Bienvenue dans Trait64");anchors.centerIn:parent;width:Math.min(760,win.width-32);height:Math.min(700,win.height-32);modal:true;standardButtons:Dialog.Close
         ScrollView {id:helpScroll;anchors.fill:parent;contentWidth:availableWidth;clip:true
@@ -2356,7 +2378,8 @@ objectName:"analysisSplit"
             {title:qsTr("Joueurs suivis"),run:function(){followedDialog.open()}},
             {title:qsTr("Mes répertoires"),run:function(){repertoiresDialog.open()}},
             {title:qsTr("Préparation par position"),run:function(){preparationDialog.open()}},
-            {title:qsTr("Moteurs et profils"),run:function(){settingsDialog.open()}},
+            {title:qsTr("Mes moteurs"),run:function(){enginesDialog.open()}},
+            {title:qsTr("Paramètres du moteur"),run:function(){settingsDialog.open()}},
             {title:qsTr("Comparer les moteurs"),run:function(){compareDialog.open()}},
             {title:qsTr("Tournoi de moteurs"),run:function(){tournamentDialog.open()}},
             {title:qsTr("Puzzles tactiques"),run:function(){puzzlesDialog.open()}},
@@ -2374,6 +2397,13 @@ objectName:"analysisSplit"
             {title:qsTr("Tournois en direct"),run:function(){liveDialog.open()}},
             {title:qsTr("Tournois de la bibliothèque"),run:function(){tournamentFinder.open()}},
             {title:qsTr("Jouer sur Lichess"),run:function(){onlinePlay.open()}},
+            {title:qsTr("Arènes Lichess"),run:function(){arenasDialog.open()}},
+            {title:qsTr("Mes élèves"),run:function(){coachDialog.open()}},
+            {title:qsTr("Mes devoirs"),run:function(){homeworkDialog.open()}},
+            {title:qsTr("Carnet de tournoi"),run:function(){journalDialog.open()}},
+            {title:qsTr("Interclubs"),run:function(){teamsDialog.open()}},
+            {title:qsTr("Préparer un tournoi"),run:function(){programmeDialog.open()}},
+            {title:qsTr("Versions de l’étude"),run:function(){versionsDialog.open()}},
             {title:qsTr("Ligue"),run:function(){leagueDialog.open()}},
             {title:qsTr("Simultanée"),run:function(){simulDialog.open()}},
             {title:qsTr("Structures de pions"),run:function(){formationsDialog.open()}},

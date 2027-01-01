@@ -235,6 +235,34 @@ void lessonChecks(Controller &c) {
               "The guest's move is played, seen from Black's side");
         ask("resign?" + guest, true);
         check(!c.state()["playing"].toBool() && c.studyPgn().contains("[Result \"1-0\"]"), "The guest may resign");
+        // Le duel : les mêmes puzzles des deux côtés, chacun à son rythme.
+        c.openNearby("duel");
+        ask("join?" + guest, true);
+        c.startNearbyDuel(60);
+        const auto race = body(ask("state?" + guest));
+        check(race["left"].toInt() > 50 && !race["legal"].toArray().isEmpty() && race["race"].toArray().size() == 2 && c.puzzles()["rush"].toMap()["active"].toBool(),
+              "A duel starts on both sides");
+        const auto fen = race["fen"].toString();
+        check(fen == c.state()["fen"].toString(), "With the same position");
+        ask("move?" + guest + "&uci=a1a1", true);
+        check(body(ask("state?" + guest))["errors"].toInt() == 0, "An illegal move costs nothing");
+        for (int i = 0; i < 3; ++i) { // des coups légaux au hasard finissent par se tromper
+            const auto now = body(ask("state?" + guest));
+            for (const auto &uci : now["legal"].toArray()) {
+                const auto after = body(ask("move?" + guest + "&uci=" + uci.toString(), true));
+                if (after["errors"].toInt() > now["errors"].toInt() || after["legal"].toArray().isEmpty() || after["fen"] != now["fen"])
+                    break;
+            }
+        }
+        const auto standings = c.nearby()["race"].toList();
+        check(standings.size() == 2, "The standings follow both players");
+        c.stopRush();
+        c.finishTraining();
+        const auto quiz = c.voiceQuiz(1);
+        check(!quiz["spoken"].toString().isEmpty() && quiz["answer"].toString().size() >= 4, "A light position is put into words");
+        QSignalSpy drill(&c, &Controller::drillReady);
+        c.requestRandomEndgame("KRPvKR;rm", "win", 0);
+        check(drill.isEmpty(), "An endgame is named by its pieces only");
         c.closeNearby();
         check(!c.nearby()["on"].toBool(), "Sharing stops");
     }

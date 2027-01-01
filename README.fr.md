@@ -134,6 +134,7 @@ Ou bien, depuis la [page des versions](https://github.com/SimzyGit/Trait64/relea
 | Votre système | Fichier | Installation |
 | --- | --- | --- |
 | Windows 10 ou 11 (64 bits) | `Trait64-…-windows-x86_64.zip` | décompressez, lancez `trait64.exe` |
+| Windows 11 (ARM) | `Trait64-…-windows-arm64.zip` | décompressez, lancez `trait64.exe` |
 | macOS (puce Apple) | `Trait64-…-macos-arm64.dmg` | ouvrez l’image, glissez dans Applications |
 | macOS (puce Intel) | `Trait64-…-macos-x86_64.dmg` | ouvrez l’image, glissez dans Applications |
 | Debian 12 · 13 | `trait64_…_debianXX_amd64.deb` | `sudo apt install ./fichier.deb` |

@@ -51,11 +51,19 @@ TDialog {
                 Label {text:qsTr("Plateau incliné (3D)")}
                 TSpinBox {objectName:"boardTiltControl";from:0;to:40;stepSize:5;value:root.backend.preferences.boardTilt||0;textFromValue:function(v){return v+"°"};onValueModified:root.backend.setPreference("boardTilt",value)}
             }
+            TButton {objectName:"relief3d";text:qsTr("Échiquier 3D : pièces en volume et plateau incliné");onClicked:{root.backend.setPreference("pieceStyle","relief");root.backend.setPreference("boardTilt",25)}}
+            RowLayout {spacing:8
+                Label {text:qsTr("Déplacement des pièces")}
+                TComboBox {id:moveSpeed;objectName:"moveSpeedControl";translateOptions:false;readonly property var times:[0,70,140,280,500];enabled:!root.backend.preferences.reduceMotion
+                    model:[qsTr("Immédiat"),qsTr("Vif"),qsTr("Normal"),qsTr("Lent"),qsTr("Très lent")]
+                    currentIndex:{let best=0;for(let i=1;i<times.length;++i)if(Math.abs(times[i]-root.backend.preferences.moveSpeed)<Math.abs(times[best]-root.backend.preferences.moveSpeed))best=i;return best}
+                    onActivated:root.backend.setPreference("moveSpeed",times[currentIndex])}
+            }
             TCheckBox {text:qsTr("Réduire les animations");checked:root.backend.preferences.reduceMotion;onToggled:root.backend.setPreference("reduceMotion",checked)}
             TButton {text:qsTr("Rétablir la largeur des panneaux");onClicked:root.backend.setPreference("analysisPanelRatio",.58)}
             Label {text:qsTr("Jeu de pièces");font.bold:true}
             Flow {Layout.fillWidth:true;spacing:8
-                Repeater {model:[{key:"cburnett",label:"Classique"},{key:"merida",label:"Merida"},{key:"spatial",label:"Spatial"},{key:"pixel",label:"Pixel"},{key:"chessnut",label:"Chessnut"},{key:"fantasy",label:"Fantasy"},{key:"celtic",label:"Celtic"},{key:"mpchess",label:"MPChess"},{key:"rhosgfx",label:"RhosGFX"},{key:"kiwen-suwi",label:"Kiwen-suwi"},{key:"totoy",label:"Totoy"},{key:"papercut",label:"Papercut"},{key:"unicode",label:"Unicode"}]
+                Repeater {model:[{key:"cburnett",label:"Classique"},{key:"merida",label:"Merida"},{key:"spatial",label:"Spatial"},{key:"pixel",label:"Pixel"},{key:"chessnut",label:"Chessnut"},{key:"fantasy",label:"Fantasy"},{key:"celtic",label:"Celtic"},{key:"mpchess",label:"MPChess"},{key:"rhosgfx",label:"RhosGFX"},{key:"kiwen-suwi",label:"Kiwen-suwi"},{key:"totoy",label:"Totoy"},{key:"papercut",label:"Papercut"},{key:"relief",label:"Relief"},{key:"unicode",label:"Unicode"}]
                     delegate:Button { Accessible.name:Spoken.inside(contentItem)
                         required property var modelData
                         width:Math.max(122,122*root.backend.preferences.fontScale);height:Math.max(106,106*root.backend.preferences.fontScale)

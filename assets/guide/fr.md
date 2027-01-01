@@ -295,6 +295,8 @@ La **loupe**, en haut, trouve n'importe quelle fonction par son nom ; la roue de
 - **Depuis une autre application** : partagez un PGN ou un lien Lichess vers Trait64, ou ouvrez un fichier `.pgn` : la partie s'ouvre.
 - **Appui long sur l'icône** : puzzle du jour, partie, scan d'un diagramme, pendule. Un widget « Puzzle du jour » se pose aussi sur l'écran d'accueil.
 - **Batterie** : le moteur s'arrête quand vous quittez l'application ; *Paramètres → Cœurs utilisés* le rend plus sobre.
+- **Rappel quotidien** : *Paramètres → Rappel quotidien* choisit l'heure. La notification ne part que s'il reste des cartes à réviser.
+- **Tablette** : en paysage, les onglets passent sur le côté et l'accueil se range sur deux colonnes.
 
 ## L'échiquier
 
@@ -313,6 +315,7 @@ La **loupe**, en haut, trouve n'importe quelle fonction par son nom ; la roue de
 - **Lignes du moteur** : de 1 à 100, comme dans ChessBase. Les boutons − et + du panneau Moteur les changent pendant l'analyse ; plus de lignes coûtent de la profondeur.
 - **Deux échiquiers côte à côte** (*Affichage → Deux échiquiers côte à côte*) : le panneau *Second échiquier* montre une autre étude ouverte à gauche du principal. Le moteur, l'arbre et la notation suivent l'échiquier actif ; un clic sur le second (ou *Rendre actif*) les échange.
 - **Fenêtres détachées et dispositions** : *Affichage → Détacher dans une fenêtre* ouvre l'échiquier, la notation ou la courbe du bilan dans une fenêtre à part, pour un second écran. *Affichage → Dispositions de travail…* enregistre la place de l'échiquier, la hauteur des panneaux et l'onglet de notation sous un nom, et les réapplique.
+- **Échiquier 3D** (*Affichage → Pièces, échiquier et couleurs*) : des pièces en volume sur un échiquier incliné. Les mêmes pièces servent aussi à plat. *Déplacement des pièces* règle leur vitesse, d'immédiate à très lente.
 
 ## La notation et les variantes
 
@@ -340,6 +343,7 @@ Chaque étude ouverte a son onglet, jusqu'à seize ; ils sont retrouvés au red�
 - **Test SPRT** : dans *Tournoi de moteurs*, entre deux moteurs, choisissez un écart d'Elo ; le match s'arrête dès que la réponse est sûre à 95 %.
 - **Moteur d'un autre ordinateur** (*Paramètres*) : il calcule là-bas par SSH, les lignes s'affichent ici. La clé SSH doit déjà être en place.
 - **Humains** (onglet à côté de *Moteur*) : ce que joueraient des joueurs de votre niveau d'après Maia-3, avec la part de chaque coup. L'analyse lancée, il dit si la position est facile, difficile ou piégeuse, donne l'issue probable entre joueurs de cette force, et trace à partir de quel Elo le bon coup est trouvé. *Joueurs de…* change de niveau.
+- **Mes moteurs** (menu du moteur) : un moteur pour l'analyse, un pour les bilans, un pour jouer. *Mesurer la vitesse* essaie plusieurs nombres de fils pendant quelques secondes et dit lequel prendre.
 
 ## Comprendre ses erreurs
 
@@ -352,6 +356,10 @@ Sur un coup fautif, l'échiquier montre le coup joué (flèche rouge), le meille
 **À travailler d'abord** : dans le *Bilan*, les fautes que les joueurs de votre niveau évitent d'ordinaire. Ce sont elles qui rapportent le plus. *Puzzles → Vos propres fautes* les propose aussi en exercices.
 
 Ces explications viennent des suites calculées par le moteur : un calcul plus long peut dire autre chose.
+
+**Second avis…** : dans le *Bilan*, un autre moteur refait la partie ; seuls s'affichent les coups qu'ils ne jugent pas pareil. Votre bilan reste celui du premier.
+
+**Temps par coup** : si la partie garde ses pendules, une courbe sous celle du bilan montre le temps passé à chaque coup, et le nombre de fautes jouées plus vite que d'habitude.
 
 ## La bibliothèque
 
@@ -393,6 +401,9 @@ La page *Études* montre l'arborescence de votre dossier de PGN : dossiers à d�
 
 *Exporter cette étude* (dans le menu ⋮ de l'analyse ou par Ctrl+K) écrit l'étude en PGN, la position en EPD, ou l'étude en **page HTML autonome** qui se consulte dans n'importe quel navigateur, sans Trait64.
 
+- **Versions d'une étude** (*Accueil → Versions de l’étude…*) : Trait64 garde son état au début de chaque séance. Ouvrir une version remplace l'étude à l'écran ; enregistrez pour la garder, annulez pour revenir.
+- **Actualiser depuis Lichess** : un chapitre venu d'une étude Lichess se complète de ce qui y a été ajouté, sans toucher à vos propres notes.
+
 ## Ouvertures et répertoires
 
 - **Mes parties** : en haut du panneau *Arbre* de l'analyse, choisissez la bibliothèque entière ou vos parties, tous comptes réunis, avec les Blancs ou les Noirs. *Moteur* y ajoute l'avis de l'ordinateur sur chaque coup.
@@ -401,13 +412,16 @@ La page *Études* montre l'arborescence de votre dossier de PGN : dossiers à d�
 - **Dossier de la position** : ce qu'on y joue selon la cadence, le niveau et l'année, et les trajets habituels de chaque pièce dessinés sur l'échiquier.
 - *Comparer…* met deux répertoires côte à côte ; la *roue des ouvertures* montre tout un répertoire d'un coup d'œil, et un clic ouvre la ligne.
 - **Inscrits d'un tournoi** : ouvrez l'export Excel de Chess-Results dans la préparation, chaque joueur se prépare d'un clic.
-- L'onglet *Lichess* de l'analyse montre ce qui se joue sur Lichess ou chez les maîtres dans la position affichée, et les tables de finales à sept pièces (connexion nécessaire). Lichess demande pour cela un compte : dans *Fichier → Comptes Lichess et Chess.com*, *Se connecter avec Lichess* ouvre le navigateur, vous autorisez Trait64, et le compte est ajouté ou relié. On peut aussi coller un jeton créé sur Lichess et choisir le compte auquel le lier. Si vous avez des tables Syzygy sur l'ordinateur, indiquez leur dossier dans les paramètres : les finales qu'elles couvrent se lisent alors sans réseau. Les paramètres savent aussi les télécharger : 3 à 5 pièces (939 Mio) suffisent à la plupart des finales.
+- L'onglet *Lichess* de l'analyse montre ce qui se joue sur Lichess ou chez les maîtres dans la position affichée, et les tables de finales à huit pièces (connexion nécessaire). Lichess demande pour cela un compte : dans *Fichier → Comptes Lichess et Chess.com*, *Se connecter avec Lichess* ouvre le navigateur, vous autorisez Trait64, et le compte est ajouté ou relié. On peut aussi coller un jeton créé sur Lichess et choisir le compte auquel le lier. Si vous avez des tables Syzygy sur l'ordinateur, indiquez leur dossier dans les paramètres : les finales qu'elles couvrent se lisent alors sans réseau. Les paramètres savent aussi les télécharger : 3 à 5 pièces (939 Mio) suffisent à la plupart des finales.
 - **Préparer un joueur** (*Base → Préparer un joueur…*, ou *Préparer ce joueur…* depuis sa fiche) : par pseudo Lichess ou Chess.com (ses parties arrivent dans « Préparation : <nom> », et préparer de nouveau ne télécharge que les nouvelles), par identifiant ou nom FIDE (nom officiel lu chez Lichess, puis ses parties de votre bibliothèque, diffusions comprises), ou par nom de la bibliothèque, toutes graphies réunies. On y lit son arbre de coups par couleur (parties, score, dernière date), l'évolution de ses choix année par année, les ouvertures où il marque peu, et les points où il sort de votre répertoire, chacun ouvrable sur l'échiquier ; *Dossier PDF…* exporte le tout avec des diagrammes.
 - **Me proposer un répertoire…** (*Mes répertoires*) : choisissez votre couleur et une tranche d'Elo ; Trait64 garde à chaque position le coup qui marque le plus parmi ceux que le moteur approuve.
 - **Ce qu'un humain jouerait** (*Mes répertoires*) : les réponses probables à votre niveau que rien ne prépare encore.
 - **Trois arbres côte à côte** : vos coups, ceux de votre adversaire et ceux des joueurs de 2400 et plus dans la position affichée. **Rédiger l'étude** (*Dossier de la position*) en écrit une étude commentée.
 - **Survoler une pièce** sur la page *Ouvertures* : ses trajets habituels, verts s'ils réussissent mieux que la moyenne, rouges sinon.
 - **Cartes Anki** : à l'export d'un répertoire, choisissez ce type de fichier, puis importez-le dans Anki.
+- **Fiche à imprimer…** (*Mes répertoires*) : vos lignes sur une ou deux pages, à relire avant une ronde, avec les positions que vous oubliez.
+- **Contre la montre** (*Mes répertoires*) : le plus de coups retrouvés en une, trois ou cinq minutes ; trois erreurs arrêtent la course.
+- **Nouveau dans vos lignes** (accueil) : à chaque import, les coups nouveaux des joueurs forts qui tombent dans vos répertoires.
 
 ## Lire et annoter un livre
 
@@ -448,6 +462,13 @@ Après un mauvais coup dans un puzzle ou une carte, le coup tenté est fléché 
 - **Puzzles inclus** : dix mille puzzles de Lichess, de tous niveaux, sont là dès l'installation, sans connexion. *Télécharger la base complète* en ajoute plus de cinq millions.
 - **Vos fautes par cause** : dans *Puzzles tactiques*, elles sont rangées par temps, calcul, ouverture et finale. Cliquez sur une cause pour ne travailler qu'elle.
 - **Calcul de tête à votre mesure** : trois réponses justes de suite montent la difficulté, deux erreurs la baissent. Décochez *S'adapte* pour la fixer.
+- **Parties récentes** (*Puzzles tactiques*) : des problèmes tirés des trois cents dernières parties entrées dans vos bases. Le moteur vérifie qu'un seul coup gagne.
+- **Finales au hasard** (*Finales à jouer*) : choisissez le matériel, une position neuve sort à chaque fois. Les tables de finales garantissent qu'elle se gagne, ou se tient.
+- **Résister** (*Finales à jouer*) : une position perdue de vos bases, à tenir le plus longtemps possible.
+- **Duel de puzzles** (*Ctrl K*, *Simultanée*) : deux appareils du même réseau, la même série, le même temps.
+- **À l'oreille** (*Calcul de tête*) : la position est dite à voix haute, sans échiquier ; donnez le coup au micro ou au clavier.
+- **Préparer un tournoi** : la date et votre rythme suffisent ; Trait64 répartit le travail des semaines qui restent, et le programme du jour s'affiche à l'accueil.
+- **Mes élèves et Mes devoirs** : l'entraîneur compose un devoir et envoie le fichier `.t64d` comme il veut. L'élève le fait dans Trait64 et renvoie ses réponses dans un autre fichier. Rien ne passe par un serveur.
 
 ## Vos progrès
 
@@ -487,6 +508,9 @@ La page *Profils* réunit sous un seul nom vos comptes Lichess et Chess.com (*Fi
 - **Pendule d'échecs** : pour une partie sur un vrai échiquier, l'appareil posé entre les joueurs.
 - **Analyser à plusieurs** (*Partie → Analyser à plusieurs…*) : la même étude chez deux personnes ou plus, par Internet et sans compte. Envoyez l'invitation, ou montrez son code QR ; vos coups, variantes et commentaires apparaissent chez l'autre, et les siens chez vous. Seul l'onglet partagé est envoyé. Les messages sont chiffrés avec la clé de l'invitation : le relais public (ntfy.sh, ou le vôtre) ne voit ni les coups ni les noms. Une étude très longue ne passe pas : partagez un chapitre. Le relais public accepte environ 250 envois par jour et par connexion ; au-delà, prenez le vôtre.
 - **Tournois à venir** (*Base → Tournois à venir…*) : la liste déclarée à la FIDE, par pays, avec les dates, la ville et la cadence. Un clic ouvre la page officielle ; *Agenda* l'enregistre pour votre calendrier.
+- **Arènes Lichess** (*Base → Arènes Lichess…*) : la liste des arènes en cours et à venir. Inscrivez-vous et gardez *Jouer sur Lichess* ouvert : chaque partie s'y ouvre. Les moteurs sont coupés pendant que vous jouez.
+- **Carnet de tournoi** (*Base → Carnet de tournoi…*) : sommeil, forme, humeur et résultat de chaque ronde, en une minute. Après cinq rondes de chaque côté, il compare vos résultats.
+- **Interclubs** : votre équipe et ses Elo ; Trait64 propose la composition, vérifie l'ordre des échiquiers et tient le score du match et de la saison.
 
 ## Sauvegardes et mises à jour
 

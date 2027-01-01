@@ -173,6 +173,8 @@ void extensions(Controller &c) {
     check(run("function run(g){ throw new Error('panne') }").startsWith("! ") && run("var x = ;").startsWith("! "),
           "Its errors are reported");
     check(run("function run(g){ while(true){} }").startsWith("! "), "An endless script is stopped");
+    check(run("function run(g){ const a=[]; while(true) a.push('x'.repeat(4000000)) }").contains("400"),
+          "A greedy script is stopped, and the program keeps its memory");
 }
 
 void electronicBoards(Controller &c) {
@@ -390,7 +392,86 @@ void hurriedEngine(Controller &c, const QString &folder) {
     c.setPreference("playRule", "");
     c.setPreference("enginePath", before);
 }
+
+// Deux moteurs : l'un trouve tout égal, l'autre voit trois pions perdus à chaque coup noir.
+void twoEngines(const QString &folder) {
+    Controller c(folder + "/moteurs");
+    const auto make = [&](const QString &name, const QByteArray &white) {
+        QFile engine(folder + "/" + name);
+        check(engine.open(QIODevice::WriteOnly), "Write an engine");
+        engine.write("#!/bin/sh\nmove=b1c3; score=0\nwhile IFS= read -r line; do\ncase \"$line\" in\n"
+                     "uci) echo \"id name " + name.toUtf8() + "\"; echo uciok;;\nisready) echo readyok;;\n"
+                     "position*) set -- $line; black=0; [ $# -gt 8 ] && [ $(($# % 2)) = 0 ] && black=1\n"
+                     "if [ $black = 1 ]; then move=g8f6; score=0; else move=b1c3; score=" + white + "; fi;;\n"
+                     "go*) echo \"info depth 12 multipv 1 score cp $score nodes 1000 nps 100000 time 10 pv $move\"; echo \"bestmove $move\";;\n"
+                     "quit) exit 0;;\nesac\ndone\n");
+        engine.close();
+        engine.setPermissions(QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
+        return engine.fileName();
+    };
+    const auto key = [&](const QString &path) {
+        for (const auto &row : c.engineChoices())
+            if (row.toMap()["path"].toString() == path)
+                return row.toMap()["key"].toString();
+        return QString();
+    };
+    const auto before = c.preferences()["enginePath"]; // les réglages sont communs à toutes les bibliothèques
+    const auto calm = make("calme", "0"), severe = make("severe", "300");
+    c.addEngineFile(severe);
+    check(c.renameEngine(key(severe), "Sévère").isEmpty() && key(severe) == "p:Sévère", "An engine is named");
+    c.addEngineFile(calm);
+    check(key(calm).startsWith("f:") && !c.renameEngine(key(calm), "Sévère").isEmpty(), "Two engines never share a name");
+    c.newGame();
+    for (const auto *move : {"e2e4", "e7e5", "g1f3", "b8c6", "f1b5", "a7a6"})
+        c.move(move);
+    c.analyseGame(50, false, 12);
+    check(until([&] { return !c.reviewState()["running"].toBool() && c.review().size() == 6; }, 20000), "The first engine reviews the game");
+    c.askSecondOpinion(key(calm));
+    check(until([&] { return !c.reviewState()["running"].toBool(); }, 20000) && c.secondOpinion()["rows"].toList().isEmpty() && c.secondOpinion()["moves"] == 6,
+          "An engine agrees with itself");
+    c.askSecondOpinion(key(severe));
+    check(c.secondOpinion()["running"].toBool() && until([&] { return !c.reviewState()["running"].toBool(); }, 20000), "The second one goes through it again");
+    const auto opinion = c.secondOpinion();
+    check(opinion["rows"].toList().size() == 6 && opinion["rows"].toList()[1].toMap()["move"].toString().startsWith("1… "),
+          "The moves they judge differently are listed");
+    check(c.review().size() == 6 && c.review()[1].toMap()["loss"].toDouble() < 1, "The first review stays");
+    c.setPreference("reviewEngine", key(severe));
+    c.analyseGame(50, false, 12);
+    check(until([&] { return !c.reviewState()["running"].toBool() && c.review()[1].toMap()["loss"].toDouble() >= 250; }, 20000), "The engine chosen for reviews does them");
+    c.measureEngine(key(calm));
+    check(until([&] { return !c.engineSpeed()["running"].toBool(); }, 60000) && c.engineSpeed()["best"].toInt() == 1,
+          "An engine that gains nothing from more threads keeps one");
+    c.forgetEngine("p:Sévère");
+    check(c.preferences()["reviewEngine"].toString().isEmpty(), "A forgotten engine has no role any more");
+    c.setPreference("enginePath", before);
+}
 #endif
+
+// La liste des arènes, servie par cette machine.
+void arenas(Controller &c) {
+    QTcpServer server;
+    check(server.listen(QHostAddress::LocalHost), "A local server");
+    QObject::connect(&server, &QTcpServer::newConnection, &server, [&] {
+        auto *socket = server.nextPendingConnection();
+        QObject::connect(socket, &QTcpSocket::readyRead, socket, [socket] {
+            const QByteArray body = R"({"started":[{"id":"abcdefgh","fullName":"Blitz Arena","nbPlayers":12,"minutes":57,"rated":true,
+                "clock":{"limit":180,"increment":0},"variant":{"key":"standard"}},
+                {"id":"bulletxx","fullName":"Bullet","clock":{"limit":60,"increment":0},"variant":{"key":"standard"}},
+                {"id":"atomicxx","fullName":"Atomic","clock":{"limit":180,"increment":0},"variant":{"key":"atomic"}}],"created":[]})";
+            socket->readAll();
+            socket->write("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nConnection: close\r\nContent-Length: " +
+                          QByteArray::number(body.size()) + "\r\n\r\n" + body);
+            socket->disconnectFromHost();
+        });
+    });
+    qputenv("T64_LICHESS", "http://127.0.0.1:" + QByteArray::number(server.serverPort()));
+    c.fetchArenas();
+    check(until([&] { return !c.arenas()["running"].toBool(); }), "The arenas are read");
+    qunsetenv("T64_LICHESS");
+    const auto rows = c.arenas()["rows"].toList();
+    check(rows.size() == 2 && rows[0].toMap()["clock"] == "3+0" && rows[0].toMap()["playable"].toBool() && !rows[1].toMap()["playable"].toBool(),
+          "Variants are left out, and bullet is played on the site");
+}
 
 void league(Controller &c) {
     c.leaveLeague();
@@ -470,6 +551,102 @@ void humanPlay(Controller &c) {
 }
 } // namespace
 
+// Un devoir part, se fait et revient : deux bibliothèques, un fichier entre elles.
+void homework(const QString &folder) {
+    Controller coach(folder + "/entraineur"), pupil(folder + "/eleve");
+    check(coach.saveStudent({{"name", ""}}) != "" && coach.saveStudent({{"name", "Zoé"}, {"elo", 1200}}).isEmpty(), "A pupil needs a name");
+    const auto id = coach.students()[0].toMap()["id"].toLongLong();
+    coach.setPosition("6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1", false);
+    coach.move("d1d8");
+    coach.step(-1);
+    auto mate = coach.homeworkPosition();
+    check(mate["solution"] == "d1d8", "The study gives the solution");
+    mate["text"] = "Mat en un";
+    QVariantList items{mate, QVariantMap{{"fen", "8/8/8/8/8/4k3/4p3/4K3 w - - 0 1"}, {"solution", "e1e8"}, {"text", "Et ici ?"}},
+                       QVariantMap{{"fen", QString::fromStdString(chess::constants::STARTPOS)}, {"solution", "e2e4 e7e5 g1f3"}}};
+    const auto file = folder + "/devoir.t64d", back = folder + "/reponses.t64d";
+    check(!coach.giveHomework(id, " ", "", items, file).isEmpty() && !QFile::exists(file), "Homework without a title is refused");
+    check(coach.giveHomework(id, "Semaine 1", "2026-12-01", items, file).isEmpty() && QFile::exists(file), "Homework is written to a file");
+    QSignalSpy opened(&pupil, &Controller::homeworkOpened), returned(&coach, &Controller::homeworkReturned), spoken(&pupil, &Controller::message);
+    pupil.importFile(file);
+    check(opened.count() == 1 && pupil.homeworkTodo().size() == 1, "The pupil opens it like any file");
+    pupil.openHomework(file);
+    check(pupil.homeworkTodo().size() == 1, "Opening it twice does not double it");
+    const auto work = pupil.homeworkTodo()[0].toMap();
+    const auto list = work["items"].toList();
+    check(list.size() == 3 && list[1].toMap()["solution"].toString().isEmpty(), "An impossible solution is dropped");
+    const auto fen = list[2].toMap()["fen"].toString(), line = list[2].toMap()["solution"].toString();
+    check(pupil.homeworkTargets(fen, "g1").size() == 2, "The pieces show where they go");
+    const auto first = pupil.homeworkMove(fen, line, 0, "e2e4");
+    check(first["ok"].toBool() && !first["done"].toBool() && first["last"] == "e7e5", "The reply is played at once");
+    check(pupil.homeworkMove(first["fen"].toString(), line, 2, "g1f3")["done"].toBool() && !pupil.homeworkMove(fen, line, 0, "d2d4")["ok"].toBool() &&
+              pupil.homeworkMove(fen, line, 0, "e2e5").isEmpty(),
+          "Right, wrong and illegal moves are told apart");
+    const auto uuid = work["uuid"].toString();
+    pupil.answerHomework(uuid, 0, {{"done", true}, {"ok", true}, {"moves", "d1d8"}, {"text", "la huitième rangée"}, {"seconds", 12}});
+    pupil.answerHomework(uuid, 2, {{"done", true}, {"ok", false}, {"moves", "d2d4"}});
+    pupil.saveHomeworkAnswers(uuid, back);
+    coach.openHomework(back);
+    check(returned.count() == 1 && returned[0][0].toLongLong() == id, "The answers come back to the right pupil");
+    const auto answers = coach.studentHomework(id)[0].toMap()["answers"].toMap()["answers"].toList();
+    check(answers.size() == 3 && answers[0].toMap()["text"] == "la huitième rangée" && answers[0].toMap()["ok"].toBool() && !answers[1].toMap()["ok"].toBool(),
+          "With every answer in its place");
+    spoken.clear();
+    pupil.openHomework(back);
+    check(spoken.count() == 1 && spoken[0][1].toBool(), "Answers to an unknown homework are refused");
+    pupil.dropHomework(uuid);
+    check(pupil.homeworkTodo().isEmpty(), "Homework can be put away");
+}
+
+// Le carnet, les équipes, les versions et la fiche du répertoire.
+void notebooks(Controller &c, const QString &folder) {
+    check(!c.saveJournalEntry({{"date", "hier"}}).isEmpty() && c.saveJournalEntry(c.journalDraft()).isEmpty() && c.journal().size() == 1,
+          "A page of the journal needs a date");
+    c.removeJournalEntry(c.journal()[0].toMap()["id"].toLongLong());
+    c.saveClubTeam({{"name", "Équipe 1"}, {"players", QVariantList{QVariantMap{{"name", "A"}, {"elo", 1900}}}}, {"matches", QVariantList()}});
+    auto team = c.clubSquads()[0].toMap();
+    check(!team["id"].toString().isEmpty(), "A team gets a number of its own");
+    team["name"] = "Équipe 2";
+    c.saveClubTeam(team);
+    check(c.clubSquads().size() == 1 && c.clubSquads()[0].toMap()["name"] == "Équipe 2", "It is changed, not doubled");
+    c.removeClubTeam(team["id"].toString());
+    check(c.clubSquads().isEmpty(), "And removed");
+
+    const auto id = c.repertoires()[0].toMap()["id"].toLongLong();
+    const auto sheet = folder + "/fiche.pdf";
+    c.exportRepertoireSheet(id, sheet);
+    QFile pdf(sheet);
+    check(pdf.open(QIODevice::ReadOnly) && pdf.read(5) == "%PDF-", "The repertoire is written on a sheet");
+    c.startRepertoireSprint(id, 60);
+    check(c.repertoireSprint()["active"].toBool() && c.state()["training"].toBool(), "The race starts");
+    const QDir place(folder + "/atelier");
+    const t64::Database library(place.filePath(place.entryList({"*.sqlite*", "*.db"}, QDir::Files).value(0)));
+    // Un coup légal que le répertoire ne retient pas.
+    const auto wrong = [&] {
+        const auto fen = c.state()["fen"].toString();
+        QStringList good;
+        for (const auto &move : library.repertoireMoves(id, fen))
+            good << move.toMap()["uci"].toString();
+        const auto board = t64::checkedBoard(fen.toStdString());
+        chess::Movelist moves;
+        chess::movegen::legalmoves(moves, board);
+        const auto before = c.repertoireSprint()["errors"].toInt();
+        for (const auto &move : moves)
+            if (const auto uci = QString::fromStdString(chess::uci::moveToUci(move)); !good.contains(uci)) {
+                c.move(uci);
+                break;
+            }
+        return c.repertoireSprint()["errors"].toInt() == before + 1;
+    };
+    const auto next = [&] { return until([&] { return c.state()["training"].toBool() && !c.state()["trainingComplete"].toBool(); }); };
+    check(wrong() && next() && c.repertoireSprint()["active"].toBool(), "A mistake counts, and the next position comes");
+    check(wrong() && next() && wrong() && !c.repertoireSprint()["active"].toBool() && !c.state()["training"].toBool(),
+          "Three mistakes end the race");
+    c.newGame();
+    check(c.moveClock().isEmpty(), "No clock, no time curve");
+    check(c.openLichessStudy().isEmpty(), "A game from elsewhere has no Lichess study");
+}
+
 int workshopChecks(const QString &folder) {
     Controller c(folder + "/atelier");
     c.setPreference("reviewAfterGame", false);
@@ -479,11 +656,15 @@ int workshopChecks(const QString &folder) {
     electronicBoards(c);
     correspondence(c);
     repertoires(c);
+    notebooks(c, folder);
     exports(c, folder);
+    homework(folder);
     league(c);
 #ifndef Q_OS_WIN
     hurriedEngine(c, folder);
+    twoEngines(folder);
 #endif
+    arenas(c);
     humanPlay(c);
     dialogs(c);
     std::cout << checks << " workshop checks passed\n";

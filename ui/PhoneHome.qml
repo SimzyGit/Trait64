@@ -5,6 +5,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 PhonePage {
     id: root
+    columns: width >= 860 ? 2 : 1
     required property var backend
     required property var shell
     readonly property var prefs: backend.preferences
@@ -13,7 +14,7 @@ PhonePage {
     component Card: Rectangle {
         default property alias content: body.data
         property string heading
-        Layout.fillWidth: true; implicitHeight: body.implicitHeight + 28
+        Layout.fillWidth: true; Layout.preferredWidth: 1; Layout.alignment: Qt.AlignTop; implicitHeight: body.implicitHeight + 28
         radius: 18; color: root.prefs.panel; border.color: root.prefs.line
         ColumnLayout {
             id: body
@@ -23,22 +24,22 @@ PhonePage {
     }
     PhoneTile {
         objectName: "mobileDaily"
-        Layout.fillWidth: true; wide: true; accent: !root.daily.done; glyph: root.daily.done ? "check" : "puzzle"
+        Layout.fillWidth: true; Layout.preferredWidth: 1; wide: true; accent: !root.daily.done; glyph: root.daily.done ? "check" : "puzzle"
         title: root.daily.done ? qsTr("Puzzle du jour résolu") : qsTr("Puzzle du jour")
         detail: root.daily.streak > 0 ? controller.counted(qsTr("Série de %1 jour(s)").arg(root.daily.streak)) : qsTr("Deux minutes pour s’y mettre.")
         onClicked: root.shell.daily()
     }
     PhoneTile {
         objectName: "mobileMistakes"; visible: ((root.backend.puzzles || {}).mine || 0) > 0
-        Layout.fillWidth: true; wide: true; glyph: "training"; title: qsTr("Vos propres fautes")
+        Layout.fillWidth: true; Layout.preferredWidth: 1; wide: true; glyph: "training"; title: qsTr("Vos propres fautes")
         detail: qsTr("S’exercer sur mes fautes"); onClicked: root.backend.startPuzzle("", "mine")
     }
     PhoneTile {
-        Layout.fillWidth: true; wide: true; visible: root.backend.state.title !== undefined && (root.backend.state.canBack || root.backend.state.canForward)
+        Layout.fillWidth: true; Layout.preferredWidth: 1; wide: true; visible: root.backend.state.title !== undefined && (root.backend.state.canBack || root.backend.state.canForward)
         glyph: "resume"; title: root.backend.state.playing ? qsTr("Reprendre la partie") : qsTr("Reprendre l’étude"); detail: root.backend.state.title || ""
         onClicked: root.shell.page = 2
     }
-    PhoneTools { Layout.fillWidth: true; tools: root.shell.pick(["play", "import", "session", "clock"]) }
+    PhoneTools { Layout.fillWidth: true; Layout.columnSpan: root.columns; tools: root.shell.pick(["play", "import", "session", "clock"]) }
     Card {
         heading: qsTr("Aujourd’hui"); visible: plan.items.length > 0
         Repeater {

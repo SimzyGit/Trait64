@@ -23,13 +23,13 @@ ScrollView {
     contentWidth:availableWidth;clip:true;ScrollBar.horizontal.policy:ScrollBar.AlwaysOff
     // L'accueil se compose : chaque carte se cache et se déplace, l'ordre est gardé.
     property bool composing:false
-    readonly property var cards:["today","recent","library","goals","dayGame","activity","prepare"]
+    readonly property var cards:["today","recent","news","library","goals","dayGame","activity","prepare"]
     readonly property var order:{
         const kept=(p.homeOrder||[]).filter(k=>cards.includes(k))
         return kept.concat(cards.filter(k=>!kept.includes(k)))
     }
     readonly property var hidden:p.homeHidden||[]
-    readonly property var shownCards:order.filter(k=>composing||!hidden.includes(k)&&(k!=="dayGame"||dayGame.fens.length>1))
+    readonly property var shownCards:order.filter(k=>composing||!hidden.includes(k)&&(k!=="dayGame"||dayGame.fens.length>1)&&(k!=="news"||news.waiting))
     function toggleCard(key){backend.setPreference("homeHidden",hidden.includes(key)?hidden.filter(k=>k!==key):hidden.concat(key))}
     function moveCard(key,step){
         const next=order.slice(),from=next.indexOf(key),to=from+step
@@ -146,6 +146,27 @@ ScrollView {
                 }
                 TButton {objectName:"homeMistakes";visible:(root.backend.puzzles.mine||0)>0;enabled:!root.backend.busy
                     text:qsTr("S’exercer sur mes fautes");Layout.fillWidth:true;onClicked:root.backend.startPuzzle("","mine")}
+            }
+            // Ce que les forts joueurs viennent d'inventer dans vos lignes.
+            MovableCard {
+                id:news;objectName:"homeNewsCard";key:"news";heading:qsTr("Nouveau dans vos lignes")
+                readonly property var rows:root.backend.preparationNews
+                readonly property bool waiting:rows.length>0
+                Label {visible:!news.waiting;Layout.fillWidth:true;wrapMode:Text.WordWrap;color:root.p.muted
+                    text:qsTr("Rien pour l’instant. À chaque import, Trait64 cherche les coups nouveaux des forts joueurs dans vos répertoires.")}
+                Repeater {model:news.rows.slice(0,4)
+                    delegate:ItemDelegate {required property var modelData
+                        Layout.fillWidth:true;implicitHeight:Math.max(30*root.p.uiScale,found.implicitHeight+8)
+                        Accessible.name:move.text+", "+modelData.white+" – "+modelData.black
+                        background:Rectangle {radius:4;color:parent.hovered||parent.visualFocus?root.p.raised:"transparent"}
+                        contentItem:RowLayout {id:found;spacing:8
+                            Label {id:move;font.weight:Font.DemiBold;text:Math.floor(modelData.ply/2)+1+(modelData.ply%2?"… ":". ")+root.backend.moveLabel(modelData.san)}
+                            Label {text:modelData.white+" – "+modelData.black;elide:Text.ElideRight;Layout.fillWidth:true;color:root.p.muted}
+                        }
+                        onClicked:root.backend.loadGameAtPly(modelData.id,modelData.ply+1)
+                    }
+                }
+                TButton {visible:news.waiting;text:qsTr("Tout marquer comme vu");flat:true;Layout.fillWidth:true;onClicked:root.backend.dismissPreparationNews()}
             }
             // Les dernières parties, avec leur résultat.
             MovableCard {

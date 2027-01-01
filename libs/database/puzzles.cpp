@@ -252,7 +252,8 @@ QVariantMap Database::puzzleStats() const {
               "(SELECT COUNT(DISTINCT puzzle) FROM puzzle_attempts WHERE success=1),"
               "(SELECT COUNT(*) FROM puzzle_attempts WHERE date(at,'localtime')=date('now','localtime')),"
               "(SELECT COALESCE(AVG(success),0) FROM (SELECT success FROM puzzle_attempts ORDER BY id DESC "
-              "LIMIT 50))");
+              "LIMIT 50)),"
+              "(SELECT COUNT(*) FROM puzzles WHERE source='recent')");
     run(q);
     q.next();
     // Par thème : chaque tentative compte pour tous les thèmes du puzzle. Les tentatives
@@ -272,7 +273,7 @@ QVariantMap Database::puzzleStats() const {
         themes.append(QVariantMap{
             {"tag", it.key()}, {"attempts", it->first}, {"success", qRound(100.0 * it->second / it->first)}});
     return {{"total", q.value(0)},   {"mine", q.value(1)},
-            {"library", q.value(2)}, {"solved", q.value(3)},
+            {"library", q.value(2)}, {"recent", q.value(6)}, {"solved", q.value(3)},
             {"today", q.value(4)},   {"recentSuccess", qRound(q.value(5).toDouble() * 100)},
             {"themes", themes},      {"due", duePuzzles()}};
 }

@@ -6,12 +6,17 @@ QtObject {
     id: root
     property var backend
     property var themeLabel: tag => tag
-    signal tool(string name) // « stoyko », « mind », « judge », « formations », « endgames »
+    signal tool(string name) // « stoyko », « mind », « judge », « formations », « endgames », « programme »…
     readonly property var p: backend.puzzles || ({})
     readonly property int due: backend.stats.due || 0
     readonly property var weak: (p.themes || []).filter(t => t.attempts >= 5 && t.success < 70).sort((x, y) => x.success - y.success)[0]
     readonly property var items: {
         const list = [], daily = p.daily || {}, stocked = (p.total || 0) > 0
+        const goal = backend.preferences.programme || {}
+        if (goal.date && new Date(goal.date + "T23:59") > Date.now()) {
+            const left = Math.round((new Date(goal.date + "T12:00") - new Date().setHours(12, 0, 0, 0)) / 864e5)
+            list.push({title: goal.event || qsTr("Votre tournoi"), detail: controller.counted(qsTr("dans %1 jour(s) : le programme du jour").arg(left)), run: () => tool("programme")})
+        }
         if (stocked) list.push({title: qsTr("Puzzle du jour"), detail: daily.done ? controller.counted(qsTr("fait · série de %1 jour(s)").arg(daily.streak || 0)) : controller.counted(qsTr("série en cours : %1 jour(s)").arg(daily.streak || 0)), run: () => backend.startDailyPuzzle()})
         if (due > 0) list.push({title: qsTr("Réviser vos cartes"), detail: controller.counted(qsTr("%1 carte(s) à revoir aujourd’hui").arg(due)), run: () => backend.nextDueCard()})
         if ((p.mine || 0) > 0) list.push({title: qsTr("Vos erreurs"), detail: controller.counted(qsTr("%1 puzzle(s) tiré(s) de vos parties").arg(p.mine)), run: () => backend.startPuzzle("", "mine")})

@@ -296,6 +296,8 @@ QVariantMap Controller::preferences() const {
                          {"showXray", false},
                          {"smartReview", true},
                          {"reviewEngine", ""}, // vide : celui de l'analyse
+                         {"playEngine", ""},
+                         {"watchNovelties", true},
                          {"assistedAnalysis", false},
                          // Le bilan lancé de lui-même à la fin d'une partie jouée.
                          {"reviewAfterGame", true},
@@ -310,6 +312,10 @@ QVariantMap Controller::preferences() const {
                          {"wheelMoves", false},
                          {"blindfold", false},
                          {"dailyGoal", 10},
+                         {"reminderOn", false},
+                         {"programme", QVariantMap()},
+                         {"reminderHour", 18},
+                         {"moveSpeed", 140},
                          {"autoBackup", true},
                          {"lastBackup", settings_.value("backup/last")},
                          {"engineProfiles", QVariantList()}};
@@ -523,7 +529,7 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
         const QMap<QString, QPair<int, int>> limits{{"threads", {1, 1024}},     {"hash", {16, 262144}},
                                                     {"multiPV", {1, 100}},      {"skill", {0, 20}},
                                                     {"playElo", {0, 4000}},     {"humanElo", {0, 2600}},     {"coordinatesBest", {0, 1000}},     {"moveTime", {100, 10000}},
-                                                    {"analysisDepth", {0, 99}}, {"dailyGoal", {1, 1000}}, {"recallTarget", {70, 97}}, {"nightHour", {0, 23}}, {"boardTilt", {0, 40}}, {"nightGames", {1, 500}},
+                                                    {"analysisDepth", {0, 99}}, {"dailyGoal", {1, 1000}}, {"reminderHour", {0, 23}}, {"moveSpeed", {0, 800}}, {"recallTarget", {70, 97}}, {"nightHour", {0, 23}}, {"boardTilt", {0, 40}}, {"nightGames", {1, 500}},
                                                     {"importWorkers", {1, 8}},  {"soundVolume", {0, 100}},
                                                     {"playRepertoire", {0, std::numeric_limits<int>::max()}}};
         QVariant clean = value;
@@ -549,7 +555,7 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
             clean = QStringList{"mine", "white", "black"}.contains(value.toString()) ? value.toString() : QString("all");
         } else if (key == "playRule") {
             clean = QStringList{"tiring", "generous", "attacker", "trapper", "defender"}.contains(value.toString()) ? value.toString() : QString();
-        } else if (key == "reviewEngine") {
+        } else if (key == "reviewEngine" || key == "playEngine") {
             clean = value.toString().left(4096);
         } else if (key == "playPersona") {
             clean = value.toString().simplified().left(100);
@@ -591,6 +597,12 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
             if (value.toMap().size() > 20)
                 return;
             clean = value.toMap();
+        } else if (key == "programme") {
+            // {event, start, date, rhythm, minutes, done} ; les dates passent par le calendrier.
+            clean = value.toMap();
+            for (const auto &day : {"start", "date"})
+                if (!value.toMap().isEmpty() && !QDate::fromString(value.toMap()[day].toString(), Qt::ISODate).isValid())
+                    return;
         } else if (key == "themeMode") {
             if (!QStringList{"manual", "system", "evening"}.contains(value.toString()))
                 return;
@@ -619,7 +631,7 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
         } else if (QStringList{"sidebarCompact", "ribbonMinimized", "ribbonFull", "figurines", "syncAtStartup", "syncDaily", "followAtStartup", "highContrast", "reduceMotion",
                                "lightTheme", "coordinates", "legalMoves", "lastMove", "engineArrows", "enginePaths", "boardPortraits", "portraitsOnline",
                                "showHanging", "showAttacks", "showXray", "smartReview", "assistedAnalysis", "sounds", "announceMoves", "wheelMoves",
-                               "autoFlip", "blindfold", "autoBackup", "playCoach", "childMode", "haptics", "softwareRendering", "reviewAfterGame", "reviewNewGames", "cloudEval", "treeEval", "variationArrows", "premove", "distinctColors"}
+                               "autoFlip", "blindfold", "autoBackup", "playCoach", "childMode", "haptics", "softwareRendering", "reviewAfterGame", "reviewNewGames", "watchNovelties", "reminderOn", "cloudEval", "treeEval", "variationArrows", "premove", "distinctColors"}
                        .contains(key))
             clean = value.toBool();
         else if (QStringList{"boardLight", "boardDark", "boardHighlight", "backgroundColor", "accentColor"}
@@ -635,7 +647,7 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
             }
         } else if (key == "pieceStyle") {
             if (!QStringList{"cburnett", "merida", "spatial", "pixel", "unicode", "custom", "fantasy", "celtic",
-                             "chessnut", "rhosgfx", "kiwen-suwi", "mpchess", "totoy", "papercut"}.contains(
+                             "chessnut", "relief", "rhosgfx", "kiwen-suwi", "mpchess", "totoy", "papercut"}.contains(
                     value.toString()))
                 return;
             if (value == "custom" && settings_.value("customPiecePath").toString().isEmpty())
@@ -675,6 +687,8 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
             refresh();
         }
         emit preferencesChanged();
+        if (key.startsWith("reminder"))
+            updateReminder();
         if (key == "themeMode")
             followTheme();
         if (key == "recallTarget")
@@ -793,7 +807,7 @@ void Controller::importTheme(const QString &url) {
 void Controller::resetAppearance() {
     for (const auto &key :
          QStringList{"fontFamily", "fontScale", "uiScale", "sidebarCompact", "interfaceStyle", "interfaceProfile", "ribbonMinimized", "ribbonFull", "density", "highContrast", "reduceMotion",
-                     "analysisPanelRatio", "dockLayout", "lightTheme", "pieceStyle", "boardLight",
+                     "analysisPanelRatio", "dockLayout", "moveSpeed", "lightTheme", "pieceStyle", "boardLight",
                      "boardDark", "boardHighlight", "backgroundColor", "accentColor", "coordinates",
                      "legalMoves", "lastMove", "engineArrows", "enginePaths", "boardPortraits"})
         settings_.remove(key);

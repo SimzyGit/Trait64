@@ -299,10 +299,32 @@ void Controller::initFeatures() {
         }
     }
     connect(&reviewer_, &t64::Uci::completed, this, &Controller::finishReviewPosition);
+    connect(&gauge_, &t64::Uci::completed, this, [this](const QString &, const QVariantList &lines) {
+        if (speedLeft_.isEmpty())
+            return;
+        auto rows = speed_["rows"].toList();
+        rows << QVariantMap{{"threads", speedLeft_.takeFirst()},
+                            {"nps", lines.isEmpty() ? QVariant(0) : lines.first().toMap()["nps"]}};
+        speed_["rows"] = rows;
+        emit engineSpeedChanged();
+        QTimer::singleShot(0, this, [this] {
+            if (speed_["running"].toBool())
+                nextMeasure();
+        });
+    });
+    connect(&gauge_, &t64::Uci::failed, this, [this](const QString &error) {
+        if (!speed_["running"].toBool())
+            return;
+        speedLeft_.clear();
+        speed_["running"] = false;
+        speed_["error"] = uiText(error);
+        emit engineSpeedChanged();
+    });
     connect(&reviewer_, &t64::Uci::failed, this, [this](const QString &error) {
         if (reviewing_) {
             reviewing_ = false;
             reviewError_ = error;
+            settleOpinion(false);
             emit reviewChanged();
             emit message(error, true);
         }
@@ -871,9 +893,13 @@ void Controller::analyseGame(int milliseconds, bool twoPasses, int depth) {
     review_.clear();
     reviewQuality_.clear();
     reviewError_.clear();
+    if (opinionKey_.isEmpty()) {
+        firstOpinion_.reset();
+        opinion_.clear();
+        reviewGame_ = game_;
+    }
     ++reviewEpoch_;
-    reviewGame_ = game_;
-    reviewNodes_ = game_.mainline();
+    reviewNodes_ = reviewGame_.mainline();
     reviewScores_ = QVariantList(int(reviewNodes_.size()));
     reviewIndex_ = 0;
     reviewPass_ = 0;
@@ -882,7 +908,7 @@ void Controller::analyseGame(int milliseconds, bool twoPasses, int depth) {
     reviewMilliseconds_ = std::clamp(milliseconds, 100, 60000);
     reviewDepth_ = std::clamp(depth, 0, 60);
     reviewing_ = true;
-    const auto setup = engineSetup(settings_.value("reviewEngine").toString());
+    const auto setup = engineSetup(opinionKey_.isEmpty() ? settings_.value("reviewEngine").toString() : opinionKey_);
     const auto path = setup["enginePath"].toString();
     // Lc0 et Maia comptent leur profondeur autrement : ils n'atteignent jamais 22, et chaque
     // position irait au bout du plafond. Celui des bilans en file leur suffit.
@@ -901,7 +927,8 @@ void Controller::cancelReview() {
     reviewing_ = false;
     ++reviewEpoch_;
     reviewer_.stop();
-    reviewError_ = "Analyse interrompue ; résultats partiels conservés.";
+    reviewError_ = firstOpinion_ ? "Second avis interrompu." : "Analyse interrompue ; résultats partiels conservés.";
+    settleOpinion(false);
     emit reviewChanged();
 }
 t64::Effort Controller::reviewEffort(int index) const {
@@ -927,6 +954,7 @@ void Controller::requestReviewPosition() {
     if ((reviewPass_ == 0 && reviewIndex_ >= n) || (reviewPass_ == 1 && reviewIndex_ < 0)) {
         reviewing_ = false;
         reviewer_.shutdown();
+        settleOpinion(true);
         emit reviewChanged();
         emit message(reviewTwoPasses_ ? tr("Bilan terminé (début → fin, puis fin → début).")
                                       : tr("Analyse de la ligne principale terminée."));
@@ -1129,6 +1157,7 @@ void Controller::finishReviewPosition(const QString &fen, const QVariantList &li
             reviewing_ = false;
             reviewError_ =
                 "Le moteur n’a pas fourni une évaluation exacte ; relancez avec davantage de temps.";
+            settleOpinion(false);
             emit reviewChanged();
             return;
         }
@@ -2775,9 +2804,10 @@ void Controller::finishEndgame(bool won, bool drawn) {
         ++plies;
     const int moves = (plies + 1) / 2;
     const bool mini = endgame_.value("goal") == "promote" || endgame_.value("goal") == "stop";
+    const bool resist = endgame_.value("goal") == "resist";
     const bool success = wantWin                        ? won && (limit == 0 || moves <= limit)
                          : mini                         ? won
-                         : endgame_.value("goal") == "hold" ? won || drawn
+                         : endgame_.value("goal") == "hold" || resist ? won || drawn
                                                         : drawn;
     endgame_.clear();
     auto all = settings_.value("endgameResults").toMap();
@@ -2788,11 +2818,21 @@ void Controller::finishEndgame(bool won, bool drawn) {
         if (wantWin && (entry["best"].toInt() == 0 || moves < entry["best"].toInt()))
             entry["best"] = moves;
     }
+    // Une défense se mesure à ce qu'elle dure : le record est le plus long.
+    const bool longest = resist && moves > entry["best"].toInt();
+    if (longest)
+        entry["best"] = moves;
     all[key] = entry;
     settings_.setValue("endgameResults", all);
     if (key.startsWith("course:"))
         emit lessonsChanged();
-    QTimer::singleShot(0, this, [this, success, wantWin, won, moves, limit, mini] {
+    QTimer::singleShot(0, this, [this, success, wantWin, won, moves, limit, mini, resist, longest] {
+        if (resist) {
+            emit message(counted(success ? tr("Position perdue sauvée en %1 coup(s) !").arg(moves)
+                                         : tr("Vous avez résisté %1 coup(s).").arg(moves)) +
+                         (longest ? " " + tr("C’est votre record.") : QString()));
+            return;
+        }
         emit message(mini ? (success ? counted(tr("Mini-jeu gagné en %1 coup(s).").arg(moves)) : tr("Mini-jeu perdu : réessayez."))
                      : success ? (wantWin ? counted(tr("Finale réussie : mat en %1 coup(s).").arg(moves))
                                         : tr("Finale réussie : la nulle est tenue."))

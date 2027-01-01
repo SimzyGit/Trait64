@@ -82,7 +82,8 @@ def package_manifest(directory, version):
              f"Trait64-{version}-android-arm64.apk"}
     # Machines moins courantes : leur absence ne retient pas une version.
     extra = {f"trait64_{version}_debian12_arm64.deb", f"trait64_{version}_debian13_arm64.deb",
-             f"Trait64-{version}-linux-aarch64.AppImage", f"Trait64-{version}-macos-x86_64.dmg"}
+             f"Trait64-{version}-linux-aarch64.AppImage", f"Trait64-{version}-macos-x86_64.dmg",
+             f"Trait64-{version}-windows-arm64.zip"}
     actual = {p.name for p in directory.iterdir()} - {"SHA256SUMS"}
     names |= actual & extra
     if actual != names:

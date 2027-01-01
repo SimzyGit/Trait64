@@ -9,6 +9,7 @@
 #include "accessibility.h"
 #include "annotations.h"
 #include "controller.h"
+#include "extension_worker.h"
 #include "hardware.h"
 #include "diagram_reader.h"
 #include "local_network.h"
@@ -125,6 +126,8 @@ int absurdChecks(const QString &folder);   // absurd_checks.cpp
 int randomClicks(const QString &folder);   // absurd_checks.cpp
 
 int main(int argc, char **argv) {
+    if (t64::isExtensionWorker(argc, argv))
+        return t64::extensionWorker(argc, argv);
     QGuiApplication app(argc, argv);
     app.setOrganizationName("Trait64Tests");
     app.setApplicationName("Desktop");

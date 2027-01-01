@@ -134,6 +134,7 @@ Or from the [releases page](https://github.com/SimzyGit/Trait64/releases):
 | Your system | File | Install |
 | --- | --- | --- |
 | Windows 10 or 11 (64-bit) | `Trait64-…-windows-x86_64.zip` | unzip, run `trait64.exe` |
+| Windows 11 (ARM) | `Trait64-…-windows-arm64.zip` | unzip, run `trait64.exe` |
 | macOS (Apple silicon) | `Trait64-…-macos-arm64.dmg` | open the image, drag to Applications |
 | macOS (Intel) | `Trait64-…-macos-x86_64.dmg` | open the image, drag to Applications |
 | Debian 12 · 13 | `trait64_…_debianXX_amd64.deb` | `sudo apt install ./file.deb` |

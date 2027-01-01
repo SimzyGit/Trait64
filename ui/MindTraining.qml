@@ -29,7 +29,8 @@ TDialog {
         {name:qsTr("Tactique ou coup calme ?"),help:qsTr("Parfois il y a un coup gagnant, parfois rien. Jouez-le sur l’échiquier, ou dites qu’il n’y a rien à trouver."),levels:[],page:"MindCalm.qml"},
         {name:qsTr("Intuition"),help:qsTr("Deux coups, dix secondes : lequel gagne ? Répondez avant de calculer."),levels:[],page:"MindIntuition.qml"},
         {name:qsTr("Trouver la menace"),help:qsTr("C’est à vous de jouer, mais que prépare l’adversaire ? Douze secondes pour montrer son coup le plus fort."),levels:[],page:"MindThreat.qml"},
-        {name:qsTr("Gaffe ou bon coup ?"),help:qsTr("Un coup de vos propres parties : bon, ou à regretter ? Jugez avant de voir l’avis du moteur."),levels:[],page:"MindBlunder.qml"}]
+        {name:qsTr("Gaffe ou bon coup ?"),help:qsTr("Un coup de vos propres parties : bon, ou à regretter ? Jugez avant de voir l’avis du moteur."),levels:[],page:"MindBlunder.qml"},
+        {name:qsTr("À l’oreille"),help:qsTr("La position est dite à voix haute, sans échiquier. Gardez-la en tête, puis annoncez le coup au micro ou au clavier."),levels:[qsTr("7 pièces au plus"),qsTr("11 pièces au plus"),qsTr("16 pièces au plus")],page:"MindVoice.qml"}]
     readonly property var drill:page.item // l'exercice de la page chargée, null pour les deux premiers
     readonly property bool started:drill?drill.ready:!!quiz.fen
     // Un mode par son fichier, pour la séance du jour.

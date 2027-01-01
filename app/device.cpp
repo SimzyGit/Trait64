@@ -36,6 +36,9 @@ void systemBars(const QColor &color, bool light) {
 bool darkSystem() {
     return QJniObject::callStaticMethod<jboolean>(helper, "dark", "(Landroid/content/Context;)Z", activity());
 }
+void remindDaily(int hour) {
+    QJniObject::callStaticMethod<void>("io/github/simzygit/trait64/Reminder", "schedule", "(Landroid/content/Context;I)V", activity(), jint(hour));
+}
 QString inbox() {
     return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
 }
@@ -48,6 +51,8 @@ void vibrate(bool) {
 void keepAwake(bool) {
 }
 void systemBars(const QColor &, bool) {
+}
+void remindDaily(int) {
 }
 bool darkSystem() {
 #if QT_VERSION >= QT_VERSION_CHECK(6, 5, 0)

@@ -4,6 +4,7 @@
 // contre celui qui invite. Ni compte ni serveur : rien ne quitte la maison ou le club.
 #include "controller.h"
 #include "move_notation.h"
+#include "require.h"
 #include <QDateTime>
 #include <QFile>
 #include <QJsonArray>
@@ -16,6 +17,8 @@
 #include <QTcpSocket>
 #include <QTimer>
 #include <QUrlQuery>
+
+using t64::require;
 
 namespace {
 constexpr int maxGuests = 40, maxSockets = 80;
@@ -60,11 +63,12 @@ QVariantMap Controller::nearby() const {
     std::sort(guests.begin(), guests.end(), [](const QVariant &a, const QVariant &b) {
         return a.toMap()["name"].toString().localeAwareCompare(b.toMap()["name"].toString()) < 0;
     });
-    return {{"on", true}, {"url", nearbyUrl_}, {"image", nearbyImage_}, {"mode", nearbyMode_}, {"guests", guests}};
+    return {{"on", true}, {"url", nearbyUrl_}, {"image", nearbyImage_}, {"mode", nearbyMode_}, {"guests", guests},
+            {"race", raceStandings()}};
 }
 
 void Controller::openNearby(const QString &mode) {
-    if (!QStringList{"watch", "ask", "play"}.contains(mode))
+    if (!QStringList{"watch", "ask", "play", "duel"}.contains(mode))
         return;
     if (!nearbyServer_) {
         const auto address = homeAddress();
@@ -109,6 +113,7 @@ void Controller::openNearby(const QString &mode) {
     nearbyMode_ = mode;
     nearbySeat_.clear();
     nearbyPlaying_ = false;
+    race_ = {};
     for (auto &guest : nearbyGuests_)
         guest.move.clear();
     emit nearbyChanged();
@@ -123,6 +128,7 @@ void Controller::closeNearby() {
     nearbyGuests_.clear();
     nearbySeat_.clear();
     nearbyPlaying_ = false;
+    race_ = {};
     emit nearbyChanged();
 }
 
@@ -142,7 +148,113 @@ bool Controller::nearbyWaits() const {
            (game_.boardAt(node_).sideToMove() == chess::Color::WHITE) != humanWhite_;
 }
 
+// Le duel de puzzles : chacun sur son écran, la même suite et le même temps. L'invité n'envoie
+// que des coups ; la solution ne quitte pas cet appareil.
+void Controller::startNearbyDuel(int seconds) {
+    try {
+        require(nearbyServer_ && nearbyMode_ == "duel" && !nearbyGuests_.isEmpty(), "Attendez qu’un joueur soit connecté.");
+        race_ = {};
+        QVariantList ids;
+        for (int k = 0; k < 60; ++k) {
+            const auto puzzle = db_->nextPuzzle(std::min(2900, 600 + 60 * k), 60, {}, "lichess");
+            if (puzzle.isEmpty() || ids.contains(puzzle["id"]))
+                continue;
+            ids << puzzle["id"];
+            race_.puzzles.push_back({puzzle["fen"].toString(), puzzle["solution"].toString().split(' ', Qt::SkipEmptyParts)});
+        }
+        require(!ids.isEmpty(), "Le duel demande la base de puzzles Lichess : importez-la d’abord.");
+        launchRush(std::clamp(seconds, 60, 900), ids);
+        if (!rushActive()) {
+            race_ = {};
+            return;
+        }
+        race_.deadline = rush_["deadline"].toLongLong();
+        for (auto it = nearbyGuests_.cbegin(); it != nearbyGuests_.cend(); ++it)
+            race_.runners[it.key()].fen = race_.puzzles.front().fen;
+        QTimer::singleShot(race_.deadline - QDateTime::currentMSecsSinceEpoch() + 500, this, [this, ends = race_.deadline] {
+            if (race_.deadline != ends)
+                return;
+            const auto table = raceStandings();
+            const auto first = table.value(0).toMap(), second = table.value(1).toMap();
+            emit nearbyChanged();
+            emit message(first["score"] == second["score"] ? tr("Duel terminé : égalité, %1 partout.").arg(first["score"].toInt())
+                                                           : tr("Duel terminé : %1 gagne, %2 à %3.")
+                                                                 .arg(first["name"].toString()).arg(first["score"].toInt()).arg(second["score"].toInt()));
+        });
+        emit nearbyChanged();
+    } catch (const std::exception &e) {
+        fail(e);
+    }
+}
+QVariantList Controller::raceStandings() const {
+    if (race_.puzzles.empty())
+        return {};
+    QVariantList rows{QVariantMap{{"name", tr("Vous")}, {"score", rush_.value("score").toInt()}, {"errors", rush_.value("errors").toInt()}}};
+    for (auto it = race_.runners.cbegin(); it != race_.runners.cend(); ++it)
+        rows << QVariantMap{{"name", nearbyGuests_.value(it.key()).name}, {"score", it->score}, {"errors", it->errors}};
+    std::ranges::stable_sort(rows, [](const QVariant &a, const QVariant &b) { return a.toMap()["score"].toInt() > b.toMap()["score"].toInt(); });
+    return rows;
+}
+void Controller::raceMove(const QString &id, const QString &uci) {
+    const auto found = race_.runners.find(id);
+    if (found == race_.runners.end() || found->errors >= 3 || QDateTime::currentMSecsSinceEpoch() >= race_.deadline)
+        return;
+    auto &runner = *found;
+    const auto &line = race_.puzzles[runner.puzzle].solution;
+    auto board = t64::checkedBoard(runner.fen.toStdString());
+    chess::Movelist legal;
+    chess::movegen::legalmoves(legal, board);
+    const auto played = std::ranges::find_if(legal, [&](const chess::Move &m) { return QString::fromStdString(chess::uci::moveToUci(m)) == uci; });
+    if (played == legal.end())
+        return;
+    bool solved = uci == line.value(runner.step);
+    board.makeMove(*played);
+    if (!solved) // un autre mat vaut la solution
+        solved = board.isGameOver().first == chess::GameResultReason::CHECKMATE;
+    if (!solved)
+        ++runner.errors;
+    else if (runner.step + 2 < line.size() && uci == line[runner.step]) {
+        board.makeMove(chess::uci::uciToMove(board, line[runner.step + 1].toStdString()));
+        runner.last = line[runner.step + 1];
+        runner.step += 2;
+        runner.fen = QString::fromStdString(board.getFen());
+        return;
+    } else
+        ++runner.score;
+    runner.puzzle = std::min(runner.puzzle + 1, race_.puzzles.size() - 1);
+    runner.step = 0;
+    runner.last.clear();
+    runner.fen = race_.puzzles[runner.puzzle].fen;
+    emit nearbyChanged();
+}
+
+QJsonObject Controller::raceState(const QString &guest) const {
+    const auto runner = race_.runners.value(guest);
+    const auto left = std::max<qint64>(0, race_.deadline - QDateTime::currentMSecsSinceEpoch());
+    const auto fen = runner.fen.isEmpty() ? QString::fromStdString(chess::constants::STARTPOS) : runner.fen;
+    const bool white = fen.section(' ', 1, 1) == "w";
+    QJsonArray table, legal;
+    for (const auto &row : raceStandings())
+        table << QJsonObject::fromVariantMap(row.toMap());
+    if (left > 0 && runner.errors < 3 && !runner.fen.isEmpty()) {
+        const auto board = t64::checkedBoard(fen.toStdString());
+        chess::Movelist moves;
+        chess::movegen::legalmoves(moves, board);
+        for (const auto &each : moves)
+            legal << QString::fromStdString(chess::uci::moveToUci(each));
+    }
+    QJsonObject out{{"fen", fen}, {"last", runner.last}, {"mode", "duel"}, {"seat", "none"}, {"game", false}, {"result", "*"},
+                    {"white", ""}, {"black", ""}, {"whiteTurn", white},
+                    {"flipped", !white}, {"race", table}, {"left", int((left + 999) / 1000)}, {"errors", runner.errors},
+                    {"light", preferences()["boardLight"].toString()}, {"dark", preferences()["boardDark"].toString()}, {"move", ""}};
+    if (!legal.isEmpty())
+        out["legal"] = legal;
+    return out;
+}
+
 QJsonObject Controller::nearbyState(const QString &guest) const {
+    if (nearbyMode_ == "duel")
+        return raceState(guest);
     const auto board = game_.boardAt(node_);
     const auto fen = QString::fromStdString(game_.nodes[size_t(node_)].fen);
     const bool game = nearbyPlaying_ && localGame_, seated = !guest.isEmpty() && guest == nearbySeat_;
@@ -216,6 +328,8 @@ void Controller::answerNearby(QTcpSocket *socket) {
                 emit nearbyChanged();
             } else if (page == "resign" && id == nearbySeat_) {
                 nearbyResign();
+            } else if (page == "move" && nearbyMode_ == "duel") {
+                raceMove(id, query.queryItemValue("uci"));
             } else if (page == "move") {
                 nearbyMove(id, query.queryItemValue("uci"));
             } else if (fresh)

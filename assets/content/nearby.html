@@ -34,19 +34,20 @@
   <div class="player" id="bottom"><b></b><span></span></div>
   <div id="promotion" hidden></div>
   <p id="say" role="status"></p>
+  <ol id="race" hidden></ol>
   <form id="who"><input id="name" maxlength="30" autocomplete="nickname"><button class="main"></button></form>
   <button id="sit" class="main" hidden></button>
   <button id="resign" hidden></button>
 </main>
 <script>
   const words = {
-    fr: ["Votre nom", "Entrer", "Jouer contre l’hôte", "Vous suivez l’échiquier.", "Cherchez le coup, puis jouez-le sur l’échiquier.", "Votre coup : ", "À vous de jouer.", "L’hôte réfléchit.", "En attente du début de la partie.", "Partie terminée : ", "La place est prise : vous suivez la partie.", "Connexion perdue. Nouvel essai…", "Abandonner"],
-    en: ["Your name", "Enter", "Play the host", "You are following the board.", "Find the move, then play it on the board.", "Your move: ", "Your turn.", "The host is thinking.", "Waiting for the game to start.", "Game over: ", "The seat is taken: you are watching.", "Connection lost. Trying again…", "Resign"],
-    es: ["Su nombre", "Entrar", "Jugar contra el anfitrión", "Está siguiendo el tablero.", "Busque la jugada y hágala en el tablero.", "Su jugada: ", "Le toca.", "El anfitrión piensa.", "Esperando el comienzo de la partida.", "Partida terminada: ", "El sitio está ocupado: está mirando.", "Conexión perdida. Reintentando…", "Rendirse"],
-    de: ["Ihr Name", "Eintreten", "Gegen den Gastgeber spielen", "Sie folgen dem Brett.", "Finden Sie den Zug und spielen Sie ihn auf dem Brett.", "Ihr Zug: ", "Sie sind am Zug.", "Der Gastgeber denkt nach.", "Warten auf den Beginn der Partie.", "Partie beendet: ", "Der Platz ist besetzt: Sie schauen zu.", "Verbindung verloren. Neuer Versuch…", "Aufgeben"],
-    it: ["Il vostro nome", "Entra", "Gioca contro l’ospite", "State seguendo la scacchiera.", "Trovate la mossa e giocatela sulla scacchiera.", "La vostra mossa: ", "Tocca a voi.", "L’ospite pensa.", "In attesa dell’inizio della partita.", "Partita finita: ", "Il posto è occupato: state guardando.", "Connessione persa. Nuovo tentativo…", "Abbandona"],
-    pt: ["O seu nome", "Entrar", "Jogar contra o anfitrião", "Está a seguir o tabuleiro.", "Procure o lance e jogue-o no tabuleiro.", "O seu lance: ", "É a sua vez.", "O anfitrião pensa.", "À espera do início da partida.", "Partida terminada: ", "O lugar está ocupado: está a assistir.", "Ligação perdida. Nova tentativa…", "Desistir"],
-    nl: ["Uw naam", "Binnengaan", "Tegen de gastheer spelen", "U volgt het bord.", "Zoek de zet en speel hem op het bord.", "Uw zet: ", "U bent aan zet.", "De gastheer denkt na.", "Wachten op het begin van de partij.", "Partij afgelopen: ", "De plaats is bezet: u kijkt mee.", "Verbinding verbroken. Nieuwe poging…", "Opgeven"]
+    fr: ["Votre nom", "Entrer", "Jouer contre l’hôte", "Vous suivez l’échiquier.", "Cherchez le coup, puis jouez-le sur l’échiquier.", "Votre coup : ", "À vous de jouer.", "L’hôte réfléchit.", "En attente du début de la partie.", "Partie terminée : ", "La place est prise : vous suivez la partie.", "Connexion perdue. Nouvel essai…", "Abandonner", "Attendez le départ du duel.", "Trois erreurs : c’est fini pour vous.", "Temps écoulé."],
+    en: ["Your name", "Enter", "Play the host", "You are following the board.", "Find the move, then play it on the board.", "Your move: ", "Your turn.", "The host is thinking.", "Waiting for the game to start.", "Game over: ", "The seat is taken: you are watching.", "Connection lost. Trying again…", "Resign", "Wait for the duel to start.", "Three mistakes: you are out.", "Time is up."],
+    es: ["Su nombre", "Entrar", "Jugar contra el anfitrión", "Está siguiendo el tablero.", "Busque la jugada y hágala en el tablero.", "Su jugada: ", "Le toca.", "El anfitrión piensa.", "Esperando el comienzo de la partida.", "Partida terminada: ", "El sitio está ocupado: está mirando.", "Conexión perdida. Reintentando…", "Rendirse", "Espere el inicio del duelo.", "Tres errores: ha terminado.", "Se acabó el tiempo."],
+    de: ["Ihr Name", "Eintreten", "Gegen den Gastgeber spielen", "Sie folgen dem Brett.", "Finden Sie den Zug und spielen Sie ihn auf dem Brett.", "Ihr Zug: ", "Sie sind am Zug.", "Der Gastgeber denkt nach.", "Warten auf den Beginn der Partie.", "Partie beendet: ", "Der Platz ist besetzt: Sie schauen zu.", "Verbindung verloren. Neuer Versuch…", "Aufgeben", "Warten Sie auf den Start des Duells.", "Drei Fehler: Sie sind raus.", "Die Zeit ist abgelaufen."],
+    it: ["Il vostro nome", "Entra", "Gioca contro l’ospite", "State seguendo la scacchiera.", "Trovate la mossa e giocatela sulla scacchiera.", "La vostra mossa: ", "Tocca a voi.", "L’ospite pensa.", "In attesa dell’inizio della partita.", "Partita finita: ", "Il posto è occupato: state guardando.", "Connessione persa. Nuovo tentativo…", "Abbandona", "Aspettate l’inizio del duello.", "Tre errori: avete finito.", "Tempo scaduto."],
+    pt: ["O seu nome", "Entrar", "Jogar contra o anfitrião", "Está a seguir o tabuleiro.", "Procure o lance e jogue-o no tabuleiro.", "O seu lance: ", "É a sua vez.", "O anfitrião pensa.", "À espera do início da partida.", "Partida terminada: ", "O lugar está ocupado: está a assistir.", "Ligação perdida. Nova tentativa…", "Desistir", "Espere pelo início do duelo.", "Três erros: terminou.", "O tempo acabou."],
+    nl: ["Uw naam", "Binnengaan", "Tegen de gastheer spelen", "U volgt het bord.", "Zoek de zet en speel hem op het bord.", "Uw zet: ", "U bent aan zet.", "De gastheer denkt na.", "Wachten op het begin van de partij.", "Partij afgelopen: ", "De plaats is bezet: u kijkt mee.", "Verbinding verbroken. Nieuwe poging…", "Opgeven", "Wacht op het begin van het duel.", "Drie fouten: u bent klaar.", "De tijd is om."]
   };
   const lang = words[navigator.language.slice(0, 2)] ? navigator.language.slice(0, 2) : "en", w = words[lang];
   document.documentElement.lang = lang;
@@ -89,10 +90,15 @@
     [["top", state.flipped ? white : black], ["bottom", state.flipped ? black : white]].forEach(([id, [n, clock, turn]]) => {
       $(id).firstElementChild.textContent = n; $(id).lastElementChild.textContent = clock; $(id).classList.toggle("turn", turn);
     });
+    const race = state.race || [];
+    $("race").hidden = !race.length;
+    $("race").replaceChildren(...race.map(r => Object.assign(document.createElement("li"), {textContent: r.name + " : " + r.score + " ✓ " + r.errors + " ✗"})));
+    if (state.mode === "duel") $("top").lastElementChild.textContent = state.left ? Math.floor(state.left / 60) + ":" + String(state.left % 60).padStart(2, "0") : "";
     $("who").hidden = !!name;
     $("sit").hidden = !(name && state.mode === "play" && state.seat === "free");
     $("resign").hidden = !(state.seat === "mine" && state.game);
     $("say").textContent = !name || state.mode === "watch" ? w[3]
+      : state.mode === "duel" ? (state.legal ? w[6] : !race.length ? w[13] : state.errors >= 3 ? w[14] : state.left ? w[13] : w[15])
       : state.mode === "ask" ? (state.move ? w[5] + state.move : w[4])
       : state.seat === "taken" ? w[10] : state.seat === "free" ? ""
       : state.game ? (state.legal ? w[6] : w[7]) : state.result !== "*" ? w[9] + state.result : w[8];

@@ -5,6 +5,20 @@
 - **Choisir le moteur d'un bilan** : Bilan, page Profils, Joueurs, imports, file d'analyses et répertoires proposent tous les moteurs installés, profils enregistrés ou programmes trouvés sur la machine. Le choix est retenu, et l'analyse affichée peut garder un autre moteur.
 - **Changer de moteur en pleine analyse** : bouton *Moteur* du panneau d'analyse. Un moteur réglé à la main est gardé en profil avant d'être remplacé.
 - **Lc0 et Maia en bilan** : leur temps par position est borné, car ils n'atteignent jamais la profondeur demandée à Stockfish.
+- **Mes moteurs** : un moteur pour l'analyse, un pour les bilans, un pour jouer, et une mesure de vitesse qui dit combien de fils prendre.
+- **Second avis** : un autre moteur refait la partie, seuls s'affichent les coups qu'ils jugent autrement. Un profil entier peut aussi repasser avec un nouveau moteur.
+- **Temps par coup** sous la courbe du bilan, avec les fautes jouées trop vite.
+- **Répertoire** : feuille à imprimer, entraînement contre la montre, nouveautés des joueurs forts signalées à chaque import.
+- **Études** : mise à jour d'un chapitre depuis Lichess, et versions gardées à chaque séance de travail.
+- **Entraînement** : finales au hasard selon le matériel, position perdue à tenir, puzzles tirés des parties récentes, duel de puzzles entre deux appareils, exercices à l'oreille, programme de plusieurs semaines avant un tournoi.
+- **Entraîneur et élèves** : des devoirs échangés par fichier, sans serveur.
+- **Tournois** : carnet de tournoi, interclubs (composition et score), arènes Lichess.
+- **Échiquier 3D** et jeu de pièces en volume ; vitesse de déplacement des pièces au choix.
+- **Android** : rappel quotidien des cartes, disposition pour tablette.
+- **Tables de finales à huit pièces** en ligne.
+- **Extensions** : chacune tourne dans un programme à part, arrêté au-delà de 400 Mio ou de dix secondes.
+- **Maia sous Windows** : le calcul se sert des instructions AVX2 du processeur, comme ailleurs.
+- **Windows ARM** : une version native pour les PC Snapdragon.
 
 ## Version 1.17.1 — décembre 2026
 

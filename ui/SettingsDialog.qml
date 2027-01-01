@@ -5,7 +5,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Dialogs as Native
 
-TDialog {id:settingsDialog;required property var shell;signal chooseEngine();signal remoteEngine();signal moreEngines();signal guide();signal tour()
+TDialog {id:settingsDialog;required property var shell;signal chooseEngine();signal remoteEngine();signal moreEngines();signal allEngines();signal guide();signal tour()
     objectName:"settingsDialog";title:qsTr("Paramètres");anchors.centerIn:parent;width:700;height:Math.min(690,shell.height-32);modal:true;standardButtons:Dialog.Close
     ScrollView {id:settingsScroll;anchors.fill:parent;contentWidth:availableWidth;clip:true
     ColumnLayout {width:settingsScroll.availableWidth;spacing:18
@@ -73,6 +73,7 @@ TDialog {id:settingsDialog;required property var shell;signal chooseEngine();sig
             TButton {text:qsTr("Charger");enabled:profileBox.currentIndex>=0;onClicked:controller.loadEngineProfile(profileBox.currentIndex)}
             TButton {text:"×";enabled:profileBox.currentIndex>=0;onClicked:controller.removeEngineProfile(profileBox.currentIndex)}
         }
+        TButton {objectName:"allEngines";text:qsTr("Mes moteurs…");onClicked:{settingsDialog.close();settingsDialog.allEngines()}}
         TButton {objectName:"remoteEngine";text:qsTr("Moteur d’un autre ordinateur…");onClicked:settingsDialog.remoteEngine()}
         RowLayout {TButton {text:qsTr("Démarrer / appliquer");accent:true;onClicked:controller.startEngine()} Label {text:shell.systemText(controller.engineStatus);elide:Text.ElideRight;Layout.fillWidth:true;font.pixelSize:Math.round(11*controller.preferences.textScale);color:shell.muted}}
         Rectangle {Layout.fillWidth:true;implicitHeight:1;color:shell.line}

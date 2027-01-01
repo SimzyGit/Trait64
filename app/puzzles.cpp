@@ -2,6 +2,7 @@
 // Puzzle training: bank import, selection near the player's rating, solving and rating.
 #include "puzzles.h"
 #include "controller.h"
+#include "device.h"
 #include "tactics.h"
 #include "require.h"
 #include <QCryptographicHash>
@@ -167,6 +168,7 @@ void Controller::servePuzzle(const QString &theme, const QString &source) {
         require(!next.isEmpty(),
              source == "library"
                  ? "Aucun mat tiré de la bibliothèque : « Tirer des mats de la bibliothèque »."
+             : source == "recent" ? "Aucun puzzle tiré des parties récentes : « Chercher dans les parties récentes »."
              : source == "mine" ? "Aucun puzzle tiré de vos parties : analysez une partie (Bilan), "
                                   "puis « Créer des puzzles depuis les erreurs »."
                                 : "Aucun puzzle disponible : importez la base Lichess, ou élargissez "
@@ -199,6 +201,7 @@ void Controller::servePuzzle(const QString &theme, const QString &source) {
         game_.tags["White"] = QString("Puzzle %1").arg(next["rating"].toInt()).toStdString();
         game_.tags["Black"] = next["source"] == "mine"      ? "Mes erreurs"
                               : next["source"] == "library" ? "Bibliothèque"
+                              : next["source"] == "recent" ? "Parties récentes"
                                                             : "Lichess";
         forgetEngineLines();
         emit engineChanged();
@@ -679,6 +682,27 @@ QString Controller::widgetSnapshot() const {
         qWarning("widgetSnapshot : %s", e.what());
         return {}; // base occupée : l'écran se remplira au prochain passage
     }
+}
+
+// Le rappel du soir ou du matin : le téléphone n'ouvre pas la base, il lit les phrases des
+// trente jours à venir que l'on écrit ici. Un jour sans carte due ne dérange pas.
+void Controller::updateReminder() const {
+#ifdef Q_OS_ANDROID
+    const int hour = settings_.value("reminderOn", false).toBool() ? settings_.value("reminderHour", 18).toInt() : -1;
+    if (hour >= 0) {
+        QStringList lines;
+        auto day = QDate::currentDate();
+        for (const auto &due : db_->dueForecast(30)) {
+            if (due.toInt() > 0)
+                lines << day.toString(Qt::ISODate) + "\t" + counted(tr("%1 carte(s) à réviser").arg(due.toInt()));
+            day = day.addDays(1);
+        }
+        QSaveFile file(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/reminder.txt");
+        if (!file.open(QIODevice::WriteOnly) || file.write(lines.join('\n').toUtf8()) < 0 || !file.commit())
+            return;
+    }
+    t64::device::remindDaily(hour);
+#endif
 }
 
 void Controller::updateWidget() const {

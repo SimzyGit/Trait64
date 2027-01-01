@@ -65,6 +65,8 @@ ColumnLayout {width:repertoiresViewport.availableWidth;height:Math.max(repertoir
             TButton {text:qsTr("Ajouter l’étude et ses variantes");onClicked:root.backend.addStudyToRepertoire(root.selectedId)}
             TButton {text:qsTr("Importer PGN");onClicked:{importPgn.repertoireId=root.selectedId;importPgn.open()}}
             TButton {text:qsTr("Exporter…");onClicked:{exportPgn.repertoireId=root.selectedId;exportPgn.open()}}
+            TButton {objectName:"repertoireSheet";text:qsTr("Fiche à imprimer…");enabled:(root.detail.positions||0)>0;onClicked:{sheetFile.repertoireId=root.selectedId;sheetFile.open()}
+                ToolTip.visible:hovered;ToolTip.text:qsTr("Vos lignes sur une ou deux pages, à relire avant une ronde, et les positions que vous oubliez.")}
             TButton {objectName:"analyseRepertoire";text:qsTr("Analyser le répertoire");enabled:!!root.backend.analysisQueue.state.ready;onClicked:analysisDialog.open()}
             TButton {objectName:"compareRepertoires";text:qsTr("Comparer…");enabled:root.backend.repertoires.length>1;onClicked:compareDialog.open()}
             TButton {text:qsTr("Renommer");onClicked:{renameField.text=root.detail.name;renameDialog.open()}}
@@ -75,6 +77,11 @@ ColumnLayout {width:repertoiresViewport.availableWidth;height:Math.max(repertoir
             TButton {text:qsTr("Révision libre");enabled:root.editable && (root.detail.positions||0)>0;onClicked:{root.backend.startRepertoireTraining(root.selectedId,true);root.close()}}
             TButton {objectName:"shuffledReview";text:qsTr("Positions au hasard");enabled:root.editable && (root.detail.positions||0)>0;onClicked:{root.backend.startRepertoireTraining(root.selectedId,true,true);root.close()}
                      ToolTip.visible:hovered;ToolTip.text:qsTr("Des positions tirées de tout le répertoire, sans suivre l’ordre des lignes.")}
+            TButton {objectName:"sprintReview";text:qsTr("Contre la montre");enabled:root.editable && (root.detail.positions||0)>0;onClicked:sprintMenu.popup()
+                     ToolTip.visible:hovered;ToolTip.text:qsTr("Le plus de coups retrouvés dans le temps donné. Trois erreurs arrêtent la course.")
+                     Menu {id:sprintMenu
+                         Repeater {model:[[60,qsTr("Une minute")],[180,qsTr("Trois minutes")],[300,qsTr("Cinq minutes")]]
+                             MenuItem {required property var modelData;text:modelData[1];onTriggered:{root.backend.startRepertoireSprint(root.selectedId,modelData[0]);root.close()}}}}}
             TButton {objectName:"openWheel";text:qsTr("Roue des ouvertures…");enabled:root.selectedId>0&&(root.detail.positions||0)>0;onClicked:{wheelDialog.repertoireId=root.selectedId;wheelDialog.repertoireName=root.detail.name||"";wheelDialog.open()}}
             TButton {objectName:"openScan";text:qsTr("Angles morts et pièges…");enabled:root.editable && (root.detail.positions||0)>0;onClicked:{scanDialog.repertoireId=root.selectedId;scanDialog.repertoireName=root.detail.name||"";scanDialog.open()}}
             Label {text:(root.detail.successes||0)+qsTr(" rappels réussis / ")+(root.detail.reviews||0);Layout.fillWidth:true;horizontalAlignment:Text.AlignRight}
@@ -190,6 +197,7 @@ ColumnLayout {width:repertoiresViewport.availableWidth;height:Math.max(repertoir
     }
 }
     OpeningWheel {id:wheelDialog;objectName:"wheelDialog";parent:root.parent;backend:root.backend;onLineOpened:root.close()}
+    Native.FileDialog {id:sheetFile;property double repertoireId:0;title:qsTr("Enregistrer la fiche");fileMode:Native.FileDialog.SaveFile;defaultSuffix:"pdf";nameFilters:["PDF (*.pdf)"];onAccepted:root.backend.exportRepertoireSheet(repertoireId,selectedFile.toString())}
     RepertoireScan {id:scanDialog;objectName:"scanDialog";parent:root.parent;backend:root.backend;onPositionOpened:root.close()}
     TDialog {
         id:compareDialog;objectName:"compareDialog";title:qsTr("Comparer deux répertoires");anchors.centerIn:parent;modal:true;standardButtons:Dialog.Close

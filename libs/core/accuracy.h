@@ -120,6 +120,9 @@ struct ClockUse {
     double longest = 0;
 };
 std::array<ClockUse, 2> clockUse(const Game &game);
+// Secondes passées sur chaque coup de la ligne principale, une par nœud ; -1 quand la pendule
+// ne le dit pas (départ, premier coup de chaque camp, [%clk] absent).
+std::vector<double> moveTimes(const Game &game);
 
 // Note une partie à partir des évaluations de sa ligne principale. `nodes` est la ligne
 // principale, `scores` porte une entrée par nœud dans le même ordre. Un coup n'est noté

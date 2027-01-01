@@ -42,6 +42,20 @@ ColumnLayout {width:reviewViewport.availableWidth;height:Math.max(reviewViewport
                text:qsTr("Profondeur atteinte : %1 en moyenne").arg(root.backend.reviewState.reachedDepth)}
         Label {text:root.backend.reviewState.error||qsTr("Évaluations du point de vue des Blancs. Cliquez le graphe ou un coup pour revoir la position.");wrapMode:Text.WordWrap;Layout.fillWidth:true;font.pixelSize:Math.round(11*controller.preferences.textScale)}
         EvalGraph {id:reviewGraph;Layout.fillWidth:true;Layout.preferredHeight:155;backend:root.backend}
+        TimeGraph {objectName:"timeGraph";Layout.fillWidth:true;Layout.preferredHeight:implicitHeight;backend:root.backend}
+        // Ce que l'autre moteur a jugé autrement : le reste de la partie, ils la voient pareil.
+        ColumnLayout {objectName:"secondOpinion";Layout.fillWidth:true;spacing:4;visible:!!root.backend.secondOpinion.rows
+            readonly property var opinion:root.backend.secondOpinion
+            Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;font.bold:true
+                text:(parent.opinion.rows||[]).length===0?qsTr("%1 et %2 jugent tous les coups de la même façon.").arg(parent.opinion.first).arg(parent.opinion.second)
+                    :root.backend.counted(qsTr("%1 et %2 ne sont pas d’accord sur %3 coup(s) :").arg(parent.opinion.first).arg(parent.opinion.second).arg(parent.opinion.rows.length))}
+            Flow {Layout.fillWidth:true;Layout.preferredWidth:1;spacing:6
+                Repeater {model:(root.backend.secondOpinion.rows||[]).slice(0,12)
+                    TButton {required property var modelData
+                        text:modelData.move+"  "+modelData.firstEval+" / "+modelData.secondEval
+                        ToolTip.visible:hovered;ToolTip.text:root.backend.uiText(modelData.firstLabel)+" / "+root.backend.uiText(modelData.secondLabel)
+                        onClicked:root.backend.navigate(modelData.node)}}}
+        }
         // Les moments clés, à portée de clic : les tournants d'abord, le détail ensuite.
         Flow {objectName:"keyMoments";Layout.fillWidth:true;Layout.preferredWidth:1;spacing:6;visible:reviewGraph.keyMoments.length>0
             Label {text:qsTr("Moments clés");font.bold:true;height:26*root.backend.preferences.uiScale;verticalAlignment:Text.AlignVCenter}
@@ -87,6 +101,13 @@ ColumnLayout {width:reviewViewport.availableWidth;height:Math.max(reviewViewport
         }
         Flow {Layout.fillWidth:true;spacing:8
 TButton {objectName:"explainReviewButton";text:qsTr("Comprendre ce coup");enabled:rows.currentIndex>=0&&rows.currentIndex<root.backend.review.length;onClicked:root.explain(rows.currentIndex)}
+            TButton {objectName:"askSecondOpinion";visible:reviewEngine.useful;text:qsTr("Second avis…");enabled:!root.backend.reviewState.running&&root.backend.review.length>0
+                property var others:[]
+                onClicked:{others=root.backend.engineChoices();opinions.popup()}
+                ToolTip.visible:hovered;ToolTip.text:qsTr("Un autre moteur refait la partie, puis les coups qu’ils jugent autrement s’affichent. Votre bilan reste celui du premier.")
+                Menu {id:opinions
+                    Repeater {model:opinions.parent.others
+                        MenuItem {required property var modelData;text:modelData.name;onTriggered:root.backend.askSecondOpinion(modelData.key)}}}}
             TButton {text:qsTr("Annoter le PGN");enabled:!root.backend.reviewState.running&&root.backend.review.length>0;onClicked:root.backend.annotateReview()}
             TButton {objectName:"clearAnalysis";text:qsTr("Effacer l’analyse");enabled:!root.backend.reviewState.running;onClicked:root.backend.clearAnalysis()
                 ToolTip.visible:hovered;ToolTip.text:qsTr("Retire les évaluations, les signes ? et ! et le bilan. Ctrl+Z les rend.")}

@@ -236,6 +236,7 @@ int main(int argc, char **argv) {
             check(p("windows", "x86_64", false, false).suffix == "-windows-x86_64.zip" &&
                       p("windows", "x86_64", false, false).kind == "manual",
                   "Windows is offered its archive, to install by hand");
+            check(p("windows", "arm64", false, false).suffix == "-windows-arm64.zip", "Windows on ARM is offered its own archive");
             check(p("macos", "arm64", false, false).suffix == "-macos-arm64.dmg",
                   "An Apple Silicon Mac is offered its disk image");
             check(p("android", "arm64", false, false).suffix == "-android-arm64.apk" &&

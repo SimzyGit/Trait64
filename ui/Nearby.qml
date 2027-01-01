@@ -10,7 +10,7 @@ TDialog {
     required property var backend
     readonly property var info: backend.nearby
     readonly property var guests: info.guests || []
-    readonly property var modes: ["play", "ask", "watch"]
+    readonly property var modes: ["play", "ask", "watch", "duel"]
     readonly property var seated: guests.find(g => g.seat)
     title: qsTr("Échiquier partagé")
     width: Math.min(560, parent.width - 24); height: Math.min((info.on ? 720 : 300) * backend.preferences.uiScale, parent.height - 24)
@@ -25,7 +25,7 @@ TDialog {
                 text: qsTr("L’autre ouvre l’échiquier dans le navigateur de son téléphone ou de son ordinateur, sans rien installer. Il doit être relié au même réseau Wi-Fi que cet appareil.")
             }
             Rows {
-                model: [qsTr("Jouer une partie contre moi"), qsTr("Proposer un coup, que vous seul verrez"), qsTr("Regarder l’échiquier")]
+                model: [qsTr("Jouer une partie contre moi"), qsTr("Proposer un coup, que vous seul verrez"), qsTr("Regarder l’échiquier"), qsTr("M’affronter aux puzzles : même suite, même temps, chacun son écran")]
                 TRadio {
                     required property string modelData
                     required property int index
@@ -62,6 +62,24 @@ TDialog {
                 TButton {
                     objectName: "nearbyStart"; accent: true; text: qsTr("Commencer la partie")
                     onClicked: { root.close(); root.backend.startNearbyGame(minutes.value, increment.value, side.currentIndex === 2 ? Math.random() < .5 : side.currentIndex === 0) }
+                }
+            }
+            Flow {
+                visible: root.info.mode === "duel" && !root.backend.puzzles.rush?.active
+                Layout.fillWidth: true; spacing: 8
+                TComboBox { id: duelTime; model: [qsTr("Trois minutes"), qsTr("Cinq minutes"), qsTr("Dix minutes")]; width: 170 * root.backend.preferences.uiScale }
+                TButton {
+                    objectName: "nearbyDuel"; accent: true; enabled: root.guests.length > 0; text: qsTr("Lancer le duel")
+                    onClicked: { root.close(); root.backend.startNearbyDuel([180, 300, 600][duelTime.currentIndex]) }
+                }
+            }
+            Rows {
+                model: root.info.race || []
+                RowLayout {
+                    required property var modelData
+                    Layout.fillWidth: true; spacing: 8
+                    Label { Layout.fillWidth: true; elide: Text.ElideRight; textFormat: Text.PlainText; text: modelData.name }
+                    Label { text: root.backend.counted(qsTr("%1 résolu(s) · %2 erreur(s)").arg(modelData.score).arg(modelData.errors)) }
                 }
             }
             TButton { objectName: "nearbyStop"; visible: !!root.info.on; text: qsTr("Arrêter le partage"); onClicked: root.backend.closeNearby() }

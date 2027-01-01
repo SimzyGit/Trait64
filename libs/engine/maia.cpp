@@ -20,6 +20,14 @@
 #define T64_FAST
 #endif
 
+// Le compilateur de Microsoft ne sait pas produire deux versions d'une fonction : celle-ci est
+// écrite avec les instructions AVX2, et l'on demande au processeur s'il les a.
+#if defined(_MSC_VER) && defined(_M_X64)
+#include <immintrin.h>
+#include <intrin.h>
+#define T64_AVX2 1
+#endif
+
 // Dans une bibliothèque statique, Qt ne charge pas les ressources de lui-même ; et la macro
 // n'est permise que hors de tout espace de noms.
 static void loadNetworkFile() { Q_INIT_RESOURCE(maia); }
@@ -28,8 +36,51 @@ namespace {
 using Values = std::vector<float>;
 constexpr int squares = 64, planes = 12, moveCount = squares * squares + 256;
 
+#ifdef T64_AVX2
+bool hasAvx2() {
+    int info[4];
+    __cpuid(info, 0);
+    if (info[0] < 7)
+        return false;
+    __cpuid(info, 1);
+    // FMA, OSXSAVE et AVX ; puis Windows doit sauver les registres de 256 bits.
+    constexpr int needed = 1 << 12 | 1 << 27 | 1 << 28;
+    if ((info[2] & needed) != needed || (_xgetbv(0) & 6) != 6)
+        return false;
+    __cpuidex(info, 7, 0);
+    return info[1] & (1 << 5);
+}
+
+void multiplyAvx2(const float *in, int rows, int from, const float *weights, int to, float *out) {
+    for (int r = 0; r < rows; ++r, in += from, out += to)
+        for (int k = 0; k < from; k += 4) {
+            const int used = std::min(4, from - k);
+            __m256 x[4];
+            for (int j = 0; j < used; ++j)
+                x[j] = _mm256_set1_ps(in[k + j]);
+            const float *w = weights + size_t(k) * size_t(to);
+            int i = 0;
+            for (; i + 8 <= to; i += 8) {
+                __m256 sum = _mm256_loadu_ps(out + i);
+                for (int j = 0; j < used; ++j)
+                    sum = _mm256_fmadd_ps(x[j], _mm256_loadu_ps(w + size_t(j) * size_t(to) + i), sum);
+                _mm256_storeu_ps(out + i, sum);
+            }
+            for (; i < to; ++i)
+                for (int j = 0; j < used; ++j)
+                    out[i] += in[k + j] * w[size_t(j) * size_t(to) + size_t(i)];
+        }
+    _mm256_zeroupper();
+}
+#endif
+
 // sortie += entrée × poids. Un poids par ligne d'entrée, pour que la boucle interne se vectorise.
 T64_FAST void multiply(const float *in, int rows, int from, const float *weights, int to, float *out) {
+#ifdef T64_AVX2
+    static const bool fast = hasAvx2();
+    if (fast)
+        return multiplyAvx2(in, rows, from, weights, to, out);
+#endif
     for (int r = 0; r < rows; ++r, in += from, out += to) {
         int k = 0;
         for (; k + 4 <= from; k += 4) {

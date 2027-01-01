@@ -43,12 +43,20 @@ ColumnLayout {
             model: [qsTr("Court · 12"), qsTr("Moyen · 18"), qsTr("Comme Lichess · 22"), qsTr("Approfondi · 24")]
             currentIndex: 1
         }
+        TCheckBox {
+            id: again
+            objectName: "reviewAgain"
+            visible: reviewEngine.useful
+            text: qsTr("Rejuger")
+            ToolTip.visible: hovered
+            ToolTip.text: qsTr("Reprend aussi les parties déjà jugées par un autre moteur. Le nouveau bilan remplace l’ancien.")
+        }
         TButton {
             objectName: "reviewProfileButton"
             text: qsTr("Analyser le profil")
             accent: true
             enabled: root.backend.profiles.length > 0 && !root.backend.state.training
-            onClicked: root.backend.reviewProfile(root.profileIndex, [12, 18, 22, 24][depth.currentIndex])
+            onClicked: root.backend.reviewProfile(root.profileIndex, [12, 18, 22, 24][depth.currentIndex], again.visible && again.checked)
             ToolTip.visible: hovered || visualFocus
             ToolTip.text: qsTr("Passe en revue les parties synchronisées de ce profil qui n’ont pas encore de bilan à cette profondeur. Celles déjà vues aussi loin sont laissées telles quelles.")
         }

@@ -10,5 +10,6 @@ void vibrate(bool strong);
 void keepAwake(bool on);
 void systemBars(const QColor &color, bool light);
 bool darkSystem();
+void remindDaily(int hour); // moins de zéro : plus de rappel
 QString inbox(); // où ShareLaunch dépose ce que les autres applications envoient
 } // namespace t64::device

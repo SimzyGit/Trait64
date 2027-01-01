@@ -41,6 +41,9 @@ ApplicationWindow {
         {key: "play", group: "", icon: "play", title: qsTr("Jouer"), detail: qsTr("Un adversaire à votre niveau"), run: () => win.page = 1},
         {key: "import", group: "", icon: "import", title: qsTr("Importer"), detail: qsTr("PGN, comptes, diagramme"), run: () => win.openImport()},
         {key: "session", group: "train", icon: "training", title: qsTr("Séance de 20 minutes"), detail: qsTr("Préparée pour vous"), run: () => { if (!controller.state.training) session.begin(dayPlan.session()) }},
+        {key: "programme", group: "train", icon: "trophy", title: qsTr("Préparer un tournoi"), detail: qsTr("Un programme jusqu’à la première ronde"), run: () => programmeDialog.open()},
+        {key: "homework", group: "train", icon: "pencil", title: qsTr("Mes devoirs"), detail: qsTr("Donnés par votre entraîneur"), run: () => homeworkDialog.open()},
+        {key: "coach", group: "train", icon: "players", title: qsTr("Mes élèves"), detail: qsTr("Donner un devoir, lire les réponses"), run: () => coachDialog.open()},
         {key: "lessons", group: "train", icon: "book", title: qsTr("Leçons"), detail: qsTr("50 parties et 36 finales commentées"), run: () => lessonsDialog.open()},
         {key: "clock", group: "play", icon: "coordinates", title: qsTr("Pendule d’échecs"), detail: qsTr("Pour un vrai échiquier"), run: () => clockDialog.open()},
         {key: "variants", group: "play", icon: "shuffle", title: qsTr("Variantes d’échecs"), detail: qsTr("Crazyhouse, Atomic…"), run: () => variantsDialog.open()},
@@ -68,6 +71,7 @@ ApplicationWindow {
         {key: "review", group: "board", icon: "review", title: qsTr("Bilan de la partie"), detail: qsTr("Fautes, précision, courbe"), run: () => reviewDialog.open()},
         {key: "own", group: "board", icon: "pencil", title: qsTr("Ma propre analyse"), detail: qsTr("La mienne d’abord, le moteur ensuite"), run: () => ownDialog.open()},
         {key: "lichess", group: "play", icon: "play", title: qsTr("Jouer sur Lichess"), detail: qsTr("Un adversaire en ligne, avec votre compte"), run: () => onlineDialogPlay.open()},
+        {key: "arenas", group: "play", icon: "trophy", title: qsTr("Arènes Lichess"), detail: qsTr("En cours et à venir"), run: () => arenasDialog.open()},
         {key: "together", group: "play", icon: "sync", title: qsTr("Analyser à plusieurs"), detail: qsTr("La même étude, par Internet"), run: () => togetherDialog.open()},
         {key: "upcoming", group: "play", icon: "trophy", title: qsTr("Tournois à venir"), detail: qsTr("Près de chez vous, par pays"), run: () => upcomingDialog.open()},
         {key: "nearby", group: "play", icon: "qr", title: qsTr("Échiquier partagé"), detail: qsTr("Jouer ou suivre par code QR"), run: () => nearbyDialog.open()},
@@ -88,6 +92,7 @@ ApplicationWindow {
         {key: "qr", group: "board", icon: "qr", title: qsTr("QR code"), detail: qsTr("Passer la position à un autre écran"), run: () => qrDialog.open()},
         {key: "bookmarks", group: "board", icon: "tag", title: qsTr("Signets"), detail: qsTr("Positions à retrouver"), run: () => bookmarksDialog.open()},
         {key: "exportPgn", group: "board", icon: "file", title: qsTr("Enregistrer en fichier"), detail: qsTr("PGN ou page web"), run: () => exportDialog.open()},
+        {key: "versions", group: "board", icon: "restore", title: qsTr("Versions de l’étude"), detail: qsTr("Revenir à un état passé"), run: () => versionsDialog.open()},
         {key: "undo", group: "board", icon: "undo", title: qsTr("Annuler"), detail: qsTr("Défaire la dernière modification"), run: () => controller.undo()},
 
         {key: "accounts", group: "games", icon: "accounts", title: qsTr("Comptes en ligne"), detail: "Lichess, Chess.com", run: () => accountsDialog.open()},
@@ -102,6 +107,8 @@ ApplicationWindow {
         {key: "charts", group: "games", icon: "chart", title: qsTr("La bibliothèque en chiffres"), detail: qsTr("Résultats, ouvertures, années"), run: () => chartsDialog.open()},
         {key: "sheet", group: "games", icon: "pencil", title: qsTr("Feuille de partie"), detail: qsTr("La recopier ou la photographier"), run: () => sheetDialog.open()},
         {key: "club", group: "games", icon: "grid", title: qsTr("Tournoi de club"), detail: qsTr("Appariements et classement"), run: () => clubDialog.open()},
+        {key: "journal", group: "games", icon: "note", title: qsTr("Carnet de tournoi"), detail: qsTr("Sommeil, forme, humeur et résultats"), run: () => journalDialog.open()},
+        {key: "teams", group: "games", icon: "players", title: qsTr("Interclubs"), detail: qsTr("Composition et score du match"), run: () => teamsDialog.open()},
         {key: "elo", group: "games", icon: "tools", title: qsTr("Calcul Elo et normes"), detail: qsTr("Avant, pendant, après un tournoi"), run: () => eloDialog.open()},
 
         {key: "settings", group: "app", icon: "settings", title: qsTr("Paramètres"), detail: qsTr("Apparence, langue, moteur, guide"), run: () => settingsDialog.open()},
@@ -159,7 +166,7 @@ ApplicationWindow {
     }
 
     StackLayout {
-        anchors.fill: parent; anchors.leftMargin: win.lying ? rail.width : 0
+        anchors.fill: parent; anchors.leftMargin: win.sideTabs ? rail.width : 0
         currentIndex: win.page
         PhoneHome { objectName: "mobileHome"; backend: controller; shell: win }
         Loader { active: win.page === 1 || item; sourceComponent: PhonePlay { objectName: "mobilePlay"; backend: controller; shell: win } }
@@ -168,17 +175,19 @@ ApplicationWindow {
         Loader {
             active: win.page === 4 || item
             sourceComponent: PhonePage {
-                objectName: "mobileTraining"
-                PhoneTile { Layout.fillWidth: true; wide: true; accent: true; glyph: "training"; title: qsTr("Séance de 20 minutes"); detail: qsTr("Vos cartes, vos erreurs, votre point faible"); enabled: !session.running && !controller.state.training; onClicked: win.open("session") }
-                PhoneTile { objectName: "mobilePuzzles"; Layout.fillWidth: true; wide: true; glyph: "puzzle"; title: qsTr("Puzzles"); detail: qsTr("Votre classement : %1").arg(controller.puzzles.rating || 1500); onClicked: controller.puzzles.total > 0 ? controller.startPuzzle("", "") : puzzlesDialog.open() }
-                PhoneTools { Layout.fillWidth: true; tools: win.group("train").filter(t => t.key !== "session" && t.key !== "puzzles") }
+                id: training; objectName: "mobileTraining"; columns: width >= 860 ? 2 : 1
+                PhoneTile { Layout.fillWidth: true; Layout.preferredWidth: 1; wide: true; accent: true; glyph: "training"; title: qsTr("Séance de 20 minutes"); detail: qsTr("Vos cartes, vos erreurs, votre point faible"); enabled: !session.running && !controller.state.training; onClicked: win.open("session") }
+                PhoneTile { objectName: "mobilePuzzles"; Layout.fillWidth: true; Layout.preferredWidth: 1; wide: true; glyph: "puzzle"; title: qsTr("Puzzles"); detail: qsTr("Votre classement : %1").arg(controller.puzzles.rating || 1500); onClicked: controller.puzzles.total > 0 ? controller.startPuzzle("", "") : puzzlesDialog.open() }
+                PhoneTools { Layout.fillWidth: true; Layout.columnSpan: training.columns; tools: win.group("train").filter(t => t.key !== "session" && t.key !== "puzzles") }
             }
         }
     }
 
     readonly property bool lying: height <= 480 && width > height
-    footer: PhoneTabs { win: win; visible: !win.lying; height: visible ? implicitHeight : 0 }
-    PhoneTabs { id: rail; win: win; rail: true; visible: win.lying; height: parent.height }
+    // Une tablette couchée garde son bandeau, et ses onglets passent à gauche, sous le pouce.
+    readonly property bool sideTabs: lying || (width > height && Math.min(width, height) >= 600)
+    footer: PhoneTabs { win: win; visible: !win.sideTabs; height: visible ? implicitHeight : 0 }
+    PhoneTabs { id: rail; win: win; rail: true; visible: win.sideTabs; height: parent.height }
 
     // ---- Les fenêtres : créées à la première ouverture ----
     Item {
@@ -218,7 +227,12 @@ ApplicationWindow {
         LazyDialog { id: openingQuizDialog; objectName: "mobileOpeningQuizDialog"; OpeningQuiz { backend: controller; onExplore: fen => { controller.setFen(fen); win.page = 2 } } }
         LazyDialog { id: turingDialog; objectName: "mobileTuringDialog"; HumanOrMachine { backend: controller; onOpenGame: id => { controller.loadGame(id); win.page = 2 } } }
         LazyDialog { id: maiaDialog; objectName: "mobileMaiaDialog"; MaiaDialog { backend: controller; onStarted: win.page = 2 } }
-        Connections { target: controller; function onRehearsalEnded() { reviewDialog.open() } }
+        Connections {
+            target: controller
+            function onRehearsalEnded() { reviewDialog.open() }
+            function onHomeworkOpened(index) { homeworkDialog.load().show(index) }
+            function onHomeworkReturned(student) { coachDialog.load().show(student) }
+        }
         LazyDialog { id: guessEloDialog; objectName: "mobileGuessEloDialog"; GuessElo { backend: controller; onOpenGame: id => { controller.loadGame(id); win.page = 2 } } }
         LazyDialog { id: matesDialog; objectName: "mobileMatesDialog"; MatePatterns { backend: controller } }
         LazyDialog { id: challengesDialog; objectName: "mobileChallengesDialog"; BoardChallenges { backend: controller } }
@@ -231,6 +245,13 @@ ApplicationWindow {
         LazyDialog { id: editorDialog; objectName: "mobileEditorDialog"; PositionEditor { backend: controller; onClosed: win.page = 2 } }
         LazyDialog { id: treeDialog; objectName: "mobileTreeDialog"; VariationTree { backend: controller } }
         LazyDialog { id: togetherDialog; objectName: "mobileTogetherDialog"; Together { backend: controller } }
+        LazyDialog { id: coachDialog; objectName: "mobileCoachDialog"; Coach { backend: controller; themes: puzzlesDialog.load().themes.filter(t => t.tag) } }
+        LazyDialog { id: homeworkDialog; objectName: "mobileHomeworkDialog"; Homework { backend: controller } }
+        LazyDialog { id: journalDialog; objectName: "mobileJournalDialog"; Journal { backend: controller } }
+        LazyDialog { id: teamsDialog; objectName: "mobileTeamsDialog"; ClubTeams { backend: controller } }
+        LazyDialog { id: arenasDialog; objectName: "mobileArenasDialog"; Arenas { backend: controller; onPlay: onlineDialogPlay.open() } }
+        LazyDialog { id: versionsDialog; objectName: "mobileVersionsDialog"; Versions { backend: controller } }
+        LazyDialog { id: programmeDialog; objectName: "mobileProgrammeDialog"; Programme { backend: controller; plan: dayPlan } }
         LazyDialog { id: upcomingDialog; objectName: "mobileUpcomingDialog"; Upcoming { backend: controller } }
         LazyDialog { id: nearbyDialog; objectName: "mobileNearbyDialog"; Nearby { backend: controller } }
         LazyDialog { id: practicalDialog; objectName: "mobilePracticalDialog"; Practical { backend: controller } }
@@ -343,7 +364,7 @@ ApplicationWindow {
         function onPuzzlesChanged() {
             const puzzles = controller.puzzles, daily = puzzles.daily || {}
             const shown = [new Date().toDateString(), daily.done, daily.streak, puzzles.total].join()
-            if (shown !== win.widgetShown) { win.widgetShown = shown; controller.updateWidget() }
+            if (shown !== win.widgetShown) { win.widgetShown = shown; controller.updateWidget(); controller.updateReminder() }
         }
     }
     // Un exercice ou une partie qui commence, d'où que ce soit, mène à l'échiquier ; l'écran
@@ -366,6 +387,6 @@ ApplicationWindow {
         else if (sent.action === "daily") daily()
         else if (["play", "scan", "clock"].includes(sent.action)) open(sent.action)
     }
-    Component.onCompleted: { controller.updateWidget(); paintBars(); answer() }
+    Component.onCompleted: { controller.updateWidget(); controller.updateReminder(); paintBars(); answer() }
     Timer { interval: 500; running: !Qt.application.arguments.includes("--smoke-test"); onTriggered: if (controller.firstLaunch()) tourDialog.open() }
 }

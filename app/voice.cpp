@@ -43,6 +43,12 @@ void Controller::installVoice() {
 }
 
 void Controller::playSpoken(const QString &text) {
+    if (!dictated_.isEmpty()) {
+        emit spokenAnswer(QString::fromStdString(t64::moveFromSpeech(t64::checkedBoard(dictated_.toStdString()), text.toStdString(),
+                                                                     translator_->language().toStdString())),
+                          text);
+        return;
+    }
     const auto uci = t64::moveFromSpeech(game_.boardAt(node_), text.toStdString(),
                                          translator_->language().toStdString(), game_.chess960);
     if (uci.empty()) {
@@ -77,7 +83,12 @@ void Controller::say(const QString &text) {
 // La position en mots, pour qui ne voit pas l'échiquier : les pièces de chaque camp de la
 // plus forte au pion, leurs cases, puis le trait. Lue à voix haute et rendue au lecteur d'écran.
 QString Controller::describePosition(bool speak) {
-    const auto fen = QString::fromStdString(game_.nodes[size_t(node_)].fen);
+    const auto text = positionInWords(QString::fromStdString(game_.nodes[size_t(node_)].fen));
+    if (speak)
+        say(text);
+    return text;
+}
+QString Controller::positionInWords(const QString &fen) const {
     const auto rows = fen.section(' ', 0, 0).split('/');
     QMap<QChar, QStringList> squares;
     for (int r = 0; r < rows.size(); ++r) {
@@ -104,8 +115,5 @@ QString Controller::describePosition(bool speak) {
         }
         sides << (white ? tr("Blancs : %1.") : tr("Noirs : %1.")).arg(parts.join(" ; "));
     }
-    const auto text = sides.join(' ') + ' ' + (fen.section(' ', 1, 1) == "w" ? tr("Trait aux Blancs.") : tr("Trait aux Noirs."));
-    if (speak)
-        say(text);
-    return text;
+    return sides.join(' ') + ' ' + (fen.section(' ', 1, 1) == "w" ? tr("Trait aux Blancs.") : tr("Trait aux Noirs."));
 }

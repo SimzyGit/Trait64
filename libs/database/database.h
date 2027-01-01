@@ -147,7 +147,9 @@ class Database {
     // Les parties d'un joueur qui restent à passer en revue. Mêmes règles de
     // correspondance que reviewSummary : sans cela on analyserait un lot et le tableau
     // de bord en compterait un autre.
-    QVariantList gamesToReviewFor(const QStringList &names, int depth, int count = 1000) const;
+    // Avec `engine`, aussi les parties qu'un autre moteur a déjà jugées, même plus loin.
+    QVariantList gamesToReviewFor(const QStringList &names, int depth, int count = 1000,
+                                  const QString &engine = {}) const;
     // Bilan agrégé des parties d'un joueur. `names` sont les pseudos sous lesquels il
     // joue : un profil en rassemble plusieurs. Seules les parties déjà passées en revue
     // comptent, et chaque note est prise du côté où le joueur se trouvait.
@@ -209,6 +211,25 @@ class Database {
     QVariantMap nextRepertoirePosition(qint64 id, bool includeFuture = false, bool shuffled = false,
                                        const QString &except = {}) const;
     void reviewRepertoire(qint64 id, const QString &fen, bool success);
+    // Les états passés d'une partie enregistrée, du plus récent au plus ancien : {id, saved}.
+    QVariantList gameVersions(qint64 game) const;
+    QString versionPgn(qint64 version) const;
+    // Les chapitres d'une étude Lichess déjà en bibliothèque : adresse du chapitre, partie.
+    QHash<QString, qint64> lichessChapters(const QString &study) const;
+    // Le carnet de tournoi.
+    QVariantList dueForecast(int days) const; // cartes dues ce jour-là et avant, à partir d'aujourd'hui
+    QVariantList journal() const;
+    qint64 saveJournalEntry(const QVariantMap &entry);
+    void removeJournalEntry(qint64 id);
+    // Les élèves et leurs devoirs.
+    QVariantList students() const;
+    qint64 saveStudent(const QVariantMap &student);
+    void removeStudent(qint64 id);
+    QVariantList homework(qint64 student) const;
+    qint64 addHomework(qint64 student, const QString &uuid, const QString &title, const QString &due, const QVariantMap &content);
+    void removeHomework(qint64 id);
+    // Range les réponses d'un devoir rendu ; rend son élève, 0 si ce devoir n'est pas d'ici.
+    qint64 returnHomework(const QString &uuid, const QVariantMap &answers);
     QVariantList repertoireWeaknesses(qint64 id) const;
     QVariantList repertoireGaps(qint64 id) const;
     // La part des parties de la bibliothèque qui restent dans le répertoire, en suivant à
@@ -435,6 +456,7 @@ class Database {
     QList<QPair<QString, bool>> playerPgns(const QStringList &names, int limit) const;
     QStringList samplePgns(int limit) const;
     // Des parties d'au moins `plies` demi-coups prises au hasard, sans parcourir la table.
+    QStringList recentPgns(int count) const; // les dernières parties entrées
     QStringList randomPgns(int count, int plies) const;
     // Une partie au hasard dont les deux Elo sont connus ; 0 s'il n'y en a pas.
     qint64 randomRatedGame() const;
@@ -552,6 +574,7 @@ class Database {
     void upgradeV18(int originalVersion);
     void upgradeV19(int originalVersion);
     void upgradeV20(int originalVersion);
+    void upgradeV21(int originalVersion);
     QVariantMap computeOpeningReport(qint64 key, int models, const std::shared_ptr<std::atomic_bool> &canceled,
                                      const QString &speeds) const;
     // La cadence des parties passées par cette position, lue une fois (speeds.cpp).
@@ -626,7 +649,8 @@ class Database {
     mutable qint64 lateKey_ = 0, lateState_ = 0;
     void writeAnalysisStatus(qint64 id, const QString &status, const QString &error);
     // Calcule et enregistre le bilan chiffré d'une analyse menée à son terme.
-    void recordGameReview(qint64 job, qint64 game, int depth);
+    void keepVersion(qint64 id, const QString &digest);
+    void recordGameReview(qint64 job, qint64 game, int depth, const QString &engine);
     QHash<int, MoveVerdict> jobVerdicts(qint64 job) const;
     std::pair<int, int> harvestGame(qint64 job, qint64 game, bool white);
     void labelCauses(); // pourquoi chaque faute : le temps, l'ouverture, la finale ou le calcul

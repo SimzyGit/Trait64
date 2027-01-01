@@ -83,7 +83,7 @@ Database::Database(const QString &path, int cacheKib) : connection_(QUuid::creat
         version.next();
         const int v = version.value(0).toInt();
         version.finish();
-        require(v <= 20, "Cette bibliothèque nécessite une version plus récente de Trait64.");
+        require(v <= 21, "Cette bibliothèque nécessite une version plus récente de Trait64.");
         QSqlQuery appId(db_);
         appId.exec("PRAGMA application_id");
         appId.next();
@@ -170,6 +170,7 @@ Database::Database(const QString &path, int cacheKib) : connection_(QUuid::creat
         upgradeV18(v);
         upgradeV19(v);
         upgradeV20(v);
+        upgradeV21(v);
         createPuzzleTables();
         createIncomingTables();
         createSmallFacts();
@@ -342,7 +343,10 @@ Database::Prepared Database::prepareRecord(const std::string &pgn,
 qint64 Database::save(const Game &game, qint64 id, const QString &collection) {
     lockFor("save_game");
     try {
-        const auto saved = write(prepare(game), id, collection, &game);
+        const auto ready = prepare(game);
+        if (id)
+            keepVersion(id, ready.digest);
+        const auto saved = write(ready, id, collection, &game);
         sql("RELEASE save_game");
         return saved;
     } catch (...) {

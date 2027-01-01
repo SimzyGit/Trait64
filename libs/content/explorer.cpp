@@ -221,9 +221,9 @@ QUrl OpeningExplorer::buildUrl(const QString &source, const QString &fen, const 
         return base;
     }
     if (source == "tablebase") {
-        // Sept pièces au plus : au-delà, les tables n'existent pas et la question ne
-        // part pas.
-        if (pieces(fen) > 7)
+        // Huit pièces au plus : Lichess a aussi les tables à huit quand deux pions se font
+        // face. Au-delà, elles n'existent pas et la question ne part pas.
+        if (pieces(fen) > 8)
             return {};
         QUrl tables("https://tablebase.lichess.ovh/standard");
         tables.setQuery(QUrlQuery{{"fen", fen}});
@@ -299,8 +299,8 @@ void OpeningExplorer::query(const QString &source, const QString &fen, const QVa
     }
     const auto url = buildUrl(source, fen, filters);
     if (url.isEmpty()) {
-        emit failed(source == "tablebase" && pieces(fen) > 7
-                        ? "Les tables de finales couvrent les positions de sept pièces au plus."
+        emit failed(source == "tablebase" && pieces(fen) > 8
+                        ? "Les tables de finales couvrent les positions de huit pièces au plus."
                         : "Base en ligne inconnue.");
         return;
     }

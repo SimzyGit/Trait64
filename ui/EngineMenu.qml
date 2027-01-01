@@ -22,5 +22,5 @@ Menu {
     }
     MenuSeparator { visible: root.choices.length > 0; height: visible ? implicitHeight : 0 }
     MenuItem { text: qsTr("Télécharger un moteur…"); onTriggered: root.more() }
-    MenuItem { text: qsTr("Moteurs et profils"); onTriggered: root.settings() }
+    MenuItem { text: qsTr("Mes moteurs…"); onTriggered: root.settings() }
 }
