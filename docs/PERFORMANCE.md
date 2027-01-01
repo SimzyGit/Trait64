@@ -169,11 +169,27 @@ fait reprendre au plus 5 000 parties. Au-delà de 116 000 parties, ces réglages
 Gel le plus long de la fenêtre sur 116 000 parties (`desktop_tests --library-walk <dossier>`) :
 ouvrir toutes les bases 64 ms, chercher un joueur 53 ms, fusionner 71 ms, supprimer une base 64 ms.
 
+## Importer 697 600 parties de Lichess — 1er janvier 2027
+
+Quatre cœurs, quatre fils de lecture, machine au repos, base neuve, toutes les positions indexées.
+
+| Mesure | Résultat |
+|---|---:|
+| Import complet | 1 011 s (17 min), 690 parties/s |
+| Base obtenue | 5,2 Go |
+| Contrôle d'intégrité | correct, 103 s |
+| Première page de la bibliothèque | 1,6 ms |
+
+Les positions d'une partie attendent désormais leur rangement sur une seule ligne, au lieu d'une
+ligne par position. Sur les 60 000 premières parties du même fichier, l'import passe de 1 725 à
+2 046 parties/s. Le reste du temps va surtout à l'écriture (43 %) et au rangement des positions (23 %).
+
 ## Qualifier à 5 et 10 millions de parties — protocole, 23 novembre 2026
 
-**Mesuré jusqu'à 3 millions** (plus haut) ; 10 millions demanderaient environ 80 Go. La machine de développement n'a ni le corpus (le réseau n'y joint pas
-database.lichess.org) ni le temps : au débit mesuré vers un million de parties (≈ 200 par
-seconde), 5 millions demandent environ 7 heures d'import et 10 millions environ 14. Le
+**Mesuré jusqu'à 3 millions** (plus haut) ; 10 millions demanderaient environ 80 Go. La machine de
+développement n'a pas le disque : 5 millions de vraies parties y prendraient environ 38 Go. À la
+vitesse mesurée le 1er janvier 2027 (section précédente), elles demanderaient au moins deux heures,
+et plus en réalité, car l'import ralentit à mesure que la base grossit. Le
 protocole ci-dessous se lance sur la machine visée ; ses rapports JSON viennent compléter
 cette page.
 

@@ -11,7 +11,7 @@ Ce qui reste à faire, du plus utile au moins urgent. Ce qui est livré se lit d
 
 ## À améliorer
 
-- [ ] Très grandes bases : mesurer l'import de 5 millions de vraies parties (1,3 million est qualifié ; 5 millions fabriquées [le sont en lecture](PERFORMANCE.md)).
+- [ ] Très grandes bases : mesurer l'import de 5 millions de vraies parties, qui demande 38 Go libres (1,3 million est qualifié, 697 600 mesurées d'une traite ; 5 millions fabriquées [le sont en lecture](PERFORMANCE.md)).
 - [ ] Questions d'entraînement natives des bases `.2cbh`.
 - [ ] Lecture automatique d'une feuille de partie manuscrite : peu fiable aujourd'hui, la saisie assistée à côté de la photo la remplace.
 - [ ] Faire relire le russe, l'ukrainien, le polonais, le tchèque, le turc, le grec, l'ouzbek et le chinois par des joueurs dont c'est la langue.
