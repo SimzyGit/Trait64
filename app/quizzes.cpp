@@ -344,16 +344,18 @@ int Controller::judgeTyped(const QString &fen, const QString &typed, const QStri
 }
 void Controller::requestWastedWins(int profileIndex) {
     const auto names = profileNames(profileIndex);
-    auto *watcher = new QFutureWatcher<QVariantList>(this);
-    connect(watcher, &QFutureWatcher<QVariantList>::finished, this, [this, watcher, profileIndex] {
+    using Turned = std::pair<QVariantList, QVariantList>;
+    auto *watcher = new QFutureWatcher<Turned>(this);
+    connect(watcher, &QFutureWatcher<Turned>::finished, this, [this, watcher, profileIndex] {
         watcher->deleteLater();
-        emit wastedWinsReady(profileIndex, watcher->result());
+        const auto turned = watcher->result();
+        emit wastedWinsReady(profileIndex, turned.first, turned.second);
     });
-    watcher->setFuture(QtConcurrent::run([path = db_->path(), names]() -> QVariantList {
+    watcher->setFuture(QtConcurrent::run([path = db_->path(), names]() -> Turned {
         try {
             t64::Database db(path);
             db.fillWinningPositions();
-            return db.wastedWins(names);
+            return {db.wastedWins(names), db.savedGames(names)};
         } catch (const std::exception &e) {
             qWarning("requestWastedWins : %s", e.what());
             return {};

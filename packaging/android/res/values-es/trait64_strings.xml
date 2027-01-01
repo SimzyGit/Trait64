@@ -5,4 +5,7 @@
     <string name="shortcut_scan">Escanear un diagrama</string>
     <string name="shortcut_clock">Reloj</string>
     <string name="share_open">Abrir en Trait64</string>
+    <string name="widget_round">Mi próxima ronda</string>
+    <string name="widget_cards">Tarjetas de hoy</string>
+    <string name="widget_rating">Mi Elo</string>
 </resources>

@@ -4,6 +4,7 @@
 // avec la clé contenue dans l'invitation. Il ne voit ni les coups, ni les noms.
 #include "controller.h"
 #include "sealed.h"
+#include <QCryptographicHash>
 #include <QDateTime>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -15,6 +16,9 @@
 
 namespace {
 constexpr int maxMessage = 4000;      // au-delà, ntfy en fait une pièce jointe
+constexpr int pieceSize = 2100;       // un morceau d'étude, une fois scellé, tient dans un message
+constexpr int maxPieces = 60;         // le relais public en accepte soixante d'affilée
+constexpr quint32 maxStudy = 4 * 1024 * 1024;
 constexpr int maxBuffer = 256 * 1024; // une ligne du flux ne dépasse jamais cela
 
 // Le chemin d'un nœud : les coups qui y mènent. Un rang parmi les variantes changerait de sens
@@ -35,6 +39,34 @@ int nodeAt(const t64::Game &game, const QString &path) {
         node = *next;
     }
     return node;
+}
+QByteArray pack(const QJsonObject &body) { return qCompress(QJsonDocument(body).toJson(QJsonDocument::Compact), 9); }
+// qUncompress alloue ce que l'en-tête annonce : quatre octets suffiraient à demander des gigaoctets.
+QJsonObject unpack(const QByteArray &data, quint32 most) {
+    if (data.size() < 4 || qFromBigEndian<quint32>(data.constData()) > most)
+        return {};
+    return QJsonDocument::fromJson(qUncompress(data)).object();
+}
+QString mark(const QString &text) {
+    return QString::fromLatin1(QCryptographicHash::hash(text.toUtf8(), QCryptographicHash::Sha256).toHex().left(16));
+}
+// Ce qui change d'un texte à l'autre : un seul passage, entre un début et une fin communs.
+void difference(const QString &before, const QString &after, QJsonObject &body) {
+    const auto shorter = std::min(before.size(), after.size());
+    qsizetype start = 0, end = 0;
+    while (start < shorter && before[start] == after[start])
+        ++start;
+    while (end < shorter - start && before[before.size() - 1 - end] == after[after.size() - 1 - end])
+        ++end;
+    // Un caractère rare tient sur deux unités : on ne le coupe pas.
+    while (start > 0 && after[start - 1].isHighSurrogate())
+        --start;
+    while (end > 0 && after[after.size() - end].isLowSurrogate())
+        --end;
+    body["of"] = mark(before);
+    body["from"] = start;
+    body["cut"] = before.size() - start - end;
+    body["add"] = after.mid(start, after.size() - start - end);
 }
 } // namespace
 
@@ -83,6 +115,7 @@ void Controller::startTogether(const QString &invitation, const QString &name) {
         togetherId_ = QUuid::createUuid().toString(QUuid::Id128).left(12);
         togetherCount_ = 0;
         togetherSent_.clear();
+        togetherOwn_.clear();
         if (!togetherNetwork_) {
             togetherNetwork_ = new QNetworkAccessManager(this);
             togetherSend_.setSingleShot(true);
@@ -127,6 +160,11 @@ void Controller::stopTogether() {
     togetherCode_.clear();
     togetherSeen_.clear();
     togetherLast_.clear();
+    togetherTexts_.clear();
+    togetherPieces_.clear();
+    togetherAsked_.clear();
+    togetherQueue_.clear();
+    togetherPosting_ = nullptr; // le dernier envoi finit seul, sans retenir le prochain partage
     togetherError_.clear();
     togetherHeld_ = {};
     togetherLinked_ = false;
@@ -205,44 +243,77 @@ void Controller::listenTogether() {
 }
 
 void Controller::sendTogether() {
+    if (togetherCode_.isEmpty() || togetherPosting_)
+        return;
+    if (!togetherQueue_.isEmpty()) { // la suite d'une grande étude, ou un envoi à reprendre
+        postTogether();
+        return;
+    }
     if (!togetherHere() || togetherWaiting_ || trainingActive() || playing_ || localGame_)
         return;
-    const auto pgn = QByteArray::fromStdString(game_.pgn());
+    const auto pgn = QString::fromStdString(game_.pgn());
     const auto path = pathOf(game_, node_);
-    const auto same = pgn + '\n' + path.toLatin1();
+    const auto same = pgn.toUtf8() + '\n' + path.toLatin1();
     if (same == togetherSent_)
         return;
     QJsonObject body{{"id", togetherId_}, {"n", ++togetherCount_}, {"name", togetherName_}, {"at", path},
-                     {"t", QDateTime::currentMSecsSinceEpoch()}, {"pgn", QString::fromUtf8(pgn)}};
-    const auto packed = t64::seal(qCompress(QJsonDocument(body).toJson(QJsonDocument::Compact), 9), togetherCode_).toBase64();
-    if (packed.size() > maxMessage) {
-        // Une étude entière ne passe pas : l'autre garde ce qu'il a, et on le dit une fois.
-        if (togetherError_.isEmpty()) {
-            togetherError_ = tr("Cette étude est trop grande pour le relais : partagez un seul chapitre, avec moins de commentaires.");
-            emit togetherChanged();
+                     {"t", QDateTime::currentMSecsSinceEpoch()}};
+    auto whole = body;
+    whole["pgn"] = pgn;
+    const auto packed = pack(whole);
+    const auto seal = [&](const QByteArray &data) { return t64::seal(data, togetherCode_).toBase64(); };
+    // L'étude entière si elle tient, sinon ce qui a changé depuis le dernier envoi, sinon
+    // l'étude en morceaux.
+    if (const auto one = seal(packed); one.size() <= maxMessage)
+        togetherQueue_ << one;
+    else {
+        if (!togetherOwn_.isEmpty()) {
+            difference(togetherOwn_, pgn, body);
+            if (const auto change = seal(pack(body)); change.size() <= maxMessage)
+                togetherQueue_ << change;
         }
-        return;
+        if (togetherQueue_.isEmpty()) {
+            const auto pieces = (packed.size() + pieceSize - 1) / pieceSize;
+            if (pieces > maxPieces) {
+                if (togetherError_.isEmpty()) {
+                    togetherError_ = tr("Cette étude est trop grande pour le relais : partagez un seul chapitre.");
+                    emit togetherChanged();
+                }
+                return;
+            }
+            for (qsizetype i = 0; i < pieces; ++i)
+                togetherQueue_ << seal(pack({{"id", togetherId_}, {"n", togetherCount_}, {"i", i}, {"k", pieces},
+                                             {"d", QString::fromLatin1(packed.mid(i * pieceSize, pieceSize).toBase64())}}));
+        }
     }
+    togetherOwn_ = pgn;
+    togetherSent_ = same;
+    togetherNodes_ = game_.nodes.size();
+    postTogether();
+}
+
+// Un message après l'autre : ils arrivent dans l'ordre, et le relais n'est pas bousculé.
+void Controller::postTogether() {
     QNetworkRequest request(togetherUrl());
     request.setRawHeader("User-Agent", "Trait64");
     request.setHeader(QNetworkRequest::ContentTypeHeader, "text/plain");
     request.setTransferTimeout(15000);
-    auto *reply = togetherNetwork_->post(request, packed);
-    togetherSent_ = same;
-    togetherNodes_ = game_.nodes.size();
+    auto *reply = togetherNetwork_->post(request, togetherQueue_.first());
+    togetherPosting_ = reply;
     connect(reply, &QNetworkReply::finished, this, [this, reply, code = togetherCode_] {
         reply->deleteLater();
+        if (reply == togetherPosting_)
+            togetherPosting_ = nullptr;
         if (code != togetherCode_)
             return;
         const bool failed = reply->error() != QNetworkReply::NoError;
         const int status = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
         const auto error = !failed ? QString() : status == 429 ? tr("Le relais limite le nombre de messages : nouvel essai bientôt.")
                                                                : tr("Le relais ne répond pas : nouvel essai bientôt.");
-        if (failed) {
-            togetherSent_.clear();
-            togetherNodes_ = 0;
-            togetherSend_.start(status == 429 ? 60000 : 5000);
-        }
+        if (!failed && !togetherQueue_.isEmpty())
+            togetherQueue_.removeFirst();
+        // Ce qu'on a joué pendant l'envoi part ensuite ; sans rien de neuf, sendTogether se tait.
+        togetherSend_.start(!failed ? (togetherQueue_.isEmpty() ? 900 : 0) : status == 429 ? 60000 : 5000);
         if (error != togetherError_) {
             togetherError_ = error;
             emit togetherChanged();
@@ -253,21 +324,60 @@ void Controller::sendTogether() {
 void Controller::receiveTogether(const QByteArray &packed) {
     // Tout ce qui n'est pas scellé par la clé de l'invitation n'existe pas.
     const auto clear = t64::unseal(QByteArray::fromBase64(packed), togetherCode_);
-    // qUncompress alloue ce que l'en-tête annonce : quatre octets suffiraient à demander des gigaoctets.
-    if (!clear || clear->size() < 4 || qFromBigEndian<quint32>(clear->constData()) > 1024 * 1024)
+    if (!clear)
         return;
-    const auto body = QJsonDocument::fromJson(qUncompress(*clear)).object();
+    auto body = unpack(*clear, 1024 * 1024);
     const auto id = body["id"].toString().left(32);
     const int count = body["n"].toInt();
     // Le sien, ou un message déjà vu que le relais (ou un curieux) rejoue.
     if (id.isEmpty() || id == togetherId_ || (togetherLast_.contains(id) && togetherLast_[id] >= count) ||
         (!togetherSeen_.contains(id) && togetherSeen_.size() >= 30))
         return;
+    if (body.contains("k")) {
+        const int pieces = body["k"].toInt(), index = body["i"].toInt(-1);
+        if (pieces < 1 || pieces > maxPieces || index < 0 || index >= pieces || (!togetherPieces_.contains(id) && togetherPieces_.size() >= 30))
+            return;
+        auto &kept = togetherPieces_[id];
+        if (kept.first != count || kept.second.size() != pieces)
+            kept = {count, QList<QByteArray>(pieces)};
+        kept.second[index] = QByteArray::fromBase64(body["d"].toString().toLatin1());
+        if (kept.second.contains(QByteArray()))
+            return;
+        body = unpack(kept.second.join(), maxStudy);
+        togetherPieces_.remove(id);
+        if (body["id"].toString() != id || body["n"].toInt() != count)
+            return;
+    }
     togetherLast_[id] = count;
     const auto name = body["name"].toString().simplified().left(40);
     togetherSeen_[id] = {body["t"].toInteger(), name.isEmpty() ? tr("Invité") : name};
-    togetherHeld_ = body;
-    applyTogether();
+    const auto now = QDateTime::currentMSecsSinceEpoch();
+    if (body["ask"].toString() == togetherId_ && !togetherOwn_.isEmpty() && now - togetherAsked_.value(togetherId_) > 20000) {
+        togetherAsked_[togetherId_] = now; // il lui manque le début : l'étude repart entière
+        togetherOwn_.clear();
+        togetherSent_.clear();
+        togetherSend_.start(0);
+    }
+    if (body.contains("of")) {
+        auto text = togetherTexts_.value(id);
+        const auto from = body["from"].toInteger(-1), cut = body["cut"].toInteger(-1);
+        if (text.isEmpty() || body["of"].toString() != mark(text) || from < 0 || cut < 0 || from > text.size() || cut > text.size() - from) {
+            if (now - togetherAsked_.value(id) > 20000) {
+                togetherAsked_[id] = now;
+                togetherQueue_ << t64::seal(pack({{"id", togetherId_}, {"n", ++togetherCount_}, {"name", togetherName_}, {"t", now}, {"ask", id}}),
+                                            togetherCode_).toBase64();
+                togetherSend_.start(0);
+            }
+            return;
+        }
+        text.replace(from, cut, body["add"].toString());
+        body["pgn"] = text;
+    }
+    if (body.contains("pgn") && body["pgn"].toString().size() <= maxStudy) {
+        togetherTexts_[id] = body["pgn"].toString();
+        togetherHeld_ = body;
+        applyTogether();
+    }
     emit togetherChanged();
 }
 

@@ -18,7 +18,8 @@ TDialog {id:playDialog;required property var shell;objectName:"playDialog";title
             onClicked:{if(!playOpening.apply())return
                        var white=playDialog.whiteSide()
                        if(!playOpening.chosen)shell.applyOdds(opponent.currentIndex===1?odds.currentIndex:0,!white)
-                       controller.startTimedGame(clockMinutes.value,clockIncrement.value,opponent.currentIndex,white,playDialog.clockModes[clockMode.currentIndex],periodMoves.value,periodMinutes.value);playDialog.close()}}
+                       if(armageddon.checked)controller.startArmageddon(clockMinutes.value,blackMinutes.value,opponent.currentIndex,white)
+                       else controller.startTimedGame(clockMinutes.value,clockIncrement.value,opponent.currentIndex,white,playDialog.clockModes[clockMode.currentIndex],periodMoves.value,periodMinutes.value);playDialog.close()}}
             TButton {text:qsTr("Moteur sans pendule");visible:opponent.currentIndex===1
             onClicked:{if(!playOpening.apply())return
                        var white=playDialog.whiteSide()
@@ -28,7 +29,9 @@ TDialog {id:playDialog;required property var shell;objectName:"playDialog";title
     ScrollView {id:playDialogViewport;anchors.fill:parent;contentWidth:availableWidth;clip:true;ScrollBar.horizontal.policy:ScrollBar.AlwaysOff
     ColumnLayout {width:playDialogViewport.availableWidth;spacing:16
         TComboBox {id:opponent;model:["Deux joueurs sur cet ordinateur","Contre le moteur UCI"];currentIndex:1;Layout.fillWidth:true}
-        GridLayout {columns:2;Layout.fillWidth:true;Label {text:qsTr("Minutes")} TSpinBox {id:clockMinutes;from:1;to:180;value:10;editable:true} Label {text:qsTr("Incrément (s)")} TSpinBox {id:clockIncrement;from:0;to:120;value:5;editable:true}}
+        GridLayout {columns:2;Layout.fillWidth:true;Label {text:armageddon.checked?qsTr("Minutes des Blancs"):qsTr("Minutes")} TSpinBox {id:clockMinutes;from:1;to:180;value:10;editable:true} Label {visible:armageddon.checked;text:qsTr("Minutes des Noirs")} TSpinBox {id:blackMinutes;objectName:"blackMinutes";visible:armageddon.checked;from:1;to:180;value:4;editable:true}
+            Label {visible:!armageddon.checked;text:qsTr("Incrément (s)")} TSpinBox {id:clockIncrement;visible:!armageddon.checked;from:0;to:120;value:5;editable:true}}
+        TCheckBox {id:armageddon;objectName:"armageddon";Layout.fillWidth:true;Layout.preferredWidth:0;text:qsTr("Armageddon : les Noirs ont moins de temps, mais la nulle leur suffit");onToggled:if(checked){clockMinutes.value=5;blackMinutes.value=4}}
         // Les cadences gardées : un clic les remet, une croix les retire.
         Flow {Layout.fillWidth:true;spacing:6
             Repeater {model:controller.clocks
@@ -42,11 +45,11 @@ TDialog {id:playDialog;required property var shell;objectName:"playDialog";title
         // La cadence : l'incrément classique, Bronstein ou le délai simple ; une période
         // de temps en plus au n-ième coup pour les cadences longues.
         GridLayout {columns:2;Layout.fillWidth:true;columnSpacing:10
-            Label {text:qsTr("Pendule")}
-            TComboBox {id:clockMode;objectName:"clockMode";Layout.fillWidth:true
+            Label {visible:!armageddon.checked;text:qsTr("Pendule")}
+            TComboBox {id:clockMode;visible:!armageddon.checked;objectName:"clockMode";Layout.fillWidth:true
                 model:[qsTr("Incrément (Fischer)"),qsTr("Bronstein : le temps pris est rendu"),qsTr("Délai simple : le décompte attend")]}
-            Label {text:qsTr("Période")}
-            RowLayout {spacing:6
+            Label {visible:!armageddon.checked;text:qsTr("Période")}
+            RowLayout {visible:!armageddon.checked;spacing:6
                 TSpinBox {id:periodMoves;objectName:"periodMoves";from:0;to:100;value:0;editable:true}
                 Label {text:qsTr("coups → +")}
                 TSpinBox {id:periodMinutes;objectName:"periodMinutes";from:0;to:180;value:30;editable:true;enabled:periodMoves.value>0}

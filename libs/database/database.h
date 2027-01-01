@@ -43,6 +43,12 @@ struct StatsFilter {
     QString strength;             // l'adversaire : « weaker », « equal » (± 100) ou « stronger »
     bool empty() const { return !days && !side && cadence.isEmpty() && ending.isEmpty() && strength.isEmpty(); }
 };
+// Une tranche des parties d'un joueur : une période, l'échiquier ou l'écran.
+struct GameSlice {
+    enum Place { Anywhere, Board, Online };
+    QString from, to; // « 2026.01.01 », bornes comprises ; vide : sans borne
+    Place place = Anywhere;
+};
 // Le pays en deux lettres, d'après un code FIDE, ISO ou celui d'un site.
 QString isoCountry(const QString &code);
 struct Puzzle {
@@ -246,6 +252,21 @@ class Database {
         QHash<QString, RepertoirePosition> positions;
     };
     RepertoireGraph repertoireGraph(qint64 id) const;
+    // L'avis d'un moteur sur un coup préparé, vu de son camp, en pions.
+    struct Verdict {
+        QString key, fen, uci, engine, bestSan;
+        double score = 0, best = 0;
+    };
+    void keepVerdict(qint64 repertoire, const Verdict &verdict);
+    std::vector<Verdict> unjudgedMoves(qint64 repertoire, const QString &engine) const;
+    // Les coups jugés par un autre moteur, ou par une autre version : à rejuger.
+    int outdatedVerdicts(const QString &engine) const;
+    QHash<QString, double> repertoireReach(const RepertoireGraph &graph, const QHash<qint64, QHash<QString, int>> &played) const;
+    // {rows : [{kind, fen, uci, san, chance, …}], counts, judged, moves, engine} ; `kind` est
+    // « refuted », « changed », « forgotten », « missing » ou « rare ».
+    QVariantMap repertoireExam(qint64 id) const;
+    // Les positions du répertoire à revoir avant de jouer ces noms : [{fen, chance, sans, path, answers}].
+    QVariantList likelyPositions(qint64 repertoire, const QStringList &names, int most = 10) const;
     // Le dernier Elo connu de l'un de ces noms, 0 sinon.
     int recentElo(const QStringList &names) const;
     qint64 lastGameId() const;
@@ -451,6 +472,10 @@ class Database {
     // `openings` porte aussi `leaks`, celles qui coûtent le plus de points, et `endings` la
     // façon dont les parties finissent, par cadence.
     QVariantMap personalStats(const QStringList &names, const QDate &today, const StatsFilter &filter = {}) const;
+    // Ce que vaut une tranche de ses parties : résultats, Elo, performance, jours joués, plus
+    // belle victoire, ouvertures par couleur et, pour celles passées au moteur, précision par
+    // phase, fautes, conversion, défense et finales. De quoi en comparer deux.
+    QVariantMap sliceReport(const QStringList &names, const GameSlice &slice) const;
     // Le PGN des dernières parties d'un joueur (et s'il avait les Blancs), puis un
     // échantillon de toute la bibliothèque : de quoi mesurer son style et le comparer.
     QList<QPair<QString, bool>> playerPgns(const QStringList &names, int limit) const;
@@ -503,6 +528,9 @@ class Database {
     // Les parties où le joueur a eu une position gagnante sans la gagner, avec la dernière
     // position où il la tenait encore : [{id, ply, white, opponent, date, chances}].
     QVariantList wastedWins(const QStringList &names, int limit = 50) const;
+    // L'inverse : les parties perdues à un moment et pourtant nulles ou gagnées, avec leur pire
+    // position, même forme.
+    QVariantList savedGames(const QStringList &names, int limit = 50) const;
     // Relève ces positions pour les bilans d'avant leur apparition, tant que leurs évaluations
     // sont encore gardées.
     void fillWinningPositions();
@@ -549,6 +577,7 @@ class Database {
     static bool placementMatches(const std::array<signed char, 64> &wanted, std::string_view fen);
 
   private:
+    QVariantList turnedGames(const QString &table, const QString &results, const QStringList &names, int limit) const;
     QHash<QString, qint64> headerCounts(const QString &header, int newest = 0) const;
     bool enhanced_ = false, fts_ = false;
     bool keyed_ = false; // schema 8: positions indexed by Zobrist key, not FEN text

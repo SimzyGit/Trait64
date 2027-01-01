@@ -20,17 +20,7 @@ TDialog {
 
     function noon() { const d = new Date(); d.setHours(12, 0, 0, 0); return d }
     function iso(date) { return date.getFullYear() + "-" + String(date.getMonth() + 1).padStart(2, "0") + "-" + String(date.getDate()).padStart(2, "0") }
-    readonly property var works: ({
-        weak: {name: qsTr("Point faible"), run: () => { const w = plan.weak; backend.startPuzzle(w ? w.tag : "", "") }},
-        puzzles: {name: qsTr("Puzzles variés"), run: () => backend.startPuzzle("", "")},
-        mistakes: {name: qsTr("Vos erreurs"), run: () => backend.startPuzzle("", "mine")},
-        endgames: {name: qsTr("Finales"), run: () => plan.tool("endgames")},
-        openings: {name: qsTr("Répertoire"), run: () => plan.tool("repertoires")},
-        sprint: {name: qsTr("Répertoire contre la montre"), run: () => plan.tool("repertoires")},
-        mind: {name: qsTr("Calcul de tête"), run: () => plan.tool("mind")},
-        play: {name: qsTr("Une partie à votre cadence"), run: () => plan.tool("play")},
-        review: {name: qsTr("Bilan d’une partie"), run: () => plan.tool("review")},
-        rest: {name: qsTr("Repos"), run: null}})
+    readonly property var works: plan.works
     // Le dosage selon ce qui reste : [jours restants au plus, suite des séances].
     readonly property var phases: [
         [1, ["rest"]],

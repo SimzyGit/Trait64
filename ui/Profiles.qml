@@ -220,6 +220,8 @@ ColumnLayout {
                     onClicked: { fide.index = editor.index; fide.load(editor.current); fide.open() }
                 }
                 Rectangle { Layout.fillWidth: true; implicitHeight: 1; opacity: .4; color: palette.mid }
+                NationalPicker { objectName: "nationalPicker"; backend: root.backend; profileIndex: editor.index; national: editor.current.national || ({}); suggestion: editFideName.text || editName.text }
+                Rectangle { Layout.fillWidth: true; implicitHeight: 1; opacity: .4; color: palette.mid }
                 // Les parties à la pendule (FIDE, TWIC, Lumbra, PGN de club) sont rangées sous le
                 // nom inscrit sur la feuille : chaque graphie ajoutée ici rejoint le profil.
                 Label { text: qsTr("Parties OTB et FIDE"); font.bold: true }

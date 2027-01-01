@@ -42,6 +42,9 @@ ApplicationWindow {
         {key: "import", group: "", icon: "import", title: qsTr("Importer"), detail: qsTr("PGN, comptes, diagramme"), run: () => win.openImport()},
         {key: "session", group: "train", icon: "training", title: qsTr("Séance de 20 minutes"), detail: qsTr("Préparée pour vous"), run: () => { if (!controller.state.training) session.begin(dayPlan.session()) }},
         {key: "programme", group: "train", icon: "trophy", title: qsTr("Préparer un tournoi"), detail: qsTr("Un programme jusqu’à la première ronde"), run: () => programmeDialog.open()},
+        {key: "week", group: "train", icon: "check", title: qsTr("Plan de la semaine"), detail: qsTr("Votre temps libre, réparti selon vos parties"), run: () => weekDialog.open()},
+        {key: "round", group: "games", icon: "trophy", title: qsTr("Ma prochaine ronde"), detail: qsTr("Jour, heure, adversaire"), run: () => roundDialog.open()},
+        {key: "entry", group: "games", icon: "pencil", title: qsTr("Saisie rapide"), detail: qsTr("Recopier une partie d’une seule main"), run: () => { controller.newGame(); entryDialog.open() }},
         {key: "homework", group: "train", icon: "pencil", title: qsTr("Mes devoirs"), detail: qsTr("Donnés par votre entraîneur"), run: () => homeworkDialog.open()},
         {key: "coach", group: "train", icon: "players", title: qsTr("Mes élèves"), detail: qsTr("Donner un devoir, lire les réponses"), run: () => coachDialog.open()},
         {key: "lessons", group: "train", icon: "book", title: qsTr("Leçons"), detail: qsTr("50 parties et 36 finales commentées"), run: () => lessonsDialog.open()},
@@ -115,9 +118,12 @@ ApplicationWindow {
         {key: "guide", group: "app", icon: "guide", title: qsTr("Guide d’utilisation"), detail: "", run: () => guideDialog.load().openAt(1)},
         {key: "tour", group: "app", icon: "info", title: qsTr("Revoir la visite"), detail: "", run: () => tourDialog.open()},
         {key: "appearance", group: "app", icon: "palette", title: qsTr("Pièces, couleurs, police…"), detail: "", run: () => appearanceDialog.open()},
+        {key: "bar", group: "app", icon: "tools", title: qsTr("Composer mes raccourcis"), detail: qsTr("Ceux de l’accueil"), run: () => barDialog.open()},
         {key: "backups", group: "app", icon: "backup", title: qsTr("Sauvegardes"), detail: "", run: () => backupsDialog.open()},
         {key: "sync", group: "app", icon: "sync", title: qsTr("Synchroniser"), detail: qsTr("Avec votre ordinateur"), run: () => syncDialog.open()}
     ]
+    readonly property var homeTools: ["play", "import", "session", "clock"]
+    readonly property var homeBar: { const mine = (prefs.phoneBar || []).filter(k => tools.some(t => t.key === k)); return pick(mine.length ? mine : homeTools) }
     function group(name) { return tools.filter(t => t.group === name) }
     function pick(keys) { return keys.map(k => tools.find(t => t.key === k)) }
     function open(key) { const tool = tools.find(t => t.key === key); if (tool) tool.run() }
@@ -251,6 +257,15 @@ ApplicationWindow {
         LazyDialog { id: teamsDialog; objectName: "mobileTeamsDialog"; ClubTeams { backend: controller } }
         LazyDialog { id: arenasDialog; objectName: "mobileArenasDialog"; Arenas { backend: controller; onPlay: onlineDialogPlay.open() } }
         LazyDialog { id: versionsDialog; objectName: "mobileVersionsDialog"; Versions { backend: controller } }
+        LazyDialog { id: roundDialog; objectName: "mobileRoundDialog"; NextRound { backend: controller; onPrepareRequested: opponentDialog.open() } }
+        LazyDialog { id: entryDialog; objectName: "mobileEntryDialog"; PhoneEntry { backend: controller; onSaveRequested: {
+            const mine = controller.profiles[0]
+            if (mine) entrySheet.load().askFromBoard(0, mine.name); else { controller.saveGame(); win.page = 2 }
+        } } }
+        LazyDialog { id: entrySheet; objectName: "mobileEntrySheet"; OtbGameDialog { backend: controller } }
+        LazyDialog { id: barDialog; objectName: "mobileBarDialog"; ToolbarEditor { backend: controller; preference: "phoneBar"; most: 8; standard: win.homeTools
+            commands: win.tools.map(t => ({key: t.key, text: t.title, icon: t.icon})) } }
+        LazyDialog { id: weekDialog; objectName: "mobileWeekDialog"; WeekPlan { backend: controller; plan: dayPlan } }
         LazyDialog { id: programmeDialog; objectName: "mobileProgrammeDialog"; Programme { backend: controller; plan: dayPlan } }
         LazyDialog { id: upcomingDialog; objectName: "mobileUpcomingDialog"; Upcoming { backend: controller } }
         LazyDialog { id: nearbyDialog; objectName: "mobileNearbyDialog"; Nearby { backend: controller } }

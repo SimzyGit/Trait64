@@ -109,6 +109,7 @@ ColumnLayout {
             SplitView.minimumWidth: 320
             spacing: 6
             TButton { objectName: "openYearReview"; Layout.fillWidth: true; Layout.maximumWidth: implicitWidth; Layout.alignment: Qt.AlignRight; text: qsTr("Bilan de l’année…"); onClicked: yearReview.open() }
+            OtbGameDialog { id: sheetDialog; objectName: "missingMoves"; backend: root.backend }
             YearReview {
                 id: yearReview; objectName: "yearReview"; parent: Overlay.overlay
                 backend: root.backend; profileIndex: root.profileIndex
@@ -118,6 +119,7 @@ ColumnLayout {
                 id: profileTabs; Layout.fillWidth: true
                 TTabButton { objectName: "profileStatsTab"; text: qsTr("Statistiques") }
                 TTabButton { text: qsTr("Bilan du moteur") }
+                TTabButton { objectName: "profileCompareTab"; text: qsTr("Comparer") }
                 TTabButton { objectName: "profileTerrainsTab"; text: qsTr("Structures") }
                 TTabButton { objectName: "profileEndingsTab"; text: qsTr("Finales") }
                 TTabButton { objectName: "profileTournamentsTab"; text: qsTr("Tournois") }
@@ -136,12 +138,14 @@ ColumnLayout {
                     backend: root.backend
                     profileIndex: root.profileIndex
                 }
+                SliceCompare { objectName: "sliceCompare"; backend: root.backend; profileIndex: root.profileIndex }
                 Terrains { objectName: "profileTerrains"; backend: root.backend; profileIndex: root.profileIndex }
                 EndingReport { objectName: "profileEndings"; backend: root.backend; profileIndex: root.profileIndex }
                 TournamentLog {
                     objectName: "tournamentLog"
                     backend: root.backend
                     profileIndex: root.profileIndex
+                    onMovesWanted: (event, round) => sheetDialog.complete(root.profileIndex, root.backend.profileOtbName(root.profileIndex), event, round)
                 }
                 Performances {
                     objectName: "performances"

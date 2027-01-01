@@ -14,6 +14,8 @@ TDialog {
     property string owner: ""     // le nom proposé d'office côté Blancs
     property string error: ""
     property int saved: 0
+    property alias event: event
+    property alias round: round
     title: qsTr("Ajouter des parties à la pendule")
     parent: Overlay.overlay
     width: parent ? Math.min(640, parent.width - 32) : 640; height: parent ? Math.min(720, parent.height - 32) : 720
@@ -22,16 +24,31 @@ TDialog {
     readonly property var cadences: [{label: qsTr("Lente"), control: "5400+30"}, {label: qsTr("Rapide"), control: "900+10"},
                                      {label: qsTr("Blitz"), control: "180+2"}]
     function ask(index, name) {
-        profileIndex = index; owner = name; error = ""; saved = 0
+        profileIndex = index; owner = name; error = ""; saved = 0; single = false
         white.text = name; black.text = ""; moves.text = ""; fromBoard.checked = false
         open()
+    }
+    // Les coups viennent d'être joués sur l'échiquier : il reste les joueurs.
+    function askFromBoard(index, name) { ask(index, name); fromBoard.checked = true; single = true }
+    // Une partie classée dont il ne manque que les coups : sa feuille est déjà remplie.
+    property bool single: false
+    function complete(index, name, event, round) {
+        ask(index, name)
+        const mine = round.white || !round.colored
+        white.text = mine ? name : round.opponent; black.text = mine ? round.opponent : name
+        whiteElo.text = (mine ? event.elo : round.opponentElo) || ""; blackElo.text = (mine ? round.opponentElo : event.elo) || ""
+        root.event.text = event.event; root.round.text = round.round || ""; date.text = round.date || event.end
+        result.currentIndex = round.points === .5 ? 1 : (round.points === 1) === mine ? 0 : 2
+        cadence.currentIndex = event.speed
+        single = true
     }
     function save() {
         error = root.backend.addOtbGame(profileIndex, {
             white: white.text, black: black.text, result: ["1-0", "1/2-1/2", "0-1", "*"][result.currentIndex],
             date: date.text, event: event.text, round: round.text, whiteElo: whiteElo.text, blackElo: blackElo.text,
             timeControl: cadences[cadence.currentIndex].control, moves: moves.text, fromBoard: fromBoard.checked })
-        if (error === "") {
+        if (error === "" && single) close()
+        else if (error === "") {
             // Le tournoi et la date restent : la partie suivante est souvent la ronde d'après.
             ++saved; moves.text = ""; black.text = ""; whiteElo.text = ""; blackElo.text = ""
             round.text = /^\d+$/.test(round.text) ? String(Number(round.text) + 1) : round.text

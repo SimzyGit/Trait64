@@ -101,6 +101,8 @@ std::vector<KeyMoment> keyMoments(const Game &game, const std::vector<int> &node
 // La dernière position où ce camp (0 blanc, 1 noir) avait au moins 75 % de chances de gain,
 // ou un mat annoncé : {indice, chances} ; {-1, 0} s'il n'a jamais été gagnant.
 std::pair<int, double> lastWinning(const std::vector<NodeScore> &scores, int side);
+// Sa pire position, si elle était perdue (un quart des chances au plus) ; {-1, 0} sinon.
+std::pair<int, double> worstLosing(const std::vector<NodeScore> &scores, int side);
 
 // Secondes restantes lues dans un commentaire « [%clk 0:03:12.4] », -1 sans pendule.
 double clockSeconds(const std::string &comment);

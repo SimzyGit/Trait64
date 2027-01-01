@@ -242,17 +242,29 @@ AccuracySummary summarize(const Game &game, const std::vector<int> &nodes,
     return summary;
 }
 
+namespace {
+double chancesOf(const NodeScore &score, int sign) {
+    return score.known ? winPercent(score.centipawns * sign) : score.mate * sign > 0 ? 100 : 0;
+}
+} // namespace
 std::pair<int, double> lastWinning(const std::vector<NodeScore> &scores, int side) {
     const int sign = side == 0 ? 1 : -1;
-    for (int i = int(scores.size()) - 1; i >= 0; --i) {
-        const auto &score = scores[size_t(i)];
-        const double chances = score.known          ? winPercent(score.centipawns * sign)
-                               : score.mate * sign > 0 ? 100
-                                                       : 0;
-        if (chances >= 75)
+    for (int i = int(scores.size()) - 1; i >= 0; --i)
+        if (const double chances = chancesOf(scores[size_t(i)], sign); chances >= 75)
             return {i, chances};
-    }
     return {-1, 0};
+}
+std::pair<int, double> worstLosing(const std::vector<NodeScore> &scores, int side) {
+    const int sign = side == 0 ? 1 : -1;
+    std::pair<int, double> worst{-1, 25.};
+    for (size_t i = 0; i < scores.size(); ++i) {
+        // Ni évaluation ni mat : rien n'est su de cette position.
+        if (!scores[i].known && !scores[i].mate)
+            continue;
+        if (const double chances = chancesOf(scores[i], sign); chances <= worst.second)
+            worst = {int(i), chances};
+    }
+    return worst.first < 0 ? std::pair{-1, 0.} : worst;
 }
 std::vector<KeyMoment> keyMoments(const Game &game, const std::vector<int> &nodes,
                                   const std::vector<NodeScore> &scores, double threshold, int limit) {

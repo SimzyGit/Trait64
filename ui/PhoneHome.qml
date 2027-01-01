@@ -30,6 +30,12 @@ PhonePage {
         onClicked: root.shell.daily()
     }
     PhoneTile {
+        objectName: "mobileRound"
+        readonly property var next: { root.prefs.nextRound; return root.backend.nextRoundText() }
+        visible: next.length > 0; Layout.fillWidth: true; Layout.preferredWidth: 1; wide: true; glyph: "trophy"
+        title: next[0] || ""; detail: next[1] || ""; onClicked: root.shell.open("round")
+    }
+    PhoneTile {
         objectName: "mobileMistakes"; visible: ((root.backend.puzzles || {}).mine || 0) > 0
         Layout.fillWidth: true; Layout.preferredWidth: 1; wide: true; glyph: "training"; title: qsTr("Vos propres fautes")
         detail: qsTr("S’exercer sur mes fautes"); onClicked: root.backend.startPuzzle("", "mine")
@@ -39,7 +45,7 @@ PhonePage {
         glyph: "resume"; title: root.backend.state.playing ? qsTr("Reprendre la partie") : qsTr("Reprendre l’étude"); detail: root.backend.state.title || ""
         onClicked: root.shell.page = 2
     }
-    PhoneTools { Layout.fillWidth: true; Layout.columnSpan: root.columns; tools: root.shell.pick(["play", "import", "session", "clock"]) }
+    PhoneTools { Layout.fillWidth: true; Layout.columnSpan: root.columns; tools: root.shell.homeBar }
     Card {
         heading: qsTr("Aujourd’hui"); visible: plan.items.length > 0
         Repeater {

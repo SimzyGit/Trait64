@@ -48,6 +48,7 @@ ScrollView {
                     RowLayout {
                         Layout.fillWidth: true; Layout.bottomMargin: 6
                         Heading { text: qsTr("Programme du jour"); Layout.fillWidth: true }
+                        TButton { objectName: "openWeek"; flat: true; text: qsTr("La semaine…"); onClicked: root.plan.tool("week") }
                         TButton {
                             objectName: "startSession"
                             text: qsTr("Séance de 20 minutes"); accent: true

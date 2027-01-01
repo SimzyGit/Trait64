@@ -94,6 +94,15 @@ ScrollView {
                     Label { text: parent.modelData.name; color: palette.placeholderText; font.pixelSize: Math.round(11 * root.textUnit) }
                 }
             }
+            ColumnLayout {
+                objectName: "nationalRating"
+                readonly property var national: root.profile.national || ({})
+                visible: !!national.standard; spacing: 0
+                Label { text: parent.national.standard || ""; font.pixelSize: Math.round(24 * root.textUnit); font.weight: Font.DemiBold }
+                Label { text: parent.national.federation || ""; color: palette.placeholderText; font.pixelSize: Math.round(11 * root.textUnit)
+                    HoverHandler { id: nationalHover }
+                    ToolTip.visible: nationalHover.hovered; ToolTip.text: [parent.national.name, parent.national.rapid ? qsTr("Rapide") + " " + parent.national.rapid : "", parent.national.blitz ? qsTr("Blitz") + " " + parent.national.blitz : ""].filter(Boolean).join(" · ") }
+            }
             Item { Layout.fillWidth: true }
             TButton { objectName: "openEloCalculator"; text: qsTr("Calculer mon Elo…"); onClicked: root.calculatorRequested() }
         }
@@ -123,6 +132,11 @@ ScrollView {
                 : !root.profile.fideId ? qsTr("Ajoutez votre identifiant FIDE au profil : vos tournois sans parties retransmises compteront aussi.")
                 : root.report.official ? qsTr("Parties classées par la FIDE : %1, dont %2 jamais retransmises. Relevé du %3.").arg(root.report.official).arg(root.report.unseen).arg(new Date(root.report.updated + "T12:00").toLocaleDateString(Qt.locale(), Locale.ShortFormat))
                 : qsTr("Le site de la FIDE détaille toutes vos parties classées, même jamais retransmises : elles compléteront cette page et vos tournois.")
+        }
+        TCheckBox {
+            objectName: "fideMonthly"; visible: !!root.profile.fideId; text: qsTr("Relire ma fiche chaque mois et m’annoncer la variation")
+            checked: !!root.backend.preferences.fideMonthly
+            onToggled: root.backend.setPreference("fideMonthly", checked)
         }
         BusyIndicator { Layout.alignment: Qt.AlignHCenter; Layout.topMargin: 40; running: root.visible && !root.answered; visible: running }
         Label {
@@ -171,6 +185,9 @@ ScrollView {
             Layout.fillWidth: true; Layout.topMargin: 6; wrapMode: Text.WordWrap; color: palette.placeholderText; font.pixelSize: Math.round(11 * root.textUnit)
             text: qsTr("La performance est l’Elo moyen des adversaires plus l’écart que vaut le score dans la table de la FIDE. Peu de parties donnent une marge large ; les adversaires non classés sont laissés de côté (%1).").arg(root.ready ? root.report.periods[root.report.periods.length - 1].unrated : 0)
         }
+
+        Heading { visible: careerCurve.visible; text: qsTr("Votre classement FIDE, mois par mois") }
+        RatingCareer { id: careerCurve; objectName: "ratingCareer"; backend: root.backend; months: root.report.career || []; tournaments: root.report.curve || [] }
 
         Heading { visible: curve.visible; text: qsTr("Elo et performance par tournoi") }
         Canvas {

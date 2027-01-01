@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "scanned.h"
 #include <QBuffer>
+#include <QCoreApplication>
+#include <QDir>
 #include <QFileInfo>
 #include <QProcess>
 #include <QStandardPaths>
@@ -119,7 +121,9 @@ QString tesseractPath() {
     if (const auto forced = qEnvironmentVariable("T64_TESSERACT"); !forced.isNull())
         return QFileInfo(forced).isExecutable() ? forced : QString();
 #ifdef Q_OS_ANDROID
-    return {};
+    // Livré avec l'application, parmi ses bibliothèques, comme Stockfish.
+    const QFileInfo bundled(QCoreApplication::applicationDirPath() + "/libtesseract.so");
+    return bundled.isExecutable() ? bundled.filePath() : QString();
 #else
     if (const auto found = QStandardPaths::findExecutable("tesseract"); !found.isEmpty())
         return found;
@@ -130,6 +134,26 @@ QString tesseractPath() {
 #endif
 }
 
+#ifdef Q_OS_ANDROID
+// Tesseract ne sait pas lire dans l'APK : ses deux langues en sortent une fois.
+static QString dictionaries() {
+    static const QString folder = [] {
+        const auto path = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/tessdata";
+        QDir().mkpath(path);
+        for (const auto *name : {"/eng.traineddata", "/fra.traineddata"}) {
+            const auto packed = QString("assets:/tessdata") + name;
+            if (QFileInfo(path + name).size() == QFileInfo(packed).size())
+                continue;
+            QFile::remove(path + name);
+            QFile::copy(packed, path + name);
+            QFile::setPermissions(path + name, QFile::ReadOwner | QFile::WriteOwner);
+        }
+        return path;
+    }();
+    return folder;
+}
+#endif
+
 ScannedPage readScannedPage(const QImage &page) {
     const auto program = tesseractPath();
     if (program.isEmpty())
@@ -139,6 +163,9 @@ ScannedPage readScannedPage(const QImage &page) {
         auto environment = QProcessEnvironment::systemEnvironment();
         // Deux pages se lisent côte à côte : chacune se contente d'un fil.
         environment.insert("OMP_THREAD_LIMIT", "1");
+#ifdef Q_OS_ANDROID
+        environment.insert("TESSDATA_PREFIX", dictionaries());
+#endif
         process.setProcessEnvironment(environment);
         process.start(program, arguments);
         if (!process.waitForStarted(5000))
@@ -163,13 +190,14 @@ ScannedPage readScannedPage(const QImage &page) {
                 kept << each;
         return kept.join('+');
     }();
-    QByteArray png;
-    QBuffer buffer(&png);
+    // Du BMP : rien à comprimer, et la version pour téléphone ne lit que lui.
+    QByteArray image;
+    QBuffer buffer(&image);
     buffer.open(QIODevice::WriteOnly);
-    page.convertToFormat(QImage::Format_Grayscale8).save(&buffer, "PNG", 90);
+    page.convertToFormat(QImage::Format_Grayscale8).save(&buffer, "BMP");
     QStringList arguments{"stdin", "stdout", "--dpi", "300"};
     if (!languages.isEmpty())
         arguments << "-l" << languages;
-    return pageFromTsv(run(arguments << "tsv", png), page.size());
+    return pageFromTsv(run(arguments << "-c" << "tessedit_create_tsv=1", image), page.size());
 }
 } // namespace t64

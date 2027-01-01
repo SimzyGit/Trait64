@@ -21,6 +21,8 @@ Rectangle {
     // Sans la rangée d'onglets : les seules commandes de la page, entre ce qu'on pose à
     // gauche (retour, titre) et à droite (menu, recherche).
     property bool tabless: false
+    property var own: [] // « Ma barre » : en tête de tous les onglets, en icônes
+    readonly property var ownGroup: own.length ? [{title: qsTr("Ma barre"), items: own.map(i => Object.assign({}, i, {name: "own_" + i.name, large: false, quick: true}))}] : []
     default property alias leading: leadingRow.data
     property alias trailing: trailingRow.data
     readonly property bool collapsed: !tabless && (minimized || (autoCollapse && !peek))
@@ -163,7 +165,7 @@ Rectangle {
             height: body.height
             leftPadding: 6
             Repeater {
-                model: ribbon.slim ? (ribbon.tabs[ribbon.current] || {groups: []}).groups.filter(g => !g.wide) : []
+                model: ribbon.slim ? ribbon.ownGroup.concat((ribbon.tabs[ribbon.current] || {groups: []}).groups.filter(g => !g.wide)) : []
                 Row {
                     id: slimGroup
                     required property var modelData
@@ -283,7 +285,7 @@ Rectangle {
             height: body.height
             leftPadding: 4
             Repeater {
-                model: ribbon.slim ? [] : (ribbon.tabs[ribbon.current] || {groups: []}).groups
+                model: ribbon.slim ? [] : ribbon.ownGroup.concat((ribbon.tabs[ribbon.current] || {groups: []}).groups)
                 Item {
                     id: group
                     required property var modelData

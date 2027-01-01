@@ -2,6 +2,7 @@
 #include "drills.h"
 #include <random>
 #include "accuracy.h"
+#include "composition.h"
 #include "anki.h"
 #include "findings.h"
 #include "book.h"
@@ -614,7 +615,35 @@ int main() {
                     ++built;
                 }
             check(built >= 7, "Most positions have an approach");
+            {
+                // Chaque problème livré tient son énoncé ; les études n'ont pas de nombre de coups.
+                std::ifstream problems(T64_SOURCE "/assets/content/compositions.tsv");
+                int solved = 0;
+                for (std::string row; std::getline(problems, row);) {
+                    const auto first = row.find('\t'), second = row.find('\t', first + 1);
+                    t64::Stipulation kind;
+                    int moves = 0;
+                    const auto wanted = row.substr(0, first), position = row.substr(first + 1, second - first - 1);
+                    if (!t64::readStipulation(wanted, kind, moves)) {
+                        check(wanted == "+" || wanted == "=", ("A stipulation is readable: " + row).c_str());
+                        continue;
+                    }
+                    const chess::Board board(position);
+                    if (kind == t64::Stipulation::Help)
+                        check(!t64::helpLines(board, moves, 1).empty(), ("A helpmate is solvable: " + row).c_str());
+                    else
+                        check(t64::keyMoves(board, kind, moves, 2).size() == 1, ("A problem has a single key: " + row).c_str());
+                    ++solved;
+                }
+                check(solved >= 50, "The composition collection is read");
+                chess::Board anderson("kbK5/pp6/1P6/8/8/8/R7/8 w - - 0 1");
+                const auto waste = chess::uci::uciToMove(anderson, "a2a1");
+                anderson.makeMove(waste);
+                check(t64::bestDefence(anderson, t64::Stipulation::Direct, 1).refutes, "A wrong first move is refuted");
+            }
             const std::vector<t64::NodeScore> scores{{true, 0}, {true, 500}, {true, 100}, {false, 0, -3}, {true, 0}};
+            check(t64::worstLosing({{true, 0}, {true, -400}, {true, -200}, {}}, 0).first == 1 && t64::worstLosing({{true, 50}, {}}, 0).first == -1,
+                  "The worst lost position, never an unknown one");
             check(t64::lastWinning(scores, 0).first == 1 && t64::lastWinning(scores, 1) == std::pair<int, double>{3, 100} &&
                       t64::lastWinning({{true, 0}}, 0).first == -1,
                   "The last winning position of each side is found");
@@ -1063,6 +1092,20 @@ int main() {
                 check(cql("Ra8 kg8 mate", backRank) && cql("cql() Ra-h8 btm check", backRank) &&
                           !cql("stalemate", backRank) && !cql("wtm", backRank),
                       "CQL designators and facts describe a back-rank mate");
+                check(cql("xray (R r k)", "4k3/8/4r3/8/8/8/8/4R1K1 b - - 0 1") && !cql("xray (R r k)", "4k3/4p3/4r3/8/8/8/8/4R1K1 b - - 0 1") &&
+                          cql("tot=0 while (tot < 5) { tot += 1 } tot == 5", backRank) && cql("tot=0 loop { tot < 7 tot += 2 } tot == 8", backRank),
+                      "CQL aligns pieces and loops");
+                check(cql("function Hits(x y) { x attacks y } Hits(R k)", backRank) && !cql("function Hits(x y) { x attacks y } Hits(k R)", backRank) &&
+                          cql("sidetomove == \"black\"", backRank) && !cql("while (true) { true } false", backRank),
+                      "CQL functions are expanded, an endless loop stops");
+                {
+                    const auto walk = t64::parsePgn("1. e4 e5 2. Qh5 Nc6 3. Qxf7+ Kxf7 4. Bc4+ d5 5. Bxd5+ *").front();
+                    const auto found = [&](const char *query) { return t64::cql::Query(query).matches(walk); };
+                    check(found("persistent seen = 0 { if check then { seen += 1 } } seen == 3") && !found("persistent seen = 0 { if check then { seen += 1 } } seen == 4"),
+                          "A persistent variable counts through the game");
+                    check(found("check here=currentposition parent:{ wtm Q } parent < here") && found("echo (x y) { y:check x:initial }") && !found("initial parent:check"),
+                          "CQL asks about other positions");
+                }
                 check(cql("not Q not q", backRank) && cql("[Qq] or R", backRank) &&
                           !cql("{ Q or q } R", backRank),
                       "CQL groups, alternatives and negation combine");

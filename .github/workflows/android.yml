@@ -73,6 +73,8 @@ jobs:
           "$VCPKG_INSTALLATION_ROOT/vcpkg" install --triplet arm64-android "libarchive[core,bzip2,lzma,zstd]" sqlite3
       - name: OpenSSL pour Android
         run: packaging/android/openssl.sh openssl-android
+      - name: Tesseract pour Android
+        run: packaging/android/tesseract.sh tesseract-android
       - name: Stockfish pour Android
         run: |
           curl --retry 6 --retry-all-errors --retry-delay 10 -sSLfo stockfish.tar "$STOCKFISH_URL"
@@ -93,7 +95,8 @@ jobs:
             -DVCPKG_TARGET_TRIPLET=arm64-android \
             -DT64_ANDROID_OPENSSL="$PWD/openssl-android" \
             -DT64_ANDROID_STOCKFISH="$PWD/libstockfish.so" \
-            -DT64_ANDROID_FAIRY="$PWD/libfairystockfish.so"
+            -DT64_ANDROID_FAIRY="$PWD/libfairystockfish.so" \
+            -DT64_ANDROID_TESSERACT="$PWD/tesseract-android"
           # Maven Central répond parfois « trop de requêtes » : ce qui est compilé le reste, seul
           # l'assemblage repart.
           for pause in 60 180 0; do

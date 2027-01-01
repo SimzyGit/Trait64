@@ -8,6 +8,7 @@
 #include <functional>
 #include <map>
 #include <stdexcept>
+#include <utility>
 
 namespace t64::cql {
 namespace {
@@ -86,7 +87,7 @@ struct Transform {
 };
 
 struct Value {
-    enum Kind { Truth, Set, Number, Text } kind = Truth;
+    enum Kind { Truth, Set, Number, Text, Position } kind = Truth;
     bool ok = false;
     Squares set = 0;
     long number = 0;
@@ -94,6 +95,7 @@ struct Value {
     static Value truth(bool b) { return {Truth, b, 0, 0, {}}; }
     static Value squares(Squares s) { return {Set, s != 0, s, 0, {}}; }
     static Value count(long n) { return {Number, true, 0, n, {}}; }
+    static Value place(int node) { return {Position, node >= 0, 0, node, {}}; }
     static Value nothing(Kind kind) { return {kind, false, 0, 0, {}}; }
 };
 
@@ -101,6 +103,7 @@ struct Bound {
     Value value;
     int node = -1; // une pièce suivie : la position où elle a été nommée
 };
+constexpr int unset = -2; // une variable « persistent » qui n'a encore rien reçu
 struct Context {
     const Reader &reader;
     int node;
@@ -120,6 +123,17 @@ struct Filter {
 
 namespace {
 using Part = std::unique_ptr<Filter>;
+
+// Chaque partie a son compte d'évaluations : une requête maladroite s'arrête au lieu de tourner.
+bool spend(Context &c) { return --const_cast<Reader &>(c.reader).budget >= 0; }
+// Vrai si `old` précède `young` dans la même suite de coups.
+bool ancestor(const Context &c, long old, long young) {
+    const auto &nodes = c.reader.game().nodes;
+    for (long at = nodes[size_t(young)].parent; at >= 0; at = nodes[size_t(at)].parent)
+        if (at == old)
+            return true;
+    return false;
+}
 
 // Se placer ailleurs dans la partie, le temps d'une question.
 struct Visit {
@@ -331,7 +345,7 @@ struct Line final : Filter {
                                           [&, at](int n, long l) { return run(c, list, at + 1, n, l, then); });
     }
     long repeat(Context &c, const Step &step, int done, int node, long length, const Then &then) const {
-        if (--const_cast<Reader &>(c.reader).budget < 0)
+        if (!spend(c))
             return -1;
         long best = done >= step.least ? then(node, length) : -1;
         if (done >= step.most || node < 0)
@@ -367,7 +381,7 @@ struct Find final : Filter {
         const auto &nodes = c.reader.game().nodes;
         long found = 0;
         std::vector<int> open{c.node};
-        while (!open.empty() && --const_cast<Reader &>(c.reader).budget >= 0) {
+        while (!open.empty() && spend(c)) {
             const int node = open.back();
             open.pop_back();
             {
@@ -457,7 +471,8 @@ std::optional<long> numberIn(const std::string &text, size_t digits = 9) {
 class Parser {
   public:
     explicit Parser(std::string_view text) : text_(text) {}
-    size_t variables() const { return names_.size(); }
+    size_t variables() const { return kinds_.size(); }
+    const std::vector<size_t> &persistent() const { return persistent_; }
 
     Part query() {
         // Une requête tient en quelques lignes ; la borne évite qu'un texte collé par erreur
@@ -483,6 +498,14 @@ class Parser {
     int depth_ = 0;
     std::map<std::string, size_t> names_;
     std::vector<Value::Kind> kinds_;
+    std::vector<size_t> persistent_;
+    // Une fonction est son texte, relu à chaque appel avec ses arguments sous leurs noms.
+    struct Function {
+        std::vector<std::string> names;
+        std::string_view body;
+    };
+    std::map<std::string, Function> functions_;
+    int calls_ = 0;
 
     char next(size_t offset = 0) const { return at_ + offset < text_.size() ? text_[at_ + offset] : '\0'; }
     char after(size_t offset) const {
@@ -650,6 +673,16 @@ class Parser {
             if (left->kind() != right->kind() || left->kind() == Value::Truth)
                 fail(std::string("« ") + op + " » compare deux nombres, deux textes ou deux ensembles de cases.");
             const std::string sign = op;
+            if (left->kind() == Value::Position)
+                return truth([a = share(std::move(left)), b = share(std::move(right)), sign](Context &c) {
+                    const auto x = a->eval(c), y = b->eval(c);
+                    if (!x.ok || !y.ok)
+                        return false;
+                    const bool same = x.number == y.number;
+                    if (sign == "==" || sign == "!=" || sign == "<>")
+                        return same == (sign == "==");
+                    return (same && sign.size() == 2) || (sign[0] == '<' ? ancestor(c, x.number, y.number) : ancestor(c, y.number, x.number));
+                });
             return truth([a = share(std::move(left)), b = share(std::move(right)), sign](Context &c) {
                 const auto x = a->eval(c), y = b->eval(c);
                 if (x.kind != Value::Set && (!x.ok || !y.ok))
@@ -798,8 +831,14 @@ class Parser {
             return make(Value::Set, [s = share(std::move(set))](Context &c) { return Value::squares(~s->eval(c).set); });
         }
         const auto name = word();
-        if (const auto known = names_.find(name); known != names_.end() && !assigns(name))
-            return variable(known);
+        if (const auto called = functions_.find(name); called != functions_.end())
+            return call(called->first, called->second);
+        if (const auto known = names_.find(name); known != names_.end() && !assigns(name)) {
+            if (kinds_[known->second] == Value::Number)
+                if (const char op = after(name.size()); op && std::strchr("+-*/%", op) && compound(name))
+                    return change(known, op);
+            return placed(variable(known));
+        }
         if (auto filter = keyword(name))
             return filter;
         if (assigns(name))
@@ -816,6 +855,116 @@ class Parser {
         };
         return square(0) || (std::strchr("KQRBNPkqrbnpAa_", name[0]) && square(1));
     }
+    // « x += 1 » : l'opérateur, tout de suite suivi de son signe égal.
+    bool compound(const std::string &name) const {
+        size_t i = at_ + name.size();
+        while (i < text_.size() && std::isspace(static_cast<unsigned char>(text_[i])))
+            ++i;
+        return i + 1 < text_.size() && text_[i + 1] == '=' && (i + 2 >= text_.size() || text_[i + 2] != '=');
+    }
+    Part change(std::map<std::string, size_t>::iterator known, char op) {
+        const auto slot = known->second;
+        auto before = variable(known);
+        skip();
+        at_ += 2;
+        auto value = arithmetic(std::move(before), op, sum());
+        return truth([v = share(std::move(value)), slot](Context &c) {
+            const auto now = v->eval(c);
+            if (now.ok)
+                c.variables[slot] = {now, -1};
+            return now.ok;
+        });
+    }
+    // « x:filtre » : la même question, posée à la position x.
+    Part placed(Part where) {
+        if (where->kind() != Value::Position || after(0) != ':')
+            return where;
+        skip();
+        ++at_;
+        auto asked = unitOrRelation();
+        const auto gives = asked->kind();
+        return make(gives, [w = share(std::move(where)), f = share(std::move(asked)), gives](Context &c) {
+            const auto there = w->eval(c);
+            if (!there.ok)
+                return Value::nothing(gives);
+            const Visit visit(c, int(there.number));
+            return f->eval(c);
+        });
+    }
+    Part call(const std::string &name, const Function &function) {
+        // Une fonction qui s'appelle elle-même n'aurait pas de fin : elle est relue sur place.
+        if (++calls_ > 2000)
+            fail("« " + name + " » s'appelle elle-même, ou trop de fois.");
+        struct Nested {
+            int &depth;
+            explicit Nested(int &d) : depth(d) {
+                if (++depth > 64)
+                    fail("trop d'imbrications.");
+            }
+            ~Nested() { --depth; }
+        } nested(depth_);
+        at_ += name.size();
+        expect('(');
+        auto all = std::make_unique<All>();
+        std::vector<std::pair<std::string, size_t>> bound;
+        for (const auto &formal : function.names) {
+            sign(",");
+            if (skip(), next() == ')')
+                fail("« " + name + " » attend " + std::to_string(function.names.size()) + " argument(s).");
+            auto value = sum();
+            const auto slot = kinds_.size();
+            kinds_.push_back(value->kind());
+            bound.emplace_back(formal, slot);
+            all->parts.push_back(truth([v = share(std::move(value)), slot](Context &c) {
+                c.variables[slot] = {v->eval(c), -1};
+                return true;
+            }));
+        }
+        expect(')');
+        std::map<std::string, size_t> outer = names_;
+        for (const auto &[formal, slot] : bound)
+            names_[formal] = slot;
+        const auto text = std::exchange(text_, function.body);
+        const auto at = std::exchange(at_, 0);
+        sequence(*all, '\0');
+        text_ = text;
+        at_ = at;
+        names_ = std::move(outer);
+        return all;
+    }
+    Part define() {
+        const auto name = word();
+        if (name.size() < 2 || designates(name) || names_.contains(name))
+            fail("« function » attend un nom qui n'est pas déjà pris.");
+        at_ += name.size();
+        expect('(');
+        Function function;
+        while (skip(), next() != ')') {
+            const auto formal = word();
+            if (formal.empty() || (formal.size() == 1 && std::strchr("KQRBNPkqrbnpAa_", formal[0])) || (formal.size() == 2 && designates(formal)))
+                fail("les arguments de « " + name + " » portent des noms de variables.");
+            function.names.push_back(formal);
+            at_ += formal.size();
+            sign(",");
+        }
+        ++at_;
+        expect('{');
+        const auto start = at_;
+        for (int open = 1;; ++at_) {
+            if (at_ >= text_.size())
+                fail("accolade non fermée.");
+            if (text_[at_] == '"') {
+                if ((at_ = text_.find('"', at_ + 1)) == std::string_view::npos)
+                    fail("guillemets non fermés.");
+            } else if (text_[at_] == '{')
+                ++open;
+            else if (text_[at_] == '}' && !--open)
+                break;
+        }
+        function.body = text_.substr(start, at_++ - start);
+        functions_[name] = std::move(function);
+        return truth([](Context &) { return true; });
+    }
     bool assigns(const std::string &name) const {
         return !name.empty() && after(name.size()) == '=' && [&] {
             size_t i = at_ + name.size();
@@ -827,7 +976,9 @@ class Parser {
     size_t declare(const std::string &name, Value::Kind kind) {
         if (name.empty() || (name.size() == 1 && std::strchr("KQRBNPkqrbnpAa_", name[0])) || (name.size() == 2 && designates(name)))
             fail("« " + name + " » désigne déjà une pièce ou une case : choisissez un autre nom.");
-        const auto [it, fresh] = names_.try_emplace(name, names_.size());
+        if (functions_.contains(name))
+            fail("« " + name + " » est déjà une fonction.");
+        const auto [it, fresh] = names_.try_emplace(name, kinds_.size());
         if (fresh)
             kinds_.push_back(kind);
         else if (kinds_[it->second] != kind)
@@ -996,6 +1147,117 @@ class Parser {
             find->inner = unitOrRelation();
             return find;
         }
+        if (name == "function")
+            return read(), define();
+        if (name == "persistent") {
+            read();
+            const auto variable = word();
+            at_ += variable.size();
+            expect('=');
+            auto value = sum();
+            const auto slot = declare(variable, value->kind());
+            persistent_.push_back(slot);
+            return truth([v = share(std::move(value)), slot](Context &c) {
+                if (c.variables[slot].node == unset)
+                    c.variables[slot] = {v->eval(c), -1};
+                return true;
+            });
+        }
+        if (name == "while" || name == "loop") {
+            read();
+            const bool tested = name == "while";
+            if (tested && (skip(), next() != '('))
+                fail("« while » s'écrit « while (condition) { … } ».");
+            auto test = tested ? share(group(')')) : nullptr;
+            auto body = share(unitOrRelation());
+            return truth([test, body](Context &c) {
+                while (spend(c) && (!test || test->eval(c).ok))
+                    if (!body->eval(c).ok && !test)
+                        break;
+                return true;
+            });
+        }
+        if (name == "currentposition" || name == "parent" || name == "initialposition")
+            return read(), placed(make(Value::Position, [name](Context &c) {
+                       return Value::place(name == "parent" ? c.here().parent : name == "initialposition" ? 0 : c.node);
+                   }));
+        if (name == "child") {
+            read();
+            const auto rank = number().value_or(0);
+            return placed(make(Value::Position, [rank](Context &c) {
+                const auto &children = c.here().children;
+                return Value::place(rank >= 0 && rank < long(children.size()) ? children[size_t(rank)] : -1);
+            }));
+        }
+        if (name == "sidetomove")
+            return read(), make(Value::Text, [](Context &c) {
+                       const bool white = (c.board().sideToMove() == chess::Color::WHITE) != c.transform.colours;
+                       return Value{Value::Text, true, 0, 0, white ? "white" : "black"};
+                   });
+        // « echo (x y) filtre » : x est ici, y parcourt les autres positions de la partie.
+        if (name == "echo") {
+            read();
+            expect('(');
+            size_t slots[2];
+            for (auto &slot : slots) {
+                const auto variable = word();
+                at_ += variable.size();
+                slot = declare(variable, Value::Position);
+                sign(",");
+            }
+            expect(')');
+            const bool everywhere = take("in") && take("all");
+            return truth([source = slots[0], target = slots[1], everywhere, f = share(unitOrRelation())](Context &c) {
+                const int here = c.node;
+                c.variables[source] = {Value::place(here), -1};
+                for (int node = everywhere ? 0 : here + 1; node < int(c.reader.game().nodes.size()) && spend(c); ++node) {
+                    if (node == here || (!everywhere && !ancestor(c, here, node)))
+                        continue;
+                    c.variables[target] = {Value::place(node), -1};
+                    const Visit visit(c, node);
+                    if (f->eval(c).ok)
+                        return true;
+                }
+                return false;
+            });
+        }
+        // « xray (R q k) » : sur une même ligne, dans cet ordre, et rien d'autre entre eux.
+        if (name == "xray") {
+            read();
+            expect('(');
+            std::vector<std::shared_ptr<Filter>> chain;
+            while (skip(), next() != ')') {
+                auto set = sets();
+                want(set, Value::Set, "xray");
+                chain.push_back(share(std::move(set)));
+            }
+            ++at_;
+            if (chain.size() < 2)
+                fail("« xray » attend au moins deux pièces.");
+            return make(Value::Set, [chain](Context &c) {
+                std::vector<Squares> wanted;
+                for (const auto &each : chain)
+                    wanted.push_back(each->eval(c).set);
+                const auto full = c.board().occ().getBits();
+                Squares out = 0;
+                each(wanted.front(), [&](int from) {
+                    const auto piece = c.board().at(chess::Square(from)).type();
+                    for (size_t way = 0; way < compass.size(); ++way) {
+                        if ((piece == chess::PieceType::ROOK && way >= 4) || (piece == chess::PieceType::BISHOP && way < 4))
+                            continue;
+                        size_t met = 1;
+                        for (int i = 1, at; met < wanted.size() && (at = walk(from, compass[way], i)) >= 0; ++i)
+                            if (wanted[met] & bit(at))
+                                ++met;
+                            else if (full & bit(at))
+                                break;
+                        if (met == wanted.size())
+                            out |= bit(from);
+                    }
+                });
+                return Value::squares(out);
+            });
+        }
         if (name == "power" || name == "file" || name == "rank") {
             read();
             auto set = unit();
@@ -1084,8 +1346,7 @@ class Parser {
             turned->inner = unitOrRelation();
             return turned;
         }
-        for (const char *known : {"while", "loop", "function", "echo", "persistent", "path", "dictionary", "xray", "position",
-                                  "consecutivemoves", "gamenumber", "sidetomove", "rotate45", "sequence"})
+        for (const char *known : {"path", "dictionary", "position", "consecutivemoves", "gamenumber", "rotate45", "sequence"})
             if (name == known)
                 fail("« " + name + " » existe dans CQL mais Trait64 ne le lit pas encore.");
         return nullptr;
@@ -1496,12 +1757,15 @@ Query::Query(std::string_view text) {
     Parser parser(text);
     root_ = parser.query();
     variables_ = parser.variables();
+    persistent_ = parser.persistent();
 }
 Query::~Query() = default;
 Query::Query(Query &&) noexcept = default;
 
 bool Query::matches(const Reader &reader, int node) const {
     Context context{reader, node, std::vector<Bound>(variables_)};
+    for (const auto slot : persistent_)
+        context.variables[slot].node = unset;
     return root_->eval(context).ok;
 }
 bool Query::matches(const chess::Board &board) const {
@@ -1509,6 +1773,21 @@ bool Query::matches(const chess::Board &board) const {
 }
 bool Query::matches(const Game &game) const {
     const Reader reader(game);
+    if (!persistent_.empty()) { // ces variables passent d'une position à la suivante
+        std::vector<Bound> kept(variables_);
+        for (const auto slot : persistent_)
+            kept[slot].node = unset;
+        for (int node = 0; node < int(game.nodes.size()); ++node) {
+            Context context{reader, node, std::vector<Bound>(variables_)};
+            for (const auto slot : persistent_)
+                context.variables[slot] = kept[slot];
+            if (root_->eval(context).ok)
+                return true;
+            for (const auto slot : persistent_)
+                kept[slot] = context.variables[slot];
+        }
+        return false;
+    }
     for (int node = 0; node < int(game.nodes.size()); ++node)
         if (matches(reader, node))
             return true;

@@ -464,7 +464,7 @@ Item {
                         visible: !!modelData.comment
                         width: row.width - row.indent - 8
                         x: row.indent + 4
-                        readonly property string plain: (modelData.text ? modelData.text + " — " : "") + (modelData.comment || "")
+                        readonly property string plain: (modelData.text ? modelData.text + " — " : "") + (modelData.comment ? root.backend.readableComment(modelData.comment) : "")
                         text: root.linked(plain)
                         textFormat: text === plain ? Text.PlainText : Text.StyledText
                         onLinkActivated: link => root.backend.openStudyLink(decodeURIComponent(link.slice(6)))

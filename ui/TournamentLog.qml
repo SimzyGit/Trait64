@@ -9,16 +9,17 @@ import "Spoken.js" as Spoken
 ScrollView {
     id: root
     required property var backend
-    property int profileIndex: 0
+    property int profileIndex: 0 // < 0 : des tournois donnés tels quels, ceux d'un adversaire
+    signal movesWanted(var event, var round)
     property var events: []
     property bool answered: false // rien à annoncer tant que la lecture n'est pas finie
     property string opened: "" // le tournoi dont on lit les rondes
     readonly property real ui: backend.preferences.uiScale
-    function refresh() { if (visible) backend.requestTournaments(profileIndex) }
+    function refresh() { if (visible && profileIndex >= 0) backend.requestTournaments(profileIndex) }
     function points(p) { return p < 0 ? "*" : p === 0.5 ? "½" : String(p) }
     function scoreText(s) { return String(Math.floor(s)) + (s % 1 ? "½" : "") }
     onVisibleChanged: refresh()
-    onProfileIndexChanged: { events = []; answered = false; refresh() }
+    onProfileIndexChanged: if (profileIndex >= 0) { events = []; answered = false; refresh() }
     Component.onCompleted: refresh()
     Connections {
         target: root.backend
@@ -61,6 +62,11 @@ ScrollView {
                                        card.modelData.speed === 1 ? qsTr("Rapide") : card.modelData.speed === 2 ? qsTr("Blitz") : "",
                                        card.modelData.average > 0 ? qsTr("adversaires %1 de moyenne").arg(card.modelData.average) : ""].filter(Boolean).join(" · ")
                             }
+                            Label {
+                                objectName: "tournamentNorm"
+                                visible: (card.modelData.norms || []).length > 0; Layout.fillWidth: true; wrapMode: Text.WordWrap; color: controller.preferences.good
+                                text: qsTr("Conditions d’une norme remplies : %1. L’arbitre du tournoi la confirme.").arg((card.modelData.norms || []).join(", "))
+                            }
                         }
                         Label {
                             text: root.scoreText(card.modelData.score) + "/" + card.modelData.games
@@ -91,8 +97,8 @@ ScrollView {
                             id: round
                             required property var modelData
                             Layout.fillWidth: true; implicitHeight: 26 * root.ui
-                            onClicked: if (modelData.id > 0) root.backend.loadGame(modelData.id)
-                            ToolTip.visible: hovered && !modelData.id; ToolTip.text: qsTr("Partie non retransmise, d’après la fiche FIDE")
+                            onClicked: modelData.id > 0 ? root.backend.loadGame(modelData.id) : root.profileIndex >= 0 ? root.movesWanted(card.modelData, modelData) : undefined
+                            ToolTip.visible: hovered && !modelData.id; ToolTip.text: root.profileIndex >= 0 ? qsTr("Partie non retransmise : cliquez pour en saisir les coups.") : qsTr("Partie non retransmise, d’après la fiche FIDE")
                             GamePeek { gameId: round.modelData.id; hovered: round.hovered && round.modelData.id > 0 }
                             contentItem: RowLayout {
                                 spacing: 8

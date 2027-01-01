@@ -18,6 +18,8 @@ réponse est ensuite gardée jusqu'à ce qu'une partie change.
 | `line --> check+ --> mate` | une série d'échecs qui finit par le mat |
 | `flipcolor { Ph7 Kg8 }` | un motif, d'un côté ou de l'autre |
 | `piece x in N x & f3 find x & h8` | le cavalier de f3 qui finira en h8 |
+| `persistent n = 0  check n += 1  n >= 10` | au moins dix échecs dans la partie |
+| `xray (R q k)` | une dame clouée sur son roi par une tour |
 | `player "Capablanca" move from K to [c-f4-5]` | un roi qui monte au centre |
 
 ## Ce qui est lu
@@ -39,10 +41,18 @@ réponse est ensuite gardée jusqu'à ce qu'une partie change.
 - **Variables** : `x = …`, `piece x in …` (la pièce est suivie dans ses déplacements), `square x in …`.
 - **Partie** : `player`, `event`, `site`, `eco`, `date`, `year`, `elo`, `result`, `tag`,
   `originalcomment`, `initial`, `terminal`, `mainline`, `variation`, `depth`, `ply`, `movenumber`.
+- **Boucles** : `while (x < 5) { … }`, `loop { … }` (jusqu'à ce que son contenu échoue), `x += 1`, `-=`, `*=`.
+- **Fonctions** : `function Name(x y) { … }`, puis `Name(R k)`. Sans récursion.
+- **Mémoire** : `persistent x = 0` garde sa valeur d'une position à la suivante de la partie.
+- **Autres positions** : `currentposition`, `parent`, `child`, `child 1`, `initialposition` ; `x = currentposition`,
+  `x:check` pose la question à la position `x` ; `x < y` : `x` précède `y`.
+- **Échos** : `echo (x y) { … }` compare la position à celles qui la suivent, `echo (x y) in all { … }` à toutes.
+- **Alignements** : `xray (R q k)`, `sidetomove == "white"`.
 - **En-tête** : `cql(player "Tal" year 1957 1962 result "1-0")` ; les options de sortie sont acceptées
   et sans effet, puisque le résultat s'affiche dans la liste des parties.
 
 ## Ce qui ne l'est pas
 
-`while`, `loop`, `function`, `echo`, `persistent`, `path`, `dictionary`, `xray` et les variables de
-position. Un mot non compris est nommé dans le message d'erreur : rien n'est ignoré en silence.
+`path`, `dictionary`, `consecutivemoves`, `gamenumber` et les fonctions récursives. Un mot non
+compris est nommé dans le message d'erreur : rien n'est ignoré en silence. Une requête qui
+tournerait sans fin s'arrête d'elle-même après trois millions d'évaluations par partie.

@@ -946,6 +946,39 @@ int main(int argc, char **argv) {
                       "One country, one code");
             }
             {
+                // Les tranches : une période, l'échiquier ou l'écran ; et la fatigue en tournoi.
+                t64::Database sliced(dir.filePath("slices.sqlite"));
+                QString text;
+                const auto game = [&](const char *event, const char *site, const char *date, int round, const char *result) {
+                    text += QString("[Event \"%1\"]\n[Site \"%2\"]\n[Date \"%3\"]\n[Round \"%4\"]\n[White \"Moi\"]\n[Black \"Rival%4\"]\n"
+                                    "[WhiteElo \"2000\"]\n[BlackElo \"%5\"]\n[ECO \"C20\"]\n[Result \"%6\"]\n\n1.e4 e5 %6\n\n")
+                                .arg(event, site, date).arg(round).arg(1900 + 20 * round).arg(result);
+                };
+                game("Open", "Foix", "2026.10.01", 1, "1-0");
+                game("Open", "Foix", "2026.10.01", 2, "0-1");
+                game("Open", "Foix", "2026.10.02", 3, "0-1");
+                game("Open", "Foix", "2026.10.03", 4, "1-0");
+                game("Open", "Foix", "2026.10.04", 5, "1/2-1/2");
+                game("Blitz", "https://lichess.org/abcd1234", "2026.11.04", 6, "1-0");
+                sliced.importGames(t64::parsePgn(text.toStdString()));
+                const auto board = sliced.sliceReport({"moi"}, {{}, {}, t64::GameSlice::Board});
+                const auto online = sliced.sliceReport({"moi"}, {{}, {}, t64::GameSlice::Online});
+                const auto november = sliced.sliceReport({"moi"}, {"2026.11.01", "2026.11.30"});
+                check(board["games"].toInt() == 5 && board["score"].toInt() == 50 && board["days"].toInt() == 4 &&
+                          board["performance"].toInt() == board["opponents"].toInt() && board["bestWin"].toMap()["elo"].toInt() == 1980 &&
+                          board["openings"].toList().value(0).toMap()["games"].toInt() == 5 && board["accuracy"].isNull(),
+                      "Over the board games have their own figures");
+                check(online["games"].toInt() == 1 && online["performance"].isNull() && november["wins"].toInt() == 1 &&
+                          november["games"].toInt() == 1 && sliced.sliceReport({"moi"}, {})["games"].toInt() == 6,
+                      "So do online games, and a period keeps to its dates");
+                const auto habits = sliced.personalStats({"Moi"}, QDate(2026, 11, 20))["habits"].toMap();
+                const auto rounds = habits["rounds"].toList();
+                check(rounds[0].toMap()["games"].toInt() == 3 && rounds[0].toMap()["score"].toInt() == 33 && rounds[1].toMap()["games"].toInt() == 2 &&
+                          habits["laterOfDay"].toMap()["games"].toInt() == 1 && habits["firstOfDay"].toMap()["games"].toInt() == 4 &&
+                          habits["afterBoardLoss"].toMap()["games"].toInt() == 2 && habits["afterBoardLoss"].toMap()["score"].toInt() == 50,
+                      "Tournament fatigue: rounds, second games of a day, the game after a loss");
+            }
+            {
                 // Les titres se lisent dans le PGN, les pays dans le PGN ou dans le cache des sites.
                 t64::Database titled(dir.filePath("titled.sqlite"));
                 titled.importGames(t64::parsePgn(
@@ -994,6 +1027,11 @@ int main(int argc, char **argv) {
                 unwon.sort();
                 wasted.sort();
                 check(wasted == unwon, "Only winning positions that were not won come back");
+                check(w.exec("INSERT INTO review_lows SELECT id,0,2,12 FROM games") &&
+                          w.exec("SELECT COUNT(*) FROM games WHERE white='Moi' AND result IN('1-0','1/2-1/2')") && w.next(),
+                      "Lost positions stored");
+                const auto saved = evening.savedGames({"moi"});
+                check(saved.size() == w.value(0).toInt() && saved.value(0).toMap()["chances"].toInt() == 12, "Only games that were not lost count as saved");
                 w.finish();
                 raw.close();
             }
@@ -2628,6 +2666,14 @@ int main(int argc, char **argv) {
                       fast["periods"].toList().value(0).toMap()["games"].toInt() == 1 &&
                       t64::performanceReport(merged, "2026.12.20", 2)["speed"].toInt() == 0,
                   "Each time control has its own performance");
+            // Neuf parties contre des MI étrangers de trois pays à 2400, sept points : une norme de MI.
+            QVariantList strong;
+            for (int i = 0; i < 9; ++i)
+                strong << QVariantMap{{"opponent", QString("Maître%1").arg(i)}, {"elo", 2400}, {"points", i < 5 ? 1. : i < 9 ? .5 : 0.}, {"white", i % 2 == 0},
+                                      {"title", i < 4 ? "GM" : "IM"}, {"federation", QStringList{"GER", "ESP", "ITA"}[i % 3]}, {"k", 10}, {"change", 3.}};
+            const QVariantList norm{QVariantMap{{"id", "9"}, {"event", "Fermé"}, {"start", "2026.05.01"}, {"end", "2026.05.09"}, {"speed", 0}, {"elo", 2380}, {"games", strong}}};
+            const auto closed = t64::tournamentLog(t64::withOfficialGames({}, norm), "FRA").value(0).toMap();
+            check(closed["norms"].toStringList().contains("IM") && open["norms"].toStringList().isEmpty(), "A norm is noticed in a rated tournament");
         }
         {
             // La même base SCID aux deux formats, écrite à partir de tests/scid/essai.pgn :

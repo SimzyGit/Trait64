@@ -48,8 +48,9 @@ std::vector<LogGame> withOfficialGames(std::vector<LogGame> games, const QVarian
 // draws, losses, elo, average (Elo moyen des adversaires classés), performance (FIDE),
 // change (publiée par la FIDE si `official`, sinon estimée avec le K de la fiche la plus
 // proche), k, speed, rounds : [{round, white, colored, opponent, opponentElo, points, id,
-// title, federation}]}]. Un événement s'entend par numéro FIDE, ou par nom et par année.
-QVariantList tournamentLog(const std::vector<LogGame> &games);
+// title, federation}], norms : les titres dont il remplit les conditions, pour un joueur de
+// `federation`]. Un événement s'entend par numéro FIDE, ou par nom et par année.
+QVariantList tournamentLog(const std::vector<LogGame> &games, const QString &federation = {});
 // Le même carnet lu comme une fiche de performances, `today` au format « 2026.12.31 »,
 // pour une cadence (à défaut, la première qui a des parties) :
 //   speed, speeds : la cadence retenue et le nombre de parties de chacune

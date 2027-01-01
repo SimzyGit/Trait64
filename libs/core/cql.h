@@ -53,5 +53,6 @@ class Query {
   private:
     std::unique_ptr<Filter> root_;
     size_t variables_ = 0;
+    std::vector<size_t> persistent_; // celles qui passent d'une position à la suivante
 };
 } // namespace t64::cql

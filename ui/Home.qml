@@ -137,6 +137,8 @@ ScrollView {
                 readonly property int goal:Math.max(1,root.p.dailyGoal||10)
                 Label {Layout.fillWidth:true;wrapMode:Text.WordWrap
                     text:today.due>0?controller.counted(qsTr("%1 carte(s) à réviser.").arg(today.due)):qsTr("Aucune carte à réviser : tout est à jour.")}
+                Label {objectName:"homeRound";Layout.fillWidth:true;wrapMode:Text.WordWrap;visible:text.length>0;textFormat:Text.PlainText
+                    text:{root.p.nextRound;return root.backend.nextRoundText().join("\n")}}
                 ProgressBar {Layout.fillWidth:true;from:0;to:today.goal;value:Math.min(today.done,today.goal)}
                 Label {Layout.fillWidth:true;color:root.p.muted;font.pixelSize:Math.round(11*root.p.textScale)
                     text:qsTr("Objectif du jour : %1 sur %2").arg(today.done).arg(today.goal)}

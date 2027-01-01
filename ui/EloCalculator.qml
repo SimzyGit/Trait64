@@ -118,6 +118,29 @@ TDialog {
                     text: controller.counted(qsTr("%1 point(s) sur %2 ; %3 attendu(s) sur l’ensemble.").arg(root.scoreText(root.forecast.score)).arg(root.forecast.finished).arg(root.forecast.expected.toLocaleString(Qt.locale(), "f", 1))) }
                 Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; visible: root.forecast.performance > 0
                     text: qsTr("Performance %1, adversaires à %2 de moyenne").arg(root.forecast.performance).arg(root.forecast.average) }
+                // Ce que vaudrait chaque score final, du pire au meilleur.
+                ColumnLayout {
+                    id: simulator
+                    objectName: "calculatorSimulator"
+                    readonly property var outcomes: root.forecast.outcomes || []
+                    readonly property var chosen: outcomes[Math.round(finalScore.value)] || null
+                    visible: outcomes.length > 1; spacing: 0; Layout.fillWidth: true; Layout.topMargin: 12
+                    Label { text: qsTr("Et si je finis à…"); font.weight: Font.DemiBold }
+                    Slider {
+                        id: finalScore
+                        objectName: "finalScore"; Layout.fillWidth: true; stepSize: 1; snapMode: Slider.SnapAlways
+                        from: 0; to: Math.max(1, simulator.outcomes.length - 1); Accessible.name: qsTr("Score final")
+                        readonly property int likely: root.forecast.likely
+                        onLikelyChanged: value = likely
+                        Component.onCompleted: value = likely
+                    }
+                    Label {
+                        Layout.fillWidth: true; wrapMode: Text.WordWrap
+                        text: simulator.chosen ? qsTr("%1 sur %2 : Elo %3 (%4), performance %5").arg(root.scoreText(simulator.chosen.score)).arg(root.games.filter(g => g.elo > 0).length)
+                            .arg(simulator.chosen.rating).arg(root.signed(simulator.chosen.change)).arg(simulator.chosen.performance) : ""
+                    }
+                    Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText; visible: Math.round(finalScore.value) === root.forecast.likely; text: qsTr("Le score le plus probable d’après les Elo.") }
+                }
                 Label { text: qsTr("Normes"); font.weight: Font.DemiBold; Layout.topMargin: 12 }
                 Label { visible: !root.enoughForNorm; Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText; text: qsTr("Une norme se joue en neuf parties : le détail apparaît dès la cinquième.") }
                 Rows {

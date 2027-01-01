@@ -5,6 +5,7 @@
 #include "explorer.h"
 #include "fide.h"
 #include "fiderecord.h"
+#include "national.h"
 #include "lichess_login.h"
 #include "lichess_play.h"
 #include "online.h"
@@ -354,6 +355,32 @@ int main(int argc, char **argv) {
             record.fetch("123", known, QDate(2027, 1, 20));
             check(done.wait(3000) && site.requests.size() == 3 && done[1][0].toMap()["events"].toMap().size() == 1,
                   "Only new sheets are asked for");
+            site.requests.clear();
+            site.responses = {{200, chart}, {200, "No records found"}};
+            record.fetch("123", {}, QDate(2027, 1, 20), 1);
+            check(done.wait(3000) && site.requests.size() == 2, "An opponent's sheets can be limited to the newest");
+            const auto ratings = t64::fideRatings("[{\"date_2\":\"2026-Dec\",\"rating\":\"1830\",\"rapid_rtng\":null},{\"date_2\":\"2026-Nov\",\"rating\":\"1810\",\"blitz_rtng\":\"1700\"},{\"date_2\":\"2026-Oct\",\"rating\":\"0\"}]");
+            check(ratings.size() == 2 && ratings[0].toMap()["month"] == "2026-11" && ratings[0].toMap()["blitz"].toInt() == 1700 &&
+                      ratings[1].toMap()["standard"].toInt() == 1830 && !ratings[1].toMap().contains("rapid"),
+                  "The published ratings come month by month, oldest first");
+            const auto latest = t64::latestSheet(known);
+            check(latest["month"] == "2026-12-01" && latest["rows"].toList().value(0).toMap()["change"].toDouble() == 2.2 &&
+                      latest["rows"].toList().value(0).toMap()["games"].toInt() == 2 && t64::latestSheet({}).isEmpty(),
+                  "The newest sheet is summed up");
+        }
+        {
+            // Les classements nationaux : une recherche FFE, une fiche, et l'US Chess.
+            const QByteArray list = R"(<table><tr class=liste_titre><td>NrFFE</td></tr><tr class=liste_clair><td>Y1</td><td>DUPONT Zo&eacute;</td><td>B</td>
+                <td><a href=FicheJoueur.aspx?Id=42><img></a></td><td>1299&nbsp;E</td><td>0</td><td>&nbsp;</td><td>PouF</td><td></td><td>Cavalier d'Aix</td></tr></table>)";
+            const auto players = t64::ffePlayers(list);
+            const auto first = players.value(0).toMap();
+            check(players.size() == 1 && first["id"] == "42" && first["name"] == "DUPONT Zoé" && first["standard"] == "1299 E" && first["rapid"].toString().isEmpty() &&
+                      first["club"] == "Cavalier d'Aix",
+                  "A national search gives its players");
+            const auto sheet = t64::ffePlayer(R"(<span id="ctl00_ContentPlaceHolderMain_LabelNom">Zoé DUPONT</span><span id="ctl00_ContentPlaceHolderMain_LabelElo">1310&nbsp;N</span>)", "42");
+            check(sheet["standard"] == "1310 N" && t64::ffePlayer("<html>", "42").isEmpty(), "A national sheet is read");
+            const auto member = t64::uscfPlayer(R"({"id":"123","firstName":"Ann","lastName":"Lee","ratings":[{"rating":1500,"ratingSystem":"R","isProvisional":true},{"ratingSystem":"Q"}]})");
+            check(member["name"] == "Ann Lee" && member["standard"] == "1500 P" && !member.contains("rapid") && t64::uscfPlayer("[]").isEmpty(), "A US Chess member is read");
         }
         check(t64::OnlineGames::validUser("Magnus_C-1") && !t64::OnlineGames::validUser("a/../b") &&
                   !t64::OnlineGames::validUser("x") && !t64::OnlineGames::validUser("a b"),

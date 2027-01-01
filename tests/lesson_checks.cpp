@@ -7,6 +7,7 @@
 #include "training.h"
 #include <QPointer>
 #include <QClipboard>
+#include <QCryptographicHash>
 #include <QDate>
 #include <QElapsedTimer>
 #include <QFile>
@@ -110,6 +111,55 @@ static void togetherChecks(Controller &c) {
     c.move("d2d4");
     QTest::qWait(1200);
     check(posted.size() == quiet && !c.together()["here"].toBool(), "Another tab stays private");
+    // Une étude trop grande pour un message : en morceaux, puis seulement ce qui change.
+    c.stopTogether();
+    QString noise, pgn = "1. e4 {";
+    for (quint32 i = 0, seed = 7; i < 9000; ++i)
+        noise += QChar('a' + int((seed = seed * 1103515245u + 12345u) >> 16) % 26);
+    c.openText(pgn + noise + "} e5 2. Nf3 *");
+    const auto parts = posted.size();
+    c.startTogether({}, "Zoé");
+    const auto room = cleanInvitation(c.together()["code"].toString());
+    const auto read = [&](const QByteArray &data) { return QJsonDocument::fromJson(qUncompress(unseal(QByteArray::fromBase64(data), room).value_or(QByteArray()))).object(); };
+    check(QTest::qWaitFor([&] { return posted.size() > parts && read(posted.last())["i"].toInt(-1) == read(posted.last())["k"].toInt() - 1; }, 8000),
+          "A large study leaves in pieces");
+    QByteArray joined;
+    for (auto i = parts; i < posted.size(); ++i) {
+        check(posted[i].size() <= 4000, "Each piece fits the relay");
+        joined += QByteArray::fromBase64(read(posted[i])["d"].toString().toLatin1());
+    }
+    const auto whole = QJsonDocument::fromJson(qUncompress(joined)).object();
+    check(whole["pgn"].toString().contains(noise), "The pieces give the study back");
+    const auto before = posted.size();
+    c.navigate(3);
+    c.move("b8c6");
+    check(QTest::qWaitFor([&] { return posted.size() == before + 1; }, 5000) && read(posted.last()).contains("of") && posted.last().size() < 1200,
+          "Then only the change travels");
+    // L'autre sens : un participant envoie les mêmes morceaux, puis une différence.
+    const auto tell = [&](QJsonObject body) {
+        body["id"] = "autre";
+        const auto packed = seal(qCompress(QJsonDocument(body).toJson()), room).toBase64();
+        stream->write("{\"event\":\"message\",\"id\":\"x\",\"message\":\"" + packed + "\"}\n");
+        stream->flush();
+    };
+    auto theirs = whole;
+    theirs["id"] = "autre";
+    theirs["n"] = 1;
+    theirs["pgn"] = whole["pgn"].toString().replace("Nf3", "Nc3");
+    const auto packed = qCompress(QJsonDocument(theirs).toJson());
+    const int count = int(packed.size() / 2000) + 1;
+    for (int i = 0; i < count; ++i)
+        tell({{"n", 1}, {"i", i}, {"k", count}, {"d", QString::fromLatin1(packed.mid(i * 2000, 2000).toBase64())}});
+    check(QTest::qWaitFor([&] { return c.studyPgn().contains("Nc3"); }, 5000), "A study received in pieces opens");
+    const auto text = theirs["pgn"].toString();
+    const auto at = text.lastIndexOf("Nc3");
+    tell({{"n", 2}, {"name", "Ali"}, {"at", ""}, {"of", QString::fromLatin1(QCryptographicHash::hash(text.toUtf8(), QCryptographicHash::Sha256).toHex().left(16))},
+          {"from", at}, {"cut", 3}, {"add", "Bc4"}});
+    check(QTest::qWaitFor([&] { return c.studyPgn().contains("Bc4"); }, 5000), "A received change applies");
+    const auto asked = posted.size();
+    tell({{"n", 3}, {"of", "0123456789abcdef"}, {"from", 0}, {"cut", 0}, {"add", "x"}});
+    check(QTest::qWaitFor([&] { return std::any_of(posted.begin() + asked, posted.end(), [&](const auto &p) { return read(p)["ask"].toString() == "autre"; }); }, 5000),
+          "A change of an unknown text asks for the whole study");
     c.newGame();
     c.stopTogether();
     check(!c.together()["on"].toBool(), "Sharing stops");
@@ -144,7 +194,8 @@ void lessonChecks(Controller &c) {
                 asked += questions;
                 if (questions != text["questions"].toInt())
                     std::cerr << language << ' ' << id.toStdString() << ' ' << questions << " questions " << said.toStdString() << "\n";
-                if (QString(language) == "fr" && pgn.contains("Annotator") && pgn.contains("\"fr\""))
+                if (QString(language) == "fr" && pgn.contains("Annotator") && pgn.contains("\"fr\"") &&
+                    !pgn.contains(" the "))
                     ++french;
                 c.closeTab(c.state()["activeTab"].toInt());
             }
@@ -152,7 +203,7 @@ void lessonChecks(Controller &c) {
     QObject::disconnect(listening);
     check(read == 4 * 86, "Every lesson has its title, presentation, summary and source");
     check(asked == 3 * 196, "Every question reaches the game in the three languages");
-    check(french == 50, "French questions are written in the French lessons");
+    check(french == 50, "The French lessons ask and comment in French");
     c.setPreference("language", "fr");
 
     // Une leçon menée au bout garde son meilleur score.

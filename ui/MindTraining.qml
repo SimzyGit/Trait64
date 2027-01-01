@@ -30,7 +30,11 @@ TDialog {
         {name:qsTr("Intuition"),help:qsTr("Deux coups, dix secondes : lequel gagne ? Répondez avant de calculer."),levels:[],page:"MindIntuition.qml"},
         {name:qsTr("Trouver la menace"),help:qsTr("C’est à vous de jouer, mais que prépare l’adversaire ? Douze secondes pour montrer son coup le plus fort."),levels:[],page:"MindThreat.qml"},
         {name:qsTr("Gaffe ou bon coup ?"),help:qsTr("Un coup de vos propres parties : bon, ou à regretter ? Jugez avant de voir l’avis du moteur."),levels:[],page:"MindBlunder.qml"},
-        {name:qsTr("À l’oreille"),help:qsTr("La position est dite à voix haute, sans échiquier. Gardez-la en tête, puis annoncez le coup au micro ou au clavier."),levels:[qsTr("7 pièces au plus"),qsTr("11 pièces au plus"),qsTr("16 pièces au plus")],page:"MindVoice.qml"}]
+        {name:qsTr("À l’oreille"),help:qsTr("La position est dite à voix haute, sans échiquier. Gardez-la en tête, puis annoncez le coup au micro ou au clavier."),levels:[qsTr("7 pièces au plus"),qsTr("11 pièces au plus"),qsTr("16 pièces au plus")],page:"MindVoice.qml"},
+        {name:qsTr("Calcul progressif"),help:qsTr("Toute la combinaison sans qu’une pièce bouge, un coup de plus à chaque palier."),levels:[qsTr("1 coup"),qsTr("2 coups"),qsTr("3 coups"),qsTr("4 coups"),qsTr("5 coups")],page:"MindLadder.qml"},
+        {name:qsTr("Le seul coup qui tient"),help:qsTr("Une position sous pression : un seul coup la sauve."),levels:[],page:"MindOnly.qml"},
+        {name:qsTr("Gérer son temps"),help:qsTr("Huit positions, une pendule pour toutes : répartissez vos secondes, puis voyez où elles sont passées."),levels:[qsTr("5 minutes"),qsTr("3 minutes"),qsTr("100 secondes")],fixed:true,page:"MindClock.qml"},
+        {name:qsTr("Composition"),help:qsTr("Les problèmes des compositeurs : mats directs, mats aidés, mats inverses."),levels:[qsTr("Mat en 2"),qsTr("Mat en 3"),qsTr("Mat aidé en 2"),qsTr("Mat aidé en 3"),qsTr("Mat inverse en 2")],fixed:true,page:"MindComposition.qml"}]
     readonly property var drill:page.item // l'exercice de la page chargée, null pour les deux premiers
     readonly property bool started:drill?drill.ready:!!quiz.fen
     // Un mode par son fichier, pour la séance du jour.
@@ -45,7 +49,7 @@ TDialog {
         const step=run>=3?1:run<=-2?-1:0
         if(!step)return
         run=0
-        if(adapts)level=Math.max(1,Math.min(Math.max(1,modes[mode].levels.length),level+step))
+        if(adapts&&!modes[mode].fixed)level=Math.max(1,Math.min(Math.max(1,modes[mode].levels.length),level+step))
     }
     title:qsTr("Calcul de tête")
     anchors.centerIn:parent;modal:true;standardButtons:Dialog.Close
@@ -88,7 +92,7 @@ TDialog {
             Item {Layout.fillWidth:true}
             TComboBox {visible:model.length>0;objectName:"mindLevel";Layout.fillWidth:true;Layout.preferredWidth:170;Layout.maximumWidth:170;model:root.modes[root.mode].levels
                 currentIndex:root.level-1;onActivated:{root.level=currentIndex+1;root.next()}}
-            TCheckBox {objectName:"mindAdapts";visible:root.modes[root.mode].levels.length>0;text:qsTr("S’adapte");checked:root.adapts;onToggled:root.adapts=checked
+            TCheckBox {objectName:"mindAdapts";visible:root.modes[root.mode].levels.length>0&&!root.modes[root.mode].fixed;text:qsTr("S’adapte");checked:root.adapts;onToggled:root.adapts=checked
                 ToolTip.visible:hovered;ToolTip.text:qsTr("Trois réponses justes de suite : un cran plus difficile. Deux erreurs : un cran plus facile.")}
             Label {text:qsTr("%1 / %2").arg(root.score%1?Math.floor(root.score)+"½":root.score).arg(root.asked);font.bold:true}
         }

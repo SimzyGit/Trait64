@@ -12,6 +12,7 @@ ColumnLayout {
     property var findings: ({})
     property real uiZoom: 1
     property var wasted: []
+    property var saved: []
     property string open: "" // la ligne dont les parties sont dépliées
     spacing: 6
     visible: (findings.reviewed || 0) > 0
@@ -84,16 +85,28 @@ ColumnLayout {
         visible: root.wasted.length > 0; Layout.fillWidth: true; wrapMode: Text.WordWrap
         text: controller.counted(qsTr("%1 partie(s) où vous aviez une position gagnante sans la gagner. Rejouez-la contre le moteur, à la dernière position encore gagnante.").arg(root.wasted.length))
     }
-    Flow {
-        objectName: "wastedWins"
-        Layout.fillWidth: true; spacing: 6; visible: root.wasted.length > 0
+    Replays { objectName: "wastedWins"; games: root.wasted; hint: qsTr("%1 % de chances de gain") }
+    // Et l'inverse : perdues un moment, sauvées quand même.
+    Label { visible: root.saved.length > 0; text: qsTr("Parties sauvées"); font.bold: true; Layout.topMargin: 6 }
+    Label {
+        visible: root.saved.length > 0; Layout.fillWidth: true; wrapMode: Text.WordWrap
+        text: controller.counted(qsTr("%1 partie(s) que vous avez sauvées d’une position perdue, dont %2 gagnée(s). Rejouez la défense contre le moteur, au pire moment.")
+              .arg(root.saved.length).arg(root.saved.filter(g => !g.drawn).length))
+    }
+    Replays { objectName: "savedGames"; games: root.saved; hint: qsTr("Il ne vous restait que %1 % de chances") }
+
+    component Replays: Flow {
+        id: replays
+        property var games: []
+        property string hint
+        Layout.fillWidth: true; spacing: 6; visible: games.length > 0
         Repeater {
-            model: root.wasted
+            model: replays.games
             TButton {
                 required property var modelData
                 text: qsTr("%1 · %2").arg(modelData.opponent || "?").arg((modelData.date || "").substring(0, 10))
                 implicitHeight: 24; enabled: !root.backend.busy && !root.backend.state.training
-                ToolTip.visible: hovered; ToolTip.text: qsTr("%1 % de chances de gain").arg(Math.round(modelData.chances))
+                ToolTip.visible: hovered; ToolTip.text: replays.hint.arg(Math.round(modelData.chances))
                 onClicked: root.backend.replayPosition(modelData.id, modelData.ply, modelData.white)
             }
         }

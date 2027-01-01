@@ -8,8 +8,10 @@
 #include "database.h"
 #include "repertoirescan.h"
 #include "explorer.h"
+#include "crosstable.h"
 #include "fide.h"
 #include "fiderecord.h"
+#include "national.h"
 #include "lichess_login.h"
 #include "lichess_play.h"
 #include "online.h"
@@ -31,6 +33,7 @@
 #include <QElapsedTimer>
 #include <QFutureWatcher>
 #include <QObject>
+#include <QPointer>
 #include <QProcess>
 #include <QQmlPropertyMap>
 #include <QSettings>
@@ -425,6 +428,18 @@ class Controller : public QObject {
     // Qui défend quoi : {fen, kind : « undefended », « hanging » ou « guards », white, square,
     // answer : cases à désigner}.
     Q_INVOKABLE QVariantMap defenceQuiz();
+    // Un problème de composition : {fen, stipulation (« #2 », « h#2 », « s#2 »…), moves, source}.
+    Q_INVOKABLE QVariantMap compositionQuiz(int level);
+    // Un coup du joueur, `left` coups blancs restants : {state, san, fen, reply, replyUci}, où
+    // `state` est « going », « solved », « failed », « refuted » (une défense échappe) ou « illegal ».
+    Q_INVOKABLE QVariantMap compositionMove(const QString &fen, const QString &uci, const QString &stipulation, int left) const;
+    Q_INVOKABLE QString compositionSolution(const QString &fen, const QString &stipulation) const;
+    // Les études artistiques, à jouer par startEndgame : [{key, name, fen, white, goal}].
+    Q_INVOKABLE QVariantList compositionStudies() const;
+    // Calcul progressif : toute la suite à trouver sans bouger les pièces, `own` coups à soi.
+    Q_INVOKABLE QVariantMap ladderQuiz(int own);
+    // Une série de positions de difficultés mêlées : [{fen, answer, san, rating, flipped}].
+    Q_INVOKABLE QVariantList clockSeries();
     // Une partie à suivre pendant que les pièces s'effacent : {title, start, steps : [{san,
     // fen}], questions : {pli : {square, answer}}}.
     Q_INVOKABLE QVariantMap followQuiz();
@@ -599,9 +614,20 @@ class Controller : public QObject {
     QVariantMap fideRecord() const { return fideRecordState_; }
     Q_INVOKABLE void fetchFideRecord(int profileIndex);
     Q_INVOKABLE void cancelFideRecord();
+    // Le classement national (FFE, USCF) : une recherche répond par nationalFound ; le joueur
+    // choisi reste dans le profil, {federation, id, name, standard, rapid, blitz, updated}.
+    Q_INVOKABLE void searchNational(const QString &federation, const QString &text);
+    Q_INVOKABLE void setNational(int profileIndex, const QVariantMap &player); // vide : le retire
+    // La fiche FIDE de l'adversaire en préparation, deux ans au plus :
+    // {status (searching, reading, ready, error), name, done, count, error, events}.
+    Q_PROPERTY(QVariantMap opponentRecord READ opponentRecord NOTIFY opponentRecordChanged)
+    QVariantMap opponentRecord() const { return opponentRecord_; }
+    Q_INVOKABLE void fetchOpponentRecord();
+    Q_INVOKABLE QVariantMap opponentPerformances(int speed = 0) const;
     // Le calculateur Elo : `player` {elo, k (0 : d'après le règlement), newcomer, junior,
     // reached2400, federation}, `games` [{elo, title, federation, score (-1 : à jouer)}]. Rend
-    // {k, change, rating, initial (le premier Elo d'un non classé), performance, low, high, average, expected, norms}.
+    // {k, change, rating, initial (le premier Elo d'un non classé), performance, low, high, average, expected, norms,
+    // outcomes : [{score, change, rating, performance}] par score final possible, likely : le rang du plus probable}.
     Q_INVOKABLE QVariantMap ratingForecast(const QVariantMap &player, const QVariantList &games) const;
     // Les autres noms sous lesquels le joueur du profil a joué (parties OTB, FIDE) : ses
     // parties s'ajoutent à celles de ses comptes en ligne.
@@ -650,6 +676,17 @@ class Controller : public QObject {
     // Les réponses qu'un humain de ce niveau jouerait et que le répertoire ne prévoit pas,
     // d'après Maia s'il est installé, sinon d'après les parties de la bibliothèque.
     QVariantMap humanGaps() const { return humanGaps_; }
+    // L'examen d'un répertoire (Database::repertoireExam), et ce que le moteur y a jugé :
+    // {repertoire, loading, judging, done, total, outdated, error, rows, counts, judged, moves, engine}.
+    QVariantMap repertoireExam() const { return repertoireExam_; }
+    // Un commentaire automatique de Lichess, dans la langue du logiciel (comments.cpp).
+    Q_INVOKABLE QString readableComment(const QString &comment) const;
+    Q_INVOKABLE void examineRepertoire(qint64 id);
+    // Le moteur juge chaque coup préparé qu'il n'a pas encore vu, sans bloquer le reste.
+    Q_INVOKABLE void judgeRepertoire(qint64 id);
+    Q_INVOKABLE void stopJudging();
+    // Les dix positions à revoir avant d'affronter le joueur préparé.
+    Q_INVOKABLE QVariantList likelyPositions(qint64 repertoire) const;
     Q_INVOKABLE void findHumanGaps(qint64 repertoireId, int elo);
     Q_INVOKABLE void buildRepertoireFromGames(int profileIndex, bool white, int plies = 12, int minGames = 3);
     // Passe en revue les parties synchronisées de ce profil qui n'ont pas encore de
@@ -750,6 +787,8 @@ class Controller : public QObject {
     Q_INVOKABLE void startLocalGame(int minutes, int increment, int opponent, bool humanWhite, bool spar = false);
     // Les cadences au-delà de l'incrément : mode « fischer », « bronstein » ou « delay », et une
     // période ajoutée tous les `periodMoves` coups (40 coups → +30 min, par exemple).
+    // Armageddon : les Blancs ont plus de temps, les Noirs gagnent si la partie est nulle.
+    Q_INVOKABLE void startArmageddon(int whiteMinutes, int blackMinutes, int opponent, bool humanWhite);
     Q_INVOKABLE void startTimedGame(int minutes, int increment, int opponent, bool humanWhite, const QString &mode,
                                     int periodMoves, int periodMinutes);
     // Reprendre une partie à la position affichée, contre le moteur : la suite est laissée.
@@ -863,6 +902,12 @@ class Controller : public QObject {
     Q_INVOKABLE void comparePlayers(const QString &first, const QString &second);
     // L'année d'un profil : parties, score, plus belle victoire, ouvertures, mois le plus joué.
     Q_INVOKABLE void requestYearReview(int profileIndex, int year); // répond par yearReviewReady
+    // Deux tranches de ses parties côte à côte, chacune {from, to, place} (place : « board »,
+    // « online » ou rien) ; répond par slicesReady avec {first, second}.
+    Q_INVOKABLE void compareSlices(int profileIndex, const QVariantMap &first, const QVariantMap &second);
+    // Le mois (« 2026-12 ») d'un profil dans un PDF : ses chiffres face au mois d'avant, ses
+    // ouvertures, ses positions à rejouer et son dernier relevé FIDE.
+    Q_INVOKABLE void exportMonthlyReport(int profileIndex, const QString &month, const QString &url);
     // La ligue fictive : {season, round, rounds, players, last, history}, vide sans ligue.
     Q_PROPERTY(QVariantMap league READ league NOTIFY leagueChanged)
     QVariantMap league() const;
@@ -944,6 +989,7 @@ class Controller : public QObject {
     Q_PROPERTY(QVariantMap deepAnalysis READ deepAnalysis NOTIFY deepAnalysisChanged)
     Q_PROPERTY(QStringList searchMoves READ searchMoves NOTIFY engineChanged)
     Q_PROPERTY(QVariantMap treeEvals READ treeEvals NOTIFY treeEvalsChanged)
+    Q_PROPERTY(QVariantMap repertoireExam READ repertoireExam NOTIFY repertoireExamChanged)
     Q_PROPERTY(QVariantMap humanGaps READ humanGaps NOTIFY humanGapsChanged)
     Q_PROPERTY(QVariantMap sideTrees READ sideTrees NOTIFY sideTreesChanged)
     Q_PROPERTY(QVariantMap practical READ practical NOTIFY practicalChanged)
@@ -1096,6 +1142,15 @@ class Controller : public QObject {
     // Saisie au clavier : les coups qui répondent à ce qui est tapé, en notation affichée,
     // et le coup joué quand un seul y répond.
     Q_INVOKABLE QVariantList typedMoves(const QString &text) const;
+    // La saisie à une main (rounds.cpp) : les coups légaux {uci, san, key}, où key est la pièce
+    // en anglais ou la colonne du pion ; les derniers coups joués ; le dernier coup, retiré.
+    Q_INVOKABLE QVariantList legalMoves() const;
+    Q_INVOKABLE QString pieceLetter(const QString &key) const;
+    Q_INVOKABLE QString playedLine(int halfMoves) const;
+    Q_INVOKABLE void dropLast();
+    // « Demain, 14:00 » et « Ronde 5 · Dupont · avec les Blancs » ; vide sans ronde à venir.
+    Q_INVOKABLE QStringList nextRoundText() const;
+    QString glanceSnapshot() const; // ce que lisent les petits widgets du téléphone
     Q_INVOKABLE bool playTyped(const QString &text);
     // Tableau croisé du tournoi de cette partie ; vide, avec un message, s'il ne se fait pas.
     Q_INVOKABLE QVariantMap tournamentTable(qint64 gameId);
@@ -1244,7 +1299,7 @@ class Controller : public QObject {
     Q_INVOKABLE QVariantMap endgameResults() const;
     // Un exercice préparé par le moteur ; la réponse vient par drillReady, vide si rien ne
     // convient. `kind` : « judge » (qui est mieux ?), « calm » (tactique ou coup calme ?),
-    // « convert » et « hold », où `theme` nomme l'avantage (pawn, exchange, piece, bishops) et
+    // « only » (un seul coup tient, `answer`), « convert » et « hold », où `theme` nomme l'avantage (pawn, exchange, piece, bishops) et
     // la partie contre le moteur commence aussitôt, à la force `elo` (0 : sans retenue).
     Q_INVOKABLE void requestDrill(const QString &kind, const QString &theme = {}, int elo = 0);
     // L'entraînement par structure de pions (formations.h) : les parties qui l'ont eue, par
@@ -1377,6 +1432,7 @@ class Controller : public QObject {
     void peersChanged();
     void rehearsalEnded();
     void turingReady(const QVariantMap &found);
+    void repertoireExamChanged();
     void humanGapsChanged();
     void sideTreesChanged();
     void duelChanged();
@@ -1391,7 +1447,8 @@ class Controller : public QObject {
     void notationChanged();
     void importsChanged();
     void repertoiresChanged();
-    void wastedWinsReady(int profileIndex, const QVariantList &games);
+    // `saved` : l'inverse, les parties perdues un moment et sauvées.
+    void wastedWinsReady(int profileIndex, const QVariantList &games, const QVariantList &saved);
     void statsReady(int profileIndex, const QVariantMap &stats);
     void styleReady(int profileIndex, const QVariantMap &style);
     void terrainsReady(int profileIndex, const QVariantMap &report);
@@ -1401,6 +1458,7 @@ class Controller : public QObject {
     void performancesReady(int profileIndex, const QVariantMap &report);
     void goalsReady(const QVariantList &report);
     void yearReviewReady(int profileIndex, int year, const QVariantMap &review);
+    void slicesReady(int profileIndex, const QVariantMap &slices);
     void repertoireTaskChanged();
     void repertoireScanChanged();
     void followedChanged();
@@ -1455,6 +1513,8 @@ class Controller : public QObject {
     void profilesChanged();
     void fideSyncChanged();
     void fideRecordChanged();
+    void opponentRecordChanged();
+    void nationalFound(const QVariantList &players, const QString &error);
     void busyChanged();
     void message(const QString &text, bool error = false);
     void promotionNeeded(const QString &prefix);
@@ -1729,6 +1789,7 @@ class Controller : public QObject {
     // Demande au moteur ses deux meilleurs coups dans cette position, sans toucher à
     // l'analyse affichée ; une nouvelle demande remplace celle en cours.
     void probe(const QString &fen, std::function<void(const QVariantList &)> done);
+    bool offerDefence();
     void tryDrill();
     // Comme probe, mais une position déjà vue répond tout de suite.
     void ask(const QString &fen, std::function<void(const QVariantList &)> done);
@@ -1743,6 +1804,7 @@ class Controller : public QObject {
     struct {
         int minutes = 0, increment = 0, periodMoves = 0, periodMinutes = 0; // 0 minute : sans pendule
         QString mode;
+        int black = 0; // les minutes des Noirs dans un Armageddon
     } lastClock_;
     mutable QVariantMap dayGame_;
     mutable std::pair<QDate, QString> dayGameKey_;
@@ -1768,7 +1830,10 @@ class Controller : public QObject {
     void forgetNearbyAnswers();
     QByteArray pieceImage(const QString &name) const;
     static QString qrImage(const QString &text);
-    QVariantMap playouts_, practical_, duel_, deep_, treeEvals_, humanGaps_, sideTrees_;
+    QVariantMap playouts_, practical_, duel_, deep_, treeEvals_, humanGaps_, sideTrees_, repertoireExam_;
+    std::shared_ptr<std::atomic_bool> stopJudging_ = std::make_shared<std::atomic_bool>(false);
+    QFuture<void> judging_;
+    void noticeEngine();
     quint64 sideTreesAsked_ = 0;
     bool studyWriting_ = false;
     t64::Deepening *deepening_ = nullptr;
@@ -1890,6 +1955,23 @@ class Controller : public QObject {
     bool fideRecordStopped_ = false;
     // Le relevé FIDE de ce profil sur le disque ; vide sans identifiant.
     QString fideRecordPath(int profileIndex) const;
+    void readRecord(int profileIndex, bool quiet);
+    // Les fiches des profils relues chaque mois, si on l'a demandé.
+    void checkFideRecords();
+    void refreshNational(int profileIndex);
+    t64::NationalRating *national_ = nullptr, *nationalRefresh_ = nullptr;
+    QHash<QString, QDate> fideChecked_;
+    QString sheetSummary(const QVariantMap &sheet) const;
+    QDateTime nextRoundTime() const;
+    QVariantMap lastSheet(int profileIndex) const; // le dernier relevé FIDE du profil
+    QVariantList withOpeningNames(const QVariantList &rows) const;
+    void printMonthlyReport(int profileIndex, const QDate &first, const QVariantMap &report, const QString &path);
+    void adoptRatings(const QString &fideId, const QVariantMap &record);
+    void readOpponentRecord(const QString &fideId);
+    void setOpponentRecord(const QVariantMap &state);
+    t64::FideRecord *opponentSheets_ = nullptr;
+    QVariantMap opponentRecord_, opponentCareer_;
+    std::vector<t64::LogGame> opponentGames_;
     int fideProfile_ = -1;
     QStringList fideSpeeds_;
     QString onlineSyncKey_, onlineFile_;
@@ -2048,6 +2130,15 @@ class Controller : public QObject {
     QHash<QString, std::pair<qint64, QString>> togetherSeen_;
     QHash<QString, int> togetherLast_;
     QJsonObject togetherHeld_;
+    // Une grande étude voyage en morceaux, puis par différences avec le dernier texte envoyé
+    // (togetherOwn_) ; chacun garde le dernier texte reçu de chaque participant.
+    QString togetherOwn_;
+    QHash<QString, QString> togetherTexts_;
+    QHash<QString, std::pair<int, QList<QByteArray>>> togetherPieces_;
+    QHash<QString, qint64> togetherAsked_; // la dernière étude entière demandée à chacun
+    QList<QByteArray> togetherQueue_;
+    QPointer<QNetworkReply> togetherPosting_;
+    void postTogether();
     int togetherCount_ = 0;
     size_t togetherNodes_ = 0; // la taille de l'arbre au dernier envoi
     bool togetherWaiting_ = false, togetherLinked_ = false;
@@ -2096,7 +2187,7 @@ class Controller : public QObject {
         bool running = false;
         std::function<void()> next;
     };
-    std::array<Sheet, 6> sheets_;
+    std::array<Sheet, 8> sheets_;
     void readSheet(int sheet, std::function<QVariantMap(t64::Database &)> read, std::function<void(QVariantMap)> deliver);
     int terrainAsked_ = 0, endingAsked_ = 0;
     std::shared_ptr<std::atomic_bool> endingStop_ = std::make_shared<std::atomic_bool>(false);
@@ -2175,6 +2266,8 @@ class Controller : public QObject {
     qint64 periodMs_ = 0, moveUsedMs_ = 0;
     bool clockRunning_ = false, localGame_ = false;
     QString clockResult_;
+    bool armageddon_ = false; // la nulle y fait gagner les Noirs
+    int lastComposition_ = -1;
     void remember();
     Snapshot snapshot() const;
     void restore(const Snapshot &snapshot);

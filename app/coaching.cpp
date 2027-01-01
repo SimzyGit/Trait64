@@ -86,6 +86,24 @@ void Controller::requestDrill(const QString &kind, const QString &theme, int elo
     tryDrill();
 }
 
+// Un puzzle où il faut se défendre, servi comme un exercice « only » ; faux s'il n'y en a pas.
+bool Controller::offerDefence() {
+    for (const auto id : db_->pickPuzzles(1, settings_.value("puzzleRating", 1500).toInt(), 500, "defensiveMove", {})) {
+        const auto puzzle = db_->puzzle(id);
+        const auto fen = puzzle["fen"].toString();
+        auto board = checkedBoard(fen.toStdString());
+        QStringList line;
+        for (const auto &uci : puzzle["solution"].toString().split(' ', Qt::SkipEmptyParts)) {
+            const auto move = chess::uci::uciToMove(board, uci.toStdString());
+            line << displaySan(chess::uci::moveToSan(board, move), frenchNotation());
+            board.makeMove(move);
+        }
+        emit drillReady({{"kind", "only"}, {"fen", fen}, {"answer", puzzle["solution"].toString().section(' ', 0, 0)}, {"line", line.join(' ')}});
+        return true;
+    }
+    return false;
+}
+
 void Controller::tryDrill() {
     try {
         // Une fois sur deux, une vraie tactique : sa position ressemble aux autres, et c'est
@@ -110,12 +128,21 @@ void Controller::tryDrill() {
                 return;
             }
         }
+        // Le seul coup : un puzzle de défense une fois sur deux, et quand la base n'en donne pas.
+        const bool only = drill_.kind == "only";
+        if (only && (drill_.attempts >= drillAttempts || (!drill_.attempts && QRandomGenerator::global()->bounded(2))) && offerDefence())
+            return;
+        if (only && drill_.attempts >= drillAttempts) {
+            emit drillReady({});
+            emit message(tr("Aucune position de ce genre pour l’instant : une bibliothèque plus fournie en donnera."), true);
+            return;
+        }
         const bool resist = drill_.kind == "resist";
         const bool material = drill_.kind == "convert" || drill_.kind == "hold";
         const auto fen = drillPosition(*db_, [&](const chess::Board &board) {
             if (board.inCheck() || board.occ().count() < 8)
                 return false;
-            return material ? advantaged(board, drill_.theme) != 0 : drill_.kind != "calm" || bestCaptureGain(board) == 0;
+            return material ? advantaged(board, drill_.theme) != 0 : (drill_.kind != "calm" && drill_.kind != "only") || bestCaptureGain(board) == 0;
         });
         requirePosition(fen);
         probe(QString::fromStdString(fen), [this, fen, material, resist](const QVariantList &lines) {
@@ -137,6 +164,13 @@ void Controller::tryDrill() {
                 const double second = lines.size() > 1 ? lines[1].toMap()["score"].toDouble() : 100;
                 out["tactic"] = false;
                 fits = std::abs(score) < 1.5 && std::abs(score - second) < .4;
+            } else if (drill_.kind == "only") {
+                // Un coup garde l'équilibre, le suivant perd.
+                const int side = board.sideToMove() == chess::Color::WHITE ? 1 : -1;
+                const double second = lines.size() > 1 ? side * lines[1].toMap()["score"].toDouble() : 0;
+                out["answer"] = best["uci"].toString().section(' ', 0, 0);
+                out["other"] = lines.value(1).toMap()["eval"];
+                fits = lines.size() > 1 && std::abs(score) <= 1 && second <= -1.5 && side * score - second >= 1.5;
             } else if (resist) {
                 // Perdu, mais pas mat dans trois coups : il doit rester de quoi lutter.
                 fits = std::abs(score) >= 2.5 && std::abs(score) <= 7;
@@ -149,7 +183,7 @@ void Controller::tryDrill() {
                 out["white"] = (side > 0) == convert;
             }
             if (lines.isEmpty() || !fits) {
-                if (!last)
+                if (!last || drill_.kind == "only")
                     return tryDrill();
                 emit drillReady({});
                 emit message(tr("Aucune position de ce genre pour l’instant : une bibliothèque plus fournie en donnera."), true);

@@ -83,7 +83,7 @@ ApplicationWindow {
     onPlayingNowChanged:if(!playingNow)coachWarning=null
     LazyDialog {id:commandsMenu; CommandsMenu {objectName:"commandsMenu"; tabs:win.ribbonTabs; prefs:controller.preferences}}
     DayPlan {id:dayPlan;backend:controller;themeLabel:tag=>puzzlesDialog.themeLabel(tag)
-        onTool:name=>{const dialog=({stoyko:stoykoDialog,mind:mindDialog,formations:formationsDialog,endgames:endgamesDialog,repertoires:repertoiresDialog,play:playDialog,review:reviewDialog,programme:programmeDialog})[name]
+        onTool:name=>{const dialog=({stoyko:stoykoDialog,mind:mindDialog,formations:formationsDialog,endgames:endgamesDialog,repertoires:repertoiresDialog,play:playDialog,review:reviewDialog,programme:programmeDialog,week:weekDialog})[name]
             if(dialog)dialog.open();else mindDialog.load().openMode("MindJudge.qml")}}
     // Le handicap : la position de départ sans une pièce du camp du moteur (pion f,
     // cavalier b, tour a, dame), le roque perdu avec la tour.
@@ -103,192 +103,196 @@ ApplicationWindow {
     // Le ruban : les commandes des menus, rangées comme dans ChessBase. Les menus restent
     // pour l'interface classique (Affichage → Interface classique) ; chaque commande garde
     // ici le même texte, déjà traduit.
+    readonly property var ribbonCommands: { const all = {}; for (const t of ribbonTabs) for (const g of t.groups) for (const i of g.items) if (i.name && !all[i.name]) all[i.name] = i; return Object.values(all) }
     readonly property var ribbonTabs: [
         {title: qsTr("Fichier"), groups: [
             {title: qsTr("Nouveau"), items: [
                 {name: "ribbonNew", text: qsTr("Nouvelle étude"), icon: "new", large: true, run: function() { controller.newGame(); win.page = 2 }},
-                {text: qsTr("Nouvelle partie Chess960…"), icon: "shuffle", run: function() { chess960Dialog.open() }},
-                {text: qsTr("Variantes…"), icon: "play", run: function() { variantsDialog.open() }},
-                {text: qsTr("Coller un PGN"), icon: "paste", run: function() { pgnDialog.open() }}]},
+                {name: "ribbonChess960", text: qsTr("Nouvelle partie Chess960…"), icon: "shuffle", run: function() { chess960Dialog.open() }},
+                {name: "ribbonVariants", text: qsTr("Variantes…"), icon: "play", run: function() { variantsDialog.open() }},
+                {name: "ribbonPgn", text: qsTr("Coller un PGN"), icon: "paste", run: function() { pgnDialog.open() }}]},
             {title: qsTr("Ouvrir"), items: [
-                {text: qsTr("Ouvrir une bibliothèque…"), icon: "database", large: true, run: function() { openDatabaseDialog.open() }},
+                {name: "ribbonOpenDatabase", text: qsTr("Ouvrir une bibliothèque…"), icon: "database", large: true, run: function() { openDatabaseDialog.open() }},
                 {name: "ribbonImport", text: qsTr("Importer des parties…"), icon: "import", large: true, run: function() { importDialog.open() }},
-                {text: qsTr("Imports PGN reprenables…"), icon: "resume", run: function() { importsDialog.open() }},
-                {text: qsTr("Comptes Lichess et Chess.com…"), icon: "accounts", run: function() { accountsDialog.open() }}]},
+                {name: "ribbonImports", text: qsTr("Imports PGN reprenables…"), icon: "resume", run: function() { importsDialog.open() }},
+                {name: "ribbonAccounts", text: qsTr("Comptes Lichess et Chess.com…"), icon: "accounts", run: function() { accountsDialog.open() }}]},
             {title: qsTr("Enregistrer"), items: [
                 {name: "ribbonSave", text: qsTr("Enregistrer l’étude"), icon: "save", large: true, on: function() { return !controller.state.training }, run: function() { controller.saveGame() }},
-                {text: qsTr("Exporter la bibliothèque…"), icon: "export", run: function() { win.openExport(true) }},
-                {text: qsTr("Exporter un livre Polyglot…"), icon: "book", run: function() { polyglotDialog.open() }},
-                {text: qsTr("Exporter l’étude en PDF…"), icon: "pdf", run: function() { pdfOptions.open() }}]},
+                {name: "ribbonOpenExportTrue", text: qsTr("Exporter la bibliothèque…"), icon: "export", run: function() { win.openExport(true) }},
+                {name: "ribbonPolyglot", text: qsTr("Exporter un livre Polyglot…"), icon: "book", run: function() { polyglotDialog.open() }},
+                {name: "ribbonPdfOptions", text: qsTr("Exporter l’étude en PDF…"), icon: "pdf", run: function() { pdfOptions.open() }}]},
             {title: qsTr("Sauvegarde"), items: [
-                {text: qsTr("Sauvegarde complète…"), icon: "backup", run: function() { backupDialog.open() }},
-                {text: qsTr("Restaurer une sauvegarde…"), icon: "restore", run: function() { backupsDialog.open() }},
-                {text: qsTr("Compacter la bibliothèque…"), icon: "database", on: function() { return !controller.busy }, run: function() { compactDialog.open() }},
+                {name: "ribbonBackup", text: qsTr("Sauvegarde complète…"), icon: "backup", run: function() { backupDialog.open() }},
+                {name: "ribbonBackups", text: qsTr("Restaurer une sauvegarde…"), icon: "restore", run: function() { backupsDialog.open() }},
+                {name: "ribbonCompact", text: qsTr("Compacter la bibliothèque…"), icon: "database", on: function() { return !controller.busy }, run: function() { compactDialog.open() }},
                 {name: "ribbonSync", text: qsTr("Synchroniser entre appareils…"), icon: "sync", run: function() { syncDialog.open() }}]},
             {title: "", items: [
-                {text: qsTr("Quitter"), icon: "quit", large: true, run: function() { win.close() }}]}]},
+                {name: "ribbonClose", text: qsTr("Quitter"), icon: "quit", large: true, run: function() { win.close() }}]}]},
         {title: qsTr("Accueil"), groups: [
             {title: qsTr("Presse-papiers"), items: [
-                {text: qsTr("Copier la FEN"), icon: "copy", run: function() { controller.copyText("fen") }},
-                {text: qsTr("Copier le PGN"), icon: "copy", run: function() { controller.copyText("pgn") }},
-                {text: qsTr("Charger une FEN…"), icon: "paste", run: function() { fenDialog.open() }}]},
+                {name: "ribbonCopyTextFen", text: qsTr("Copier la FEN"), icon: "copy", run: function() { controller.copyText("fen") }},
+                {name: "ribbonCopyTextPgn", text: qsTr("Copier le PGN"), icon: "copy", run: function() { controller.copyText("pgn") }},
+                {name: "ribbonFen", text: qsTr("Charger une FEN…"), icon: "paste", run: function() { fenDialog.open() }}]},
             {title: qsTr("Édition"), items: [
-                {text: qsTr("Annuler", "modification"), icon: "undo", quick: true, on: function() { return controller.state.canUndo }, run: function() { controller.undo() }},
-                {text: qsTr("Rétablir"), icon: "redo", quick: true, on: function() { return controller.state.canRedo }, run: function() { controller.redo() }},
+                {name: "ribbonUndo", text: qsTr("Annuler", "modification"), icon: "undo", quick: true, on: function() { return controller.state.canUndo }, run: function() { controller.undo() }},
+                {name: "ribbonRedo", text: qsTr("Rétablir"), icon: "redo", quick: true, on: function() { return controller.state.canRedo }, run: function() { controller.redo() }},
                 {name: "ribbonVersions", text: qsTr("Versions de l’étude…"), icon: "restore", run: function() { versionsDialog.open() }},
-                {text: qsTr("Marque-pages…"), icon: "tag", hint: qsTr("Ctrl+D marque la position affichée"), run: function() { bookmarksDialog.open() }},
-                {text: qsTr("Éditer la position…"), icon: "board", run: function() { positionEditor.open() }}]},
+                {name: "ribbonBookmarks", text: qsTr("Marque-pages…"), icon: "tag", hint: qsTr("Ctrl+D marque la position affichée"), run: function() { bookmarksDialog.open() }},
+                {name: "ribbonPositionEditor", text: qsTr("Éditer la position…"), icon: "board", run: function() { positionEditor.open() }}]},
             {title: qsTr("Partie"), items: [
-                {text: qsTr("Informations de la partie…"), icon: "info", large: true, run: function() { tagsDialog.open() }},
-                {text: controller.state.playing ? qsTr("Arrêter la partie") : qsTr("Jouer une partie…"), icon: "play", large: true, run: function() { controller.state.playing ? controller.stopPlaying() : playDialog.open() }},
+                {name: "ribbonTags", text: qsTr("Informations de la partie…"), icon: "info", large: true, run: function() { tagsDialog.open() }},
+                {name: "ribbonState", text: controller.state.playing ? qsTr("Arrêter la partie") : qsTr("Jouer une partie…"), icon: "play", large: true, run: function() { controller.state.playing ? controller.stopPlaying() : playDialog.open() }},
                 {name: "ribbonTakeBack", text: qsTr("Reprendre le coup"), icon: "undo", hint: qsTr("Revient à votre dernier trait (Ctrl+Retour arrière)"), on: function() { return controller.state.playing && controller.state.canBack }, run: function() { controller.takeBack() }},
-                {text: qsTr("Échiquier électronique…"), icon: "board", run: function() { electronicDialog.open() }},
-                {text: qsTr("Correspondance…"), icon: "queue", run: function() { correspondenceDialog.open() }},
+                {name: "ribbonElectronic", text: qsTr("Échiquier électronique…"), icon: "board", run: function() { electronicDialog.open() }},
+                {name: "ribbonCorrespondence", text: qsTr("Correspondance…"), icon: "queue", run: function() { correspondenceDialog.open() }},
                 {name: "ribbonSheet", text: qsTr("Feuille de partie en photo…"), icon: "image", run: function() { sheetDialog.open() }},
                 {name: "ribbonTogether", text: qsTr("Analyser à plusieurs…"), icon: "sync", run: function() { togetherDialog.open() }},
                 {name: "ribbonNearby", text: qsTr("Échiquier partagé…"), icon: "qr", run: function() { nearbyDialog.open() }},
                 {name: "ribbonOverlay", text: qsTr("Incrustation pour le direct…"), icon: "live", run: function() { overlayDialog.open() }},
-                {text: qsTr("Ouvrir sur un téléphone (QR)…"), icon: "qr", run: function() { positionQr.open() }},
-                {text: qsTr("Exporter le diagramme…"), icon: "image", run: function() { diagramDialog.open() }}]},
+                {name: "ribbonPositionQr", text: qsTr("Ouvrir sur un téléphone (QR)…"), icon: "qr", run: function() { positionQr.open() }},
+                {name: "ribbonDiagram", text: qsTr("Exporter le diagramme…"), icon: "image", run: function() { diagramDialog.open() }}]},
             {title: qsTr("Fenêtres"), wide: true, items: [
-                {text: win.nav[0], icon: "database", large: true, run: function() { win.page = 0 }},
-                {text: win.nav[1], icon: "library", large: true, run: function() { win.page = 1 }},
-                {text: win.nav[2], icon: "board", large: true, run: function() { win.page = 2 }}]}]},
+                {name: "ribbonPage0", text: win.nav[0], icon: "database", large: true, run: function() { win.page = 0 }},
+                {name: "ribbonPage1", text: win.nav[1], icon: "library", large: true, run: function() { win.page = 1 }},
+                {name: "ribbonPage2", text: win.nav[2], icon: "board", large: true, run: function() { win.page = 2 }}]}]},
         {title: qsTr("Base"), groups: [
             {title: qsTr("Recherche"), items: [
-                {text: qsTr("Recherche avancée…"), icon: "search", large: true, run: function() { win.page = 1; advancedDialog.open() }},
-                {text: qsTr("Parties de la position"), icon: "position", large: true, run: function() { win.bestGamesHere() }},
-                {text: qsTr("Doublons de coups"), icon: "duplicates", run: function() { win.page = 1; controller.findDuplicates() }},
-                {text: qsTr("Fusionner les doublons"), icon: "merge", on: function() { return !controller.busy }, run: function() { win.page = 1; controller.mergeDuplicates() }},
-                {text: qsTr("Corriger les noms…"), icon: "pencil", run: function() { namesDialog.open() }}]},
+                {name: "ribbonAdvanced", text: qsTr("Recherche avancée…"), icon: "search", large: true, run: function() { win.page = 1; advancedDialog.open() }},
+                {name: "ribbonBestGamesHere", text: qsTr("Parties de la position"), icon: "position", large: true, run: function() { win.bestGamesHere() }},
+                {name: "ribbonFindDuplicates", text: qsTr("Doublons de coups"), icon: "duplicates", run: function() { win.page = 1; controller.findDuplicates() }},
+                {name: "ribbonMergeDuplicates", text: qsTr("Fusionner les doublons"), icon: "merge", on: function() { return !controller.busy }, run: function() { win.page = 1; controller.mergeDuplicates() }},
+                {name: "ribbonNames", text: qsTr("Corriger les noms…"), icon: "pencil", run: function() { namesDialog.open() }}]},
             {title: qsTr("Préparation"), items: [
                 {name: "ribbonDuel", text: qsTr("Comparer deux joueurs…"), icon: "players", run: function() { duelDialog.open() }},
                 {name: "ribbonPrepare", text: qsTr("Préparer un joueur…"), icon: "preparation", large: true, run: function() { opponentPrep.open() }},
-                {text: qsTr("Dossier de la position…"), icon: "report", run: function() { openingReportDialog.open() }},
-                {text: qsTr("Préparation par position…"), icon: "position", run: function() { preparationDialog.open() }},
+                {name: "ribbonOpeningReport", text: qsTr("Dossier de la position…"), icon: "report", run: function() { openingReportDialog.open() }},
+                {name: "ribbonPreparation", text: qsTr("Préparation par position…"), icon: "position", run: function() { preparationDialog.open() }},
                 {name: "ribbonUpcoming", text: qsTr("Tournois à venir…"), icon: "trophy", run: function() { upcomingDialog.open() }},
-                {text: qsTr("Mes répertoires…"), icon: "studies", run: function() { repertoiresDialog.open() }}]},
+                {name: "ribbonRepertoires", text: qsTr("Mes répertoires…"), icon: "studies", run: function() { repertoiresDialog.open() }}]},
             {title: qsTr("Référence"), items: [
                 {name: "ribbonReference", text: qsTr("Base de référence…"), icon: "reference", large: true, run: function() { win.downloadBase("reference") }},
                 {name: "ribbonNovelties", text: qsTr("Nouveautés de la semaine…"), icon: "novelty", run: function() { noveltiesDialog.open() }},
                 {name: "ribbonFfe", text: qsTr("Base FFE"), icon: "trophy", hint: qsTr("Les parties des tournois français retransmis sur Lichess, dans une seule base."), run: function() { win.downloadBase("reference") }},
-                {text: qsTr("Tournois en direct…"), icon: "live", run: function() { liveDialog.open() }},
-                {text: qsTr("Joueurs"), icon: "players", run: function() { win.page = 6 }}]},
+                {name: "ribbonLive", text: qsTr("Tournois en direct…"), icon: "live", run: function() { liveDialog.open() }},
+                {name: "ribbonPage6", text: qsTr("Joueurs"), icon: "players", run: function() { win.page = 6 }}]},
             {title: qsTr("Outils"), items: [
-                {text: qsTr("Comparer avec une autre base…"), icon: "compare", run: function() { compareLibraryDialog.open() }},
-                {text: qsTr("Fusionner des bases…"), icon: "merge", on: function() { return controller.sources.length > 1 && !controller.busy }, run: function() { mergeBasesDialog.load().ask(win.openBaseIds.length > 1 ? win.openBaseIds : win.selectedBaseId > 0 ? [win.selectedBaseId] : []) }},
-                {text: qsTr("Tournois de la bibliothèque…"), icon: "trophy", run: function() { tournamentFinder.open() }},
-                {text: qsTr("Organiser un tournoi…"), icon: "trophy", run: function() { clubTournament.open() }},
+                {name: "ribbonCompareLibrary", text: qsTr("Comparer avec une autre base…"), icon: "compare", run: function() { compareLibraryDialog.open() }},
+                {name: "ribbonMergeBases", text: qsTr("Fusionner des bases…"), icon: "merge", on: function() { return controller.sources.length > 1 && !controller.busy }, run: function() { mergeBasesDialog.load().ask(win.openBaseIds.length > 1 ? win.openBaseIds : win.selectedBaseId > 0 ? [win.selectedBaseId] : []) }},
+                {name: "ribbonTournamentFinder", text: qsTr("Tournois de la bibliothèque…"), icon: "trophy", run: function() { tournamentFinder.open() }},
+                {name: "ribbonClubTournament", text: qsTr("Organiser un tournoi…"), icon: "trophy", run: function() { clubTournament.open() }},
                 {name: "ribbonLichess", text: qsTr("Jouer sur Lichess…"), icon: "play", run: function() { onlinePlay.open() }},
                 {name: "ribbonArenas", text: qsTr("Arènes Lichess…"), icon: "trophy", run: function() { arenasDialog.open() }},
                 {name: "ribbonTeams", text: qsTr("Interclubs…"), icon: "players", run: function() { teamsDialog.open() }},
                 {name: "ribbonJournal", text: qsTr("Carnet de tournoi…"), icon: "note", run: function() { journalDialog.open() }},
                 {name: "ribbonLeague", text: qsTr("Ligue…"), icon: "trophy", run: function() { leagueDialog.open() }},
                 {name: "ribbonSimul", text: qsTr("Simultanée…"), icon: "grid", run: function() { simulDialog.open() }},
-                {text: qsTr("Graphiques de la sélection…"), icon: "chart", run: function() { libraryCharts.open() }},
-                {text: qsTr("Fusionner les parties affichées en une étude"), icon: "merge", on: function() { return controller.games.length > 1 }, run: function() { controller.mergeShownGames() }},
-                {text: qsTr("Retirer les parties d’un joueur…"), icon: "players", on: function() { return win.selectedBaseId > 0 }, run: function() { removePlayerDialog.ask(win.selectedBaseId) }},
-                {text: qsTr("Supprimer la base…"), icon: "trash", on: function() { return win.selectedBaseId > 0 }, run: function() { removeBaseDialog.ask(win.selectedBaseId) }}]}]},
+                {name: "ribbonLibraryCharts", text: qsTr("Graphiques de la sélection…"), icon: "chart", run: function() { libraryCharts.open() }},
+                {name: "ribbonMergeShownGames", text: qsTr("Fusionner les parties affichées en une étude"), icon: "merge", on: function() { return controller.games.length > 1 }, run: function() { controller.mergeShownGames() }},
+                {name: "ribbonRemovePlayer", text: qsTr("Retirer les parties d’un joueur…"), icon: "players", on: function() { return win.selectedBaseId > 0 }, run: function() { removePlayerDialog.ask(win.selectedBaseId) }},
+                {name: "ribbonRemoveBase", text: qsTr("Supprimer la base…"), icon: "trash", on: function() { return win.selectedBaseId > 0 }, run: function() { removeBaseDialog.ask(win.selectedBaseId) }}]}]},
         {title: qsTr("Partie"), groups: [
             {title: qsTr("Bilan"), items: [
                 {name: "ribbonOwnAnalysis", text: qsTr("Mon analyse d’abord…"), icon: "pencil", on: function() { return !controller.state.training }, run: function() { ownDialog.open() }},
-                {text: qsTr("Bilan de la partie…"), icon: "review", large: true, on: function() { return !controller.state.training }, run: function() { reviewDialog.open() }},
-                {text: qsTr("Chercher la nouveauté"), icon: "novelty", run: function() { controller.findNovelty() }},
-                {text: qsTr("Identifier l’ouverture"), icon: "openings", run: function() { controller.identifyOpening() }},
-                {text: qsTr("Tableau du tournoi"), icon: "grid", on: function() { return controller.state.savedId > 0 }, run: function() { crosstableDialog.load().show(controller.state.savedId) }}]},
+                {name: "ribbonReview", text: qsTr("Bilan de la partie…"), icon: "review", large: true, on: function() { return !controller.state.training }, run: function() { reviewDialog.open() }},
+                {name: "ribbonFindNovelty", text: qsTr("Chercher la nouveauté"), icon: "novelty", run: function() { controller.findNovelty() }},
+                {name: "ribbonIdentifyOpening", text: qsTr("Identifier l’ouverture"), icon: "openings", run: function() { controller.identifyOpening() }},
+                {name: "ribbonCrosstable", text: qsTr("Tableau du tournoi"), icon: "grid", on: function() { return controller.state.savedId > 0 }, run: function() { crosstableDialog.load().show(controller.state.savedId) }}]},
             {title: qsTr("Structure"), items: [
-                {text: qsTr("Lire un livre à côté de l’échiquier"), icon: "book", run: function() { win.showReader() }},
+                {name: "ribbonShowReader", text: qsTr("Lire un livre à côté de l’échiquier"), icon: "book", run: function() { win.showReader() }},
                 {name: "ribbonPractical", text: qsTr("Coups pratiques"), icon: "bulb", run: function() { practicalDialog.open() }},
                 {name: "ribbonPlayouts", text: qsTr("Parties simulées…"), icon: "shuffle", run: function() { playoutsDialog.open() }},
-                {text: qsTr("Plans de cette structure"), icon: "bulb", run: function() { plansDialog.open() }},
-                {text: qsTr("Positions semblables"), icon: "duplicates", run: function() { similarDialog.open() }},
-                {text: qsTr("Créer une carte d’entraînement"), icon: "cards", run: function() { cardDialog.open() }}]},
+                {name: "ribbonPlans", text: qsTr("Plans de cette structure"), icon: "bulb", run: function() { plansDialog.open() }},
+                {name: "ribbonSimilar", text: qsTr("Positions semblables"), icon: "duplicates", run: function() { similarDialog.open() }},
+                {name: "ribbonCard", text: qsTr("Créer une carte d’entraînement"), icon: "cards", run: function() { cardDialog.open() }}]},
             {title: qsTr("Exporter"), items: [
-                {text: qsTr("Exporter le diagramme…"), icon: "image", run: function() { diagramDialog.open() }},
-                {text: qsTr("Animer la partie en GIF…"), icon: "play", run: function() { gifDialog.open() }},
-                {text: qsTr("Partie en vidéo verticale…"), icon: "play", run: function() { videoDialog.open() }},
-                {text: qsTr("Exporter l’étude en PDF…"), icon: "pdf", run: function() { pdfOptions.open() }},
+                {name: "ribbonDiagram", text: qsTr("Exporter le diagramme…"), icon: "image", run: function() { diagramDialog.open() }},
+                {name: "ribbonGif", text: qsTr("Animer la partie en GIF…"), icon: "play", run: function() { gifDialog.open() }},
+                {name: "ribbonVideo", text: qsTr("Partie en vidéo verticale…"), icon: "play", run: function() { videoDialog.open() }},
+                {name: "ribbonPdfOptions", text: qsTr("Exporter l’étude en PDF…"), icon: "pdf", run: function() { pdfOptions.open() }},
                 {name: "ribbonStudyUpdate", text: qsTr("Actualiser depuis Lichess"), icon: "import", on: function() { return controller.state.fen !== "" && controller.openLichessStudy() !== "" }, run: function() { controller.updateLichessStudy() }},
-                {text: qsTr("Envoyer vers une étude Lichess…"), icon: "export", run: function() { lichessStudyDialog.open() }},
-                {text: qsTr("Exporter cette étude"), icon: "export", run: function() { win.openExport(false) }}]}]},
+                {name: "ribbonLichessStudy", text: qsTr("Envoyer vers une étude Lichess…"), icon: "export", run: function() { lichessStudyDialog.open() }},
+                {name: "ribbonOpenExportFalse", text: qsTr("Exporter cette étude"), icon: "export", run: function() { win.openExport(false) }}]}]},
         {title: qsTr("Moteur"), groups: [
             {title: qsTr("Analyse"), items: [
                 {name: "ribbonAnalysis", text: controller.state.analysis ? qsTr("Arrêter l’analyse") : qsTr("Analyser la position"), icon: controller.state.analysis ? "stop" : "engine", large: true,
                  on: function() { return !controller.state.training }, run: function() { controller.toggleAnalysis() }},
                 {name: "ribbonDeep", text: qsTr("Analyse profonde…"), icon: "openings", large: true, run: function() { deepDialog.open() }},
-                {text: qsTr("Analyses en arrière-plan…"), icon: "queue", large: true, run: function() { analysisQueueDialog.open() }}]},
+                {name: "ribbonAnalysisQueue", text: qsTr("Analyses en arrière-plan…"), icon: "queue", large: true, run: function() { analysisQueueDialog.open() }}]},
             {title: qsTr("Moteurs"), items: [
                 {name: "ribbonEngines", text: qsTr("Mes moteurs…"), icon: "engine", large: true, run: function() { enginesDialog.open() }},
-                {text: qsTr("Comparer plusieurs moteurs…"), icon: "compare", run: function() { compareDialog.open() }},
-                {text: qsTr("Tournoi de moteurs…"), icon: "trophy", run: function() { tournamentDialog.open() }},
-                {text: qsTr("Télécharger un moteur…"), icon: "download", run: function() { engineCatalog.open() }}]},
+                {name: "ribbonCompare", text: qsTr("Comparer plusieurs moteurs…"), icon: "compare", run: function() { compareDialog.open() }},
+                {name: "ribbonTournament", text: qsTr("Tournoi de moteurs…"), icon: "trophy", run: function() { tournamentDialog.open() }},
+                {name: "ribbonEngineCatalog", text: qsTr("Télécharger un moteur…"), icon: "download", run: function() { engineCatalog.open() }}]},
             {title: qsTr("Réglages"), items: [
-                {text: qsTr("Paramètres du moteur…"), icon: "sliders", large: true, run: function() { settingsDialog.open() }}]}]},
+                {name: "ribbonSettings", text: qsTr("Paramètres du moteur…"), icon: "sliders", large: true, run: function() { settingsDialog.open() }}]}]},
         {title: qsTr("Entraînement"), groups: [
             {title: qsTr("Exercices"), items: [
-                {text: qsTr("Puzzles tactiques…"), icon: "puzzle", large: true, run: function() { puzzlesDialog.open() }},
-                {text: qsTr("Coordonnées…"), icon: "coordinates", run: function() { coordinatesDialog.open() }},
-                {text: qsTr("Mats types…"), icon: "trophy", run: function() { matesDialog.open() }},
-                {text: qsTr("Quelle ouverture ?"), icon: "openings", run: function() { openingQuizDialog.open() }},
-                {text: qsTr("Humain ou machine ?"), icon: "engine", run: function() { turingDialog.open() }},
-                {text: qsTr("Devinez l’Elo"), icon: "guess", run: function() { guessEloDialog.open() }},
-                {text: qsTr("Défis de l’échiquier"), icon: "grid", run: function() { challengesDialog.open() }},
-                {text: qsTr("Pendule d’échecs"), icon: "resume", run: function() { clockDialog.open() }},
-                {text: qsTr("Mon activité"), icon: "chart", run: function() { activityDialog.open() }},
+                {name: "ribbonPuzzles", text: qsTr("Puzzles tactiques…"), icon: "puzzle", large: true, run: function() { puzzlesDialog.open() }},
+                {name: "ribbonCoordinates", text: qsTr("Coordonnées…"), icon: "coordinates", run: function() { coordinatesDialog.open() }},
+                {name: "ribbonMates", text: qsTr("Mats types…"), icon: "trophy", run: function() { matesDialog.open() }},
+                {name: "ribbonOpeningQuiz", text: qsTr("Quelle ouverture ?"), icon: "openings", run: function() { openingQuizDialog.open() }},
+                {name: "ribbonTuring", text: qsTr("Humain ou machine ?"), icon: "engine", run: function() { turingDialog.open() }},
+                {name: "ribbonGuessElo", text: qsTr("Devinez l’Elo"), icon: "guess", run: function() { guessEloDialog.open() }},
+                {name: "ribbonChallenges", text: qsTr("Défis de l’échiquier"), icon: "grid", run: function() { challengesDialog.open() }},
+                {name: "ribbonClock", text: qsTr("Pendule d’échecs"), icon: "resume", run: function() { clockDialog.open() }},
+                {name: "ribbonActivity", text: qsTr("Mon activité"), icon: "chart", run: function() { activityDialog.open() }},
                 {name: "ribbonLessons", text: qsTr("Leçons…"), icon: "book", run: function() { lessonsDialog.open() }},
-                {text: qsTr("Positions à jouer…"), icon: "endgame", run: function() { endgamesDialog.open() }},
-                {text: qsTr("Calcul de tête…"), icon: "bulb", run: function() { mindDialog.open() }},
+                {name: "ribbonEndgames", text: qsTr("Positions à jouer…"), icon: "endgame", run: function() { endgamesDialog.open() }},
+                {name: "ribbonMind", text: qsTr("Calcul de tête…"), icon: "bulb", run: function() { mindDialog.open() }},
                 {name: "ribbonFormations", text: qsTr("Structures de pions…"), icon: "board", run: function() { formationsDialog.open() }},
                 {name: "ribbonElo", text: qsTr("Calculateur Elo et normes…"), icon: "chart", run: function() { eloDialog.open() }},
-                {text: qsTr("Vérifier mes variantes (exercice de Stoyko)…"), icon: "check", run: function() { stoykoDialog.open() }}]},
+                {name: "ribbonStoyko", text: qsTr("Vérifier mes variantes (exercice de Stoyko)…"), icon: "check", run: function() { stoykoDialog.open() }}]},
             {title: qsTr("Deviner"), items: [
-                {text: qsTr("Deviner les coups des Blancs"), icon: "guess", on: function() { return !controller.busy }, run: function() { controller.startGuessing(true) }},
-                {text: qsTr("Deviner les coups des Noirs"), icon: "guess", on: function() { return !controller.busy }, run: function() { controller.startGuessing(false) }},
+                {name: "ribbonStartGuessing", text: qsTr("Deviner les coups des Blancs"), icon: "guess", on: function() { return !controller.busy }, run: function() { controller.startGuessing(true) }},
+                {name: "ribbonStartGuessingGuess", text: qsTr("Deviner les coups des Noirs"), icon: "guess", on: function() { return !controller.busy }, run: function() { controller.startGuessing(false) }},
                 // Le mode entraîneur : sans ce bouton, le ruban n'y donnait aucun accès.
-                {text: qsTr("Rédiger la question…"), icon: "pencil", on: function() { return !controller.state.training && controller.state.node > 0 }, run: function() { questionEditor.load().edit() }},
-                {text: qsTr("Répondre aux questions de l’étude"), icon: "help", on: function() { return !controller.busy }, run: function() { controller.startQuestions() }}]},
+                {name: "ribbonQuestionEditor", text: qsTr("Rédiger la question…"), icon: "pencil", on: function() { return !controller.state.training && controller.state.node > 0 }, run: function() { questionEditor.load().edit() }},
+                {name: "ribbonStartQuestions", text: qsTr("Répondre aux questions de l’étude"), icon: "help", on: function() { return !controller.busy }, run: function() { controller.startQuestions() }}]},
             {title: qsTr("Entraîneur"), items: [
                 {name: "ribbonCoach", text: qsTr("Mes élèves…"), icon: "players", large: true, run: function() { coachDialog.open() }},
                 {name: "ribbonHomework", text: qsTr("Mes devoirs…"), icon: "pencil", run: function() { homeworkDialog.open() }},
-                {name: "ribbonProgramme", text: qsTr("Préparer un tournoi…"), icon: "trophy", run: function() { programmeDialog.open() }}]},
+                {name: "ribbonProgramme", text: qsTr("Préparer un tournoi…"), icon: "trophy", run: function() { programmeDialog.open() }},
+                {name: "ribbonRound", text: qsTr("Ma prochaine ronde…"), icon: "trophy", run: function() { nextRound.open() }},
+                {name: "ribbonWeek", text: qsTr("Plan de la semaine…"), icon: "check", run: function() { weekDialog.open() }}]},
             {title: qsTr("Révision"), items: [
-                {text: qsTr("Réviser la prochaine carte"), icon: "cards", large: true, on: function() { return (controller.stats.due || 0) > 0 }, run: function() { controller.nextDueCard() }},
-                {text: qsTr("Réviser un répertoire…"), icon: "studies", run: function() { repertoiresDialog.open() }},
-                {text: qsTr("Tableau d’entraînement"), icon: "training", run: function() { win.page = 4 }}]}]},
+                {name: "ribbonNextDueCard", text: qsTr("Réviser la prochaine carte"), icon: "cards", large: true, on: function() { return (controller.stats.due || 0) > 0 }, run: function() { controller.nextDueCard() }},
+                {name: "ribbonRepertoiresStudies", text: qsTr("Réviser un répertoire…"), icon: "studies", run: function() { repertoiresDialog.open() }},
+                {name: "ribbonPage4", text: qsTr("Tableau d’entraînement"), icon: "training", run: function() { win.page = 4 }}]}]},
         {title: qsTr("Affichage"), groups: [
             {title: qsTr("Apparence"), items: [
-                {text: win.light ? qsTr("Thème sombre") : qsTr("Thème clair"), icon: "theme", large: true, run: function() { controller.setPreference("lightTheme", !win.light); controller.setPreference("backgroundColor", "") }},
-                {text: qsTr("Pièces, échiquier et couleurs…"), icon: "palette", large: true, run: function() { appearanceDialog.open() }}]},
+                {name: "ribbonLightTheme", text: win.light ? qsTr("Thème sombre") : qsTr("Thème clair"), icon: "theme", large: true, run: function() { controller.setPreference("lightTheme", !win.light); controller.setPreference("backgroundColor", "") }},
+                {name: "ribbonAppearance", text: qsTr("Pièces, échiquier et couleurs…"), icon: "palette", large: true, run: function() { appearanceDialog.open() }}]},
             {title: qsTr("Disposition"), items: [
-                {text: qsTr("Mode présentation"), icon: "fullscreen", checked: function() { return win.presenting }, run: function() { win.togglePresentation() }},
-                {text: qsTr("Lire la position à voix haute"), icon: "help", run: function() { controller.message(controller.describePosition(), false) }},
-                {text: qsTr("Échiquier seul"), icon: "board", checked: function() { return win.boardOnly }, run: function() { win.boardOnly = !win.boardOnly; win.page = 2 }},
-                {text: qsTr("Deux échiquiers côte à côte"), icon: "two-boards", run: function() { win.showSideBySide() }},
-                {text: qsTr("Plein écran"), icon: "fullscreen", checked: function() { return win.visibility === Window.FullScreen }, run: function() { win.toggleFullScreen() }},
-                {text: qsTr("Dispositions de travail…"), icon: "layout", run: function() { layoutsDialog.open() }},
-                {text: qsTr("Disposition d’origine"), icon: "reset", run: function() { win.resetDock() }}]},
+                {name: "ribbonTogglePresentation", text: qsTr("Mode présentation"), icon: "fullscreen", checked: function() { return win.presenting }, run: function() { win.togglePresentation() }},
+                {name: "ribbonMessage", text: qsTr("Lire la position à voix haute"), icon: "help", run: function() { controller.message(controller.describePosition(), false) }},
+                {name: "ribbonBoardOnly", text: qsTr("Échiquier seul"), icon: "board", checked: function() { return win.boardOnly }, run: function() { win.boardOnly = !win.boardOnly; win.page = 2 }},
+                {name: "ribbonShowSideBySide", text: qsTr("Deux échiquiers côte à côte"), icon: "two-boards", run: function() { win.showSideBySide() }},
+                {name: "ribbonToggleFullScreen", text: qsTr("Plein écran"), icon: "fullscreen", checked: function() { return win.visibility === Window.FullScreen }, run: function() { win.toggleFullScreen() }},
+                {name: "ribbonLayouts", text: qsTr("Dispositions de travail…"), icon: "layout", run: function() { layoutsDialog.open() }},
+                {name: "ribbonResetDock", text: qsTr("Disposition d’origine"), icon: "reset", run: function() { win.resetDock() }}]},
             {title: qsTr("Aides au jeu"), items: [
-                {text: qsTr("Analyse assistée"), icon: "bulb", checked: function() { return !!controller.preferences.assistedAnalysis }, run: function() { controller.setPreference("assistedAnalysis", !controller.preferences.assistedAnalysis) }},
-                {text: qsTr("Pièces en prise"), icon: "warning", checked: function() { return !!controller.preferences.showHanging }, run: function() { controller.setPreference("showHanging", !controller.preferences.showHanging) }},
+                {name: "ribbonAssistedAnalysis", text: qsTr("Analyse assistée"), icon: "bulb", checked: function() { return !!controller.preferences.assistedAnalysis }, run: function() { controller.setPreference("assistedAnalysis", !controller.preferences.assistedAnalysis) }},
+                {name: "ribbonShowHanging", text: qsTr("Pièces en prise"), icon: "warning", checked: function() { return !!controller.preferences.showHanging }, run: function() { controller.setPreference("showHanging", !controller.preferences.showHanging) }},
                 {name: "ribbonXray", text: qsTr("Radiographie"), icon: "search", hint: qsTr("Cases faibles, colonnes ouvertes, centre et pression sur les rois."), checked: function() { return !!controller.preferences.showXray }, run: function() { controller.setPreference("showXray", !controller.preferences.showXray) }},
-                {text: qsTr("Relations d’attaque"), icon: "arrows", checked: function() { return !!controller.preferences.showAttacks }, run: function() { controller.setPreference("showAttacks", !controller.preferences.showAttacks) }},
-                {text: qsTr("Couper le son"), icon: "sound", checked: function() { return !controller.preferences.sounds }, run: function() { controller.setPreference("sounds", !controller.preferences.sounds) }},
-                {text: qsTr("Annoncer les coups"), icon: "sound", checked: function() { return !!controller.preferences.announceMoves }, run: function() { controller.setPreference("announceMoves", !controller.preferences.announceMoves) }},
+                {name: "ribbonShowAttacks", text: qsTr("Relations d’attaque"), icon: "arrows", checked: function() { return !!controller.preferences.showAttacks }, run: function() { controller.setPreference("showAttacks", !controller.preferences.showAttacks) }},
+                {name: "ribbonSounds", text: qsTr("Couper le son"), icon: "sound", checked: function() { return !controller.preferences.sounds }, run: function() { controller.setPreference("sounds", !controller.preferences.sounds) }},
+                {name: "ribbonAnnounceMoves", text: qsTr("Annoncer les coups"), icon: "sound", checked: function() { return !!controller.preferences.announceMoves }, run: function() { controller.setPreference("announceMoves", !controller.preferences.announceMoves) }},
                 {name: "ribbonVoice", text: qsTr("Jouer à la voix"), icon: "mic", checked: function() { return controller.voice.state === "listening" }, run: function() { controller.toggleVoiceInput() }}]},
             {title: qsTr("Interface"), items: [
                 {name: "ribbonCroissant", text: qsTr("Style En Croissant"), icon: "menu", hint: qsTr("Barre latérale et barre de menus au lieu du ruban."), run: function() { win.applyStyle("croissant") }},
+                {name: "ribbonToolbar", text: qsTr("Composer ma barre…"), icon: "tools", run: function() { toolbarEditor.open() }},
                 {name: "ribbonStyle", text: qsTr("Style d’interface…"), icon: "layout", run: function() { settingsDialog.open() }},
-                {text: qsTr("Paramètres…"), icon: "settings", run: function() { settingsDialog.open() }}]}]},
+                {name: "ribbonSettingsSettings", text: qsTr("Paramètres…"), icon: "settings", run: function() { settingsDialog.open() }}]}]},
         {title: qsTr("Aide"), groups: [
             {title: qsTr("Aide"), items: [
-                {text: qsTr("Guide de l’utilisateur"), icon: "guide", large: true, run: function() { guideDialog.load().openAt(0) }},
-                {text: qsTr("Visite guidée"), icon: "info", run: function() { tourDialog.open() }},
-                {text: qsTr("Aide et raccourcis"), icon: "help", run: function() { helpDialog.open() }},
-                {text: qsTr("Raccourcis clavier…"), icon: "keyboard", run: function() { shortcutsDialog.open() }},
-                {text: qsTr("Rechercher une commande…"), icon: "search", run: function() { commands.open() }}]},
+                {name: "ribbonGuide", text: qsTr("Guide de l’utilisateur"), icon: "guide", large: true, run: function() { guideDialog.load().openAt(0) }},
+                {name: "ribbonTour", text: qsTr("Visite guidée"), icon: "info", run: function() { tourDialog.open() }},
+                {name: "ribbonHelp", text: qsTr("Aide et raccourcis"), icon: "help", run: function() { helpDialog.open() }},
+                {name: "ribbonShortcuts", text: qsTr("Raccourcis clavier…"), icon: "keyboard", run: function() { shortcutsDialog.open() }},
+                {name: "ribbonCommands", text: qsTr("Rechercher une commande…"), icon: "search", run: function() { commands.open() }}]},
             {title: qsTr("Version"), items: [
-                {text: qsTr("Mises à jour…"), icon: "update", large: true, run: function() { updatesDialog.open() }},
-                {text: qsTr("Extensions…"), icon: "tools", run: function() { extensionsDialog.open() }}]}]}
+                {name: "ribbonUpdates", text: qsTr("Mises à jour…"), icon: "update", large: true, run: function() { updatesDialog.open() }},
+                {name: "ribbonExtensions", text: qsTr("Extensions…"), icon: "tools", run: function() { extensionsDialog.open() }}]}]}
     ]
     palette.window: bg; palette.windowText: fg; palette.base: panel; palette.text: fg
     palette.button: panel; palette.buttonText: fg; palette.mid: line
@@ -1157,6 +1161,7 @@ ApplicationWindow {
         tabless: win.showCommandBar
         Layout.fillWidth: true
         tabs: win.ribbonTabs
+        own: (controller.preferences.toolbar || []).map(k => win.ribbonCommands.find(c => c.name === k)).filter(c => c)
         HistoryButtons { anchors.verticalCenter: parent.verticalCenter; win: win }
         Label {
             anchors.verticalCenter: parent.verticalCenter
@@ -2203,6 +2208,9 @@ objectName:"analysisSplit"
     LazyDialog {id:teamsDialog;ClubTeams {objectName:"teamsDialog";backend:controller}}
     LazyDialog {id:arenasDialog;Arenas {objectName:"arenasDialog";backend:controller;onPlay:onlinePlay.open()}}
     LazyDialog {id:versionsDialog;Versions {objectName:"versionsDialog";backend:controller}}
+    LazyDialog {id:nextRound;NextRound {objectName:"nextRoundDialog";backend:controller;onPrepareRequested:opponentPrep.open()}}
+    LazyDialog {id:toolbarEditor;ToolbarEditor {objectName:"toolbarDialog";backend:controller;preference:"toolbar";commands:win.ribbonCommands.map(c=>({key:c.name,text:c.text,icon:c.icon}))}}
+    LazyDialog {id:weekDialog;WeekPlan {objectName:"weekDialog";backend:controller;plan:dayPlan}}
     LazyDialog {id:programmeDialog;Programme {objectName:"programmeDialog";backend:controller;plan:dayPlan}}
     LazyDialog {id:upcomingDialog;Upcoming {objectName:"upcomingTournaments";backend:controller}}
     LazyDialog {id:nearbyDialog;Nearby {objectName:"nearbyDialog";backend:controller}}
@@ -2405,6 +2413,9 @@ objectName:"analysisSplit"
             {title:qsTr("Carnet de tournoi"),run:function(){journalDialog.open()}},
             {title:qsTr("Interclubs"),run:function(){teamsDialog.open()}},
             {title:qsTr("Préparer un tournoi"),run:function(){programmeDialog.open()}},
+            {title:qsTr("Ma prochaine ronde"),run:function(){nextRound.open()}},
+            {title:qsTr("Composer ma barre"),run:function(){toolbarEditor.open()}},
+            {title:qsTr("Plan de la semaine"),run:function(){weekDialog.open()}},
             {title:qsTr("Versions de l’étude"),run:function(){versionsDialog.open()}},
             {title:qsTr("Ligue"),run:function(){leagueDialog.open()}},
             {title:qsTr("Simultanée"),run:function(){simulDialog.open()}},

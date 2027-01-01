@@ -9,7 +9,6 @@ GridLayout {
     columns: host && host.narrow ? 1 : 2; rowSpacing: 10
     property var host
     property var quiz: ({})
-    property string from: ""
     property string picked: "" // le coup joué, « calm », ou vide tant qu'on cherche
     property bool waiting: false
     readonly property bool ready: !!quiz.fen
@@ -18,25 +17,19 @@ GridLayout {
     readonly property bool black: (quiz.fen || "").split(" ")[1] === "b"
     columnSpacing: 16
     function next() { if (waiting) return; waiting = true; host.backend.requestDrill("calm") }
-    function answer(value) { if (picked !== "" || waiting) return; picked = value; from = ""; host.judged(correct) }
+    function answer(value) { if (picked !== "" || waiting) return; picked = value; host.judged(correct) }
     Connections {
         target: root.host ? root.host.backend : null
-        function onDrillReady(drill) { if (!root.waiting) return; root.waiting = false; if (drill.kind === "calm") { root.picked = ""; root.from = ""; root.quiz = drill } }
+        function onDrillReady(drill) { if (!root.waiting) return; root.waiting = false; if (drill.kind === "calm") { root.picked = ""; root.quiz = drill } }
     }
-    MiniBoard {
-        id: board
+    MoveBoard {
         objectName: "calmBoard"
         Layout.preferredWidth: root.host.boardSize; Layout.preferredHeight: Layout.preferredWidth; Layout.alignment: Qt.AlignTop
-        fen: root.quiz.fen || ""; flipped: root.black; opacity: root.waiting ? .4 : 1
+        fen: root.quiz.fen || ""; flipped: black; opacity: root.waiting ? .4 : 1
         interactive: root.ready && !root.waiting && !root.answered
         lastMove: root.answered && root.quiz.tactic ? root.quiz.answer : ""
-        marks: root.from ? ({[root.from]: controller.preferences.good}) : root.answered && root.picked !== "calm" && !root.correct
-               ? ({[root.picked.substring(0, 2)]: controller.preferences.bad, [root.picked.substring(2, 4)]: controller.preferences.bad}) : ({})
-        onSquareClicked: square => {
-            const index = "abcdefgh".indexOf(square[0]) + 8 * (8 - Number(square[1]))
-            if ((cells[index] || "")[0] === (root.black ? "b" : "w")) root.from = square
-            else if (root.from) root.answer(root.from + square)
-        }
+        wrong: root.answered && root.picked !== "calm" && !root.correct ? root.picked : ""
+        onMoved: move => root.answer(move)
     }
     ColumnLayout {
         Layout.fillWidth: true; Layout.alignment: Qt.AlignTop; spacing: 10

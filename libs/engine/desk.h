@@ -13,6 +13,7 @@ class EngineDesk {
                std::shared_ptr<std::atomic_bool> canceled = {});
     // Les lignes à la profondeur demandée, au plus `milliseconds` ; limitées à `only` s'il
     // n'est pas vide. Lance une exception si le moteur s'arrête ou si l'on annule.
+    QString name() const { return engine_.name(); }
     QVariantList search(const QString &fen, int depth, int milliseconds, const QStringList &only = {});
 
   private:

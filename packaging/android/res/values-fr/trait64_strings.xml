@@ -5,4 +5,7 @@
     <string name="shortcut_scan">Scanner un diagramme</string>
     <string name="shortcut_clock">Pendule</string>
     <string name="share_open">Ouvrir dans Trait64</string>
+    <string name="widget_round">Ma prochaine ronde</string>
+    <string name="widget_cards">Cartes du jour</string>
+    <string name="widget_rating">Mon Elo</string>
 </resources>

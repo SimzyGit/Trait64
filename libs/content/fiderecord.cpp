@@ -11,6 +11,7 @@
 #include <QTextDocumentFragment>
 #include <QTimer>
 #include <algorithm>
+#include <cmath>
 #include <stdexcept>
 
 namespace t64 {
@@ -35,25 +36,67 @@ QString titleName(const QString &mark) {
 }
 } // namespace
 
-QStringList fideSheets(const QByteArray &chart) {
+namespace {
+// Les mois de la courbe, avec leur date ; une ligne sans date lisible est passée.
+std::vector<std::pair<QDate, QJsonObject>> chartMonths(const QByteArray &chart) {
     const auto body = chart.trimmed();
     const auto document = QJsonDocument::fromJson(body.startsWith("\xEF\xBB\xBF") ? body.mid(3) : body);
     if (!document.isArray())
         throw std::runtime_error("Réponse de la FIDE illisible.");
-    QStringList out;
+    std::vector<std::pair<QDate, QJsonObject>> out;
     for (const auto &value : document.array()) {
         const auto row = value.toObject();
-        const auto month = QLocale::c().toDate("1-" + row["date_2"].toString(), "d-yyyy-MMM");
-        if (!month.isValid())
-            continue;
-        static const char *const counts[] = {"period_games", "rapid_games", "blitz_games"};
+        if (const auto month = QLocale::c().toDate("1-" + row["date_2"].toString(), "d-yyyy-MMM"); month.isValid())
+            out.emplace_back(month, row);
+    }
+    return out;
+}
+} // namespace
+
+QStringList fideSheets(const QByteArray &chart) {
+    static const char *const counts[] = {"period_games", "rapid_games", "blitz_games"};
+    QStringList out;
+    for (const auto &[month, row] : chartMonths(chart))
         for (int speed = 0; speed < 3; ++speed)
             if (row[counts[speed]].toVariant().toInt() > 0)
                 out << month.toString(Qt::ISODate) + '/' + QString::number(speed);
-    }
     out.removeDuplicates();
     std::ranges::sort(out, std::greater());
     return out;
+}
+
+QVariantList fideRatings(const QByteArray &chart) {
+    QMap<QString, QVariantMap> months;
+    for (const auto &[month, row] : chartMonths(chart)) {
+        QVariantMap ratings{{"month", month.toString("yyyy-MM")}};
+        for (const auto &[key, field] : {std::pair{"standard", "rating"}, {"rapid", "rapid_rtng"}, {"blitz", "blitz_rtng"}})
+            if (const int value = row[field].toVariant().toInt(); value > 0 && value < 4000)
+                ratings[key] = value;
+        if (ratings.size() > 1)
+            months[ratings["month"].toString()] = ratings;
+    }
+    QVariantList out;
+    for (const auto &ratings : std::as_const(months))
+        out << ratings;
+    return out;
+}
+
+QVariantMap latestSheet(const QVariantMap &record) {
+    const auto events = record["events"].toMap();
+    if (events.isEmpty())
+        return {};
+    const auto month = events.lastKey().section('/', 0, 0);
+    QVariantList rows;
+    for (int speed = 0; speed < 3; ++speed) {
+        int games = 0;
+        double change = 0;
+        for (const auto &event : events[month + '/' + QString::number(speed)].toList())
+            for (const auto &game : event.toMap()["games"].toList())
+                ++games, change += game.toMap()["change"].toDouble();
+        if (games)
+            rows << QVariantMap{{"speed", speed}, {"games", games}, {"change", std::round(change * 10) / 10}};
+    }
+    return {{"month", month}, {"rows", rows}};
 }
 
 QVariantList fideSheet(const QByteArray &html, int speed, bool *valid) {
@@ -132,7 +175,7 @@ QNetworkReply *FideRecord::ask(const QString &path) {
     return reply_;
 }
 
-void FideRecord::fetch(const QString &fideId, const QVariantMap &known, const QDate &today) {
+void FideRecord::fetch(const QString &fideId, const QVariantMap &known, const QDate &today, int newest) {
     if (busy_ || !FideList::validId(fideId))
         return;
     busy_ = true;
@@ -141,16 +184,20 @@ void FideRecord::fetch(const QString &fideId, const QVariantMap &known, const QD
     today_ = today;
     settled_ = known["sheets"].toStringList();
     events_ = known["events"].toMap();
+    ratings_ = known["ratings"].toList();
     count_ = done_ = missed_ = silent_ = 0;
     queue_.clear();
     emit progress(0, 0);
     auto *reply = ask("/a_chart_data.phtml?period=0&event=" + id_);
-    connect(reply, &QNetworkReply::finished, this, [this, reply] {
+    connect(reply, &QNetworkReply::finished, this, [this, reply, newest] {
         reply->deleteLater();
         QString error;
         if (reply->error() == QNetworkReply::NoError)
             try {
-                for (const auto &sheet : fideSheets(reply->readAll()))
+                const auto chart = reply->readAll();
+                ratings_ = fideRatings(chart);
+                const auto sheets = fideSheets(chart);
+                for (const auto &sheet : newest > 0 ? sheets.mid(0, newest) : sheets)
                     if (!settled_.contains(sheet))
                         queue_ << sheet;
             } catch (const std::exception &e) {
@@ -219,7 +266,7 @@ void FideRecord::next() {
 
 void FideRecord::finish() {
     busy_ = false;
-    emit finished({{"sheets", settled_}, {"events", events_}, {"updated", today_.toString(Qt::ISODate)}}, missed_);
+    emit finished({{"sheets", settled_}, {"events", events_}, {"ratings", ratings_}, {"updated", today_.toString(Qt::ISODate)}}, missed_);
 }
 
 void FideRecord::cancel() {

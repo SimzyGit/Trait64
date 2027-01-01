@@ -270,7 +270,9 @@ void Controller::rematch() {
         next.tags["White"] = white ? me : engine;
         next.tags["Black"] = white ? engine : me;
         replaceGame(std::move(next));
-        if (lastClock_.minutes)
+        if (lastClock_.black)
+            startArmageddon(lastClock_.minutes, lastClock_.black, 1, white);
+        else if (lastClock_.minutes)
             startTimedGame(lastClock_.minutes, lastClock_.increment, 1, white, lastClock_.mode, lastClock_.periodMoves,
                            lastClock_.periodMinutes);
         else

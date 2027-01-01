@@ -80,6 +80,8 @@ void Controller::prepareOpponent(const QString &site, const QString &query) {
                     {{"id", "prep:fide:" + wanted}, {"title", tr("Préparation : %1").arg(name)}}, names);
                 refreshLibrary();
                 finishOpponent(name, names, source);
+                opponent_["fideId"] = wanted;
+                emit opponentChanged();
             });
             return;
         }

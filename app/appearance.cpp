@@ -259,6 +259,7 @@ QVariantMap Controller::preferences() const {
                          {"figurines", false},
                          {"syncAtStartup", false},
                          {"syncDaily", true},
+                         {"fideMonthly", false},
                          {"treeScope", "all"},
                          {"highContrast", false},
                          {"boardTilt", 0},
@@ -314,6 +315,10 @@ QVariantMap Controller::preferences() const {
                          {"dailyGoal", 10},
                          {"reminderOn", false},
                          {"programme", QVariantMap()},
+                         {"week", QVariantMap()},
+                         {"nextRound", QVariantMap()},
+                         {"toolbar", QStringList()},
+                         {"phoneBar", QStringList()},
                          {"reminderHour", 18},
                          {"moveSpeed", 140},
                          {"autoBackup", true},
@@ -603,6 +608,16 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
             for (const auto &day : {"start", "date"})
                 if (!value.toMap().isEmpty() && !QDate::fromString(value.toMap()[day].toString(), Qt::ISODate).isValid())
                     return;
+        } else if (key == "week") {
+            // {minutes : sept nombres, du lundi au dimanche ; done : « 2026-12-23:mind »}
+            const auto wanted = value.toMap();
+            QVariantList minutes;
+            for (const auto &day : wanted["minutes"].toList())
+                minutes << std::clamp(day.toInt(), 0, 240);
+            const auto done = wanted["done"].toStringList();
+            if (minutes.size() != 7 || done.size() > 200)
+                return;
+            clean = QVariantMap{{"minutes", minutes}, {"done", done}};
         } else if (key == "themeMode") {
             if (!QStringList{"manual", "system", "evening"}.contains(value.toString()))
                 return;
@@ -613,6 +628,23 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
                 if (const int n = page.toInt(); n >= 0 && n <= 8 && n != 2 && !pages.contains(n))
                     pages << n;
             clean = pages;
+        } else if (key == "nextRound") {
+            const auto next = value.toMap();
+            if (!next.isEmpty() && !QDateTime::fromString(next["when"].toString(), Qt::ISODate).isValid())
+                return;
+            clean = next.isEmpty() ? QVariantMap()
+                                   : QVariantMap{{"when", next["when"].toString()},
+                                                 {"round", std::clamp(next["round"].toInt(), 1, 30)},
+                                                 {"event", next["event"].toString().simplified().left(80)},
+                                                 {"opponent", next["opponent"].toString().simplified().left(80)},
+                                                 {"colour", next["colour"].toString().left(5)}};
+        } else if (key == "toolbar" || key == "phoneBar") {
+            static const QRegularExpression name("^\\w{1,40}$");
+            QStringList commands;
+            for (const auto &command : value.toStringList())
+                if (name.match(command).hasMatch() && commands.size() < 12 && !commands.contains(command))
+                    commands << command;
+            clean = commands;
         } else if (key == "homeOrder" || key == "homeHidden") {
             QStringList cards;
             for (const auto &card : value.toStringList())
@@ -628,7 +660,7 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
         } else if (key == "language") {
             if (!QStringList{"auto", "fr", "en", "es", "de", "it", "pt", "nl", "ru", "uk", "pl", "cs", "tr", "el", "uz", "zh"}.contains(value.toString()))
                 return;
-        } else if (QStringList{"sidebarCompact", "ribbonMinimized", "ribbonFull", "figurines", "syncAtStartup", "syncDaily", "followAtStartup", "highContrast", "reduceMotion",
+        } else if (QStringList{"sidebarCompact", "ribbonMinimized", "ribbonFull", "figurines", "syncAtStartup", "syncDaily", "fideMonthly", "followAtStartup", "highContrast", "reduceMotion",
                                "lightTheme", "coordinates", "legalMoves", "lastMove", "engineArrows", "enginePaths", "boardPortraits", "portraitsOnline",
                                "showHanging", "showAttacks", "showXray", "smartReview", "assistedAnalysis", "sounds", "announceMoves", "wheelMoves",
                                "autoFlip", "blindfold", "autoBackup", "playCoach", "childMode", "haptics", "softwareRendering", "reviewAfterGame", "reviewNewGames", "watchNovelties", "reminderOn", "cloudEval", "treeEval", "variationArrows", "premove", "distinctColors"}

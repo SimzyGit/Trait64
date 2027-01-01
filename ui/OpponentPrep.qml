@@ -88,6 +88,7 @@ TDialog {
             TTabButton { objectName: "opponentTerrainsTab"; text: qsTr("Structures") }
             TTabButton { text: qsTr("Face à mon répertoire") }
             TTabButton { objectName: "opponentSparTab"; text: qsTr("S’entraîner") }
+            TTabButton { objectName: "opponentRecordTab"; text: qsTr("Fiche FIDE") }
         }
         StackLayout {
             visible: root.ready; Layout.fillWidth: true; Layout.fillHeight: true
@@ -197,9 +198,16 @@ TDialog {
             // Où il sort de ma préparation, à son trait.
             ColumnLayout {
                 spacing: 6
-                TComboBox {
-                    id: repertoire; objectName: "opponentRepertoire"; Layout.fillWidth: true
-                    textRole: "name"; valueRole: "id"; model: root.backend.repertoires
+                RowLayout {
+                    Layout.fillWidth: true; spacing: 8
+                    TComboBox {
+                        id: repertoire; objectName: "opponentRepertoire"; Layout.fillWidth: true
+                        textRole: "name"; valueRole: "id"; model: root.backend.repertoires
+                    }
+                    TButton {
+                        objectName: "openBeforeGame"; accent: true; text: qsTr("Dix positions à revoir"); enabled: !!repertoire.currentValue
+                        onClicked: { beforeGame.repertoireId = repertoire.currentValue; beforeGame.open() }
+                    }
                 }
                 readonly property var gap: root.ready && tabs.currentIndex === 4 && repertoire.currentValue
                                            ? root.backend.opponentDeviations(repertoire.currentValue) : ({})
@@ -270,6 +278,7 @@ TDialog {
                 }
                 Item { Layout.fillHeight: true }
             }
+            OpponentRecord { objectName: "opponentRecord"; backend: root.backend }
         }
         TButton {
             objectName: "opponentOtb"; visible: root.ready; text: qsTr("Ajouter des parties à la pendule…")
@@ -285,6 +294,7 @@ TDialog {
         }
     }
     OtbGameDialog { id: otbGames; backend: root.backend }
+    BeforeGame { id: beforeGame; objectName: "beforeGame"; parent: root.parent; backend: root.backend }
     MatchSheet { id: sheet; objectName: "matchSheet"; backend: root.backend }
     Native.FileDialog {
         id: pdfFile; title: qsTr("Enregistrer le dossier de préparation"); fileMode: Native.FileDialog.SaveFile

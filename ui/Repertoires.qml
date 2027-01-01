@@ -83,6 +83,8 @@ ColumnLayout {width:repertoiresViewport.availableWidth;height:Math.max(repertoir
                          Repeater {model:[[60,qsTr("Une minute")],[180,qsTr("Trois minutes")],[300,qsTr("Cinq minutes")]]
                              MenuItem {required property var modelData;text:modelData[1];onTriggered:{root.backend.startRepertoireSprint(root.selectedId,modelData[0]);root.close()}}}}}
             TButton {objectName:"openWheel";text:qsTr("Roue des ouvertures…");enabled:root.selectedId>0&&(root.detail.positions||0)>0;onClicked:{wheelDialog.repertoireId=root.selectedId;wheelDialog.repertoireName=root.detail.name||"";wheelDialog.open()}}
+            TButton {objectName:"openExam";accent:true;text:qsTr("Examiner…");enabled:root.editable && (root.detail.positions||0)>0;onClicked:{examDialog.repertoireId=root.selectedId;examDialog.repertoireName=root.detail.name||"";examDialog.open()}
+                     ToolTip.visible:hovered;ToolTip.text:qsTr("Lignes réfutées, oubliées, jamais jouées, réponses qui manquent : tout dans une seule liste.")}
             TButton {objectName:"openScan";text:qsTr("Angles morts et pièges…");enabled:root.editable && (root.detail.positions||0)>0;onClicked:{scanDialog.repertoireId=root.selectedId;scanDialog.repertoireName=root.detail.name||"";scanDialog.open()}}
             Label {text:(root.detail.successes||0)+qsTr(" rappels réussis / ")+(root.detail.reviews||0);Layout.fillWidth:true;horizontalAlignment:Text.AlignRight}
         }
@@ -198,6 +200,7 @@ ColumnLayout {width:repertoiresViewport.availableWidth;height:Math.max(repertoir
 }
     OpeningWheel {id:wheelDialog;objectName:"wheelDialog";parent:root.parent;backend:root.backend;onLineOpened:root.close()}
     Native.FileDialog {id:sheetFile;property double repertoireId:0;title:qsTr("Enregistrer la fiche");fileMode:Native.FileDialog.SaveFile;defaultSuffix:"pdf";nameFilters:["PDF (*.pdf)"];onAccepted:root.backend.exportRepertoireSheet(repertoireId,selectedFile.toString())}
+    RepertoireExam {id:examDialog;objectName:"examDialog";parent:root.parent;backend:root.backend;onPositionOpened:root.close();onReviewAsked:{root.backend.startRepertoireTraining(root.selectedId);root.close()}}
     RepertoireScan {id:scanDialog;objectName:"scanDialog";parent:root.parent;backend:root.backend;onPositionOpened:root.close()}
     TDialog {
         id:compareDialog;objectName:"compareDialog";title:qsTr("Comparer deux répertoires");anchors.centerIn:parent;modal:true;standardButtons:Dialog.Close

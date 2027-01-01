@@ -26,6 +26,54 @@ QtObject {
         if (stocked) list.push({title: qsTr("Visualisation"), detail: qsTr("suivre une suite de coups de tête"), run: () => tool("mind")})
         return list
     }
+    // Les séances qu'un programme peut demander, chacune avec ce qui l'ouvre.
+    readonly property var works: ({
+        weak: {name: qsTr("Point faible"), run: () => backend.startPuzzle(weak ? weak.tag : "", "")},
+        puzzles: {name: qsTr("Puzzles variés"), run: () => backend.startPuzzle("", "")},
+        mistakes: {name: qsTr("Vos erreurs"), run: () => backend.startPuzzle("", "mine")},
+        cards: {name: qsTr("Réviser vos cartes"), run: () => backend.nextDueCard()},
+        endgames: {name: qsTr("Finales"), run: () => tool("endgames")},
+        openings: {name: qsTr("Répertoire"), run: () => tool("repertoires")},
+        sprint: {name: qsTr("Répertoire contre la montre"), run: () => tool("repertoires")},
+        mind: {name: qsTr("Calcul de tête"), run: () => tool("mind")},
+        play: {name: qsTr("Une partie à votre cadence"), run: () => tool("play")},
+        review: {name: qsTr("Bilan d’une partie"), run: () => tool("review")},
+        rest: {name: qsTr("Repos"), run: null}})
+    // La semaine selon le temps de chaque jour (minutes, du lundi au dimanche) et ce que disent
+    // vos parties. Chaque travail a un poids ; le plus en retard sur sa part passe d'abord, et
+    // jamais deux fois le même jour. Rend, par jour, [{key, minutes, name, why, run}].
+    function week(minutes, leak) {
+        const engine = !!backend.preferences.enginePath, stocked = (p.total || 0) > 0
+        const first = remedy(backend.weakestSkill(), engine), pool = []
+        const add = (key, weight, why, more) => pool.push(Object.assign({key: key, weight: weight, why: why, given: 0}, works[key] || {}, more || {}))
+        if (first) add("skill", 6, qsTr("votre domaine le plus faible face à vos adversaires"), {name: first.title, run: first.run})
+        if (leak) add("opening", 4, qsTr("%1 points perdus en %2 parties").arg(Number(leak.lost).toLocaleString(Qt.locale(), "f", 1)).arg(leak.games), {name: leak.eco + " " + leak.name, run: () => tool("repertoires")})
+        else add("openings", 3, qsTr("garder vos lignes en mémoire"))
+        if ((p.mine || 0) > 0) add("mistakes", 5, controller.counted(qsTr("%1 faute(s) de vos parties à revoir").arg(p.mine)))
+        if (due > 0) add("cards", 3, controller.counted(qsTr("%1 carte(s) à revoir").arg(due)))
+        if (stocked) weak ? add("weak", 3, qsTr("%1 : %2 % de réussite").arg(themeLabel(weak.tag)).arg(weak.success)) : add("puzzles", 3, qsTr("pour situer vos points faibles"))
+        if (stocked) add("mind", 2, qsTr("calculer sans bouger les pièces"))
+        if (engine) add("endgames", 2, qsTr("gagner ce qui est gagné"))
+        const longest = minutes.indexOf(Math.max(...minutes))
+        return minutes.map((time, day) => {
+            if (!time) return []
+            const out = []
+            let rest = time
+            // Le jour le plus libre : une vraie partie, puis son bilan.
+            if (day === longest && time >= 60) {
+                out.push(Object.assign({key: "play", why: qsTr("le jour où vous avez le plus de temps"), minutes: time - 20}, works.play), Object.assign({key: "review", why: qsTr("tant qu’elle est fraîche"), minutes: 20}, works.review))
+                rest = 0
+            }
+            for (let blocks = rest >= 45 ? 3 : rest >= 20 ? 2 : 1; rest > 0 && blocks > 0; --blocks) {
+                const next = pool.filter(w => !out.some(o => o.key === w.key)).sort((a, b) => a.given / a.weight - b.given / b.weight || b.weight - a.weight)[0]
+                if (!next) break
+                const part = Math.round(rest / blocks)
+                next.given += part; rest -= part
+                out.push({key: next.key, name: next.name, why: next.why, run: next.run, minutes: part})
+            }
+            return out
+        })
+    }
     // L'exercice qui répond au domaine où l'on cède le plus à ses adversaires.
     function remedy(skill, engine) {
         const stocked = (p.total || 0) > 0

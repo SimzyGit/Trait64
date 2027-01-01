@@ -5,4 +5,7 @@
     <string name="shortcut_scan">Scan a diagram</string>
     <string name="shortcut_clock">Chess clock</string>
     <string name="share_open">Open in Trait64</string>
+    <string name="widget_round">My next round</string>
+    <string name="widget_cards">Cards due today</string>
+    <string name="widget_rating">My rating</string>
 </resources>

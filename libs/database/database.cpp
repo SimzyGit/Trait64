@@ -196,6 +196,17 @@ Database::Database(const QString &path, int cacheKib) : connection_(QUuid::creat
             "game INTEGER NOT NULL REFERENCES games(id) ON DELETE CASCADE,"
             "side INTEGER NOT NULL CHECK(side IN (0,1)),ply INTEGER NOT NULL,chances REAL NOT NULL,"
             "PRIMARY KEY(game,side)) WITHOUT ROWID");
+        // Et sa pire position perdue (t64::worstLosing), pour les parties sauvées.
+        sql("CREATE TABLE IF NOT EXISTS review_lows("
+            "game INTEGER NOT NULL REFERENCES games(id) ON DELETE CASCADE,"
+            "side INTEGER NOT NULL CHECK(side IN (0,1)),ply INTEGER NOT NULL,chances REAL NOT NULL,"
+            "PRIMARY KEY(game,side)) WITHOUT ROWID");
+        // Ce qu'un moteur pense de chaque coup préparé, et ce qu'en pensait la version d'avant.
+        sql("CREATE TABLE IF NOT EXISTS repertoire_verdicts("
+            "repertoire INTEGER NOT NULL,key TEXT NOT NULL,uci TEXT NOT NULL,engine TEXT NOT NULL,"
+            "score REAL NOT NULL,best REAL NOT NULL,best_san TEXT NOT NULL,old_score REAL,old_engine TEXT,checked TEXT NOT NULL,"
+            "PRIMARY KEY(repertoire,key,uci),"
+            "FOREIGN KEY(repertoire,key,uci) REFERENCES repertoire_moves(repertoire,key,uci) ON DELETE CASCADE) WITHOUT ROWID");
         // L'usage de la pendule, lu une fois par partie dans ses [%clk] (voir t64::ClockUse).
         sql("CREATE TABLE IF NOT EXISTS clock_stats("
             "game INTEGER NOT NULL REFERENCES games(id) ON DELETE CASCADE,"

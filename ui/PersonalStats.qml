@@ -204,15 +204,7 @@ ScrollView {
             Layout.fillWidth: true; wrapMode: Text.WordWrap
             text: rows.map((r, i) => r.games ? days[i] + " " + r.score + " %" : "").filter(t => t).join(" · ")
         }
-        Label {
-            objectName: "habitSessions"
-            readonly property var ranks: (root.stats.habits || {}).sessionRanks || []
-            readonly property var labels: [qsTr("1re partie"), qsTr("2e et 3e"), qsTr("4e à 6e"), qsTr("7e et au-delà")]
-            visible: habitHours.played > 0
-            Layout.fillWidth: true; wrapMode: Text.WordWrap
-            text: qsTr("Dans une session (parties à moins de 45 min d’écart) : %1").arg(
-                      ranks.map((r, i) => r.games ? labels[i] + " " + r.score + " % (" + r.games + ")" : "").filter(t => t).join(" · "))
-        }
+        Fatigue { objectName: "fatigue"; Layout.fillWidth: true; backend: root.backend; habits: root.stats.habits || ({}) }
         // L'écart d'Elo : ce que vous marquez face à plus faible et à plus fort, et ce que la
         // formule d'Elo en attendait.
         Label { text: qsTr("Selon l’écart d’Elo"); font.weight: Font.DemiBold; visible: gapRows.visible }
@@ -251,15 +243,6 @@ ScrollView {
                     }
                 }
             }
-        }
-        Label {
-            objectName: "habitTilt"
-            readonly property var loss: (root.stats.habits || {}).afterLoss || ({})
-            readonly property var win: (root.stats.habits || {}).afterWin || ({})
-            visible: (loss.games || 0) >= 3
-            Layout.fillWidth: true; wrapMode: Text.WordWrap
-            text: controller.counted(qsTr("Juste après une défaite : %1 % sur %2 partie(s) ; après une victoire : %3 %. Un écart net invite à faire une pause après une défaite.")
-                      .arg(loss.score).arg(loss.games).arg(win.score === undefined ? "—" : win.score))
         }
         // La pendule : où part le temps selon la phase, combien de parties finissent en
         // zeitnot ou perdues au temps, et les longues réflexions. Lu dans les [%clk].

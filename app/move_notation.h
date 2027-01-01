@@ -31,6 +31,19 @@ inline QString displaySan(const std::string &san, int notation) {
     return text;
 }
 
+// Les coups cités au milieu d'un texte, écrits en lettres anglaises : « après Nf3, Qxd5+ ».
+inline QString displayMoves(QString text, int notation) {
+    if (notation == EnglishLetters)
+        return text;
+    static const QRegularExpression piece("(?<![A-Za-z])[KQRBN](?=[a-h]?[1-8]?x?[a-h][1-8])|(?<==)[QRBN]");
+    auto found = piece.globalMatch(text);
+    while (found.hasNext()) {
+        const auto at = found.next().capturedStart();
+        text.replace(at, 1, displaySan(text.mid(at, 1).toStdString(), notation));
+    }
+    return text;
+}
+
 // La suite écrite comme dans un livre : « 12…Cf6 13.e5 ».
 inline QString numberedLine(const QString &fen, const QStringList &sans, int notation, int most) {
     int number = fen.section(' ', 5, 5).toInt();

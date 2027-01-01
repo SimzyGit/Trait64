@@ -110,10 +110,21 @@ struct Played {
     int rating;    // celui du joueur, 0 s'il n'est pas inscrit
     int gap;       // classement adverse moins le sien, si les deux sont inscrits ; sinon noGap
     QString title, country; // de l'adversaire : son titre (GM, IM…) et son pays, s'ils sont connus
+    int moves = 0, errors = 0; // coups jugés par le moteur, et fautes ou gaffes parmi eux
+    int round = 0;             // la ronde, devant l'échiquier seulement
+    QString event = {};
     QString order = {};     // ce qui le range dans le temps, préparé une fois avant le tri
 };
-QVariantMap score(int games, double points) {
-    return {{"games", games}, {"score", games ? QVariant(qRound(100 * points / games)) : QVariant()}};
+struct Tally {
+    int games = 0, moves = 0, errors = 0;
+    double points = 0;
+    void add(const Played &g) { ++games, points += g.points, moves += g.moves, errors += g.errors; }
+};
+// Le score, et les fautes pour cent coups quand le moteur en a jugé assez.
+QVariantMap score(const Tally &t) {
+    return {{"games", t.games},
+            {"score", t.games ? QVariant(qRound(100 * t.points / t.games)) : QVariant()},
+            {"errors", t.moves >= 100 ? QVariant(qRound(1000. * t.errors / t.moves) / 10.) : QVariant()}};
 }
 // Deux parties séparées de moins de 45 minutes appartiennent à la même session.
 constexpr qint64 sessionGap = 45 * 60;
@@ -124,7 +135,8 @@ constexpr qint64 sessionGap = 45 * 60;
 // et l'écart entre les classements d'un site à l'autre.
 QVariantMap timeline(std::vector<Played> &games, QVariantList &cadenceRows) {
     for (auto &g : games)
-        g.order = g.date.left(10) + u'\t' + (g.start.isValid() ? g.start.toString(Qt::ISODate) : g.date);
+        g.order = g.date.left(10) + u'\t' +
+                  (g.start.isValid() ? g.start.toString(Qt::ISODate) : g.date + QString::number(g.round).rightJustified(3, u'0'));
     std::ranges::stable_sort(games, {}, &Played::order);
     struct Track {
         QMap<QString, int> months; // « AAAA.MM » → dernier classement du mois
@@ -133,15 +145,13 @@ QVariantMap timeline(std::vector<Played> &games, QVariantList &cadenceRows) {
         QMap<QString, QList<int>> sites; // site → classements, dans l'ordre
     };
     QMap<QString, Track> tracks;
-    struct Tally {
-        int games = 0;
-        double points = 0;
-        void add(double p) { ++games, points += p; }
-    };
     // L'écart d'Elo, par tranches de cent : adversaire plus faible de 250 et plus… plus fort.
     Tally gaps[7];
     double expected[7]{}; // ce que la formule d'Elo prédisait
     Tally hours[24], weekdays[7], ranks[4], afterLoss, afterWin, overall;
+    Tally moments[4];                                   // nuit, matin, après-midi, soir
+    Tally rounds[3], firstOfDay, laterOfDay, boardLoss; // en tournoi : rondes 1-3, 4-6, 7 et plus
+    const Played *board = nullptr;                      // la partie de tournoi précédente
     struct Rival {
         QString name; // tel qu'écrit dans ses parties
         std::array<int, 3> results{}; // gains, nulles, pertes
@@ -170,39 +180,48 @@ QVariantMap timeline(std::vector<Played> &games, QVariantList &cadenceRows) {
         t.best = std::max(t.best, t.streak);
         streak = g.points == 1 ? streak + 1 : 0;
         bestStreak = std::max(bestStreak, streak);
-        overall.add(g.points);
+        overall.add(g);
         if (g.gap != noGap) {
             const int band = std::clamp(int(std::floor((g.gap + 350) / 100.0)), 0, 6);
-            gaps[band].add(g.points);
+            gaps[band].add(g);
             expected[band] += 1 / (1 + std::pow(10., std::clamp(g.gap, -400, 400) / 400.));
         }
         if (!g.title.isEmpty()) {
-            titles[g.title].add(g.points);
+            titles[g.title].add(g);
             auto &who = titled[g.opponent];
             who.first = g.title;
-            who.second.add(g.points);
+            who.second.add(g);
         }
         if (!g.country.isEmpty()) {
-            countries[g.country].add(g.points);
+            countries[g.country].add(g);
             countryPlayers[g.country].insert(g.opponent.toLower());
         }
         auto &rival = rivals[g.opponent.toLower()];
         if (rival.name.isEmpty())
             rival.name = g.opponent;
         ++rival.results[g.points == 1 ? 0 : g.points == 0 ? 2 : 1];
+        if (g.round > 0) {
+            const bool same = board && board->event == g.event;
+            rounds[std::min((g.round - 1) / 3, 2)].add(g);
+            (same && board->date == g.date ? laterOfDay : firstOfDay).add(g);
+            if (same && board->points == 0)
+                boardLoss.add(g);
+            board = &g;
+        }
         if (!g.start.isValid()) {
             previous = nullptr;
             continue;
         }
-        hours[g.start.time().hour()].add(g.points);
-        weekdays[g.start.date().dayOfWeek() - 1].add(g.points);
+        hours[g.start.time().hour()].add(g);
+        moments[g.start.time().hour() / 6].add(g);
+        weekdays[g.start.date().dayOfWeek() - 1].add(g);
         const bool sameSession = previous && previous->start.secsTo(g.start) < sessionGap;
         rank = sameSession ? rank + 1 : 1;
-        ranks[rank == 1 ? 0 : rank <= 3 ? 1 : rank <= 6 ? 2 : 3].add(g.points);
+        ranks[rank == 1 ? 0 : rank <= 3 ? 1 : rank <= 6 ? 2 : 3].add(g);
         if (sameSession && previous->points == 0)
-            afterLoss.add(g.points);
+            afterLoss.add(g);
         else if (sameSession && previous->points == 1)
-            afterWin.add(g.points);
+            afterWin.add(g);
         previous = &g;
     }
     // L'historique et les records s'ajoutent à la ligne de chaque cadence.
@@ -233,17 +252,22 @@ QVariantMap timeline(std::vector<Played> &games, QVariantList &cadenceRows) {
     }
     QVariantList hourRows, dayRows, rankRows, gapRows;
     for (int b = 0; b < 7; ++b) {
-        auto row = score(gaps[b].games, gaps[b].points);
+        auto row = score(gaps[b]);
         row["from"] = (b - 3) * 100 - 50;
         row["expected"] = gaps[b].games ? QVariant(qRound(100 * expected[b] / gaps[b].games)) : QVariant();
         gapRows << row;
     }
     for (int h = 0; h < 24; ++h)
-        hourRows << score(hours[h].games, hours[h].points);
+        hourRows << score(hours[h]);
     for (int d = 0; d < 7; ++d)
-        dayRows << score(weekdays[d].games, weekdays[d].points);
+        dayRows << score(weekdays[d]);
     for (const auto &r : ranks)
-        rankRows << score(r.games, r.points);
+        rankRows << score(r);
+    QVariantList momentRows, roundRows;
+    for (const auto &m : moments)
+        momentRows << score(m);
+    for (const auto &r : rounds)
+        roundRows << score(r);
     // Les rivaux : au moins trois parties, les plus fréquents d'abord.
     QVariantList rivalRows;
     for (const auto &rival : std::as_const(rivals)) {
@@ -262,7 +286,7 @@ QVariantMap timeline(std::vector<Played> &games, QVariantList &cadenceRows) {
     static const QStringList ranking{"GM", "WGM", "IM", "WIM", "FM", "WFM", "CM", "WCM", "NM", "WNM", "LM"};
     QVariantList titleRows, titledRows, countryRows;
     for (auto it = titles.cbegin(); it != titles.cend(); ++it) {
-        auto row = score(it->games, it->points);
+        auto row = score(*it);
         row["title"] = it.key();
         titleRows << row;
     }
@@ -274,7 +298,7 @@ QVariantMap timeline(std::vector<Played> &games, QVariantList &cadenceRows) {
         return rankOf(a.toMap()["title"].toString()) < rankOf(b.toMap()["title"].toString());
     });
     for (auto it = titled.cbegin(); it != titled.cend(); ++it) {
-        auto row = score(it->second.games, it->second.points);
+        auto row = score(it->second);
         row["name"] = it.key();
         row["title"] = it->first;
         titledRows << row;
@@ -283,7 +307,7 @@ QVariantMap timeline(std::vector<Played> &games, QVariantList &cadenceRows) {
         return a.toMap()["games"].toInt() > b.toMap()["games"].toInt();
     });
     for (auto it = countries.cbegin(); it != countries.cend(); ++it) {
-        auto row = score(it->games, it->points);
+        auto row = score(*it);
         row["country"] = it.key();
         row["players"] = int(countryPlayers[it.key()].size());
         countryRows << row;
@@ -298,9 +322,14 @@ QVariantMap timeline(std::vector<Played> &games, QVariantList &cadenceRows) {
                                    {"weekdays", dayRows},
                                    {"gaps", gapRows},
                                    {"sessionRanks", rankRows},
-                                   {"afterLoss", score(afterLoss.games, afterLoss.points)},
-                                   {"afterWin", score(afterWin.games, afterWin.points)},
-                                   {"overall", score(overall.games, overall.points)}}},
+                                   {"moments", momentRows},
+                                   {"rounds", roundRows},
+                                   {"firstOfDay", score(firstOfDay)},
+                                   {"laterOfDay", score(laterOfDay)},
+                                   {"afterBoardLoss", score(boardLoss)},
+                                   {"afterLoss", score(afterLoss)},
+                                   {"afterWin", score(afterWin)},
+                                   {"overall", score(overall)}}},
             {"rivals", rivalRows.mid(0, 12)},
             {"bestStreak", bestStreak}};
 }
@@ -356,7 +385,9 @@ QVariantMap Database::personalStats(const QStringList &names, const QDate &today
     QSqlQuery q(db_);
     q.setForwardOnly(true);
     q.prepare(
-        "SELECT white,result,eco,date,white_elo,black_elo,substr(pgn,1,1500),black,site,substr(pgn,-160) FROM games WHERE +deleted=0 AND "
+        "SELECT white,result,eco,date,white_elo,black_elo,substr(pgn,1,1500),black,site,substr(pgn,-160),"
+        "white_moves,white_blunders+white_mistakes,black_moves,black_blunders+black_mistakes FROM games "
+        "LEFT JOIN game_reviews ON game=id WHERE +deleted=0 AND "
         "(white COLLATE NOCASE IN (" +
         marks.join(',') + ") OR black COLLATE NOCASE IN (" + marks.join(',') + ")) ORDER BY date,id");
     for (int i = 0; i < 2; ++i)
@@ -423,8 +454,12 @@ QVariantMap Database::personalStats(const QStringList &names, const QDate &today
         auto country = tag(header, white ? "BlackFed" : "WhiteFed").toUpper();
         if (country.isEmpty())
             country = flags.value(opponent.toLower());
-        played.push_back({cadence, date, opponent, platformOf(q.value(8).toString() + tag(header, "Site")),
-                          startOf(header, date), points, mine, gap, title, isoCountry(country)});
+        const auto platform = platformOf(q.value(8).toString() + tag(header, "Site"));
+        // « 5 », « 5.2 » : la ronde est le premier nombre. Une année ou un numéro de partie n'en est pas une.
+        const int round = platform.isEmpty() ? tag(header, "Round").section('.', 0, 0).toInt() : 0;
+        played.push_back({cadence, date, opponent, platform, startOf(header, date), points, mine, gap, title,
+                          isoCountry(country), q.value(white ? 10 : 12).toInt(), q.value(white ? 11 : 13).toInt(),
+                          round > 0 && round < 30 ? round : 0, tag(header, "Event")});
         ++c.games;
         if (points >= 0)
             ++c.finished, c.points += points;

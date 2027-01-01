@@ -16,14 +16,15 @@ PhonePage {
         {name: "Aïcha", elo: 1400, line: qsTr("joueuse de club")}, {name: "Tomas", elo: 1700, line: qsTr("solide, patient")},
         {name: "Irène", elo: 2000, line: qsTr("prépare ses ouvertures")}, {name: "Viktor", elo: 2300, line: qsTr("maître")},
         {name: "Sora", elo: 2700, line: qsTr("grand maître")}, {name: "Stockfish", elo: 0, line: qsTr("force maximale")}]
-    readonly property var cadences: [{m: 0, i: 0}, {m: 3, i: 2}, {m: 5, i: 3}, {m: 10, i: 5}, {m: 15, i: 10}, {m: 30, i: 0}]
+    readonly property var cadences: [{m: 0, i: 0}, {m: 3, i: 2}, {m: 5, i: 3}, {m: 10, i: 5}, {m: 15, i: 10}, {m: 30, i: 0}, {m: 5, i: 0, black: 4}]
     property int colour: 2 // 0 Blancs, 1 Noirs, 2 au hasard
     property int cadence: 0
     readonly property bool busy: !!backend.state.training || !!backend.state.playing || !!backend.state.clockRunning
     function start(opponent) {
         const white = colour === 2 ? Math.random() < .5 : colour === 0, time = cadences[cadence]
         if (!fromHere.checked) root.backend.newGame()
-        if (time.m) root.backend.startTimedGame(time.m, time.i, opponent, opponent ? white : true, "fischer", 0, 0)
+        if (time.black) root.backend.startArmageddon(time.m, time.black, opponent, opponent ? white : true)
+        else if (time.m) root.backend.startTimedGame(time.m, time.i, opponent, opponent ? white : true, "fischer", 0, 0)
         else root.backend.playComputer(white)
         root.shell.page = 2
     }
@@ -68,7 +69,7 @@ PhonePage {
     Flow {
         Layout.fillWidth: true; spacing: 8
         Repeater { model: root.cadences.length
-            TButton { required property int index; readonly property var time: root.cadences[index]; objectName: "cadence" + index; text: time.m ? time.m + " + " + time.i : qsTr("Sans pendule"); accent: root.cadence === index; onClicked: root.cadence = index } }
+            TButton { required property int index; readonly property var time: root.cadences[index]; objectName: "cadence" + index; text: time.black ? "Armageddon " + time.m + " / " + time.black : time.m ? time.m + " + " + time.i : qsTr("Sans pendule"); accent: root.cadence === index; onClicked: root.cadence = index } }
     }
     TComboBox {
         objectName: "phoneRule"; Layout.fillWidth: true

@@ -264,7 +264,7 @@ std::vector<LogGame> withOfficialGames(std::vector<LogGame> games, const QVarian
     return out;
 }
 
-QVariantList tournamentLog(const std::vector<LogGame> &games) {
+QVariantList tournamentLog(const std::vector<LogGame> &games, const QString &federation) {
     struct Event {
         QString name, start, end;
         int wins = 0, draws = 0, losses = 0, rated = 0, opponents = 0;
@@ -352,7 +352,19 @@ QVariantList tournamentLog(const std::vector<LogGame> &games) {
                 event->k = event->rated * *near > 700 ? 700 / event->rated : *near;
             change = elo > 0 && event->rated ? event->k * (event->ratedScore - expected) : 0;
         }
+        // Une norme se joue en classique, contre des adversaires dont la fiche dit le titre.
+        QStringList norms;
+        if (event->official && event->speed == 0 && event->rated >= 9) {
+            std::vector<RatedGame> played;
+            for (const auto *g : event->games)
+                if (g->points >= 0)
+                    played.push_back({g->opponentElo, g->points, g->title.toStdString(), g->federation.toStdString()});
+            for (const auto &norm : normChecks(played, federation.toStdString()))
+                if (norm.achieved)
+                    norms << QString::fromStdString(norm.title);
+        }
         out << QVariantMap{
+            {"norms", norms},
             {"event", event->name},
             {"start", event->start},
             {"end", event->end},

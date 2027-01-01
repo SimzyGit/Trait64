@@ -8,8 +8,6 @@
 #include "book.h"
 #include "controller.h"
 #include "opening_names.h"
-#include "crosstable.h"
-#include "rating.h"
 #include "require.h"
 #include <QtConcurrent>
 #include <QDate>
@@ -17,10 +15,7 @@
 #include <QDir>
 #include <QFile>
 #include <QImageReader>
-#include <QJsonDocument>
-#include <QJsonObject>
 #include <QRegularExpression>
-#include <QSaveFile>
 #include <QUuid>
 #include <algorithm>
 #include <cmath>
@@ -630,81 +625,6 @@ void Controller::readSheet(int sheet, std::function<QVariantMap(t64::Database &)
         }
     }));
 }
-namespace {
-QVariantMap readFideRecord(const QString &path) {
-    QFile file(path);
-    if (path.isEmpty() || !file.open(QIODevice::ReadOnly) || file.size() > 32 * 1024 * 1024)
-        return {};
-    return QJsonDocument::fromJson(file.readAll()).object().toVariantMap();
-}
-std::vector<t64::LogGame> ratedGames(const t64::Database &db, const QStringList &names, const QVariantMap &record) {
-    QVariantList events;
-    const auto sheets = record["events"].toMap();
-    for (const auto &sheet : sheets)
-        events += sheet.toList();
-    return t64::withOfficialGames(db.boardGames(names), events);
-}
-} // namespace
-QString Controller::fideRecordPath(int profileIndex) const {
-    const auto id = profiles().value(profileIndex).toMap()["fideId"].toString();
-    return t64::FideList::validId(id) ? dataPath_ + "/fide/" + id + ".json" : QString();
-}
-void Controller::fetchFideRecord(int profileIndex) {
-    try {
-        const auto path = fideRecordPath(profileIndex);
-        require(!path.isEmpty(), "Renseignez d’abord l’identifiant FIDE de ce profil.");
-        if (fideRecord_ && fideRecord_->busy())
-            return;
-        if (!fideRecord_)
-            fideRecord_ = new t64::FideRecord(this);
-        fideRecord_->disconnect(this);
-        const auto state = [this, profileIndex](bool busy, int done, int count) {
-            fideRecordState_ = {{"busy", busy}, {"profile", profileIndex}, {"done", done}, {"count", count}};
-            emit fideRecordChanged();
-        };
-        connect(fideRecord_, &t64::FideRecord::progress, this, [state](int done, int count) { state(true, done, count); });
-        connect(fideRecord_, &t64::FideRecord::failed, this, [this, state](const QString &text) {
-            state(false, 0, 0);
-            if (!text.isEmpty())
-                emit message(text, true);
-        });
-        connect(fideRecord_, &t64::FideRecord::finished, this, [this, state, path](const QVariantMap &record, int missed) {
-            QDir().mkpath(QFileInfo(path).path());
-            QSaveFile file(path);
-            const auto bytes = QJsonDocument(QJsonObject::fromVariantMap(record)).toJson(QJsonDocument::Compact);
-            const bool saved = file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size() && file.commit();
-            state(false, 0, 0);
-            if (!saved)
-                emit message(file.errorString(), true);
-            else if (missed && !fideRecordStopped_)
-                emit message(tr("Fiches FIDE sans réponse : %1. Relancez pour compléter.").arg(missed), true);
-            else if (record["events"].toMap().isEmpty() && !missed)
-                emit message(tr("La FIDE ne donne aucune partie classée pour ce joueur."));
-        });
-        fideRecordStopped_ = false;
-        fideRecord_->fetch(QFileInfo(path).baseName(), readFideRecord(path), QDate::currentDate());
-    } catch (const std::exception &e) {
-        fail(e);
-    }
-}
-void Controller::cancelFideRecord() {
-    fideRecordStopped_ = true;
-    if (fideRecord_)
-        fideRecord_->cancel();
-}
-void Controller::requestTournaments(int profileIndex) {
-    readSheet(0, [names = profileNames(profileIndex), record = fideRecordPath(profileIndex)](t64::Database &db) {
-        return QVariantMap{{"events", t64::tournamentLog(ratedGames(db, names, readFideRecord(record)))}};
-    }, [this, profileIndex](const QVariantMap &log) { emit tournamentsReady(profileIndex, log["events"].toList()); });
-}
-void Controller::requestPerformances(int profileIndex, int speed) {
-    readSheet(1, [names = profileNames(profileIndex), record = fideRecordPath(profileIndex), speed](t64::Database &db) {
-        const auto known = readFideRecord(record);
-        auto report = t64::performanceReport(ratedGames(db, names, known), QDate::currentDate().toString("yyyy.MM.dd"), speed);
-        report["updated"] = known["updated"];
-        return report;
-    }, [this, profileIndex](const QVariantMap &report) { emit performancesReady(profileIndex, report); });
-}
 void Controller::requestYearReview(int profileIndex, int year) {
     readSheet(2, [names = profileNames(profileIndex), year](t64::Database &db) { return db.yearReview(names, year); },
               [this, profileIndex, year](QVariantMap review) {
@@ -715,54 +635,6 @@ void Controller::requestYearReview(int profileIndex, int year) {
         }
         emit yearReviewReady(profileIndex, year, review);
     });
-}
-QVariantMap Controller::ratingForecast(const QVariantMap &player, const QVariantList &rows) const {
-    const int elo = player["elo"].toInt();
-    std::vector<t64::RatedGame> games;
-    int finished = 0;
-    double change = 0, expected = 0, score = 0;
-    for (const auto &value : rows) {
-        const auto row = value.toMap();
-        t64::RatedGame game{row["elo"].toInt(), row.value("score", -1).toDouble(),
-                            row["title"].toString().toUpper().toStdString(),
-                            row["federation"].toString().toUpper().toStdString()};
-        if (elo > 0 && game.opponent > 0) {
-            const double hope = t64::expectedScore(elo, game.opponent);
-            expected += hope;
-            if (game.score >= 0)
-                ++finished, score += game.score, change += game.score - hope;
-        }
-        games.push_back(std::move(game));
-    }
-    const int k = player["k"].toInt() > 0
-                      ? player["k"].toInt()
-                      : t64::developmentCoefficient(elo, player["newcomer"].toBool(), player["junior"].toBool(),
-                                                    player["reached2400"].toBool(), finished);
-    const auto performance = t64::performance(games);
-    QVariantList norms;
-    for (const auto &norm : t64::normChecks(games, player["federation"].toString().toUpper().toStdString()))
-        norms << QVariantMap{{"title", QString::fromStdString(norm.title)},
-                             {"performance", norm.performance},
-                             {"average", norm.average},
-                             {"needed", norm.needed},
-                             {"achieved", norm.achieved},
-                             {"games", norm.enoughGames},
-                             {"titled", norm.titled},
-                             {"masters", norm.enoughMasters},
-                             {"countries", norm.enoughCountries},
-                             {"strong", norm.strongOpponents}};
-    return {{"k", k},
-            {"finished", finished},
-            {"score", score},
-            {"expected", expected},
-            {"change", std::round(k * change * 10) / 10},
-            {"rating", elo > 0 ? int(std::lround(elo + k * change)) : 0},
-            {"initial", elo > 0 ? 0 : t64::initialRating(games)},
-            {"performance", performance.rating},
-            {"low", performance.low},
-            {"high", performance.high},
-            {"average", performance.average},
-            {"norms", norms}};
 }
 namespace {
 QVariantMap measureStats(const QString &path, const QStringList &names, const t64::StatsFilter &filter) {
@@ -806,16 +678,8 @@ void Controller::requestStats(int profileIndex, const QVariantMap &filter) {
         }
         auto stats = statsWorker_.result();
         stats["accounts"] = known;
-        // Le nom de chaque ouverture, pas seulement son code ECO.
-        for (const auto *list : {"openings", "leaks"}) {
-            QVariantList rows;
-            for (const auto &item : stats[list].toList()) {
-                auto row = item.toMap();
-                row["name"] = t64::openingName(ecoName(row["eco"].toString()), translator_->language());
-                rows << row;
-            }
-            stats[list] = rows;
-        }
+        for (const auto *list : {"openings", "leaks"})
+            stats[list] = withOpeningNames(stats[list].toList());
         stats["name"] = profile["name"].toString().trimmed();
         QVariantMap fide;
         for (const auto &speed : QStringList{"Standard", "Rapid", "Blitz"})

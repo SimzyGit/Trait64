@@ -55,6 +55,7 @@ public class PuzzleWidget extends AppWidgetProvider {
 
     // Redessine tous les widgets ; appelé par Trait64 après avoir réécrit widget.txt.
     static void refresh(Context context) {
+        GlanceWidget.refresh(context);
         AppWidgetManager manager = AppWidgetManager.getInstance(context);
         int[] ids = manager.getAppWidgetIds(new ComponentName(context, PuzzleWidget.class));
         if (ids.length > 0)

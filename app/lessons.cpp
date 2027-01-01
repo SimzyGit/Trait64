@@ -2,11 +2,13 @@
 // Les leçons livrées avec le logiciel : 50 parties commentées par Capablanca et Tarrasch, où
 // l'on cherche les coups qui comptent, et un parcours de 36 finales, à lire puis à jouer.
 #include "controller.h"
+#include "move_notation.h"
 #include "training.h"
 #include "ui_translator.h"
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QRegularExpression>
 #include <algorithm>
 #include <stdexcept>
 
@@ -42,6 +44,24 @@ t64::Game parsed(const QVariantMap &words, const QString &fen = {}) {
     if (games.empty())
         throw std::runtime_error("Leçon illisible.");
     return std::move(games.front());
+}
+
+// Les commentaires d'époque, traduits, prennent la place des originaux dans la même partie.
+QVariantMap withNotes(QVariantMap words, const QStringList &notes, int notation) {
+    static const QRegularExpression comment("\\{[^}]*\\}");
+    const auto pgn = words["pgn"].toString();
+    QString text;
+    qsizetype from = 0;
+    auto found = comment.globalMatch(pgn);
+    for (const auto &note : notes) {
+        if (!found.hasNext())
+            break;
+        const auto old = found.next();
+        text += pgn.mid(from, old.capturedStart() - from) + '{' + t64::displayMoves(note, notation) + '}';
+        from = old.capturedEnd();
+    }
+    words["pgn"] = text + pgn.mid(from);
+    return words;
 }
 } // namespace
 
@@ -100,9 +120,11 @@ void Controller::openLesson(const QString &id, bool questions) {
         const auto lesson = lessonOf(id);
         const auto language = lessonLanguage();
         const auto words = wording(lesson, language);
-        // Les longs commentaires d'époque restent dans leur édition anglaise.
-        auto game = lesson.contains("fen") ? parsed(words, lesson["fen"].toString())
-                                           : parsed(words.contains("pgn") ? words : wording(lesson, "en"));
+        auto game = lesson.contains("fen")
+                        ? parsed(words, lesson["fen"].toString())
+                        : parsed(words.contains("pgn")
+                                     ? words
+                                     : withNotes(wording(lesson, "en"), words["notes"].toStringList(), frenchNotation()));
         if (lesson.contains("fen")) {
             game.tags["White"] = words["title"].toString().toStdString();
             game.tags["Event"] = words["part"].toString().toStdString();
