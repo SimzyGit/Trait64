@@ -2,9 +2,22 @@
 
 ## À venir
 
-- **Tournois FIDE sans parties retransmises** : l'onglet *Performances FIDE* d'un profil reprend toutes ses parties classées du site de la FIDE, avec le coefficient et la variation publiés. Celles déjà dans la bibliothèque ne comptent qu'une fois.
+- **Relevé FIDE** : chaque mois, l'Elo publié et sa variation ; la courbe classique, rapide et blitz ; les normes cherchées toutes seules ; un Elo national à côté.
+- **Tournois FIDE sans parties retransmises** : l'onglet *Performances FIDE* d'un profil reprend toutes ses parties classées du site de la FIDE, avec le coefficient et la variation publiés. Celles déjà dans la bibliothèque ne comptent qu'une fois, et les coups d'une partie absente se saisissent sur place.
+- **Fiche FIDE de l'adversaire** et simulateur de tournoi : ce que rapporterait chaque score.
 - **Performance par cadence** : classique, rapide et blitz ne sont plus mélangés dans la page du profil.
 - **Elo** : la variation d'un tournoi suit votre vrai coefficient K (40, 20 ou 10) au lieu de 20 pour tous, et le calculateur estime un premier Elo d'après la règle de 2024 (deux nulles fictives contre 1800, 2200 au plus).
+- **Statistiques** : résultats selon l'heure et la fatigue, en ligne contre vrai échiquier, avantages gâchés et parties sauvées, deux périodes comparées, rapport mensuel en PDF.
+- **Entraînement** : plan de la semaine, calcul de plus en plus long, seul coup qui défend, gestion du temps, problèmes composés, Armageddon.
+- **Répertoire** : un examen confronte vos coups au moteur et vous prévient quand son avis change ; *Avant la partie* révise dix positions probables contre l'adversaire du jour.
+- **Commentaires de Lichess** affichés dans votre langue.
+- **Leçons** : les cinquante parties commentées de Capablanca et Tarrasch sont traduites en français.
+- **CQL** : boucles, fonctions, `path`, échos, et les coups écrits comme on les note (`B[x]h7`). Voir [CQL](CQL.md).
+- **Analyse à plusieurs** : une longue étude se partage par morceaux, sans limite de taille.
+- **Téléphone** : livres scannés lus sur Android, saisie des coups à une main, widgets (prochaine ronde, cartes du jour, Elo).
+- **Barre d'outils** à composer soi-même.
+- **Clavier et lecteur d'écran** : tous les échiquiers où l'on répond se jouent aux flèches, Tab ne reste plus coincé dans une zone de texte, chaque commande porte un nom.
+- **Import** : une partie n'attend plus son rangement ligne par ligne ; les gros fichiers entrent plus vite.
 
 ## Version 1.18.0 — janvier 2027
 

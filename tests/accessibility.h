@@ -5,7 +5,9 @@
 #include <QAccessible>
 #include <QObject>
 #include <QQuickItem>
+#include <QQuickWindow>
 #include <QStringList>
+#include <QTest>
 #include <algorithm>
 
 inline void collectSilent(QAccessibleInterface *node, QStringList &found, int depth = 0) {
@@ -48,4 +50,24 @@ inline QStringList silentControls(QObject *root) {
     collectSilent(QAccessible::queryAccessibleInterface(root), found);
     found.removeDuplicates();
     return found;
+}
+// Tab de commande en commande : on ne reste jamais coincé, et ce qui a le focus se voit.
+// Rend la description du premier défaut, rien si le tour se fait.
+inline QString keyboardTrap(QQuickWindow *window, int most = 60) {
+    QList<QQuickItem *> seen;
+    for (int i = 0; i < most; ++i) {
+        auto *before = window->activeFocusItem();
+        QTest::keyClick(window, Qt::Key_Tab);
+        auto *item = window->activeFocusItem();
+        if (!item)
+            return "Tab ne mène nulle part";
+        if (item == before)
+            return seen.size() > 1 ? QString("Tab reste sur %1 %2").arg(item->metaObject()->className(), item->objectName()) : QString();
+        if (seen.contains(item))
+            return {};
+        if (!item->isVisible() || item->width() * item->height() <= 0)
+            return QString("Tab mène à une commande invisible, %1 %2").arg(item->metaObject()->className(), item->objectName());
+        seen << item;
+    }
+    return {};
 }

@@ -45,6 +45,10 @@ public:
     }
     void setLanguage(const QString &language) {
         const auto code = resolve(language);
+        // Les nombres et les dates suivent la langue choisie, avec les usages du pays quand
+        // c'est aussi celle du système (« fr_CA », « en_GB »).
+        const auto system = QLocale::system();
+        QLocale::setDefault(system.name().startsWith(code) ? system : QLocale(code));
         QWriteLocker lock(&lock_);
         language_ = code;
         currentCounting = countingOf(code);

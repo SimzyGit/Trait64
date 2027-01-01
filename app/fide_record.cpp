@@ -5,6 +5,7 @@
 #include "crosstable.h"
 #include "names.h"
 #include "rating.h"
+#include "replies.h"
 #include "require.h"
 #include <QDir>
 #include <QFile>
@@ -93,6 +94,8 @@ void Controller::readRecord(int profileIndex, bool quiet) {
             state(false, 0, 0);
             if (!text.isEmpty() && !quiet)
                 emit message(text, true);
+            if (quiet)
+                QTimer::singleShot(2000, this, &Controller::checkFideRecords); // la fiche suivante
         });
         const auto known = readFideRecord(path);
         connect(fideRecord_, &t64::FideRecord::finished, this, [this, state, path, quiet, known](const QVariantMap &record, int missed) {
@@ -257,6 +260,7 @@ void Controller::fetchOpponentRecord() {
     request.setRawHeader("User-Agent", "Trait64 (https://github.com/SimzyGit/Trait64)");
     request.setTransferTimeout(20000);
     auto *reply = opponentNetwork_->get(request);
+    t64::limitReply(reply, 4 * 1024 * 1024);
     connect(reply, &QNetworkReply::finished, this, [this, reply, name] {
         reply->deleteLater();
         if (opponentRecord_["name"] != name || opponent_["name"] != name) // un autre joueur entre-temps

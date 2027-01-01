@@ -351,6 +351,8 @@ void lessonChecks(Controller &c) {
 
     if (qEnvironmentVariableIsSet("T64_STOCKFISH")) {
         c.setPreference("enginePath", qEnvironmentVariable("T64_STOCKFISH"));
+        for (auto open = c.tabs().size(); open > 1; --open) // seize au plus : la position serait refusée
+            c.closeTab(0);
         c.setPosition("4k3/8/8/8/8/8/8/QQ2K3 w - - 0 1", false);
         c.startPlayouts(6);
         check(QTest::qWaitFor([&] { return !c.playouts()["running"].toBool(); }, 60000) && c.playouts()["white"] == 6 &&
@@ -365,8 +367,6 @@ void lessonChecks(Controller &c) {
         check(shelved, "The simulated games become a base");
         c.openPlayout(2);
         check(c.studyPgn().contains("QQ2K3") && c.state()["canForward"].toBool(), "A simulated game replays");
-        for (auto open = c.tabs().size(); open > 1; --open) // seize au plus : la position serait refusée
-            c.closeTab(0);
         c.setPosition("r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5Q2/PPPP1PPP/RNB1K1NR b KQkq - 0 3", false);
         QElapsedTimer clock;
         clock.start();

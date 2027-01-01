@@ -37,7 +37,7 @@ TDialog {
         }
         RowLayout {
             visible: root.played > 0; Layout.fillWidth: true; spacing: 8
-            TabBar {
+            TTabBar {
                 id: view; objectName: "playoutsView"; background: null
                 TTabButton { text: qsTr("Coups"); width: implicitWidth + 16 }
                 TTabButton { text: qsTr("Parties"); width: implicitWidth + 16 }

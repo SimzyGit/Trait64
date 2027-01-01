@@ -1129,6 +1129,21 @@ int main() {
                       "CQL describes the next move and what it takes");
                 check(game("move previous from Q to f7 mate") && !game("move previous from K"), "CQL reads the move just played");
                 check(game("line --> Bc4 --> . --> Qh5") && !game("line --> Qh5 --> Qh5 --> Qh5"), "CQL follows a line of positions");
+                check(game("path B--c4 n-- Q--h5 . -- Q[x]f7(mate)") && !game("path B--c4 Q--h5"),
+                      "CQL follows a path of moves");
+                check(game("path --* Q[x]f7 mate") && game("initial path --{7} mate") && !game("initial path --{6} mate") &&
+                          game("path (P-- p--) (--c4)") && !game("path ([x])+ --"),
+                      "CQL repeats the steps of a path");
+                check(game("path e2--e4 e7--e5 {#a == 16}") && !game("path e2--e4 e7--e5 {#a == 15}"),
+                      "CQL checks a position along a path");
+                const auto echo = t64::parsePgn("1.Nf3 (1.Nc3 d5 2.d4 Nf6 3.Bf4) 1...d5 2.d4 Nf6 3.Bf4 e6 *").front();
+                check(t64::cql::Query("echo (x y) in all {consecutivemoves (x y) == 4}").matches(echo) &&
+                          !t64::cql::Query("echo (x y) in all consecutivemoves 5 100 (x y)").matches(echo),
+                      "CQL finds the moves two lines share");
+                check(game("initial path --* == 7") && game("path lastposition Q--h5 --:move from Q to f7"),
+                      "CQL counts the moves of a path");
+                check(game("Q[x]p(mate)") && game("B--") && !game("b--") && !game("P--=Q") && !game("N[x]"),
+                      "CQL writes a move the way players do");
                 check(game("find mate") && game("player \"Anand\" elo > 2600 mate") && !game("result \"0-1\""),
                       "CQL reads the headers and looks ahead");
                 check(game("flipcolor {q attacks K}") && !game("power A > 60"), "CQL turns the board round and weighs pieces");

@@ -18,7 +18,7 @@ TDialog {
     function statusText(status) {
         return ({paused:qsTr("En pause"), running:qsTr("Interrompu ou actif dans une autre instance"), failed:qsTr("À reprendre après correction"), completed:qsTr("Terminé")})[status] || status
     }
-    function size(bytes) { return (bytes / 1048576).toFixed(1) + " Mio" }
+    function size(bytes) { return (bytes / 1048576).toLocaleString(Qt.locale(), "f", 1) + " Mio" }
     ScrollView {id:importsViewport;anchors.fill:parent;contentWidth:availableWidth;clip:true;ScrollBar.horizontal.policy:ScrollBar.AlwaysOff
 ColumnLayout {width:importsViewport.availableWidth;height:Math.max(importsViewport.availableHeight,implicitHeight);
          spacing: 12

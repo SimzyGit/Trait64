@@ -22,7 +22,7 @@ ColumnLayout {
     property string removeId: ""
     property string removeTitle: ""
     property var received: []
-    function sizeText(bytes, approx) { return bytes > 0 ? (bytes / 1048576).toFixed(1) + " Mio" : approx > 0 ? "≈ " + Math.round(approx / 1048576) + " Mio" : qsTr("Taille indiquée au téléchargement") }
+    function sizeText(bytes, approx) { return bytes > 0 ? (bytes / 1048576).toLocaleString(Qt.locale(), "f", 1) + " Mio" : approx > 0 ? "≈ " + Math.round(approx / 1048576) + " Mio" : qsTr("Taille indiquée au téléchargement") }
     function refresh() { received = engines ? [] : backend.receivedArchives() }
     onVisibleChanged: if (visible) refresh()
     Component.onCompleted: refresh()

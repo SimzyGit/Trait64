@@ -7,7 +7,7 @@ Trait64 est un logiciel de bureau et de téléphone en un seul programme, sans s
 | Module | Rôle | Dépend de |
 |---|---|---|
 | `libs/core` | Règles, arbre, PGN, EPD, CQL, livres, motifs, FSRS, classements, vidéo ; C++ sans Qt | rien |
-| `libs/database` | SQLite (schéma 20), index de positions, répertoires, statistiques, SCID, ChessBase, En Croissant | cœur, Qt SQL |
+| `libs/database` | SQLite (schéma 21), index de positions, répertoires, statistiques, SCID, ChessBase, En Croissant | cœur, Qt SQL |
 | `libs/engine` | UCI asynchrone, comparaison, tournois, analyse profonde | cœur |
 | `libs/analysis` | File d’analyses reprenable, dans son propre fil | base, moteurs |
 | `libs/content` | Catalogue, livres PDF et EPUB, tournois en direct, Syzygy, synchronisation chiffrée | cœur, réseau |

@@ -148,7 +148,7 @@ ColumnLayout {width:root.availableWidth;height:Math.max(root.availableHeight,imp
                 Row {x:20;spacing:10;visible:!!root.profile.name
                     readonly property int reviewed:(root.profile.review||{}).games||0
                     Label {anchors.verticalCenter:parent.verticalCenter;color:root.p.muted
-                           text:parent.reviewed>0?controller.counted(qsTr("%1 partie(s) passée(s) au moteur, précision %2 %").arg(parent.reviewed).arg(((root.profile.review||{}).all||0).toFixed(1)))
+                           text:parent.reviewed>0?controller.counted(qsTr("%1 partie(s) passée(s) au moteur, précision %2 %").arg(parent.reviewed).arg(((root.profile.review||{}).all||0).toLocaleString(Qt.locale(), "f", 1)))
                                                  :qsTr("Aucune partie de ce joueur n’est encore passée au moteur.")}
                     TButton {objectName:"reviewPlayer";text:qsTr("Analyser ses parties");enabled:!root.backend.busy
                              onClicked:root.backend.reviewPlayer(root.profile.name,14)}
@@ -167,10 +167,10 @@ ColumnLayout {width:root.availableWidth;height:Math.max(root.availableHeight,imp
                             width:150*root.p.textScale;height:skillCell.implicitHeight+16;radius:8;color:root.p.panel
                             Column {id:skillCell;x:8;y:8;width:parent.width-16;spacing:2
                                 Label {text:modelData.label;color:root.p.muted;font.pixelSize:Math.round(11*root.p.textScale)}
-                                Label {text:mine===undefined||mine===null?"—":mine.toFixed(1)+" %";font.bold:true
+                                Label {text:mine===undefined||mine===null?"—":mine.toLocaleString(Qt.locale(), "f", 1)+" %";font.bold:true
                                        font.pixelSize:Math.round(18*root.p.textScale)
                                        color:mine!==undefined&&mine!==null&&theirs!==undefined&&theirs!==null?(mine>=theirs?controller.preferences.good:controller.preferences.bad):root.p.foreground}
-                                Label {visible:theirs!==undefined&&theirs!==null;text:qsTr("Adversaires : %1").arg((theirs||0).toFixed(1)+" %")
+                                Label {visible:theirs!==undefined&&theirs!==null;text:qsTr("Adversaires : %1").arg((theirs||0).toLocaleString(Qt.locale(), "f", 1)+" %")
                                        color:root.p.muted;font.pixelSize:Math.round(10*root.p.textScale)}
                             }
                         }

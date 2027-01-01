@@ -294,6 +294,8 @@ La **loupe**, en haut, trouve n'importe quelle fonction par son nom ; la roue de
 
 - **Depuis une autre application** : partagez un PGN ou un lien Lichess vers Trait64, ou ouvrez un fichier `.pgn` : la partie s'ouvre.
 - **Appui long sur l'icône** : puzzle du jour, partie, scan d'un diagramme, pendule. Un widget « Puzzle du jour » se pose aussi sur l'écran d'accueil.
+- **Widgets** : prochaine ronde, cartes du jour et Elo se posent sur l'écran d'accueil, à côté du puzzle du jour. Ils se mettent à jour quand Trait64 est ouvert.
+- **Saisie rapide** (*Parties → Saisie rapide*) : recopier une partie d'une seule main, la pièce puis la case.
 - **Batterie** : le moteur s'arrête quand vous quittez l'application ; *Paramètres → Cœurs utilisés* le rend plus sobre.
 - **Rappel quotidien** : *Paramètres → Rappel quotidien* choisit l'heure. La notification ne part que s'il reste des cartes à réviser.
 - **Tablette** : en paysage, les onglets passent sur le côté et l'accueil se range sur deux colonnes.
@@ -311,6 +313,7 @@ La **loupe**, en haut, trouve n'importe quelle fonction par son nom ; la roue de
 *Affichage → Pièces, échiquier et couleurs* règle les pièces, les couleurs, la taille, les sons, les flèches du moteur et le mode *À l'aveugle*. *Affichage → Raccourcis clavier* change les touches. *Affichage → Pièces en prise* entoure de rouge ce qu'une prise gagnerait.
 
 - **Clavier et lecteurs d'écran** : *Tab* amène le focus sur l'échiquier ; les flèches promènent un cadre de case en case, *Entrée* ou *Espace* choisissent la pièce puis sa case d'arrivée, *Échap* rend la main. Chaque case est annoncée (« e4, pion blanc »).
+- **Composer ma barre** (*Affichage → Composer ma barre…*) : les commandes que vous utilisez le plus, visibles dans tous les onglets.
 - **Panneaux à la souris, comme dans Scid** : chaque panneau de l'analyse (notation, arbre, livre, Lichess, notes, moteur, courbe) a un onglet. Glissez-le sur une autre pile pour l'y ranger en onglet, au-dessus ou au-dessous d'elle pour l'empiler, ou sur le bord gauche, le bord droit ou le bas de l'analyse pour ouvrir une nouvelle colonne. Les poignées entre les piles règlent leur hauteur. Le menu ⋯ d'une pile ferme ou détache le panneau ; *Affichage → Panneaux* les réaffiche et rétablit la disposition d'origine.
 - **Lignes du moteur** : de 1 à 100, comme dans ChessBase. Les boutons − et + du panneau Moteur les changent pendant l'analyse ; plus de lignes coûtent de la profondeur.
 - **Deux échiquiers côte à côte** (*Affichage → Deux échiquiers côte à côte*) : le panneau *Second échiquier* montre une autre étude ouverte à gauche du principal. Le moteur, l'arbre et la notation suivent l'échiquier actif ; un clic sur le second (ou *Rendre actif*) les échange.
@@ -422,6 +425,9 @@ La page *Études* montre l'arborescence de votre dossier de PGN : dossiers à d�
 - **Fiche à imprimer…** (*Mes répertoires*) : vos lignes sur une ou deux pages, à relire avant une ronde, avec les positions que vous oubliez.
 - **Contre la montre** (*Mes répertoires*) : le plus de coups retrouvés en une, trois ou cinq minutes ; trois erreurs arrêtent la course.
 - **Nouveau dans vos lignes** (accueil) : à chaque import, les coups nouveaux des joueurs forts qui tombent dans vos répertoires.
+- **Examiner…** (*Mes répertoires*) : en une seule liste, les lignes que le moteur réfute, celles que vous oubliez ou ne jouez jamais, et les réponses qui manquent. *Faire juger par le moteur* continue pendant que vous travaillez, et Trait64 prévient quand une nouvelle version du moteur change d'avis.
+- **Avant la partie** (*Préparer un joueur → Face à mon répertoire*) : dix positions à revoir, celles que cet adversaire a le plus de chances de vous jouer.
+- **Sa fiche FIDE** (*Préparer un joueur → Fiche FIDE*) : sa forme, ses résultats avec chaque couleur et ses derniers tournois, même si ses parties ne sont nulle part.
 
 ## Lire et annoter un livre
 
@@ -435,7 +441,7 @@ La page *Études* montre l'arborescence de votre dossier de PGN : dossiers à d�
 - **Coups et diagrammes** : cliquez un coup imprimé, la partie se joue jusque-là ; cliquez un diagramme, sa position s'affiche. Elle paraît en vignette ; *Voir sur l'échiquier* vous y mène.
 - **À côté de l'échiquier** : le livre se range à gauche de l'analyse. *Ajouter à l'étude* y met en variante les coups cliqués ; *Exercices* cache la suite de la page sous un diagramme.
 - **Convertir en étude** : tire du livre ses parties et ses variantes, dans une étude à part. Chaque partie devient un chapitre, avec ses joueurs quand ils sont écrits. Le résultat dépend de la mise en page du livre : relisez-le.
-- **Livres scannés** : une page qui n'est qu'une image se lit au premier clic, si Tesseract (gratuit) est installé sur l'ordinateur. En cas de doute, comparez avec la page.
+- **Livres scannés** : une page qui n'est qu'une image se lit au premier clic, si Tesseract (gratuit) est installé sur l'ordinateur ; l'application Android l'embarque. En cas de doute, comparez avec la page.
 
 ## S'entraîner
 
@@ -469,6 +475,11 @@ Après un mauvais coup dans un puzzle ou une carte, le coup tenté est fléché 
 - **À l'oreille** (*Calcul de tête*) : la position est dite à voix haute, sans échiquier ; donnez le coup au micro ou au clavier.
 - **Préparer un tournoi** : la date et votre rythme suffisent ; Trait64 répartit le travail des semaines qui restent, et le programme du jour s'affiche à l'accueil.
 - **Mes élèves et Mes devoirs** : l'entraîneur compose un devoir et envoie le fichier `.t64d` comme il veut. L'élève le fait dans Trait64 et renvoie ses réponses dans un autre fichier. Rien ne passe par un serveur.
+- **Plan de la semaine** (*Ctrl K*) : indiquez vos minutes de chaque jour ; Trait64 les répartit entre vos fautes, vos lignes à revoir et votre domaine le plus faible.
+- **Calcul progressif** (*Calcul de tête*) : toute la combinaison sans qu'une pièce bouge, un coup de plus à chaque palier.
+- **Le seul coup qui tient** (*Calcul de tête*) : une position sous pression, un seul coup la sauve.
+- **Gérer son temps** (*Calcul de tête*) : huit positions et une seule pendule ; le bilan montre où vos secondes sont passées.
+- **Composition** (*Calcul de tête*) : mats directs, aidés et inverses. Les études d'auteurs se jouent contre le moteur dans *Finales à jouer*.
 
 ## Vos progrès
 
@@ -484,6 +495,13 @@ La page *Profils* réunit sous un seul nom vos comptes Lichess et Chess.com (*Fi
 
 - **Statistiques d'un profil** (page Profils, onglet *Statistiques*) : tous les comptes du profil réunis, sa force par cadence (dernier classement inscrit et moyenne des vingt derniers, plus ses classements FIDE), sa performance par ouverture (formule FIDE) et sa régularité semaine par semaine sur douze semaines.
 - **Mes tournois FIDE sans parties retransmises** (page Profils, onglet *Performances FIDE*) : indiquez d'abord votre identifiant FIDE dans le profil, puis *Reprendre mes tournois FIDE*. Trait64 lit sur le site de la FIDE chacune de vos parties classées : adversaire, Elo, résultat, coefficient K et variation publiée. Une partie déjà dans votre base n'est comptée qu'une fois. Le classique, le rapide et le blitz ont chacun leur performance. Seul votre identifiant FIDE est envoyé, et seulement quand vous le demandez ; relancez chaque mois pour lire les nouvelles fiches.
+- **Saisir les coups d'une partie FIDE** : dans l'onglet *Tournois*, cliquez sur une partie non retransmise ; ses joueurs, sa ronde et son résultat sont déjà remplis.
+- **Chaque mois** : cochez *Relire ma fiche chaque mois et m'annoncer la variation*. La courbe montre votre classement FIDE mois par mois, et un tournoi où vous remplissez les conditions d'une norme le signale.
+- **Et si je finis à…** (*Calculateur Elo et normes*) : l'Elo et la performance que donnerait chaque score final.
+- **Elo national** : la FFE ou l'USCF, à côté du classement FIDE. *Modifier* le profil pour se retrouver par son nom ou son numéro.
+- **Heure et fatigue** (onglet *Statistiques*) : vos résultats et vos fautes selon l'heure, la ronde, et juste après une défaite.
+- **Comparer** : deux périodes, ou vos parties en ligne et celles devant l'échiquier. *Enregistrer le rapport du mois* en fait un PDF.
+- **Parties sauvées** : vos positions perdues tenues jusqu'au bout, à rejouer contre le moteur ; les avantages gâchés ont la même liste.
 - **Filtres** : période, cadence, couleur, force de l'adversaire, fin de partie, compte. Toute la page se recalcule ; *Tout afficher* revient en arrière.
 - **Vos pires ouvertures** : celles où vous marquez moins de points que l'écart d'Elo ne le promettait, au moins cinq parties jouées. *Travailler* les fait répéter contre Maia.
 - **Comment vos parties finissent** : mat, temps, abandon ou nulle, par cadence. Lichess n'écrit pas les abandons : une partie finie sans mat ni chute au temps en est un.
@@ -501,6 +519,7 @@ La page *Profils* réunit sous un seul nom vos comptes Lichess et Chess.com (*Fi
 - **Ligue** : neuf rivaux inventés à peu près de votre force, une partie par ronde quand vous voulez, un classement qui bouge. Les deux premiers montent, les deux derniers descendent.
 - **Règle spéciale** (fenêtre *Jouer*) : un adversaire qui perd 50 Elo à chaque coup, ou un autre que vos bons coups affaiblissent.
 - **Style** (même liste) : l'attaquant vise votre roi, le défenseur échange, le piégeur tend des appâts.
+- **Armageddon** (fenêtre *Jouer*) : les Noirs ont moins de temps, mais la nulle leur suffit.
 - **Jouer sur Lichess** : avec votre compte, cherchez un adversaire, défiez un ami ou l'ordinateur de Lichess. La première fois, *Autoriser mon compte* ouvre le navigateur. Le moteur reste coupé pendant la partie ; à la fin, elle s'ouvre dans l'analyse.
 - **Indice** : cerne la pièce à jouer.
 - **À la fin** : le résultat, le tournant de la partie, la revanche couleurs inversées, et votre faute à rejouer contre le moteur.
@@ -511,6 +530,7 @@ La page *Profils* réunit sous un seul nom vos comptes Lichess et Chess.com (*Fi
 - **Tournois à venir** (*Base → Tournois à venir…*) : la liste déclarée à la FIDE, par pays, avec les dates, la ville et la cadence. Un clic ouvre la page officielle ; *Agenda* l'enregistre pour votre calendrier.
 - **Arènes Lichess** (*Base → Arènes Lichess…*) : la liste des arènes en cours et à venir. Inscrivez-vous et gardez *Jouer sur Lichess* ouvert : chaque partie s'y ouvre. Les moteurs sont coupés pendant que vous jouez.
 - **Carnet de tournoi** (*Base → Carnet de tournoi…*) : sommeil, forme, humeur et résultat de chaque ronde, en une minute. Après cinq rondes de chaque côté, il compare vos résultats.
+- **Ma prochaine ronde** (*Ctrl K*) : jour, heure, adversaire ; l'accueil et le widget du téléphone la rappellent, et *Préparer l'adversaire* ouvre sa fiche.
 - **Interclubs** : votre équipe et ses Elo ; Trait64 propose la composition, vérifie l'ordre des échiquiers et tient le score du match et de la saison.
 
 ## Sauvegardes et mises à jour

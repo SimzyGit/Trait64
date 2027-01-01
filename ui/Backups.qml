@@ -14,7 +14,7 @@ TDialog {
     width:Math.min(680,parent.width-32);height:Math.min(620,parent.height-32)
     function refresh(){rows=backend.backups()}
     function kindText(kind){return kind==="auto"?qsTr("Automatique"):kind==="update"?qsTr("Avant une mise à jour"):kind==="restore"?qsTr("Avant une restauration"):kind==="repair"?qsTr("Avant une réparation"):qsTr("Avant une migration")}
-    function sizeText(bytes){return bytes>=1073741824?qsTr("%1 Go").arg((bytes/1073741824).toFixed(1)):bytes>=1048576?qsTr("%1 Mo").arg((bytes/1048576).toFixed(1)):qsTr("%1 Ko").arg(Math.max(1,Math.round(bytes/1024)))}
+    function sizeText(bytes){return bytes>=1073741824?qsTr("%1 Go").arg((bytes/1073741824).toLocaleString(Qt.locale(), "f", 1)):bytes>=1048576?qsTr("%1 Mo").arg((bytes/1048576).toLocaleString(Qt.locale(), "f", 1)):qsTr("%1 Ko").arg(Math.max(1,Math.round(bytes/1024)))}
     onOpened:refresh()
     ColumnLayout {
         anchors.fill:parent;spacing:10

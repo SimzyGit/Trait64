@@ -12,8 +12,9 @@
 // Les positions d'une partie se rangent par empreinte, donc n'importe où dans l'index. Une
 // partie après l'autre, un import réécrivait ainsi presque toute la base à chaque lot : dix
 // gigaoctets pour 15 000 parties dans une base qui en compte 450 000. Il les dépose
-// maintenant à la suite dans trois tables d'attente, puis arrange() les verse triées : chaque
-// page de l'index n'est réécrite qu'une fois.
+// maintenant à la suite dans une table d'attente, puis arrange() les verse triées : chaque page
+// de l'index n'est réécrite qu'une fois. Une partie y tient sur une seule ligne, son contenu en
+// JSON : les fils de lecture l'écrivent, et SQLite ne le déplie qu'au moment de trier.
 //
 // Deux règles tiennent à tout instant, coupure comprise :
 //  - les statistiques d'ouverture comptent exactement les lignes de `positions` ;
@@ -28,19 +29,51 @@ constexpr qint64 firstKey = std::numeric_limits<qint64>::min(), lastKey = std::n
 void Database::createIncomingTables() {
     sql("CREATE TABLE IF NOT EXISTS incoming_games(game_id INTEGER PRIMARY KEY REFERENCES games(id) ON DELETE "
         "CASCADE,result TEXT,deleted INTEGER NOT NULL)");
-    sql("CREATE TABLE IF NOT EXISTS incoming_positions(game_id INTEGER NOT NULL,ply INTEGER NOT NULL,key INTEGER "
-        "NOT NULL,uci TEXT,san TEXT,PRIMARY KEY(game_id,ply)) WITHOUT ROWID");
-    sql("CREATE TABLE IF NOT EXISTS incoming_signatures(game_id INTEGER NOT NULL,pawns INTEGER NOT NULL,material "
-        "INTEGER NOT NULL,late INTEGER NOT NULL,PRIMARY KEY(game_id,pawns,material)) WITHOUT ROWID");
-    // Le numéro d'une partie supprimée peut resservir : ses lignes partent avec elle.
+    // positions : [[empreinte, coup suivant, sa notation], …] par demi-coup ;
+    // signatures : [[pions, matériel, passé l'horizon], …].
+    sql("CREATE TABLE IF NOT EXISTS incoming_rows(game_id INTEGER PRIMARY KEY,positions TEXT NOT NULL,signatures "
+        "TEXT NOT NULL)");
+    // Jusqu'à la 1.18, une ligne par position : un import interrompu a pu en laisser.
+    QSqlQuery old(db_);
+    old.prepare("SELECT COUNT(*) FROM sqlite_schema WHERE type='table' AND name IN "
+                "('incoming_positions','incoming_signatures')");
+    run(old);
+    if (old.next() && old.value(0).toInt() == 2) {
+        old.finish();
+        sql("DROP TRIGGER IF EXISTS incoming_remove");
+        sql("INSERT OR IGNORE INTO incoming_rows SELECT game_id,(SELECT json_group_array(json_array(key,uci,san)) "
+            "FROM (SELECT key,uci,san FROM incoming_positions p WHERE p.game_id=i.game_id ORDER BY ply)),(SELECT "
+            "json_group_array(json_array(pawns,material,late)) FROM incoming_signatures s WHERE "
+            "s.game_id=i.game_id) FROM incoming_games i");
+        sql("DROP TABLE incoming_positions");
+        sql("DROP TABLE incoming_signatures");
+    }
+    // Le numéro d'une partie supprimée peut resservir : sa ligne part avec elle.
     sql("CREATE TRIGGER IF NOT EXISTS incoming_remove AFTER DELETE ON incoming_games BEGIN DELETE FROM "
-        "incoming_positions WHERE game_id=OLD.game_id; DELETE FROM incoming_signatures WHERE game_id=OLD.game_id; END");
+        "incoming_rows WHERE game_id=OLD.game_id; END");
     // La tranche en cours de versement : ses parties vont jusqu'à `upto`, ses positions sont
     // déjà versées avant `next`.
     sql("CREATE TABLE IF NOT EXISTS incoming_slice(id INTEGER PRIMARY KEY CHECK(id=1),upto INTEGER NOT NULL,next "
         "INTEGER NOT NULL)");
     sql("CREATE TRIGGER IF NOT EXISTS incoming_update AFTER UPDATE OF result,deleted ON games BEGIN UPDATE "
         "incoming_games SET result=NEW.result,deleted=NEW.deleted WHERE game_id=NEW.id; END");
+}
+
+// Les lignes d'une partie telles que la table d'attente les garde. Un coup en notation ne
+// contient ni guillemet ni barre oblique inverse.
+void Database::Prepared::pack() {
+    const auto text = [](const QString &one) { return one.isNull() ? QString("null") : '"' + one + '"'; };
+    packedMoves.reserve(qsizetype(moves.size()) * 40);
+    for (const auto &move : moves)
+        packedMoves += (packedMoves.isEmpty() ? "[[" : ",[") + QString::number(move.key) + ',' + text(move.uci) + ',' +
+                       text(move.san) + ']';
+    for (const auto &[signature, late] : signatures)
+        packedSignatures += (packedSignatures.isEmpty() ? "[[" : ",[") + QString::number(signature.first) + ',' +
+                            QString::number(signature.second) + (late ? ",1]" : ",0]");
+    for (const auto material : materials)
+        packedMaterials += (packedMaterials.isEmpty() ? "[" : ",") + QString::number(material);
+    for (auto *list : {&packedMoves, &packedSignatures, &packedMaterials})
+        *list += list->isEmpty() ? "[]" : "]";
 }
 
 // Une phase d'import : plus de mémoire, moins de synchronisations. Voir runImportJob.
@@ -178,8 +211,9 @@ bool Database::arrange(const std::function<bool(qint64, qint64)> &progress, int 
             sql("DROP TABLE IF EXISTS temp.slice_signatures");
             sql(QString("CREATE TEMP TABLE slice_signatures(pawns INTEGER,material INTEGER,late INTEGER,game_id "
                         "INTEGER,PRIMARY KEY(pawns,material,game_id)) WITHOUT ROWID"));
-            ask("INSERT INTO temp.slice_signatures SELECT pawns,material,late,game_id FROM incoming_signatures "
-                  "WHERE game_id<=? ORDER BY 1,2,4",
+            ask("INSERT INTO temp.slice_signatures SELECT json_extract(e.value,'$[0]'),json_extract(e.value,'$[1]'),"
+                  "json_extract(e.value,'$[2]'),r.game_id FROM incoming_rows r CROSS JOIN json_each(r.signatures) e "
+                  "WHERE r.game_id<=? ORDER BY 1,2,4",
                   {upto});
             // Rejouées après une coupure, les signatures déjà versées sont ignorées.
             if (!pieces("slice_signatures", "pawns", firstKey, 0.4, 0.1, games, [&](qint64 from, qint64 to) {
@@ -199,8 +233,9 @@ bool Database::arrange(const std::function<bool(qint64, qint64)> &progress, int 
         sql("DROP TABLE IF EXISTS temp.slice_positions");
         sql("CREATE TEMP TABLE slice_positions(key INTEGER,game_id INTEGER,ply INTEGER,uci TEXT,san TEXT,PRIMARY "
             "KEY(key,game_id,ply)) WITHOUT ROWID");
-        ask("INSERT INTO temp.slice_positions SELECT key,game_id,ply,uci,san FROM incoming_positions WHERE "
-              "game_id<=? AND key>=? ORDER BY 1,2,3",
+        ask("INSERT INTO temp.slice_positions SELECT json_extract(e.value,'$[0]') AS k,r.game_id,e.key,"
+              "json_extract(e.value,'$[1]'),json_extract(e.value,'$[2]') FROM incoming_rows r CROSS JOIN "
+              "json_each(r.positions) e WHERE r.game_id<=? AND k>=? ORDER BY 1,2,3",
               {upto, next});
         if (!pieces("slice_positions", "key", next, 0.4, 0.55, games, [&](qint64 from, qint64 to) {
                 // Une position répétée ne compte qu'une fois par partie, comme dans creditOpeningStats.
@@ -225,7 +260,7 @@ bool Database::arrange(const std::function<bool(qint64, qint64)> &progress, int 
         }
         // Tout est versé : l'attente se vide avec le dernier morceau, d'un seul tenant.
         begin();
-        for (const char *table : {"incoming_positions", "incoming_signatures", "incoming_games"})
+        for (const char *table : {"incoming_rows", "incoming_games"})
             ask(QString("DELETE FROM %1 WHERE game_id<=?").arg(table), {upto});
         ask("DELETE FROM incoming_slice");
         commit();

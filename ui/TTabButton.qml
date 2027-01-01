@@ -5,6 +5,10 @@ import QtQuick.Controls
 TabButton {
     id: control
     implicitHeight: Math.max((touch?40:26)*controller.preferences.uiScale,contentItem.implicitHeight+10)
+    // La largeur compte le gras, sinon choisir un onglet ferait bouger les autres.
+    implicitWidth: Math.ceil(bold.width) + 2 * contentItem.leftPadding + leftPadding + rightPadding
+    width: implicitWidth + (TabBar.tabBar ? TabBar.tabBar.spare : 0)
+    TextMetrics { id: bold; text: control.text; font.family: control.font.family; font.pixelSize: control.font.pixelSize; font.weight: Font.DemiBold }
     font.pixelSize: Math.round((touch?14:12)*controller.preferences.textScale)
     readonly property bool touch: !!controller.preferences.touch
     hoverEnabled: true

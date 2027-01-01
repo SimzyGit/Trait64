@@ -55,6 +55,7 @@ void Controller::judgeRepertoire(qint64 id) {
         emit message(tr("Choisissez d’abord un moteur."), true);
         return;
     }
+    judging_.waitForFinished(); // l'examen d'un autre répertoire, déjà prié de s'arrêter
     stopJudging_ = std::make_shared<std::atomic_bool>(false);
     if (repertoireExam_["repertoire"].toLongLong() != id)
         repertoireExam_ = {{"repertoire", id}};
@@ -111,7 +112,9 @@ void Controller::judgeRepertoire(qint64 id) {
             if (!stop->load())
                 problem = QString::fromUtf8(e.what());
         }
-        QMetaObject::invokeMethod(this, [this, id, problem] {
+        QMetaObject::invokeMethod(this, [this, id, problem, stop] {
+            if (stop != stopJudging_) // un autre examen a pris la suite
+                return;
             repertoireExam_["judging"] = false;
             repertoireExam_["outdated"] = 0;
             if (repertoireExam_["repertoire"].toLongLong() == id)

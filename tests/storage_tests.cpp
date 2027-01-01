@@ -3151,7 +3151,7 @@ int main(int argc, char **argv) {
                                "))+(SELECT COUNT(*) FROM (" + kept + " EXCEPT " + fresh +
                                "))+(SELECT COUNT(*) FROM games WHERE id NOT IN(SELECT game_id FROM positions))+"
                                "(SELECT COUNT(*) FROM games WHERE id NOT IN(SELECT game_id FROM game_signatures))+"
-                               "(SELECT COUNT(*) FROM incoming_positions)+(SELECT COUNT(*) FROM incoming_signatures)+"
+                               "(SELECT COUNT(*) FROM incoming_rows)+"
                                "(SELECT COUNT(*) FROM incoming_games)+(SELECT COUNT(*) FROM incoming_slice)") &&
                         q.next())
                         wrong = q.value(0).toInt();
@@ -3258,6 +3258,47 @@ int main(int argc, char **argv) {
             for (const char *table : {"positions", "game_signatures", "opening_stats", "game_material",
                                       "variation_positions", "game_themes", "player_counts"})
                 check(rows(direct, table) == rows(batch, table), "Batched and direct indexes are identical");
+            // Une attente laissée par la 1.18, une ligne par position, se range comme les autres.
+            {
+                const auto path = dir.filePath("incoming-1.18.sqlite");
+                {
+                    t64::Database db(path);
+                    db.save(before);
+                    db.runImportJob(db.createImportJob(pgn), [](const t64::ImportProgress &p) { return !p.arranging; },
+                                    {}, 20, 1);
+                }
+                {
+                    auto raw = QSqlDatabase::addDatabase("QSQLITE", "incoming-old");
+                    raw.setDatabaseName(path);
+                    raw.open();
+                    QSqlQuery q(raw);
+                    for (const char *step :
+                         {"DROP TRIGGER incoming_remove",
+                          "CREATE TABLE incoming_positions(game_id INTEGER NOT NULL,ply INTEGER NOT NULL,key INTEGER NOT "
+                          "NULL,uci TEXT,san TEXT,PRIMARY KEY(game_id,ply)) WITHOUT ROWID",
+                          "CREATE TABLE incoming_signatures(game_id INTEGER NOT NULL,pawns INTEGER NOT NULL,material "
+                          "INTEGER NOT NULL,late INTEGER NOT NULL,PRIMARY KEY(game_id,pawns,material)) WITHOUT ROWID",
+                          "CREATE TRIGGER incoming_remove AFTER DELETE ON incoming_games BEGIN DELETE FROM "
+                          "incoming_positions WHERE game_id=OLD.game_id; DELETE FROM incoming_signatures WHERE "
+                          "game_id=OLD.game_id; END",
+                          "INSERT INTO incoming_positions SELECT r.game_id,e.key,json_extract(e.value,'$[0]'),"
+                          "json_extract(e.value,'$[1]'),json_extract(e.value,'$[2]') FROM incoming_rows r,"
+                          "json_each(r.positions) e",
+                          "INSERT INTO incoming_signatures SELECT r.game_id,json_extract(e.value,'$[0]'),"
+                          "json_extract(e.value,'$[1]'),json_extract(e.value,'$[2]') FROM incoming_rows r,"
+                          "json_each(r.signatures) e",
+                          "DROP TABLE incoming_rows"})
+                        check(q.exec(step), "An old waiting list");
+                }
+                QSqlDatabase::removeDatabase("incoming-old");
+                {
+                    t64::Database db(path);
+                    check(db.incomingGames() == 60 && db.arrange(), "An old waiting list is arranged");
+                }
+                check(!differences(path), "An old waiting list loses nothing");
+                for (const char *table : {"positions", "game_signatures", "opening_stats"})
+                    check(rows(path, table) == rows(direct, table), "An old waiting list gives the same indexes");
+            }
             // Coupé à chaque étape possible ; entre-temps on supprime, jette, corrige et réenregistre.
             for (int stop = 1; stop < 40; ++stop) {
                 const auto path = dir.filePath(QString("incoming-%1.sqlite").arg(stop));

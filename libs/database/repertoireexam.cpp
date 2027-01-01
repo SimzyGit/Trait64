@@ -211,7 +211,7 @@ QVariantList Database::likelyPositions(qint64 repertoire, const QStringList &nam
         QSqlQuery q(db_);
         q.setForwardOnly(true);
         q.prepare(QString("SELECT p.key,p.uci,COUNT(DISTINCT g.id) FROM games g CROSS JOIN positions p ON p.game_id=g.id WHERE g.deleted=0 AND %1 COLLATE "
-                          "NOCASE IN (%2) AND p.ply<50 AND p.ply%2=%3 AND p.uci<>'' GROUP BY p.key,p.uci")
+                          "NOCASE IN (%2) AND p.ply<50 AND (p.ply&1)=%3 AND p.uci<>'' GROUP BY p.key,p.uci")
                       .arg(graph.white ? "g.black" : "g.white", QStringList(names.size(), "?").join(','))
                       .arg(graph.white ? 1 : 0));
         for (const auto &name : names)

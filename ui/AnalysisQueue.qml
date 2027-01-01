@@ -102,9 +102,9 @@ TButton { text: qsTr("Pause"); enabled: root.job.status === "running" || root.jo
             }
         }
         Flow {Layout.fillWidth:true;spacing:8
-TButton { text: "←"; enabled: (root.queue.state.offset || 0) > 0; onClicked: root.queue.select(root.selectedId, root.queue.state.offset - 200) }
+TButton { text: "←"; Accessible.name: qsTr("Page précédente"); enabled: (root.queue.state.offset || 0) > 0; onClicked: root.queue.select(root.selectedId, root.queue.state.offset - 200) }
             Label { text: qsTr("Page ") + (root.queue.state.page || 1) }
-            TButton { text: "→"; enabled: !!root.queue.state.hasNext; onClicked: root.queue.select(root.selectedId, root.queue.state.offset + 200) }
+            TButton { text: "→"; Accessible.name: qsTr("Page suivante"); enabled: !!root.queue.state.hasNext; onClicked: root.queue.select(root.selectedId, root.queue.state.offset + 200) }
             TButton { text: qsTr("Vider le cache"); enabled: !!root.queue.state.ready; onClicked: root.queue.clearCache() }
             Item { Layout.fillWidth: true }
             TButton { text: qsTr("Ouvrir une copie"); enabled: (root.job.done || 0) > 0 && !root.backend.state.training; onClicked: { root.queue.openStudy(root.selectedId); root.close() } }

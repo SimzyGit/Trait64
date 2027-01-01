@@ -294,6 +294,8 @@ The **magnifier**, at the top, finds any feature by its name; the cogwheel opens
 
 - **From another app**: share a PGN or a Lichess link to Trait64, or open a `.pgn` file: the game opens.
 - **Long press on the icon**: daily puzzle, game, diagram scan, clock. A “Daily puzzle” widget can also be placed on the home screen.
+- **Widgets**: next round, today's cards and rating can sit on the home screen, next to the daily puzzle. They are refreshed when Trait64 is opened.
+- **Quick entry** (*Games → Quick entry*): copy out a game with one hand, the piece and then the square.
 - **Battery**: the engine stops when you leave the app; *Settings → Cores used* makes it lighter.
 - **Daily reminder**: *Settings → Daily reminder* sets the time. The notification only comes when cards are due.
 - **Tablet**: in landscape, the tabs move to the side and the home page uses two columns.
@@ -311,6 +313,7 @@ The **magnifier**, at the top, finds any feature by its name; the cogwheel opens
 *View → Pieces, board and colours* sets the pieces, colours, size, sounds, engine arrows and *Blindfold* mode. *View → Keyboard shortcuts* changes the keys. *View → Hanging pieces* circles in red what a capture would win.
 
 - **Keyboard and screen readers**: *Tab* moves focus to the board; the arrow keys move a frame from square to square, *Enter* or *Space* picks the piece then its destination, *Esc* leaves. Each square is announced (“e4, white pawn”).
+- **Build my toolbar** (*View → Build my toolbar…*): the commands you use most, visible in every tab.
 - **Panels by mouse, as in Scid**: each analysis panel (notation, tree, book, Lichess, notes, engine, graph) has a tab. Drag it onto another stack to file it as a tab, above or below a stack to stack it, or onto the left edge, right edge or bottom of the analysis to open a new column. The handles between stacks set their height. A stack's ⋯ menu closes or detaches the panel; *View → Panels* shows them again and restores the default layout.
 - **Engine lines**: 1 to 100, as in ChessBase. The − and + buttons of the Engine panel change them during analysis; more lines cost depth.
 - **Two boards side by side** (*View → Two boards side by side*): the *Second board* panel shows another open study to the left of the main one. The engine, tree and notation follow the active board; clicking the second one (or *Make active*) swaps them.
@@ -422,6 +425,9 @@ The *Studies* page shows the tree of your PGN folder: folders to expand, search,
 - **Sheet to print…** (*My repertoires*): your lines on one or two pages, to read before a round, with the positions you forget.
 - **Against the clock** (*My repertoires*): as many moves recalled as possible in one, three or five minutes; three mistakes end the run.
 - **New in your lines** (home page): with each import, the new moves by strong players that fall within your repertoires.
+- **Examine…** (*My repertoires*): in a single list, the lines the engine refutes, those you forget or never play, and the replies that are missing. *Ask the engine* carries on while you work, and Trait64 tells you when a new version of the engine changes its mind.
+- **Before the game** (*Prepare a player → Against my repertoire*): ten positions to review, the ones this opponent is most likely to play against you.
+- **Their FIDE record** (*Prepare a player → FIDE profile*): form, results with each colour and latest tournaments, even if none of their games can be found.
 
 ## Reading and annotating a book
 
@@ -435,7 +441,7 @@ The *Studies* page shows the tree of your PGN folder: folders to expand, search,
 - **Moves and diagrams**: click a printed move and the game is played up to it; click a diagram and its position appears. It shows in a small board; *See on the board* takes you there.
 - **Beside the board**: the book moves to the left of the analysis. *Add to the study* puts the clicked moves there as a variation; *Exercises* hides the rest of the page below a diagram.
 - **Convert into a study**: takes the games and variations out of the book into a separate study. Each game becomes a chapter, with its players when they are printed. The result depends on the book's layout: read it over.
-- **Scanned books**: a page that is only an image is read on the first click, if Tesseract (free) is installed on the computer. When in doubt, compare with the page.
+- **Scanned books**: a page that is only an image is read on the first click, if Tesseract (free) is installed on the computer; the Android app includes it. When in doubt, compare with the page.
 
 ## Training
 
@@ -469,6 +475,11 @@ After a wrong move in a puzzle or card, the move tried is drawn in red and what 
 - **By ear** (*Mental calculation*): the position is read aloud, without a board; give the move by voice or keyboard.
 - **Prepare for a tournament**: the date and your pace are enough; Trait64 spreads the work over the remaining weeks, and the day's programme appears on the home page.
 - **My students and My homework**: the coach puts together homework and sends the `.t64d` file any way they like. The student does it in Trait64 and sends the answers back in another file. Nothing goes through a server.
+- **Plan for the week** (*Ctrl K*): enter your minutes for each day; Trait64 spreads them between your mistakes, the lines to review and your weakest area.
+- **Step-by-step calculation** (*Mental calculation*): the whole combination without moving a piece, one move longer at each level.
+- **The only move that holds** (*Mental calculation*): a position under pressure, and a single move saves it.
+- **Managing your time** (*Mental calculation*): eight positions and one clock; the summary shows where your seconds went.
+- **Chess problems** (*Mental calculation*): direct mates, helpmates and selfmates. Studies by composers are played against the engine in *Endgames to play*.
 
 ## Your progress
 
@@ -484,6 +495,13 @@ The *Profiles* page gathers your Lichess and Chess.com accounts (*File → Liche
 
 - **Profile statistics** (Profiles page, *Statistics* tab): all the profile's accounts combined, strength by time control (latest recorded rating and average of the last twenty, plus FIDE ratings), performance by opening (FIDE formula) and activity week by week over twelve weeks.
 - **My FIDE tournaments without broadcast games** (Profiles page, *FIDE performance* tab): first enter your FIDE ID in the profile, then *Get my FIDE tournaments*. Trait64 reads each of your rated games on the FIDE site: opponent, rating, result, K-factor and published change. A game already in your library counts once. Standard, rapid and blitz each have their own performance. Only your FIDE ID is sent, and only when you ask; run it again each month to read the new sheets.
+- **Entering the moves of a FIDE game**: in the *Tournaments* tab, click a game that was not broadcast; its players, round and result are already filled in.
+- **Every month**: tick *Read my record every month and tell me the change*. The chart shows your FIDE rating month by month, and a tournament where you meet the conditions for a norm says so.
+- **What if I finish with…** (*Elo and norm calculator*): the rating and performance each final score would give.
+- **National rating**: FFE or USCF, next to the FIDE rating. *Edit* the profile to find yourself by name or number.
+- **Time and fatigue** (*Statistics* tab): your results and mistakes by time of day, by round, and right after a loss.
+- **Compare**: two periods, or your online games and those over the board. *Save the monthly report* turns it into a PDF.
+- **Games saved**: the lost positions you held to the end, to replay against the engine; spoiled advantages have the same kind of list.
 - **Filters**: period, time control, colour, opponent's strength, ending, account. The whole page is recomputed; *Show everything* goes back.
 - **Your worst openings**: those where you score less than the Elo gap promised, with at least five games. *Work on it* rehearses them against Maia.
 - **How your games end**: mate, time, resignation or draw, by time control. Lichess does not record resignations: a game that ends without mate or a flag is one.
@@ -501,6 +519,7 @@ The *Profiles* page gathers your Lichess and Chess.com accounts (*File → Liche
 - **League**: nine made-up rivals of about your strength, one game per round whenever you like, and a rating that moves. The top two go up, the bottom two go down.
 - **Special rule** (*Play* window): an opponent that loses 50 Elo with every move, or one that your good moves weaken.
 - **Style** (same list): the attacker goes for your king, the defender trades, the trapper sets out bait.
+- **Armageddon** (*Play* window): Black has less time, but a draw is enough.
 - **Play on Lichess**: with your account, find an opponent, challenge a friend or the Lichess computer. The first time, *Authorise my account* opens your browser. The engine stays off during the game, which then opens in the analysis.
 - **Hint**: circles the piece to move.
 - **At the end**: the result, the turning point, a rematch with colours swapped, and your mistake to replay against the engine.
@@ -511,6 +530,7 @@ The *Profiles* page gathers your Lichess and Chess.com accounts (*File → Liche
 - **Upcoming tournaments** (*Database → Upcoming tournaments…*): the list registered with FIDE, by country, with dates, city and time control. A click opens the official page; *Calendar* saves it for your calendar.
 - **Lichess arenas** (*Database → Lichess arenas…*): the list of current and upcoming arenas. Join one and keep *Play on Lichess* open: each game opens there. Engines are switched off while you play.
 - **Tournament journal** (*Database → Tournament journal…*): sleep, form, mood and result of each round, in a minute. After five rounds on each side, it compares your results.
+- **My next round** (*Ctrl K*): day, time, opponent; the home page and the phone widget remind you, and *Prepare for the opponent* opens their card.
 - **Team matches**: your team and its ratings; Trait64 suggests the line-up, checks the board order and keeps the score of the match and the season.
 
 ## Backups and updates

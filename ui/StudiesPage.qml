@@ -207,7 +207,7 @@ ColumnLayout {
                 // Deux façons de retrouver une étude : la liste de ce qui est dans la base,
                 // et le dossier du disque où vivent les fichiers. La seconde est celle
                 // d'En Croissant, et c'est celle qu'on a quand on arrive d'ailleurs.
-                TabBar {
+                TTabBar {
                     id: leftTabs
                     background: Rectangle {color: "transparent"; Rectangle {anchors.bottom: parent.bottom; width: parent.width; height: 1; color: palette.mid}}
                     Layout.fillWidth: true

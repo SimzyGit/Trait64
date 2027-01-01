@@ -55,7 +55,7 @@ TDialog {
                 : root.scan.running ? (root.scan.online ? qsTr("Position %1 sur %2 au plus, de la plus fréquente à la moins fréquente…").arg(root.scan.asked || 0).arg(root.scan.limit) : qsTr("Recherche…"))
                 : controller.counted(qsTr("%1 position(s) examinée(s).").arg(root.scan.asked || 0))
         }
-        TabBar {
+        TTabBar {
             id: section; Layout.fillWidth: true
             background: Rectangle {color: "transparent"; Rectangle {anchors.bottom: parent.bottom; width: parent.width; height: 1; color: palette.mid}}
             TTabButton {text: qsTr("Angles morts") + (root.current && root.scan.spots ? " · " + root.scan.spots.length : "")}

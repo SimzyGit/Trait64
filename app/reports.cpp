@@ -54,7 +54,7 @@ void Controller::exportMonthlyReport(int profileIndex, const QString &month, con
         readSheet(7, [names = profileNames(profileIndex), first](t64::Database &db) {
             const auto slice = monthSlice(first);
             QVariantList wasted;
-            for (const auto &game : db.wastedWins(names, 200))
+            for (const auto &game : db.wastedWins(names, 5000))
                 if (const auto date = game.toMap()["date"].toString(); date >= slice.from && date <= slice.to)
                     wasted << game;
             return QVariantMap{{"month", db.sliceReport(names, slice)},

@@ -240,6 +240,8 @@ Squares tracked(const Context &c, const Bound &bound) {
 
 struct Move final : Filter {
     Part from, to, promoted, captured;
+    std::shared_ptr<Filter> after; // « Q--h7(mate) » : ce qui doit être vrai une fois le coup joué
+    bool written = false, takes = false; // écrit « A--B » ; « B[x]h7 »
     bool previous = false, legal = false, castle = false, shortCastle = false, longCastle = false, enPassant = false,
          counted = false, primary = false, secondary = false;
     Value::Kind kind() const override { return counted ? Value::Number : Value::Set; }
@@ -267,9 +269,10 @@ struct Move final : Filter {
             if (!(aims & bit(landing)))
                 return false;
         }
-        if (captured) {
+        if (captured || takes) {
             const int taken = passing ? (a & ~7) + (b & 7) : castling ? -1 : b;
-            if (taken < 0 || board.at(chess::Square(taken)) == chess::Piece::NONE || !(captured->eval(c).set & bit(taken)))
+            if (taken < 0 || board.at(chess::Square(taken)) == chess::Piece::NONE ||
+                (captured && !(captured->eval(c).set & bit(taken))))
                 return false;
         }
         if (promoted) {
@@ -279,6 +282,13 @@ struct Move final : Filter {
                 return false;
         }
         return true;
+    }
+    // Le coup qui mène d'ici à `child`.
+    bool plays(Context &c, int child) const {
+        if (!fits(c, c.reader.game().nodes[size_t(child)].uci))
+            return false;
+        const Visit visit(c, child);
+        return !after || after->eval(c).ok;
     }
     Value eval(Context &c) const override {
         const auto &nodes = c.reader.game().nodes;
@@ -305,7 +315,7 @@ struct Move final : Filter {
         } else {
             const auto &next = nodes[size_t(c.node)].children;
             for (size_t i = 0; i < next.size(); ++i)
-                if (!(primary && i) && !(secondary && !i))
+                if (!(primary && i) && !(secondary && !i) && (!after || plays(c, next[i])))
                     note(nodes[size_t(next[i])].uci);
         }
         return counted ? Value::count(found) : Value::squares(origins);
@@ -368,6 +378,67 @@ struct Line final : Filter {
         const long length = fromNext ? moves(c, c.node, 0, 1, [&](int n, long l) { return n < 0 ? -1 : run(c, steps, 0, n, l, end); })
                                      : run(c, steps, 0, c.node, 0, end);
         return length < 0 ? Value::nothing(Value::Number) : Value::count(length);
+    }
+};
+
+// « path » : une suite de coups, et ce qui est vrai entre eux. « B[x]h7 check K[x]h7 N--g5 check ».
+struct Leg {
+    std::unique_ptr<Move> move;
+    Part filter; // l'un, l'autre, ou un groupe
+    std::vector<Leg> group;
+    int least = 1, most = 1;
+};
+struct Path final : Filter {
+    std::vector<Leg> legs;
+    bool primary = false, first = false, last = false;
+    Value::Kind kind() const override { return last ? Value::Position : Value::Number; }
+
+    using Then = std::function<bool(int node, long length)>; // vrai : inutile de chercher plus loin
+    bool run(Context &c, const std::vector<Leg> &list, size_t at, int node, long length, const Then &then) const {
+        return at == list.size() ? then(node, length)
+                                 : repeat(c, list[at], 0, node, length,
+                                          [&, at](int n, long l) { return run(c, list, at + 1, n, l, then); });
+    }
+    bool repeat(Context &c, const Leg &leg, int done, int node, long length, const Then &then) const {
+        if (!spend(c) || (done >= leg.least && then(node, length)))
+            return true;
+        if (done >= leg.most)
+            return false;
+        // Un tour qui ne joue aucun coup se répéterait sans fin.
+        const Then again = [&, done, length](int n, long l) {
+            return l == length && done >= leg.least ? false : repeat(c, leg, done + 1, n, l, then);
+        };
+        if (!leg.move && !leg.filter)
+            return run(c, leg.group, 0, node, length, again);
+        if (leg.filter) {
+            {
+                const Visit visit(c, node);
+                if (!leg.filter->eval(c).ok)
+                    return false;
+            }
+            return again(node, length);
+        }
+        const auto &next = c.reader.game().nodes[size_t(node)].children;
+        for (size_t i = 0; i < next.size() && !(primary && i); ++i) {
+            bool played;
+            {
+                const Visit visit(c, node);
+                played = leg.move->plays(c, next[i]);
+            }
+            if (played && again(next[i], length + 1))
+                return true;
+        }
+        return false;
+    }
+    Value eval(Context &c) const override {
+        long best = -1;
+        int end = -1;
+        run(c, legs, 0, c.node, 0, [&](int node, long length) {
+            if (length > best)
+                best = length, end = node;
+            return first;
+        });
+        return best < 0 ? Value::nothing(kind()) : last ? Value::place(end) : Value::count(best);
     }
 };
 
@@ -746,7 +817,7 @@ class Parser {
             skip();
             const char op = next();
             if (op != '&' && op != '|')
-                return left;
+                return left->kind() == Value::Set && dashAhead() && glued() ? dash(std::move(left)) : std::move(left);
             ++at_;
             auto right = relation();
             const char name[] = {op, '\0'};
@@ -757,6 +828,34 @@ class Parser {
                 return Value::squares(op == '&' ? x & y : x | y);
             });
         }
+    }
+    // « P--e4 », « B[x]h7(check) », « P--d8=Q » : un coup écrit comme une notation. Comme dans CQL,
+    // ce qui se rapporte au trait le touche : « Bd3 -- » est un fou en d3, puis n'importe quel coup.
+    bool dashAhead() const {
+        return (text_.substr(at_, 2) == "--" && next(2) != '>') || text_.substr(at_, 3) == "[x]";
+    }
+    bool glued() const { return at_ > 0 && !std::isspace(static_cast<unsigned char>(text_[at_ - 1])); }
+    std::unique_ptr<Move> dash(Part from) {
+        auto move = std::make_unique<Move>();
+        move->from = std::move(from);
+        move->written = true;
+        move->takes = next() == '[';
+        at_ += move->takes ? 3 : 2;
+        if (letter(next()) || next() == '[') {
+            const auto known = letter(next()) ? names_.find(word()) : names_.end();
+            move->to = known != names_.end() ? variable(known) : designator();
+        }
+        if (next() == '=' && next(1) != '=') {
+            ++at_;
+            skip();
+            if (next() == '"')
+                move->promoted = Parser("[" + text() + "]").designator();
+            else
+                move->promoted = designator();
+        }
+        if (glued() && next() == '(')
+            move->after = share(group(')'));
+        return move;
     }
     Part relation() {
         auto left = unit();
@@ -830,6 +929,8 @@ class Parser {
             want(set, Value::Set, "~");
             return make(Value::Set, [s = share(std::move(set))](Context &c) { return Value::squares(~s->eval(c).set); });
         }
+        if (dashAhead())
+            return dash(nullptr);
         const auto name = word();
         if (const auto called = functions_.find(name); called != functions_.end())
             return call(called->first, called->second);
@@ -1118,6 +1219,10 @@ class Parser {
             return read(), move();
         if (name == "line")
             return read(), line();
+        if (name == "path")
+            return read(), path();
+        if (name == "consecutivemoves")
+            return read(), shared();
         if (name == "next" || name == "previous") {
             read();
             auto line = std::make_unique<Line>();
@@ -1346,7 +1451,9 @@ class Parser {
             turned->inner = unitOrRelation();
             return turned;
         }
-        for (const char *known : {"path", "dictionary", "position", "consecutivemoves", "gamenumber", "rotate45", "sequence"})
+        if (name == "gamenumber" || name == "dictionary")
+            fail("« " + name + " » suit l'ordre des parties d'un fichier, qu'une bibliothèque n'a pas.");
+        for (const char *known : {"position", "rotate45", "sequence"})
             if (name == known)
                 fail("« " + name + " » existe dans CQL mais Trait64 ne le lit pas encore.");
         return nullptr;
@@ -1470,27 +1577,146 @@ class Parser {
             expect(')');
         } else
             step.filter = expression();
+        repeated(step.least, step.most);
+        return step;
+    }
+    // « * », « + », « ? » ou « {2,4} » après un filtre.
+    bool repeated(int &least, int &most) {
         skip();
+        const auto before = at_;
         if (next() == '*')
-            ++at_, step.least = 0, step.most = 1 << 20;
+            ++at_, least = 0, most = 1 << 20;
         else if (next() == '+')
-            ++at_, step.most = 1 << 20;
+            ++at_, most = 1 << 20;
         else if (next() == '?')
-            ++at_, step.least = 0;
+            ++at_, least = 0;
         else if (next() == '{' && digit(after(1))) {
             const auto start = at_++;
-            const auto least = number();
+            const auto low = number();
             const bool comma = sign(",");
-            const auto most = comma ? number() : least;
+            const auto high = comma ? number() : low;
             if (sign("}")) {
-                step.least = int(std::min(*least, 100000L));
-                step.most = int(std::min(most.value_or(1 << 20), 1L << 20));
-                if (step.most < step.least)
+                least = int(std::min(*low, 100000L));
+                most = int(std::min(high.value_or(1 << 20), 1L << 20));
+                if (most < least)
                     fail("répétition à l'envers.");
             } else
                 at_ = start; // c'était un nouveau filtre, pas une répétition
         }
-        return step;
+        return at_ != before;
+    }
+    Part path() {
+        auto path = std::make_unique<Path>();
+        for (;;) {
+            if (take("primary"))
+                path->primary = true;
+            else if (take("firstmatch"))
+                path->first = true;
+            else if (take("lastposition"))
+                path->last = true;
+            else if (take("title"))
+                text();
+            else if (!take("verbose") && !take("quiet") && !take("keepallbest") && !take("nestban"))
+                break;
+        }
+        for (const char *known : {"max", "focus", "piecepath"})
+            if (peek(known))
+                fail("« path " + std::string(known) + " » existe dans CQL mais Trait64 ne le lit pas.");
+        path->legs = legs('\0');
+        if (path->legs.empty())
+            fail("« path » attend un coup, par exemple « path B[x]h7 check ».");
+        return placed(std::move(path));
+    }
+    // Les étapes d'un chemin. Une ligne vide, ou ce qui ferme le groupe autour, l'arrête.
+    std::vector<Leg> legs(char closing) {
+        std::vector<Leg> all;
+        size_t lastMove = 0; // « Q--check+ » répète le coup avec ce qui le suit
+        for (skip(); at_ < text_.size() && !std::strchr(")}=<>!&|,:", next()); skip()) {
+            if (!closing && !all.empty() && blankLine())
+                break;
+            Leg leg;
+            const bool braced = next() == '{';
+            if (next() == '(') {
+                ++at_;
+                leg.group = legs(')');
+                expect(')');
+                if (leg.group.empty())
+                    fail("groupe vide.");
+            } else {
+                auto filter = peek("not") ? unit() : unitOrRelation();
+                if (auto *move = dynamic_cast<Move *>(filter.get()); move && !braced && move->written) {
+                    (void)filter.release();
+                    leg.move.reset(move);
+                } else
+                    leg.filter = std::move(filter);
+            }
+            if (leg.move || !leg.group.empty())
+                lastMove = all.size();
+            const bool loose = bool(leg.filter);
+            all.push_back(std::move(leg));
+            int least = 1, most = 1;
+            if (!repeated(least, most))
+                continue;
+            if (loose && lastMove + 1 < all.size() && all[lastMove].move) {
+                Leg whole;
+                whole.group.assign(std::make_move_iterator(all.begin() + long(lastMove)), std::make_move_iterator(all.end()));
+                all.erase(all.begin() + long(lastMove), all.end());
+                all.push_back(std::move(whole));
+            } else if (loose)
+                fail("dans « path », une répétition porte sur un coup.");
+            all.back().least = least;
+            all.back().most = most;
+            lastMove = all.size(); // ce qui suit ne se répète plus avec lui
+        }
+        return all;
+    }
+    bool blankLine() const {
+        int lines = 0;
+        for (size_t i = at_; i > 0 && std::isspace(static_cast<unsigned char>(text_[i - 1])); --i)
+            lines += text_[i - 1] == '\n';
+        return lines > 1;
+    }
+
+    // consecutivemoves 5 100 (x y) : la plus longue suite de coups commune aux chemins qui mènent
+    // à x et à y depuis leur dernière position partagée.
+    Part shared() {
+        take("quiet");
+        const auto low = number(), high = number();
+        expect('(');
+        auto a = expression(), b = (sign(","), expression());
+        expect(')');
+        for (const auto *one : {&a, &b})
+            if ((*one)->kind() != Value::Position)
+                fail("« consecutivemoves » attend deux positions.");
+        return make(Value::Number, [a = share(std::move(a)), b = share(std::move(b)), low, high](Context &c) {
+            const auto x = a->eval(c), y = b->eval(c);
+            if (!x.ok || !y.ok)
+                return Value::nothing(Value::Number);
+            const auto &nodes = c.reader.game().nodes;
+            const auto path = [&](long to) {
+                std::vector<int> all;
+                for (int at = int(to); at >= 0; at = nodes[size_t(at)].parent)
+                    all.push_back(at);
+                std::ranges::reverse(all);
+                return all;
+            };
+            auto s = path(x.number), t = path(y.number);
+            size_t common = 0;
+            while (common < s.size() && common < t.size() && s[common] == t[common])
+                ++common;
+            long best = 0;
+            std::vector<long> row(t.size() + 1, 0);
+            for (size_t i = common; i < s.size(); ++i) {
+                if ((const_cast<Reader &>(c.reader).budget -= long(t.size() - common)) < 0)
+                    break;
+                for (size_t j = t.size(); j-- > common;) {
+                    row[j + 1] = nodes[size_t(s[i])].uci == nodes[size_t(t[j])].uci ? row[j] + 1 : 0;
+                    best = std::max(best, row[j + 1]);
+                }
+                row[common] = 0;
+            }
+            return low && (best < *low || best > high.value_or(*low)) ? Value::nothing(Value::Number) : Value::count(best);
+        });
     }
     // Vrai si la parenthèse ouverte ici contient une flèche à son premier niveau.
     bool arrowInside() const {
@@ -1685,7 +1911,7 @@ class Parser {
             hasPieces = true;
         }
         Squares squares = everywhere;
-        if (next() && std::strchr("abcdefgh[", next()))
+        if (next() && !dashAhead() && std::strchr("abcdefgh[", next()))
             squares = squareSet();
         else if (!hasPieces)
             fail(at_ < text_.size() ? "« " + std::string(1, next()) + " » : une pièce ou une case était attendue."

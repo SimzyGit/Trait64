@@ -75,7 +75,7 @@ TDialog {
                             Label {width:root.narrow;height:parent.height;verticalAlignment:Text.AlignVCenter;horizontalAlignment:Text.AlignRight;rightPadding:6
                                 text:header?qsTr("Pts"):root.number(row.score);font.weight:Font.DemiBold;opacity:header?.7:1}
                             Label {width:root.narrow*1.3;height:parent.height;verticalAlignment:Text.AlignVCenter;horizontalAlignment:Text.AlignRight;rightPadding:6
-                                text:header?"SB":row.sonneborn.toFixed(2);opacity:.7}
+                                text:header?"SB":row.sonneborn.toLocaleString(Qt.locale(), "f", 2);opacity:.7}
                             Label {width:root.narrow*1.2;height:parent.height;verticalAlignment:Text.AlignVCenter;horizontalAlignment:Text.AlignRight;rightPadding:6
                                 text:header?qsTr("Perf."):(row.performance>0?row.performance:"");opacity:.7
                                 ToolTip.visible:header&&perfHover.hovered;ToolTip.text:qsTr("Performance : Elo moyen des adversaires + 400 × (victoires − défaites) / parties, quand tous les adversaires sont classés.")

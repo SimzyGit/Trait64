@@ -89,7 +89,7 @@ ColumnLayout {
         root.awaiting = ""
     }
     function size(bytes) {
-        return bytes >= 1048576 ? qsTr("%1 Mo").arg((bytes / 1048576).toFixed(1))
+        return bytes >= 1048576 ? qsTr("%1 Mo").arg((bytes / 1048576).toLocaleString(Qt.locale(), "f", 1))
                                 : qsTr("%1 Ko").arg(Math.max(1, Math.round(bytes / 1024)))
     }
     // Relit l'arbre et choisit l'entrée de ce chemin — jamais un objet à moitié rempli,

@@ -25,7 +25,7 @@ ColumnLayout {
     function reading(side, key) {
         const row = root.scores[side]
         const value = row ? row[key] : undefined
-        return value === undefined || value === null ? "—" : value.toFixed(1) + " %"
+        return value === undefined || value === null ? "—" : value.toLocaleString(Qt.locale(), "f", 1) + " %"
     }
     function moves(side, key) {
         const row = root.scores[side]

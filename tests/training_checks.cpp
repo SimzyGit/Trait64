@@ -302,6 +302,34 @@ void windows(Controller &c, const QString &data) {
         QMetaObject::invokeMethod(drill, "show", Q_ARG(QVariant, drill->property("answer")));
         check(mind->property("score").toInt() == 1 && mind->property("asked").toInt() == 1, "Showing the threat scores");
         shot("menace-reponse");
+        // Le calcul progressif : la bonne ligne se joue sans qu'une pièce bouge.
+        const auto page = [&](const char *name) {
+            QMetaObject::invokeMethod(mind, "openMode", Q_ARG(QVariant, name));
+            return mind->findChild<QObject *>("mindPage")->property("item").value<QObject *>();
+        };
+        drill = page("MindLadder.qml");
+        check(drill && drill->property("ready").toBool(), "A ladder starts by itself");
+        shot("calcul");
+        for (const auto &step : drill->property("line").toList())
+            if (const int at = drill->property("done").toInt(); drill->property("line").toList().value(at) == step)
+                QMetaObject::invokeMethod(drill, "play", Q_ARG(QVariant, step.toString().left(4)));
+        check(drill->property("found").toBool() && mind->property("score").toInt() == 1, "The whole line found scores once");
+        shot("calcul-juste");
+        // La pendule pour huit : toutes répondues, le conseil arrive.
+        drill = page("MindClock.qml");
+        check(drill && drill->property("series").toList().size() >= 5, "Several positions share the clock");
+        shot("pendule");
+        while (!drill->property("answered").toBool())
+            QMetaObject::invokeMethod(drill, "play", Q_ARG(QVariant, "a1a1"));
+        check(drill->property("answered").toBool() && !drill->property("advice").toString().isEmpty(), "The clock ends with advice");
+        shot("pendule-bilan");
+        // Une composition : la solution annoncée, jouée, mate bien.
+        drill = page("MindComposition.qml");
+        check(drill && drill->property("ready").toBool(), "A problem is set");
+        shot("composition");
+        check(!c.compositionSolution(drill->property("fen").toString(), "#2").isEmpty(), "Each problem has a solution");
+        page("MindOnly.qml");
+        shot("seul-coup");
         QMetaObject::invokeMethod(mind, "openMode", Q_ARG(QVariant, "MindBlunder.qml"));
         drill = mind->findChild<QObject *>("mindPage")->property("item").value<QObject *>();
         drill->setProperty("quiz", QVariantMap{{"fen", "r1bqk2r/1pppbppp/p1n2n2/4p3/B3P3/5N2/PPPP1PPP/RNBQR1K1 b kq - 5 6"}, {"uci", "b7b5"},

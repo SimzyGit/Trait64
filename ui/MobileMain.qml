@@ -304,12 +304,17 @@ ApplicationWindow {
         component Wide: TDialog {
             id: wide
             default property Component body
+            property real tall: 0 // une page trop haute pour l'écran défile d'un bloc
             modal: true; anchors.centerIn: parent; standardButtons: Dialog.Close; width: parent.width - 32; height: parent.height - 32
-            Loader { anchors.fill: parent; active: wide.visible || item; sourceComponent: wide.body }
+            Flickable {
+                anchors.fill: parent; clip: true; interactive: contentHeight > height
+                contentHeight: Math.max(height, width < 620 ? wide.tall : 0)
+                Loader { width: parent.width; height: parent.height; active: wide.visible || item; sourceComponent: wide.body }
+            }
         }
-        LazyDialog { id: profileDialog; objectName: "mobileProfileDialog"; Wide { title: qsTr("Mon profil"); ProfilePage { backend: controller; onCalculatorRequested: eloDialog.open() } } }
+        LazyDialog { id: profileDialog; objectName: "mobileProfileDialog"; Wide { title: qsTr("Mon profil"); tall: 1000; ProfilePage { backend: controller; onCalculatorRequested: eloDialog.open() } } }
         LazyDialog { id: playersDialog; objectName: "mobilePlayersDialog"; Wide { title: qsTr("Joueurs"); Players { backend: controller; onPrepareOpponent: opponentDialog.open(); onPreparePlayer: opponentDialog.open(); onImportOnline: accountsDialog.open(); onShowFollowed: followedDialog.open() } } }
-        LazyDialog { id: studiesDialog; objectName: "mobileStudiesDialog"; Wide { id: studiesWide; title: qsTr("Études"); StudiesPage { backend: controller; onOpenDetails: { studiesWide.close(); win.page = 2 } } } }
+        LazyDialog { id: studiesDialog; objectName: "mobileStudiesDialog"; Wide { id: studiesWide; title: qsTr("Études"); tall: 900; StudiesPage { backend: controller; onOpenDetails: { studiesWide.close(); win.page = 2 } } } }
         LazyDialog { id: onlineDialog; objectName: "mobileOnlineDialog"; TDialog {
             id: online
             title: qsTr("Livre en ligne"); modal: true; anchors.centerIn: parent; standardButtons: Dialog.Close; width: Math.min(640, parent.width - 32); height: parent.height - 32

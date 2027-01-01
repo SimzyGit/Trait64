@@ -71,7 +71,7 @@ TDialog {id:settingsDialog;required property var shell;signal chooseEngine();sig
         RowLayout {Layout.fillWidth:true
             TComboBox {translateOptions:false;id:profileBox;Layout.fillWidth:true;model:controller.preferences.engineProfiles;textRole:"name"}
             TButton {text:qsTr("Charger");enabled:profileBox.currentIndex>=0;onClicked:controller.loadEngineProfile(profileBox.currentIndex)}
-            TButton {text:"×";enabled:profileBox.currentIndex>=0;onClicked:controller.removeEngineProfile(profileBox.currentIndex)}
+            TButton {text:"×";Accessible.name:qsTr("Supprimer ce profil");enabled:profileBox.currentIndex>=0;onClicked:controller.removeEngineProfile(profileBox.currentIndex)}
         }
         TButton {objectName:"allEngines";text:qsTr("Mes moteurs…");onClicked:{settingsDialog.close();settingsDialog.allEngines()}}
         TButton {objectName:"remoteEngine";text:qsTr("Moteur d’un autre ordinateur…");onClicked:settingsDialog.remoteEngine()}

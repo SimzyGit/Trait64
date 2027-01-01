@@ -234,6 +234,60 @@ int main(int argc, char **argv) {
                 qInfo("%s : %d parties", qPrintable(base.toMap()["title"].toString()), base.toMap()["games"].toInt());
             return 0;
         }
+        // Sans souris ni écran : chaque fenêtre nomme ses commandes, et Tab en fait le tour.
+        if (app.arguments().contains("--keyboard-walk")) {
+            Controller c(dir.path() + "/keyboard");
+            c.setPreference("language", qEnvironmentVariable("T64_LANGUAGE", "fr"));
+            c.addProfile("Un joueur");
+            c.importText("[White \"Morphy\"]\n[Black \"Duc\"]\n[Result \"1-0\"]\n\n1. e4 e5 2. Nf3 d6 3. d4 Bg4 1-0\n");
+            QQmlApplicationEngine engine;
+            engine.rootContext()->setContextProperty("controller", &c);
+            engine.setInitialProperties({{"preloadDialogs", false}});
+            engine.load(QUrl("qrc:/ui/Main.qml"));
+            check(!engine.rootObjects().empty(), "The window opens for the keyboard");
+            auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
+            window->resize(1280, 800);
+            window->requestActivate();
+            QAccessible::setActive(true);
+            QStringList faults;
+            const auto shots = qEnvironmentVariable("T64_SHOTS"); // une image de chaque, pour les relire
+            const auto listen = [&](const QString &name) {
+                QTest::qWait(shots.isEmpty() ? 60 : 400);
+                if (!shots.isEmpty())
+                    window->grabWindow().save(shots + '/' + name + ".png");
+                for (const auto &control : silentControls(window))
+                    faults << name + " se tait : " + control;
+                if (const auto stuck = keyboardTrap(window); !stuck.isEmpty())
+                    faults << name + " : " + stuck;
+            };
+            for (int page = 0; page < 12; ++page) {
+                window->setProperty("page", page);
+                listen("page " + QString::number(page));
+            }
+            int opened = 0;
+            for (auto *lazy : window->findChildren<QObject *>()) {
+                if (!QString(lazy->metaObject()->className()).startsWith("LazyDialog"))
+                    continue;
+                QVariant made;
+                QMetaObject::invokeMethod(lazy, "load", Q_RETURN_ARG(QVariant, made));
+                auto *dialog = made.value<QObject *>();
+                if (!dialog || !dialog->inherits("QQuickPopup") || dialog->inherits("QQuickMenu"))
+                    continue;
+                QMetaObject::invokeMethod(dialog, "open");
+                ++opened;
+                listen(dialog->objectName().isEmpty() ? QString(dialog->metaObject()->className()).section('_', 0, 0) : dialog->objectName());
+                QMetaObject::invokeMethod(dialog, "close");
+                QTest::qWait(20);
+            }
+            QAccessible::setActive(false);
+            faults.removeDuplicates();
+            if (!faults.isEmpty())
+                std::cerr << faults.join('\n').toStdString() << '\n';
+            check(opened > 60, "Every window of the computer was visited");
+            check(faults.isEmpty(), "The keyboard and the screen reader reach everything");
+            std::cout << opened << " windows walked with the keyboard\n";
+            return 0;
+        }
         // Les fenêtres de l'ordinateur ouvertes à la largeur d'un téléphone : rien ne doit
         // sortir de l'écran. Avec un dossier en argument, une image de chacune.
         if (const int at = int(app.arguments().indexOf("--mobile-walk")); at > 0) {

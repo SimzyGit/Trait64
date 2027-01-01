@@ -98,7 +98,7 @@ TDialog {
     }
     ColumnLayout {
         anchors.fill: parent; spacing: 10
-        TabBar {
+        TTabBar {
             Layout.fillWidth: true; currentIndex: root.kind; background: null
             onCurrentIndexChanged: if (currentIndex !== root.kind) { root.kind = currentIndex; root.reset() }
             TTabButton { text: qsTr("Cavalier") }

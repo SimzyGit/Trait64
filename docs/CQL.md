@@ -38,6 +38,11 @@ réponse est ensuite gardée jusqu'à ce qu'une partie change.
 - **Coups** : `move` (le coup qui suit), `from`, `to`, `capture`, `promote`, `castle`, `o-o`,
   `o-o-o`, `enpassant`, `legal`, `previous`, `primary`, `secondary`, `count`.
 - **Suites** : `line` avec `-->` et `<--`, répétitions `* + ? {2,4}`, `next`, `previous`, `find`.
+- **Un coup comme on le note** : `P--e4`, `B[x]h7` (prise), `P--d8=Q`, `Q--h7(mate)` ; un côté absent vaut
+  n'importe quelle case. Ce qui entoure le trait le touche : `Bd3 --` est un fou en d3, puis un coup quelconque.
+- **Chemins** : `path B[x]h7 check K[x]h7 N--g5 check` enchaîne des coups et ce qui est vrai entre eux, avec
+  groupes `( … )` et répétitions `* + ? {2,4}`. Il vaut le nombre de coups du plus long chemin ; `primary`,
+  `firstmatch`, `lastposition`. Un calcul s'y écrit entre accolades, une ligne vide termine le chemin.
 - **Variables** : `x = …`, `piece x in …` (la pièce est suivie dans ses déplacements), `square x in …`.
 - **Partie** : `player`, `event`, `site`, `eco`, `date`, `year`, `elo`, `result`, `tag`,
   `originalcomment`, `initial`, `terminal`, `mainline`, `variation`, `depth`, `ply`, `movenumber`.
@@ -46,6 +51,7 @@ réponse est ensuite gardée jusqu'à ce qu'une partie change.
 - **Mémoire** : `persistent x = 0` garde sa valeur d'une position à la suivante de la partie.
 - **Autres positions** : `currentposition`, `parent`, `child`, `child 1`, `initialposition` ; `x = currentposition`,
   `x:check` pose la question à la position `x` ; `x < y` : `x` précède `y`.
+- **Coups communs** : `consecutivemoves (x y)`, la plus longue suite identique menant à deux positions.
 - **Échos** : `echo (x y) { … }` compare la position à celles qui la suivent, `echo (x y) in all { … }` à toutes.
 - **Alignements** : `xray (R q k)`, `sidetomove == "white"`.
 - **En-tête** : `cql(player "Tal" year 1957 1962 result "1-0")` ; les options de sortie sont acceptées
@@ -53,6 +59,7 @@ réponse est ensuite gardée jusqu'à ce qu'une partie change.
 
 ## Ce qui ne l'est pas
 
-`path`, `dictionary`, `consecutivemoves`, `gamenumber` et les fonctions récursives. Un mot non
+Dans `path` : `max`, `focus` et `piecepath`. `gamenumber` et `dictionary` suivent l'ordre des parties d'un
+fichier, qu'une bibliothèque n'a pas. Les fonctions récursives non plus. Un mot non
 compris est nommé dans le message d'erreur : rien n'est ignoré en silence. Une requête qui
 tournerait sans fin s'arrête d'elle-même après trois millions d'évaluations par partie.

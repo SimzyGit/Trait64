@@ -12,7 +12,7 @@ Button {
     readonly property bool touch: !!controller.preferences.touch
     readonly property real least: (touch ? 40 : controller.preferences.controlHeight)*controller.preferences.uiScale
     implicitHeight: Math.max(least,label.implicitHeight+10*controller.preferences.uiScale)
-    implicitWidth: Math.max(least, Math.min(label.implicitWidth + (touch ? 26 : 18)*controller.preferences.uiScale, touch && Window.width > 0 ? Window.width - 32 : Infinity))
+    implicitWidth: glyph ? least : Math.max(least, Math.min(label.implicitWidth + (touch ? 26 : 18)*controller.preferences.uiScale, touch && Window.width > 0 ? Window.width - 32 : Infinity))
     // Un léger enfoncement sous le clic.
     scale: down && !controller.preferences.reduceMotion ? .97 : 1
     Behavior on scale {enabled:!controller.preferences.reduceMotion;NumberAnimation {duration:80;easing.type:Easing.OutCubic}}

@@ -91,7 +91,7 @@ TDialog {
     }
     ColumnLayout {
         anchors.fill:parent;spacing:10
-        TabBar {
+        TTabBar {
             id:tabs;objectName:"playTabs";visible:!choice.visible;Layout.fillWidth:true
             TTabButton {text:qsTr("Finales")}
             TTabButton {objectName:"convertTab";text:qsTr("Convertir")}

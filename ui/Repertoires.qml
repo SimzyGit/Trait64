@@ -88,7 +88,7 @@ ColumnLayout {width:repertoiresViewport.availableWidth;height:Math.max(repertoir
             TButton {objectName:"openScan";text:qsTr("Angles morts et pièges…");enabled:root.editable && (root.detail.positions||0)>0;onClicked:{scanDialog.repertoireId=root.selectedId;scanDialog.repertoireName=root.detail.name||"";scanDialog.open()}}
             Label {text:(root.detail.successes||0)+qsTr(" rappels réussis / ")+(root.detail.reviews||0);Layout.fillWidth:true;horizontalAlignment:Text.AlignRight}
         }
-        TabBar {
+        TTabBar {
             id:section;Layout.fillWidth:true
             background: Rectangle {color: "transparent"; Rectangle {anchors.bottom: parent.bottom; width: parent.width; height: 1; color: palette.mid}}
             TTabButton {text:qsTr("Position actuelle")}
@@ -186,7 +186,7 @@ ColumnLayout {width:repertoiresViewport.availableWidth;height:Math.max(repertoir
                     ScrollBar.vertical:ScrollBar {}
                     delegate:RowLayout {
                         required property var modelData;width:humanList.width-12;spacing:10
-                        Label {text:(modelData.chance*100).toFixed(1)+" %";font.bold:true;horizontalAlignment:Text.AlignRight;Layout.preferredWidth:Math.round(54*controller.preferences.textScale)
+                        Label {text:(modelData.chance*100).toLocaleString(Qt.locale(), "f", 1)+" %";font.bold:true;horizontalAlignment:Text.AlignRight;Layout.preferredWidth:Math.round(54*controller.preferences.textScale)
                             HoverHandler {id:chanceHover} ToolTip.visible:chanceHover.hovered;ToolTip.text:qsTr("Une partie sur %1 passera par là.").arg(Math.max(1,Math.round(1/modelData.chance)))}
                         Label {text:modelData.line;Layout.fillWidth:true;elide:Text.ElideLeft}
                         Label {text:qsTr("joué %1 % du temps").arg(Math.round(modelData.share*100));color:palette.placeholderText}

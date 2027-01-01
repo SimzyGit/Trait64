@@ -26,6 +26,14 @@ Item {
     }
     function squareName(index){return "abcdefgh"[index%8]+(8-Math.floor(index/8))}
     implicitWidth:160;implicitHeight:width
+    // Une vignette se regarde ; celle où l'on répond se joue aussi au clavier.
+    readonly property BoardKeys keys:BoardKeys {flipped:root.flipped;onChosen:square=>root.squareClicked(square)}
+    activeFocusOnTab:interactive
+    Accessible.role:interactive?Accessible.Table:Accessible.Graphic
+    Accessible.name:activeFocus?keys.told(cells[keys.cursor^56]):qsTr("Échiquier")
+    Accessible.description:interactive?keys.help:""
+    Keys.onShortcutOverride:event=>event.accepted=interactive&&keys.wants(event.key)
+    Keys.onPressed:event=>{if(interactive)keys.press(event)}
     Repeater {
         model:64
         Rectangle {
@@ -43,6 +51,12 @@ Item {
                 Accessible.role:Accessible.Button;Accessible.name:root.squareName(parent.square);Accessible.ignored:!enabled
                 onClicked:root.squareClicked(root.squareName(parent.square))}
         }
+    }
+    Rectangle {
+        readonly property int place:root.flipped?root.keys.cursor^7:root.keys.cursor^56
+        objectName:"miniCursor";visible:root.activeFocus&&root.interactive
+        x:(place%8)*root.cell;y:Math.floor(place/8)*root.cell;width:root.cell;height:root.cell
+        color:"transparent";border.color:root.prefs.accentColor||"#3d7be0";border.width:Math.max(3,root.cell*.07)
     }
     // Un Loader : la plupart des vignettes n'ont pas de flèche, et une page en montre des dizaines.
     Loader {

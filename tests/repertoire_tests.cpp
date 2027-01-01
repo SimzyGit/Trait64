@@ -144,6 +144,43 @@ int main(int argc, char **argv) {
             const auto thin = shelf.createRepertoire("Peu de parties", true, t64::parsePgn("1.d4 *").at(0));
             check(shelf.repertoireCoverage(thin).covered == 1.0,
                   "A position with fewer than five games says nothing: nothing is counted as leaking");
+
+            // L'examen : la réponse manquante d'abord, puis ce que dit le moteur.
+            const auto kinds = [&] { return shelf.repertoireExam(rep)["counts"].toMap(); };
+            check(kinds()["missing"].toInt() == 1 && kinds()["refuted"].toInt() == 0 && shelf.repertoireExam(rep)["moves"].toInt() == 2,
+                  "The exam counts one's own moves and finds the missing reply");
+            auto todo = shelf.unjudgedMoves(rep, "Essai 1");
+            check(todo.size() == 2 && todo[0].uci == "e2e4" && todo[1].uci == "g1f3", "The likeliest moves are judged first");
+            for (auto &move : todo) {
+                move.engine = "Essai 1";
+                move.score = move.uci == "g1f3" ? -1.5 : .3;
+                move.best = .4;
+                move.bestSan = "Nc3";
+                shelf.keepVerdict(rep, move);
+            }
+            check(shelf.unjudgedMoves(rep, "Essai 1").empty() && kinds()["refuted"].toInt() == 1, "A move the engine dislikes is refuted");
+            check(shelf.outdatedVerdicts("Essai 1") == 0 && shelf.outdatedVerdicts("Essai 2") == 2, "A new engine has everything to judge again");
+            auto again = todo[0];
+            again.engine = "Essai 2";
+            again.score = -.6;
+            shelf.keepVerdict(rep, again);
+            const auto rowsNow = shelf.repertoireExam(rep)["rows"].toList();
+            check(kinds()["changed"].toInt() == 1 && std::any_of(rowsNow.begin(), rowsNow.end(), [](const QVariant &row) {
+                      return row.toMap()["kind"] == "changed" && row.toMap()["oldEngine"] == "Essai 1" && row.toMap()["san"] == "e4";
+                  }), "The new engine's change of mind shows, with the old one's view");
+
+            // Avant la partie : les positions que cet adversaire amène le plus souvent.
+            const auto wide = shelf.createRepertoire("Large", true,
+                                                     t64::parsePgn("1.e4 e5 (1...c5 2.Nf3 d6 3.d4) 2.Nf3 Nc6 3.Bb5 *").at(0));
+            shelf.save(t64::parsePgn("[White \"X\"]\n[Black \"Rival\"]\n1.e4 c5 2.Nf3 d6 *").at(0));
+            const auto against = shelf.likelyPositions(wide, {"rival"});
+            check(!against.isEmpty() && against[0].toMap()["answers"].toStringList() == QStringList{"d2d4"} &&
+                      against[0].toMap()["sans"].toStringList() == QStringList({"e4", "c5", "Nf3", "d6"}) &&
+                      against[0].toMap()["chance"].toDouble() > .99,
+                  "The opponent's own openings come first");
+            const auto anyone = shelf.likelyPositions(wide, {});
+            check(anyone.size() == 2 && anyone[0].toMap()["answers"].toStringList() == QStringList{"f1b5"},
+                  "Against a stranger, the library's habits decide");
         }
         const auto beforeCancel = db.exportRepertoire(id).pgn();
         const auto reviewsBefore = db.repertoireWeaknesses(id);

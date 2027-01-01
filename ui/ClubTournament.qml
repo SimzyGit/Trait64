@@ -104,7 +104,7 @@ TDialog {
                 }
                 TButton { text: qsTr("Supprimer"); onClicked: confirmRemove.open() }
             }
-            TabBar {
+            TTabBar {
                 id: tabs; Layout.fillWidth: true
                 TTabButton { text: qsTr("Rondes") }
                 TTabButton { objectName: "clubStandingsTab"; text: qsTr("Classement du tournoi") }

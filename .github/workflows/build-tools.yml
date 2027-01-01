@@ -1,0 +1,37 @@
+# La copie des outils qui fabriquent l'AppImage : amont les remplace chaque mois sous le même
+# nom. On ne garde que les binaires dont l'empreinte est déjà relue dans packaging/appimage.sh.
+name: Outils de construction
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Télécharger et vérifier
+        run: |
+          mkdir -p work out
+          sed -n "/<<'HASHES'/,/^HASHES$/p" packaging/appimage.sh | sed '1d;$d' > work/SHA256SUMS
+          test "$(wc -l < work/SHA256SUMS)" -eq 4
+          cd work
+          while read -r sum name; do
+            repository=linuxdeploy
+            [[ "$name" == linuxdeploy-plugin-qt-* ]] && repository=linuxdeploy-plugin-qt
+            curl --fail --location --silent --show-error --retry 3 \
+              "https://github.com/linuxdeploy/$repository/releases/download/continuous/$name" -o "$name"
+          done < SHA256SUMS
+          sha256sum --check SHA256SUMS
+          while read -r sum name; do cp "$name" "../out/${sum:0:12}-$name"; done < SHA256SUMS
+      - name: Ranger
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view build-tools >/dev/null 2>&1 ||
+            gh release create build-tools --prerelease --target "$GITHUB_SHA" --title "Outils de construction" \
+              --notes "Copies vérifiées de linuxdeploy et de son module Qt (licence MIT, github.com/linuxdeploy), dont se sert packaging/appimage.sh. Rien à installer ici."
+          gh release upload build-tools out/* --clobber

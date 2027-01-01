@@ -44,7 +44,7 @@ Item {
     Timer { id: refreshLater; interval: 2000; onTriggered: if (root.visible) root.refresh() }
 
     function reading(value, suffix) {
-        return value === undefined || value === null ? "—" : value.toFixed(1) + (suffix || "")
+        return value === undefined || value === null ? "—" : value.toLocaleString(Qt.locale(), "f", 1) + (suffix || "")
     }
     function month(period) {
         if (!period || period.length < 7) return qsTr("date inconnue")
@@ -130,7 +130,7 @@ Item {
                                     font.pixelSize: Math.round(11 * root.uiZoom) }
                             Label {
                                 readonly property real delta: root.report.trend || 0
-                                text: (delta >= 0 ? "+" : "−") + Math.abs(delta).toFixed(1) + " pt"
+                                text: (delta >= 0 ? "+" : "−") + Math.abs(delta).toLocaleString(Qt.locale(), "f", 1) + " pt"
                                 color: delta >= 0 ? controller.preferences.good : controller.preferences.bad
                                 font.bold: true; font.pixelSize: Math.round(18 * root.uiZoom)
                                 ToolTip.visible: hovered.hovered
@@ -260,7 +260,7 @@ Item {
                                 anchors.fill: parent; anchors.margins: 8; spacing: 3
                                 Label { text: modelData.label; opacity: .7; font.pixelSize: Math.round(11 * root.uiZoom) }
                                 Label {
-                                    text: known ? mine.toFixed(1) + modelData.unit : qsTr("pas assez de données")
+                                    text: known ? mine.toLocaleString(Qt.locale(), "f", 1) + modelData.unit : qsTr("pas assez de données")
                                     font.bold: known; font.pixelSize: Math.round((known ? 20 : 11) * root.uiZoom)
                                 }
                                 // Deux barres superposées : la vôtre, et un trait pour l'adversaire.
@@ -279,7 +279,7 @@ Item {
                                 }
                                 Label {
                                     visible: known && theirs !== undefined && theirs !== null
-                                    text: qsTr("Adversaires : %1").arg((theirs || 0).toFixed(1) + modelData.unit)
+                                    text: qsTr("Adversaires : %1").arg((theirs || 0).toLocaleString(Qt.locale(), "f", 1) + modelData.unit)
                                     opacity: .7; font.pixelSize: Math.round(10 * root.uiZoom)
                                 }
                             }
@@ -302,7 +302,7 @@ Item {
                             anchors.fill: parent; anchors.margins: 8; spacing: 3
                             Label { text: qsTr("Gestion du temps"); opacity: .7; font.pixelSize: Math.round(11 * root.uiZoom) }
                             Label {
-                                text: timeCard.known ? timeCard.time.pressureErrors.toFixed(1) + " / " + timeCard.time.calmErrors.toFixed(1)
+                                text: timeCard.known ? timeCard.time.pressureErrors.toLocaleString(Qt.locale(), "f", 1) + " / " + timeCard.time.calmErrors.toLocaleString(Qt.locale(), "f", 1)
                                                           : qsTr("pas assez de données")
                                 font.bold: timeCard.known; font.pixelSize: Math.round((timeCard.known ? 20 : 11) * root.uiZoom)
                                 color: timeCard.known && timeCard.time.pressureErrors > 1.5 * timeCard.time.calmErrors ? controller.preferences.bad : palette.windowText
@@ -310,7 +310,7 @@ Item {
                             Label {
                                 visible: timeCard.known
                                 text: qsTr("fautes / 100 coups, pendule basse puis le reste ; %1 % des coups en zeitnot")
-                                          .arg((timeCard.time.pressureShare || 0).toFixed(1))
+                                          .arg((timeCard.time.pressureShare || 0).toLocaleString(Qt.locale(), "f", 1))
                                 opacity: .7; font.pixelSize: Math.round(10 * root.uiZoom); wrapMode: Text.WordWrap; Layout.fillWidth: true
                             }
                         }
@@ -384,7 +384,7 @@ Item {
                                 Layout.fillWidth: true; Layout.fillHeight: true; spacing: 3
                                 Label {
                                     text: modelData.accuracy === undefined || modelData.accuracy === null
-                                          ? "—" : modelData.accuracy.toFixed(0)
+                                          ? "—" : modelData.accuracy.toLocaleString(Qt.locale(), "f", 0)
                                     font.pixelSize: Math.round(10 * root.uiZoom); opacity: .8
                                     Layout.alignment: Qt.AlignHCenter
                                 }

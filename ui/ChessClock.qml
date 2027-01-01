@@ -53,7 +53,7 @@ TDialog {
     }
     function pause() { tick(); paused = !paused; since = Date.now() }
     function shown(ms) {
-        if (ms < 20000) return (Math.floor(ms / 100) / 10).toFixed(1)
+        if (ms < 20000) return (Math.floor(ms / 100) / 10).toLocaleString(Qt.locale(), "f", 1)
         const s = Math.ceil(ms / 1000), h = Math.floor(s / 3600)
         return (h ? h + ":" + String(Math.floor(s % 3600 / 60)).padStart(2, "0") : Math.floor(s / 60)) + ":" + String(s % 60).padStart(2, "0")
     }

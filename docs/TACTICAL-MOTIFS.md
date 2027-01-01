@@ -38,7 +38,7 @@ tactiques restent à développer. Aucun niveau Elo n’est déduit.
 
 Base : `ef383aa8aec45e771fcf31d70e065066ace300b3` (dev.43 vérifiée).
 Checkout isolé : `Trait64-tactics`, sans modification de l’ancien dossier.
-Fichiers du lot : `libs/core/tactics.*`, `explanation.*`, `app/features.cpp`,
+Fichiers du lot : `libs/core/tactics.*`, `explanation.*`, `app/moves.cpp`,
 `ui/Review.qml`, `tests/tactics_cases.h`, `tests/core_tests.cpp` et CMake.
 Lot testé `ced2428`, intégré par la PR #8 au commit `1c86d53`. Les 11 suites
 locales et Debian 12/13 passent, ainsi que le cœur ASan/UBSan et les paquets.

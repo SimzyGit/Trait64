@@ -343,8 +343,11 @@ Database::Prepared Database::prepareRecord(const std::string &pgn,
         out.empty = games.empty();
         if (out.empty)
             return out;
-        if (!excluded(games.front()))
-            return prepare(games.front());
+        if (!excluded(games.front())) {
+            out = prepare(games.front());
+            out.pack();
+            return out;
+        }
         out.excluded = true;
     } catch (const std::exception &) {
         out.unreadable = true;
@@ -435,6 +438,11 @@ qint64 Database::write(const Prepared &game, qint64 id, const QString &collectio
             waiting.bindValue(0, id);
             waiting.bindValue(1, game.tags[4]);
             run(waiting);
+            auto &rows = statement("INSERT INTO incoming_rows(game_id,positions,signatures) VALUES(?,?,?)");
+            rows.bindValue(0, id);
+            rows.bindValue(1, game.packedMoves);
+            rows.bindValue(2, game.packedSignatures);
+            run(rows);
         } else
             creditOpeningStats(id);
     } else if (legacy) {

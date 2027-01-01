@@ -14,6 +14,7 @@ TDialog {
     readonly property var done: kept.done || []
     property var leak: null // l'ouverture qui coûte le plus de points
     property var days: []
+    property Item now: null
     readonly property int today: (new Date().getDay() + 6) % 7
     title: qsTr("Plan de la semaine")
     anchors.centerIn: parent; modal: true; standardButtons: Dialog.Close
@@ -30,6 +31,8 @@ TDialog {
     function build() { days = plan.week(minutes, leak) }
     onAboutToShow: { leak = null; build(); if (backend.profiles.length) backend.requestStats(0, {}) }
     onMinutesChanged: if (visible) build()
+    // La semaine s'ouvre sur aujourd'hui ; les jours passés restent au-dessus.
+    onOpened: if (now) page.contentItem.contentY = Math.max(0, Math.min(now.y, page.contentHeight - page.availableHeight))
     Connections {
         target: root.backend; enabled: root.visible
         function onStatsReady(profile, stats) { if (profile === 0) { root.leak = (stats.leaks || [])[0] || null; root.build() } }
@@ -51,6 +54,8 @@ TDialog {
                     readonly property var works: root.days[index] || []
                     objectName: "weekDay" + index
                     Layout.fillWidth: true; Layout.topMargin: 8; spacing: 2
+                    opacity: index < root.today ? .6 : 1
+                    Component.onCompleted: if (index === root.today) root.now = this
                     RowLayout {
                         Layout.fillWidth: true; spacing: 8
                         Label {

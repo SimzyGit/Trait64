@@ -95,6 +95,8 @@ bool Controller::offerDefence() {
         QStringList line;
         for (const auto &uci : puzzle["solution"].toString().split(' ', Qt::SkipEmptyParts)) {
             const auto move = chess::uci::uciToMove(board, uci.toStdString());
+            if (move == chess::Move::NO_MOVE)
+                break;
             line << displaySan(chess::uci::moveToSan(board, move), frenchNotation());
             board.makeMove(move);
         }

@@ -129,7 +129,7 @@ Item {
             contentItem: Label { elide: Text.ElideRight; verticalAlignment: Text.AlignVCenter; color: parent.best ? root.prefs.foreground : root.prefs.muted; textFormat: Text.PlainText
                 text: parent.best ? parent.best.eval + "   " + root.backend.moveLabel(parent.best.san) : qsTr("Le moteur réfléchit…") }
         }
-        TabBar {
+        TTabBar {
             id: tabs
             objectName: "phoneBoardTabs"
             visible: !root.state.training && !root.state.playing

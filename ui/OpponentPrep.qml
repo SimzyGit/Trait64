@@ -80,7 +80,7 @@ TDialog {
                   ? qsTr("La FIDE ne publie pas de parties : son nom officiel sert à retrouver ses parties dans votre bibliothèque, diffusions comprises (Base → Mettre à jour la base de référence).")
                   : qsTr("Ses parties arrivent dans la base « Préparation : <nom> » ; préparer de nouveau ne télécharge que les nouvelles.")
         }
-        TabBar {
+        TTabBar {
             id: tabs; visible: root.ready; Layout.fillWidth: true
             TTabButton { text: qsTr("Arbre") }
             TTabButton { text: qsTr("Évolution") }
@@ -90,6 +90,7 @@ TDialog {
             TTabButton { objectName: "opponentSparTab"; text: qsTr("S’entraîner") }
             TTabButton { objectName: "opponentRecordTab"; text: qsTr("Fiche FIDE") }
         }
+        Item { visible: !root.ready; Layout.fillHeight: true }
         StackLayout {
             visible: root.ready; Layout.fillWidth: true; Layout.fillHeight: true
             currentIndex: tabs.currentIndex

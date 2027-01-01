@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Coup anticipé, offre de nulle, analyse effacée puis rendue, noms proposés, onglets masqués.
 #include "controller.h"
+#include <QDateTime>
 #include "counted.h"
 #include "opening_names.h"
 #include <QQmlComponent>
@@ -122,4 +123,45 @@ void comfortChecks(Controller &c) {
     check(c.preferences()["density"] == "compact" || c.preferences()["density"] == "comfortable",
           "An unknown density is refused");
     c.setPreference("density", "comfortable");
+
+    // Les commentaires automatiques de Lichess se lisent dans la langue du logiciel ; l'étude n'y perd rien.
+    const auto language = c.preferences()["language"];
+    c.setPreference("language", "fr");
+    check(c.readableComment("Blunder. Nf3 was best.") == "Gaffe. Le meilleur coup était Cf3." &&
+              c.readableComment("Mon plan : Nf3, puis e5.") == "Mon plan : Nf3, puis e5.",
+          "Automatic Lichess comments are translated, one's own are not");
+
+    // La prochaine ronde : écrite, lue par les widgets, oubliée quand elle est passée.
+    const auto soon = QDateTime::currentDateTime().addDays(1);
+    c.setPreference("nextRound", QVariantMap{{"when", soon.toString(Qt::ISODate)}, {"round", 4}, {"opponent", "Durand, Zoé"},
+                                             {"colour", "white"}, {"event", "Open de Trait64"}});
+    const auto round = c.nextRoundText();
+    check(round.size() == 2 && round[0].startsWith("Demain") && round[1].contains("Durand, Zoé") && round[1].contains("Blancs"),
+          "The next round is announced");
+    const auto glance = c.glanceSnapshot().split('\n');
+    check(std::count_if(glance.begin(), glance.end(), [](const QString &line) { return line.startsWith("round\t"); }) == 2 &&
+              std::all_of(glance.begin(), glance.end(), [](const QString &line) { return line.count('\t') == 3; }),
+          "The phone widgets get one line a day");
+    c.setPreference("nextRound", QVariantMap{{"when", QDateTime::currentDateTime().addDays(-1).toString(Qt::ISODate)}, {"round", 3}});
+    check(c.nextRoundText().isEmpty() && !c.glanceSnapshot().contains("round\t"), "A round already played disappears");
+    c.setPreference("nextRound", QVariantMap());
+
+    // La saisie à une main : la pièce, la case, et le dernier coup s'efface sans laisser de variante.
+    c.newGame();
+    const auto moves = c.legalMoves();
+    check(moves.size() == 20 && std::count_if(moves.begin(), moves.end(), [](const QVariant &m) { return m.toMap()["key"] == "N"; }) == 4 &&
+              c.pieceLetter("N") == "C" && c.pieceLetter("e") == "e",
+          "One-handed entry lists the legal moves by piece");
+    for (const auto *move : {"e2e4", "e7e5", "g1f3"})
+        c.move(move);
+    check(c.playedLine(2) == "e5 2. Cf3", "The last moves are shown");
+    c.dropLast();
+    c.move("f1c4");
+    check(!c.studyPgn().contains("Nf3") && c.studyPgn().contains("Bc4"), "A wrong move leaves no variation behind");
+
+    // Les barres composées soi-même survivent, les inconnues se taisent.
+    c.setPreference("toolbar", QStringList{"analyze", "flip"});
+    check(c.preferences()["toolbar"].toStringList() == QStringList({"analyze", "flip"}), "One's own toolbar is kept");
+    c.setPreference("toolbar", QStringList());
+    c.setPreference("language", language.isValid() ? language : "auto");
 }

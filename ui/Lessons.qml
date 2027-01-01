@@ -38,7 +38,7 @@ TDialog {
 
     ColumnLayout {
         anchors.fill: parent; spacing: 10
-        TabBar {
+        TTabBar {
             id: tabs; objectName: "lessonTabs"; Layout.fillWidth: true
             visible: !(root.narrow && root.chosen)
             onCurrentIndexChanged: root.choose()

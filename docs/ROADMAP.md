@@ -14,10 +14,7 @@ Ce qui reste à faire, du plus utile au moins urgent. Ce qui est livré se lit d
 - [ ] Très grandes bases : mesurer l'import de 5 millions de vraies parties (1,3 million est qualifié ; 5 millions fabriquées [le sont en lecture](PERFORMANCE.md)).
 - [ ] Questions d'entraînement natives des bases `.2cbh`.
 - [ ] Lecture automatique d'une feuille de partie manuscrite : peu fiable aujourd'hui, la saisie assistée à côté de la photo la remplace.
-- [ ] Livres scannés sur téléphone : la lecture demande Tesseract, installé sur l'ordinateur.
-- [ ] Leçons : traduire en français les longs commentaires de Capablanca et de Tarrasch, aujourd'hui en anglais ou en portugais.
 - [ ] Faire relire le russe, l'ukrainien, le polonais, le tchèque, le turc, le grec, l'ouzbek et le chinois par des joueurs dont c'est la langue.
-- [ ] Relais d'analyse à plusieurs : les longues études dépassent la taille d'un message.
 - [ ] Traductions relues par des joueurs de chaque langue.
 
 ## Diffusion

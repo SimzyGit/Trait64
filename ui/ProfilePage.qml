@@ -80,7 +80,7 @@ ColumnLayout {
         ScrollView {
             id: editorView
             SplitView.preferredWidth: 420
-            SplitView.minimumWidth: 300
+            SplitView.minimumWidth: 300; SplitView.preferredHeight: 260; SplitView.minimumHeight: 120
             contentWidth: availableWidth
             clip: true
             ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
@@ -105,7 +105,7 @@ ColumnLayout {
         // moteur (les parties passées en revue).
         ColumnLayout {
             visible: !root.empty
-            SplitView.fillWidth: true
+            SplitView.fillWidth: true; SplitView.fillHeight: true
             SplitView.minimumWidth: 320
             spacing: 6
             TButton { objectName: "openYearReview"; Layout.fillWidth: true; Layout.maximumWidth: implicitWidth; Layout.alignment: Qt.AlignRight; text: qsTr("Bilan de l’année…"); onClicked: yearReview.open() }
@@ -115,7 +115,7 @@ ColumnLayout {
                 backend: root.backend; profileIndex: root.profileIndex
                 playerName: (root.backend.profiles[root.profileIndex] || {}).name || ""
             }
-            TabBar {
+            TTabBar {
                 id: profileTabs; Layout.fillWidth: true
                 TTabButton { objectName: "profileStatsTab"; text: qsTr("Statistiques") }
                 TTabButton { text: qsTr("Bilan du moteur") }

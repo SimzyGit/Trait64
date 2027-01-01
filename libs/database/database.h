@@ -643,6 +643,9 @@ class Database {
         std::vector<std::pair<int, qint64>> variations;
         std::map<std::pair<qint64, qint64>, bool> signatures;
         std::set<qint64> materials;
+        // Les mêmes lignes en JSON, pour un import : voir incoming.cpp.
+        QString packedMoves, packedSignatures, packedMaterials;
+        void pack();
         bool excluded = false, unreadable = false, empty = false;
     };
     static Prepared prepare(const Game &game);

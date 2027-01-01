@@ -241,8 +241,9 @@ void FideRecord::next() {
         QVariantList found;
         if (reply->error() == QNetworkReply::NoError)
             found = fideSheet(reply->readAll(), speed, &valid);
-        // Avant 2008, le détail des parties n'est pas toujours en ligne : inutile d'y revenir.
-        const bool absent = !valid && month.year() < 2008;
+        // Avant 2008, le détail des parties n'est pas toujours en ligne : inutile d'y revenir, si
+        // du moins le site a répondu.
+        const bool absent = !valid && month.year() < 2008 && reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).isValid();
         if (valid || absent) {
             silent_ = 0;
             if (found.isEmpty())
