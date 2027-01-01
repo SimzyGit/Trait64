@@ -22,9 +22,9 @@ trait64_arch="$(uname -m)"
 download_tool linuxdeploy/linuxdeploy "linuxdeploy-${trait64_arch}.AppImage"
 download_tool linuxdeploy/linuxdeploy-plugin-qt "linuxdeploy-plugin-qt-${trait64_arch}.AppImage"
 cat > SHA256SUMS <<'HASHES'
-36afdc02a991409fc418c110ecc23b1d0e89b792b437551d64a165c585efb0a1  linuxdeploy-x86_64.AppImage
+e22cb6defec1045bf7a3e110cb24175d0d83ae18060f3a05762f8eaf7e8f58c9  linuxdeploy-x86_64.AppImage
 cfc1055b2b9dbc08412b579f20990b7b41a17b61beaa5847dc9477c96c9e9617  linuxdeploy-plugin-qt-x86_64.AppImage
-25703f02796c400e02126d3caa844048f6bc9701e38a723e3f2644346ecec287  linuxdeploy-aarch64.AppImage
+419f45fe6c53afd9b937c6e8d650d55d2defcd65ff2721cf5918f5b30e60a989  linuxdeploy-aarch64.AppImage
 d5b5a9020065cefda8c7af7c9500f686b23640eac50c88201a81752c6ee2e49c  linuxdeploy-plugin-qt-aarch64.AppImage
 HASHES
 if ! grep -- "-${trait64_arch}\." SHA256SUMS | sha256sum --check; then
