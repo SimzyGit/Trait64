@@ -328,14 +328,14 @@ int main(int argc, char **argv) {
                 <a href=/report.phtml?event=42&t=0 class=head1>Open d&#039;Aix &amp; Foix</a></b></div><div class="rtng_line02"><strong>Aix FRA</strong>
                 <span class="dates_span">2026-11-11</span> <span class="dates_span">2026-11-15</span></div><table>
                 <tr bgcolor=#e6e6e6><td >&nbsp;1900</td><td>&nbsp;1823</td><td></td><td></td><td></td><td>&nbsp;1</td><td>&nbsp;2</td><td>0</td><td>&nbsp;20</td><td>1</td></tr>
-                <tr bgcolor=#efefef><td class=list4><span class="white_note">&nbsp;</span> Dupont, Anne</td><td>f</td><td>wg</td><td>2047 </td><td>FRA</td><td>1.00</td><td>1</td><td>0.77</td><td>20</td><td>15.40</td></tr>
+                <tr bgcolor=#efefef><td class=list4><span class="white_note">&nbsp;</span> Dupont, Anne</td><td>f</td><td>wg</td><td>2047 *</td><td>FRA</td><td>1.00</td><td>1</td><td>0.77</td><td>20</td><td>15.40</td></tr>
                 <tr bgcolor=#efefef><td class=list4> Leroy, Luc</td><td></td><td></td><td>1700 </td><td>BEL</td><td>0.00</td><td>1</td><td>-0.66</td><td>20</td><td>-13.20</td></tr></table>)";
             bool valid = false;
             const auto event = t64::fideSheet(sheet, 0, &valid).value(0).toMap();
             const auto rows = event["games"].toList();
             check(valid && event["event"] == "Open d'Aix & Foix" && event["place"] == "Aix FRA" && event["elo"].toInt() == 1823 &&
                       event["end"] == "2026.11.15" && rows.size() == 2 && rows[0].toMap()["opponent"] == "Dupont, Anne" &&
-                      rows[0].toMap()["title"] == "FM" && rows[0].toMap()["white"].toBool() && !rows[1].toMap().contains("white") &&
+                      rows[0].toMap()["title"] == "FM" && rows[0].toMap()["elo"].toInt() == 2047 && rows[0].toMap()["white"].toBool() && !rows[1].toMap().contains("white") &&
                       rows[1].toMap()["change"].toDouble() == -13.2,
                   "A FIDE sheet gives each rated game");
             check(t64::fideSheet("No records found", 0, &valid).isEmpty() && valid && t64::fideSheet("<title>Technical Info Page</title>", 0, &valid).isEmpty() && !valid,

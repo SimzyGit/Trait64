@@ -97,7 +97,7 @@ QVariantList fideSheet(const QByteArray &html, int speed, bool *valid) {
             const auto title = titleName(row[1]);
             QVariantMap game{{"opponent", row[0]},
                              {"title", title.isEmpty() ? titleName(row[2]) : title},
-                             {"elo", row[3].toInt()},
+                             {"elo", row[3].section(' ', 0, 0).toInt()}, // « 2460 * » : écart ramené à 400 points
                              {"federation", row[4].left(3).toUpper()},
                              {"points", points},
                              {"k", row[8].toInt()},
