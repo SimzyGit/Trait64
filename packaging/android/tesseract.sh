@@ -37,8 +37,12 @@ build() {
 }
 build lept "leptonica-$leptonica" -DENABLE_ZLIB=OFF -DENABLE_PNG=OFF -DENABLE_GIF=OFF -DENABLE_JPEG=OFF \
     -DENABLE_TIFF=OFF -DENABLE_WEBP=OFF -DENABLE_OPENJPEG=OFF
+# Tesseract exige la cible CpuFeatures, mais ne s'en sert que sur ARM 32 bits : une cible vide suffit.
+mkdir stub
+echo 'add_library(CpuFeatures::ndk_compat INTERFACE IMPORTED)' > stub/CpuFeaturesNdkCompatConfig.cmake
 build tess "tesseract-$tesseract" -DBUILD_TRAINING_TOOLS=OFF -DGRAPHICS_DISABLED=ON -DDISABLE_CURL=ON \
-    -DDISABLE_ARCHIVE=ON -DDISABLE_TIFF=ON -DOPENMP_BUILD=OFF -DENABLE_NATIVE=OFF -DINSTALL_CONFIGS=OFF
+    -DDISABLE_ARCHIVE=ON -DDISABLE_TIFF=ON -DOPENMP_BUILD=OFF -DENABLE_NATIVE=OFF -DINSTALL_CONFIGS=OFF \
+    -DCpuFeaturesNdkCompat_DIR="$work/stub"
 "$(echo "$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/*/bin)/llvm-strip" --strip-all -o "$out/libtesseract.so" "$work/prefix/bin/tesseract"
 cp eng.traineddata fra.traineddata "$out/"
 cp "tesseract-$tesseract/LICENSE" "$out/LICENSE-tesseract"
