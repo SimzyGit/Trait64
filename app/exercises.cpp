@@ -239,6 +239,7 @@ void Controller::endScout() {
 
 // Peu de pièces, dites à voix haute : on garde la position en tête et l'on annonce le coup.
 QVariantMap Controller::voiceQuiz(int level) {
+    level = std::clamp(level, 1, 3);
     try {
         const int most = level <= 1 ? 7 : level == 2 ? 11 : 16;
         for (const auto &theme : level <= 1 ? QStringList{"mateIn1", "mateIn2", "endgame"} : QStringList{"mateIn2", "endgame", ""})
