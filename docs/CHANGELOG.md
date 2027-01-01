@@ -17,6 +17,8 @@
 - **Téléphone** : livres scannés lus sur Android, saisie des coups à une main, widgets (prochaine ronde, cartes du jour, Elo).
 - **Barre d'outils** à composer soi-même.
 - **Clavier et lecteur d'écran** : tous les échiquiers où l'on répond se jouent aux flèches, Tab ne reste plus coincé dans une zone de texte, chaque commande porte un nom.
+- **Onglets et petits écrans** : un onglet garde son nom entier et la barre défile ; les pages Profils et Études défilent au téléphone au lieu de se tasser.
+- **Nombres** : la virgule ou le point décimal suit la langue choisie.
 - **Import** : une partie n'attend plus son rangement ligne par ligne ; les gros fichiers entrent plus vite.
 
 ## Version 1.18.0 — janvier 2027

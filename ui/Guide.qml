@@ -12,9 +12,9 @@ TDialog {
     property int openQuestion:-1 // la question dépliée, dans une section qui en a beaucoup
     property int marked:-1       // le bloc où la recherche a mené, surligné un instant
     readonly property real scale_:backend?backend.preferences.textScale:1
-    readonly property var sections:{
+    readonly property string spoken:backend?backend.preferences.language:""
+    readonly property var sections:{ // relues quand la langue change, pas à chaque réglage
         const result=[]
-        const spoken=backend?backend.preferences.language:"" // relu quand la langue change
         for(const part of (spoken?backend.userGuide():"").split(/^## /m)){
             const cut=part.indexOf("\n")
             if(cut<=0)continue

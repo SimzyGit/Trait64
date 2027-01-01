@@ -255,7 +255,13 @@ int main(int argc, char **argv) {
                 QTest::qWait(shots.isEmpty() ? 60 : 400);
                 if (!shots.isEmpty())
                     window->grabWindow().save(shots + '/' + name + ".png");
-                for (const auto &control : silentControls(window))
+                // Une liste se remplit en plusieurs images : ne compte que ce qui reste muet.
+                auto silent = silentControls(window);
+                for (int left = 10; left > 0 && !silent.isEmpty(); --left) {
+                    QTest::qWait(200);
+                    silent = silentControls(window);
+                }
+                for (const auto &control : silent)
                     faults << name + " se tait : " + control;
                 if (const auto stuck = keyboardTrap(window); !stuck.isEmpty())
                     faults << name + " : " + stuck;
