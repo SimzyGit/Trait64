@@ -13,6 +13,7 @@
 #include "entrants.h"
 #include "explorer.h"
 #include "fide.h"
+#include "composition.h"
 #include "fiderecord.h"
 #include "national.h"
 #include "game.h"
@@ -86,6 +87,11 @@ const std::map<std::string, std::function<void(const QByteArray &)>> readers{
          chess::movegen::legalmoves(moves, board);
          for (const auto move : moves)
              chess::uci::moveToSan(board, move);
+     }},
+    {"composition", [](const QByteArray &b) {
+         t64::Stipulation kind;
+         int moves = 0;
+         t64::readStipulation(b.left(40).toStdString(), kind, moves);
      }},
     {"cql", [](const QByteArray &b) {
          static const auto games = t64::parsePgn("1. e4 e5 (1... c5 2. Nf3) 2. Nf3 Nc6 3. Bb5 a6 4. Bxc6 dxc6 5. O-O *");

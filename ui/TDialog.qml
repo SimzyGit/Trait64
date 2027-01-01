@@ -20,6 +20,7 @@ Dialog {
     // Les boutons du bas à droite, à la taille des autres : ceux du thème Basic, en demi-
     // largeur et 40 px de haut, faisaient de « Fermer » le plus gros bouton de la fenêtre.
     footer:DialogButtonBox {
+        visible:count>0
         alignment:Qt.AlignRight
         spacing:8
         padding:12

@@ -141,7 +141,7 @@ TDialog {
                     }
                     Label {
                         visible: !root.endgame; Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText
-                        text: qsTr("%1 questions, aux moments critiques. Les commentaires des coups restent dans leur édition anglaise.").arg(root.lesson.questions || 0)
+                        text: qsTr("%1 questions, aux moments critiques.").arg(root.lesson.questions || 0)
                     }
                     // Ce qu'il faut retenir dévoile la solution : à qui le demande.
                     TButton { id: reveal; objectName: "lessonSummary"; checkable: true; text: checked ? qsTr("Masquer le bilan") : qsTr("Ce qu’il faut retenir")
