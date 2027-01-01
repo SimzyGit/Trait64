@@ -21,7 +21,7 @@ jobs:
       LC0: ${{ inputs.lc0 }}
       NET: t1-256x10-distilled-swa-2432500.pb.gz
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Outils
         run: sudo apt-get update && sudo apt-get install -y meson ninja-build libeigen3-dev zlib1g-dev
       - name: Compiler Lc0 (BLAS Eigen, sans optimisation propre à la machine)
