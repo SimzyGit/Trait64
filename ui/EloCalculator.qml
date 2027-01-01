@@ -30,9 +30,14 @@ TDialog {
         if (profile.fideCountry) federation.text = profile.fideCountry
         if (!games.length) games = [{elo: elo.value, title: "", federation: "", score: -1}]
     }
-    Connections { target: root.backend; function onTournamentsReady(profile, events) { if (profile === root.profileIndex) root.events = events } }
+    Connections { target: root.backend; function onTournamentsReady(profile, events) { if (profile === root.profileIndex) {
+        root.events = events
+        // Son dernier coefficient publié ; un K abaissé par le nombre de parties ne dit rien.
+        const latest = events.find(e => e.official && e.speed === 0 && e.k > 0)
+        coefficient.currentIndex = latest ? Math.max(0, [0, 40, 20, 10].indexOf(latest.k)) : 0
+    } } }
     function useEvent(event) {
-        games = event.rounds.map(r => ({elo: r.opponentElo, title: "", federation: "", score: r.points}))
+        games = event.rounds.map(r => ({elo: r.opponentElo, title: r.title, federation: r.federation, score: r.points}))
         if (event.elo > 0) elo.value = event.elo
     }
 
@@ -108,7 +113,7 @@ TDialog {
                     font.pixelSize: Math.round(30 * root.ui * root.backend.preferences.fontScale); font.weight: Font.DemiBold
                     color: root.forecast.change > 0 ? controller.preferences.good : root.forecast.change < 0 ? controller.preferences.bad : palette.text
                 }
-                Label { text: elo.value > 0 ? qsTr("Nouvel Elo : %1 (K = %2)").arg(root.forecast.rating).arg(root.forecast.k) : qsTr("Sans Elo, la FIDE en calcule un après cinq parties classées.") ; Layout.fillWidth: true; wrapMode: Text.WordWrap }
+                Label { text: elo.value > 0 ? qsTr("Nouvel Elo : %1 (K = %2)").arg(root.forecast.rating).arg(root.forecast.k) : root.forecast.initial > 0 ? qsTr("Premier Elo estimé : %1").arg(root.forecast.initial) : qsTr("Sans Elo, la FIDE en calcule un après cinq parties classées.") ; Layout.fillWidth: true; wrapMode: Text.WordWrap }
                 Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText
                     text: controller.counted(qsTr("%1 point(s) sur %2 ; %3 attendu(s) sur l’ensemble.").arg(root.scoreText(root.forecast.score)).arg(root.forecast.finished).arg(root.forecast.expected.toLocaleString(Qt.locale(), "f", 1))) }
                 Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; visible: root.forecast.performance > 0

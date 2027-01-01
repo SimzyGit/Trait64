@@ -341,7 +341,27 @@ void windows(Controller &c, const QString &data) {
     QMetaObject::invokeMethod(mind, "close");
     // Le profil d'un joueur dont la bibliothèque a les parties, puis sa fiche d'avant-match.
     c.addProfile("Moi");
-    c.setProfileAliases(int(c.profiles().size()) - 1, {"Moi"});
+    const int mine = int(c.profiles().size()) - 1;
+    c.setProfileAliases(mine, {"Moi"});
+    // Son relevé FIDE : un open classique dont aucune partie n'a été retransmise, et un rapide.
+    c.setFideDetails(mine, "1234567", "Moi", 2210, 2150, 0, "", "FRA");
+    QDir().mkpath(data + "/fide");
+    QFile record(data + "/fide/1234567.json");
+    check(record.open(QIODevice::WriteOnly) &&
+              record.write(R"({"sheets":["2024-04-01/0"],"updated":"2027-01-01","events":{"2024-04-01/0":[
+              {"id":"1","event":"Open de Foix","place":"Foix FRA","start":"2024.03.01","end":"2024.03.03","speed":0,"elo":2210,"k":20,"games":[
+              {"opponent":"Dupont, Anne","elo":2390,"points":1,"white":true,"k":20,"change":14.8,"title":"IM","federation":"FRA"},
+              {"opponent":"Leroy, Luc","elo":2250,"points":0.5,"white":false,"k":20,"change":1.2,"title":"","federation":"BEL"}]}],
+              "2024-04-01/1":[{"id":"2","event":"Rapide d'Aix","place":"Aix FRA","start":"2024.03.10","end":"2024.03.10","speed":1,"elo":2150,"k":20,"games":[
+              {"opponent":"Petit, Jean","elo":2300,"points":0,"k":20,"change":-5.8,"title":"FM","federation":"FRA"}]}]}})") > 0,
+          "A FIDE record is there");
+    record.close();
+    QSignalSpy log(&c, &Controller::tournamentsReady), sheets(&c, &Controller::performancesReady);
+    c.requestTournaments(mine);
+    c.requestPerformances(mine);
+    check(until([&] { return log.size() && sheets.size(); }) && log[0][1].toList().size() == 4 &&
+              sheets[0][1].toMap()["unseen"].toInt() == 3 && sheets[0][1].toMap()["speeds"].toList().value(1).toInt() == 1,
+          "Rated tournaments without a broadcast game count too");
     window->setProperty("page", 7);
     QTest::qWait(300);
     if (auto *tab = window->findChild<QObject *>("profilePerformancesTab"))

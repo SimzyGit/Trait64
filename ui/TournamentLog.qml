@@ -24,6 +24,7 @@ ScrollView {
         target: root.backend
         function onTournamentsReady(profile, events) { if (profile === root.profileIndex) { root.events = events; root.answered = true } }
         function onLibraryChanged() { root.refresh() }
+        function onFideRecordChanged() { if (!root.backend.fideRecord.busy) root.refresh() }
     }
     contentWidth: availableWidth; clip: true
     ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
@@ -57,6 +58,7 @@ ScrollView {
                             Label {
                                 color: palette.placeholderText
                                 text: [card.modelData.start === card.modelData.end ? card.modelData.start : card.modelData.start + " – " + card.modelData.end,
+                                       card.modelData.speed === 1 ? qsTr("Rapide") : card.modelData.speed === 2 ? qsTr("Blitz") : "",
                                        card.modelData.average > 0 ? qsTr("adversaires %1 de moyenne").arg(card.modelData.average) : ""].filter(Boolean).join(" · ")
                             }
                         }
@@ -76,8 +78,8 @@ ScrollView {
                                 text: (card.modelData.change > 0 ? "▲ +" : "▼ ") + card.modelData.change.toLocaleString(Qt.locale(), "f", 1)
                                 color: card.modelData.change > 0 ? controller.preferences.good : controller.preferences.bad
                                 ToolTip.visible: changeHover.hovered
-                                ToolTip.text: qsTr("Variation Elo estimée à partir de votre Elo de %1 (K = %2) ; la fédération peut appliquer un autre coefficient.")
-                                              .arg(card.modelData.elo).arg(card.modelData.elo >= 2400 ? 10 : 20)
+                                ToolTip.text: card.modelData.official ? qsTr("Variation publiée par la FIDE (K = %1).").arg(card.modelData.k) : qsTr("Variation Elo estimée à partir de votre Elo de %1 (K = %2) ; la fédération peut appliquer un autre coefficient.")
+                                              .arg(card.modelData.elo).arg(card.modelData.k)
                                 HoverHandler { id: changeHover }
                             }
                         }
@@ -89,12 +91,13 @@ ScrollView {
                             id: round
                             required property var modelData
                             Layout.fillWidth: true; implicitHeight: 26 * root.ui
-                            onClicked: root.backend.loadGame(modelData.id)
-                            GamePeek { gameId: round.modelData.id; hovered: round.hovered }
+                            onClicked: if (modelData.id > 0) root.backend.loadGame(modelData.id)
+                            ToolTip.visible: hovered && !modelData.id; ToolTip.text: qsTr("Partie non retransmise, d’après la fiche FIDE")
+                            GamePeek { gameId: round.modelData.id; hovered: round.hovered && round.modelData.id > 0 }
                             contentItem: RowLayout {
                                 spacing: 8
                                 Label { text: round.modelData.round ? qsTr("R%1").arg(round.modelData.round) : "·"; Layout.preferredWidth: 40 * root.ui; color: palette.placeholderText }
-                                Label { text: round.modelData.white ? "○" : "●" }
+                                Label { text: !round.modelData.colored ? " " : round.modelData.white ? "○" : "●" }
                                 Label { text: round.modelData.opponent; Layout.fillWidth: true; elide: Text.ElideRight }
                                 Label { text: round.modelData.opponentElo > 0 ? round.modelData.opponentElo : ""; color: palette.placeholderText }
                                 Label {

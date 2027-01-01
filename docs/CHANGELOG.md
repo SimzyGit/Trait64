@@ -1,5 +1,11 @@
 # Changements
 
+## À venir
+
+- **Tournois FIDE sans parties retransmises** : l'onglet *Performances FIDE* d'un profil reprend toutes ses parties classées du site de la FIDE, avec le coefficient et la variation publiés. Celles déjà dans la bibliothèque ne comptent qu'une fois.
+- **Performance par cadence** : classique, rapide et blitz ne sont plus mélangés.
+- **Elo** : la variation d'un tournoi suit votre vrai coefficient K (40, 20 ou 10) au lieu de 20 pour tous, et le calculateur estime un premier Elo d'après la règle de 2024 (deux nulles fictives contre 1800, 2200 au plus).
+
 ## Version 1.18.0 — janvier 2027
 
 - **Choisir le moteur d'un bilan** : Bilan, page Profils, Joueurs, imports, file d'analyses et répertoires proposent tous les moteurs installés, profils enregistrés ou programmes trouvés sur la machine. Le choix est retenu, et l'analyse affichée peut garder un autre moteur.

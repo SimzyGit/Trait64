@@ -2601,6 +2601,33 @@ int main(int argc, char **argv) {
                       report["wins"].toList().size() == 1 &&
                       report["upsets"].toList().value(0).toMap()["gap"].toInt() == 200,
                   "The report gives colours, opponents and the biggest upsets");
+            // Sa fiche FIDE : le même open sous un autre nom, et un rapide jamais retransmis.
+            const auto rated = [](const char *name, int elo, double points, bool white, double change) {
+                return QVariantMap{{"opponent", name}, {"elo", elo}, {"points", points}, {"white", white}, {"k", 40}, {"change", change}};
+            };
+            const QVariantList sheets{
+                QVariantMap{{"id", "7"}, {"event", "Paris Open A"}, {"start", "2026.06.30"}, {"end", "2026.07.03"}, {"speed", 0}, {"elo", 1800},
+                            {"games", QVariantList{rated("Durand, Jean", 2000, 1, true, 30.4), rated("Martin", 1700, .5, false, -5.6),
+                                                   rated("Inconnu, Paul", 1850, 1, true, 22.8)}}},
+                QVariantMap{{"id", "8"}, {"event", "Rapide de Foix"}, {"start", "2026.10.03"}, {"end", "2026.10.03"}, {"speed", 1}, {"elo", 1750},
+                            {"games", QVariantList{rated("Petit", 1900, 0, true, -12)}}}};
+            auto mine = log.boardGames({"Moi"});
+            for (auto &g : mine)
+                if (g.opponent == "Durand")
+                    g.opponent = "Jean Durand";
+            const auto merged = t64::withOfficialGames(mine, sheets);
+            const auto all = t64::tournamentLog(merged);
+            const auto open = all.value(2).toMap();
+            check(merged.size() == 6 && all.size() == 3 && all.value(0).toMap()["event"] == "Rapide de Foix" &&
+                      open["event"] == "Paris Open A" && open["games"].toInt() == 4 && open["official"].toBool() &&
+                      std::abs(open["change"].toDouble() - 47.6) < .01 && open["k"].toInt() == 40 && open["end"] == "2026.07.03",
+                  "A game known on both sides counts once, unseen ones join their tournament");
+            const auto both = t64::performanceReport(merged, "2026.12.20"), fast = t64::performanceReport(merged, "2026.12.20", 1);
+            check(both["official"].toInt() == 4 && both["unseen"].toInt() == 2 &&
+                      both["periods"].toList().value(0).toMap()["games"].toInt() == 5 &&
+                      fast["periods"].toList().value(0).toMap()["games"].toInt() == 1 &&
+                      t64::performanceReport(merged, "2026.12.20", 2)["speed"].toInt() == 0,
+                  "Each time control has its own performance");
         }
         {
             // La même base SCID aux deux formats, écrite à partir de tests/scid/essai.pgn :

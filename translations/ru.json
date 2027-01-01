@@ -4765,5 +4765,16 @@
   "Temps par coup : les Blancs en haut, les Noirs en bas.": "Время на ход: белые сверху, чёрные снизу.",
   "Trait64 garde l’état de l’étude au début de chaque séance de travail. Une version ouverte remplace l’étude à l’écran : enregistrez pour la garder, annulez pour revenir.": "Trait64 хранит состояние студии на начало каждого сеанса работы. Открытая версия заменяет студию на экране: сохраните, чтобы оставить, или отмените, чтобы вернуться.",
   "Pas encore de version : la première est gardée quand vous modifiez une étude enregistrée depuis plus de dix minutes.": "Версий пока нет: первая сохраняется, когда вы меняете студию, сохранённую более десяти минут назад.",
-  "Les tables de finales couvrent les positions de huit pièces au plus.": "Таблицы эндшпиля охватывают позиции не более чем с восемью фигурами."
+  "Les tables de finales couvrent les positions de huit pièces au plus.": "Таблицы эндшпиля охватывают позиции не более чем с восемью фигурами.",
+  "Fiches FIDE sans réponse : %1. Relancez pour compléter.": "Листы ФИДЕ без ответа: %1. Запустите ещё раз, чтобы дополнить.",
+  "La FIDE ne donne aucune partie classée pour ce joueur.": "ФИДЕ не приводит рейтинговых партий этого игрока.",
+  "Premier Elo estimé : %1": "Оценка первого рейтинга: %1",
+  "Parties classées par la FIDE : %1, dont %2 jamais retransmises. Relevé du %3.": "Партии, обсчитанные ФИДЕ: %1, из них без трансляции: %2. Данные от %3.",
+  "Ajoutez votre identifiant FIDE au profil : vos tournois sans parties retransmises compteront aussi.": "Добавьте в профиль свой номер ФИДЕ: турниры без трансляции партий тоже будут учтены.",
+  "Le site de la FIDE détaille toutes vos parties classées, même jamais retransmises : elles compléteront cette page et vos tournois.": "На сайте ФИДЕ есть все ваши рейтинговые партии, даже без трансляции: они дополнят эту страницу и ваши турниры.",
+  "Lecture des fiches FIDE : %1 sur %2": "Чтение листов ФИДЕ: %1 из %2",
+  "Lecture des fiches FIDE…": "Чтение листов ФИДЕ…",
+  "Reprendre mes tournois FIDE": "Загрузить мои турниры ФИДЕ",
+  "Partie non retransmise, d’après la fiche FIDE": "Партия без трансляции, по данным ФИДЕ",
+  "Variation publiée par la FIDE (K = %1).": "Изменение, опубликованное ФИДЕ (K = %1)."
 }

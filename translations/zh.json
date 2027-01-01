@@ -4765,5 +4765,16 @@
   "Temps par coup : les Blancs en haut, les Noirs en bas.": "每步用时：白方在上，黑方在下。",
   "Trait64 garde l’état de l’étude au début de chaque séance de travail. Une version ouverte remplace l’étude à l’écran : enregistrez pour la garder, annulez pour revenir.": "Trait64 会保存每次工作开始时研究的状态。打开的版本会替换屏幕上的研究：保存即保留，撤销即返回。",
   "Pas encore de version : la première est gardée quand vous modifiez une étude enregistrée depuis plus de dix minutes.": "暂无版本：当您修改一个十多分钟前保存的研究时，会保留第一个版本。",
-  "Les tables de finales couvrent les positions de huit pièces au plus.": "残局库涵盖不超过八子的局面。"
+  "Les tables de finales couvrent les positions de huit pièces au plus.": "残局库涵盖不超过八子的局面。",
+  "Fiches FIDE sans réponse : %1. Relancez pour compléter.": "无响应的 FIDE 页面：%1。请重新运行以补全。",
+  "La FIDE ne donne aucune partie classée pour ce joueur.": "FIDE 没有该棋手的等级分对局。",
+  "Premier Elo estimé : %1": "预计首个等级分：%1",
+  "Parties classées par la FIDE : %1, dont %2 jamais retransmises. Relevé du %3.": "FIDE 计分对局：%1，其中 %2 盘从未转播。读取日期：%3。",
+  "Ajoutez votre identifiant FIDE au profil : vos tournois sans parties retransmises compteront aussi.": "在个人资料中填写 FIDE ID：没有转播对局的比赛也会计入。",
+  "Le site de la FIDE détaille toutes vos parties classées, même jamais retransmises : elles compléteront cette page et vos tournois.": "FIDE 网站列出您的所有计分对局，包括从未转播的：它们将补全本页和您的比赛。",
+  "Lecture des fiches FIDE : %1 sur %2": "正在读取 FIDE 页面：%1 / %2",
+  "Lecture des fiches FIDE…": "正在读取 FIDE 页面……",
+  "Reprendre mes tournois FIDE": "获取我的 FIDE 比赛",
+  "Partie non retransmise, d’après la fiche FIDE": "未转播的对局，依据 FIDE 页面",
+  "Variation publiée par la FIDE (K = %1).": "FIDE 公布的变化（K = %1）。"
 }

@@ -32,13 +32,28 @@ struct LogGame {
     double points = -1; // 1, ½, 0 ; -1 : pas terminée
     bool white = true;
     int myElo = 0, opponentElo = 0;
+    int speed = 0;       // 0 classique, 1 rapide, 2 blitz
+    bool colored = true; // faux : couleur inconnue
+    // Une partie classée, relevée sur la fiche FIDE ; `id` vaut 0 si elle n'est pas dans la
+    // bibliothèque. Le tournoi a son numéro, et `since` est son premier jour.
+    bool official = false;
+    QString group, since, title, federation;
+    int k = 0;
+    double change = 0;
 };
+// Complète ses parties par les tournois de sa fiche FIDE (voir fideSheet) : une partie des
+// deux côtés n'en fait qu'une, et celles que personne n'a retransmises s'ajoutent.
+std::vector<LogGame> withOfficialGames(std::vector<LogGame> games, const QVariantList &events);
 // Ses tournois, du plus récent au plus ancien : [{event, start, end, games, score, wins,
 // draws, losses, elo, average (Elo moyen des adversaires classés), performance (FIDE),
-// change (variation Elo estimée, K = 20, 10 dès 2400), rounds : [{round, white,
-// opponent, opponentElo, points, id}]}]. Un événement s'entend par nom et par année.
+// change (publiée par la FIDE si `official`, sinon estimée avec le K de la fiche la plus
+// proche), k, speed, rounds : [{round, white, colored, opponent, opponentElo, points, id,
+// title, federation}]}]. Un événement s'entend par numéro FIDE, ou par nom et par année.
 QVariantList tournamentLog(const std::vector<LogGame> &games);
-// Le même carnet lu comme une fiche de performances, `today` au format « 2026.12.31 » :
+// Le même carnet lu comme une fiche de performances, `today` au format « 2026.12.31 »,
+// pour une cadence (à défaut, la première qui a des parties) :
+//   speed, speeds : la cadence retenue et le nombre de parties de chacune
+//   official, unseen : les parties relevées sur la fiche FIDE, et celles sans retransmission
 //   periods : [{key (12m, 6m, 3m, 1m, event, last10, last25, last50, all), games, wins, draws,
 //               losses, average, performance, low, high (fourchette à 95 %, 0 : sans borne),
 //               unrated, from}]
@@ -47,5 +62,5 @@ QVariantList tournamentLog(const std::vector<LogGame> &games);
 //   opponents : les plus rencontrés [{name, elo, games, wins, draws, losses, score, last}]
 //   wins, upsets : ses victoires sur les mieux classés, et avec le plus grand écart
 //                  [{id, opponent, opponentElo, elo, gap, event, date}]
-QVariantMap performanceReport(const std::vector<LogGame> &games, const QString &today);
+QVariantMap performanceReport(const std::vector<LogGame> &games, const QString &today, int speed = 0);
 } // namespace t64

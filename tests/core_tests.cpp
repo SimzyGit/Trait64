@@ -1517,6 +1517,12 @@ int main() {
             check(near(t64::expectedScore(1800, 1800), .5) && near(t64::expectedScore(1800, 1900), .36) &&
                       near(t64::expectedScore(2000, 1200), .92) && near(t64::expectedScore(2800, 2000), 1),
                   "The expected score follows the FIDE table and its 400 points rule");
+            // Cinq nulles contre 1600, et deux fictives contre 1800 : la moyenne, 1657.
+            check(t64::initialRating(std::vector<t64::RatedGame>(5, {1600, .5, {}, {}})) == 1657 &&
+                      t64::initialRating(std::vector<t64::RatedGame>(4, {1600, .5, {}, {}})) == 0 &&
+                      t64::initialRating(std::vector<t64::RatedGame>(9, {2500, 1, {}, {}})) == 2200 &&
+                      t64::initialRating(std::vector<t64::RatedGame>(9, {1450, 0, {}, {}})) == 0,
+                  "A first rating counts two draws against 1800 and stops at 2200");
             check(t64::developmentCoefficient(1500, true, false, false, 9) == 40 &&
                       t64::developmentCoefficient(2350, false, true, false, 9) == 20 &&
                       t64::developmentCoefficient(2380, false, false, true, 9) == 10 &&

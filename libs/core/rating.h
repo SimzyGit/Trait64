@@ -21,6 +21,10 @@ double expectedScore(int rating, int opponent);
 // atteints une fois, 20 sinon ; `games` parties dans le mois le plafonnent à 700 / games.
 int developmentCoefficient(int rating, bool newcomer, bool junior, bool reached2400, int games);
 
+// Le premier Elo d'un joueur non classé : au moins cinq parties contre des classés, plus deux
+// nulles fictives contre 1800 ; 2200 au plus. 0 s'il manque des parties ou sous 1400.
+int initialRating(const std::vector<RatedGame> &games);
+
 struct Performance {
     int games = 0, average = 0, rating = 0;
     double score = 0;

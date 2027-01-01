@@ -4765,5 +4765,16 @@
   "Temps par coup : les Blancs en haut, les Noirs en bas.": "Tempo per mossa: il Bianco sopra, il Nero sotto.",
   "Trait64 garde l’état de l’étude au début de chaque séance de travail. Une version ouverte remplace l’étude à l’écran : enregistrez pour la garder, annulez pour revenir.": "Trait64 conserva lo stato dello studio all’inizio di ogni sessione di lavoro. Una versione aperta sostituisce lo studio sullo schermo: salva per tenerla, annulla per tornare indietro.",
   "Pas encore de version : la première est gardée quand vous modifiez une étude enregistrée depuis plus de dix minutes.": "Ancora nessuna versione: la prima viene conservata quando modifichi uno studio salvato da più di dieci minuti.",
-  "Les tables de finales couvrent les positions de huit pièces au plus.": "Le tablebase coprono le posizioni con al massimo otto pezzi."
+  "Les tables de finales couvrent les positions de huit pièces au plus.": "Le tablebase coprono le posizioni con al massimo otto pezzi.",
+  "Fiches FIDE sans réponse : %1. Relancez pour compléter.": "Schede FIDE senza risposta: %1. Riprova per completarle.",
+  "La FIDE ne donne aucune partie classée pour ce joueur.": "La FIDE non riporta alcuna partita valutata per questo giocatore.",
+  "Premier Elo estimé : %1": "Primo Elo stimato: %1",
+  "Parties classées par la FIDE : %1, dont %2 jamais retransmises. Relevé du %3.": "Partite valutate dalla FIDE: %1, di cui %2 mai trasmesse. Lettura del %3.",
+  "Ajoutez votre identifiant FIDE au profil : vos tournois sans parties retransmises compteront aussi.": "Aggiungi il tuo identificativo FIDE al profilo: conteranno anche i tornei senza partite trasmesse.",
+  "Le site de la FIDE détaille toutes vos parties classées, même jamais retransmises : elles compléteront cette page et vos tournois.": "Il sito della FIDE riporta tutte le tue partite valutate, anche mai trasmesse: completeranno questa pagina e i tuoi tornei.",
+  "Lecture des fiches FIDE : %1 sur %2": "Lettura delle schede FIDE: %1 di %2",
+  "Lecture des fiches FIDE…": "Lettura delle schede FIDE…",
+  "Reprendre mes tournois FIDE": "Recupera i miei tornei FIDE",
+  "Partie non retransmise, d’après la fiche FIDE": "Partita non trasmessa, dalla scheda FIDE",
+  "Variation publiée par la FIDE (K = %1).": "Variazione pubblicata dalla FIDE (K = %1)."
 }

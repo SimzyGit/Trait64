@@ -4765,5 +4765,16 @@
   "Temps par coup : les Blancs en haut, les Noirs en bas.": "Time per move: White above, Black below.",
   "Trait64 garde l’état de l’étude au début de chaque séance de travail. Une version ouverte remplace l’étude à l’écran : enregistrez pour la garder, annulez pour revenir.": "Trait64 keeps the state of the study at the start of each working session. An opened version replaces the study on screen: save to keep it, undo to go back.",
   "Pas encore de version : la première est gardée quand vous modifiez une étude enregistrée depuis plus de dix minutes.": "No version yet: the first one is kept when you change a study saved more than ten minutes ago.",
-  "Les tables de finales couvrent les positions de huit pièces au plus.": "Endgame tablebases cover positions of eight pieces or fewer."
+  "Les tables de finales couvrent les positions de huit pièces au plus.": "Endgame tablebases cover positions of eight pieces or fewer.",
+  "Fiches FIDE sans réponse : %1. Relancez pour compléter.": "FIDE sheets without an answer: %1. Run it again to complete them.",
+  "La FIDE ne donne aucune partie classée pour ce joueur.": "FIDE lists no rated game for this player.",
+  "Premier Elo estimé : %1": "Estimated first rating: %1",
+  "Parties classées par la FIDE : %1, dont %2 jamais retransmises. Relevé du %3.": "Games rated by FIDE: %1, %2 of them never broadcast. Read on %3.",
+  "Ajoutez votre identifiant FIDE au profil : vos tournois sans parties retransmises compteront aussi.": "Add your FIDE ID to the profile: your tournaments without broadcast games will count too.",
+  "Le site de la FIDE détaille toutes vos parties classées, même jamais retransmises : elles compléteront cette page et vos tournois.": "The FIDE site details all your rated games, even those never broadcast: they will complete this page and your tournaments.",
+  "Lecture des fiches FIDE : %1 sur %2": "Reading FIDE sheets: %1 of %2",
+  "Lecture des fiches FIDE…": "Reading FIDE sheets…",
+  "Reprendre mes tournois FIDE": "Get my FIDE tournaments",
+  "Partie non retransmise, d’après la fiche FIDE": "Game not broadcast, from the FIDE sheet",
+  "Variation publiée par la FIDE (K = %1).": "Change published by FIDE (K = %1)."
 }

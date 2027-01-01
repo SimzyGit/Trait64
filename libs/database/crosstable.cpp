@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "crosstable.h"
+#include "database.h"
+#include "names.h"
 #include "rating.h"
 #include <QDate>
 #include <QHash>
+#include <QMap>
 #include <QSet>
 #include <QVariantList>
 #include <algorithm>
+#include <array>
 #include <cmath>
 
 namespace t64 {
@@ -181,18 +185,111 @@ QVariantMap crosstable(const std::vector<CrossGame> &games) {
     return {{"players", rows}, {"rounds", rounds}, {"matrix", matrix}, {"summary", summary}};
 }
 
+namespace {
+// Ce qui fait un tournoi : son numéro FIDE, ou son nom et l'année.
+QString eventKey(const LogGame &g) {
+    return g.group.isEmpty() ? g.event + '\x1f' + g.date.left(4) : g.group;
+}
+qint64 dayNumber(const QString &date) {
+    const auto day = QDate::fromString(date, "yyyy.MM.dd");
+    return day.isValid() ? day.toJulianDay() : 0;
+}
+} // namespace
+
+std::vector<LogGame> withOfficialGames(std::vector<LogGame> games, const QVariantList &events) {
+    if (events.isEmpty())
+        return games;
+    QMultiHash<QString, size_t> byOpponent;
+    for (size_t i = 0; i < games.size(); ++i)
+        byOpponent.insert(nameKey(games[i].opponent, true), i);
+    std::vector<bool> taken(games.size());
+    QHash<QString, LogGame> renamed; // un tournoi de la bibliothèque → le même sur la fiche
+    std::vector<LogGame> out;
+    for (const auto &value : events) {
+        const auto event = value.toMap();
+        LogGame common;
+        common.official = true;
+        common.event = event["event"].toString();
+        common.since = event["start"].toString();
+        common.date = event["end"].toString();
+        common.speed = event["speed"].toInt();
+        common.myElo = event["elo"].toInt();
+        common.group = "fide:" + event["id"].toString() + ':' + QString::number(common.speed);
+        const auto first = dayNumber(common.since), last = dayNumber(common.date);
+        for (const auto &each : event["games"].toList()) {
+            const auto row = each.toMap();
+            auto g = common;
+            g.opponent = row["opponent"].toString();
+            g.opponentElo = row["elo"].toInt();
+            g.points = row["points"].toDouble();
+            g.title = row["title"].toString();
+            g.federation = row["federation"].toString();
+            g.k = row["k"].toInt();
+            g.change = row["change"].toDouble();
+            g.colored = row.contains("white");
+            g.white = row["white"].toBool();
+            // La même partie dans la bibliothèque : même adversaire, même résultat, même
+            // couleur, pendant le tournoi (à deux jours près : les dates saisies varient).
+            auto it = byOpponent.constFind(nameKey(g.opponent, true));
+            for (const auto key = nameKey(g.opponent, true); it != byOpponent.cend() && it.key() == key; ++it) {
+                const auto &mine = games[*it];
+                const auto day = dayNumber(mine.date);
+                const bool during = day ? day >= first - 2 && day <= last + 2 : mine.date.left(4) == common.date.left(4);
+                if (taken[*it] || mine.points != g.points || (g.colored && mine.white != g.white) || !during)
+                    continue;
+                taken[*it] = true;
+                renamed.insert(eventKey(mine), common);
+                g.id = mine.id;
+                g.round = mine.round;
+                g.white = mine.white;
+                g.colored = true;
+                if (day)
+                    g.date = mine.date;
+                break;
+            }
+            out.push_back(std::move(g));
+        }
+    }
+    // Le reste, avec les parties non classées des mêmes tournois à leur place.
+    for (size_t i = 0; i < games.size(); ++i) {
+        if (taken[i])
+            continue;
+        if (const auto same = renamed.constFind(eventKey(games[i])); same != renamed.cend()) {
+            games[i].event = same->event;
+            games[i].group = same->group;
+            games[i].speed = same->speed;
+        }
+        out.push_back(std::move(games[i]));
+    }
+    return out;
+}
+
 QVariantList tournamentLog(const std::vector<LogGame> &games) {
     struct Event {
         QString name, start, end;
         int wins = 0, draws = 0, losses = 0, rated = 0, opponents = 0;
-        double score = 0, ratedScore = 0;
+        double score = 0, ratedScore = 0, change = 0;
+        int k = 0, speed = 0;
+        bool official = false;
         QList<int> elos;
         std::vector<const LogGame *> games;
     };
     QHash<QString, Event> events;
+    // Son coefficient dans le temps, d'après la fiche FIDE : il vaut pour les tournois voisins.
+    std::array<QMap<QString, int>, 3> coefficients;
     for (const auto &g : games) {
-        auto &event = events[g.event + '\x1f' + g.date.left(4)];
+        auto &event = events[eventKey(g)];
         event.name = g.event;
+        event.speed = g.speed;
+        if (g.official) {
+            event.official = true;
+            event.change += g.change;
+            event.k = g.k;
+            if (g.k > 0)
+                coefficients[size_t(std::clamp(g.speed, 0, 2))].insert(g.date, g.k);
+            if (!g.since.isEmpty() && (event.start.isEmpty() || g.since < event.start))
+                event.start = g.since;
+        }
         event.games.push_back(&g);
         if (!g.date.contains('?') && !g.date.isEmpty()) {
             if (event.start.isEmpty() || g.date < event.start)
@@ -238,11 +335,23 @@ QVariantList tournamentLog(const std::vector<LogGame> &games) {
         for (const auto *g : event->games) {
             rounds << QVariantMap{{"round", g->round}, {"white", g->white}, {"opponent", g->opponent},
                                   {"opponentElo", g->opponentElo}, {"points", g->points}, {"id", g->id},
+                                  {"colored", g->colored}, {"title", g->title}, {"federation", g->federation},
                                   {"date", g->date}};
             if (elo > 0 && g->opponentElo > 0 && g->points >= 0)
                 expected += expectedScore(elo, g->opponentElo);
         }
         const int average = event->rated ? event->opponents / event->rated : 0;
+        double change = event->change;
+        if (!event->official) {
+            const auto &known = coefficients[size_t(std::clamp(event->speed, 0, 2))];
+            auto near = known.upperBound(event->end); // le dernier d'avant, sinon le premier d'après
+            if (near != known.begin() && !known.isEmpty())
+                --near;
+            event->k = developmentCoefficient(elo, false, false, false, event->rated);
+            if (!known.isEmpty())
+                event->k = event->rated * *near > 700 ? 700 / event->rated : *near;
+            change = elo > 0 && event->rated ? event->k * (event->ratedScore - expected) : 0;
+        }
         out << QVariantMap{
             {"event", event->name},
             {"start", event->start},
@@ -255,9 +364,10 @@ QVariantList tournamentLog(const std::vector<LogGame> &games) {
             {"elo", elo},
             {"average", average},
             {"performance", event->rated ? average + ratingDifference(event->ratedScore, event->rated) : 0},
-            {"change", elo > 0 && event->rated
-                           ? std::round((elo >= 2400 ? 10 : 20) * (event->ratedScore - expected) * 10) / 10
-                           : 0.0},
+            {"change", std::round(change * 10) / 10},
+            {"k", event->k},
+            {"speed", event->speed},
+            {"official", event->official},
             {"rounds", rounds}};
     }
     return out;
@@ -288,7 +398,20 @@ QVariantMap summary(const std::vector<const LogGame *> &games) {
 }
 } // namespace
 
-QVariantMap performanceReport(const std::vector<LogGame> &games, const QString &today) {
+QVariantMap performanceReport(const std::vector<LogGame> &everything, const QString &today, int speed) {
+    std::array<int, 3> counts{};
+    int official = 0, unseen = 0;
+    for (const auto &g : everything)
+        if (g.points >= 0) {
+            ++counts[size_t(std::clamp(g.speed, 0, 2))];
+            official += g.official;
+            unseen += g.official && !g.id;
+        }
+    speed = std::clamp(speed, 0, 2);
+    if (!counts[size_t(speed)])
+        speed = int(std::ranges::find_if(counts, [](int n) { return n > 0; }) - counts.begin()) % 3;
+    std::vector<LogGame> games;
+    std::ranges::copy_if(everything, std::back_inserter(games), [&](const LogGame &g) { return g.speed == speed; });
     // Les parties finies, la plus récente d'abord ; celles sans date ferment la marche.
     std::vector<const LogGame *> all;
     for (const auto &g : games)
@@ -318,9 +441,7 @@ QVariantMap performanceReport(const std::vector<LogGame> &games, const QString &
     }
     const auto tournaments = tournamentLog(games);
     const auto *latest = all.front();
-    add("event", kept([&](const LogGame *g) {
-            return g->event == latest->event && g->date.left(4) == latest->date.left(4);
-        }));
+    add("event", kept([&](const LogGame *g) { return eventKey(*g) == eventKey(*latest); }));
     for (const auto &[key, count] : {std::pair{"last10", 10}, {"last25", 25}, {"last50", 50}})
         if (all.size() >= size_t(count))
             add(key, {all.begin(), all.begin() + count});
@@ -345,7 +466,7 @@ QVariantMap performanceReport(const std::vector<LogGame> &games, const QString &
     QHash<QString, Rival> rivals;
     std::vector<const LogGame *> won;
     for (const auto *g : all) {
-        auto &rival = rivals[g->opponent.toLower()];
+        auto &rival = rivals[nameKey(g->opponent, true)];
         if (rival.games.empty())
             rival.name = g->opponent, rival.last = g->date;
         if (!rival.elo)
@@ -387,9 +508,13 @@ QVariantMap performanceReport(const std::vector<LogGame> &games, const QString &
         }
         return rows;
     };
-    return {{"periods", periods},
-            {"white", summary(kept([](const LogGame *g) { return g->white; }))},
-            {"black", summary(kept([](const LogGame *g) { return !g->white; }))},
+    return {{"speed", speed},
+            {"speeds", QVariantList{counts[0], counts[1], counts[2]}},
+            {"official", official},
+            {"unseen", unseen},
+            {"periods", periods},
+            {"white", summary(kept([](const LogGame *g) { return g->colored && g->white; }))},
+            {"black", summary(kept([](const LogGame *g) { return g->colored && !g->white; }))},
             {"curve", curve},
             {"opponents", opponents},
             {"wins", victories([](const LogGame *g) { return g->opponentElo; }, false)},

@@ -4765,5 +4765,16 @@
   "Temps par coup : les Blancs en haut, les Noirs en bas.": "Har yurishga vaqt: oqlar tepada, qoralar pastda.",
   "Trait64 garde l’état de l’étude au début de chaque séance de travail. Une version ouverte remplace l’étude à l’écran : enregistrez pour la garder, annulez pour revenir.": "Trait64 har ish seansi boshidagi tahlil holatini saqlaydi. Ochilgan versiya ekrandagi tahlil o‘rnini oladi: qoldirish uchun saqlang, qaytish uchun bekor qiling.",
   "Pas encore de version : la première est gardée quand vous modifiez une étude enregistrée depuis plus de dix minutes.": "Hali versiya yo‘q: o‘n daqiqadan oldin saqlangan tahlilni o‘zgartirganingizda birinchisi saqlanadi.",
-  "Les tables de finales couvrent les positions de huit pièces au plus.": "Endshpil jadvallari ko‘pi bilan sakkiz donali pozitsiyalarni qamraydi."
+  "Les tables de finales couvrent les positions de huit pièces au plus.": "Endshpil jadvallari ko‘pi bilan sakkiz donali pozitsiyalarni qamraydi.",
+  "Fiches FIDE sans réponse : %1. Relancez pour compléter.": "Javobsiz qolgan FIDE varaqlari: %1. To‘ldirish uchun qayta ishga tushiring.",
+  "La FIDE ne donne aucune partie classée pour ce joueur.": "FIDE bu o‘yinchi uchun reytingli partiya ko‘rsatmaydi.",
+  "Premier Elo estimé : %1": "Taxminiy birinchi Elo: %1",
+  "Parties classées par la FIDE : %1, dont %2 jamais retransmises. Relevé du %3.": "FIDE hisoblagan partiyalar: %1, shundan %2 tasi hech uzatilmagan. Olingan sana: %3.",
+  "Ajoutez votre identifiant FIDE au profil : vos tournois sans parties retransmises compteront aussi.": "Profilga FIDE raqamingizni qo‘shing: partiyalari uzatilmagan turnirlaringiz ham hisobga olinadi.",
+  "Le site de la FIDE détaille toutes vos parties classées, même jamais retransmises : elles compléteront cette page et vos tournois.": "FIDE sayti barcha reytingli partiyalaringizni, hatto uzatilmaganlarini ham ko‘rsatadi: ular bu sahifa va turnirlaringizni to‘ldiradi.",
+  "Lecture des fiches FIDE : %1 sur %2": "FIDE varaqlari o‘qilmoqda: %1 / %2",
+  "Lecture des fiches FIDE…": "FIDE varaqlari o‘qilmoqda…",
+  "Reprendre mes tournois FIDE": "FIDE turnirlarimni olish",
+  "Partie non retransmise, d’après la fiche FIDE": "Uzatilmagan partiya, FIDE varag‘iga ko‘ra",
+  "Variation publiée par la FIDE (K = %1).": "FIDE e’lon qilgan o‘zgarish (K = %1)."
 }

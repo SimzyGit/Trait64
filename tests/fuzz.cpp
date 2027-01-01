@@ -13,6 +13,7 @@
 #include "entrants.h"
 #include "explorer.h"
 #include "fide.h"
+#include "fiderecord.h"
 #include "game.h"
 #include "portraits.h"
 #include "puzzles.h"
@@ -165,6 +166,7 @@ const std::map<std::string, std::function<void(const QByteArray &)>> readers{
          t64::Broadcasts::parseRound(b);
          t64::Broadcasts::parseSearch(b);
          t64::FideList::parseSearch(b);
+         t64::fideSheet(b, 0);
          t64::Biography::parse(b, "Carlsen, Magnus", "fr");
          t64::PortraitLoader::parseCredit(b);
          t64::upcomingTournaments(b, QDate(2026, 12, 31));

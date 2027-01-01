@@ -86,6 +86,18 @@ Performance performance(const std::vector<RatedGame> &games) {
     return out;
 }
 
+int initialRating(const std::vector<RatedGame> &games) {
+    int count = 0;
+    double sum = 0, score = 0;
+    for (const auto &game : games)
+        if (game.opponent > 0 && game.score >= 0)
+            ++count, sum += game.opponent, score += game.score;
+    if (count < 5 || score <= 0)
+        return 0;
+    const int rating = int(std::lround((sum + 3600) / (count + 2))) + ratingDifference(score + 1, count + 2);
+    return rating < 1400 ? 0 : std::min(rating, 2200);
+}
+
 std::vector<NormCheck> normChecks(const std::vector<RatedGame> &games, const std::string &federation) {
     std::vector<NormCheck> out;
     const int count = int(games.size());

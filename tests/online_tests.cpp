@@ -4,6 +4,7 @@
 #include "broadcasts.h"
 #include "explorer.h"
 #include "fide.h"
+#include "fiderecord.h"
 #include "lichess_login.h"
 #include "lichess_play.h"
 #include "online.h"
@@ -317,6 +318,42 @@ int main(int argc, char **argv) {
                 refused = true;
             }
             check(refused, "A page that is not a list says so");
+        }
+        {
+            // La fiche FIDE : les mois joués, puis le détail d'une fiche.
+            const QByteArray chart = "\xEF\xBB\xBF[{\"date_2\":\"2026-Nov\",\"period_games\":\"0\",\"rapid_games\":null},"
+                "{\"date_2\":\"2026-Dec\",\"period_games\":\"2\",\"blitz_games\":\"5\"},{\"date_2\":\"2027-Jan\",\"rapid_games\":\"3\"}]";
+            check(t64::fideSheets(chart) == QStringList({"2027-01-01/1", "2026-12-01/2", "2026-12-01/0"}), "Only the months played are read");
+            const QByteArray sheet = R"(<div class="rtng_line01"><strong>Standard</strong></div><div class="rtng_line01">
+                <a href=/report.phtml?event=42&t=0 class=head1>Open d&#039;Aix &amp; Foix</a></b></div><div class="rtng_line02"><strong>Aix FRA</strong>
+                <span class="dates_span">2026-11-11</span> <span class="dates_span">2026-11-15</span></div><table>
+                <tr bgcolor=#e6e6e6><td >&nbsp;1900</td><td>&nbsp;1823</td><td></td><td></td><td></td><td>&nbsp;1</td><td>&nbsp;2</td><td>0</td><td>&nbsp;20</td><td>1</td></tr>
+                <tr bgcolor=#efefef><td class=list4><span class="white_note">&nbsp;</span> Dupont, Anne</td><td>f</td><td>wg</td><td>2047 </td><td>FRA</td><td>1.00</td><td>1</td><td>0.77</td><td>20</td><td>15.40</td></tr>
+                <tr bgcolor=#efefef><td class=list4> Leroy, Luc</td><td></td><td></td><td>1700 </td><td>BEL</td><td>0.00</td><td>1</td><td>-0.66</td><td>20</td><td>-13.20</td></tr></table>)";
+            bool valid = false;
+            const auto event = t64::fideSheet(sheet, 0, &valid).value(0).toMap();
+            const auto rows = event["games"].toList();
+            check(valid && event["event"] == "Open d'Aix & Foix" && event["place"] == "Aix FRA" && event["elo"].toInt() == 1823 &&
+                      event["end"] == "2026.11.15" && rows.size() == 2 && rows[0].toMap()["opponent"] == "Dupont, Anne" &&
+                      rows[0].toMap()["title"] == "FM" && rows[0].toMap()["white"].toBool() && !rows[1].toMap().contains("white") &&
+                      rows[1].toMap()["change"].toDouble() == -13.2,
+                  "A FIDE sheet gives each rated game");
+            check(t64::fideSheet("No records found", 0, &valid).isEmpty() && valid && t64::fideSheet("<title>Technical Info Page</title>", 0, &valid).isEmpty() && !valid,
+                  "An error page is not an empty sheet");
+            Network site;
+            site.responses = {{200, chart}, {200, "No records found"}, {200, ""}, {200, sheet}};
+            t64::FideRecord record(nullptr, &site);
+            QSignalSpy done(&record, &t64::FideRecord::finished);
+            record.fetch("123", {}, QDate(2027, 1, 20));
+            check(done.wait(3000) && done[0][1].toInt() == 1, "A silent sheet is counted");
+            const auto known = done[0][0].toMap();
+            check(known["sheets"].toStringList() == QStringList{"2026-12-01/0"} && known["events"].toMap().size() == 1,
+                  "A finished month is kept, the others will be read again");
+            site.requests.clear();
+            site.responses = {{200, chart}, {200, "No records found"}, {200, "No records found"}};
+            record.fetch("123", known, QDate(2027, 1, 20));
+            check(done.wait(3000) && site.requests.size() == 3 && done[1][0].toMap()["events"].toMap().size() == 1,
+                  "Only new sheets are asked for");
         }
         check(t64::OnlineGames::validUser("Magnus_C-1") && !t64::OnlineGames::validUser("a/../b") &&
                   !t64::OnlineGames::validUser("x") && !t64::OnlineGames::validUser("a b"),

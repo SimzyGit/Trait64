@@ -23,7 +23,7 @@
 - **Entraînement ciblé** : juger une position, tactique ou coup calme, convertir un avantage ou tenir la nulle dans des positions tirées de vos bases, sept mini-jeux, seize structures de pions au choix (plans, résultats, avec ou contre), séance de 20 minutes.
 - **Révisions et suivi** : répétition espacée FSRS (cartes, répertoire, puzzles) avec rappel visé réglable, séance du jour d'après votre point faible, bilan par type de finale, mode enfant.
 - **Jouer sur Lichess** : adversaire au hasard, défi ou ordinateur du site, par l'accès officiel (Board API) ; moteur coupé pendant la partie.
-- **Elo et normes** : performance FIDE par période et par tournoi avec sa marge, calcul de l'Elo à venir, normes et ce qu'il manque pour les atteindre.
+- **Elo et normes** : performance FIDE par période et par tournoi avec sa marge, tournois classés repris de la fiche FIDE du joueur même quand ses parties n'ont jamais été retransmises, une performance par cadence, calcul de l'Elo à venir, normes et ce qu'il manque pour les atteindre.
 - **Club et direct** : simultanée jusqu'à 40 tables, site web d'un tournoi, incrustation OBS locale, fiche d'avant-match d'une page, nouveautés des forts joueurs.
 - **Feuille de partie et clé USB** : recopie assistée d'une feuille avec sa photo ; copie portable de l'application qui garde tout à côté d'elle.
 - **Android** : cinq pages (Accueil, Jouer, Échiquier, Parties, S'entraîner), recherche de fonctions, menu de la position, PGN ouverts ou partagés depuis une autre application, raccourcis de l'icône, widget du puzzle du jour, tablette et paysage.

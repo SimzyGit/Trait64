@@ -339,6 +339,8 @@ std::vector<LogGame> Database::boardGames(const QStringList &names) const {
         g.opponentElo = q.value(g.white ? 7 : 6).toInt();
         if (const auto round = roundTag.match(q.value(8).toString()).captured(1); round != "?" && round != "-")
             g.round = round;
+        const int speed = gameSpeed(g.event, q.value(8).toString());
+        g.speed = speed == Rapid ? 1 : speed == Blitz || speed == Bullet ? 2 : 0;
         games.push_back(std::move(g));
     }
     return games;

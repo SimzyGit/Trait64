@@ -4765,5 +4765,16 @@
   "Temps par coup : les Blancs en haut, les Noirs en bas.": "Čas na tah: bílý nahoře, černý dole.",
   "Trait64 garde l’état de l’étude au début de chaque séance de travail. Une version ouverte remplace l’étude à l’écran : enregistrez pour la garder, annulez pour revenir.": "Trait64 uchovává stav studie na začátku každé pracovní relace. Otevřená verze nahradí studii na obrazovce: uložením ji zachováte, příkazem Zpět se vrátíte.",
   "Pas encore de version : la première est gardée quand vous modifiez une étude enregistrée depuis plus de dix minutes.": "Zatím žádná verze: první se uloží, když změníte studii uloženou před více než deseti minutami.",
-  "Les tables de finales couvrent les positions de huit pièces au plus.": "Tabulky koncovek pokrývají pozice s nejvýše osmi figurami."
+  "Les tables de finales couvrent les positions de huit pièces au plus.": "Tabulky koncovek pokrývají pozice s nejvýše osmi figurami.",
+  "Fiches FIDE sans réponse : %1. Relancez pour compléter.": "Listy FIDE bez odpovědi: %1. Spusťte znovu pro doplnění.",
+  "La FIDE ne donne aucune partie classée pour ce joueur.": "FIDE u tohoto hráče neuvádí žádnou započtenou partii.",
+  "Premier Elo estimé : %1": "Odhad prvního Ela: %1",
+  "Parties classées par la FIDE : %1, dont %2 jamais retransmises. Relevé du %3.": "Partie započtené FIDE: %1, z toho nikdy nepřenášené: %2. Stav k %3.",
+  "Ajoutez votre identifiant FIDE au profil : vos tournois sans parties retransmises compteront aussi.": "Doplňte do profilu své FIDE ID: započítají se i turnaje bez přenášených partií.",
+  "Le site de la FIDE détaille toutes vos parties classées, même jamais retransmises : elles compléteront cette page et vos tournois.": "Web FIDE uvádí všechny vaše započtené partie, i nikdy nepřenášené: doplní tuto stránku a vaše turnaje.",
+  "Lecture des fiches FIDE : %1 sur %2": "Čtení listů FIDE: %1 z %2",
+  "Lecture des fiches FIDE…": "Čtení listů FIDE…",
+  "Reprendre mes tournois FIDE": "Načíst mé turnaje FIDE",
+  "Partie non retransmise, d’après la fiche FIDE": "Nepřenášená partie, podle listu FIDE",
+  "Variation publiée par la FIDE (K = %1).": "Změna zveřejněná FIDE (K = %1)."
 }

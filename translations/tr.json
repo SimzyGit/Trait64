@@ -4765,5 +4765,16 @@
   "Temps par coup : les Blancs en haut, les Noirs en bas.": "Hamle başına süre: beyazlar üstte, siyahlar altta.",
   "Trait64 garde l’état de l’étude au début de chaque séance de travail. Une version ouverte remplace l’étude à l’écran : enregistrez pour la garder, annulez pour revenir.": "Trait64 her çalışma oturumunun başındaki durumu saklar. Açılan sürüm ekrandaki çalışmanın yerini alır: tutmak için kaydedin, dönmek için geri alın.",
   "Pas encore de version : la première est gardée quand vous modifiez une étude enregistrée depuis plus de dix minutes.": "Henüz sürüm yok: on dakikadan uzun süre önce kaydedilmiş bir çalışmayı değiştirdiğinizde ilki saklanır.",
-  "Les tables de finales couvrent les positions de huit pièces au plus.": "Oyunsonu tabloları en çok sekiz taşlı konumları kapsar."
+  "Les tables de finales couvrent les positions de huit pièces au plus.": "Oyunsonu tabloları en çok sekiz taşlı konumları kapsar.",
+  "Fiches FIDE sans réponse : %1. Relancez pour compléter.": "Yanıt vermeyen FIDE sayfaları: %1. Tamamlamak için yeniden çalıştırın.",
+  "La FIDE ne donne aucune partie classée pour ce joueur.": "FIDE bu oyuncu için puanlı oyun göstermiyor.",
+  "Premier Elo estimé : %1": "Tahmini ilk Elo: %1",
+  "Parties classées par la FIDE : %1, dont %2 jamais retransmises. Relevé du %3.": "FIDE’nin puanladığı oyunlar: %1, hiç yayınlanmayan: %2. Okunma tarihi: %3.",
+  "Ajoutez votre identifiant FIDE au profil : vos tournois sans parties retransmises compteront aussi.": "Profile FIDE kimliğinizi ekleyin: oyunları yayınlanmayan turnuvalarınız da sayılacak.",
+  "Le site de la FIDE détaille toutes vos parties classées, même jamais retransmises : elles compléteront cette page et vos tournois.": "FIDE sitesi, hiç yayınlanmamış olanlar dahil tüm puanlı oyunlarınızı gösterir: bu sayfayı ve turnuvalarınızı tamamlarlar.",
+  "Lecture des fiches FIDE : %1 sur %2": "FIDE sayfaları okunuyor: %1 / %2",
+  "Lecture des fiches FIDE…": "FIDE sayfaları okunuyor…",
+  "Reprendre mes tournois FIDE": "FIDE turnuvalarımı al",
+  "Partie non retransmise, d’après la fiche FIDE": "Yayınlanmamış oyun, FIDE sayfasına göre",
+  "Variation publiée par la FIDE (K = %1).": "FIDE’nin yayımladığı değişim (K = %1)."
 }

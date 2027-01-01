@@ -4765,5 +4765,16 @@
   "Temps par coup : les Blancs en haut, les Noirs en bas.": "Χρόνος ανά κίνηση: Λευκά πάνω, Μαύρα κάτω.",
   "Trait64 garde l’état de l’étude au début de chaque séance de travail. Une version ouverte remplace l’étude à l’écran : enregistrez pour la garder, annulez pour revenir.": "Το Trait64 κρατά την κατάσταση της μελέτης στην αρχή κάθε συνεδρίας εργασίας. Μια ανοιγμένη έκδοση αντικαθιστά τη μελέτη στην οθόνη: αποθηκεύστε για να την κρατήσετε, αναιρέστε για επιστροφή.",
   "Pas encore de version : la première est gardée quand vous modifiez une étude enregistrée depuis plus de dix minutes.": "Καμία έκδοση ακόμη: η πρώτη κρατιέται όταν αλλάζετε μια μελέτη αποθηκευμένη πριν από πάνω από δέκα λεπτά.",
-  "Les tables de finales couvrent les positions de huit pièces au plus.": "Οι πίνακες φινάλε καλύπτουν θέσεις με έως οκτώ κομμάτια."
+  "Les tables de finales couvrent les positions de huit pièces au plus.": "Οι πίνακες φινάλε καλύπτουν θέσεις με έως οκτώ κομμάτια.",
+  "Fiches FIDE sans réponse : %1. Relancez pour compléter.": "Καρτέλες FIDE χωρίς απάντηση: %1. Εκτελέστε ξανά για συμπλήρωση.",
+  "La FIDE ne donne aucune partie classée pour ce joueur.": "Η FIDE δεν αναφέρει αξιολογημένη παρτίδα για αυτόν τον παίκτη.",
+  "Premier Elo estimé : %1": "Εκτιμώμενο πρώτο Elo: %1",
+  "Parties classées par la FIDE : %1, dont %2 jamais retransmises. Relevé du %3.": "Παρτίδες αξιολογημένες από τη FIDE: %1, από τις οποίες %2 δεν μεταδόθηκαν ποτέ. Ανάγνωση: %3.",
+  "Ajoutez votre identifiant FIDE au profil : vos tournois sans parties retransmises compteront aussi.": "Προσθέστε το αναγνωριστικό FIDE στο προφίλ: θα μετρούν και τα τουρνουά χωρίς μετάδοση παρτίδων.",
+  "Le site de la FIDE détaille toutes vos parties classées, même jamais retransmises : elles compléteront cette page et vos tournois.": "Ο ιστότοπος της FIDE δείχνει όλες τις αξιολογημένες παρτίδες σας, ακόμη και όσες δεν μεταδόθηκαν: θα συμπληρώσουν αυτή τη σελίδα και τα τουρνουά σας.",
+  "Lecture des fiches FIDE : %1 sur %2": "Ανάγνωση καρτελών FIDE: %1 από %2",
+  "Lecture des fiches FIDE…": "Ανάγνωση καρτελών FIDE…",
+  "Reprendre mes tournois FIDE": "Λήψη των τουρνουά μου FIDE",
+  "Partie non retransmise, d’après la fiche FIDE": "Παρτίδα χωρίς μετάδοση, από την καρτέλα FIDE",
+  "Variation publiée par la FIDE (K = %1).": "Μεταβολή που δημοσίευσε η FIDE (K = %1)."
 }

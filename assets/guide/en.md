@@ -483,6 +483,7 @@ The *Profiles* page gathers your Lichess and Chess.com accounts (*File → Liche
 **Statistics**: clicking an opening unfolds the lines actually played, with their share and your score. Titled opponents (GM, IM…) and opponents by country get their own record; *Look up their country* fills in missing countries from Lichess and Chess.com.
 
 - **Profile statistics** (Profiles page, *Statistics* tab): all the profile's accounts combined, strength by time control (latest recorded rating and average of the last twenty, plus FIDE ratings), performance by opening (FIDE formula) and activity week by week over twelve weeks.
+- **My FIDE tournaments without broadcast games** (Profiles page, *FIDE performance* tab): first enter your FIDE ID in the profile, then *Get my FIDE tournaments*. Trait64 reads each of your rated games on the FIDE site: opponent, rating, result, K-factor and published change. A game already in your library counts once. Standard, rapid and blitz each have their own performance. Only your FIDE ID is sent, and only when you ask; run it again each month to read the new sheets.
 - **Filters**: period, time control, colour, opponent's strength, ending, account. The whole page is recomputed; *Show everything* goes back.
 - **Your worst openings**: those where you score less than the Elo gap promised, with at least five games. *Work on it* rehearses them against Maia.
 - **How your games end**: mate, time, resignation or draw, by time control. Lichess does not record resignations: a game that ends without mate or a flag is one.

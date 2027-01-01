@@ -13,6 +13,10 @@ ScrollView {
     property int profileIndex: 0
     property var report: ({})
     property bool answered: false
+    property int speed: 0 // 0 classique, 1 rapide, 2 blitz
+    readonly property var record: backend.fideRecord || ({})
+    readonly property bool reading: !!record.busy && record.profile === profileIndex
+    readonly property var speedNames: [qsTr("Standard"), qsTr("Rapide"), qsTr("Blitz")]
     readonly property bool ready: (report.periods || []).length > 0
     readonly property var profile: backend.profiles[profileIndex] || ({})
     readonly property real ui: backend.preferences.uiScale
@@ -23,7 +27,7 @@ ScrollView {
         "1m": qsTr("Dernier mois"), event: qsTr("Dernier tournoi"), last10: qsTr("10 dernières parties"), last25: qsTr("25 dernières parties"),
         last50: qsTr("50 dernières parties"), all: qsTr("Toutes les parties")})
     signal calculatorRequested()
-    function refresh() { if (visible) backend.requestPerformances(profileIndex) }
+    function refresh() { if (visible) backend.requestPerformances(profileIndex, speed) }
     function percent(row) { return row.games ? Math.round(100 * (row.wins + row.draws / 2) / row.games) + " %" : "—" }
     // « 1867 », « ≥ 1650 » quand le score est parfait, « ≤ 2100 » quand il est nul.
     function level(row) {
@@ -36,6 +40,7 @@ ScrollView {
     Connections {
         target: root.backend
         function onPerformancesReady(profile, report) { if (profile === root.profileIndex) { root.report = report; root.answered = true } }
+        function onFideRecordChanged() { if (!root.record.busy) root.refresh() }
         function onLibraryChanged() { root.refresh() }
     }
     contentWidth: availableWidth; leftPadding: 12 * ui; clip: true
@@ -61,8 +66,9 @@ ScrollView {
                 id: win
                 required property var modelData
                 Layout.fillWidth: true; implicitHeight: 28 * root.ui; padding: 0
+                hoverEnabled: win.modelData.id > 0; enabled: win.modelData.id > 0
                 onClicked: root.backend.loadGame(modelData.id)
-                GamePeek { gameId: win.modelData.id; hovered: win.hovered; text: win.modelData.event + " · " + win.modelData.date }
+                GamePeek { gameId: win.modelData.id; hovered: win.hovered && win.modelData.id > 0; text: win.modelData.event + " · " + win.modelData.date }
                 contentItem: RowLayout {
                     spacing: 8
                     Label { text: win.modelData.opponent; Layout.fillWidth: true; elide: Text.ElideRight }
@@ -90,6 +96,33 @@ ScrollView {
             }
             Item { Layout.fillWidth: true }
             TButton { objectName: "openEloCalculator"; text: qsTr("Calculer mon Elo…"); onClicked: root.calculatorRequested() }
+        }
+        Flow {
+            Layout.fillWidth: true; Layout.topMargin: 10; spacing: 8
+            TButton {
+                objectName: "fetchFideRecord"; visible: !!root.profile.fideId
+                enabled: root.reading || !root.record.busy
+                text: root.reading ? qsTr("Interrompre") : qsTr("Reprendre mes tournois FIDE")
+                onClicked: root.reading ? root.backend.cancelFideRecord() : root.backend.fetchFideRecord(root.profileIndex)
+            }
+            Repeater {
+                model: (root.report.speeds || []).filter(n => n > 0).length > 1 ? root.report.speeds : []
+                TButton {
+                    required property int index
+                    required property var modelData
+                    objectName: "performanceSpeed" + index
+                    visible: modelData > 0; text: root.speedNames[index] + " · " + modelData; accent: root.report.speed === index
+                    onClicked: { root.speed = index; root.refresh() }
+                }
+            }
+        }
+        Label {
+            objectName: "fideRecordStatus"
+            Layout.fillWidth: true; Layout.topMargin: 6; wrapMode: Text.WordWrap; color: palette.placeholderText; font.pixelSize: Math.round(11 * root.textUnit)
+            text: root.reading ? (root.record.count ? qsTr("Lecture des fiches FIDE : %1 sur %2").arg(root.record.done + 1).arg(root.record.count) : qsTr("Lecture des fiches FIDE…"))
+                : !root.profile.fideId ? qsTr("Ajoutez votre identifiant FIDE au profil : vos tournois sans parties retransmises compteront aussi.")
+                : root.report.official ? qsTr("Parties classées par la FIDE : %1, dont %2 jamais retransmises. Relevé du %3.").arg(root.report.official).arg(root.report.unseen).arg(new Date(root.report.updated + "T12:00").toLocaleDateString(Qt.locale(), Locale.ShortFormat))
+                : qsTr("Le site de la FIDE détaille toutes vos parties classées, même jamais retransmises : elles compléteront cette page et vos tournois.")
         }
         BusyIndicator { Layout.alignment: Qt.AlignHCenter; Layout.topMargin: 40; running: root.visible && !root.answered; visible: running }
         Label {

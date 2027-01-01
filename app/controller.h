@@ -9,6 +9,7 @@
 #include "repertoirescan.h"
 #include "explorer.h"
 #include "fide.h"
+#include "fiderecord.h"
 #include "lichess_login.h"
 #include "lichess_play.h"
 #include "online.h"
@@ -591,10 +592,16 @@ class Controller : public QObject {
     // Son carnet de tournois à la pendule (t64::tournamentLog) : répond par tournamentsReady.
     Q_INVOKABLE void requestTournaments(int profileIndex);
     // La fiche de performances du même joueur (t64::performanceReport) : répond par performancesReady.
-    Q_INVOKABLE void requestPerformances(int profileIndex);
+    Q_INVOKABLE void requestPerformances(int profileIndex, int speed = 0);
+    // Ses tournois classés repris de sa fiche FIDE (t64::FideRecord), même sans partie
+    // retransmise : {busy, profile, done, count}. Rien ne part sans cette demande.
+    Q_PROPERTY(QVariantMap fideRecord READ fideRecord NOTIFY fideRecordChanged)
+    QVariantMap fideRecord() const { return fideRecordState_; }
+    Q_INVOKABLE void fetchFideRecord(int profileIndex);
+    Q_INVOKABLE void cancelFideRecord();
     // Le calculateur Elo : `player` {elo, k (0 : d'après le règlement), newcomer, junior,
     // reached2400, federation}, `games` [{elo, title, federation, score (-1 : à jouer)}]. Rend
-    // {k, change, rating, performance, low, high, average, expected, norms}.
+    // {k, change, rating, initial (le premier Elo d'un non classé), performance, low, high, average, expected, norms}.
     Q_INVOKABLE QVariantMap ratingForecast(const QVariantMap &player, const QVariantList &games) const;
     // Les autres noms sous lesquels le joueur du profil a joué (parties OTB, FIDE) : ses
     // parties s'ajoutent à celles de ses comptes en ligne.
@@ -1447,6 +1454,7 @@ class Controller : public QObject {
     void accountsChanged();
     void profilesChanged();
     void fideSyncChanged();
+    void fideRecordChanged();
     void busyChanged();
     void message(const QString &text, bool error = false);
     void promotionNeeded(const QString &prefix);
@@ -1877,6 +1885,11 @@ class Controller : public QObject {
     QHash<QString, QVariantMap> onlineCache_;
     t64::FideSync *fide_ = nullptr;
     QVariantMap fideSync_;
+    t64::FideRecord *fideRecord_ = nullptr;
+    QVariantMap fideRecordState_;
+    bool fideRecordStopped_ = false;
+    // Le relevé FIDE de ce profil sur le disque ; vide sans identifiant.
+    QString fideRecordPath(int profileIndex) const;
     int fideProfile_ = -1;
     QStringList fideSpeeds_;
     QString onlineSyncKey_, onlineFile_;
