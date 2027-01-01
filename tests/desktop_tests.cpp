@@ -2555,6 +2555,21 @@ int main(int argc, char **argv) {
             check(!closePlay.evaluate().toBool() || QTest::qWaitFor([&] {
                       return !QQmlExpression(qmlContext(window), window, "playDialog.shown").evaluate().toBool();
                   }), "An inline lazy dialog closes");
+            // La langue change fenêtre fermée : rouverte, aucun bouton ne garde l'ancienne largeur.
+            const auto homework = [&](const char *script) { return QQmlExpression(qmlContext(window), window, script).evaluate().toBool(); };
+            homework("homeworkDialog.open()");
+            QTest::qWait(200);
+            homework("homeworkDialog.close()");
+            check(QTest::qWaitFor([&] { return !homework("homeworkDialog.shown"); }), "The homework window closes");
+            c.setPreference("language", "cs");
+            QTest::qWait(50);
+            homework("homeworkDialog.open()");
+            QTest::qWait(200);
+            bool whole = false;
+            for (auto *item : window->findChild<QObject *>("homeworkDialog")->findChildren<QQuickItem *>())
+                if (item->inherits("QQuickButton") && item->property("text") == c.uiText("Ouvrir un devoir…"))
+                    whole = item->width() >= item->implicitWidth();
+            check(whole, "A window reopened in another language fits its new words");
             check(warnings.isEmpty(), "Lazy dialogs load without QML warnings");
         }
         QString expectedFen;
