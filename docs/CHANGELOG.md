@@ -1,6 +1,6 @@
 # Changements
 
-## À venir
+## Version 1.19.0 — janvier 2027
 
 - **Relevé FIDE** : chaque mois, l'Elo publié et sa variation ; la courbe classique, rapide et blitz ; les normes cherchées toutes seules ; un Elo national à côté.
 - **Tournois FIDE sans parties retransmises** : l'onglet *Performances FIDE* d'un profil reprend toutes ses parties classées du site de la FIDE, avec le coefficient et la variation publiés. Celles déjà dans la bibliothèque ne comptent qu'une fois, et les coups d'une partie absente se saisissent sur place.

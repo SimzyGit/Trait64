@@ -1,3 +1,18 @@
+## 1.19.0 — janvier 2027
+
+**Vos tournois FIDE comptent enfin tous, même sans parties retransmises.**
+
+- **Performances FIDE** : toutes vos parties classées sont reprises du site de la FIDE, avec la variation publiée. Il suffit d'indiquer votre identifiant FIDE dans votre profil, et vous pouvez saisir les coups qui manquent.
+- **Elo** : votre vrai coefficient K, la règle de 2024 pour un premier classement, la courbe classique, rapide et blitz, un relevé chaque mois, l'Elo national et un simulateur de tournoi.
+- **Statistiques** : l'heure et la fatigue, en ligne contre vrai échiquier, avantages gâchés et parties sauvées, deux périodes comparées et un rapport du mois en PDF.
+- **Entraînement** : plan de la semaine selon votre temps libre, calcul progressif, seul coup qui défend, gestion du temps, problèmes composés et Armageddon.
+- **Répertoire** : un examen confronte vos lignes au moteur et à vos parties. *Avant la partie* révise les dix positions que votre adversaire a le plus de chances de jouer.
+- **Leçons** : les cinquante parties commentées de Capablanca et Tarrasch sont traduites en français.
+- **Téléphone** : saisie d'une partie à une main et pages Profils et Études plus lisibles. Sous Android, des widgets (prochaine ronde, cartes du jour, Elo) et la lecture des livres scannés.
+- **Confort** : une barre d'outils à composer, et tous les échiquiers où l'on répond se jouent au clavier.
+- **Import** plus rapide des gros fichiers.
+- **Recherches CQL** : boucles, fonctions et chemins. Une longue étude se partage maintenant à plusieurs sans limite de taille.
+
 ## 1.18.0 — janvier 2027
 
 **Choisissez vos moteurs, préparez un tournoi et travaillez avec votre entraîneur.**

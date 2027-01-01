@@ -74,6 +74,9 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="1.19.0" date="2027-01-01">
+      <description><p>Every FIDE-rated game you play now counts, even when its moves were never broadcast. New statistics on time of day, fatigue and saved games, a monthly PDF report, a weekly training plan, chess problems, a repertoire check-up and a review before each game. Android gains home screen widgets and reads scanned books, and large files import faster.</p></description>
+    </release>
     <release version="1.18.0" date="2027-01-01">
       <description><p>Pick an engine for each job, ask a second one for its opinion and see the time spent on each move. Prepare a tournament over several weeks, exchange homework with a coach by file, hold lost positions, play on a 3D board. Polish and Czech are new, and Windows on ARM has a native build.</p></description>
     </release>
