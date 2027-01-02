@@ -299,12 +299,12 @@ TDialog {
             id: friendSetup
             contentWidth: availableWidth; clip: true
             ColumnLayout {
-                width: friendSetup.availableWidth - 8; spacing: 12
+                width: Math.max(0, friendSetup.availableWidth - 8); spacing: 12
                 Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; color: root.p.muted
                         text: qsTr("Ni compte ni installation de serveur : un relais public passe les coups, chiffrés avec l’invitation. Le moteur reste coupé pendant la partie.") }
                 TTextField { id: myName; objectName: "friendName"; Layout.fillWidth: true; enabled: root.phase === "idle"; placeholderText: qsTr("Votre nom"); maximumLength: 40; text: root.friendly ? root.backend.togetherSettings().name : "" }
-                TRadio { id: hosting; objectName: "friendHost"; enabled: root.phase === "idle"; text: qsTr("J’invite"); checked: true }
-                TRadio { id: joining; objectName: "friendJoin"; enabled: root.phase === "idle"; text: qsTr("J’ai reçu une invitation") }
+                TRadio { id: hosting; Layout.fillWidth: true; objectName: "friendHost"; enabled: root.phase === "idle"; text: qsTr("J’invite"); checked: true }
+                TRadio { id: joining; Layout.fillWidth: true; objectName: "friendJoin"; enabled: root.phase === "idle"; text: qsTr("J’ai reçu une invitation") }
                 TTextField { id: invitation; objectName: "friendCode"; visible: joining.checked; enabled: root.phase === "idle"; Layout.fillWidth: true; placeholderText: qsTr("L’invitation reçue") }
                 GridLayout {
                     visible: hosting.checked && root.phase === "idle"; columns: 2; columnSpacing: 12

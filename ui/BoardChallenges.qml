@@ -19,7 +19,7 @@ TDialog {
     title: qsTr("Défis de l’échiquier")
     anchors.centerIn: parent; modal: true; standardButtons: Dialog.Close
     width: Math.min(520, parent.width - 32); height: Math.min(720, parent.height - 32)
-    onAboutToShow: reset()
+    onAboutToShow: restart()
     function knight(at) {
         const out = [], x = at % 8, y = at >> 3
         for (const [dx, dy] of [[1, 2], [2, 1], [2, -1], [1, -2], [-1, -2], [-2, -1], [-2, 1], [-1, 2]])
@@ -45,7 +45,7 @@ TDialog {
         }
         return -1
     }
-    function reset() {
+    function restart() {
         path = []; queens = []; guarded = {}; guards = {}; goal = -1
         if (kind === 0) note = qsTr("Posez le cavalier où vous voulez, puis visitez les 64 cases sans repasser.")
         else if (kind === 1) note = qsTr("Posez huit dames sans qu’aucune n’en attaque une autre.")
@@ -100,7 +100,7 @@ TDialog {
         anchors.fill: parent; spacing: 10
         TTabBar {
             Layout.fillWidth: true; currentIndex: root.kind; background: null
-            onCurrentIndexChanged: if (currentIndex !== root.kind) { root.kind = currentIndex; root.reset() }
+            onCurrentIndexChanged: if (currentIndex !== root.kind) { root.kind = currentIndex; root.restart() }
             TTabButton { text: qsTr("Cavalier") }
             TTabButton { text: qsTr("Huit dames") }
             TTabButton { text: qsTr("Course") }
@@ -140,7 +140,7 @@ TDialog {
         }
         RowLayout {
             Layout.fillWidth: true; spacing: 8
-            TButton { text: root.kind === 2 ? qsTr("Autre parcours") : qsTr("Recommencer"); onClicked: root.reset() }
+            TButton { text: root.kind === 2 ? qsTr("Autre parcours") : qsTr("Recommencer"); onClicked: root.restart() }
             TButton { visible: root.kind === 0; enabled: root.path.length > 0; text: qsTr("Reculer"); onClicked: { root.path = root.path.slice(0, -1); root.note = qsTr("%1 cases sur 64").arg(root.path.length) } }
             Item { Layout.fillWidth: true }
             Label { color: root.appearance.muted; text: root.kind === 0 && root.best.tour ? qsTr("Record : %1").arg(root.best.tour) : root.kind === 1 && root.best.queens ? qsTr("Réussi") : root.kind === 2 && root.best.race ? controller.counted(qsTr("%1 réussie(s)").arg(root.best.race)) : "" }
