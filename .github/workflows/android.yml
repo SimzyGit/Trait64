@@ -200,6 +200,8 @@ jobs:
         run: |
           adb="$ANDROID_SDK_ROOT/platform-tools/adb"
           "$adb" shell pm clear io.github.simzygit.trait64
+          # Android met jusqu'à dix secondes à fermer l'ancienne tâche, et tuerait avec elle celle qu'on relance.
+          sleep 15
           "$adb" logcat -c
           "$adb" shell am start -n io.github.simzygit.trait64/org.qtproject.qt.android.bindings.QtActivity
           # Changer la barre de navigation recharge les ressources, donc recrée la fenêtre.
