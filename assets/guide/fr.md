@@ -369,6 +369,12 @@ Ces explications viennent des suites calculées par le moteur : un calcul plus l
 
 **Temps par coup** : si la partie garde ses pendules, une courbe sous celle du bilan montre le temps passé à chaque coup, et le nombre de fautes jouées plus vite que d'habitude.
 
+- **Comparer deux de vos parties** : celles qui suivent le plus longtemps la même route sont en tête, et l'endroit où elles se séparent est montré.
+- **Bilan d'un lot** : les parties affichées dans la bibliothèque (un tournoi, un mois) résumées sur une page, à garder en PDF.
+- **Faciles à rater** (dans le bilan, avec Maia-3) : les positions où presque personne de votre niveau ne trouve le bon coup.
+- **Modèles de commentaires** : gardez une phrase que vous écrivez souvent, elle s'insère ensuite d'une touche.
+- **Manette de jeu** (Linux et Windows) : la croix avance et recule, les gâchettes hautes changent de partie, *A* lance la lecture, *X* retourne l'échiquier, *Y* passe en présentation.
+
 ## La bibliothèque
 
 Toutes vos parties enregistrées (*Ctrl+S*) vivent dans la bibliothèque.
@@ -381,7 +387,7 @@ Toutes vos parties enregistrées (*Ctrl+S*) vivent dans la bibliothèque.
 - **Comparer deux bases** : *Base → Comparer avec une autre base…* compte les parties communes et celles qui n'existent que d'un côté.
 - **Réparer** : *Outils → Réparer la base* recopie ce qui se lit encore d'une bibliothèque abîmée dans une base neuve ; l'original reste dans les sauvegardes.
 - **Joueurs** : la fiche d'un joueur montre ses lignes régulières avec chaque couleur et l'évolution de ses choix année par année ; *Dossier PDF…* l'exporte.
-- **Portraits** : sur la fiche d'un joueur, *Choisir une image…* lui donne un visage, montré ensuite à côté de l'échiquier ; un clic sur le portrait en change. Dans *Apparence*, *Photos des joueurs connus (Internet)* va chercher celles des grands maîtres sur Wikimedia Commons.
+- **Portraits** : sur la fiche d'un joueur, *Choisir une image…* lui donne un visage, montré ensuite à côté de l'échiquier ; un clic sur le portrait en change. Dans *Paramètres → Échiquier*, *Photos des joueurs connus (Internet)* va chercher celles des grands maîtres sur Wikimedia Commons.
 - **Dossier de position** : pour la position affichée, les coups joués, les résultats par niveau et les meilleures parties.
 - **Télécharger une base** : dans la page *Bases*, la colonne de gauche range sous vos bases tout ce qui se télécharge : grandes bases, années, champions, ouvertures, problèmes et tables de finales. La recherche fouille tout le catalogue.
 - **Grandes bases** : ce rayon installe d'un clic les parties des tournois retransmis sur Lichess (dont beaucoup d'opens), TWIC ou la base élite de Lichess : mois récents, une année ou tout. *Mettre à jour* ne prend que ce qui manque. Un `.zip`, un `.7z` ou un `.pgn.zst` s'importe aussi tel quel.
@@ -454,6 +460,10 @@ La page *Études* montre l'arborescence de votre dossier de PGN : dossiers à d�
 - **Sa fiche FIDE** (*Préparer un joueur → Fiche FIDE*) : sa forme, ses résultats avec chaque couleur et ses derniers tournois, même si ses parties ne sont nulle part.
 - **Apprendre une ligne…** (*Mes répertoires*) : la ligne est montrée coup par coup, puis vous la récitez.
 - **Coups difficiles…** (*Mes répertoires*) : ceux que vous oubliez toujours, réunis.
+- **Répertoire de poche** (*Répertoires*) : un carnet A6 à imprimer, une petite page par ouverture.
+- **Test surprise** : une position prise au hasard ; quel coup aviez-vous préparé ?
+- **Jamais vues** (dans le plan du répertoire) : les lignes que vos parties frôlent sans qu'on vous les joue. *Mettre de côté* les range dans un second répertoire, rien n'est perdu.
+- **Vérifier la nuit** (*Paramètres → Analyse*) : le moteur relit vos lignes et signale au matin les coups qu'il met en doute.
 
 ## Lire et annoter un livre
 
@@ -477,7 +487,7 @@ La page *Études* montre l'arborescence de votre dossier de PGN : dossiers à d�
 - **Deviner le coup** : rejouer une partie de maître en cherchant chaque coup d'un camp.
 - **Leçons** : 50 parties commentées par Capablanca et Tarrasch, où l'on cherche les coups qui comptent, et 36 finales à jouer contre le moteur puis à lire.
 - **Intuition** (*Calcul de tête*) : deux coups, dix secondes ; lequel gagne ?
-- **Mode enfant** (*Apparence*) : leçons lues à voix haute, indice au bout de vingt-cinq secondes, étoiles.
+- **Mode enfant** (*Paramètres → Jeu et entraînement*) : leçons lues à voix haute, indice au bout de vingt-cinq secondes, étoiles.
 - **Finales à jouer** : les finales de base et les positions de Lucena et de Philidor, contre le moteur.
 - **Coordonnées** : trente secondes pour cliquer les cases nommées ; la carte des 64 cases montre les plus faibles, et *Mes cases faibles* les travaille.
 - **À l'aveugle** : les pièces disparaissent, les coups se jouent toujours.
@@ -520,6 +530,12 @@ Après un mauvais coup dans un puzzle ou une carte, le coup tenté est fléché 
 - **Mon parcours…** : ce qu'il faut savoir à votre niveau, coché avec sa date, une semaine type, vos propres cours et la pause des révisions avant des vacances.
 - **Positions à jouer…** : le cahier de finales, des avantages à convertir et des scénarios (roques opposés, finale de tours) contre le moteur, avec votre record.
 - **Partie modèle** : devinez les coups d'une partie de maître dans une ouverture de votre répertoire.
+- **Évaluer sans calculer** (*Jugez la position*) : choisissez cinq secondes ; la position s'efface et vous répondez d'instinct.
+- **Forteresses** (*Finales*) : moins de matériel, et pourtant rien à craindre si l'on ne bouge pas le mur. Tenez la nulle.
+- **Finales contre les tables** : jusqu'à sept pièces, l'adversaire joue sans une erreur, la distance au mat s'affiche et le coup qui change le résultat est signalé. Sans vos propres tables, elles sont lues sur Lichess.
+- **Duel sur le même écran** : deux joueurs, les mêmes puzzles, le premier au bout gagne. Une faute coûte trois secondes.
+- **Un cours tiré de vos fautes** (*Mon parcours → Créer depuis mes fautes*) : une étape par thème que vous manquez le plus. Il faut des parties déjà passées au bilan.
+- **Échauffement** (*Mode tournoi → M'échauffer dix minutes*) : une courte série avant la ronde.
 
 ## Vos progrès
 
@@ -597,6 +613,8 @@ La page *Profils* réunit sous un seul nom vos comptes Lichess et Chess.com (*Fi
 - **Course de puzzles** (*Échiquier partagé*) : la même suite et le même temps pour tous, chacun sur son téléphone. Décochez *Je cours aussi* pour seulement animer.
 - **Quiz de club** (*Échiquier partagé*) : vous posez une question, un puzzle ou la position de votre échiquier. Chacun répond de son téléphone : dix points par bonne réponse, jusqu'à cinq de plus pour la vitesse. *Ouvrir l'écran pour la salle* affiche la position, le code et le classement au vidéoprojecteur.
 - **Diffuser sur Lichess** (*Partie → Incrustation pour le direct…*) : pour l'organisateur d'un tournoi. Créez la ronde sur lichess.org/broadcast sans source, collez son adresse : chaque coup de l'onglet y part. Il faut votre jeton Lichess avec le droit `study:write`.
+- **Avant un tournoi** (*Tournois à venir → Les miens*) : un compte à rebours, un programme jour par jour, et le *Dossier à emporter*, un PDF avec adversaires, lignes et horaires.
+- **Pour le club** : diplômes, feuilles de résultats et fiches de séance s'impriment depuis le tournoi et la page de l'entraîneur.
 
 ## Sauvegardes et mises à jour
 
@@ -609,6 +627,8 @@ La page *Profils* réunit sous un seul nom vos comptes Lichess et Chess.com (*Fi
 
 Vos données sont dans le dossier indiqué par *Paramètres* ; la bibliothèque est `library.sqlite`.
 - **Sans fenêtre** : dans un terminal, `trait64 import parties.pgn`, `trait64 export -o tout.pgn` et `trait64 analyse parties.pgn -o bilan.pgn --time 500` ; `trait64 --help` liste les options.
+- **Copie sur une clé USB** (*Paramètres → Comptes et données*) : choisissez un dossier de la clé ; la bibliothèque y est copiée dès que vous la branchez. Attendez le message avant de la retirer.
+- **Tous les réglages** sont dans *Paramètres*, rangés en huit onglets. Tapez un mot dans *Chercher un réglage…* : le bon onglet s'ouvre. Sur un ordinateur ancien, cochez *Mode économie* dans *Général*.
 
 ## Si Trait64 ne se lance pas
 

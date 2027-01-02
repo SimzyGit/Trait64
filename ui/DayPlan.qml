@@ -17,6 +17,7 @@ QtObject {
             const left = Math.round((new Date(goal.date + "T12:00") - new Date().setHours(12, 0, 0, 0)) / 864e5)
             list.push({title: goal.event || qsTr("Votre tournoi"), detail: controller.counted(qsTr("dans %1 jour(s) : le programme du jour").arg(left)), run: () => tool("programme")})
         }
+        if (backend.preferences.nightDoubts > 0) list.push({title: qsTr("Répertoire vérifié cette nuit"), detail: controller.counted(qsTr("%1 coup(s) mis en doute par le moteur").arg(backend.preferences.nightDoubts)), run: () => { backend.setPreference("nightDoubts", 0); tool("repertoires") }})
         if (stocked) list.push({title: qsTr("Puzzle du jour"), detail: daily.done ? controller.counted(qsTr("fait · série de %1 jour(s)").arg(daily.streak || 0)) : controller.counted(qsTr("série en cours : %1 jour(s)").arg(daily.streak || 0)), run: () => backend.startDailyPuzzle()})
         if (due > 0) list.push({title: qsTr("Réviser vos cartes"), detail: controller.counted(qsTr("%1 carte(s) à revoir aujourd’hui").arg(due)), run: () => backend.nextDueCard()})
         if ((p.mine || 0) > 0) list.push({title: qsTr("Vos erreurs"), detail: controller.counted(qsTr("%1 puzzle(s) tiré(s) de vos parties").arg(p.mine)), run: () => backend.startPuzzle("", "mine")})
@@ -25,6 +26,14 @@ QtObject {
         list.push({title: qsTr("Calcul"), detail: qsTr("vérifier une variante sans bouger les pièces (exercice de Stoyko)"), run: () => tool("stoyko")})
         if (stocked) list.push({title: qsTr("Visualisation"), detail: qsTr("suivre une suite de coups de tête"), run: () => tool("mind")})
         return list
+    }
+    // Dix minutes avant une ronde : des tactiques faciles pour se mettre en route, rien d'épuisant.
+    function warmup(surprise) {
+        const steps = []
+        if ((p.total || 0) > 0) steps.push({title: qsTr("Mats en deux"), minutes: 4, run: () => backend.startPuzzle("mateIn2", "")})
+        if (backend.repertoires.length) steps.push({title: qsTr("Une position de votre répertoire"), minutes: 3, run: surprise})
+        if ((p.total || 0) > 0) steps.push({title: qsTr("Pièces sans défense"), minutes: 3, run: () => backend.startPuzzle("hangingPiece", "")})
+        return steps.length ? steps : [{title: qsTr("Calcul de tête"), minutes: 10, run: () => tool("mind")}]
     }
     // Les séances qu'un programme peut demander, chacune avec ce qui l'ouvre.
     readonly property var works: ({

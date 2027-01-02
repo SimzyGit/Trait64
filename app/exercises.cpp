@@ -76,6 +76,7 @@ void Controller::tryRandomEndgame(const QString &material, const QString &goal, 
         startEndgame("random:" + material + ":" + goal, fen, white, goal, 0, elo);
     };
     QString candidate;
+    t64::syzygy::open(syzygyFolder());
     for (int i = 0; i < localTries; ++i) {
         const auto fen = scattered(material, white);
         if (!quiet(fen))

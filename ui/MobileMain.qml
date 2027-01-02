@@ -88,6 +88,10 @@ ApplicationWindow {
         {key: "practical", group: "board", icon: "bulb", title: qsTr("Coups pratiques"), detail: qsTr("Les plus durs à parer"), run: () => practicalDialog.open()},
         {key: "playouts", group: "board", icon: "shuffle", title: qsTr("Parties simulées"), detail: qsTr("Le moteur joue la suite"), run: () => playoutsDialog.open()},
         {key: "duel", group: "games", icon: "players", title: qsTr("Comparer deux joueurs"), detail: qsTr("Face à face dans vos bases"), run: () => duelDialog.open()},
+        {key: "twins", group: "board", icon: "compare", title: qsTr("Comparer deux de mes parties"), detail: qsTr("La même ouverture, deux histoires"), run: () => twinsDialog.open()},
+        {key: "batch", group: "games", icon: "review", title: qsTr("Bilan d’un lot"), detail: qsTr("Les parties affichées, sur une page"), run: () => batchDialog.open()},
+        {key: "twoPlayers", group: "train", icon: "players", title: qsTr("Duel sur le même écran"), detail: qsTr("La course aux puzzles à deux"), run: () => twoPlayersDialog.open()},
+        {key: "surprise", group: "train", icon: "shuffle", title: qsTr("Test surprise"), detail: qsTr("Une position de vos répertoires"), run: () => surpriseDialog.load().ask()},
         {key: "plans", group: "board", icon: "preparation", title: qsTr("Plans typiques"), detail: qsTr("Où vont les pièces"), run: () => plansDialog.open()},
         {key: "similar", group: "board", icon: "duplicates", title: qsTr("Parties semblables"), detail: qsTr("Même structure"), run: () => similarDialog.open()},
         {key: "tree", group: "board", icon: "merge", title: qsTr("Arbre des variantes"), detail: qsTr("Toute l’étude d’un coup d’œil"), run: () => treeDialog.open()},
@@ -125,7 +129,7 @@ ApplicationWindow {
         {key: "problem", group: "app", icon: "tools", title: qsTr("Signaler un problème"), detail: "", run: () => problemDialog.open()},
         {key: "guide", group: "app", icon: "guide", title: qsTr("Guide d’utilisation"), detail: "", run: () => guideDialog.load().openAt(1)},
         {key: "tour", group: "app", icon: "info", title: qsTr("Revoir la visite"), detail: "", run: () => tourDialog.open()},
-        {key: "appearance", group: "app", icon: "palette", title: qsTr("Pièces, couleurs, police…"), detail: "", run: () => appearanceDialog.open()},
+        {key: "appearance", group: "app", icon: "palette", title: qsTr("Pièces, couleurs, police…"), detail: "", run: () => settingsDialog.load().show("board")},
         {key: "bar", group: "app", icon: "tools", title: qsTr("Composer mes raccourcis"), detail: qsTr("Ceux de l’accueil"), run: () => barDialog.open()},
         {key: "backups", group: "app", icon: "backup", title: qsTr("Sauvegardes"), detail: "", run: () => backupsDialog.open()},
         {key: "sync", group: "app", icon: "sync", title: qsTr("Synchroniser"), detail: qsTr("Avec votre ordinateur"), run: () => syncDialog.open()}
@@ -238,7 +242,8 @@ ApplicationWindow {
                 }
             }
         } }
-        LazyDialog { id: settingsDialog; objectName: "mobileSettingsDialog"; PhoneSettings { backend: controller; shell: win } }
+        LazyDialog { id: settingsDialog; objectName: "mobileSettingsDialog"; SettingsDialog { objectName: "settingsDialog"; shell: win; phone: true
+            onAsked: what => win.open({engines: "settings", moreEngines: "downloads", queue: "review"}[what] || what) } }
         LazyDialog { id: tourDialog; objectName: "mobileTourDialog"; QuickTour { backend: controller; phone: true; onGuideRequested: guideDialog.load().openAt(1) } }
         LazyDialog { id: guideDialog; objectName: "mobileGuideDialog"; Guide { backend: controller } }
         LazyDialog { id: summaryDialog; objectName: "mobileSummaryDialog"; GameSummary { backend: controller; onRematch: { controller.rematch(); win.page = 2 } onReviewRequested: reviewDialog.open() } }
@@ -280,7 +285,7 @@ ApplicationWindow {
         LazyDialog { id: roundDialog; objectName: "mobileRoundDialog"; NextRound { backend: controller; onPrepareRequested: opponentDialog.open() } }
         LazyDialog { id: photoDialog; objectName: "mobilePhotoDialog"; BoardPhoto { objectName: "boardPhoto"; backend: controller; onEditRequested: fen => { editorDialog.load().toOpen = fen; editorDialog.open() } } }
         LazyDialog { id: dayDialog; objectName: "mobileDayDialog"; TournamentDay { backend: controller; onRoundRequested: roundDialog.open(); onPrepareRequested: name => opponentDialog.load().prepareName(name)
-            onEntryRequested: { controller.newGame(); entryDialog.open() } onWarmupRequested: puzzlesDialog.open() } }
+            onEntryRequested: { controller.newGame(); entryDialog.open() } onWarmupRequested: session.begin(dayPlan.warmup(() => surpriseDialog.load().ask())) } }
         LazyDialog { id: entryDialog; objectName: "mobileEntryDialog"; PhoneEntry { backend: controller; onSaveRequested: {
             const mine = controller.profiles[0]
             if (mine) entrySheet.load().askFromBoard(0, mine.name); else { controller.saveGame(); win.page = 2 }
@@ -304,6 +309,10 @@ ApplicationWindow {
         LazyDialog { id: friendPlay; objectName: "mobileFriendPlay"; OnlinePlay { backend: controller; friendly: true } }
         LazyDialog { id: rivalsDialog; objectName: "mobileRivalsDialog"; Rivals { backend: controller; onStarted: win.page = 2 } }
         LazyDialog { id: bughouseDialog; objectName: "mobileBughouseDialog"; Bughouse { backend: controller } }
+        LazyDialog { id: twinsDialog; objectName: "mobileTwinsDialog"; TwinGames { backend: controller } }
+        LazyDialog { id: batchDialog; objectName: "mobileBatchDialog"; BatchReport { backend: controller } }
+        LazyDialog { id: twoPlayersDialog; objectName: "mobileTwoPlayersDialog"; TwoPlayers { backend: controller } }
+        LazyDialog { id: surpriseDialog; objectName: "mobileSurpriseDialog"; SurprisePosition { backend: controller; onPositionOpened: win.page = 2 } }
         LazyDialog { id: endgamesDialog; objectName: "mobileEndgamesDialog"; Endgames { backend: controller } }
         LazyDialog { id: formationsDialog; objectName: "mobileFormationsDialog"; Formations { backend: controller } }
         LazyDialog { id: stoykoDialog; objectName: "mobileStoykoDialog"; Stoyko { backend: controller } }
@@ -323,7 +332,6 @@ ApplicationWindow {
         LazyDialog { id: correspondenceDialog; objectName: "mobileCorrespondenceDialog"; Correspondence { backend: controller; onShown: win.page = 2 } }
         LazyDialog { id: bookmarksDialog; objectName: "mobileBookmarksDialog"; Bookmarks { backend: controller; onShown: win.page = 2 } }
         LazyDialog { id: qrDialog; objectName: "mobileQrDialog"; PositionQr { backend: controller } }
-        LazyDialog { id: appearanceDialog; objectName: "mobileAppearanceDialog"; Appearance { backend: controller } }
         LazyDialog { id: backupsDialog; objectName: "mobileBackupsDialog"; Backups { backend: controller } }
         LazyDialog { id: syncDialog; objectName: "mobileSyncDialog"; SyncDialog { backend: controller } }
         // Les pages larges de l'ordinateur se font glisser de côté quand l'écran est trop étroit.

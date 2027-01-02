@@ -7,6 +7,7 @@
 #include "ui_translator.h"
 #include "require.h"
 #include <QFileInfo>
+#include <QRandomGenerator>
 #include <QUrl>
 using t64::require;
 
@@ -20,7 +21,7 @@ void writeSan(QVariantMap &row, int notation) {
 void Controller::planRepertoire(qint64 id, const QString &part) {
     repertoirePlan_ = {{"repertoire", id}, {"part", part}, {"running", true}};
     emit repertoirePlanChanged();
-    readSheet(9, [id, part, notation = frenchNotation()](t64::Database &db) -> QVariantMap {
+    readSheet(9, [id, part, names = ownNames(), notation = frenchNotation()](t64::Database &db) -> QVariantMap {
         const auto written = [notation](QVariantList rows, const QString &root) {
             for (auto &value : rows) {
                 auto row = value.toMap();
@@ -40,6 +41,8 @@ void Controller::planRepertoire(qint64 id, const QString &part) {
         const auto root = db.repertoire(id)["root"].toString();
         if (part == "orders")
             return {{"rows", written(db.moveOrders(id), root)}};
+        if (part == "unmet")
+            return {{"rows", written(db.neverMet(id, names), root)}};
         if (part == "backup")
             return {{"rows", written(db.backupMoves(id), root)}};
         if (part == "history") {
@@ -62,6 +65,48 @@ void Controller::planRepertoire(qint64 id, const QString &part) {
         found.insert("part", part);
         repertoirePlan_ = std::move(found);
         emit repertoirePlanChanged();
+    });
+}
+
+void Controller::setRepertoireAside(qint64 id, const QString &fen, const QString &uci) {
+    try {
+        require(!busy_, "Attendez la fin du traitement.");
+        const auto name = tr("%1 (de côté)").arg(db_->repertoire(id)["name"].toString());
+        const int gone = db_->setAside(id, fen, uci, name);
+        plannedMoves_.clear();
+        reloadRepertoires();
+        emit message(counted(tr("%1 position(s) passée(s) dans « %2 ».").arg(gone).arg(name)));
+    } catch (const std::exception &e) {
+        fail(e);
+    }
+}
+
+// Une position au hasard, prise où l'on doit jouer et au-delà des tout premiers coups.
+void Controller::requestSurprise() {
+    readSheet(25, [notation = frenchNotation()](t64::Database &db) -> QVariantMap {
+        auto all = db.repertoires();
+        all.removeIf([](const QVariant &one) { return one.toMap()["chess960"].toBool() || one.toMap()["positions"].toInt() < 2; });
+        if (all.isEmpty())
+            return {};
+        const auto chosen = all[QRandomGenerator::global()->bounded(all.size())].toMap();
+        const auto id = chosen["id"].toLongLong();
+        const auto graph = db.repertoireGraph(id);
+        QStringList keys;
+        for (auto at = graph.positions.cbegin(); at != graph.positions.cend(); ++at)
+            if (at->whiteToMove == graph.white && !at->moves.empty() && (at->fen.section(' ', 5, 5).toInt() > 3 || graph.positions.size() < 20))
+                keys << at.key();
+        if (keys.isEmpty())
+            return {};
+        const auto &at = graph.positions[keys[QRandomGenerator::global()->bounded(keys.size())]];
+        const auto board = t64::checkedBoard(at.fen.toStdString());
+        QVariantList answers;
+        for (const auto &[uci, target] : at.moves)
+            answers << QVariantMap{{"uci", uci}, {"san", t64::displaySan(chess::uci::moveToSan(board, chess::uci::uciToMove(board, uci.toStdString())), notation)}};
+        return {{"id", id}, {"name", chosen["name"]}, {"fen", at.fen}, {"white", graph.white}, {"answers", answers}};
+    }, [this](QVariantMap position) {
+        if (position.contains("fen"))
+            position["opening"] = t64::openingName(openingAt(position["fen"].toString().toStdString()).second, translator_->language());
+        emit surpriseReady(position);
     });
 }
 

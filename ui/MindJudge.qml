@@ -16,19 +16,30 @@ GridLayout {
     readonly property int distance: Math.abs(picked - (quiz.answer || 0))
     readonly property var choices: [qsTr("Les Blancs gagnent"), qsTr("Les Blancs sont mieux"), qsTr("Égalité"), qsTr("Les Noirs sont mieux"), qsTr("Les Noirs gagnent")]
     columnSpacing: 16
+    // Juger d'instinct : la position s'efface au bout du temps choisi, et l'on répond de mémoire.
+    readonly property int limit: [0, 15, 5][clock.currentIndex]
+    property int seconds: 0
+    readonly property bool hidden: limit > 0 && seconds === 0 && ready && !answered && !waiting
+    Timer { interval: 1000; repeat: true; running: root.seconds > 0 && !root.answered && root.visible; onTriggered: --root.seconds }
     function next() { if (waiting) return; waiting = true; host.backend.requestDrill("judge") }
     function answer(value) { if (picked !== 9) return; picked = value; host.judged(distance === 0 ? 1 : distance === 1 ? .5 : 0) }
     Connections {
         target: root.host ? root.host.backend : null
-        function onDrillReady(drill) { if (!root.waiting) return; root.waiting = false; if (drill.kind === "judge") { root.picked = 9; root.quiz = drill } }
+        function onDrillReady(drill) { if (!root.waiting) return; root.waiting = false; if (drill.kind === "judge") { root.picked = 9; root.quiz = drill; root.seconds = root.limit } }
     }
     MiniBoard {
         objectName: "judgeBoard"
         Layout.preferredWidth: root.host.boardSize; Layout.preferredHeight: Layout.preferredWidth; Layout.alignment: Qt.AlignTop
-        fen: root.quiz.fen || ""; opacity: root.waiting ? .4 : 1
+        fen: root.quiz.fen || ""; opacity: root.hidden ? 0 : root.waiting ? .4 : 1
     }
     ColumnLayout {
         Layout.fillWidth: true; Layout.alignment: Qt.AlignTop; spacing: 8
+        RowLayout {
+            Label { text: qsTr("Temps") }
+            TComboBox { id: clock; objectName: "judgeClock"; translateOptions: false; Accessible.name: qsTr("Temps"); model: [qsTr("Sans limite"), qsTr("15 secondes"), qsTr("5 secondes")]; onActivated: root.seconds = root.answered ? 0 : root.limit }
+            Label { visible: root.seconds > 0 && !root.answered; text: root.seconds; font.weight: Font.DemiBold; color: root.seconds < 4 ? controller.preferences.caution : palette.text }
+            Label { visible: root.hidden; text: qsTr("Votre impression ?"); color: palette.placeholderText }
+        }
         Label { font.bold: true; text: (root.quiz.fen || "").split(" ")[1] === "b" ? qsTr("Trait aux Noirs") : qsTr("Trait aux Blancs") }
         Rows {
             model: root.choices

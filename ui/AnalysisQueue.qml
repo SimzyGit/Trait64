@@ -41,6 +41,9 @@ ColumnLayout {width:analysisqueueViewport.availableWidth;height:Math.max(analysi
                        onValueModified: root.backend.setPreference("nightEnd", value) }
             TCheckBox { objectName: "nightPower"; text: qsTr("Attendre que l’ordinateur soit branché"); checked: !!root.backend.preferences.nightPower
                         onToggled: root.backend.setPreference("nightPower", checked) }
+            TCheckBox { objectName: "nightRepertoires"; text: qsTr("Vérifier aussi mes répertoires"); checked: !!root.backend.preferences.nightRepertoires
+                        onToggled: root.backend.setPreference("nightRepertoires", checked)
+                        ToolTip.visible: hovered; ToolTip.text: qsTr("Le moteur relit vos lignes et signale au matin les coups qu’il met en doute.") }
         }
         Label {
             Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText; font.pixelSize: Math.round(11 * controller.preferences.textScale)

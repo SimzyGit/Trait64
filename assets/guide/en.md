@@ -369,6 +369,12 @@ These explanations come from the lines the engine computed: a longer calculation
 
 **Time per move**: if the game kept its clocks, a curve under the review curve shows the time spent on each move, and how many mistakes were played faster than usual.
 
+- **Compare two of your games**: those that follow the same path longest come first, and the point where they part is shown.
+- **Batch report**: the games shown in the library (a tournament, a month) summed up on one page, to keep as a PDF.
+- **Easy to miss** (in the review, with Maia-3): positions where almost nobody at your level finds the right move.
+- **Comment templates**: keep a sentence you often write, then insert it with one key.
+- **Gamepad** (Linux and Windows): the D-pad steps forward and back, the shoulder buttons change game, *A* starts playback, *X* flips the board, *Y* switches to presentation.
+
 ## The library
 
 Every game you save (*Ctrl+S*) lives in the library.
@@ -381,7 +387,7 @@ Every game you save (*Ctrl+S*) lives in the library.
 - **Compare two databases**: *Database → Compare with another database…* counts the shared games and those found on one side only.
 - **Repair**: *Tools → Repair the database* copies everything still readable from a damaged library into a new one; the original stays among the backups.
 - **Players**: a player's card shows their regular lines with each colour and how their choices changed year by year; *PDF file…* exports it.
-- **Portraits**: on a player's card, *Choose a picture…* gives them a face, then shown next to the board; click the portrait to change it. In *Appearance*, *Photos of well-known players (Internet)* fetches those of grandmasters from Wikimedia Commons.
+- **Portraits**: on a player's card, *Choose a picture…* gives them a face, then shown next to the board; click the portrait to change it. In *Settings → Board*, *Photos of well-known players (Internet)* fetches those of grandmasters from Wikimedia Commons.
 - **Position dossier**: for the position shown, the moves played, results by level and the best games.
 - **Download a database**: on the *Databases* page, the left column lists, below your own databases, everything you can download: large databases, years, champions, openings, puzzles and endgame tablebases. The search covers the whole catalogue.
 - **Large databases**: this shelf installs in one click the games of tournaments broadcast on Lichess (many opens among them), TWIC or the Lichess elite database: recent months, one year or everything. *Update* only fetches what is missing. A `.zip`, `.7z` or `.pgn.zst` also imports as is.
@@ -454,6 +460,10 @@ The *Studies* page shows the tree of your PGN folder: folders to expand, search,
 - **Their FIDE record** (*Prepare a player → FIDE profile*): form, results with each colour and latest tournaments, even if none of their games can be found.
 - **Learn a line…** (*My repertoires*): the line is shown move by move, then you recite it.
 - **Hard moves…** (*My repertoires*): the ones you keep forgetting, gathered together.
+- **Pocket repertoire** (*Repertoires*): an A6 booklet to print, one small page per opening.
+- **Surprise test**: a random position; which move had you prepared?
+- **Never met** (in the repertoire plan): lines your games come close to, yet nobody plays against you. *Set aside* moves them to a second repertoire, nothing is lost.
+- **Check at night** (*Settings → Analysis*): the engine goes over your lines and reports in the morning the moves it doubts.
 
 ## Reading and annotating a book
 
@@ -477,7 +487,7 @@ The *Studies* page shows the tree of your PGN folder: folders to expand, search,
 - **Guess the move**: replay a master game, looking for each move of one side.
 - **Lessons**: 50 games annotated by Capablanca and Tarrasch, where you look for the moves that matter, and 36 endgames to play against the engine, then read.
 - **Intuition** (*Mental calculation*): two moves, ten seconds; which one wins?
-- **Children's mode** (*Appearance*): lessons read aloud, a hint after twenty-five seconds, stars.
+- **Children's mode** (*Settings → Play and training*): lessons read aloud, a hint after twenty-five seconds, stars.
 - **Endgames to play**: basic endgames and the Lucena and Philidor positions, against the engine.
 - **Coordinates**: thirty seconds to click the named squares; the map of the 64 squares shows the weakest, and *My weak squares* works on them.
 - **Blindfold**: the pieces disappear, moves are still played.
@@ -520,6 +530,12 @@ After a wrong move in a puzzle or card, the move tried is drawn in red and what 
 - **My path…**: what to know at your level, ticked with its date, a typical week, your own courses, and a pause for reviews before a holiday.
 - **Positions to play…**: the endgame notebook, advantages to convert and scenarios (opposite castling, rook ending) against the engine, with your best result.
 - **Model game**: guess the moves of a master game in an opening from your repertoire.
+- **Judging without calculating** (*Judge the position*): choose five seconds; the position disappears and you answer by instinct.
+- **Fortresses** (*Endgames*): less material, yet nothing to fear if the wall holds still. Hold the draw.
+- **Endgames against the tables**: with up to seven pieces the opponent never errs, the distance to mate is shown and the move that changes the result is flagged. Without your own tables, they are read on Lichess.
+- **Duel on one screen**: two players, the same puzzles, the first to finish wins. A mistake costs three seconds.
+- **A course from your mistakes** (*My path → Create from my mistakes*): one step per theme you miss most. It needs games already reviewed.
+- **Warm-up** (*Tournament mode → Warm up for ten minutes*): a short series before the round.
 
 ## Your progress
 
@@ -597,6 +613,8 @@ The *Profiles* page gathers your Lichess and Chess.com accounts (*File → Liche
 - **Puzzle race** (*Shared board*): the same puzzles and the same time for everyone, each on their phone. Untick *I am racing too* to host only.
 - **Club quiz** (*Shared board*): you ask a question, a puzzle or the position on your board. Everyone answers from their phone: ten points for a right answer, up to five more for speed. *Open the screen for the room* shows the position, the code and the standings on a projector.
 - **Broadcast on Lichess** (*Game → Stream overlay…*): for a tournament organiser. Create the round on lichess.org/broadcast without a source and paste its address: every move of the tab goes there. You need your Lichess token with the `study:write` permission.
+- **Before a tournament** (*Upcoming tournaments → Mine*): a countdown, a day-by-day plan, and the *Travel file*, a PDF with opponents, lines and schedule.
+- **For the club**: diplomas, result slips and lesson sheets are printed from the tournament and the coach page.
 
 ## Backups and updates
 
@@ -608,6 +626,8 @@ The *Profiles* page gathers your Lichess and Chess.com accounts (*File → Liche
 
 Your data is in the folder shown in *Settings*; the library is `library.sqlite`.
 - **Without a window**: in a terminal, `trait64 import games.pgn`, `trait64 export -o all.pgn` and `trait64 analyse games.pgn -o report.pgn --time 500`; `trait64 --help` lists the options.
+- **Copy to a USB stick** (*Settings → Accounts and data*): choose a folder on the stick; your library is copied there as soon as you plug it in. Wait for the message before removing it.
+- **All settings** are in *Settings*, sorted into eight tabs. Type a word in *Search a setting…*: the right tab opens. On an old computer, tick *Economy mode* in *General*.
 
 ## If Trait64 does not start
 

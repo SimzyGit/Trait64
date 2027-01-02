@@ -29,6 +29,7 @@ apps:
     plugs:
       - home
       - removable-media
+      - joystick # manette pour parcourir une partie
       - network
       - network-bind # échiquier partagé et incrustation pour le direct
       - audio-playback

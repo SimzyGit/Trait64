@@ -2,14 +2,12 @@
 // Organiser un tournoi de club : les joueurs, les rondes et leurs résultats sont gardés dans
 // les réglages ; les appariements et le classement viennent de libs/core/pairing.
 #include "controller.h"
+#include "print.h"
 #include "pairing.h"
 #include <QDate>
 #include <cmath>
-#include <QPageSize>
-#include <QPdfWriter>
 #include <QRegularExpression>
 #include <QSaveFile>
-#include <QTextDocument>
 
 namespace {
 std::vector<t64::Entrant> entrants(const QVariantMap &t) {
@@ -499,24 +497,9 @@ void Controller::exportClubPdf(int index, int round, const QString &url) {
                              s["performance"].toInt() > 0 ? s["performance"].toString() : QString());
         }
         html += "</table>";
-        db_->validateOutputPath(localPath(url));
-        QSaveFile file(localPath(url));
-        file.setDirectWriteFallback(url.startsWith("content:"));
-        if (!file.open(QIODevice::WriteOnly))
-            throw std::runtime_error(file.errorString().toStdString());
-        {
-            QPdfWriter writer(&file);
-            writer.setResolution(96);
-            writer.setPageSize(QPageSize(QPageSize::A4));
-            writer.setTitle(t["name"].toString());
-            QTextDocument doc;
-            doc.setDefaultFont(QFont("DejaVu Sans", 11));
-            doc.setHtml(html);
-            doc.setPageSize(QSizeF(writer.width(), writer.height()));
-            doc.print(&writer);
-        }
-        if (!file.commit())
-            throw std::runtime_error(file.errorString().toStdString());
+        const auto path = localPath(url);
+        db_->validateOutputPath(path);
+        t64::printHtml(path, t["name"].toString(), html, {.font = QFont("DejaVu Sans", 11)});
         emit message(tr("Appariements et classement prêts à imprimer."));
     } catch (const std::exception &e) {
         fail(e);

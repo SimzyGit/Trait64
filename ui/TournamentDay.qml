@@ -56,7 +56,7 @@ TDialog {
             Title { text: qsTr("Avant et après la partie") }
             Flow {
                 Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: 8
-                TButton { text: qsTr("M’échauffer aux puzzles"); onClicked: { root.close(); root.warmupRequested() } }
+                TButton { text: qsTr("M’échauffer dix minutes"); onClicked: { root.close(); root.warmupRequested() } }
                 TButton { objectName: "dayEntry"; text: qsTr("Recopier la partie"); onClicked: { root.close(); root.entryRequested() } }
                 TButton {
                     objectName: "dayNext"; visible: root.known; text: qsTr("Passer à la ronde %1").arg((root.sheet.round || 0) + 1)

@@ -122,7 +122,58 @@ void Controller::judgeRepertoire(qint64 id) {
             if (!problem.isEmpty())
                 repertoireExam_["error"] = problem;
             emit repertoireExamChanged();
+            if (nightLine_ == id)
+                nightLineJudged(problem.isEmpty() && !stop->load());
         }, Qt::QueuedConnection);
+    });
+}
+
+// — La nuit : les répertoires l'un après l'autre, une fois les parties finies —
+
+void Controller::judgeAtNight(const QString &night) {
+    if (nightLine_ || !settings_.value("nightRepertoires").toBool() || repertoireExam_.value("judging").toBool() ||
+        settings_.value("nightRepertoiresDate").toString() == night)
+        return;
+    for (const auto &job : analysisQueue_.jobs())
+        if (const auto status = job.toMap()["status"].toString(); status == "queued" || status == "running")
+            return;
+    if (nightLines_.isEmpty()) {
+        for (const auto &one : db_->repertoires())
+            if (!one.toMap()["chess960"].toBool())
+                nightLines_ << one.toMap()["id"].toLongLong();
+        if (nightLines_.isEmpty())
+            return;
+        settings_.setValue("nightDoubts", 0);
+    }
+    nightLine_ = nightLines_.takeFirst();
+    judgeRepertoire(nightLine_);
+    if (!repertoireExam_.value("judging").toBool()) { // pas de moteur
+        nightLines_.clear();
+        nightLine_ = 0;
+    } else {
+        nightDate_ = night;
+    }
+}
+
+// Au matin, ou sur batterie : le répertoire en cours reprendra où il en est.
+void Controller::holdNightLines() {
+    if (!nightLine_)
+        return;
+    nightLines_.prepend(std::exchange(nightLine_, 0));
+    stopJudging();
+}
+
+void Controller::nightLineJudged(bool finished) {
+    const auto id = std::exchange(nightLine_, 0);
+    if (!finished) // arrêté à la main ou moteur en panne : pas d'acharnement cette nuit
+        nightLines_.clear();
+    readSheet(21, [id](t64::Database &db) { return db.repertoireExam(id)["counts"].toMap(); }, [this](const QVariantMap &counts) {
+        settings_.setValue("nightDoubts", settings_.value("nightDoubts").toInt() + counts["refuted"].toInt() + counts["changed"].toInt());
+        emit preferencesChanged();
+        if (nightLines_.isEmpty())
+            settings_.setValue("nightRepertoiresDate", nightDate_);
+        else
+            watchNight();
     });
 }
 

@@ -328,6 +328,11 @@ class Database {
     QVariantMap repertoirePlan(qint64 id) const;
     // Les autres ordres de coups qui mènent à ses positions : [{fen, moves, sans, count, total, game}].
     QVariantList moveOrders(qint64 id, int most = 30) const;
+    // Les réponses préparées que les adversaires de ces noms n'ont jamais jouées malgré l'occasion :
+    // [{fen, uci, san, sans, occasions, cards (révisions en moins), count, total}].
+    QVariantList neverMet(qint64 id, const QStringList &names, int most = 60) const;
+    // Passe ce coup et ses suites dans le répertoire `name` ; rend les positions retirées.
+    int setAside(qint64 id, const QString &fen, const QString &uci, const QString &name);
     // Un second choix par position fréquente : [{fen, chance, main, second : {uci, san, games, score}, ready}].
     QVariantList backupMoves(qint64 id, int most = 40) const;
     int borrowMoves(qint64 into, qint64 from, const QString &fen);
@@ -620,6 +625,12 @@ class Database {
                               const std::atomic_bool *stop = nullptr);
     // Ses finales par type (endings.h) : {games, reached, rows:[{type, games, score, better,
     // conversion, worse, saves, elo, low, high, lost, samples}]}.
+    // Les parties de ces noms qui partagent le plus long début avec celle-ci, la plus proche d'abord :
+    // [{id, white, black, date, result, event, mine (avec les Blancs), shared (demi-coups communs)}].
+    QVariantList twinGames(qint64 id, const QStringList &names, int limit = 40) const;
+    // Le bilan d'un lot quelconque (briefs.cpp). Avec des noms, les précisions sont celles de ce
+    // joueur, et `score` son résultat ; sans, celles des deux camps.
+    QVariantMap batchReport(const QList<qint64> &ids, const QStringList &names) const;
     QVariantMap endingReport(const QStringList &names, const std::shared_ptr<std::atomic_bool> &canceled = {}) const;
     // Les `weeks` dernières semaines (lundi à dimanche, la plus ancienne d'abord) : parties,
     // score, précision et gaffes par partie au moteur, part de zeitnot, exercices réussis.

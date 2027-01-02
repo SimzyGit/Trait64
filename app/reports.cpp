@@ -2,11 +2,9 @@
 // Les parties d'un profil par tranches : deux périodes ou deux façons de jouer côte à côte,
 // et le mois écoulé dans un PDF.
 #include "controller.h"
+#include "print.h"
 #include "opening_names.h"
 #include <QLocale>
-#include <QPdfWriter>
-#include <QSaveFile>
-#include <QTextDocument>
 #include "require.h"
 using t64::require;
 
@@ -131,18 +129,5 @@ void Controller::printMonthlyReport(int profileIndex, const QDate &first, const 
     // La liste du mois, ou celle d'après, qui le compte.
     if (const auto published = QDate::fromString(sheet["month"].toString(), Qt::ISODate); published == first || published == first.addMonths(1))
         html += "<h2>FIDE</h2><p>" + esc(sheetSummary(sheet)) + "</p>";
-    QSaveFile file(path);
-    require(file.open(QIODevice::WriteOnly), file.errorString());
-    {
-        QPdfWriter writer(&file);
-        writer.setResolution(96);
-        writer.setPageSize(QPageSize(QPageSize::A4));
-        writer.setTitle(title);
-        QTextDocument doc;
-        doc.setDefaultFont(QFont("DejaVu Sans", 10));
-        doc.setHtml(html);
-        doc.setPageSize(writer.pageLayout().paintRectPixels(writer.resolution()).size());
-        doc.print(&writer);
-    }
-    require(file.commit(), file.errorString());
+    t64::printHtml(path, title, html);
 }

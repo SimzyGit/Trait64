@@ -43,6 +43,7 @@ TDialog {
     readonly property var now: steps[level]
     readonly property int reached: now.endgames.filter(k => (results[k] || {}).wins).length + now.skills.filter(s => path.marks[s[0]]).length + (learned >= now.lessons ? 1 : 0)
     readonly property int total: now.endgames.length + now.skills.length + 1
+    PuzzleThemes { id: themes }
     readonly property var courses: backend.courses
     readonly property var course: courses[picked.currentIndex] || null
     title: qsTr("Mon parcours")
@@ -163,6 +164,15 @@ TDialog {
                 TButton {
                     id: create; objectName: "createCourse"; text: qsTr("Créer"); enabled: courseName.text.trim() !== ""
                     onClicked: { root.backend.saveCourse(-1, courseName.text); courseName.clear(); picked.currentIndex = root.courses.length - 1 }
+                }
+                TButton {
+                    objectName: "courseFromMistakes"; text: qsTr("Créer depuis mes fautes")
+                    ToolTip.visible: hovered; ToolTip.text: qsTr("Une étape par thème que vous manquez le plus, avec les positions de vos propres parties.")
+                    onClicked: {
+                        const weak = (root.backend.puzzles.mistakes || []).filter(m => m.left > 0).sort((a, b) => b.left - a.left).slice(0, 12)
+                        root.backend.courseFromMistakes(qsTr("Mes fautes"), weak.map(m => ({tag: m.tag, title: controller.counted(qsTr("%1 : %2 position(s)").arg(themes.label(m.tag)).arg(m.left))})))
+                        picked.currentIndex = root.courses.length - 1
+                    }
                 }
                 TButton { visible: !!root.course; text: qsTr("Supprimer ce cours"); onClicked: removeCourse.open() }
             }

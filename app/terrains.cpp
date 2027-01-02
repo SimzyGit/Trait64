@@ -109,8 +109,11 @@ void Controller::requestEndings(int profileIndex) {
     auto *watcher = new QFutureWatcher<QVariantMap>(this);
     connect(watcher, &QFutureWatcher<QVariantMap>::finished, this, [this, watcher, profileIndex, asked] {
         watcher->deleteLater();
-        if (asked == endingAsked_)
-            emit endingsReady(profileIndex, watcher->result());
+        if (asked != endingAsked_)
+            return;
+        auto report = watcher->result();
+        report["openings"] = withOpeningNames(report["openings"].toList());
+        emit endingsReady(profileIndex, report);
     });
     watcher->setFuture(QtConcurrent::run([path = db_->path(), names, stop = endingStop_]() -> QVariantMap {
         try {

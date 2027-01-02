@@ -1133,6 +1133,15 @@ QString Controller::moveStudyEntry(const QString &entry, const QString &folder) 
     return {};
 }
 
+int Controller::moveStudyEntries(const QStringList &entries, const QString &folder) {
+    int moved = 0;
+    for (const auto &entry : entries)
+        moved += !moveStudyEntry(entry, folder).isEmpty();
+    if (moved)
+        emit message(counted(tr("%1 élément(s) déplacé(s).").arg(moved)));
+    return moved;
+}
+
 bool Controller::trashStudyEntry(const QString &entry) {
     try {
         const QFileInfo info(localPath(entry));

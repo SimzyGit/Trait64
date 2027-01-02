@@ -30,7 +30,8 @@ void Controller::initAnalyses() {
 // La nuit va de l'heure de début à celle de fin. Au matin, ou dès que l'ordinateur passe sur
 // batterie, la file de nuit attend ; elle reprend d'elle-même quand elle le peut.
 void Controller::watchNight() {
-    if (!settings_.value("nightAnalysis").toBool())
+    const bool games = settings_.value("nightAnalysis").toBool();
+    if (!games && !settings_.value("nightRepertoires").toBool())
         return;
     const auto now = QDateTime::currentDateTime();
     const int hour = now.time().hour(), from = settings_.value("nightHour", 2).toInt(), to = settings_.value("nightEnd", 7).toInt();
@@ -47,16 +48,18 @@ void Controller::watchNight() {
         if (!nightHeld_)
             each({"queued", "running"}, &t64::AnalysisQueue::pause);
         nightHeld_ = true;
+        holdNightLines();
         return;
     }
     if (std::exchange(nightHeld_, false))
         each({"paused"}, &t64::AnalysisQueue::resume);
     // Après minuit, c'est encore la nuit de la veille.
     const auto started = now.addSecs(-3600 * from).date().toString(Qt::ISODate);
-    if (settings_.value("nightAnalysisDate").toString() != started) {
+    if (games && settings_.value("nightAnalysisDate").toString() != started) {
         runNightAnalysis(true);
         settings_.setValue("nightAnalysisDate", started);
     }
+    judgeAtNight(started);
 }
 int Controller::runNightAnalysis(bool scheduled) {
     try {

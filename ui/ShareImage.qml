@@ -18,6 +18,8 @@ TDialog {
     readonly property var tags: backend.state.tags || ({})
     readonly property var scores: backend.reviewAccuracy || ({})
     readonly property bool reviewed: !!(scores.white && scores.white.allMoves > 0)
+    // Le moment où la partie a basculé : la plus grosse perte du bilan, et la position d'après.
+    readonly property var turn: (backend.review || []).reduce((top, r) => r.lossKnown && r.loss > (top ? top.loss : 99) ? r : top, null)
     readonly property var career: cadences[Math.min(cadence, cadences.length - 1)] || ({})
     readonly property var curve: career.history || []
     readonly property var curveRange: { const v = curve.map(p => p.rating); return v.length ? [Math.min(...v), Math.max(...v)] : [0, 1] }
@@ -54,6 +56,7 @@ TDialog {
             Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: 6
             TButton { objectName: "shareGame"; text: qsTr("La partie"); accent: root.kind === "game"; onClicked: root.kind = "game" }
             TButton { objectName: "shareReview"; text: qsTr("Le bilan"); enabled: root.reviewed; accent: root.kind === "review"; onClicked: root.kind = "review" }
+            TButton { objectName: "shareMoment"; text: qsTr("Le moment clé"); enabled: !!root.turn; accent: root.kind === "moment"; onClicked: root.kind = "moment" }
             TButton { objectName: "shareProgress"; text: qsTr("Ma progression"); enabled: root.cadences.length > 0; accent: root.kind === "progress"; onClicked: root.kind = "progress" }
         }
         Flow {
@@ -95,12 +98,14 @@ TDialog {
                     Item {
                         Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredWidth: 10; Layout.preferredHeight: 20
                         MiniBoard {
-                            visible: root.kind === "game"; anchors.centerIn: parent; width: Math.min(parent.width, parent.height); height: width
-                            fen: root.backend.state.fen || ""; flipped: !!root.backend.state.flipped
+                            readonly property bool moment: root.kind === "moment" && !!root.turn
+                            visible: root.kind === "game" || moment; anchors.centerIn: parent; width: Math.min(parent.width, parent.height); height: width
+                            fen: moment ? root.backend.fenAt(root.turn.node) : root.backend.state.fen || ""; lastMove: moment ? root.turn.played : ""
+                            arrows: moment && root.turn.best ? [{move: root.turn.best, color: prefs.good}] : []; flipped: !!root.backend.state.flipped
                         }
                         Canvas {
                             id: graph
-                            visible: root.kind !== "game"; anchors.fill: parent
+                            visible: root.kind === "review" || root.kind === "progress"; anchors.fill: parent
                             readonly property var values: root.kind === "review" ? (root.backend.review || []).map(r => Math.max(-6, Math.min(6, r.score || 0))) : root.curve.map(p => p.rating)
                             readonly property var colours: [root.look.ink, root.look.mark]
                             onValuesChanged: requestPaint(); onColoursChanged: requestPaint(); onWidthChanged: requestPaint(); onHeightChanged: requestPaint(); onVisibleChanged: requestPaint()
@@ -124,7 +129,10 @@ TDialog {
                         Line { visible: root.kind !== "progress"; font.weight: Font.DemiBold; font.pixelSize: card.unit * 5; text: root.player("White", "WhiteElo") + (root.kind === "review" ? "  ·  " + root.precision("white") : "") }
                         Line { visible: root.kind !== "progress"; font.weight: Font.DemiBold; font.pixelSize: card.unit * 5; text: root.player("Black", "BlackElo") + (root.kind === "review" ? "  ·  " + root.precision("black") : "") }
                         Line { visible: root.kind === "review"; opacity: .7; font.pixelSize: card.unit * 3.2; text: qsTr("Précision de chaque camp") }
-                        Line { visible: root.kind !== "progress" && root.known(root.tags.Result) !== "" && root.tags.Result !== "*"; color: root.look.mark; font.weight: Font.Bold; font.pixelSize: card.unit * 9
+                        Line { visible: root.kind === "moment"; color: root.look.mark; font.weight: Font.Bold; font.pixelSize: card.unit * 6.5; wrapMode: Text.WordWrap; maximumLineCount: 2
+                               text: root.turn ? qsTr("Tout bascule : %1").arg(root.backend.moveLabel(root.turn.move)) : "" }
+                        Line { visible: root.kind === "moment"; text: root.turn ? root.turn.beforeEval + "  →  " + root.turn.eval : "" }
+                        Line { visible: root.kind !== "progress" && root.kind !== "moment" && root.known(root.tags.Result) !== "" && root.tags.Result !== "*"; color: root.look.mark; font.weight: Font.Bold; font.pixelSize: card.unit * 9
                                text: root.tags.Result === "1/2-1/2" ? "½ – ½" : (root.tags.Result || "").replace("-", " – ") }
                         Line { visible: root.kind !== "progress" && text !== ""; text: [root.known(root.tags.Event), root.dateText()].filter(t => t).join("  ·  ") }
                         Line { visible: root.kind !== "progress" && text !== ""; opacity: .75; text: root.backend.state.openingName || "" }

@@ -170,6 +170,151 @@ QVariantList Database::moveOrders(qint64 id, int most) const {
     return rows;
 }
 
+// Le chemin le plus court de la racine à chaque position : clé → (clé d'avant, coup).
+namespace {
+QStringList pathTo(const Database::RepertoireGraph &graph, const QString &wanted) {
+    QHash<QString, std::pair<QString, QString>> from;
+    QStringList queue{graph.root};
+    for (qsizetype i = 0; i < queue.size() && !from.contains(wanted); ++i) {
+        const auto key = queue[i]; // une copie : la liste grandit pendant la boucle
+        for (const auto &[uci, target] : graph.positions.value(key).moves)
+            if (target != graph.root && !from.contains(target)) {
+                from[target] = {key, uci};
+                queue << target;
+            }
+    }
+    QStringList line;
+    for (auto key = wanted; key != graph.root; key = from[key].first) {
+        if (!from.contains(key))
+            return {};
+        line.prepend(from[key].second);
+    }
+    return line;
+}
+constexpr int occasions = 5; // passages dans la position avant de dire qu'un coup ne vient jamais
+} // namespace
+
+// Les réponses préparées que ses propres adversaires n'ont jamais jouées, alors qu'ils en ont eu
+// l'occasion : ce sont des révisions sans usage.
+QVariantList Database::neverMet(qint64 id, const QStringList &names, int most) const {
+    if (names.isEmpty())
+        return {};
+    const auto graph = repertoireGraph(id);
+    QHash<qint64, QHash<QString, int>> met;
+    QSqlQuery q(db_);
+    q.setForwardOnly(true);
+    q.prepare(QString("SELECT p.key,p.uci,COUNT(DISTINCT g.id) FROM games g CROSS JOIN positions p ON p.game_id=g.id WHERE g.deleted=0 AND %1 COLLATE "
+                      "NOCASE IN (%2) AND p.ply<60 AND (p.ply&1)=%3 AND p.uci<>'' GROUP BY p.key,p.uci")
+                  .arg(graph.white ? "g.white" : "g.black", QStringList(names.size(), "?").join(','))
+                  .arg(graph.white ? 1 : 0));
+    for (const auto &name : names)
+        q.addBindValue(name);
+    run(q);
+    while (q.next())
+        met[q.value(0).toLongLong()][q.value(1).toString()] = q.value(2).toInt();
+    if (met.isEmpty())
+        return {};
+    // Ce que l'on cesserait de réviser : ses propres positions sous ce coup.
+    const auto cards = [&](const QString &start) {
+        QSet<QString> seen{start};
+        QStringList queue{start};
+        int count = 0;
+        for (qsizetype i = 0; i < queue.size(); ++i) {
+            const auto at = graph.positions.value(queue[i]);
+            count += at.whiteToMove == graph.white && !at.moves.empty();
+            for (const auto &[uci, target] : at.moves)
+                if (!seen.contains(target)) {
+                    seen << target;
+                    queue << target;
+                }
+        }
+        return count;
+    };
+    QSqlQuery stats(db_);
+    stats.prepare("SELECT uci,count FROM opening_stats WHERE key=? AND count>0");
+    struct Row {
+        double weight;
+        QVariantMap row;
+    };
+    std::vector<Row> found;
+    for (auto at = graph.positions.cbegin(); at != graph.positions.cend(); ++at) {
+        if (at->whiteToMove == graph.white || at->moves.empty())
+            continue;
+        const auto hash = hashKey(at->fen.toStdString());
+        const auto mine = met.value(hash);
+        int times = 0;
+        for (const int count : mine)
+            times += count;
+        if (times < occasions)
+            continue;
+        QHash<QString, int> library;
+        int total = 0;
+        stats.bindValue(0, hash);
+        run(stats);
+        while (stats.next())
+            total += library[stats.value(0).toString()] = stats.value(1).toInt();
+        for (const auto &[uci, target] : at->moves) {
+            if (mine.contains(uci))
+                continue;
+            const int saved = cards(target);
+            if (!saved)
+                continue;
+            const double share = total ? double(library.value(uci)) / total : 0;
+            // Beaucoup d'occasions, beaucoup de cartes, et un coup rare partout : à alléger d'abord.
+            found.push_back({saved * times * (1 - share), {{"fen", at->fen}, {"uci", uci}, {"occasions", times}, {"cards", saved},
+                                                          {"count", library.value(uci)}, {"total", total}, {"key", at.key()}}});
+        }
+    }
+    std::stable_sort(found.begin(), found.end(), [](const Row &a, const Row &b) { return a.weight > b.weight; });
+    const auto root = graph.positions.value(graph.root).fen;
+    QVariantList rows;
+    for (size_t i = 0; i < found.size() && int(i) < most; ++i) {
+        auto row = found[i].row;
+        const auto sans = sansOf(root, pathTo(graph, row.take("key").toString()) << row["uci"].toString());
+        row["sans"] = sans;
+        row["san"] = sans.value(sans.size() - 1);
+        rows << row;
+    }
+    return rows;
+}
+
+// Le coup et ses suites quittent le répertoire pour un autre, du même nom « de côté » : rien
+// n'est perdu, et « Comparer » les ramène d'un clic.
+int Database::setAside(qint64 id, const QString &fen, const QString &uci, const QString &name) {
+    const auto mine = repertoire(id);
+    const auto graph = repertoireGraph(id);
+    const auto at = QString::fromStdString(positionKey(fen.toStdString()));
+    const auto moves = graph.positions.value(at).moves;
+    const auto wanted = std::find_if(moves.begin(), moves.end(), [&](const auto &move) { return move.first == uci; });
+    require(wanted != moves.end(), "Ce coup n’est plus dans le répertoire.");
+    Game line(mine["root"].toString().toStdString(), mine["chess960"].toBool());
+    int node = 0;
+    const auto path = pathTo(graph, at) << uci;
+    for (const auto &move : path)
+        node = line.play(node, move.toStdString());
+    lockFor("set_aside");
+    try {
+        qint64 aside = 0;
+        for (const auto &value : repertoires())
+            if (const auto one = value.toMap(); one["name"] == name && one["white"] == mine["white"] && one["chess960"] == mine["chess960"])
+                aside = one["id"].toLongLong();
+        if (!aside)
+            aside = createRepertoire(name, mine["white"].toBool(), line);
+        else
+            addToRepertoire(aside, line);
+        borrowMoves(aside, id, QString::fromStdString(line.nodes[size_t(node)].fen));
+        const int before = int(graph.positions.size());
+        removeRepertoireMove(id, fen, uci);
+        const int gone = before - int(repertoireGraph(id).positions.size());
+        sql("RELEASE set_aside");
+        return gone;
+    } catch (...) {
+        sql("ROLLBACK TO set_aside");
+        sql("RELEASE set_aside");
+        throw;
+    }
+}
+
 // Un second choix pour chaque position qui revient souvent : celui déjà préparé, sinon le coup
 // qui marque le mieux dans la bibliothèque après le sien.
 QVariantList Database::backupMoves(qint64 id, int most) const {

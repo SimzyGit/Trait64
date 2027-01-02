@@ -57,6 +57,9 @@ void Controller::startStoyko() {
                    {"start", s(game_.nodes[node_].fen)},
                    {"lines", lines},
                    {"evals", QVariantMap{}}};
+        stoykoMoves_.clear();
+        for (const int child : game_.nodes[size_t(node_)].children)
+            stoykoMoves_ << s(game_.nodes[size_t(child)].uci);
         stoykoQueue_.clear();
         stoykoQueue_ << s(game_.nodes[node_].fen);
         for (const auto &line : lines)
@@ -78,6 +81,18 @@ void Controller::startStoyko() {
                         QVariantMap result;
                         if (!found.isEmpty()) {
                             const auto best = found.first().toMap();
+                            // Ses autres bons coups au départ : ceux que l'on n'a pas écrits comptent autant.
+                            if (fen == stoyko_["start"].toString()) {
+                                QVariantList missed;
+                                const int side = fen.section(' ', 1, 1) == "w" ? 1 : -1;
+                                for (const auto &value : found) {
+                                    const auto line = value.toMap();
+                                    if (side * (best["score"].toDouble() - line["score"].toDouble()) <= .5 &&
+                                        !stoykoMoves_.contains(line["uci"].toString().section(' ', 0, 0)))
+                                        missed << QVariantMap{{"san", moveLabel(line["san"].toString().section(' ', 0, 0))}, {"eval", line["eval"]}};
+                                }
+                                stoyko_["missed"] = missed;
+                            }
                             result = {
                                 {"score", best["score"]}, {"eval", best["eval"]}, {"best", moveLabel(best["san"].toString())}};
                         } else {
@@ -101,7 +116,7 @@ void Controller::startStoyko() {
                 stoykoEngine_->setProperty("t64Path", QString());
                 emit stoykoChanged();
             });
-            stoykoEngine_->start(path, engineThreads(), engineHashMb(), 1);
+            stoykoEngine_->start(path, engineThreads(), engineHashMb(), 3);
         }
         emit stoykoChanged();
         stoykoNext();

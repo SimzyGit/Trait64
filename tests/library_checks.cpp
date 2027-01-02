@@ -176,7 +176,7 @@ void windows(Controller &c) {
     shot("concentration");
     window->setProperty("focused", false);
 
-    for (const QString name : {"cleanupDialog", "baseReportDialog", "chainDialog", "shareDialog", "tournamentDialog", "settingsDialog", "appearanceDialog", "layoutsDialog"}) {
+    for (const QString name : {"cleanupDialog", "baseReportDialog", "chainDialog", "shareDialog", "tournamentDialog", "settingsDialog", "layoutsDialog"}) {
         QVariant opened;
         QMetaObject::invokeMethod(window, "openDialog", Q_RETURN_ARG(QVariant, opened), Q_ARG(QVariant, name));
         QTest::qWait(200);
@@ -192,7 +192,6 @@ void windows(Controller &c) {
                 shot(name + QString::number(shape));
             }
         if (name == "settingsDialog") {
-            // L'apparence a sa propre recherche, du même nom.
             auto *dialog = item("settingsDialog")->property("contentItem").value<QQuickItem *>();
             shown(dialog, "settingsSearch")->setProperty("text", "memoire");
             QTest::qWait(400);

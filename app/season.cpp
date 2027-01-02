@@ -2,15 +2,13 @@
 // La saison du joueur : les tournois qu'il a retenus et ce qu'ils coûtent, la ronde suivante
 // guettée sur la page du tournoi, le classement national recopié, la fiche d'un tournoi fini.
 #include "controller.h"
+#include "print.h"
 #include "replies.h"
 #include "require.h"
 #include "season.h"
 #include <QLocale>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
-#include <QPdfWriter>
-#include <QSaveFile>
-#include <QTextDocument>
 #include <QTimer>
 
 using t64::require;
@@ -242,19 +240,5 @@ void Controller::printTournamentSheet(const QString &player, const QVariantMap &
                 "</b></td><td align='center'>" + (mine.isNull() ? QString("–") : esc(locale.toString(mine.toDouble(), 'f', 1) + " %")) + "</td></tr>";
     }
     html += "</table>";
-    QSaveFile file(path);
-    file.setDirectWriteFallback(path.startsWith("content:"));
-    require(file.open(QIODevice::WriteOnly), file.errorString());
-    {
-        QPdfWriter writer(&file);
-        writer.setResolution(96);
-        writer.setPageSize(QPageSize(QPageSize::A4));
-        writer.setTitle(title);
-        QTextDocument doc;
-        doc.setDefaultFont(QFont("DejaVu Sans", 10));
-        doc.setHtml(html);
-        doc.setPageSize(writer.pageLayout().paintRectPixels(writer.resolution()).size());
-        doc.print(&writer);
-    }
-    require(file.commit(), file.errorString());
+    t64::printHtml(path, title, html);
 }

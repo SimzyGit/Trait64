@@ -30,6 +30,10 @@ Cochées une fois écrites et essayées. Les numéros sont ceux de la liste d'or
 - [x] **Historique FFE et courbes** : 116 historique FFE · 117 par équipe · 118 Elo virtuel · 119 record · 120 fiche de tournoi · 121 saisons · 122 deux courbes · 123 décalage · 124 performance relative · 125 palmarès · 126 adversaires fréquents · 127 volume sous la courbe
 - [x] **Préparer un adversaire** : 128 tous ses comptes · 129 filtres · 130 le récent compte plus · 131 fiabilité · 132 scénarios · 133 changements récents · 134 selon la force · 135 sans partie connue · 136 vraies faiblesses · 137 fautes qui reviennent · 138 pendule · 139 sous pression · 140 forme · 141 plan de partie · 142 lignes à éviter · 143 selon le temps · 144 partie d'essai · 145 tout un tournoi · 146 fiche de poche · 147 retour après la partie
 - [x] **Code** : 56 découper les gros fichiers · 57 contrôle des lenteurs · 58 rapport de problème · 59 mises à jour légères · 60 extensions enrichies, puis relecture complète
+- [x] **Cours et ouvertures** : cours tiré de ses fautes · répertoire vérifié la nuit · répertoire de poche · lignes jamais vues · test surprise · carte des finales
+- [x] **Entraînement** : finales contre les tables · forteresses · évaluer en cinq secondes · échauffement · duel sur un écran · candidats oubliés
+- [x] **Analyse** : deux parties comparées · le moment clé en image · coups faciles à rater · modèles de commentaires · bilan d'un lot
+- [x] **Tournois, club, confort** : dossier à emporter · programme avant un tournoi · fiches de séance · diplômes · manette · études par lots · mode économie · copie sur clé USB · un seul panneau de paramètres
 
 ## À améliorer
 

@@ -141,6 +141,10 @@ void Controller::startBackgroundServices() {
     updateStatistics();
     QTimer::singleShot(1200, this, [this] { automaticBackup(false); });
     QTimer::singleShot(2000, this, &Controller::arrangeLeftovers);
+    QTimer::singleShot(15000, this, &Controller::watchUsb);
+    connect(&gamepad_, &t64::Gamepad::pressed, this, &Controller::gamepadPressed);
+    connect(&gamepad_, &t64::Gamepad::connectedChanged, this, &Controller::gamepadChanged);
+    gamepad_.setActive(settings_.value("gamepad").toBool());
     QTimer::singleShot(2500, this, &Controller::installPuzzlePack);
     QTimer::singleShot(6000, this, [this] { harvestMistakes(); });
     updater_->startAutomaticCheck();

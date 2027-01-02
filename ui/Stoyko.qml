@@ -40,6 +40,8 @@ TDialog {
                 Label {text:e?e.eval:"…";color:root.tone(e);font.weight:Font.DemiBold;Layout.preferredWidth:64;horizontalAlignment:Text.AlignRight}
             }
         }
+        Label {objectName:"stoykoMissed";Layout.fillWidth:true;wrapMode:Text.WordWrap;visible:text!==""
+            text:{const missed=root.st.missed||[];return missed.length?qsTr("Candidats que vous n’avez pas regardés : %1").arg(missed.map(m=>m.san+" ("+m.eval+")").join(", ")):""}}
         RowLayout {Layout.fillWidth:true
             BusyIndicator {running:!!root.st.running;visible:running;Layout.preferredHeight:24;Layout.preferredWidth:24}
             Label {Layout.fillWidth:true;opacity:.7;text:root.st.running?qsTr("Analyse en cours…"):""}

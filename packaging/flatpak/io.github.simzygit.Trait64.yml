@@ -27,6 +27,8 @@ finish-args:
   # d'études est un dossier ordinaire de l'utilisateur.
   - --filesystem=xdg-documents
   - --filesystem=xdg-download
+  # Copie automatique de la bibliothèque sur une clé USB.
+  - --filesystem=/run/media
 modules:
   - name: trait64
     buildsystem: cmake-ninja

@@ -673,6 +673,7 @@ bool Controller::replaceLibrary(const QString &staged) {
     styleWorker_.waitForFinished();
     mistakeWorker_.waitForFinished();
     backupWorker_.waitForFinished();
+    usbWorker_.waitForFinished();
     backupStop_->store(false);
     analysisQueue_.shutdown();
     db_.reset();
@@ -908,32 +909,28 @@ void Controller::removeEngineProfile(int index) {
     settings_.setValue("engineProfiles", list);
     emit preferencesChanged();
 }
-void Controller::detectOpening() {
-    // Dataset is generated from the CC0 Lichess opening catalogue, loaded lazily.
-    static QMap<QString, QPair<QString, QString>> names;
-    static bool loaded = false;
-    if (!loaded) {
-        loaded = true;
+// Le nom de cette position dans le catalogue CC0 de Lichess, lu à la première demande.
+std::pair<QString, QString> Controller::openingAt(const std::string &fen) {
+    static const auto names = [] {
+        QHash<QString, std::pair<QString, QString>> found;
         QFile f(":/assets/openings/positions.tsv");
-        if (f.open(QIODevice::ReadOnly)) {
-            while (!f.atEnd()) {
-                auto fields = QString::fromUtf8(f.readLine()).trimmed().split('\t');
-                if (fields.size() >= 3)
-                    names.insert(fields[0], {fields[1], fields[2]});
-            }
-        }
-    }
-    state_["opening"] = "";
-    state_["openingEco"] = "";
-    state_["openingName"] = "";
+        if (f.open(QIODevice::ReadOnly))
+            while (!f.atEnd())
+                if (const auto fields = QString::fromUtf8(f.readLine()).trimmed().split('\t'); fields.size() >= 3)
+                    found.insert(fields[0], {fields[1], fields[2]});
+        return found;
+    }();
+    return names.value(qs(t64::positionKey(fen)));
+}
+void Controller::detectOpening() {
+    state_["opening"] = state_["openingEco"] = state_["openingName"] = "";
     if (game_.chess960)
         return;
     for (int n = node_;; n = game_.nodes[n].parent) {
-        auto it = names.constFind(qs(t64::positionKey(game_.nodes[n].fen)));
-        if (it != names.cend()) {
-            state_["opening"] = it->first + " · " + t64::openingName(it->second, translator_->language());
-            state_["openingEco"] = it->first;
-            state_["openingName"] = it->second;
+        if (const auto [eco, name] = openingAt(game_.nodes[n].fen); !eco.isEmpty()) {
+            state_["opening"] = eco + " · " + t64::openingName(name, translator_->language());
+            state_["openingEco"] = eco;
+            state_["openingName"] = name;
             break;
         }
         if (!n)
@@ -1060,6 +1057,9 @@ QVariantList Controller::squaresForFen(const QString &fen, const QString &lastUc
     return cells;
 }
 
+QString Controller::fenAt(int node) const {
+    return node >= 0 && node < int(game_.nodes.size()) ? QString::fromStdString(game_.nodes[size_t(node)].fen) : QString();
+}
 QVariantList Controller::gameLine(qint64 id) const {
     // La ligne principale d'une partie, position par position. L'aperçu la fait défiler
     // sans charger la partie : ouvrir pour regarder ferait perdre l'étude en cours.
@@ -1187,6 +1187,7 @@ void Controller::startEndgame(const QString &key, const QString &fen, bool white
                               int maxMoves, int elo) {
     setPosition(fen, false);
     // Avant de lancer le moteur : c'est la finale, et non le réglage des parties, qui dit sa force.
+    tablePlay_.clear();
     endgame_ = {{"key", key}, {"goal", goal}, {"maxMoves", std::max(0, maxMoves)}, {"elo", elo}};
     playComputer(white);
     if (!playing_)

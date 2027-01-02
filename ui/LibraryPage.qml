@@ -66,6 +66,7 @@ ScrollView {
                     MenuItem {objectName:"groupByOpening";text:qsTr("Ranger par ouverture");enabled:!controller.busy;onTriggered:controller.groupLibraryByOpening()}
                     MenuItem {text:qsTr("Doublons de coups");onTriggered:controller.findDuplicates()}
                     MenuItem {text:qsTr("Fusionner les doublons");enabled:!controller.busy;onTriggered:controller.mergeDuplicates()}
+                    MenuItem {objectName:"batchShown";text:qsTr("Bilan des parties affichées…");enabled:controller.games.length>0;onTriggered:win.parts.batchDialog.open()}
                     MenuItem {objectName:"mergeShown";text:qsTr("Fusionner les parties affichées en une étude");enabled:controller.games.length>1;onTriggered:controller.mergeShownGames()}
                     MenuItem {text:qsTr("Corriger les noms…");objectName:"showNames";onTriggered:win.parts.namesDialog.open()}
                     MenuItem {text:qsTr("Faire le ménage…");objectName:"showCleanup";onTriggered:win.parts.cleanupDialog.open()}

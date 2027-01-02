@@ -21,6 +21,10 @@ ColumnLayout {
     property var rows: []
     // L'entrée choisie : un fichier ou un dossier, ou rien.
     property var selected: null
+    // Plusieurs à la fois : Ctrl ou Maj + clic, ou le bouton « Plusieurs » au doigt.
+    property var picked: []
+    property bool picking: false
+    function pick(path) { picked = picked.includes(path) ? picked.filter(one => one !== path) : picked.concat(path) }
     // Où créer : le dossier choisi, celui du fichier choisi, ou la racine.
     readonly property string target: !selected ? folder
                                      : selected.folder ? selected.path
@@ -35,6 +39,7 @@ ColumnLayout {
     function reload() {
         root.rows = root.folder === "" ? [] : root.books ? root.backend.bookTree(root.folder, root.expanded, search.text)
                   : root.backend.studyTree(root.folder, root.expanded, search.text)
+        root.picked = root.picked.filter(path => root.rows.some(row => row.path === path))
         // L'entrée choisie a pu changer de nom ou disparaître : on la retrouve par son
         // chemin, ou on l'oublie.
         if (root.selected) {
@@ -103,7 +108,7 @@ ColumnLayout {
     }
     function parentOf(path) { return path.substring(0, path.lastIndexOf("/")) }
 
-    onFolderChanged: { selected = null; reload() }
+    onFolderChanged: { selected = null; picked = []; reload() }
     Component.onCompleted: reload()
     // Un import ajoute un recueil : la marque des fichiers lus doit suivre. On écoute
     // les sources et non la bibliothèque, qui change à chaque recherche et ferait relire
@@ -168,6 +173,13 @@ ColumnLayout {
             ToolTip.text: qsTr("Créer un fichier PGN dans %1").arg(root.target)
         }
         TButton {
+            objectName: "explorerPick"
+            text: qsTr("Plusieurs"); accent: root.picking
+            onClicked: { root.picking = !root.picking; root.picked = [] }
+            ToolTip.visible: hovered || visualFocus
+            ToolTip.text: qsTr("Choisir plusieurs fichiers ou dossiers, puis les déplacer ensemble. Ctrl + clic fait de même.")
+        }
+        TButton {
             objectName: "explorerNewFolder"
             text: qsTr("+ Dossier")
             onClicked: { nameDialog.ask("folder") }
@@ -221,13 +233,27 @@ ColumnLayout {
             readonly property bool chosen: !!root.selected && root.selected.path === modelData.path
             width: tree.width
             height: root.s(30)
-            color: chosen ? Qt.rgba(root.p.accentColor.r, root.p.accentColor.g, root.p.accentColor.b, .2)
+            readonly property bool held: root.picked.includes(modelData.path)
+            color: chosen || held ? Qt.rgba(root.p.accentColor.r, root.p.accentColor.g, root.p.accentColor.b, .2)
                  : entryHover.hovered ? Qt.rgba(root.p.accentColor.r, root.p.accentColor.g,
                                                 root.p.accentColor.b, .08)
                  : "transparent"
             HoverHandler { id: entryHover; cursorShape: Qt.PointingHandCursor }
             TapHandler {
+                acceptedModifiers: Qt.ControlModifier
+                onTapped: root.pick(entry.modelData.path)
+            }
+            TapHandler {
+                acceptedModifiers: Qt.ShiftModifier
+                onTapped: {
+                    const paths = root.rows.map(row => row.path), from = paths.indexOf(root.picked[root.picked.length - 1]), to = paths.indexOf(entry.modelData.path)
+                    root.picked = from < 0 ? root.picked.concat(paths[to]) : Array.from(new Set(root.picked.concat(paths.slice(Math.min(from, to), Math.max(from, to) + 1))))
+                }
+            }
+            TapHandler {
+                acceptedModifiers: Qt.NoModifier
                 onSingleTapped: {
+                    if (root.picking) { root.pick(entry.modelData.path); return }
                     root.selected = entry.modelData
                     if (entry.modelData.folder)
                         root.toggle(entry.modelData.path)
@@ -255,6 +281,7 @@ ColumnLayout {
                 anchors.leftMargin: root.s(8) + entry.modelData.depth * root.s(16)
                 anchors.rightMargin: root.s(8)
                 spacing: root.s(6)
+                TCheckBox { visible: root.picking; checked: entry.held; Accessible.name: entry.modelData.name; onClicked: root.pick(entry.modelData.path) }
                 Label {
                     Layout.preferredWidth: root.s(10)
                     text: !entry.modelData.folder ? "" : entry.modelData.expanded ? "▾" : "▸"
@@ -326,9 +353,17 @@ ColumnLayout {
         if (what === "rename")
             nameDialog.ask("rename")
         else if (what === "move")
-            moveDialog.open()
+            { moveDialog.many = false; moveDialog.open() }
         else if (what === "trash")
             trashDialog.open()
+    }
+
+    RowLayout {
+        visible: root.picked.length > 0
+        Layout.fillWidth: true; Layout.leftMargin: 8; Layout.rightMargin: 8; spacing: 6
+        Label { Layout.fillWidth: true; elide: Text.ElideRight; color: root.p.foreground; text: controller.counted(qsTr("%1 élément(s) choisi(s)").arg(root.picked.length)) }
+        TButton { objectName: "explorerMovePicked"; accent: true; text: qsTr("Déplacer vers…"); onClicked: { moveDialog.many = true; moveDialog.open() } }
+        TButton { text: qsTr("Annuler"); flat: true; onClicked: { root.picked = []; root.picking = false } }
     }
 
     // La fiche de l'entrée choisie : ce qu'elle est, et ce qu'on peut en faire.
@@ -526,16 +561,16 @@ ColumnLayout {
 
     TDialog {
         id: moveDialog
+        objectName: "explorerMoveDialog"
+        property bool many: false
+        readonly property var moving: many ? root.picked : root.selected ? [root.selected.path] : []
         // Les dossiers où l'entrée peut aller : la racine et ceux de l'arbre, moins le
         // sien et ses descendants.
         readonly property var folders: {
             var list = [{name: root.books ? qsTr("(racine du dossier de livres)") : qsTr("(racine du dossier d’études)"), path: root.folder, depth: 0}]
-            if (!root.selected)
-                return list
             for (var i = 0; i < root.rows.length; ++i) {
                 var row = root.rows[i]
-                if (row.folder && row.path !== root.selected.path
-                        && row.path.indexOf(root.selected.path + "/") !== 0)
+                if (row.folder && !moving.some(path => row.path === path || row.path.startsWith(path + "/")))
                     list.push({name: row.name, path: row.path, depth: row.depth + 1})
             }
             return list
@@ -543,7 +578,7 @@ ColumnLayout {
         parent: Overlay.overlay
         anchors.centerIn: parent
         modal: true
-        title: root.selected ? qsTr("Déplacer « %1 » vers…").arg(root.selected.name) : ""
+        title: many ? controller.counted(qsTr("Déplacer %1 élément(s) vers…").arg(moving.length)) : root.selected ? qsTr("Déplacer « %1 » vers…").arg(root.selected.name) : ""
         standardButtons: Dialog.Cancel
         ListView {
             objectName: "explorerMoveTargets"
@@ -557,8 +592,17 @@ ColumnLayout {
                 leftPadding: root.s(10) + modelData.depth * root.s(14)
                 text: modelData.name
                 // Le dossier où l'entrée se trouve déjà n'est pas une destination.
-                enabled: !!root.selected && modelData.path !== root.parentOf(root.selected.path)
+                enabled: moveDialog.moving.some(path => root.parentOf(path) !== modelData.path)
                 onClicked: {
+                    if (moveDialog.many) {
+                        moveDialog.close()
+                        // Ce qui s'y trouve déjà, ou suit un dossier déplacé avec lui, n'a pas à bouger.
+                        const paths = root.picked.filter(path => root.parentOf(path) !== modelData.path && !root.picked.some(other => path.startsWith(other + "/")))
+                        root.backend.moveStudyEntries(paths, modelData.path)
+                        root.picked = []; root.picking = false; root.selected = null
+                        root.unfold(modelData.path); root.reload()
+                        return
+                    }
                     var moved = root.backend.moveStudyEntry(root.selected.path, modelData.path)
                     moveDialog.close()
                     if (moved !== "") {

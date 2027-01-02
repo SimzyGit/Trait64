@@ -1,98 +1,96 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Les paramètres : langue, thème, interface, moteur et ses profils, sauvegardes.
+// Tous les paramètres, dans une seule fenêtre : un onglet par sujet, et une recherche qui les
+// fouille tous. La même sert à l'ordinateur et au téléphone.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
-import QtQuick.Dialogs as Native
-
-TDialog {id:settingsDialog;required property var shell;signal chooseEngine();signal remoteEngine();signal moreEngines();signal allEngines();signal appearance(string words);signal guide();signal tour()
-    objectName:"settingsDialog";title:qsTr("Paramètres");anchors.centerIn:parent;width:700;height:Math.min(690,shell.height-32);modal:true;standardButtons:Dialog.Close
-    ColumnLayout {anchors.fill:parent;spacing:10
-    RowLayout {Layout.fillWidth:true;spacing:8
-        SettingsFinder {id:finder;view:settingsScroll;Layout.fillWidth:true}
-        TButton {Layout.alignment:Qt.AlignTop;objectName:"searchAppearance";visible:finder.lost;text:qsTr("Chercher dans l’apparence");onClicked:{settingsDialog.close();settingsDialog.appearance(finder.text)}}}
-    ScrollView {id:settingsScroll;Layout.fillWidth:true;Layout.fillHeight:true;contentWidth:availableWidth;clip:true
-    ColumnLayout {width:settingsScroll.availableWidth;spacing:18
-        Flow {Layout.fillWidth:true;spacing:8
-            TButton {id:guideButton;objectName:"settingsGuide";text:qsTr("Guide d’utilisation");accent:true;onClicked:{settingsDialog.close();settingsDialog.guide()}}
-            TButton {objectName:"settingsTour";text:qsTr("Revoir la visite");onClicked:{settingsDialog.close();settingsDialog.tour()}}
-            Label {height:guideButton.height;verticalAlignment:Text.AlignVCenter;color:shell.muted;text:qsTr("Tout ce que fait Trait64, par chapitre.")}
+TDialog {
+    id: root
+    required property var shell
+    property bool phone: false
+    property int tab: 0
+    readonly property var p: controller.preferences
+    readonly property bool wide: width > 620 * p.uiScale
+    readonly property var tabs: [
+        {key: "general", icon: "settings", title: qsTr("Général"), page: generalPage},
+        {key: "look", icon: "layout", title: qsTr("Interface"), page: lookPage},
+        {key: "board", icon: "board", title: qsTr("Échiquier"), page: boardPage},
+        {key: "sounds", icon: "sound", title: qsTr("Sons et gestes"), page: soundsPage},
+        {key: "engine", icon: "engine", title: qsTr("Moteur"), page: enginePage},
+        {key: "analysis", icon: "review", title: qsTr("Analyse"), page: analysisPage},
+        {key: "practice", icon: "training", title: qsTr("Jeu et entraînement"), page: practicePage},
+        {key: "data", icon: "database", title: qsTr("Comptes et données"), page: dataPage}]
+    signal asked(string what) // une autre fenêtre : « guide », « backups », « engines »…
+    title: qsTr("Paramètres")
+    anchors.centerIn: parent; modal: true; standardButtons: Dialog.Close
+    width: Math.min(900, parent.width - (phone ? 16 : 32)); height: Math.min(760, parent.height - (phone ? 16 : 32))
+    function ask(what) { close(); asked(what) }
+    function show(key) { tab = Math.max(0, tabs.findIndex(t => t.key === key)); open() }
+    onTabChanged: page.contentItem.contentY = 0
+    Component { id: generalPage; SettingsGeneral { panel: root } }
+    Component { id: lookPage; SettingsLook { panel: root } }
+    Component { id: boardPage; SettingsBoard { panel: root } }
+    Component { id: soundsPage; SettingsSounds { panel: root } }
+    Component { id: enginePage; SettingsEngine { panel: root } }
+    Component { id: analysisPage; SettingsAnalysis { panel: root } }
+    Component { id: practicePage; SettingsPractice { panel: root } }
+    Component { id: dataPage; SettingsData { panel: root } }
+    ColumnLayout {
+        anchors.fill: parent; spacing: 10
+        SettingsFinder { id: finder; Layout.fillWidth: true; view: page; pages: loaders; titles: root.tabs.map(t => t.title); tab: root.tab; onPicked: index => root.tab = index }
+        TComboBox {
+            objectName: "settingsTabs"; visible: !root.wide; Layout.fillWidth: true; translateOptions: false; Accessible.name: qsTr("Rubrique")
+            model: root.tabs.map(t => t.title); currentIndex: root.tab; onActivated: root.tab = currentIndex
         }
-        Label {text:qsTr("Ambiance");font.weight:Font.DemiBold}
-        AmbiancePicker {Layout.fillWidth:true;backend:controller}
-        RowLayout {Layout.fillWidth:true;spacing:8
-            Label {text:qsTr("Thème")}
-            TComboBox {objectName:"themeMode";Layout.preferredWidth:240*shell.textScale;translateOptions:false;readonly property var modes:["manual","system","evening"]
-                model:[qsTr("Thème choisi"),qsTr("Comme l’appareil"),qsTr("Sombre le soir")]
-                currentIndex:Math.max(0,modes.indexOf(controller.preferences.themeMode));onActivated:controller.setPreference("themeMode",modes[currentIndex])}
-        }
-        InterfaceSettings {win:settingsDialog.shell;Layout.fillWidth:true}
-        Label {text:qsTr("Moteur UCI local");font.pixelSize:Math.round(10*controller.preferences.textScale);color:shell.muted}
-        RowLayout {Layout.fillWidth:true;TTextField {id:enginePathField;Layout.fillWidth:true;text:controller.preferences.enginePath;placeholderText:"/usr/games/stockfish";onEditingFinished:controller.setPreference("enginePath",text)
-                Connections {target:controller;function onPreferencesChanged(){enginePathField.text=controller.preferences.enginePath}}} TButton {objectName:"detectEngine";text:qsTr("Détecter");onClicked:{var found=controller.useDetectedEngine();if(found!=="")enginePathField.text=found}
-                     ToolTip.visible:hovered;ToolTip.text:qsTr("Cherche Stockfish et les autres moteurs dans les dossiers du système, dans Téléchargements et dans votre dossier personnel.")}
-            TButton {text:qsTr("Parcourir");onClicked:settingsDialog.chooseEngine()}}
-        TCheckBox {text:qsTr("Sauvegardes automatiques");checked:controller.preferences.autoBackup;onToggled:controller.setPreference("autoBackup",checked)}
-        TCheckBox {objectName:"softwareRendering";text:qsTr("Affichage sans la carte graphique");checked:controller.preferences.softwareRendering;onToggled:controller.setPreference("softwareRendering",checked)
-            ToolTip.visible:hovered;ToolTip.text:qsTr("Au prochain lancement. Plus lent, mais sûr : à essayer si Trait64 se ferme tout seul, clignote ou reste noir.")}
-        TButton {text:qsTr("Créer une sauvegarde automatique maintenant");onClicked:controller.automaticBackup()}
-        RowLayout {Layout.fillWidth:true;spacing:8
-            Label {text:qsTr("Longueur de l’arbre des ouvertures")}
-            TComboBox {objectName:"treePlies";translateOptions:false;enabled:!controller.busy;readonly property var steps:[20,40,60]
-                model:[qsTr("10 coups"),qsTr("20 coups"),qsTr("30 coups")];currentIndex:{controller.busy;return Math.max(0,steps.indexOf(controller.treePlies()))}
-                onActivated:controller.setTreePlies(steps[currentIndex])
-                ToolTip.visible:hovered;ToolTip.text:qsTr("Plus long, l’arbre suit les ouvertures plus loin ; plus court, la base pèse moins et s’importe plus vite. Le changer relit toutes les parties.")}
-        }
-        Label {text:qsTr("Effort de l’ordinateur");color:shell.muted}
-        Flow {Layout.fillWidth:true;spacing:8
-            Repeater {
-                model:[["light",qsTr("Économe")],["balanced",qsTr("Équilibré")],["full",qsTr("Maximum")]]
-                TButton {required property var modelData;objectName:"effort-"+modelData[0];text:modelData[1];accent:controller.preferences.effort===modelData[0];onClicked:controller.setEffort(modelData[0])}
+        RowLayout {
+            Layout.fillWidth: true; Layout.fillHeight: true; spacing: 16
+            ColumnLayout {
+                visible: root.wide; Layout.alignment: Qt.AlignTop; Layout.preferredWidth: 190 * root.p.uiScale; Layout.minimumWidth: 190 * root.p.uiScale; Layout.maximumWidth: 190 * root.p.uiScale; spacing: 2
+                Rows {
+                    model: root.tabs.length
+                    AbstractButton {
+                        id: entry
+                        required property int index
+                        readonly property var info: root.tabs[index]
+                        readonly property bool on: root.tab === index
+                        objectName: "settingsTab_" + info.key
+                        Layout.fillWidth: true; implicitHeight: Math.round(36 * root.p.uiScale); hoverEnabled: true
+                        Accessible.role: Accessible.PageTab; Accessible.name: info.title; Accessible.selected: on
+                        onClicked: root.tab = index
+                        background: Rectangle {
+                            readonly property color accent: root.p.accentColor
+                            radius: 6; border.width: entry.visualFocus ? 2 : 0; border.color: accent
+                            color: entry.on ? Qt.rgba(accent.r, accent.g, accent.b, .16) : entry.hovered ? root.p.raised : "transparent"
+                        }
+                        contentItem: RowLayout {
+                            spacing: 10
+                            T64Icon { Layout.leftMargin: 8; Layout.preferredWidth: 17; Layout.preferredHeight: 17; source: "qrc:/assets/icons/" + entry.info.icon + ".svg"; color: entry.on ? root.p.accentColor : root.p.muted }
+                            Label { Layout.fillWidth: true; text: entry.info.title; elide: Text.ElideRight; font.weight: entry.on ? Font.DemiBold : Font.Normal }
+                        }
+                    }
+                }
+            }
+            ScrollView {
+                id: page; objectName: "settingsPage"
+                Layout.fillWidth: true; Layout.fillHeight: true; clip: true; contentWidth: availableWidth; ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+                ColumnLayout {
+                    width: page.availableWidth - 10
+                    // Une page ne se construit qu'à sa première visite, ou quand on cherche partout.
+                    Rows {
+                        id: loaders
+                        model: root.tabs.length
+                        Loader {
+                            required property int index
+                            property bool seen: false
+                            Layout.fillWidth: true
+                            visible: index === (finder.probing < 0 ? root.tab : finder.probing); onVisibleChanged: if (visible) seen = true
+                            Component.onCompleted: if (visible) seen = true
+                            active: seen || finder.probing >= 0 || root.shell.preloadDialogs
+                            sourceComponent: root.tabs[index].page
+                        }
+                    }
+                }
             }
         }
-        Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;color:shell.muted;font.pixelSize:Math.round(11*controller.preferences.textScale)
-            text:qsTr("Économe : un quart des cœurs, peu de mémoire, l’analyse s’arrête à la profondeur 22. Équilibré : la moitié des cœurs. Maximum : tout sauf un cœur. Le moteur se met en pause quand la fenêtre est réduite.")}
-        GridLayout {columns:settingsScroll.availableWidth>700*shell.textScale?4:2;columnSpacing:14;rowSpacing:10;Layout.fillWidth:true
-            Label {text:qsTr("Fils de calcul");color:shell.muted;ToolTip.visible:threadsHover.hovered;ToolTip.text:qsTr("Votre processeur offre %1 cœurs.").arg(controller.preferences.cpuCores);HoverHandler {id:threadsHover}}
-            TSpinBox {from:1;to:1024;value:controller.preferences.threads;onValueModified:controller.setPreference("threads",value)}
-            Label {text:qsTr("Mémoire (Mio)");color:shell.muted;ToolTip.visible:hashHover.hovered;ToolTip.text:qsTr("Table de hachage du moteur. Votre machine dispose de %1 Mio.").arg(Math.round(controller.preferences.memoryMb));HoverHandler {id:hashHover}}
-            TSpinBox {from:16;to:262144;stepSize:64;value:controller.preferences.hash;onValueModified:controller.setPreference("hash",value)}
-            Label {text:qsTr("Variantes");color:shell.muted} TSpinBox {objectName:"multiPV";from:1;to:100;editable:true;value:controller.preferences.multiPV;onValueModified:controller.setPreference("multiPV",value)}
-            Label {text:qsTr("Niveau de jeu");color:shell.muted} TSpinBox {from:0;to:20;value:controller.preferences.skill;onValueModified:controller.setPreference("skill",value)}
-            Label {text:qsTr("Réflexion (ms)");color:shell.muted} TSpinBox {from:100;to:10000;stepSize:100;value:controller.preferences.moveTime;onValueModified:controller.setPreference("moveTime",value)}
-        }
-        Label {text:qsTr("Le niveau concerne le jeu contre Stockfish. L’analyse utilise sa pleine force.\nLes réglages sont appliqués au démarrage du moteur.");color:shell.muted;font.pixelSize:Math.round(11*controller.preferences.textScale);wrapMode:Text.WordWrap;Layout.fillWidth:true}
-        RowLayout {Label {text:qsTr("Profondeur d’analyse");color:shell.muted} TSpinBox {objectName:"analysisDepth";from:0;to:99;value:controller.preferences.analysisDepth;onValueModified:controller.setPreference("analysisDepth",value)
-                    // 0 : le moteur creuse tant qu'on regarde la position.
-                    // Le texte affiché est une liaison à part : le SpinBox de Qt 6.4 ne
-                    // recalcule pas son texte quand la langue change, et « no limit »
-                    // restait affiché en français.
-                    id:analysisDepthBox
-                    textFromValue:function(value){return value===0?qsTr("sans limite"):String(value)}
-                    contentItem:Label {text:analysisDepthBox.value===0?qsTr("sans limite"):String(analysisDepthBox.value);font:analysisDepthBox.font
-                        horizontalAlignment:Text.AlignHCenter;verticalAlignment:Text.AlignVCenter;color:shell.fg}
-                    valueFromText:function(text){var n=parseInt(text);return isNaN(n)?0:n}
-                    ToolTip.visible:hovered;ToolTip.text:qsTr("Sans limite, le moteur approfondit tant que la position reste affichée. Une profondeur fixe l’arrête dès qu’elle est atteinte.")}}
-        SyzygyTables {Layout.fillWidth:true}
-        TTextField {objectName:"bookPathField";Layout.fillWidth:true;text:controller.preferences.bookPath;placeholderText:qsTr("Livre d’ouvertures Polyglot .bin, ChessBase .ctg, Arena .abk ou Shredder .bkt (optionnel)");onEditingFinished:controller.setPreference("bookPath",text);selectByMouse:true}
-        RowLayout {Layout.fillWidth:true
-            TTextField {id:profileName;Layout.fillWidth:true;placeholderText:qsTr("Nom du profil moteur")}
-            TButton {text:qsTr("Mémoriser");onClicked:controller.saveEngineProfile(profileName.text)}
-        }
-        RowLayout {Layout.fillWidth:true
-            TComboBox {translateOptions:false;id:profileBox;Layout.fillWidth:true;model:controller.preferences.engineProfiles;textRole:"name"}
-            TButton {text:qsTr("Charger");enabled:profileBox.currentIndex>=0;onClicked:controller.loadEngineProfile(profileBox.currentIndex)}
-            TButton {text:"×";Accessible.name:qsTr("Supprimer ce profil");enabled:profileBox.currentIndex>=0;onClicked:controller.removeEngineProfile(profileBox.currentIndex)}
-        }
-        TButton {objectName:"allEngines";text:qsTr("Mes moteurs…");onClicked:{settingsDialog.close();settingsDialog.allEngines()}}
-        TButton {objectName:"remoteEngine";text:qsTr("Moteur d’un autre ordinateur…");onClicked:settingsDialog.remoteEngine()}
-        RowLayout {TButton {text:qsTr("Démarrer / appliquer");accent:true;onClicked:controller.startEngine()} Label {text:shell.systemText(controller.engineStatus);elide:Text.ElideRight;Layout.fillWidth:true;font.pixelSize:Math.round(11*controller.preferences.textScale);color:shell.muted}}
-        Rectangle {Layout.fillWidth:true;implicitHeight:1;color:shell.line}
-        RowLayout {TCheckBox {text:qsTr("Thème clair");checked:controller.preferences.lightTheme;onToggled:controller.setPreference("lightTheme",checked)} TCheckBox {text:qsTr("Coordonnées de l’échiquier");checked:controller.preferences.coordinates;onToggled:controller.setPreference("coordinates",checked)}}
-        TButton {text:qsTr("Télécharger d’autres moteurs");onClicked:{settingsDialog.close();settingsDialog.moreEngines()}}
-        EngineOptions {backend:controller}
-        Label {text:qsTr("Vos données : ")+controller.preferences.dataPath;wrapMode:Text.WordWrap;Layout.fillWidth:true;color:shell.muted;font.pixelSize:Math.round(10*controller.preferences.textScale)}
     }
-}
-}
 }

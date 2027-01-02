@@ -115,6 +115,26 @@ void Controller::setEffort(const QString &name) {
         }
 }
 
+// Pour un vieil ordinateur : le moteur se fait petit, rien ne bouge, rien ne se télécharge tout
+// seul. Les réglages d'avant sont gardés, et reviennent quand on décoche.
+void Controller::setEconomy(bool on) {
+    const QVariantMap frugal{{"threads", 1}, {"hash", 64}, {"multiPV", 1}, {"analysisDepth", 20}, {"importWorkers", 1}, {"reduceMotion", true}, {"boardTilt", 0},
+                             {"enginePaths", false}, {"portraitsOnline", false}, {"watchNovelties", false}, {"assistedAnalysis", false}};
+    auto before = settings_.value("economyBefore").toMap();
+    if (on && before.isEmpty()) {
+        const auto now = preferences();
+        for (auto it = frugal.cbegin(); it != frugal.cend(); ++it)
+            before[it.key()] = now[it.key()];
+        settings_.setValue("economyBefore", before);
+    } else if (!on)
+        settings_.remove("economyBefore");
+    const auto &wanted = on ? frugal : before;
+    for (auto it = wanted.cbegin(); it != wanted.cend(); ++it)
+        setPreference(it.key(), it.value());
+    if (engine_.running())
+        startEngine();
+}
+
 const QList<QPair<QString, QString>> &Controller::defaultShortcuts() {
     static const QList<QPair<QString, QString>> list{{"newGame", "Ctrl+N"},
                                                      {"open", "Ctrl+O"},
@@ -202,6 +222,12 @@ QVariantMap Controller::preferences() const {
                          {"hiddenTabs", QVariantList()},
                          {"fairyPath", QString()},
                          {"nightAnalysis", false},
+                         {"nightRepertoires", false},
+                         {"nightDoubts", 0},
+                         {"endgameTables", false},
+                         {"economy", false},
+                         {"gamepad", false},
+                         {"noteSnippets", QStringList()},
                          {"reviewNewGames", false},
                          {"nightHour", 2},
                          {"nightEnd", 7},
@@ -547,7 +573,7 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
         const QMap<QString, QPair<int, int>> limits{{"threads", {1, 1024}},     {"hash", {16, 262144}},
                                                     {"multiPV", {1, 100}},      {"skill", {0, 20}},
                                                     {"playElo", {0, 4000}},     {"humanElo", {0, 2600}},     {"coordinatesBest", {0, 1000}},     {"moveTime", {100, 10000}},
-                                                    {"analysisDepth", {0, 99}}, {"dailyGoal", {1, 1000}}, {"workGoal", {0, 3000}}, {"playTakeBacks", {-1, 5}}, {"reminderHour", {0, 23}}, {"moveSpeed", {0, 800}}, {"recallTarget", {70, 97}}, {"nightHour", {0, 23}}, {"nightEnd", {0, 23}}, {"boardTilt", {0, 40}}, {"nightGames", {1, 500}},
+                                                    {"analysisDepth", {0, 99}}, {"dailyGoal", {1, 1000}}, {"workGoal", {0, 3000}}, {"playTakeBacks", {-1, 5}}, {"reminderHour", {0, 23}}, {"moveSpeed", {0, 800}}, {"recallTarget", {70, 97}}, {"nightHour", {0, 23}}, {"nightEnd", {0, 23}}, {"boardTilt", {0, 40}}, {"nightGames", {1, 500}}, {"nightDoubts", {0, 100000}},
                                                     {"importWorkers", {1, 8}},  {"soundVolume", {0, 100}},
                                                     {"playRepertoire", {0, std::numeric_limits<int>::max()}}};
         QVariant clean = value;
@@ -609,6 +635,12 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
                 if (!QDir::isAbsolutePath(clean.toString()) || !QFileInfo(clean.toString()).isDir())
                     return;
             }
+        } else if (key == "noteSnippets") {
+            QStringList snippets;
+            for (const auto &text : value.toStringList())
+                if (const auto kept = text.trimmed().left(200); !kept.isEmpty() && snippets.size() < 40)
+                    snippets << kept;
+            clean = snippets;
         } else if (key == "matesFound") {
             auto found = value.toStringList();
             found.removeDuplicates();
@@ -678,7 +710,8 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
         } else if (QStringList{"sidebarCompact", "ribbonMinimized", "ribbonFull", "figurines", "syncAtStartup", "syncDaily", "fideMonthly", "followAtStartup", "highContrast", "reduceMotion",
                                "lightTheme", "coordinates", "legalMoves", "lastMove", "engineArrows", "enginePaths", "boardPortraits", "portraitsOnline",
                                "showHanging", "showAttacks", "showXray", "smartReview", "assistedAnalysis", "sounds", "announceMoves", "wheelMoves",
-                               "autoFlip", "blindfold", "autoBackup", "playCoach", "playFeedback", "puzzleFade", "childMode", "haptics", "softwareRendering", "reviewAfterGame", "reviewNewGames", "watchNovelties", "reminderOn", "cloudEval", "treeEval", "variationArrows", "premove", "distinctColors"}
+                               "autoFlip", "blindfold", "autoBackup", "playCoach", "playFeedback", "puzzleFade", "childMode", "haptics", "softwareRendering", "reviewAfterGame", "reviewNewGames", "watchNovelties", "reminderOn", "cloudEval", "treeEval", "variationArrows", "premove", "distinctColors",
+                               "nightRepertoires", "endgameTables", "economy", "gamepad"}
                        .contains(key))
             clean = value.toBool();
         else if (QStringList{"boardLight", "boardDark", "boardHighlight", "backgroundColor", "accentColor"}
@@ -754,6 +787,10 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
             watchPlay();
         if (key == "fairyPath")
             emit variantGameChanged();
+        if (key == "gamepad")
+            gamepad_.setActive(clean.toBool());
+        if (key == "economy")
+            setEconomy(clean.toBool());
     } catch (const std::exception &e) {
         fail(e);
     }

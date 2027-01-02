@@ -635,6 +635,7 @@ Controller::~Controller() {
     mistakeWorker_.waitForFinished();
     comparison_.stop();
     backupWorker_.waitForFinished();
+    usbWorker_.waitForFinished();
     reviewer_.shutdown();
     gauge_.shutdown();
     scoutEngine_.shutdown();

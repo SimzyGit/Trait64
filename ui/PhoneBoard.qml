@@ -96,6 +96,7 @@ Item {
                 id: noteColumn
                 x: 12; y: 8; width: parent.width - 24; spacing: 6
                 Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: note.line; font.pixelSize: Math.round(14 * root.unit) }
+                TableNote { backend: root.backend; Layout.fillWidth: true; horizontalAlignment: Text.AlignLeft; font.pixelSize: Math.round(13 * root.unit) }
                 Flow {
                     Layout.fillWidth: true; spacing: 6
                     TButton { visible: !!note.warning; accent: true; text: qsTr("Reprendre"); onClicked: { note.warning = null; root.backend.takeBack() } }

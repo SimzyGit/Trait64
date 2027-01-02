@@ -17,6 +17,9 @@ Item {
     property bool reading: false
     property string open: ""
     readonly property var rows: report.rows || []
+    readonly property var openings: report.openings || []
+    readonly property var tints: p.lightTheme ? {pawns: "#b8901a", rooks: "#3a6ea5", rookMinor: "#6b8f3f", minors: "#8a5a9e", oppositeBishops: "#b8604a", queens: "#3d8c86"}
+                                              : {pawns: "#d9bd63", rooks: "#8fb0d6", rookMinor: "#a5c27b", minors: "#bf9bd0", oppositeBishops: "#dd9684", queens: "#7fc4be"}
 
     function refresh() { if (visible && backend) { reading = true; backend.requestEndings(profileIndex) } }
     onVisibleChanged: refresh()
@@ -122,6 +125,47 @@ Item {
                             }
                         }
                     }
+                }
+            }
+            // D'où elles viennent : chaque ouverture et les finales où elle mène.
+            Label { Layout.fillWidth: true; Layout.topMargin: 8; visible: root.openings.length > 0; text: qsTr("Où mènent vos ouvertures"); font.weight: Font.DemiBold; font.pixelSize: Math.round(15 * root.ui); wrapMode: Text.WordWrap }
+            Flow {
+                Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: 12; visible: root.openings.length > 0
+                Repeater {
+                    model: Object.keys(root.tints)
+                    Row {
+                        required property string modelData
+                        spacing: 5
+                        Rectangle { width: 10; height: 10; radius: 2; color: root.tints[parent.modelData]; anchors.verticalCenter: parent.verticalCenter }
+                        Label { text: root.label(parent.modelData); color: root.p.muted; font.pixelSize: Math.round(12 * root.ui) }
+                    }
+                }
+            }
+            Rows {
+                objectName: "endingOpenings"; model: root.openings
+                ColumnLayout {
+                    id: origin
+                    required property var modelData
+                    Layout.fillWidth: true; spacing: 3
+                    Label { Layout.fillWidth: true; elide: Text.ElideRight; textFormat: Text.PlainText
+                            text: [origin.modelData.eco, origin.modelData.name].filter(t => t).join(" ") + " · " + (origin.modelData.white ? qsTr("avec les Blancs") : qsTr("avec les Noirs")) }
+                    Row {
+                        id: bar
+                        Layout.fillWidth: true; Layout.preferredHeight: 12; spacing: 1
+                        Repeater {
+                            model: origin.modelData.types
+                            Rectangle {
+                                required property var modelData
+                                width: Math.max(2, (bar.width - bar.spacing * (origin.modelData.types.length - 1)) * modelData.games / origin.modelData.reached); height: bar.height; radius: 2
+                                color: root.tints[modelData.type] || root.p.line
+                                HoverHandler { id: over }
+                                ToolTip.visible: over.hovered; ToolTip.text: root.label(modelData.type) + " · " + root.backend.counted(qsTr("%1 partie(s) · score %2 %").arg(modelData.games).arg(modelData.score))
+                            }
+                        }
+                    }
+                    Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; color: root.p.muted; font.pixelSize: Math.round(12 * root.ui)
+                            text: root.backend.counted(qsTr("%1 finale(s) sur %2 parties").arg(origin.modelData.reached).arg(origin.modelData.games)) + " · "
+                                  + origin.modelData.types.slice(0, 2).map(t => root.label(t.type) + " " + t.score + " %").join(" · ") }
                 }
             }
         }

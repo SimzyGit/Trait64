@@ -12,6 +12,7 @@
 #include "crosstable.h"
 #include "fide.h"
 #include "fiderecord.h"
+#include "gamepad.h"
 #include "national.h"
 #include "lichess_login.h"
 #include "lichess_play.h"
@@ -1285,6 +1286,40 @@ class Controller : public QObject {
     Q_INVOKABLE void dismissPreparationNews(qint64 game = 0);
     // Une à deux pages à relire avant la ronde.
     Q_INVOKABLE void exportRepertoireSheet(qint64 id, const QString &url);
+    Q_INVOKABLE void exportPocketRepertoire(qint64 id, const QString &url); // une petite page par ouverture
+    // Une position prise au hasard dans ses répertoires, hors de toute révision : répond par
+    // surpriseReady({id, name, fen, white, line, answers : [{uci, san}]}), vide sans répertoire.
+    Q_INVOKABLE void requestSurprise();
+    // Les lignes que l'on ne rencontre jamais (planRepertoire « unmet ») partent dans un second
+    // répertoire, d'où « Comparer » les ramène.
+    Q_INVOKABLE void setRepertoireAside(qint64 id, const QString &fen, const QString &uci);
+    // Le bilan des parties affichées dans la bibliothèque (voir Database::batchReport).
+    Q_PROPERTY(QVariantMap batch READ batch NOTIFY batchChanged)
+    QVariantMap batch() const { return batch_; }
+    Q_INVOKABLE void requestBatch();
+    Q_INVOKABLE void exportBatch(const QString &url, const QString &name);
+    // Ses autres parties au même début que celle-ci : répond par twinsReady.
+    Q_INVOKABLE void requestTwins(qint64 id);
+    // {name, city, from, to, schedule, rounds, opponents : [noms], repertoires : [numéros]}.
+    Q_INVOKABLE void exportTravelFile(const QString &url, const QVariantMap &wanted);
+    // {title, goal, minutes, solutions, items : [{fen, solution, text}]}.
+    Q_INVOKABLE void exportLesson(const QString &url, const QVariantMap &lesson);
+    Q_INVOKABLE void exportDiplomas(int index, const QVariantMap &wanted, const QString &url);
+    Q_INVOKABLE void exportResultSlips(int index, int round, const QString &url);
+    // Une finale contre les tables : {fen, verdict (1, 0, −1 pour le joueur, 2 inconnu), slip, was, mate, zeroing, local, missing}.
+    Q_PROPERTY(QVariantMap tablePlay READ tablePlay NOTIFY tablePlayChanged)
+    QVariantMap tablePlay() const { return tablePlay_; }
+    // La copie sur clé USB : {folder, present, running, last, error}, vide si aucune n'est choisie.
+    Q_PROPERTY(QVariantMap usbBackup READ usbBackup NOTIFY usbBackupChanged)
+    QVariantMap usbBackup() const;
+    Q_INVOKABLE void chooseUsbFolder(const QString &url); // vide : ne plus copier
+    Q_INVOKABLE void copyToUsb();
+    Q_PROPERTY(bool gamepadConnected READ gamepadConnected NOTIFY gamepadChanged)
+    bool gamepadConnected() const { return gamepad_.connected(); }
+    // Un cours dont chaque étape est un thème de ses propres fautes : [{tag, title}].
+    Q_INVOKABLE void courseFromMistakes(const QString &name, const QVariantList &themes);
+    // Plusieurs fichiers d'études d'un coup ; rend combien sont arrivés.
+    Q_INVOKABLE int moveStudyEntries(const QStringList &entries, const QString &folder);
     // {active, id, seconds, remaining, score, errors}.
     Q_PROPERTY(QVariantMap repertoireSprint READ repertoireSprint NOTIFY sprintChanged)
     QVariantMap repertoireSprint() const { return sprint_; }
@@ -1402,6 +1437,7 @@ class Controller : public QObject {
     void liveShowRound(const QVariantMap &round);
     Q_INVOKABLE void unifyNames(const QString &field, const QStringList &spellings, const QString &kept);
     Q_INVOKABLE void navigate(int node);
+    Q_INVOKABLE QString fenAt(int node) const; // vide pour un nœud inconnu
     Q_INVOKABLE void step(int direction);
     Q_INVOKABLE void stepVariation(int delta);
     Q_INVOKABLE void flip();
@@ -1667,6 +1703,13 @@ class Controller : public QObject {
     void booksChanged();
     void statsAnswerChanged();
     void interestingChanged();
+    void batchChanged();
+    void twinsReady(const QVariantMap &found);
+    void surpriseReady(const QVariantMap &position);
+    void tablePlayChanged();
+    void usbBackupChanged();
+    void gamepadChanged();
+    void gamepadPressed(const QString &button);
     void triedChanged();
     void witnessChanged();
     void humanGapsChanged();
@@ -1825,6 +1868,13 @@ class Controller : public QObject {
     QTimer nightTimer_; // l'analyse de nuit : vérifiée toutes les cinq minutes
     bool nightHeld_ = false; // file mise en attente : le jour est venu, ou l'ordinateur est sur batterie
     void watchNight();
+    // Les répertoires jugés la nuit, l'un après l'autre.
+    QList<qint64> nightLines_;
+    qint64 nightLine_ = 0;
+    QString nightDate_;
+    void judgeAtNight(const QString &night);
+    void holdNightLines();
+    void nightLineJudged(bool finished);
     qint64 selectedRepertoire_ = 0;
     QVariantList repertoires_;
     // Coups prévus par position, pour repertoireExit ; vidé dès qu'un répertoire change.
@@ -2034,6 +2084,20 @@ class Controller : public QObject {
     }
     void servePuzzle(const QString &theme, const QString &source);
     bool woodpecker_ = false, daily_ = false;
+    QVariantMap tablePlay_;
+    QString tablesAsked_;
+    t64::OpeningExplorer *tablesOnline_ = nullptr;
+    bool tablesPlay() const;
+    bool askTables();
+    void tablesAnswered(const QString &fen, const QVariantMap &report);
+    void askEngineReply();
+    QTimer usbTimer_;
+    QFutureWatcher<QString> usbWorker_;
+    bool usbPresent_ = false;
+    void watchUsb();
+    void usbCopied();
+    t64::Gamepad gamepad_;
+    void setEconomy(bool on);
     QVariantMap endgame_; // finale en cours : key, goal, maxMoves, elo
     void checkMiniGame(const chess::Board &board);
     struct {
@@ -2106,7 +2170,7 @@ class Controller : public QObject {
     void forgetNearbyAnswers();
     QByteArray pieceImage(const QString &name) const;
     QVariantMap playouts_, practical_, duel_, deep_, treeEvals_, humanGaps_, sideTrees_, repertoireExam_;
-    QVariantMap repertoirePlan_, strongLine_, statsAnswer_, interesting_, tried_, witnessView_;
+    QVariantMap repertoirePlan_, strongLine_, statsAnswer_, interesting_, batch_, tried_, witnessView_;
     struct Opinion {
         QString uci, san, eval;
         double score = 0;
@@ -2243,6 +2307,7 @@ class Controller : public QObject {
     int similarGeneration_ = 0;
     QVariantMap routes_;
     std::shared_ptr<std::atomic_bool> cancelRoutes_;
+    QStringList stoykoMoves_; // les premiers coups écrits par le joueur
     QStringList stoykoQueue_; // positions à évaluer, la première étant le départ
     QString stoykoEvaluating_;
     void stoykoNext();
@@ -2536,7 +2601,7 @@ class Controller : public QObject {
         bool running = false;
         std::function<void()> next;
     };
-    std::array<Sheet, 24> sheets_;
+    std::array<Sheet, 32> sheets_;
     void readSheet(int sheet, std::function<QVariantMap(t64::Database &)> read, std::function<void(QVariantMap)> deliver);
     int terrainAsked_ = 0, endingAsked_ = 0;
     std::shared_ptr<std::atomic_bool> endingStop_ = std::make_shared<std::atomic_bool>(false);
@@ -2638,6 +2703,9 @@ class Controller : public QObject {
     void tickClock();
     void afterClockMove(bool white);
     void detectOpening();
+    static std::pair<QString, QString> openingAt(const std::string &fen); // code ECO et nom, vides hors du catalogue
+    QString repertoireSheetHtml(qint64 id) const;
+    void printTravelFile(const QString &path, const QVariantMap &wanted, const QVariantList &files) const;
     void refresh(bool changedContent = false);
     void refreshLibrary();
     void checkpoint();

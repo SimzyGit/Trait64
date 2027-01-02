@@ -122,6 +122,7 @@ class PoolGate {
     std::promise<void> release_;
     QFuture<void> worker_;
 };
+int handyChecks(const QString &folder);    // handy_checks.cpp
 int workshopChecks(const QString &folder); // workshop_checks.cpp
 int trainingChecks(const QString &folder); // training_checks.cpp
 int libraryChecks(const QString &path);
@@ -147,6 +148,8 @@ int main(int argc, char **argv) {
     try {
         if (app.arguments().contains("--move-notebook"))
             return moveNotebookProbe(dir.path());
+        if (app.arguments().contains("--handy"))
+            return handyChecks(dir.path());
         if (app.arguments().contains("--workshop"))
             return workshopChecks(dir.path());
         if (app.arguments().contains("--reading"))
@@ -4525,7 +4528,7 @@ int main(int argc, char **argv) {
             c.setPreference("cloudEval", false);
             // Exercise every new dialog including small window layout and keyboard capture.
             for (const auto &name :
-                 QStringList{"appearanceDialog", "positionEditor", "reviewDialog", "settingsDialog",
+                 QStringList{"positionEditor", "reviewDialog", "settingsDialog",
                              "updatesDialog", "compareDialog", "tournamentDialog", "analysisQueueDialog"}) {
                 QObject *dialog = window->findChild<QObject *>(name);
                 check(dialog, "Feature dialog exists");

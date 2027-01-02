@@ -46,8 +46,28 @@ Item {
             TButton {text:qsTr("Effacer");flat:true;enabled:(controller.state.nags||[]).length>0;onClicked:controller.setNag(0)}
             TButton {text:"↑";enabled:controller.state.node>0;onClicked:controller.promote();ToolTip.visible:hovered||visualFocus;ToolTip.text:qsTr("Promouvoir en ligne principale")}
         }
+        // Ses phrases toutes prêtes : un clic, ou Alt + leur numéro, les ajoute au commentaire.
+        RowLayout {Layout.fillWidth:true;Layout.leftMargin:4;Layout.rightMargin:4;spacing:4;visible:!controller.state.training
+            Flickable {Layout.fillWidth:true;implicitHeight:snippets.implicitHeight;contentWidth:snippets.implicitWidth;clip:true;boundsBehavior:Flickable.StopAtBounds
+                Row {id:snippets;objectName:"noteSnippets";spacing:3
+                    readonly property var texts:controller.preferences.noteSnippets.length?controller.preferences.noteSnippets
+                        :[qsTr("Coup théorique."),qsTr("Perd un temps."),qsTr("À revoir avec le moteur."),qsTr("Le plan : "),qsTr("Manque de temps.")]
+                    function insert(index){const text=texts[index];if(text===undefined)return;const before=(controller.state.comment||"").trim();controller.setComment(before?before+" "+text:text);note.forceActiveFocus();note.cursorPosition=note.length}
+                    Repeater {model:snippets.texts
+                        TButton {required property string modelData;required property int index;flat:true;text:modelData.length>26?modelData.slice(0,25)+"…":modelData
+                            ToolTip.visible:hovered;ToolTip.text:modelData+(index<9?"  (Alt + "+(index+1)+")":"");onClicked:snippets.insert(index)}}}}
+            TButton {id:snippetEdit;objectName:"editSnippets";flat:true;text:"⋯";Accessible.name:qsTr("Modèles de commentaires");onClicked:snippetMenu.popup(snippetEdit,0,snippetEdit.height)
+                Menu {id:snippetMenu
+                    MenuItem {text:qsTr("Garder ce commentaire comme modèle");enabled:note.text.trim()!=="";onTriggered:controller.setPreference("noteSnippets",snippets.texts.concat([note.text.trim()]))}
+                    Menu {id:dropMenu;title:qsTr("Retirer un modèle")
+                        Instantiator {model:snippets.texts
+                            delegate:MenuItem {required property string modelData;required property int index;text:modelData;onTriggered:controller.setPreference("noteSnippets",snippets.texts.filter((t,i)=>i!==index))}
+                            onObjectAdded:(index,object)=>dropMenu.insertItem(index,object)
+                            onObjectRemoved:(index,object)=>dropMenu.removeItem(object)}}}}
+        }
         ScrollView {Layout.fillWidth:true;Layout.fillHeight:true;Layout.leftMargin:4;Layout.rightMargin:4;Layout.bottomMargin:4
             TextArea {id:note;objectName:"positionNote";text:controller.state.comment;readOnly:controller.state.training;placeholderText:qsTr("Une idée, un plan, une question…");wrapMode:TextEdit.Wrap;font.pixelSize:Math.round(12*controller.preferences.textScale);selectByMouse:true
+                Keys.onPressed:event=>{if(event.modifiers===Qt.AltModifier&&event.key>=Qt.Key_1&&event.key<=Qt.Key_9){snippets.insert(event.key-Qt.Key_1);event.accepted=true}}
                 onTextChanged:if(activeFocus&&text!==controller.state.comment)controller.setComment(text)
             }
         }

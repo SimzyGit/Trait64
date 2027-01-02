@@ -55,14 +55,22 @@ int uiLayoutProbe(const QString &directory) {
         check(grab->saveToFile(output+"/"+name+".png"), "Layout: screenshot saved");
     };
     int index=0,dialogViews=0;
+    // Langue et police sont dans les paramètres, dont chaque page se construit à sa première
+    // visite ; elles viennent d'un Repeater, on les suit donc par l'affichage.
+    auto setting=[&](const char *tab,const char *name) {
+        QMetaObject::invokeMethod(window,"openSettings",Q_ARG(QVariant,QString(tab)));QTest::qWait(80);
+        auto *settings=window->findChild<QObject *>("settingsDialog");
+        check(settings,"Layout: settings open");
+        return visualItem(settings->property("contentItem").value<QQuickItem *>(),name);
+    };
+    auto *language=setting("general","languageSelector"),*font=setting("look","fontSelector");
+    QMetaObject::invokeMethod(window->findChild<QObject *>("settingsDialog"),"close");
     for(const auto &s:scenarios) {
-        auto *language=window->findChild<QObject *>("languageSelector");
         auto *bases=window->findChild<QObject *>("basesPage");
         QMetaObject::invokeMethod(bases,"download",Q_ARG(QVariant,QString("Histoire")));
         c.setPreference("fontScale",s.text);c.setPreference("uiScale",s.ui);c.setPreference("lightTheme",s.light);c.setPreference("language",s.language);
         window->resize(s.width,s.height);QTest::qWait(80);
         check(language&&language->property("currentIndex").toInt()==(QString(s.language)=="en"?1:0),"Layout: language selector agrees with active language");
-        auto *font=window->findChild<QObject *>("fontSelector");
         check(font&&font->property("currentText").toString()==c.preferences()["fontFamily"].toString(),"Layout: font selector agrees with selected font");
         // Un bouton grisé garde la surface du thème : le groupe « désactivé » de la palette
         // restait clair, et en thème sombre ces boutons se peignaient en blanc.
@@ -111,7 +119,7 @@ int uiLayoutProbe(const QString &directory) {
             capture(QString("case%1-page%2").arg(index).arg(page)); report.append(row);
         }
         if(index==0||index==5||index==7||index==8) {
-            for(const char *name:{"deepDialog","sideTreesDialog","remoteEngineDialog","openingReportDialog","appearanceDialog","settingsDialog","advancedDialog","preparationDialog","repertoiresDialog","importsDialog","engineCatalog","positionEditor","reviewDialog","compareDialog","tournamentDialog","puzzlesDialog","accountsDialog","analysisQueueDialog","updatesDialog","commandsDialog","fenDialog","pgnDialog","cardDialog","playDialog","tagsDialog","helpDialog","collectionDialog","deleteCardDialog","deleteVariationDialog","chess960Dialog","promotionDialog","reviewExplanationDialog","backupsDialog","crosstableDialog","endgamesDialog","guideDialog","labelImportDialog","libraryChartsDialog","namesDialog","plansDialog","positionQrDialog","saveSearchDialog","shortcutsDialog","similarDialog","skillDashboardDialog","removeBaseDialog"}) {
+            for(const char *name:{"deepDialog","sideTreesDialog","remoteEngineDialog","openingReportDialog","settingsDialog","advancedDialog","preparationDialog","repertoiresDialog","importsDialog","engineCatalog","positionEditor","reviewDialog","compareDialog","tournamentDialog","puzzlesDialog","accountsDialog","analysisQueueDialog","updatesDialog","commandsDialog","fenDialog","pgnDialog","cardDialog","playDialog","tagsDialog","helpDialog","collectionDialog","deleteCardDialog","deleteVariationDialog","chess960Dialog","promotionDialog","reviewExplanationDialog","backupsDialog","crosstableDialog","endgamesDialog","guideDialog","labelImportDialog","libraryChartsDialog","namesDialog","plansDialog","positionQrDialog","saveSearchDialog","shortcutsDialog","similarDialog","skillDashboardDialog","removeBaseDialog"}) {
                 auto *dialog=window->findChild<QObject *>(name);check(dialog, "Layout: dialog exists");++dialogViews;
                 check(QMetaObject::invokeMethod(dialog,"open"), "Layout: dialog opens");QTest::qWait(60);
                 check(dialog->property("visible").toBool(), "Layout: dialog visible");

@@ -279,7 +279,8 @@ ScrollView {
                         ToolTip.visible:noteHover.hovered&&truncated;ToolTip.text:text}
                     // Une bifurcation : les coups possibles, celui que → jouera en évidence
                     // (↑ ↓ pour en changer), comme sous l'échiquier de Lichess.
-                    Row {objectName:"forkChooser";visible:boardMessage.note===""&&(controller.state.fork||[]).length>1
+                    TableNote {id:tableNote;backend:controller;visible:text!==""&&boardMessage.note==="";anchors.fill:parent;font.pixelSize:Math.round(12*controller.preferences.textScale)}
+                    Row {objectName:"forkChooser";visible:boardMessage.note===""&&!tableNote.visible&&(controller.state.fork||[]).length>1
                         anchors.centerIn:parent;spacing:6
                         Repeater {model:controller.state.fork||[]
                             AbstractButton {required property var modelData;required property int index

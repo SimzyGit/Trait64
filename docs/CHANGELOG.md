@@ -2,6 +2,15 @@
 
 ## À venir
 
+- **Un seul panneau de paramètres** : huit onglets (général, apparence, échiquier, sons, moteur, analyse, jeu et entraînement, comptes et données) réunissent tous les réglages, sur ordinateur comme sur téléphone. La recherche les parcourt tous et ouvre le bon onglet.
+- **Un cours à partir de vos fautes** : une étape par thème que vous manquez le plus, avec les positions de vos propres parties.
+- **Votre répertoire, suite** : le moteur le relit la nuit et signale les coups douteux ; un carnet de poche A6 à imprimer ; les lignes jamais rencontrées, à mettre de côté ; un test surprise sur une position au hasard ; les finales vers lesquelles mènent vos ouvertures.
+- **Jouer une finale contre les tables** : la réponse exacte, la distance au mat, et le coup qui change le résultat signalé aussitôt. Huit forteresses où tenir la nulle.
+- **Entraînement** : évaluer une position en cinq secondes, échauffement de dix minutes avant une ronde, duel de puzzles à deux sur le même écran, et les candidats oubliés après un calcul de variantes.
+- **Analyse** : deux de vos parties comparées dans la même ouverture, le moment où tout a basculé en une image, les coups que presque personne ne trouve à votre niveau d'après Maia-3, des modèles de commentaires, et le bilan d'un lot de parties sur une page.
+- **Tournoi** : un dossier à emporter en PDF (adversaires, lignes, horaires) et un programme jour par jour jusqu'à la première ronde.
+- **Club** : fiches de séance, diplômes et feuilles de résultats à imprimer.
+- **Confort** : manette de jeu sous Linux et Windows, plusieurs études déplacées d'un coup, mode économie pour les vieux ordinateurs, copie de la bibliothèque sur une clé USB dès qu'on la branche.
 - **Mises à jour plus légères** : Trait64 reprend ce qu'il a déjà et ne télécharge que ce qui change, environ un tiers de l’AppImage, dès la version qui suivra celle-ci. Le fichier obtenu est vérifié comme un fichier entier.
 - **Signaler un problème** : un rapport écrit pour vous, à relire, sans noms, comptes ni dossiers ; GitHub s'ouvre avec, rien ne part tout seul.
 - **Grands imports** : chaque partie reçoit son code d'ouverture en entrant, au lieu d'être réécrite après coup.

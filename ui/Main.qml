@@ -201,6 +201,7 @@ ApplicationWindow {
                 {name: "ribbonLeague", text: qsTr("Ligue…"), icon: "trophy", run: function() { leagueDialog.open() }},
                 {name: "ribbonSimul", text: qsTr("Simultanée…"), icon: "grid", run: function() { simulDialog.open() }},
                 {name: "ribbonLibraryCharts", text: qsTr("Graphiques de la sélection…"), icon: "chart", run: function() { libraryCharts.open() }},
+                {name: "ribbonBatch", text: qsTr("Bilan du lot affiché…"), icon: "review", run: function() { batchDialog.open() }},
                 {name: "ribbonMergeShownGames", text: qsTr("Fusionner les parties affichées en une étude"), icon: "merge", on: function() { return controller.games.length > 1 }, run: function() { controller.mergeShownGames() }},
                 {name: "ribbonRemovePlayer", text: qsTr("Retirer les parties d’un joueur…"), icon: "players", on: function() { return win.selectedBaseId > 0 }, run: function() { removePlayerDialog.ask(win.selectedBaseId) }},
                 {name: "ribbonRemoveBase", text: qsTr("Supprimer la base…"), icon: "trash", on: function() { return win.selectedBaseId > 0 }, run: function() { removeBaseDialog.ask(win.selectedBaseId) }}]}]},
@@ -215,6 +216,7 @@ ApplicationWindow {
                 {name: "ribbonShowReader", text: qsTr("Lire un livre à côté de l’échiquier"), icon: "book", run: function() { win.showReader() }},
                 {name: "ribbonTryMove", text: qsTr("Et si je jouais cela ?"), icon: "help", on: function() { return !controller.state.training && !controller.state.playing }, run: function() { tryDialog.open() }},
                 {name: "ribbonComparePositions", text: qsTr("Comparer deux positions"), icon: "duplicates", run: function() { positionsDialog.open() }},
+                {name: "ribbonTwins", text: qsTr("Comparer deux de mes parties…"), icon: "compare", on: function() { return controller.state.savedId > 0 }, run: function() { twinsDialog.open() }},
                 {name: "ribbonTimeline", text: qsTr("Frise de la partie"), icon: "chart", run: function() { timelineDialog.open() }},
                 {name: "ribbonPractical", text: qsTr("Coups pratiques"), icon: "bulb", run: function() { practicalDialog.open() }},
                 {name: "ribbonPlayouts", text: qsTr("Parties simulées…"), icon: "shuffle", run: function() { playoutsDialog.open() }},
@@ -241,7 +243,7 @@ ApplicationWindow {
                 {name: "ribbonTournament", text: qsTr("Tournoi de moteurs…"), icon: "trophy", run: function() { tournamentDialog.open() }},
                 {name: "ribbonEngineCatalog", text: qsTr("Télécharger un moteur…"), icon: "download", run: function() { engineCatalog.open() }}]},
             {title: qsTr("Réglages"), items: [
-                {name: "ribbonSettings", text: qsTr("Paramètres du moteur…"), icon: "sliders", large: true, run: function() { settingsDialog.open() }}]}]},
+                {name: "ribbonSettings", text: qsTr("Paramètres du moteur…"), icon: "sliders", large: true, run: function() { openSettings("engine") }}]}]},
         {title: qsTr("Entraînement"), groups: [
             {title: qsTr("Exercices"), items: [
                 {name: "ribbonPuzzles", text: qsTr("Puzzles tactiques…"), icon: "puzzle", large: true, run: function() { puzzlesDialog.open() }},
@@ -254,6 +256,8 @@ ApplicationWindow {
                 {name: "ribbonTuring", text: qsTr("Humain ou machine ?"), icon: "engine", run: function() { turingDialog.open() }},
                 {name: "ribbonGuessElo", text: qsTr("Devinez l’Elo"), icon: "guess", run: function() { guessEloDialog.open() }},
                 {name: "ribbonChallenges", text: qsTr("Défis de l’échiquier"), icon: "grid", run: function() { challengesDialog.open() }},
+                {name: "ribbonTwoPlayers", text: qsTr("Duel sur le même écran…"), icon: "players", run: function() { twoPlayersDialog.open() }},
+                {name: "ribbonSurprise", text: qsTr("Test surprise"), icon: "shuffle", run: function() { surpriseDialog.load().ask() }},
                 {name: "ribbonClock", text: qsTr("Pendule d’échecs"), icon: "resume", run: function() { clockDialog.open() }},
                 {name: "ribbonActivity", text: qsTr("Mon activité"), icon: "chart", run: function() { activityDialog.open() }},
                 {name: "ribbonLessons", text: qsTr("Leçons…"), icon: "book", run: function() { lessonsDialog.open() }},
@@ -282,7 +286,7 @@ ApplicationWindow {
         {title: qsTr("Affichage"), groups: [
             {title: qsTr("Apparence"), items: [
                 {name: "ribbonLightTheme", text: qsTr("Thème clair ou sombre"), icon: "theme", large: true, run: function() { controller.setPreference("lightTheme", !win.light); controller.setPreference("backgroundColor", "") }},
-                {name: "ribbonAppearance", text: qsTr("Pièces, échiquier et couleurs…"), icon: "palette", large: true, run: function() { appearanceDialog.open() }}]},
+                {name: "ribbonAppearance", text: qsTr("Pièces, échiquier et couleurs…"), icon: "palette", large: true, run: function() { openSettings("board") }}]},
             {title: qsTr("Disposition"), items: [
                 {name: "ribbonTogglePresentation", text: qsTr("Mode présentation"), icon: "fullscreen", checked: function() { return win.presenting }, run: function() { win.togglePresentation() }},
                 {name: "ribbonMessage", text: qsTr("Lire la position à voix haute"), icon: "help", run: function() { controller.message(controller.describePosition(), false) }},
@@ -303,7 +307,7 @@ ApplicationWindow {
             {title: qsTr("Interface"), items: [
                 {name: "ribbonCroissant", text: qsTr("Style En Croissant"), icon: "menu", hint: qsTr("Barre latérale et barre de menus au lieu du ruban."), run: function() { win.applyStyle("croissant") }},
                 {name: "ribbonToolbar", text: qsTr("Composer ma barre…"), icon: "tools", run: function() { toolbarEditor.open() }},
-                {name: "ribbonStyle", text: qsTr("Style d’interface…"), icon: "layout", run: function() { settingsDialog.open() }},
+                {name: "ribbonStyle", text: qsTr("Style d’interface…"), icon: "layout", run: function() { openSettings("look") }},
                 {name: "ribbonSettingsSettings", text: qsTr("Paramètres…"), icon: "settings", run: function() { settingsDialog.open() }}]}]},
         {title: qsTr("Aide"), groups: [
             {title: qsTr("Aide"), items: [
@@ -477,6 +481,7 @@ ApplicationWindow {
         win.page = 2; selectPanel("reader")
         if (file) controller.readBook(file)
     }
+    function openSettings(tab) { settingsDialog.load().show(tab) }
     function downloadBase(shelf) { page = 0; basesPage.download(shelf) }
     function togglePanel(id) { if (locate(dockLayout, id)) closePanel(id); else showPanel(id) }
     function resetDock() { saveDock(JSON.parse(JSON.stringify(dockDefault))) }
@@ -834,7 +839,7 @@ ApplicationWindow {
             MenuItem {text: qsTr("Tournoi de moteurs…"); onTriggered: tournamentDialog.open()}
             MenuSeparator {}
             MenuItem {text: qsTr("Télécharger un moteur…"); onTriggered: engineCatalog.open()}
-            MenuItem {text: qsTr("Paramètres du moteur…"); onTriggered: settingsDialog.open()}
+            MenuItem {text: qsTr("Paramètres du moteur…"); onTriggered: openSettings("engine")}
         }
         Menu { title: qsTr("&Base")
             MenuItem {text: qsTr("Bibliothèque"); onTriggered: win.page = 1}
@@ -885,7 +890,7 @@ ApplicationWindow {
         }
         Menu { title: qsTr("&Affichage")
             MenuItem {text: win.light ? qsTr("Thème sombre") : qsTr("Thème clair"); onTriggered: {controller.setPreference("lightTheme", !win.light); controller.setPreference("backgroundColor", "")}}
-            MenuItem {text: qsTr("Pièces, échiquier et couleurs…"); onTriggered: appearanceDialog.open()}
+            MenuItem {text: qsTr("Pièces, échiquier et couleurs…"); onTriggered: openSettings("board")}
             MenuItem {text: qsTr("Arbre des variantes"); onTriggered: variationTreeDialog.open()}
             MenuItem {text: qsTr("Échiquier seul"); checkable: true; checked: win.boardOnly; onTriggered: {win.boardOnly = checked; win.page = 2}}
             TabsMenu {backend: controller; names: win.nav}
@@ -919,7 +924,7 @@ ApplicationWindow {
             MenuItem {text: qsTr("Annoncer les coups"); checkable: true; checked: !!controller.preferences.announceMoves; onTriggered: controller.setPreference("announceMoves", checked)}
             MenuItem {text: qsTr("Jouer à la voix"); checkable: true; checked: controller.voice.state === "listening"; onTriggered: controller.toggleVoiceInput()}
             MenuItem {objectName: "ribbonInterface"; text: qsTr("Style ChessBase"); onTriggered: win.applyStyle("chessbase")}
-            MenuItem {text: qsTr("Style d’interface…"); onTriggered: settingsDialog.open()}
+            MenuItem {text: qsTr("Style d’interface…"); onTriggered: openSettings("look")}
             MenuItem {text: qsTr("Raccourcis clavier…"); onTriggered: shortcutsDialog.open()}
             MenuItem {text: qsTr("Rechercher une commande…"); onTriggered: commands.open()}
             MenuSeparator {}
@@ -980,7 +985,8 @@ ApplicationWindow {
             onPageRequested: function(index) { win.page = index }
             onActionRequested: function(action) {
                 if (action === "preparationDialog") preparationDialog.open()
-                else if (action === "engineSettings" || action === "settingsDialog") settingsDialog.open()
+                else if (action === "engineSettings") openSettings("engine")
+                else if (action === "settingsDialog") settingsDialog.open()
                 else if (action === "collapse") controller.setPreference("sidebarCompact", !controller.preferences.sidebarCompact)
             }
         }
@@ -1055,7 +1061,7 @@ ApplicationWindow {
                     }
                     HistoryButtons {win: win; Layout.alignment: Qt.AlignVCenter}
                     TButton {objectName: "commandPaletteButton"; text: "Ctrl K"; flat: true; Layout.alignment: Qt.AlignVCenter; Accessible.name: qsTr("Rechercher une commande"); onClicked: commands.open()}
-                    TButton {id: appMenuButton; objectName: "appMenuButton"; text: "⚙"; flat: true; Layout.alignment: Qt.AlignVCenter; Accessible.name: qsTr("Apparence et langue"); onClicked: appearanceDialog.open()}
+                    TButton {id: appMenuButton; objectName: "appMenuButton"; text: "⚙"; flat: true; Layout.alignment: Qt.AlignVCenter; Accessible.name: qsTr("Paramètres"); onClicked: settingsDialog.open()}
                 }
             }
         StackLayout {
@@ -1194,7 +1200,7 @@ ApplicationWindow {
                     onShowTraining: win.page = 4
                     onShowRepertoires: repertoiresDialog.open()
                     onShowPreparation: preparationDialog.open()
-                    onShowEngines: settingsDialog.open()
+                    onShowEngines: openSettings("engine")
                     onShowActivity:activityDialog.open();onShowAccounts: accountsDialog.open()
                 }
             }
@@ -1279,7 +1285,7 @@ ApplicationWindow {
         onGamesRequested:function(player){win.page=1;win.selectedBaseId=0;win.openBaseIds=[];library.searchField.text="";win.advanced={players:player.spellings,afterId:player.since};win.applyAdvanced()}}}
     LazyDialog {id:repertoiresDialog;Repertoires {objectName:"repertoiresDialog";backend:controller}}
     LazyDialog {id:importsDialog;Imports {objectName:"importsDialog";backend:controller}}
-    LazyDialog {id:engineCatalog;Downloads {objectName:"engineCatalog";engines:true;backend:controller;onConfigureEngines:settingsDialog.open()}}
+    LazyDialog {id:engineCatalog;Downloads {objectName:"engineCatalog";engines:true;backend:controller;onConfigureEngines:openSettings("engine")}}
     Native.FileDialog {id:sourceExportDialog;title:qsTr("Exporter cette base");fileMode:Native.FileDialog.SaveFile;defaultSuffix:selectedNameFilter.extensions[0]||"pgn";nameFilters:win.baseFilters;onAccepted:controller.exportSource(selectedFile.toString(),library.baseBox.currentValue)}
     Native.FileDialog {id:importDialog;objectName:"importFilesDialog";title:qsTr("Importer des parties");nameFilters:[qsTr("Parties, positions et bases (*.pgn *.zip *.7z *.zst *.gz *.bz2 *.xz *.t64 *.epd *.fen *.db3 *.si3 *.si4 *.si5 *.cbh *.2cbh *.cbv *.cbz)"),qsTr("Tous les fichiers (*)")];onAccepted:labelImport.load().ask(selectedFile.toString())}
     Native.FileDialog {id:exportDialog;title:qsTr("Exporter en PGN, SCID, ChessBase…");fileMode:Native.FileDialog.SaveFile;defaultSuffix:selectedNameFilter.extensions[0]||"pgn";nameFilters:win.baseFilters.concat([qsTr("Page HTML autonome, étude ouverte (*.html)"),qsTr("Position EPD (*.epd)"),qsTr("Archive T64 expérimentale (*.t64)")]);onAccepted:controller.exportFile(selectedFile.toString(),win.exportAll)}
@@ -1522,12 +1528,16 @@ ApplicationWindow {
     Loader {id:clubScreen;objectName:"clubScreenLoader";active:false;sourceComponent:ClubScreen {backend:controller;onClosing:clubScreen.active=false}}
     LazyDialog {id:photoDialog;BoardPhoto {objectName:"photoDialog";backend:controller;onEditRequested:fen=>{positionEditor.load().toOpen=fen;positionEditor.open()}}}
     LazyDialog {id:dayDialog;TournamentDay {objectName:"dayDialog";backend:controller;onRoundRequested:nextRound.open();onPrepareRequested:name=>opponentPrep.load().prepareName(name)
-        onEntryRequested:sheetDialog.open();onWarmupRequested:puzzlesDialog.open()}}
+        onEntryRequested:sheetDialog.open();onWarmupRequested:session.begin(dayPlan.warmup(()=>surpriseDialog.load().ask()))}}
     LazyDialog {id:movePicker;MovePicker {objectName:"movePicker";backend:controller}}
     LazyDialog {id:deepDialog;DeepAnalysis {objectName:"deepDialog";backend:controller}}
     LazyDialog {id:playoutsDialog;Playouts {objectName:"playoutsDialog";backend:controller}}
     LazyDialog {id:practicalDialog;Practical {objectName:"practicalDialog";backend:controller}}
     LazyDialog {id:tryDialog;TryMove {objectName:"tryDialog";backend:controller}}
+    LazyDialog {id:twinsDialog;TwinGames {objectName:"twinsDialog";backend:controller}}
+    LazyDialog {id:batchDialog;BatchReport {objectName:"batchDialog";backend:controller}}
+    LazyDialog {id:twoPlayersDialog;TwoPlayers {objectName:"twoPlayersDialog";backend:controller}}
+    LazyDialog {id:surpriseDialog;SurprisePosition {objectName:"surpriseAlone";backend:controller;onPositionOpened:win.page=2}}
     LazyDialog {id:positionsDialog;ComparePositions {objectName:"positionsDialog";backend:controller}}
     LazyDialog {id:timelineDialog;GameTimeline {objectName:"timelineDialog";backend:controller}}
     LazyDialog {id:depthDialog;DepthTrail {objectName:"depthDialog";backend:controller}}
@@ -1537,7 +1547,7 @@ ApplicationWindow {
     LazyDialog {id:duelDialog;ComparePlayers {objectName:"duelDialog";backend:controller}}
     LazyDialog {id:plansDialog;Plans {objectName:"plansDialog";backend:controller}}
     LazyDialog {id:sideTreesDialog;SideTrees {objectName:"sideTreesDialog";backend:controller}}
-    LazyDialog {id:enginesDialog;EnginesDialog {objectName:"enginesDialog";backend:controller;onBrowse:engineFileDialog.open();onDownload:engineCatalog.open();onRemote:remoteEngineDialog.open();onSettings:settingsDialog.open()}}
+    LazyDialog {id:enginesDialog;EnginesDialog {objectName:"enginesDialog";backend:controller;onBrowse:engineFileDialog.open();onDownload:engineCatalog.open();onRemote:remoteEngineDialog.open();onSettings:openSettings("engine")}}
     LazyDialog {id:remoteEngineDialog;RemoteEngine {objectName:"remoteEngineDialog";backend:controller}}
     LazyDialog {id:similarDialog;Similar {objectName:"similarDialog";backend:controller}}
     // La suppression d'une base, confirmée : son nom, son nombre de parties, ce qui part à
@@ -1681,11 +1691,11 @@ ApplicationWindow {
         ColumnLayout {Label {text:qsTr("Numéro de la position (518 = position classique)")} TSpinBox {id:frcNumber;from:0;to:959;value:518;editable:true}}
         onAccepted:controller.newChess960(frcNumber.value)
     }
-    LazyDialog {id:appearanceDialog;Appearance {objectName:"appearanceDialog";backend:controller}}
     LazyDialog {id:settingsDialog;SettingsDialog {objectName:"settingsDialog";shell:win
-        onChooseEngine:engineFileDialog.open();onRemoteEngine:remoteEngineDialog.open();onAllEngines:enginesDialog.open();onMoreEngines:engineCatalog.open()
-        onAppearance:words=>appearanceDialog.load().search(words)
-        onGuide:guideDialog.load().openAt(0);onTour:tourDialog.open()}}
+        onAsked:what=>({guide:()=>guideDialog.load().openAt(0),tour:()=>tourDialog.open(),shortcuts:()=>shortcutsDialog.open(),
+            chooseEngine:()=>engineFileDialog.open(),engines:()=>enginesDialog.open(),moreEngines:()=>engineCatalog.open(),remoteEngine:()=>remoteEngineDialog.open(),
+            queue:()=>analysisQueueDialog.open(),backups:()=>backupsDialog.open(),sync:()=>syncDialog.open(),accounts:()=>accountsDialog.open(),
+            downloads:()=>win.downloadBase("reference")})[what]()}}
     LazyDialog {id:helpDialog;TDialog {id:helpDialog;objectName:"helpDialog";title:qsTr("Bienvenue dans Trait64");anchors.centerIn:parent;width:Math.min(760,win.width-32);height:Math.min(700,win.height-32);modal:true;standardButtons:Dialog.Close
         ScrollView {id:helpScroll;anchors.fill:parent;contentWidth:availableWidth;clip:true
         ColumnLayout {width:helpScroll.availableWidth;spacing:15
@@ -1717,7 +1727,7 @@ ApplicationWindow {
             {title:qsTr("Mes répertoires"),run:function(){repertoiresDialog.open()}},
             {title:qsTr("Préparation par position"),run:function(){preparationDialog.open()}},
             {title:qsTr("Mes moteurs"),run:function(){enginesDialog.open()}},
-            {title:qsTr("Paramètres du moteur"),run:function(){settingsDialog.open()}},
+            {title:qsTr("Paramètres du moteur"),run:function(){openSettings("engine")}},
             {title:qsTr("Comparer les moteurs"),run:function(){compareDialog.open()}},
             {title:qsTr("Tournoi de moteurs"),run:function(){tournamentDialog.open()}},
             {title:qsTr("Puzzles tactiques"),run:function(){puzzlesDialog.open()}},
@@ -1773,6 +1783,10 @@ ApplicationWindow {
             {title:qsTr("Limiter l’analyse à quelques coups"),run:function(){movePicker.open()}},
             {title:qsTr("Parties simulées"),run:function(){playoutsDialog.open()}},
             {title:qsTr("Et si je jouais cela ?"),run:function(){tryDialog.open()}},
+            {title:qsTr("Comparer deux de mes parties"),run:function(){twinsDialog.open()}},
+            {title:qsTr("Bilan du lot affiché"),run:function(){batchDialog.open()}},
+            {title:qsTr("Duel sur le même écran"),run:function(){twoPlayersDialog.open()}},
+            {title:qsTr("Test surprise"),run:function(){surpriseDialog.load().ask()}},
             {title:qsTr("Comparer deux positions"),run:function(){positionsDialog.open()}},
             {title:qsTr("Frise de la partie"),run:function(){timelineDialog.open()}},
             {title:qsTr("L’avis selon la profondeur"),run:function(){depthDialog.open()}},
@@ -1786,7 +1800,9 @@ ApplicationWindow {
             {title:qsTr("Trois arbres côte à côte"),run:function(){sideTreesDialog.open()}},
             {title:qsTr("Rédiger l’étude de cette position"),run:function(){controller.writeOpeningStudy()}},
             {title:qsTr("Moteur d’un autre ordinateur"),run:function(){remoteEngineDialog.open()}},
-            {title:qsTr("Apparence et langue"),run:function(){appearanceDialog.open()}},
+            {title:qsTr("Paramètres"),run:function(){settingsDialog.open()}},
+            {title:qsTr("Apparence et langue"),run:function(){openSettings("look")}},
+            {title:qsTr("Pièces, échiquier et couleurs…"),run:function(){openSettings("board")}},
             {title:qsTr("Raccourcis clavier"),run:function(){shortcutsDialog.open()}},
             {title:qsTr("Recherche avancée"),run:function(){advancedDialog.open()}},
             {title:qsTr("Lire un échiquier à l’écran…"),run:function(){controller.captureScreen(win)}},
@@ -1847,8 +1863,8 @@ ApplicationWindow {
     readonly property var shell: win
     // Les boîtes de dialogue et outils de la fenêtre, pour les pages écrites dans leur propre fichier.
     readonly property var parts: ({problemDialog: problemDialog,
-        accountsDialog: accountsDialog, advancedDialog: advancedDialog, analysisMenu: analysisMenu, appearanceDialog: appearanceDialog, askDialog: askDialog,
-        autoplay: autoplay, baseReportDialog: baseReportDialog, baseTagsDialog: baseTagsDialog, bookmarksDialog: bookmarksDialog, bughouseDialog:
+        accountsDialog: accountsDialog, advancedDialog: advancedDialog, analysisMenu: analysisMenu, askDialog: askDialog,
+        autoplay: autoplay, baseReportDialog: baseReportDialog, batchDialog: batchDialog, baseTagsDialog: baseTagsDialog, bookmarksDialog: bookmarksDialog, bughouseDialog:
         bughouseDialog, chainDialog: chainDialog, cleanupDialog: cleanupDialog, collectionField: collectionField, compactDialog: compactDialog,
         correspondenceDialog: correspondenceDialog, dayDialog: dayDialog, deepDialog: deepDialog, depthDialog: depthDialog, diagramDialog: diagramDialog,
         electronicDialog: electronicDialog, eloCalculator: eloDialog, endgamesDialog: endgamesDialog, engineCatalog: engineCatalog, enginesDialog:
@@ -1870,9 +1886,23 @@ ApplicationWindow {
     // Les raccourcis viennent des réglages ; Raccourcis clavier… permet de les changer.
     function keyFor(action){return (controller.preferences.shortcuts||{})[action]||""}
     function navigationKeys(){return win.page===2&&win.freeKeys()}
-    function freeKeys(){var f=win.activeFocusItem;return !(f && (f.cursorPosition!==undefined || f.editable===true))&&!engineCatalog.shown&&!appearanceDialog.shown&&!shortcutsDialog.shown&&!positionEditor.shown&&!settingsDialog.shown&&!fenDialog.visible&&!tagsDialog.shown&&!cardDialog.shown&&!commands.visible&&!playDialog.shown&&!analysisQueueDialog.shown&&!reviewDialog.shown&&!compareDialog.visible&&!updatesDialog.visible&&!preparationDialog.shown&&!repertoiresDialog.shown&&!importsDialog.shown&&!advancedDialog.shown&&!helpDialog.shown&&!pgnDialog.visible&&!collectionDialog.visible&&!promotionDialog.visible&&!chess960Dialog.visible&&!deleteCardDialog.visible&&!deleteVariationDialog.visible&&!analysisMenu.visible&&!analysis.positionMenu.visible}
+    function freeKeys(){var f=win.activeFocusItem;return !(f && (f.cursorPosition!==undefined || f.editable===true))&&!engineCatalog.shown&&!shortcutsDialog.shown&&!positionEditor.shown&&!settingsDialog.shown&&!fenDialog.visible&&!tagsDialog.shown&&!cardDialog.shown&&!commands.visible&&!playDialog.shown&&!analysisQueueDialog.shown&&!reviewDialog.shown&&!compareDialog.visible&&!updatesDialog.visible&&!preparationDialog.shown&&!repertoiresDialog.shown&&!importsDialog.shown&&!advancedDialog.shown&&!helpDialog.shown&&!pgnDialog.visible&&!collectionDialog.visible&&!promotionDialog.visible&&!chess960Dialog.visible&&!deleteCardDialog.visible&&!deleteVariationDialog.visible&&!analysisMenu.visible&&!analysis.positionMenu.visible}
     // Lecture automatique : un coup toutes les secondes et demie, jusqu'au bout de la
     // variante ; quitter l'analyse ou reprendre la main l'arrête.
+    // La manette : la croix parcourt la partie, les gâchettes changent de partie.
+    Connections {
+        target:controller
+        function onGamepadPressed(button) {
+            if(!win.active||win.page!==2||!win.freeKeys())return
+            if(button==="left"||button==="right")controller.step(button==="left"?-1:1)
+            else if(button==="up"||button==="down"){if((controller.state.fork||[]).length>1)controller.stepVariation(button==="up"?-1:1);else controller.step(button==="up"?-2:2)}
+            else if(button==="lb"||button==="rb")controller.stepGame(button==="lb"?-1:1)
+            else if(button==="a")autoplay.running=!autoplay.running
+            else if(button==="b")autoplay.stop()
+            else if(button==="x")controller.flip()
+            else if(button==="y")win.togglePresentation()
+        }
+    }
     Timer {
         id:autoplay;objectName:"autoplayTimer";interval:1500;repeat:true
         onTriggered:{if(win.page===2&&controller.state.canForward&&!controller.state.training)controller.step(1);else running=false}

@@ -19,7 +19,7 @@ Item {
                 // ne dit où en choisir un : premier mur venu pour qui découvre.
                 TButton {visible:!controller.preferences.enginePath;text:qsTr("Choisir un moteur…");accent:true
                     // D'abord chercher : la plupart du temps Stockfish est déjà là.
-                    onClicked:{if(controller.useDetectedEngine()==="")win.parts.settingsDialog.open()}
+                    onClicked:{if(controller.useDetectedEngine()==="")win.openSettings("engine")}
                     ToolTip.visible:hovered||visualFocus;ToolTip.text:qsTr("Stockfish depuis votre distribution, ou un moteur du catalogue dans Moteur → Télécharger un moteur.")}
                 TButton {objectName:"chooseEngine";visible:!!controller.preferences.enginePath&&!engineHeader.narrow;text:qsTr("Moteur");enabled:!controller.state.training&&!controller.state.playing
                     onClicked:engineMenu.popup(engineHeader,mapToItem(engineHeader,0,height+2))

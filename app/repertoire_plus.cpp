@@ -2,14 +2,16 @@
 // Autour du répertoire : la fiche à relire avant une ronde, la révision contre la montre, les
 // nouveautés qui tombent dans vos lignes, et les études Lichess tenues à jour.
 #include "controller.h"
+#include "print.h"
 #include "diagram_html.h"
 #include "move_notation.h"
+#include "opening_names.h"
 #include "require.h"
 #include <QDate>
 #include <QFutureWatcher>
 #include <QPageSize>
+#include <QPainter>
 #include <QPdfWriter>
-#include <QSaveFile>
 #include <QTextDocument>
 #include <QtConcurrent>
 using t64::require;
@@ -17,112 +19,194 @@ using t64::require;
 namespace {
 constexpr int sheetLines = 110; // ce que tiennent deux pages sur deux colonnes
 
-// Une ligne du répertoire, sans ce qu'elle partage avec la précédente.
+// Une ligne du répertoire, et l'ouverture où elle finit.
 struct SheetLine {
-    int from = 0; // premier demi-coup écrit
-    std::vector<std::string> san;
+    std::vector<std::string> san, uci;
 };
 // À soi, le seul coup principal ; à l'adversaire, toutes ses réponses préparées.
 std::vector<SheetLine> sheetOf(const t64::Database::RepertoireGraph &graph, const std::string &fen, bool chess960, int depth) {
     std::vector<SheetLine> lines;
     t64::Game game(fen, chess960);
-    std::vector<std::string> path;
+    SheetLine path;
     QStringList seen{graph.root};
-    std::vector<std::string> previous;
     const auto walk = [&](auto &&self, int node, const QString &key) -> void {
         const auto here = graph.positions.constFind(key);
         bool open = false;
-        if (here != graph.positions.cend() && int(path.size()) < depth && lines.size() <= 4 * sheetLines)
+        if (here != graph.positions.cend() && int(path.san.size()) < depth && lines.size() <= 4 * sheetLines)
             for (const auto &[uci, target] : here->moves) {
                 if (seen.contains(target))
                     continue;
                 open = true;
                 const int next = game.play(node, uci.toStdString());
-                path.push_back(game.nodes[size_t(next)].san);
+                path.san.push_back(game.nodes[size_t(next)].san);
+                path.uci.push_back(uci.toStdString());
                 seen << target;
                 self(self, next, target);
                 seen.removeLast();
-                path.pop_back();
+                path.san.pop_back();
+                path.uci.pop_back();
                 if (here->whiteToMove == graph.white)
                     break;
             }
-        if (open || path.empty())
-            return;
-        size_t shared = 0;
-        while (shared < previous.size() && shared < path.size() && previous[shared] == path[shared])
-            ++shared;
-        lines.push_back({int(shared), {path.begin() + std::ptrdiff_t(shared), path.end()}});
-        previous = path;
+        if (!open && !path.san.empty())
+            lines.push_back(path);
     };
     walk(walk, 0, graph.root);
     return lines;
 }
+// Chaque ligne sans ce qu'elle partage avec la précédente ; le retrait dit d'où elle part.
+QStringList writtenLines(const std::vector<SheetLine> &lines, const QString &root, int notation) {
+    const int first = root.section(' ', 5, 5).toInt() * 2 - (root.section(' ', 1, 1) == "w" ? 2 : 1);
+    QStringList written;
+    const std::vector<std::string> *previous = nullptr;
+    for (const auto &[san, uci] : lines) {
+        size_t from = 0;
+        while (previous && from < previous->size() && from < san.size() && (*previous)[from] == san[from])
+            ++from;
+        previous = &san;
+        QString text;
+        for (size_t i = from; i < san.size(); ++i) {
+            const int ply = first + int(i);
+            const auto move = t64::displaySan(san[i], notation).toHtmlEscaped();
+            text += ply % 2 == 0 ? QString("%1.%2 ").arg(ply / 2 + 1).arg(move) : i == from ? QString("%1…%2 ").arg(ply / 2 + 1).arg(move) : move + ' ';
+        }
+        written << QString("<p style='margin:0 0 3px %1px'>%2%3%4</p>")
+                       .arg(std::min<size_t>(from, 12) * 5)
+                       .arg(from ? "" : "<b>", text.trimmed(), from ? "" : "</b>");
+    }
+    return written;
+}
 } // namespace
+
+QString Controller::repertoireSheetHtml(qint64 id) const {
+    const auto repertoire = db_->repertoire(id);
+    const auto graph = db_->repertoireGraph(id);
+    const auto fen = repertoire["root"].toString();
+    // Un gros répertoire s'écrit moins loin plutôt que sur vingt pages.
+    std::vector<SheetLine> lines;
+    for (int depth = 30; depth >= 6; depth -= 2)
+        if (lines = sheetOf(graph, fen.toStdString(), repertoire["chess960"].toBool(), depth); int(lines.size()) <= sheetLines)
+            break;
+    require(!lines.empty(), "Ce répertoire est vide.");
+    const auto esc = [](const QString &text) { return text.toHtmlEscaped(); };
+    const auto written = writtenLines(lines, fen, frenchNotation());
+    const auto column = [&](qsizetype from, qsizetype to) { return "<td width='50%' valign='top'>" + written.mid(from, to - from).join("") + "</td>"; };
+    const auto half = (written.size() + 1) / 2;
+    QString html = "<h2 style='margin:0'>" + esc(repertoire["name"].toString()) + "</h2><p style='margin:2px 0 8px 0'>" +
+                   esc((graph.white ? tr("Avec les Blancs") : tr("Avec les Noirs")) + " · " +
+                       counted(tr("%1 ligne(s)").arg(written.size())) + " · " + QLocale().toString(QDate::currentDate(), QLocale::ShortFormat)) +
+                   "</p><table width='100%' cellspacing='0' cellpadding='6'><tr>" + column(0, half) + column(half, written.size()) + "</tr></table>";
+    const auto weak = db_->repertoireWeaknesses(id);
+    if (!weak.isEmpty()) {
+        html += "<h3 style='margin:8px 0 2px 0'>" + esc(tr("À relire d’abord : vous les avez déjà oubliées")) + "</h3><table width='100%'><tr>";
+        for (const auto &value : weak.mid(0, 4)) {
+            const auto position = value.toMap()["fen"].toString();
+            QStringList answers;
+            for (const auto &move : db_->repertoireMoves(id, position))
+                answers << t64::displaySan(move.toMap()["san"].toString().toStdString(), frenchNotation());
+            if (!answers.isEmpty())
+                html += "<td valign='top'>" + t64::diagramHtml(position, 17) + "<b>" + esc(answers.first()) + "</b></td>";
+        }
+        html += "</tr></table>";
+    }
+    return html;
+}
 
 void Controller::exportRepertoireSheet(qint64 id, const QString &url) {
     try {
-        const auto repertoire = db_->repertoire(id);
-        const auto graph = db_->repertoireGraph(id);
-        const auto fen = repertoire["root"].toString();
-        // Un gros répertoire s'écrit moins loin plutôt que sur vingt pages.
-        std::vector<SheetLine> lines;
-        for (int depth = 30; depth >= 6; depth -= 2)
-            if (lines = sheetOf(graph, fen.toStdString(), repertoire["chess960"].toBool(), depth); int(lines.size()) <= sheetLines)
-                break;
-        require(!lines.empty(), "Ce répertoire est vide.");
-        const auto esc = [](const QString &text) { return text.toHtmlEscaped(); };
-        const int first = fen.section(' ', 5, 5).toInt() * 2 - (fen.section(' ', 1, 1) == "w" ? 2 : 1);
-        QStringList written;
-        for (const auto &line : lines) {
-            QString text;
-            for (size_t i = 0; i < line.san.size(); ++i) {
-                const int ply = first + line.from + int(i);
-                const bool white = ply % 2 == 0;
-                const auto san = esc(t64::displaySan(line.san[i], frenchNotation()));
-                text += white ? QString("%1.%2 ").arg(ply / 2 + 1).arg(san)
-                              : i == 0 ? QString("%1…%2 ").arg(ply / 2 + 1).arg(san) : san + ' ';
-            }
-            // Le retrait dit d'où part la variante ; la ligne principale commence au bord.
-            written << QString("<p style='margin:0 0 3px %1px'>%2%3%4</p>")
-                           .arg(std::min(line.from, 12) * 5)
-                           .arg(line.from ? "" : "<b>", text.trimmed(), line.from ? "" : "</b>");
-        }
-        const auto column = [&](qsizetype from, qsizetype to) { return "<td width='50%' valign='top'>" + written.mid(from, to - from).join("") + "</td>"; };
-        const auto half = (written.size() + 1) / 2;
-        QString html = "<h2 style='margin:0'>" + esc(repertoire["name"].toString()) + "</h2><p style='margin:2px 0 8px 0'>" +
-                       esc((graph.white ? tr("Avec les Blancs") : tr("Avec les Noirs")) + " · " +
-                           counted(tr("%1 ligne(s)").arg(written.size())) + " · " + QLocale().toString(QDate::currentDate(), QLocale::ShortFormat)) +
-                       "</p><table width='100%' cellspacing='0' cellpadding='6'><tr>" + column(0, half) + column(half, written.size()) + "</tr></table>";
-        const auto weak = db_->repertoireWeaknesses(id);
-        if (!weak.isEmpty()) {
-            html += "<h3 style='margin:8px 0 2px 0'>" + esc(tr("À relire d’abord : vous les avez déjà oubliées")) + "</h3><table width='100%'><tr>";
-            for (const auto &value : weak.mid(0, 4)) {
-                const auto position = value.toMap()["fen"].toString();
-                QStringList answers;
-                for (const auto &move : db_->repertoireMoves(id, position))
-                    answers << t64::displaySan(move.toMap()["san"].toString().toStdString(), frenchNotation());
-                if (!answers.isEmpty())
-                    html += "<td valign='top'>" + t64::diagramHtml(position, 17) + "<b>" + esc(answers.first()) + "</b></td>";
-            }
-            html += "</tr></table>";
-        }
+        const auto html = repertoireSheetHtml(id);
         const auto path = localPath(url);
         db_->validateOutputPath(path);
-        QSaveFile file(path);
-        require(file.open(QIODevice::WriteOnly), "Impossible d’écrire le fichier.");
-        {
-            QPdfWriter writer(&file);
-            writer.setResolution(96);
-            writer.setPageSize(QPageSize(QPageSize::A4));
+        t64::printPdf(path, db_->repertoire(id)["name"].toString(), {}, [&](QPdfWriter &writer) {
             writer.setPageMargins(QMarginsF(12, 12, 12, 12), QPageLayout::Millimeter);
-            writer.setTitle(repertoire["name"].toString());
             QTextDocument document;
             document.setDefaultFont(QFont("DejaVu Sans", 8));
             document.setHtml(html);
             document.print(&writer);
-        }
-        require(file.commit(), "Impossible d’écrire le fichier.");
+        });
         emit message(tr("Fiche du répertoire enregistrée."));
+    } catch (const std::exception &e) {
+        fail(e);
+    }
+}
+
+// Le répertoire de poche : une petite page par ouverture, avec la position d'où partent ses
+// lignes. Quatre pages tiennent sur une feuille à l'impression.
+void Controller::exportPocketRepertoire(qint64 id, const QString &url) {
+    try {
+        const auto repertoire = db_->repertoire(id);
+        const auto graph = db_->repertoireGraph(id);
+        const auto root = repertoire["root"].toString();
+        const bool chess960 = repertoire["chess960"].toBool();
+        struct Page {
+            QString name;
+            std::vector<SheetLine> lines;
+        };
+        std::vector<Page> pages;
+        for (auto &line : sheetOf(graph, root.toStdString(), chess960, 30)) {
+            // Le dernier nom connu sur le chemin, sans sa variante : « Sicilienne », pas dix pages.
+            t64::Game game(root.toStdString(), chess960);
+            QString name;
+            int node = 0;
+            for (const auto &uci : line.uci) {
+                node = game.play(node, uci);
+                if (const auto found = openingAt(game.nodes[size_t(node)].fen); !found.second.isEmpty())
+                    name = found.second.section(':', 0, 0);
+            }
+            auto page = std::find_if(pages.begin(), pages.end(), [&](const Page &one) { return one.name == name; });
+            if (page == pages.end())
+                page = pages.insert(pages.end(), {name, {}});
+            page->lines.push_back(std::move(line));
+        }
+        require(!pages.empty(), "Ce répertoire est vide.");
+        const auto path = localPath(url);
+        db_->validateOutputPath(path);
+        t64::printPdf(path, repertoire["name"].toString(), {.size = QPageSize::A6}, [&](QPdfWriter &writer) {
+            writer.setPageMargins(QMarginsF(6, 6, 6, 6), QPageLayout::Millimeter);
+            const QSizeF room = writer.pageLayout().paintRectPixels(writer.resolution()).size();
+            QPainter painter(&writer);
+            for (size_t i = 0; i < pages.size(); ++i) {
+                auto &[name, lines] = pages[i];
+                // La position commune à toutes les lignes de l'ouverture.
+                size_t shared = lines.front().uci.size();
+                for (const auto &line : lines)
+                    shared = std::min(shared, size_t(std::mismatch(lines.front().uci.begin(), lines.front().uci.begin() + std::ptrdiff_t(std::min(shared, line.uci.size())),
+                                                                   line.uci.begin()).first - lines.front().uci.begin()));
+                t64::Game game(root.toStdString(), chess960);
+                int node = 0;
+                for (size_t ply = 0; ply < shared; ++ply)
+                    node = game.play(node, lines.front().uci[ply]);
+                const auto title = name.isEmpty() ? repertoire["name"].toString() : t64::openingName(name, translator_->language());
+                const auto head = "<h3 style='margin:0 0 4px 0'>" + title.toHtmlEscaped() + "</h3>" +
+                                  t64::diagramHtml(QString::fromStdString(game.nodes[size_t(node)].fen), 15);
+                QTextDocument document;
+                document.setDocumentMargin(0);
+                document.setDefaultFont(QFont("DejaVu Sans", 7));
+                // Trop de lignes pour une page : on les écrit moins loin, puis moins nombreuses.
+                for (size_t depth = 30;; depth -= 2) {
+                    for (auto &line : lines)
+                        if (line.san.size() > depth)
+                            line.san.resize(depth), line.uci.resize(depth);
+                    const auto last = std::unique(lines.begin(), lines.end(), [](const auto &a, const auto &b) { return a.uci == b.uci; });
+                    lines.erase(last, lines.end());
+                    auto written = writtenLines(lines, root, frenchNotation());
+                    document.setHtml(head + written.join(""));
+                    document.setPageSize(room);
+                    if (document.pageCount() > 1 && depth > std::max<size_t>(8, shared + 2))
+                        continue;
+                    while (document.pageCount() > 1 && written.size() > 1) {
+                        written.resize(written.size() - std::max<qsizetype>(1, written.size() / 10));
+                        document.setHtml(head + written.join("") + "<p>…</p>");
+                        document.setPageSize(room);
+                    }
+                    break;
+                }
+                if (i)
+                    writer.newPage();
+                document.drawContents(&painter);
+            }
+        });
+        emit message(counted(tr("Répertoire de poche enregistré : %1 page(s).").arg(pages.size())));
     } catch (const std::exception &e) {
         fail(e);
     }

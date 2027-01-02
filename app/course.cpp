@@ -268,6 +268,25 @@ void Controller::saveCourse(int index, const QString &name) {
     keepCourses(all);
 }
 
+// Les fautes de ses parties sont déjà des puzzles : le cours les range par thème, celui qui en
+// garde le plus à résoudre d'abord, puis les reprend toutes ensemble.
+void Controller::courseFromMistakes(const QString &name, const QVariantList &themes) {
+    auto all = courses();
+    QVariantList steps;
+    for (const auto &value : themes) {
+        const auto theme = value.toMap();
+        const auto title = theme["title"].toString().simplified().left(160);
+        if (!title.isEmpty() && steps.size() < most)
+            steps << QVariantMap{{"kind", "mistakes"}, {"title", title}, {"tag", theme["tag"].toString().left(40)}, {"done", false}};
+    }
+    if (steps.isEmpty() || all.size() >= 50) {
+        emit message(steps.isEmpty() ? tr("Aucune faute à travailler : passez d’abord des parties au bilan.") : tr("Cinquante cours au plus : supprimez-en un."), true);
+        return;
+    }
+    all << QVariantMap{{"name", name.simplified().left(80)}, {"steps", steps}};
+    keepCourses(all);
+}
+
 void Controller::addCourseStep(int index, const QVariantMap &step) {
     auto all = courses();
     if (index < 0 || index >= all.size())
@@ -319,6 +338,10 @@ QString Controller::openCourseStep(int index, int step) {
     const auto map = courses().value(index).toMap()["steps"].toList().value(step).toMap();
     if (map.isEmpty())
         return {};
+    if (map["kind"] == "mistakes") {
+        startPuzzle(map["tag"].toString(), "mine");
+        return trainingActive() ? "game" : "";
+    }
     if (map["kind"] == "book") {
         const auto path = map["path"].toString();
         if (!QFileInfo(path).isFile()) {

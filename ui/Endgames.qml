@@ -40,6 +40,17 @@ TDialog {
         {key:"queen",name:qsTr("La dame contre huit pions"),detail:qsTr("La dame est forte, mais les pions sont nombreux."),fen:"4k3/pppppppp/8/8/8/8/8/3QK3 w - - 0 1",white:true,goal:"stop"},
         {key:"qn",name:qsTr("La dame contre le cavalier"),detail:qsTr("Matez malgré les fourchettes du cavalier."),fen:"8/8/8/3nk3/8/8/8/3QK3 w - - 0 1",white:true,goal:"win"}
     ]
+    // Moins de matériel, mais un mur : toutes vérifiées nulles dans les tables de finales.
+    readonly property var fortresses:[
+        {key:"rookpawn",name:qsTr("Tour et pion contre la dame"),detail:qsTr("La tour reste protégée par le pion ; le roi ne quitte pas l’abri."),fen:"1k6/1p6/2r5/8/3K4/8/8/Q7 b - - 0 1"},
+        {key:"lolli",name:qsTr("Deux fous contre la dame"),detail:qsTr("La défense de Lolli : les fous se tiennent devant le roi."),fen:"8/6k1/5bb1/8/8/8/4Q3/4K3 b - - 0 1"},
+        {key:"knights",name:qsTr("Deux cavaliers contre la dame"),detail:qsTr("Cavaliers groupés, roi collé à eux."),fen:"8/6k1/4nn2/8/8/8/3QK3/8 b - - 0 1"},
+        {key:"ocb",name:qsTr("Fous de couleurs opposées, deux pions de moins"),detail:qsTr("Le fou vise le pion le plus avancé, et ne lâche plus."),fen:"8/3k4/3b4/3PP3/3KB3/8/8/8 b - - 0 1"},
+        {key:"delrio",name:qsTr("Fou contre tour et pion"),detail:qsTr("Le roi dans le coin que le fou ne contrôle pas."),fen:"5k2/8/4KP2/8/8/3b4/8/R7 b - - 0 1"},
+        {key:"vancura",name:qsTr("La position de Vančura"),detail:qsTr("La tour attaque de côté, et garde ses échecs."),fen:"R7/6k1/P4r2/8/8/8/4K3/8 b - - 0 1"},
+        {key:"cornerknight",name:qsTr("Le cavalier et le pion de bord"),detail:qsTr("Le pion est trop loin : le roi ne sort plus du coin."),fen:"1k6/P7/K7/8/8/8/8/6N1 b - - 0 1"},
+        {key:"backrank",name:qsTr("Tour : la défense sur la première rangée"),detail:qsTr("Contre un pion cavalier, la tour passive suffit."),fen:"6k1/R7/5KP1/8/8/8/8/1r6 b - - 0 1"}
+    ]
     readonly property var advantages:[
         {key:"pawn",name:qsTr("Un pion de plus"),detail:qsTr("Mêmes pièces, un pion d’écart.")},
         {key:"exchange",name:qsTr("La qualité de plus"),detail:qsTr("Une tour contre une pièce légère.")},
@@ -55,7 +66,7 @@ TDialog {
     ]
     readonly property var tiers:[qsTr("Palier 1 : une pièce de plus, adversaire d’Elo 1400"),qsTr("Palier 2 : avantage décisif, Elo 1700"),qsTr("Palier 3 : avantage décisif, Elo 2000"),qsTr("Palier 4 : léger avantage, Elo 2300"),qsTr("Palier 5 : léger avantage, sans retenue")]
     property var won:[]
-    readonly property string kind:["","convert","hold","resist","random","mini","study","gain","scene"][tabs.currentIndex]
+    readonly property string kind:["","convert","hold","resist","random","mini","study","gain","scene","fortress"][tabs.currentIndex]
     // Le matériel, côté fort d'abord ; « draw » donne le camp qui se défend.
     readonly property var materials:[
         ["KPvK",qsTr("Roi et pion contre roi"),1],["KPPvKP",qsTr("Deux pions contre un"),1],["KQvKP",qsTr("Dame contre pion"),0],
@@ -111,6 +122,7 @@ TDialog {
             TTabButton {objectName:"studyTab";text:qsTr("Études")}
             TTabButton {objectName:"gainTab";text:qsTr("À gagner")}
             TTabButton {objectName:"sceneTab";text:qsTr("Scénarios")}
+            TTabButton {objectName:"fortressTab";text:qsTr("Forteresses")}
         }
         // Six onglets ne tiennent pas sur un téléphone.
         TComboBox {
@@ -125,17 +137,23 @@ TDialog {
                     :tabs.currentIndex===2?qsTr("Vous avez un peu moins : la nulle suffit.")
                     :tabs.currentIndex===3?qsTr("Une position perdue de vos bases. Tenez le plus longtemps possible : chaque coup compte pour votre record.")
                     :tabs.currentIndex===4?qsTr("Une position nouvelle à chaque fois, avec le matériel choisi. Les tables de finales garantissent qu’elle se gagne, ou se tient."):tabs.currentIndex===5?qsTr("De courtes parties pour apprendre à compter les temps et à coordonner ses pièces."):tabs.currentIndex===6?qsTr("Des études d’auteurs : les Blancs gagnent ou annulent contre toute apparence. Le moteur défend de toute sa force."):tabs.currentIndex===7?qsTr("La combinaison vient d’être jouée : il reste à gagner. Vingt positions par palier, toujours les mêmes, avec un adversaire de plus en plus fort.")
+                    :root.kind==="fortress"?qsTr("Moins de matériel, et pourtant rien à craindre si l’on ne bouge pas le mur. Tenez la nulle.")
                     :qsTr("Une situation type de vos bases, à peu près égale, à jouer jusqu’au bout. Ne pas perdre suffit ; gagner, c’est mieux.")}
             Label {visible:strength.visible;text:qsTr("Force")}
             TComboBox {id:strength;visible:root.kind!=="study"&&root.kind!=="gain";objectName:"exerciseStrength";implicitWidth:130*root.backend.preferences.uiScale;currentIndex:root.kind==="mini"?1:3
                 model:root.strengths.map(e=>e?qsTr("Elo %1").arg(e):qsTr("Sans retenue"))}
+        }
+        TCheckBox {
+            objectName:"endgameTables";visible:["","random","study","fortress"].includes(root.kind);text:qsTr("Jouer contre les tables de finales")
+            checked:!!root.backend.preferences.endgameTables;onToggled:root.backend.setPreference("endgameTables",checked)
+            ToolTip.visible:hovered;ToolTip.text:qsTr("Jusqu’à sept pièces, les tables répondent sans une erreur, donnent la distance au mat et signalent le coup qui change le résultat. Sans vos propres tables, elles sont lues sur Lichess.")
         }
         ScrollView {
             id:extra;visible:tabs.currentIndex>0;Layout.fillWidth:true;Layout.fillHeight:true;clip:true;contentWidth:availableWidth
             ColumnLayout {
                 width:extra.availableWidth-10;spacing:0
                 Rows {
-                    model:({convert:root.advantages,hold:root.advantages,resist:[{key:"any",name:qsTr("Une position perdue"),detail:""}],random:root.materials,mini:root.games,study:root.studies,scene:root.scenes,gain:root.won.map((t,i)=>({key:String(i),name:root.tiers[i],detail:controller.counted(qsTr("%1 gagnée(s) sur %2").arg(t.won).arg(t.count))}))})[root.kind]||[]
+                    model:({convert:root.advantages,hold:root.advantages,resist:[{key:"any",name:qsTr("Une position perdue"),detail:""}],random:root.materials,mini:root.games,study:root.studies,scene:root.scenes,fortress:root.fortresses,gain:root.won.map((t,i)=>({key:String(i),name:root.tiers[i],detail:controller.counted(qsTr("%1 gagnée(s) sur %2").arg(t.won).arg(t.count))}))})[root.kind]||[]
                     Entry {
                         required property var modelData
                         required property int index
@@ -145,6 +163,7 @@ TDialog {
                         onChosen:{
                             if(kind==="random"){root.searching=true;root.backend.requestRandomEndgame(modelData.material,modelData.goal,root.strengths[strength.currentIndex]);return}
                             if(kind==="gain"){root.backend.playWinning(Number(modelData.key));if(root.backend.state.playing)root.close();return}
+                            if(kind==="fortress"){root.backend.startEndgame("fortress:"+modelData.key,modelData.fen,false,"draw",0,root.strengths[strength.currentIndex]);root.close();return}
                             if(kind==="study"){root.backend.startEndgame(modelData.key,modelData.fen,modelData.white,modelData.goal,0);root.close();return}
                             if(kind!=="mini"){root.search(kind,modelData.key);return}
                             root.backend.startEndgame("mini:"+modelData.key,modelData.fen,modelData.white,modelData.goal,0,root.strengths[strength.currentIndex]);root.close()

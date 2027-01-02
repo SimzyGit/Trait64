@@ -67,6 +67,10 @@ ColumnLayout {width:repertoiresViewport.availableWidth;height:Math.max(repertoir
             TButton {text:qsTr("Exporter…");onClicked:{exportPgn.repertoireId=root.selectedId;exportPgn.open()}}
             TButton {objectName:"repertoireSheet";text:qsTr("Fiche à imprimer…");enabled:(root.detail.positions||0)>0;onClicked:{sheetFile.repertoireId=root.selectedId;sheetFile.open()}
                 ToolTip.visible:hovered;ToolTip.text:qsTr("Vos lignes sur une ou deux pages, à relire avant une ronde, et les positions que vous oubliez.")}
+            TButton {objectName:"pocketRepertoire";text:qsTr("Répertoire de poche…");enabled:(root.detail.positions||0)>0;onClicked:{pocketFile.repertoireId=root.selectedId;pocketFile.open()}
+                ToolTip.visible:hovered;ToolTip.text:qsTr("Un carnet au format A6, une petite page par ouverture, à glisser dans la poche.")}
+            TButton {objectName:"surprisePosition";text:qsTr("Test surprise");enabled:root.backend.repertoires.length>0;onClicked:surpriseDialog.ask()
+                ToolTip.visible:hovered;ToolTip.text:qsTr("Une position prise au hasard dans vos répertoires : quel coup avez-vous préparé ?")}
             TButton {objectName:"analyseRepertoire";Layout.fillWidth:true;Layout.maximumWidth:implicitWidth;text:qsTr("Analyser le répertoire");enabled:!!root.backend.analysisQueue.state.ready;onClicked:analysisDialog.open()}
             TButton {objectName:"planRepertoire";text:qsTr("Organiser…");enabled:(root.detail.positions||0)>0;onClicked:{planDialog.repertoireId=root.selectedId;planDialog.open()}
                 ToolTip.visible:hovered;ToolTip.text:qsTr("Vos lignes de la plus fréquente à la plus rare, un objectif de couverture, les autres ordres de coups, un plan B et l’historique.")}
@@ -221,6 +225,8 @@ ColumnLayout {width:repertoiresViewport.availableWidth;height:Math.max(repertoir
 }
     OpeningWheel {id:wheelDialog;objectName:"wheelDialog";parent:root.parent;backend:root.backend;onLineOpened:root.close()}
     Native.FileDialog {id:sheetFile;property double repertoireId:0;title:qsTr("Enregistrer la fiche");fileMode:Native.FileDialog.SaveFile;defaultSuffix:"pdf";nameFilters:["PDF (*.pdf)"];onAccepted:root.backend.exportRepertoireSheet(repertoireId,selectedFile.toString())}
+    Native.FileDialog {id:pocketFile;property double repertoireId:0;title:qsTr("Enregistrer le répertoire de poche");fileMode:Native.FileDialog.SaveFile;defaultSuffix:"pdf";nameFilters:["PDF (*.pdf)"];onAccepted:root.backend.exportPocketRepertoire(repertoireId,selectedFile.toString())}
+    SurprisePosition {id:surpriseDialog;objectName:"surpriseDialog";parent:root.parent;backend:root.backend;onPositionOpened:root.close()}
     RepertoirePlan {id:planDialog;objectName:"planDialog";parent:root.parent;backend:root.backend;onPositionOpened:root.close()}
     BeforeGame {id:quickDialog;objectName:"quickDialog";parent:root.parent;backend:root.backend;anyone:true}
     LearnLine {id:learnDialog;objectName:"learnDialog";parent:root.parent;backend:root.backend}

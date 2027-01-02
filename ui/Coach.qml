@@ -101,6 +101,7 @@ TDialog {
                     }
                 }
                 TButton { objectName: "giveHomework"; visible: root.items.length > 0; accent: true; text: qsTr("Enregistrer le devoir…"); enabled: heading.text.trim() !== ""; onClicked: saving.open() }
+                TButton { objectName: "printLesson"; visible: root.items.length > 0; text: qsTr("Fiche de séance à imprimer…"); onClicked: lesson.open() }
                 Label { visible: root.problem !== ""; Layout.fillWidth: true; wrapMode: Text.WordWrap; color: root.p.bad; text: root.problem }
                 RowLayout {
                     visible: !!root.student; Layout.fillWidth: true; Layout.topMargin: 8
@@ -144,6 +145,22 @@ TDialog {
                 }
             }
         }
+    }
+    TDialog {
+        id: lesson; objectName: "lessonDialog"; parent: Overlay.overlay; anchors.centerIn: parent; modal: true; standardButtons: Dialog.Close
+        title: qsTr("Fiche de séance"); width: Math.min(420, parent.width - 24)
+        ColumnLayout {
+            width: parent.width; spacing: 10
+            TTextField { id: lessonTitle; Layout.fillWidth: true; placeholderText: qsTr("Titre de la séance"); text: heading.text }
+            TTextArea { id: lessonGoal; Layout.fillWidth: true; Layout.minimumHeight: 70; wrapMode: TextArea.Wrap; placeholderText: qsTr("Ce que les élèves doivent retenir") }
+            RowLayout { Label { text: qsTr("Durée (minutes)") } TSpinBox { id: lessonMinutes; from: 5; to: 600; stepSize: 5; value: 60; Accessible.name: qsTr("Durée (minutes)") } }
+            TCheckBox { id: lessonSolutions; text: qsTr("Ajouter les solutions sur une page à part"); checked: true }
+            TButton { accent: true; text: qsTr("Créer le PDF…"); onClicked: lessonFile.open() }
+        }
+    }
+    Native.FileDialog {
+        id: lessonFile; title: qsTr("Enregistrer la fiche"); fileMode: Native.FileDialog.SaveFile; defaultSuffix: "pdf"; nameFilters: ["PDF (*.pdf)"]
+        onAccepted: { root.backend.exportLesson(selectedFile.toString(), {title: lessonTitle.text, goal: lessonGoal.text, minutes: lessonMinutes.value, solutions: lessonSolutions.checked, items: root.items}); lesson.close() }
     }
     Native.FileDialog { id: saving; title: qsTr("Enregistrer le devoir"); fileMode: Native.FileDialog.SaveFile; defaultSuffix: "t64d"; nameFilters: [qsTr("Devoir Trait64 (*.t64d)")]
         onAccepted: { root.problem = root.backend.giveHomework(root.chosen, heading.text, due.text.trim(), root.items, selectedFile.toString()); if (!root.problem) { root.items = []; heading.text = "" } } }

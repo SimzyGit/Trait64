@@ -105,12 +105,21 @@ void Controller::forgetEngineLines() {
     engineLines_.clear();
     heldEval_.clear();
 }
+void Controller::askEngineReply() {
+    // L'adversaire « humain » calcule moins loin à bas niveau : il voit les menaces
+    // immédiates, pas les combinaisons profondes.
+    const int elo = playElo();
+    const int depth = humanStyle() && elo > 0 && elo < 2600 ? std::clamp(elo / 150, 4, 17) : settings_.value("analysisDepth", 0).toInt();
+    engine_.analyse(qs(game_.nodes[node_].fen), positionCommand(), true, playMoveTime(), depth, game_.chess960);
+}
 void Controller::requestEngine() {
     askWitness();
     if (trainingActive() || playingOnline() || (away_ && !playing_))
         return;
     engine_.setSearchMoves(playing_ || threatActive() ? QStringList() : searchMoves());
     if (playing_) {
+        if (askTables())
+            return;
         auto b = game_.boardAt(node_);
         maiaTurn();
         if ((b.sideToMove() == chess::Color::WHITE) != humanWhite_ && (!maiaGame_.kind.isEmpty() || !playPersonaMove())) {
@@ -118,13 +127,7 @@ void Controller::requestEngine() {
                 playMaiaMove();
                 return;
             }
-            // L'adversaire « humain » calcule moins loin à bas niveau : il voit les menaces
-            // immédiates, pas les combinaisons profondes.
-            const int elo = playElo();
-            const int depth = humanStyle() && elo > 0 && elo < 2600 ? std::clamp(elo / 150, 4, 17)
-                                                                     : settings_.value("analysisDepth", 0).toInt();
-            engine_.analyse(qs(game_.nodes[node_].fen), positionCommand(), true, playMoveTime(), depth,
-                            game_.chess960);
+            askEngineReply();
         }
     } else if (analysis_) {
         // La menace : la même position, le trait rendu à l'adversaire. Ce que le moteur

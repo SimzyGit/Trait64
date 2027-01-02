@@ -28,6 +28,8 @@ TDialog {
         return (!words || (t.name + " " + t.city).toLowerCase().includes(words))
             && (!kind || (kind === "slow" ? t.cadence === "" : t.cadence === kind)) && (teams.checked || !t.team)
     })
+    // Le prochain des miens : celui que l'accueil compte à rebours.
+    readonly property var next: kept.filter(t => new Date(t.to) >= new Date(new Date().setHours(0, 0, 0, 0))).sort((a, b) => new Date(a.from) - new Date(b.from))[0] || null
     function day(date) { return new Date(date).toLocaleDateString(Qt.locale(uiLanguage), "d MMM") }
     title: qsTr("Tournois à venir")
     width: Math.min(760 * ui, parent.width - 32); height: Math.min(700 * ui, parent.height - 32)
@@ -47,6 +49,7 @@ TDialog {
         Flow {
             visible: root.mine; Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: 8
             TButton { objectName: "addTournament"; text: qsTr("Ajouter un tournoi…"); onClicked: plan.edit({}) }
+            TButton { objectName: "travelFile"; text: qsTr("Dossier à emporter…"); onClicked: travel_.prepare(root.next || {}) }
         }
         Flow {
             visible: !root.mine
@@ -107,6 +110,7 @@ TDialog {
             }
         }
     }
+    TravelFile { id: travel_; objectName: "travelDialog"; parent: Overlay.overlay; backend: root.backend }
     TDialog {
         id: plan; objectName: "tournamentPlan"; property var kept: ({})
         function edit(tournament) {
@@ -146,6 +150,17 @@ TDialog {
                         root.backend.keepTournament({id: plan.kept.id || "", name: planName.text, city: planCity.text, from: plan.day(planFrom.text), to: plan.day(planTo.text) || plan.day(planFrom.text),
                             cadence: plan.kept.cadence || "", registered: registered.checked, entry: entry.value, travel: travel.value, lodging: lodging.value})
                         plan.close()
+                    }
+                }
+                TButton { visible: !!plan.kept.id; text: qsTr("Dossier à emporter…"); onClicked: { plan.close(); travel_.prepare(plan.kept) } }
+                TButton {
+                    objectName: "planCountdown"; visible: !!plan.kept.id && new Date(plan.kept.from) > new Date(); text: qsTr("M’y préparer")
+                    ToolTip.visible: hovered; ToolTip.text: qsTr("Un compte à rebours sur l’accueil et un programme jour par jour jusqu’à la première ronde.")
+                    onClicked: {
+                        const old = root.p.programme || {}
+                        root.backend.setPreference("programme", {event: plan.kept.name.slice(0, 120), start: Qt.formatDate(new Date(), "yyyy-MM-dd"), date: Qt.formatDate(new Date(plan.kept.from), "yyyy-MM-dd"),
+                                                                 rhythm: old.rhythm || 5, minutes: old.minutes || 30, done: []})
+                        root.backend.message(qsTr("Le programme jusqu’à « %1 » est sur l’accueil.").arg(plan.kept.name), false); plan.close()
                     }
                 }
                 TButton { visible: !!plan.kept.id; text: qsTr("Retirer"); onClicked: { root.backend.dropTournament(plan.kept.id); plan.close() } }

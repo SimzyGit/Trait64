@@ -100,7 +100,12 @@ TDialog {
                     visible: !!root.current && root.current.system === "swiss" && root.current.pairings.length < root.current.rounds
                 }
                 TButton { objectName: "clubFullScreen"; text: qsTr("Plein écran"); onClicked: display.showFullScreen() }
-                TButton { text: qsTr("Imprimer…"); onClicked: pdfDialog.open() }
+                TButton { objectName: "clubPrint"; text: qsTr("Imprimer…"); onClicked: printMenu.popup() }
+                Menu { id: printMenu
+                    MenuItem { text: qsTr("La ronde et le classement…"); onTriggered: pdfDialog.open() }
+                    MenuItem { objectName: "clubSlips"; text: qsTr("Les feuilles de résultats…"); enabled: !!root.current && root.current.pairings.length > 0; onTriggered: slipsDialog.open() }
+                    MenuItem { objectName: "clubDiplomas"; text: qsTr("Les diplômes…"); onTriggered: diplomas.open() }
+                }
                 TButton { text: qsTr("Exporter…"); onClicked: exportMenu.popup() }
                 Menu { id: exportMenu
                     MenuItem { text: qsTr("Parties PGN…"); onTriggered: pgnDialog.open() }
@@ -215,6 +220,27 @@ TDialog {
         id: pdfDialog; title: qsTr("Imprimer la ronde"); fileMode: Native.FileDialog.SaveFile; defaultSuffix: "pdf"
         nameFilters: [qsTr("Documents PDF (*.pdf)")]
         onAccepted: root.backend.exportClubPdf(root.selected, root.shownRound, selectedFile.toString())
+    }
+    Native.FileDialog {
+        id: slipsDialog; title: qsTr("Imprimer les feuilles de résultats"); fileMode: Native.FileDialog.SaveFile; defaultSuffix: "pdf"
+        nameFilters: [qsTr("Documents PDF (*.pdf)")]
+        onAccepted: root.backend.exportResultSlips(root.selected, root.shownRound, selectedFile.toString())
+    }
+    Native.FileDialog {
+        id: diplomaFile; title: qsTr("Imprimer les diplômes"); fileMode: Native.FileDialog.SaveFile; defaultSuffix: "pdf"
+        nameFilters: [qsTr("Documents PDF (*.pdf)")]
+        onAccepted: { root.backend.exportDiplomas(root.selected, {first: everyone.checked ? 0 : first.value, signature: signature.text}, selectedFile.toString()); diplomas.close() }
+    }
+    TDialog {
+        id: diplomas; objectName: "clubDiplomaDialog"; anchors.centerIn: parent; modal: true; standardButtons: Dialog.Close
+        title: qsTr("Diplômes"); width: Math.min(380, root.width - 32)
+        ColumnLayout {
+            width: parent.width; spacing: 10
+            TCheckBox { id: everyone; text: qsTr("Un diplôme pour chaque joueur"); checked: true }
+            RowLayout { visible: !everyone.checked; Label { text: qsTr("Seulement les premiers") } TSpinBox { id: first; from: 1; to: 50; value: 3; Accessible.name: qsTr("Seulement les premiers") } }
+            TTextField { id: signature; Layout.fillWidth: true; placeholderText: qsTr("Signature (le club, l’arbitre…)") }
+            TButton { accent: true; text: qsTr("Créer le PDF…"); onClicked: diplomaFile.open() }
+        }
     }
     Native.FileDialog {
         id: trfDialog; title: qsTr("Exporter pour la FIDE"); fileMode: Native.FileDialog.SaveFile; defaultSuffix: "trf"
