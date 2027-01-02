@@ -70,7 +70,7 @@ SettingsPage {
             delegate:RowLayout {
                 required property int index; readonly property var modelData: tints.rows[index]
                 Layout.columnSpan:3;Layout.fillWidth:true
-                Label {text:controller.uiText(modelData.label);Layout.preferredWidth:180;wrapMode:Text.WordWrap}
+                Label {text:controller.uiText(modelData.label);Layout.preferredWidth:180;wrapMode:Text.Wrap}
                 TTextField {Layout.fillWidth:true;text:controller.preferences[modelData.key]||controller.preferences.background;onEditingFinished:controller.setPreference(modelData.key,text);selectByMouse:true;maximumLength:7}
                 Button {Layout.preferredWidth:46;implicitHeight:32
                     background:Rectangle {color:controller.preferences[modelData.key]||controller.preferences.background;radius:4;border.color:controller.preferences.foreground}
@@ -85,7 +85,7 @@ SettingsPage {
     TButton { Layout.fillWidth: page.width < 420; Layout.preferredWidth: page.width < 420 ? 1 : implicitWidth; objectName: "relief3d"; text: qsTr("Échiquier 3D : pièces en volume et plateau incliné"); onClicked: { controller.setPreference("pieceStyle", "relief"); controller.setPreference("boardTilt", 25) } }
     RowLayout {
         Layout.fillWidth: true; spacing: 12
-        Label {Layout.fillWidth:page.width<420;wrapMode:Text.WordWrap;text:qsTr("Déplacement des pièces")}
+        Label {Layout.fillWidth:page.width<420;wrapMode:Text.Wrap;text:qsTr("Déplacement des pièces")}
         TComboBox {id:moveSpeed;objectName:"moveSpeedControl";translateOptions:false;readonly property var times:[0,70,140,280,500];enabled:!controller.preferences.reduceMotion
             model:[qsTr("Immédiat"),qsTr("Vif"),qsTr("Normal"),qsTr("Lent"),qsTr("Très lent")]
             currentIndex:{let best=0;for(let i=1;i<times.length;++i)if(Math.abs(times[i]-controller.preferences.moveSpeed)<Math.abs(times[best]-controller.preferences.moveSpeed))best=i;return best}

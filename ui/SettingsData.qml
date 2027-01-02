@@ -18,7 +18,7 @@ SettingsPage {
     }
     ColumnLayout {
         visible: !page.panel.phone; Layout.fillWidth: true; spacing: 12
-        Label { Layout.fillWidth: true; Layout.topMargin: 6; wrapMode: Text.WordWrap; font.weight: Font.DemiBold; text: qsTr("Copie sur une clé USB") }
+        Label { Layout.fillWidth: true; Layout.topMargin: 6; wrapMode: Text.Wrap; font.weight: Font.DemiBold; text: qsTr("Copie sur une clé USB") }
         SettingsPage.Hint {
             objectName: "usbState"
             text: !page.usb.folder ? qsTr("Choisissez un dossier sur une clé ou un disque externe : votre bibliothèque y est copiée dès que vous le branchez.")
@@ -42,7 +42,7 @@ SettingsPage {
     SettingsPage.Heading { text: qsTr("Bases et ouvertures") }
         RowLayout {
         Layout.fillWidth: true; spacing: 12
-        Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;text:qsTr("Longueur de l’arbre des ouvertures")}
+        Label {Layout.fillWidth:true;wrapMode:Text.Wrap;text:qsTr("Longueur de l’arbre des ouvertures")}
             TComboBox {objectName:"treePlies";translateOptions:false;enabled:!controller.busy;readonly property var steps:[20,40,60]
                 model:[qsTr("10 coups"),qsTr("20 coups"),qsTr("30 coups")];currentIndex:{controller.busy;return Math.max(0,steps.indexOf(controller.treePlies()))}
                 onActivated:controller.setTreePlies(steps[currentIndex])

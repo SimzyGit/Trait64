@@ -17,17 +17,17 @@ SettingsPage {
         Accessible.role:Accessible.CheckBox;Accessible.checked:on;onClicked:controller.setPreference("fontFamily",on?"IBM Plex Sans":"OpenDyslexic")}
     RowLayout {
         Layout.fillWidth: true; spacing: 12
-        Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: qsTr("Taille du texte") }
+        Label { Layout.fillWidth: true; wrapMode: Text.Wrap; text: qsTr("Taille du texte") }
         TSpinBox { objectName: "fontScaleControl"; Accessible.name: qsTr("Taille du texte"); from: 90; to: 150; stepSize: 10; value: Math.round(page.p.fontScale * 100); textFromValue: v => v + " %"; onValueModified: controller.setPreference("fontScale", value / 100) }
     }
     RowLayout {
         Layout.fillWidth: true; spacing: 12
-        Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; text: qsTr("Taille de l’interface") }
+        Label { Layout.fillWidth: true; wrapMode: Text.Wrap; text: qsTr("Taille de l’interface") }
         TSpinBox { objectName: "uiScaleControl"; Accessible.name: qsTr("Taille de l’interface"); from: 90; to: 125; stepSize: 5; value: Math.round(page.p.uiScale * 100); textFromValue: v => v + " %"; onValueModified: controller.setPreference("uiScale", value / 100) }
     }
     RowLayout {
         Layout.fillWidth: true; spacing: 12
-        Label { Layout.fillWidth: true; text: qsTr("Densité") }
+        Label { Layout.fillWidth: true; wrapMode: Text.Wrap; text: qsTr("Densité") }
         TComboBox { objectName: "densityControl"; translateOptions: false; model: [qsTr("Confortable"), qsTr("Compacte")]; currentIndex: page.p.density === "compact" ? 1 : 0
                     onActivated: controller.setPreference("density", currentIndex === 1 ? "compact" : "comfortable") }
     }
@@ -46,7 +46,7 @@ SettingsPage {
             delegate:RowLayout {
                 required property int index; readonly property var modelData: tints.rows[index]
                 Layout.columnSpan:3;Layout.fillWidth:true
-                Label {text:controller.uiText(modelData.label);Layout.preferredWidth:180;wrapMode:Text.WordWrap}
+                Label {text:controller.uiText(modelData.label);Layout.preferredWidth:180;wrapMode:Text.Wrap}
                 TTextField {Layout.fillWidth:true;text:controller.preferences[modelData.key]||controller.preferences.background;onEditingFinished:controller.setPreference(modelData.key,text);selectByMouse:true;maximumLength:7}
                 Button {Layout.preferredWidth:46;implicitHeight:32
                     background:Rectangle {color:controller.preferences[modelData.key]||controller.preferences.background;radius:4;border.color:controller.preferences.foreground}

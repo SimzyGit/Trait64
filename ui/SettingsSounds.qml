@@ -30,9 +30,9 @@ SettingsPage {
         TButton {text:qsTr("Écouter");enabled:controller.preferences.sounds&&controller.preferences.soundVolume>0
                  onClicked:controller.previewSound(controller.preferences.soundTheme)}
     }
-    Label {visible:soundTheme.shown>=soundTheme.keys.length;Layout.fillWidth:true;wrapMode:Text.WordWrap;color:controller.preferences.muted
+    Label {visible:soundTheme.shown>=soundTheme.keys.length;Layout.fillWidth:true;wrapMode:Text.Wrap;color:controller.preferences.muted
         text:qsTr("Sons lus dans %1, en WAV ou MP3, sous les noms de Trait64 (move, capture, check, castle, promote, mate), de Lichess (Move, Capture, Checkmate) ou de Chess.com (move-self, capture, move-check, castle, promote, game-end). Ceux qui manquent restent en bois.").arg(controller.preferences.soundTheme)}
-    Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;color:controller.preferences.muted
+    Label {Layout.fillWidth:true;wrapMode:Text.Wrap;color:controller.preferences.muted
         text:qsTr("Les sons standard de Lichess et ceux de Chess.com ne sont pas libres : Trait64 ne peut pas les fournir. Choisissez le dossier où vous les avez, par exemple celui de l’extension Lichess Tools.")}
     SettingsPage.Heading { text: qsTr("Voix et gestes") }
     SettingsPage.Toggle { key: "announceMoves"; text: qsTr("Annoncer les coups à voix haute") }

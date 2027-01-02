@@ -24,19 +24,19 @@ SettingsPage {
             TButton {required property var modelData;objectName:"effort-"+modelData[0];text:modelData[1];accent:controller.preferences.effort===modelData[0];onClicked:controller.setEffort(modelData[0])}
         }
     }
-    Label {Layout.fillWidth:true;wrapMode:Text.WordWrap;color:page.p.muted;font.pixelSize:Math.round(11*controller.preferences.textScale)
+    Label {Layout.fillWidth:true;wrapMode:Text.Wrap;color:page.p.muted;font.pixelSize:Math.round(11*controller.preferences.textScale)
         text:qsTr("Économe : un quart des cœurs, peu de mémoire, l’analyse s’arrête à la profondeur 22. Équilibré : la moitié des cœurs. Maximum : tout sauf un cœur. Le moteur se met en pause quand la fenêtre est réduite.")}
     GridLayout {columns:page.width>700*page.p.textScale?4:2;columnSpacing:14;rowSpacing:10;Layout.fillWidth:true
-        Label {text:qsTr("Fils de calcul");color:page.p.muted;ToolTip.visible:threadsHover.hovered;ToolTip.text:qsTr("Votre processeur offre %1 cœurs.").arg(controller.preferences.cpuCores);HoverHandler {id:threadsHover}}
+        SettingsPage.Name {text:qsTr("Fils de calcul");ToolTip.visible:threadsHover.hovered;ToolTip.text:qsTr("Votre processeur offre %1 cœurs.").arg(controller.preferences.cpuCores);HoverHandler {id:threadsHover}}
         TSpinBox {from:1;to:1024;value:controller.preferences.threads;onValueModified:controller.setPreference("threads",value)}
-        Label {text:qsTr("Mémoire (Mio)");color:page.p.muted;ToolTip.visible:hashHover.hovered;ToolTip.text:qsTr("Table de hachage du moteur. Votre machine dispose de %1 Mio.").arg(Math.round(controller.preferences.memoryMb));HoverHandler {id:hashHover}}
+        SettingsPage.Name {text:qsTr("Mémoire (Mio)");ToolTip.visible:hashHover.hovered;ToolTip.text:qsTr("Table de hachage du moteur. Votre machine dispose de %1 Mio.").arg(Math.round(controller.preferences.memoryMb));HoverHandler {id:hashHover}}
         TSpinBox {from:16;to:262144;stepSize:64;value:controller.preferences.hash;onValueModified:controller.setPreference("hash",value)}
-        Label {text:qsTr("Variantes");color:page.p.muted} TSpinBox {objectName:"multiPV";from:1;to:100;editable:true;value:controller.preferences.multiPV;onValueModified:controller.setPreference("multiPV",value)}
-        Label {text:qsTr("Niveau de jeu");color:page.p.muted} TSpinBox {from:0;to:20;value:controller.preferences.skill;onValueModified:controller.setPreference("skill",value)}
-        Label {text:qsTr("Réflexion (ms)");color:page.p.muted} TSpinBox {from:100;to:10000;stepSize:100;value:controller.preferences.moveTime;onValueModified:controller.setPreference("moveTime",value)}
+        SettingsPage.Name {text:qsTr("Variantes")} TSpinBox {objectName:"multiPV";from:1;to:100;editable:true;value:controller.preferences.multiPV;onValueModified:controller.setPreference("multiPV",value)}
+        SettingsPage.Name {text:qsTr("Niveau de jeu")} TSpinBox {from:0;to:20;value:controller.preferences.skill;onValueModified:controller.setPreference("skill",value)}
+        SettingsPage.Name {text:qsTr("Réflexion (ms)")} TSpinBox {from:100;to:10000;stepSize:100;value:controller.preferences.moveTime;onValueModified:controller.setPreference("moveTime",value)}
     }
-    Label {text:qsTr("Le niveau concerne le jeu contre Stockfish. L’analyse utilise sa pleine force.\nLes réglages sont appliqués au démarrage du moteur.");color:page.p.muted;font.pixelSize:Math.round(11*controller.preferences.textScale);wrapMode:Text.WordWrap;Layout.fillWidth:true}
-    RowLayout {Label {text:qsTr("Profondeur d’analyse");color:page.p.muted} TSpinBox {objectName:"analysisDepth";from:0;to:99;value:controller.preferences.analysisDepth;onValueModified:controller.setPreference("analysisDepth",value)
+    Label {text:qsTr("Le niveau concerne le jeu contre Stockfish. L’analyse utilise sa pleine force.\nLes réglages sont appliqués au démarrage du moteur.");color:page.p.muted;font.pixelSize:Math.round(11*controller.preferences.textScale);wrapMode:Text.Wrap;Layout.fillWidth:true}
+    RowLayout {Layout.fillWidth:true;SettingsPage.Name {text:qsTr("Profondeur d’analyse")} TSpinBox {objectName:"analysisDepth";from:0;to:99;value:controller.preferences.analysisDepth;onValueModified:controller.setPreference("analysisDepth",value)
                 // 0 : le moteur creuse tant qu'on regarde la position.
                 // Le texte affiché est une liaison à part : le SpinBox de Qt 6.4 ne
                 // recalcule pas son texte quand la langue change, et « no limit »

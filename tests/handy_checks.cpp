@@ -4,6 +4,7 @@
 #include "controller.h"
 #include <QDir>
 #include <QFile>
+#include <QFontDatabase>
 #include <QQmlApplicationEngine>
 #include <QQmlComponent>
 #include <QQmlContext>
@@ -195,7 +196,12 @@ QQuickItem *shown(QQuickItem *root, const QString &name) {
 
 // Le panneau : chaque onglet s'ouvre, tient dans sa largeur, et la recherche les fouille tous.
 void panel(Controller &c, bool phone) {
-    c.setPreference("touch", phone);
+    qputenv("T64_MOBILE", phone ? "1" : "0"); // les commandes à la taille du doigt
+    // La plus large des polices proposées, agrandie : ce qui tient avec elle tient avec celles du système.
+    const auto family = c.preferences()["fontFamily"];
+    c.setPreference("fontFamily", "OpenDyslexic");
+    check(c.preferences()["fontFamily"] == "OpenDyslexic", "The widest font is chosen");
+    c.setPreference("fontScale", 1.15);
     QStringList warnings;
     QQmlApplicationEngine view;
     QObject::connect(&view, &QQmlEngine::warnings, &view, [&](const QList<QQmlError> &found) {
@@ -276,6 +282,9 @@ void panel(Controller &c, bool phone) {
             if (qstrcmp(name, "upcomingDialog") != 0)
                 QMetaObject::invokeMethod(found, "close");
         }
+    c.setPreference("fontFamily", family);
+    c.setPreference("fontScale", 1.0);
+    qunsetenv("T64_MOBILE");
     for (const auto &warning : std::as_const(warnings))
         qWarning("%s", qPrintable(warning));
     check(warnings.isEmpty(), "No warning from these windows");
@@ -310,6 +319,7 @@ Connections {
 } // namespace
 
 int handyChecks(const QString &folder) {
+    QFontDatabase::addApplicationFont(QString(T64_TEST_DATA) + "/../assets/fonts/OpenDyslexic-Regular.otf");
     Controller c(folder + "/pratique");
     QObject::connect(&c, &Controller::message, [](const QString &text, bool error) { if (error) qInfo("erreur : %s", qPrintable(text)); });
     c.setPreference("reviewAfterGame", false);

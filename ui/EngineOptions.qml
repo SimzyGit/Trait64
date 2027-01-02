@@ -8,7 +8,7 @@ ColumnLayout {
     required property var backend
     Layout.fillWidth: true
     spacing: 8
-    Label { text: qsTr("Options déclarées par le moteur"); font.bold: true }
+    Label { Layout.fillWidth: true; wrapMode: Text.Wrap; text: qsTr("Options déclarées par le moteur"); font.bold: true }
     Label {
         Layout.fillWidth: true
         wrapMode: Text.WordWrap

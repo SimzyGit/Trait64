@@ -8,7 +8,7 @@ SettingsPage {
     SettingsPage.Heading { text: qsTr("Bilan de partie") }
     RowLayout {
         visible: judge.useful; Layout.fillWidth: true; spacing: 12
-        Label { text: qsTr("Moteur des bilans") }
+        SettingsPage.Name { Layout.minimumWidth: Math.min(implicitWidth, 110 * page.p.textScale); text: qsTr("Moteur des bilans"); color: page.p.foreground }
         EnginePicker { id: judge; Layout.fillWidth: true }
     }
     SettingsPage.Toggle { key: "smartReview"; text: qsTr("Insister où ça bouge"); hint: qsTr("Le second passage cherche plus loin aux moments où l’évaluation change, et moins longtemps quand rien ne se passe ou que la partie est décidée.") }
