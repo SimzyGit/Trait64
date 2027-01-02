@@ -906,6 +906,22 @@ int main(int argc, char **argv) {
                              .arg(r[1], r[2], r[4], r[0], r[3]);
             evening.importGames(t64::parsePgn(night.toStdString()));
             const auto lived = evening.personalStats({"Moi"}, QDate(2026, 11, 20));
+            {
+                // Une partie sans date n'est ni la plus récente, ni des quatre-vingt-dix derniers jours.
+                t64::Database undated(dir.path() + "/undated.t64db");
+                undated.importGames(t64::parsePgn(
+                    "[White \"Moi\"]\n[Black \"A\"]\n[Result \"1-0\"]\n[Date \"????.??.??\"]\n[WhiteElo \"900\"]\n"
+                    "[TimeControl \"180+0\"]\n\n1.e4 e5 1-0\n\n[White \"Moi\"]\n[Black \"B\"]\n[Result \"1-0\"]\n"
+                    "[Date \"2026.11.10\"]\n[WhiteElo \"1500\"]\n[TimeControl \"180+0\"]\n\n1.d4 d5 1-0\n\n"));
+                const auto known = undated.personalStats({"Moi"}, QDate(2026, 11, 20))["cadences"].toList().first().toMap();
+                check(known["games"] == 2 && known["rating"] == 1500 && known["history"].toList().size() == 1,
+                      "An undated game does not set the current rating");
+                t64::StatsFilter recent;
+                recent.days = 90;
+                check(undated.personalStats({"Moi"}, QDate(2026, 11, 20), recent)["cadences"].toList().first().toMap()["games"] == 1,
+                      "Nor does it count among the recent ones");
+                check(undated.recentRating({"Moi"}, 1) == 1500, "Nor in a player's recent rating");
+            }
             const auto blitz = lived["cadences"].toList().first().toMap();
             const auto habits = lived["habits"].toMap();
             int hourGames = 0;

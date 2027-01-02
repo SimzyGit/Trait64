@@ -731,7 +731,7 @@ QVariantList Database::search(const QString &query, const QString &result, bool 
         }
     for (const auto &key : QStringList{"dateFrom", "dateTo"})
         if (!filters.value(key).toString().isEmpty()) {
-            statement += key == "dateFrom" ? " AND g.date>=?" : " AND g.date<=?";
+            statement += key == "dateFrom" ? " AND g.date>=? AND g.date<':'" : " AND g.date<=?";
             args << filters[key].toString();
         }
     if (filters.value("afterId").toLongLong() > 0) {

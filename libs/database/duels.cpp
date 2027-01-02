@@ -208,7 +208,7 @@ QVariantMap Database::latestDuel(const QStringList &mine, const QStringList &his
     const auto marks = [](const QStringList &names) { return " COLLATE NOCASE IN (" + QStringList(names.size(), "?").join(',') + ")"; };
     QSqlQuery q(db_);
     q.prepare("SELECT id,date,result FROM games WHERE +deleted=0 AND white" + marks(white ? mine : his) + " AND black" +
-              marks(white ? his : mine) + " AND date>=? ORDER BY date DESC,id DESC LIMIT 1");
+              marks(white ? his : mine) + " AND date>=? AND date<':' ORDER BY date DESC,id DESC LIMIT 1");
     for (const auto *names : {white ? &mine : &his, white ? &his : &mine})
         for (const auto &name : *names)
             q.addBindValue(name);

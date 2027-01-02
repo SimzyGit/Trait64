@@ -128,7 +128,7 @@ static std::vector<Played> playedBy(const QSqlDatabase &db, const QStringList &n
     const QString marks = QStringList(names.size(), "?").join(',');
     QString where;
     if (filter.months > 0)
-        where += " AND +g.date>=?";
+        where += " AND +g.date>=? AND +g.date<':'";
     const QString online = "(g.site LIKE '%lichess%' OR g.site LIKE '%chess.com%')";
     if (filter.place != GameSlice::Anywhere)
         where += (filter.place == GameSlice::Online ? " AND " : " AND NOT ") + online;

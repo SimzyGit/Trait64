@@ -30,7 +30,7 @@ QVariantMap Database::sliceReport(const QStringList &names, const GameSlice &sli
         return {{"games", 0}};
     QString where;
     if (!slice.from.isEmpty())
-        where += " AND +g.date>=?";
+        where += " AND +g.date>=? AND +g.date<':'";
     if (!slice.to.isEmpty())
         where += " AND +g.date<=?";
     const QString online = "(g.site LIKE '%lichess%' OR g.site LIKE '%chess.com%')";

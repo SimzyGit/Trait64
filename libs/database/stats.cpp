@@ -136,7 +136,7 @@ constexpr qint64 sessionGap = 45 * 60;
 // et l'écart entre les classements d'un site à l'autre.
 QVariantMap timeline(std::vector<Played> &games, QVariantList &cadenceRows) {
     for (auto &g : games)
-        g.order = g.date.left(10) + u'\t' +
+        g.order = g.date.left(10).replace(u'?', u'0') + u'\t' + // sans date : avant les autres
                   (g.start.isValid() ? g.start.toString(Qt::ISODate) : g.date + QString::number(g.round).rightJustified(3, u'0'));
     std::ranges::stable_sort(games, {}, &Played::order);
     struct Track {
@@ -167,7 +167,8 @@ QVariantMap timeline(std::vector<Played> &games, QVariantList &cadenceRows) {
     for (const auto &g : games) {
         auto &t = tracks[g.cadence];
         if (g.rating > 0) {
-            t.months[g.date.left(7)] = g.rating;
+            if (!g.date.left(7).contains(u'?'))
+                t.months[g.date.left(7)] = g.rating;
             if (g.rating > t.peak)
                 t.peak = g.rating, t.peakDate = g.date;
             if (!t.low || g.rating < t.low)
@@ -390,7 +391,7 @@ QVariantMap Database::personalStats(const QStringList &names, const QDate &today
         "white_moves,white_blunders+white_mistakes,black_moves,black_blunders+black_mistakes FROM games "
         "LEFT JOIN game_reviews ON game=id WHERE +deleted=0 AND "
         "(white COLLATE NOCASE IN (" +
-        marks.join(',') + ") OR black COLLATE NOCASE IN (" + marks.join(',') + ")) ORDER BY date,id");
+        marks.join(',') + ") OR black COLLATE NOCASE IN (" + marks.join(',') + ")) ORDER BY replace(date,'?','0'),id");
     for (int i = 0; i < 2; ++i)
         for (const auto &n : names)
             q.addBindValue(n);
@@ -437,7 +438,7 @@ QVariantMap Database::personalStats(const QStringList &names, const QDate &today
         const auto cadence = cadenceOf(header);
         const auto ending = endingOf(header, q.value(9).toString(), result);
         const int gap = mine > 0 && theirs > 0 ? theirs - mine : noGap;
-        if ((filter.side && (filter.side > 0) != white) || (!since.isEmpty() && date < since) ||
+        if ((filter.side && (filter.side > 0) != white) || (!since.isEmpty() && (date < since || date.startsWith(u'?'))) ||
             (!filter.cadence.isEmpty() && filter.cadence != cadence) ||
             (!filter.ending.isEmpty() && filter.ending != ending) ||
             (!filter.strength.isEmpty() &&
@@ -976,7 +977,7 @@ QVariantMap Database::crossStats(const QStringList &names, const QString &rows, 
         const int mine = q.value(white ? 4 : 5).toInt(), theirs = q.value(white ? 5 : 4).toInt();
         const int gap = mine > 0 && theirs > 0 ? theirs - mine : noGap;
         const QString strength = gap == noGap ? "" : gap > 100 ? "stronger" : gap < -100 ? "weaker" : "equal";
-        if ((filter.side && (filter.side > 0) != white) || (!since.isEmpty() && date < since) ||
+        if ((filter.side && (filter.side > 0) != white) || (!since.isEmpty() && (date < since || date.startsWith(u'?'))) ||
             (!filter.cadence.isEmpty() && filter.cadence != cadenceOf(header)) ||
             (!filter.ending.isEmpty() && filter.ending != endingOf(header, q.value(8).toString(), result)) ||
             (!filter.strength.isEmpty() && filter.strength != strength))

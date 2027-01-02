@@ -33,8 +33,8 @@ int Database::recentElo(const QStringList &names) const {
     QString latest;
     for (const auto *side : {"white", "black"}) {
         QSqlQuery q(db_);
-        q.prepare(QString("SELECT %1_elo,date FROM games WHERE deleted=0 AND %1=? AND %1_elo>0 "
-                          "ORDER BY date DESC LIMIT 1").arg(QLatin1String(side)));
+        q.prepare(QString("SELECT %1_elo,replace(date,'?','0') AS day FROM games WHERE deleted=0 AND %1=? AND %1_elo>0 "
+                          "ORDER BY day DESC LIMIT 1").arg(QLatin1String(side)));
         for (const auto &name : names) {
             q.bindValue(0, name);
             require(q.exec(), q.lastError().text());
@@ -167,7 +167,7 @@ int Database::recentRating(const QStringList &names, int games) const {
     // AVG porte sur toute la sous-requête : on borne d'abord aux dernières parties classées.
     q.prepare("SELECT AVG(elo) FROM (SELECT elo FROM (SELECT CASE WHEN white" + in +
               " THEN white_elo ELSE black_elo END elo,date,id FROM games WHERE +deleted=0 AND (white" + in +
-              " OR black" + in + ")) WHERE elo>0 ORDER BY date DESC,id DESC LIMIT ?)");
+              " OR black" + in + ")) WHERE elo>0 ORDER BY replace(date,'?','0') DESC,id DESC LIMIT ?)");
     for (int i = 0; i < 3; ++i)
         for (const auto &n : names)
             q.addBindValue(n);

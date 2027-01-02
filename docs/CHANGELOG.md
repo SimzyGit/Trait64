@@ -42,6 +42,7 @@
 - **Widget Révision** sur Android : la carte due du jour sur l'écran d'accueil.
 - **Catalogue des téléchargements** : titres, descriptions et licences traduits dans les quinze langues ; les erreurs venues du cœur du logiciel s'affichent au moins en anglais.
 - **Petits écrans** : plus aucune fenêtre ne déborde sous son bouton « Fermer », dans les quinze langues ; un contrôle automatique le vérifie.
+- **Parties sans date** : elles ne fixent plus le classement du moment et n'entrent plus dans « les 90 derniers jours ».
 
 ## Version 1.19.0 — janvier 2027
 
