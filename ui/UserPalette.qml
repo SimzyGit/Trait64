@@ -6,12 +6,11 @@ import QtQuick
 
 Palette {
     readonly property var chosen: controller.preferences
-    readonly property color accent: chosen.accentColor
     window: chosen.background; windowText: chosen.foreground
     base: chosen.panel; text: chosen.foreground
     button: chosen.panel; buttonText: chosen.foreground
     mid: chosen.line; midlight: chosen.line; shadow: chosen.line; alternateBase: chosen.raised
-    highlight: accent; highlightedText: contrast(accent)
+    highlight: chosen.accentColor; highlightedText: contrast(Qt.color(chosen.accentColor))
     placeholderText: chosen.muted
     dark: chosen.muted; light: chosen.foreground; brightText: chosen.foreground
     // Le groupe « désactivé » ne suit pas les lignes ci-dessus : sans elles, un bouton grisé

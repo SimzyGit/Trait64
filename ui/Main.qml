@@ -321,24 +321,25 @@ ApplicationWindow {
     palette: paint
     Palette {
         id: paint
+        // `win.` partout : ici, `light` et `accent` seuls seraient ceux de la palette.
         onChanged: Qt.callLater(win.repaint)
-        window: bg; windowText: fg; base: panel; text: fg
-        button: panel; buttonText: fg; mid: line
-        alternateBase: raised; highlight: accent; highlightedText: contrast(accent)
-        placeholderText: muted
+        window: win.bg; windowText: win.fg; base: win.panel; text: win.fg
+        button: win.panel; buttonText: win.fg; mid: win.line
+        alternateBase: win.raised; highlight: win.accent; highlightedText: win.contrast(win.accent)
+        placeholderText: win.muted
         // Le groupe « désactivé » ne suit pas les lignes ci-dessus : en thème sombre, un bouton
         // grisé (pendant un import, par exemple) se peignait en blanc, son texte illisible.
-        disabled.window: bg; disabled.windowText: muted; disabled.base: panel; disabled.text: muted
-        disabled.button: panel; disabled.buttonText: fg; disabled.mid: line; disabled.alternateBase: raised
+        disabled.window: win.bg; disabled.windowText: win.muted; disabled.base: win.panel; disabled.text: win.muted
+        disabled.button: win.panel; disabled.buttonText: win.fg; disabled.mid: win.line; disabled.alternateBase: win.raised
         // « light » et « dark » sont des nuances de surface, pas des couleurs de texte : le
         // thème Basic s'en sert comme fond du survol des menus. Affectés au texte, ils
         // peignaient l'entrée survolée en noir sur noir — ou en blanc sur blanc en thème
         // sombre —, rendant illisible ce que l'on désignait.
-        dark: Qt.darker(panel, light ? 1.12 : 1.4)
-        light: Qt.rgba(accent.r, accent.g, accent.b, .16)
-        midlight: raised
-        shadow: line
-        brightText: light ? "#ffffff" : "#101010"
+        dark: Qt.darker(win.panel, win.light ? 1.12 : 1.4)
+        light: Qt.rgba(win.accent.r, win.accent.g, win.accent.b, .16)
+        midlight: win.raised
+        shadow: win.line
+        brightText: win.light ? "#ffffff" : "#101010"
     }
     function repaint() { palette = paint }
     color: bg
