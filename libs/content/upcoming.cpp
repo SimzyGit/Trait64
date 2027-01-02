@@ -64,12 +64,14 @@ QByteArray tournamentEvent(const QVariantMap &tournament) {
         return out + row + "\r\n";
     };
     const auto day = [&](const char *key, int more) { return tournament[key].toDate().addDays(more).toString("yyyyMMdd").toLatin1(); };
+    bool official = false; // un tournoi ajouté à la main n'a pas de numéro FIDE
+    tournament["id"].toString().toLongLong(&official);
     return "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Trait64//FR\r\nBEGIN:VEVENT\r\n" +
            line("UID", "fide-" + tournament["id"].toString() + "@trait64") +
            "DTSTAMP:" + QDateTime::currentDateTimeUtc().toString("yyyyMMdd'T'HHmmss'Z'").toLatin1() + "\r\n" +
            "DTSTART;VALUE=DATE:" + day("from", 0) + "\r\nDTEND;VALUE=DATE:" + day("to", 1) + "\r\n" + // le jour de fin est exclu
            line("SUMMARY", tournament["name"].toString()) + line("LOCATION", tournament["city"].toString()) +
-           "URL:https://ratings.fide.com/tournament_information.phtml?event=" + tournament["id"].toString().toLatin1() + "\r\n" +
+           (official ? "URL:https://ratings.fide.com/tournament_information.phtml?event=" + tournament["id"].toString().toLatin1() + "\r\n" : QByteArray()) +
            "BEGIN:VALARM\r\nACTION:DISPLAY\r\n" + line("DESCRIPTION", tournament["name"].toString()) +
            "TRIGGER:-P7D\r\nEND:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
 }

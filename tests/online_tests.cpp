@@ -13,6 +13,7 @@
 #include "remotefolder.h"
 #include "syzygy.h"
 #include "syzygy_download.h"
+#include "season.h"
 #include "upcoming.h"
 #include <QAtomicInt>
 #include <QCoreApplication>
@@ -305,6 +306,24 @@ int main(int argc, char **argv) {
             check(rows.size() == 2 && first["name"] == "Rapide de Foix" && first["cadence"] == "rapid" && first["team"].toBool() &&
                       second["cadence"] == "blitz" && second["days"].toInt() == 7,
                   "Upcoming tournaments are read, soonest first");
+            {
+                // Un classement recopié d'une page, et la fiche d'un joueur dans un tournoi.
+                const auto pasted = t64::pastedRatings("Date\tElo\n01/09/2025\t1710 F\nsept. 2024 : 1650\n2026-01-01 1745 1700\nAoût 2024 1620\nDécembre 2026\nSolde 12,50 1999\n");
+                check(pasted.size() == 4 && pasted.first().toMap()["month"] == "2024-08" && pasted.value(1).toMap()["rating"].toInt() == 1650 &&
+                          pasted.value(2).toMap()["month"] == "2025-09" && pasted.last().toMap()["rating"].toInt() == 1745,
+                      "A pasted rating history is read whatever its layout");
+                check(t64::playerSheetAddress("http://chess-results.com/tnr123.aspx?lan=18&art=9&fed=FRA&snr=7") == "https://chess-results.com/tnr123.aspx?lan=1&art=9&snr=7" &&
+                          t64::playerSheetAddress("https://chess-results.com.evil.org/tnr1.aspx?snr=7").isEmpty() && t64::playerSheetAddress("https://chess-results.com/tnr1.aspx").isEmpty(),
+                      "Only a player's own sheet can be watched");
+                const QByteArray sheet = "<h2>Open d&#39;été</h2><table><tr><td>x</td></tr><tr><th>Rd.</th><th>Bo.</th><th>SNo</th><th></th><th>Name</th><th>Rtg</th><th>Pts.</th><th>Res.</th></tr>"
+                    "<tr><td>1</td><td>12</td><td>40</td><td></td><td><a href=x>Petit, Paul</a></td><td>1650</td><td>1</td><td><div class=\"FarbewT\"></div></td><td>1</td></tr>"
+                    "<tr><td>2</td><td>7</td><td>9</td><td>FM</td><td>Grand, Anne</td><td>2210</td><td>1</td><td><div class=\"FarbesT\"></div></td><td></td></tr></table> Round 2 on 2027/01/02 at 10:10";
+                const auto pairing = t64::lastPairing(sheet);
+                check(pairing["round"].toInt() == 2 && pairing["board"].toInt() == 7 && pairing["opponent"] == "Grand, Anne" && pairing["elo"].toInt() == 2210 &&
+                          pairing["colour"] == "black" && !pairing["done"].toBool() && pairing["event"] == "Open d'été" && pairing["when"] == "2027-01-02T10:10" &&
+                          t64::lastPairing("<tr><td>1</td></tr>").isEmpty(),
+                      "The next pairing is read from the player's sheet");
+            }
             const auto event = t64::tournamentEvent({{"id", "7"}, {"name", "Open d’été, phase 1; " + QString(80, QChar(0xE9))}, {"city", "Agen"},
                                                      {"from", QDate(2027, 1, 30)}, {"to", QDate(2027, 1, 31)}});
             bool folded = true;

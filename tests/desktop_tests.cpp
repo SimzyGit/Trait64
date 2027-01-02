@@ -1843,6 +1843,50 @@ int main(int argc, char **argv) {
                 check(c.clubPlayerHistory("a").size() == 1 && c.clubPlayerHistory("a").first().toMap()["tournament"] == "Open du club",
                       "A member's card lists their club tournaments");
                 c.removeClubTournament(0);
+                {
+                    // Ses tournois retenus, la ronde guettée, l'Elo national recopié, la fiche d'un tournoi.
+                    c.keepTournament({{"id", "42"}, {"name", "Open"}, {"from", QDate(2027, 4, 2)}, {"to", QDate(2027, 4, 5)}, {"entry", 60}, {"travel", -5}});
+                    c.keepTournament({{"id", "42"}, {"name", "Open d'avril"}, {"from", QDate(2027, 4, 2)}, {"to", QDate(2027, 4, 1)}, {"lodging", 90}, {"registered", true}});
+                    c.keepTournament({{"name", "Sans date"}});
+                    const auto kept = c.myTournaments();
+                    check(kept.size() == 1 && kept[0].toMap()["name"] == "Open d'avril" && kept[0].toMap()["to"].toDate() == QDate(2027, 4, 2) &&
+                              kept[0].toMap()["lodging"].toInt() == 90,
+                          "A kept tournament replaces itself");
+                    c.dropTournament("42");
+                    check(c.myTournaments().isEmpty(), "A kept tournament can be dropped");
+                    check(!c.watchPairings("https://example.org/tnr1.aspx?snr=2").isEmpty() && c.pairingWatch()["url"].toString().isEmpty(),
+                          "Only chess-results sheets are watched");
+                    const auto sheet = [&](const char *rows) {
+                        QFile file(dir.path() + "/sheet.html");
+                        check(file.open(QIODevice::WriteOnly) && file.write(QByteArray("<h2>Open</h2><table><tr><th>Rd.</th><th>Bo.</th><th>Name</th><th>Rtg</th><th>Res.</th></tr>") + rows) > 0, "A sheet to read");
+                    };
+                    sheet("<tr><td>3</td><td>4</td><td>Rival, Jean</td><td>1900</td><td><div class='FarbesT'></div></td><td></td></tr>");
+                    qputenv("T64_PAIRINGS", QUrl::fromLocalFile(dir.path() + "/sheet.html").toEncoded());
+                    QStringList told;
+                    const auto heard = QObject::connect(&c, &Controller::roundPaired, [&](const QString &text) { told << text; });
+                    check(c.watchPairings("https://chess-results.com/tnr1.aspx?lan=18&snr=2").isEmpty(), "A player's sheet is watched");
+                    check(waitUntil([&] { return c.pairingWatch()["round"].toInt() == 3; }, 5000) && told.size() == 1 && told[0].contains("Rival, Jean (1900)") &&
+                              c.nextRoundText().value(1).contains("Rival, Jean"),
+                          "A new pairing becomes the next round");
+                    c.stopWatchingPairings();
+                    c.setPreference("nextRound", QVariantMap());
+                    QObject::disconnect(heard);
+                    qunsetenv("T64_PAIRINGS");
+                    check(c.pairingWatch()["url"].toString().isEmpty(), "The watch stops");
+                    {
+                        QSettings profiles;
+                        profiles.setValue("profiles", QVariantList{QVariantMap{{"name", "Moi"}}});
+                        check(!c.pasteNationalHistory(0, "rien du tout").isEmpty() && c.pasteNationalHistory(0, "01/09/2026 1710\n01/10/2026 1735").isEmpty() &&
+                                  c.profiles().first().toMap()["nationalHistory"].toList().size() == 2 && c.pasteNationalHistory(0, "").isEmpty() &&
+                                  !c.profiles().first().toMap().contains("nationalHistory"),
+                              "A pasted national history joins the profile, and leaves it");
+                        profiles.remove("profiles");
+                    }
+                    c.exportTournamentSheet(0, {{"event", "Open <été>"}, {"start", "2027.04.02"}, {"end", "2027.04.05"}, {"score", 1.5}, {"games", 2}, {"wins", 1}, {"draws", 1}, {"performance", 1900},
+                                                {"change", -3.2}, {"rounds", QVariantList{QVariantMap{{"round", "1"}, {"opponent", "A & B"}, {"points", .5}, {"id", 1}, {"white", true}, {"colored", true}}}}},
+                                            QUrl::fromLocalFile(dir.path() + "/tournoi.pdf").toString());
+                    check(waitUntil([&] { return QFileInfo(dir.path() + "/tournoi.pdf").size() > 2000; }, 5000), "A tournament prints on one page");
+                }
                 check(c.createClubTournament("Coupe", "knockout", 0, "A 2000\nB 1900\nC 1800\nD 1700\nE 1600").isEmpty() &&
                           c.clubTournaments().first().toMap()["rounds"].toInt() == 3,
                       "A cup has the rounds its field needs");

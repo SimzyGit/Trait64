@@ -75,7 +75,7 @@ void Controller::writeOpeningStudy() {
     for (int at = node_; at > 0; at = game_.nodes[size_t(at)].parent)
         lead.insert(lead.begin(), game_.nodes[size_t(at)].uci);
     const auto start = game_.nodes[0].fen;
-    const auto opening = state_["opening"].toString();
+    const auto opening = state_.value("opening").toString();
     const int notation = frenchNotation();
     struct Written {
         t64::Game game;

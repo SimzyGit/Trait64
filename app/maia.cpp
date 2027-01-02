@@ -294,7 +294,7 @@ void Controller::lookMistakes() {
         nodes << row["node"];
     }
     const int elo = humanLevel();
-    if (peers_["elo"] == elo && peers_["nodes"].toList() == nodes)
+    if (peers_["elo"] == elo && peers_.value("nodes").toList() == nodes)
         return;
     peers_ = {{"elo", elo}, {"nodes", nodes}, {"rows", QVariantList()}};
     emit peersChanged();
@@ -316,7 +316,7 @@ void Controller::lookMistakes() {
             return a.toMap()["found"].toDouble() > b.toMap()["found"].toDouble();
         });
         QMetaObject::invokeMethod(this, [this, rows, nodes, elo] {
-            if (peers_["elo"] != elo || peers_["nodes"].toList() != nodes)
+            if (peers_["elo"] != elo || peers_.value("nodes").toList() != nodes)
                 return;
             peers_["rows"] = rows;
             emit peersChanged();

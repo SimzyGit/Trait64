@@ -45,12 +45,12 @@ QString Controller::homeFederation() const {
 
 void Controller::fetchTournaments(const QString &federation) {
     const auto known = std::ranges::any_of(kFederations, [&](const char *code) { return federation == QLatin1String(code); });
-    if (!known || upcoming_["running"].toBool())
+    if (!known || upcoming_.value("running").toBool())
         return;
     settings_.setValue("tournamentFederation", federation);
     // Une fois par heure suffit : la liste bouge peu, et le serveur est à tout le monde.
     if (upcoming_["federation"] == federation && !upcoming_.contains("error") &&
-        upcoming_["at"].toDateTime().secsTo(QDateTime::currentDateTime()) < 3600)
+        upcoming_.value("at").toDateTime().secsTo(QDateTime::currentDateTime()) < 3600)
         return;
     upcoming_ = {{"running", true}, {"federation", federation}};
     emit upcomingChanged();

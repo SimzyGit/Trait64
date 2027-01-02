@@ -328,6 +328,14 @@ QVariantMap Controller::explainReview(int index, bool alternative) const {
         require(index >= 0 && index < review_.size(), "Sélectionnez un coup analysé.");
         const auto row = review_[index].toMap();
         require(!row["played"].toString().isEmpty(), "Relancez le bilan pour obtenir les suites.");
+        return explainRow(row, alternative);
+    } catch (const std::exception &e) {
+        return {{"available", false}, {"error", QString::fromUtf8(e.what())}};
+    }
+}
+// `row` : {fen, variant960, played, reply, best}, les suites en UCI.
+QVariantMap Controller::explainRow(const QVariantMap &row, bool alternative) const {
+    try {
         QStringList line =
             (alternative ? row["best"].toString() : row["played"].toString() + " " + row["reply"].toString())
                 .split(' ', Qt::SkipEmptyParts);

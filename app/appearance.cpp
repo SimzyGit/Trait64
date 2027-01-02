@@ -203,6 +203,9 @@ QVariantMap Controller::preferences() const {
                          {"nightAnalysis", false},
                          {"reviewNewGames", false},
                          {"nightHour", 2},
+                         {"nightEnd", 7},
+                         {"nightPower", true},
+                         {"witnessEngine", ""},
                          {"nightGames", 50},
                          {"uciOptions", QVariantMap()},
                          // Mesurées sur la machine : une valeur fixe n'utilisait qu'une
@@ -534,7 +537,7 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
         const QMap<QString, QPair<int, int>> limits{{"threads", {1, 1024}},     {"hash", {16, 262144}},
                                                     {"multiPV", {1, 100}},      {"skill", {0, 20}},
                                                     {"playElo", {0, 4000}},     {"humanElo", {0, 2600}},     {"coordinatesBest", {0, 1000}},     {"moveTime", {100, 10000}},
-                                                    {"analysisDepth", {0, 99}}, {"dailyGoal", {1, 1000}}, {"reminderHour", {0, 23}}, {"moveSpeed", {0, 800}}, {"recallTarget", {70, 97}}, {"nightHour", {0, 23}}, {"boardTilt", {0, 40}}, {"nightGames", {1, 500}},
+                                                    {"analysisDepth", {0, 99}}, {"dailyGoal", {1, 1000}}, {"reminderHour", {0, 23}}, {"moveSpeed", {0, 800}}, {"recallTarget", {70, 97}}, {"nightHour", {0, 23}}, {"nightEnd", {0, 23}}, {"boardTilt", {0, 40}}, {"nightGames", {1, 500}},
                                                     {"importWorkers", {1, 8}},  {"soundVolume", {0, 100}},
                                                     {"playRepertoire", {0, std::numeric_limits<int>::max()}}};
         QVariant clean = value;
@@ -560,7 +563,7 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
             clean = QStringList{"mine", "white", "black"}.contains(value.toString()) ? value.toString() : QString("all");
         } else if (key == "playRule") {
             clean = QStringList{"tiring", "generous", "attacker", "trapper", "defender"}.contains(value.toString()) ? value.toString() : QString();
-        } else if (key == "reviewEngine" || key == "playEngine") {
+        } else if (key == "reviewEngine" || key == "playEngine" || key == "witnessEngine") {
             clean = value.toString().left(4096);
         } else if (key == "playPersona") {
             clean = value.toString().simplified().left(100);
@@ -714,6 +717,10 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
         }
         if (key == "enginePath")
             emit engineChanged();
+        if (key == "witnessEngine") {
+            askWitness();
+            emit engineChanged();
+        }
         if (key == "bookPath") {
             openBook();
             refresh();

@@ -505,9 +505,10 @@ void Controller::setWindowAway(bool away) {
     away_ = away;
     if (!analysis_ || playing_)
         return;
-    if (away)
+    if (away) {
         engine_.stop();
-    else
+        askWitness();
+    } else
         requestEngine();
 }
 void Controller::onApplicationState(Qt::ApplicationState state) {

@@ -98,13 +98,13 @@ void Controller::cancelPreparation() {
 }
 void Controller::playPreparedMove(const QString &uci) {
     try {
-        if (trainingActive() || busy_ || preparation_["running"].toBool() ||
+        if (trainingActive() || busy_ || preparation_.value("running").toBool() ||
             t64::positionKey(game_.nodes[node_].fen) !=
-                t64::positionKey(preparation_["fen"].toString().toStdString()))
+                t64::positionKey(preparation_.value("fen").toString().toStdString()))
             throw std::runtime_error(
                 "Recalculez les statistiques depuis la position actuelle hors entraînement.");
         bool found = false;
-        for (const auto &row : preparation_["rows"].toList())
+        for (const auto &row : preparation_.value("rows").toList())
             found |= row.toMap()["uci"] == uci;
         if (!found)
             throw std::runtime_error("Cette suite n’appartient pas aux résultats affichés.");
@@ -115,7 +115,7 @@ void Controller::playPreparedMove(const QString &uci) {
 }
 void Controller::exportPreparation(const QString &url) {
     try {
-        if (preparation_["running"].toBool() || preparation_["rows"].toList().empty())
+        if (preparation_.value("running").toBool() || preparation_.value("rows").toList().empty())
             throw std::runtime_error("Calculez des statistiques avant leur export.");
         const auto path = localPath(url);
         db_->validateOutputPath(path);
@@ -128,11 +128,11 @@ void Controller::exportPreparation(const QString &url) {
         const QStringList keys{"san",        "count", "white",    "draw",   "black",
                                "averageElo", "rated", "lastYear", "example"};
         auto quote = [](QString value) { return '"' + value.replace('"', "\"\"") + '"'; };
-        for (const auto &row : preparation_["rows"].toList()) {
+        for (const auto &row : preparation_.value("rows").toList()) {
             QStringList fields{quote(QString::fromUtf8(
-                                   QJsonDocument(QJsonObject::fromVariantMap(preparation_["filters"].toMap()))
+                                   QJsonDocument(QJsonObject::fromVariantMap(preparation_.value("filters").toMap()))
                                        .toJson(QJsonDocument::Compact))),
-                               quote(preparation_["fen"].toString())};
+                               quote(preparation_.value("fen").toString())};
             for (const auto &key : keys)
                 fields << quote(row.toMap()[key].toString());
             bytes += fields.join(';').toUtf8() + '\n';
@@ -227,7 +227,7 @@ void Controller::buildOpeningReport(const QStringList &speeds) {
     cancelReport_ = std::make_shared<std::atomic_bool>(false);
     reportPending_ = false;
     const auto path = db_->path(), fen = QString::fromStdString(game_.nodes[node_].fen);
-    const auto name = state_["opening"].toString();
+    const auto name = state_.value("opening").toString();
     const auto generation = reportGeneration_;
     const auto canceled = cancelReport_;
     const auto stamp = reportStamp();
@@ -265,7 +265,7 @@ void Controller::requestPositionGames() {
         return;
     }
     positionGamesPending_ = false;
-    if (positionGames_["fen"] == fen && !positionGames_["running"].toBool() &&
+    if (positionGames_["fen"] == fen && !positionGames_.value("running").toBool() &&
         positionGames_["stamp"] == reportStamp())
         return;
     const auto generation = ++positionGamesGeneration_;

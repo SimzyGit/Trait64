@@ -122,8 +122,8 @@ void Controller::servePuzzle(const QString &theme, const QString &source) {
             finishTraining();
         const int rating = settings_.value("puzzleRating", 1500).toInt();
         QVariantMap next;
-        if (rushActive() && !rush_["ids"].toList().isEmpty()) {
-            const auto ids = rush_["ids"].toList();
+        if (rushActive() && !rush_.value("ids").toList().isEmpty()) {
+            const auto ids = rush_.value("ids").toList();
             if (rushSeen_.size() >= ids.size()) {
                 endRush(tr("Plus de puzzles disponibles."));
                 return;
@@ -134,7 +134,7 @@ void Controller::servePuzzle(const QString &theme, const QString &source) {
         } else if (rushActive()) {
             // Chaque puzzle résolu monte la barre de 60 points, à partir de 600 ; jamais
             // deux fois le même puzzle dans une course.
-            const int target = std::min(2900, 600 + 60 * rush_["score"].toInt());
+            const int target = std::min(2900, 600 + 60 * rush_.value("score").toInt());
             for (const int spread : {80, 200, 500}) {
                 for (const auto id : db_->pickPuzzles(12, target, spread, {}, "lichess"))
                     if (!rushSeen_.contains(id)) {
@@ -289,7 +289,7 @@ bool Controller::acceptPuzzleMate(const QString &uci) {
 void Controller::finishPuzzle() {
     if (rushActive()) {
         // En course, une erreur a déjà fait passer au suivant : ici, le puzzle est résolu.
-        rush_["score"] = rush_["score"].toInt() + 1;
+        rush_["score"] = rush_.value("score").toInt() + 1;
         recordRushAttempt(true);
         emit puzzlesChanged();
         QTimer::singleShot(250, this, [this, id = puzzleId_] {
@@ -338,7 +338,7 @@ void Controller::finishPuzzle() {
                                      : tr("Manqué · %1/%2 du cycle.").arg(series["index"].toInt()).arg(size));
         return;
     }
-    const int difficulty = puzzle_["rating"].toInt();
+    const int difficulty = puzzle_.value("rating").toInt();
     const double expected = 1.0 / (1.0 + std::pow(10.0, (difficulty - before) / 400.0));
     const int after =
         std::clamp(int(std::lround(before + 32 * ((success ? 1.0 : 0.0) - expected))), 100, 3500);
@@ -534,8 +534,8 @@ void Controller::continueDuel() {
     auto duel = rush_.value("duel").toMap();
     if (rushActive() || duel.isEmpty() || duel["turn"].toInt() != 1)
         return;
-    const auto ids = rush_["ids"].toList();
-    launchRush(rush_["seconds"].toInt(), ids);
+    const auto ids = rush_.value("ids").toList();
+    launchRush(rush_.value("seconds").toInt(), ids);
     if (rushActive()) {
         rush_["duel"] = duel;
         emit puzzlesChanged();
@@ -583,7 +583,7 @@ void Controller::tickRush() {
         rushTimer_.stop();
         return;
     }
-    if (QDateTime::currentMSecsSinceEpoch() >= rush_["deadline"].toLongLong())
+    if (QDateTime::currentMSecsSinceEpoch() >= rush_.value("deadline").toLongLong())
         endRush(tr("Temps écoulé !"));
     else
         emit puzzlesChanged();
@@ -592,10 +592,10 @@ void Controller::tickRush() {
 // Une erreur en course : le puzzle est perdu, le suivant arrive aussitôt ; à la troisième,
 // la course s'arrête.
 void Controller::rushMiss() {
-    rush_["errors"] = rush_["errors"].toInt() + 1;
+    rush_["errors"] = rush_.value("errors").toInt() + 1;
     trainingComplete_ = true;
     recordRushAttempt(false);
-    if (rush_["errors"].toInt() >= 3) {
+    if (rush_.value("errors").toInt() >= 3) {
         endRush(tr("Trois erreurs."));
         return;
     }
@@ -619,7 +619,7 @@ void Controller::recordRushAttempt(bool success) {
 
 void Controller::endRush(const QString &why) {
     rushTimer_.stop();
-    const int score = rush_["score"].toInt(), seconds = rush_["seconds"].toInt();
+    const int score = rush_.value("score").toInt(), seconds = rush_.value("seconds").toInt();
     rush_["active"] = false;
     trainingComplete_ = true;
     auto duel = rush_.value("duel").toMap();

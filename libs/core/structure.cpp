@@ -167,4 +167,59 @@ std::vector<StructureChange> structureChanges(const chess::Board &before, const 
     }
     return result;
 }
+std::string routeTo(const chess::Board &board, bool white, const std::string &move) {
+    if (move.size() < 2)
+        return {};
+    const auto side = white ? chess::Color::WHITE : chess::Color::BLACK;
+    if (move.starts_with("O-O")) {
+        const std::string rank = white ? "1" : "8";
+        return "e" + rank + (move.starts_with("O-O-O") ? "c" : "g") + rank;
+    }
+    if (move[0] >= 'a' && move[0] <= 'h') { // un pion
+        const auto x = move.find('x');
+        const auto target = move.substr(x == std::string::npos ? 0 : x + 1, 2);
+        if (target.size() < 2 || target[1] < '1' || target[1] > '8')
+            return {};
+        const int back = white ? -1 : 1;
+        for (int rank = target[1] - '1' + back, step = 0; rank > 0 && rank < 7 && step < (x == std::string::npos ? 3 : 1); rank += back, ++step) {
+            const auto from = chess::Square(rank * 8 + (move[0] - 'a'));
+            if (board.at(from) == chess::Piece(chess::PieceType::PAWN, side))
+                return std::string(from) + target;
+        }
+        return {};
+    }
+    const auto type = chess::PieceType(std::string_view(move).substr(0, 1));
+    const auto name = move.substr(move.size() - 2);
+    if (type == chess::PieceType::NONE || name[0] < 'a' || name[0] > 'h' || name[1] < '1' || name[1] > '8')
+        return {};
+    const auto goal = chess::Square(name);
+    const auto reach = [&](chess::Square from) -> chess::Bitboard {
+        const auto seen = type == chess::PieceType::KNIGHT   ? chess::attacks::knight(from)
+                          : type == chess::PieceType::BISHOP ? chess::attacks::bishop(from, board.occ())
+                          : type == chess::PieceType::ROOK   ? chess::attacks::rook(from, board.occ())
+                          : type == chess::PieceType::QUEEN  ? chess::attacks::queen(from, board.occ())
+                                                             : chess::attacks::king(from);
+        return seen & ~board.us(side);
+    };
+    std::string best;
+    int shortest = 5; // au-delà de quatre coups, ce n'est plus une manœuvre
+    auto pieces = board.pieces(type, side);
+    while (pieces) {
+        const auto from = chess::Square(pieces.pop());
+        chess::Bitboard known = chess::Bitboard::fromSquare(from), edge = known;
+        for (int steps = 1; steps < shortest && edge; ++steps) {
+            chess::Bitboard next;
+            while (edge)
+                next |= reach(chess::Square(edge.pop()));
+            edge = next & ~known;
+            known |= next;
+            if (known.check(goal.index())) {
+                shortest = steps;
+                best = std::string(from) + name;
+                break;
+            }
+        }
+    }
+    return best;
+}
 } // namespace t64

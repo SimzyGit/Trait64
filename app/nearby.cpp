@@ -168,7 +168,7 @@ void Controller::startNearbyDuel(int seconds) {
             race_ = {};
             return;
         }
-        race_.deadline = rush_["deadline"].toLongLong();
+        race_.deadline = rush_.value("deadline").toLongLong();
         for (auto it = nearbyGuests_.cbegin(); it != nearbyGuests_.cend(); ++it)
             race_.runners[it.key()].fen = race_.puzzles.front().fen;
         QTimer::singleShot(race_.deadline - QDateTime::currentMSecsSinceEpoch() + 500, this, [this, ends = race_.deadline] {
@@ -265,10 +265,10 @@ QJsonObject Controller::nearbyState(const QString &guest) const {
                     {"seat", seated ? "mine" : nearbySeat_.isEmpty() ? "free" : "taken"},
                     {"game", game},
                     {"result", QString::fromStdString(game_.tags.count("Result") ? game_.tags.at("Result") : "*")},
-                    {"white", state_["whiteName"].toString()},
-                    {"black", state_["blackName"].toString()},
-                    {"whiteClock", clocks ? state_["whiteClock"].toString() : QString()},
-                    {"blackClock", clocks ? state_["blackClock"].toString() : QString()},
+                    {"white", state_.value("whiteName").toString()},
+                    {"black", state_.value("blackName").toString()},
+                    {"whiteClock", clocks ? state_.value("whiteClock").toString() : QString()},
+                    {"blackClock", clocks ? state_.value("blackClock").toString() : QString()},
                     {"whiteTurn", board.sideToMove() == chess::Color::WHITE},
                     {"flipped", nearbyMode_ == "play" ? nearbyHostWhite_ : flipped_},
                     {"light", preferences()["boardLight"].toString()},

@@ -21,6 +21,10 @@ TDialog {
     readonly property var verdicts: compared ? (backend.review, backend.ownAnalysis(white)) : []
     readonly property var symbols: [{nag: 1, text: "!", help: qsTr("bon coup")}, {nag: 3, text: "!!", help: qsTr("coup brillant")}, {nag: 5, text: "!?", help: qsTr("coup intéressant")},
                                     {nag: 6, text: "?!", help: qsTr("je doutais")}, {nag: 2, text: "?", help: qsTr("erreur, je crois")}, {nag: 4, text: "??", help: qsTr("gaffe, je crois")}]
+    // L'avis sur la position, à donner avant que le moteur ne donne le sien.
+    readonly property var verdictSigns: [{nag: 18, text: "+−", help: qsTr("les Blancs gagnent")}, {nag: 16, text: "±", help: qsTr("les Blancs sont nettement mieux")}, {nag: 14, text: "⩲", help: qsTr("les Blancs sont un peu mieux")},
+                                         {nag: 10, text: "=", help: qsTr("égalité")}, {nag: 15, text: "⩱", help: qsTr("les Noirs sont un peu mieux")}, {nag: 17, text: "∓", help: qsTr("les Noirs sont nettement mieux")}, {nag: 19, text: "−+", help: qsTr("les Noirs gagnent")}]
+    readonly property int judged: verdicts.filter(v => v.judged).length
     title: qsTr("Mon analyse, avant le moteur")
     anchors.centerIn: parent; modal: true; standardButtons: Dialog.Close
     width: Math.min(880, parent.width - 32); height: Math.min(650, parent.height - 32)
@@ -37,11 +41,13 @@ TDialog {
         case "seen": return qsTr("Bien vu : %1 centipions perdus.").arg(row.loss)
         case "worry": return qsTr("Doute inutile : le coup tenait.")
         case "overrated": return qsTr("Vous l’aimiez, il perd %1 centipions.").arg(row.loss)
+        case "judged": return qsTr("Position bien jugée.")
+        case "misjudged": return qsTr("Position mal jugée : vous l’estimiez %1.").arg((verdictSigns.find(s => s.nag === row.position) || {}).text || "")
         case "missed": return qsTr("Passé inaperçu : %1 centipions perdus.").arg(row.loss)
         }
         return qsTr("Bon coup, confirmé.")
     }
-    readonly property var tints: ({seen: "#3f8f5a", good: "#3f8f5a", worry: controller.preferences.caution, overrated: controller.preferences.bad, missed: controller.preferences.bad})
+    readonly property var tints: ({seen: "#3f8f5a", good: "#3f8f5a", judged: "#3f8f5a", misjudged: controller.preferences.caution, worry: controller.preferences.caution, overrated: controller.preferences.bad, missed: controller.preferences.bad})
     ColumnLayout {
         anchors.fill: parent; spacing: 10
         Label {
@@ -82,6 +88,24 @@ TDialog {
                             onClicked: root.mark(modelData.nag)
                         }
                     }
+                }
+                Flow {
+                    visible: !root.compared; Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: 4
+                    Repeater {
+                        model: 7
+                        TButton {
+                            required property int index
+                            readonly property var sign: root.verdictSigns[index]
+                            objectName: "ownPosition" + sign.nag; text: sign.text; implicitWidth: 40 * root.ui
+                            enabled: root.step > 0; accent: root.here.position === sign.nag
+                            ToolTip.visible: hovered; ToolTip.text: sign.help; Accessible.name: sign.help
+                            onClicked: root.mark(sign.nag)
+                        }
+                    }
+                }
+                Label {
+                    objectName: "ownJudged"; visible: root.compared && !root.running && root.judged > 0; Layout.fillWidth: true; wrapMode: Text.WordWrap
+                    text: root.backend.counted(qsTr("Vous avez bien jugé %1 position(s) sur %2.").arg(root.verdicts.filter(v => v.judged && v.off < 2).length).arg(root.judged))
                 }
                 ScrollView {
                     visible: !root.compared; Layout.fillWidth: true; Layout.preferredHeight: 84 * root.ui

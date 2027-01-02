@@ -181,6 +181,48 @@ int main(int argc, char **argv) {
             const auto anyone = shelf.likelyPositions(wide, {});
             check(anyone.size() == 2 && anyone[0].toMap()["answers"].toStringList() == QStringList{"f1b5"},
                   "Against a stranger, the library's habits decide");
+
+            // Organiser : les lignes par fréquence, le second choix, les autres chemins, l'histoire.
+            const auto plan = shelf.repertoirePlan(wide);
+            const auto lines = plan["lines"].toList();
+            check(lines.size() == 2 && lines[0].toMap()["sans"].toStringList() == QStringList({"e4", "e5", "Nf3", "Nc6", "Bb5"}) &&
+                      lines[0].toMap()["chance"].toDouble() > lines[1].toMap()["chance"].toDouble() && !plan["cut"].toBool(),
+                  "The lines come from the most played to the rarest");
+            shelf.save(t64::parsePgn("1.Nf3 Nc6 2.e4 e5 3.Bb5 *").at(0));
+            shelf.save(t64::parsePgn("[White \"Y\"]\n1.Nf3 Nc6 2.e4 e5 3.Bb5 *").at(0));
+            const auto orders = shelf.moveOrders(wide);
+            check(orders.size() == 1 && orders[0].toMap()["count"].toInt() == 2 && orders[0].toMap()["sans"].toStringList() == QStringList({"Nf3", "Nc6", "e4", "e5"}),
+                  "Another way into a prepared position is found");
+            const auto root = shelf.repertoire(wide)["root"].toString();
+            for (int i = 0; i < 12; ++i)
+                shelf.save(t64::parsePgn("[White \"D" + std::to_string(i) + "\"]\n[WhiteElo \"2500\"]\n[BlackElo \"2500\"]\n[Result \"1-0\"]\n1.d4 d5 2.c4 1-0").at(0));
+            const auto backup = shelf.backupMoves(wide);
+            check(!backup.isEmpty() && backup[0].toMap()["fen"] == root && backup[0].toMap()["second"].toMap()["uci"] == "d2d4" &&
+                      backup[0].toMap()["second"].toMap()["score"].toInt() == 100 && !backup[0].toMap()["ready"].toBool(),
+                  "The library offers a second choice");
+            const auto strong = shelf.strongLine(root, 2400);
+            check(strong.size() == 3 && strong[2].toMap()["san"] == "c4" && strong[0].toMap()["total"].toInt() == 12 && shelf.strongLine(root, 2700).isEmpty(),
+                  "The strong players' line is followed to its end");
+            const auto other = shelf.createRepertoire("Autre", true, t64::parsePgn("1.d4 d5 2.c4 e6 3.Nc3 *").at(0));
+            check(shelf.borrowMoves(wide, other, root) == 5 && shelf.repertoirePlan(wide)["lines"].toList().size() == 3 &&
+                      shelf.repertoirePlan(wide)["lines"].toList().last().toMap()["reserve"].toBool() && shelf.borrowMoves(wide, other, root) == 0,
+                  "Moves taken from another repertoire bring their replies, behind one's own");
+            rejects([&] { shelf.borrowMoves(wide, wide, root); });
+            shelf.editRepertoireMove(wide, root, "d2d4", "Plus calme", true);
+            shelf.removeRepertoireMove(wide, root, "d2d4");
+            const auto history = shelf.repertoireHistory(wide);
+            check(history.size() == 1 && history[0].toMap()["added"].toInt() == 14 && history[0].toMap()["removed"].toInt() >= 1 && history[0].toMap()["changed"].toInt() == 1 &&
+                      history[0].toMap()["changes"].toList()[0].toMap()["san"] == "d4",
+                  "The day's changes are written down");
+
+            // Questions libres et parties à montrer.
+            const auto asked = shelf.crossStats({"D0", "D1"}, "colour", "length");
+            check(asked["rows"].toStringList() == QStringList{"white"} && asked["columns"].toStringList() == QStringList{"020"} && asked["cells"].toList()[0].toList()[0].toMap()["games"].toInt() == 2 &&
+                      asked["cells"].toList()[0].toList()[0].toMap()["score"].toDouble() == 100,
+                  "Two criteria cross in a table");
+            check(shelf.crossStats({"D0"}, "strength", "")["columns"].toStringList() == QStringList{"all"}, "One criterion is enough");
+            rejects([&] { shelf.crossStats({"D0"}, "deleted", ""); });
+            check(shelf.interestingGames({}).isEmpty(), "Without a review no game is ranked");
         }
         const auto beforeCancel = db.exportRepertoire(id).pgn();
         const auto reviewsBefore = db.repertoireWeaknesses(id);

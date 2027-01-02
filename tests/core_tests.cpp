@@ -1483,6 +1483,12 @@ int main() {
                       t64::clockSeconds("[%eval 0.3]") < 0 && t64::clockSeconds("[%clk x]") < 0,
                   "Clock comments are read in hours, minutes and seconds");
             {
+                const auto board = t64::checkedBoard("r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3");
+                check(t64::routeTo(board, true, "Nc3") == "b1c3" && t64::routeTo(board, true, "O-O") == "e1g1" && t64::routeTo(board, true, "d4") == "d2d4" &&
+                          t64::routeTo(board, false, "Nf6") == "g8f6" && t64::routeTo(board, false, "cxd4").empty() && t64::routeTo(board, true, "Zz9").empty(),
+                      "A plan starts from the piece that gets there first");
+            }
+            {
                 // Pendule : 3 minutes au départ, les Blancs tombent sous 18 s et y gaffent.
                 auto timed = t64::parsePgn("1. e4 {[%clk 0:03:00]} e5 {[%clk 0:03:00]} 2. Nf3 {[%clk 0:00:15]} "
                                            "Nc6 {[%clk 0:02:50]} 3. Bb5 {[%clk 0:00:09]} *");

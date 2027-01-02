@@ -177,6 +177,8 @@ class Database {
     // Même bilan, découpé par mois, du plus récent au plus ancien. Sert à comparer le
     // joueur à sa propre progression plutôt qu'à une référence extérieure.
     QVariantList reviewHistory(const QStringList &names, int months = 12) const;
+    // La précision des deux camps dans ces parties, si elles sont passées en revue : id → [Blancs, Noirs].
+    QVariantMap accuracies(const QList<qint64> &ids) const;
     // L'étalonnage de la force estimée : chaque camp d'une partie passée en revue, avec
     // son Elo et au moins quinze coups mesurés, donne un point (précision, Elo).
     std::vector<std::pair<double, double>> accuracyEloSamples(int limit = 20000) const;
@@ -266,6 +268,7 @@ class Database {
         QString key, fen, uci, engine, bestSan;
         double score = 0, best = 0;
     };
+    void logRepertoire(qint64 id, int kind, int count, const QString &fen, const QString &san);
     void keepVerdict(qint64 repertoire, const Verdict &verdict);
     std::vector<Verdict> unjudgedMoves(qint64 repertoire, const QString &engine) const;
     // Les coups jugés par un autre moteur, ou par une autre version : à rejuger.
@@ -276,6 +279,25 @@ class Database {
     QVariantMap repertoireExam(qint64 id) const;
     // Les positions du répertoire à revoir avant de jouer ces noms : [{fen, chance, sans, path, answers}].
     QVariantList likelyPositions(qint64 repertoire, const QStringList &names, int most = 10) const;
+    // Ses lignes, de la plus fréquente à la plus rare : {root, coverage, cut, gaps (repertoireGaps),
+    // lines : [{sans, moves, fen, chance, due, missed, reserve (passe par un second choix)}]}.
+    QVariantMap repertoirePlan(qint64 id) const;
+    // Les autres ordres de coups qui mènent à ses positions : [{fen, moves, sans, count, total, game}].
+    QVariantList moveOrders(qint64 id, int most = 30) const;
+    // Un second choix par position fréquente : [{fen, chance, main, second : {uci, san, games, score}, ready}].
+    QVariantList backupMoves(qint64 id, int most = 40) const;
+    int borrowMoves(qint64 into, qint64 from, const QString &fen);
+    // Par jour : [{day, added, removed, changed, changes : [{kind (1, -1, 0), fen, san}]}].
+    QVariantList repertoireHistory(qint64 id, int days = 365) const;
+    // La suite la plus jouée au-dessus de cet Elo moyen : [{uci, san, count, white, draw, black, total}].
+    QVariantList strongLine(const QString &fen, int elo, int plies = 12) const;
+    // Une question libre à ses parties : deux critères croisés (« colour », « speed », « opening »,
+    // « strength », « year », « month », « weekday », « hour », « length », « ending »), {rows, columns : valeurs,
+    // cells : [[{games, score, performance, accuracy}]]}. Un second critère vide donne une colonne.
+    QVariantMap crossStats(const QStringList &names, const QString &rows, const QString &columns, const StatsFilter &filter = {}) const;
+    // Les parties à montrer, d'après leur bilan : [{id, white, black, date, result, interest, reasons}].
+    // Sans nom, toute la bibliothèque.
+    QVariantList interestingGames(const QStringList &names, int most = 100) const;
     // Le dernier Elo connu de l'un de ces noms, 0 sinon.
     int recentElo(const QStringList &names) const;
     qint64 lastGameId() const;

@@ -493,12 +493,12 @@ std::pair<QVariantMap, QStringList> Controller::otbTarget(int profileIndex) cons
                  {"license", tr("Parties personnelles")}},
                 QStringList{profileOtbName(profileIndex), name} + profileAccountNames(profileIndex)};
     }
-    const auto name = opponent_["name"].toString();
+    const auto name = opponent_.value("name").toString();
     if (name.isEmpty())
         return {{}, {tr("Aucun adversaire en préparation.")}};
     return {{{"id", "otb:prep:" + name.toLower()}, {"title", tr("Parties OTB — %1").arg(name)},
              {"license", tr("Parties saisies à la main")}},
-            QStringList{name} + opponent_["names"].toStringList()};
+            QStringList{name} + opponent_.value("names").toStringList()};
 }
 void Controller::importOtbFile(int profileIndex, const QString &url) {
     const auto [source, owners] = otbTarget(profileIndex);
@@ -570,7 +570,7 @@ QString Controller::addOtbGame(int profileIndex, const QVariantMap &info) {
             return tr("Partie non enregistrée.");
         refreshLibrary();
         if (profileIndex < 0)
-            finishOpponent(opponent_["name"].toString(), opponent_["names"].toStringList(), opponent_["source"].toLongLong());
+            finishOpponent(opponent_.value("name").toString(), opponent_.value("names").toStringList(), opponent_.value("source").toLongLong());
         emit message(tr("Partie enregistrée : %1 – %2.").arg(white, black));
         return {};
     } catch (const std::exception &e) {

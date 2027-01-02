@@ -26,6 +26,8 @@ TDialog {
             colour: ["", "white", "black"][colour.currentIndex], when: Qt.formatDateTime(at, "yyyy-MM-ddTHH:mm")})
         backend.updateWidget()
     }
+    readonly property var watch: backend.pairingWatch
+    Connections { target: root.backend; function onRoundPaired() { if (root.opened) root.aboutToShow() } }
     GridLayout {
         anchors.fill: parent; columns: 2; columnSpacing: 12; rowSpacing: 8
         Label { text: qsTr("Jour") }
@@ -42,6 +44,15 @@ TDialog {
         TComboBox { id: colour; Layout.fillWidth: true; model: [qsTr("Inconnue"), qsTr("Blancs"), qsTr("Noirs")] }
         Label { text: qsTr("Tournoi") }
         TTextField { id: event; Layout.fillWidth: true; placeholderText: qsTr("Nom (facultatif)") }
+        Label { Layout.columnSpan: 2; Layout.fillWidth: true; wrapMode: Text.WordWrap; color: wrong.length ? root.backend.preferences.bad : palette.placeholderText
+            property string wrong: ""
+            id: watchText
+            text: wrong || root.watch.error || (root.watch.url ? (root.watch.round ? qsTr("Appariements suivis : ronde %1 lue.").arg(root.watch.round) : qsTr("Appariements suivis : rien de publié encore."))
+                : qsTr("Sur chess-results.com, l’adresse de votre fiche suffit : vous serez prévenu dès que votre adversaire est connu, tant que Trait64 est ouvert.")) }
+        TTextField { id: address; objectName: "pairingAddress"; visible: !root.watch.url; Layout.columnSpan: 2; Layout.fillWidth: true; placeholderText: "https://chess-results.com/tnr….aspx?…&snr=12" }
+        TButton { objectName: "pairingWatch"; Layout.columnSpan: 2; visible: !!root.watch.url || address.text.trim().length > 0
+            text: root.watch.url ? qsTr("Arrêter le suivi") : qsTr("Suivre mes appariements")
+            onClicked: { if (root.watch.url) root.backend.stopWatchingPairings(); else watchText.wrong = root.backend.watchPairings(address.text) } }
         Flow {
             Layout.columnSpan: 2; Layout.fillWidth: true; spacing: 8
             TButton { objectName: "roundSave"; accent: true; text: qsTr("Enregistrer"); onClicked: { root.save(); root.close() } }

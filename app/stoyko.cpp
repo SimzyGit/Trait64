@@ -74,7 +74,7 @@ void Controller::startStoyko() {
                     [this](const QString &fen, const QVariantList &found) {
                         if (fen != stoykoEvaluating_)
                             return;
-                        auto evals = stoyko_["evals"].toMap();
+                        auto evals = stoyko_.value("evals").toMap();
                         QVariantMap result;
                         if (!found.isEmpty()) {
                             const auto best = found.first().toMap();
@@ -130,7 +130,7 @@ void Controller::stopStoyko() {
     stoykoEvaluating_.clear();
     if (stoykoEngine_)
         stoykoEngine_->stop();
-    if (stoyko_["running"].toBool()) {
+    if (stoyko_.value("running").toBool()) {
         stoyko_["running"] = false;
         emit stoykoChanged();
     }

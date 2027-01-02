@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "controller.h"
+#include "device.h"
 #include <QDateTime>
 #include <QFileInfo>
 #include <algorithm>
@@ -20,19 +21,46 @@ void Controller::initAnalyses() {
     });
     analysisQueue_.setLibrary(db_->path());
     nightTimer_.setInterval(5 * 60 * 1000);
-    connect(&nightTimer_, &QTimer::timeout, this, [this] {
-        const auto now = QDateTime::currentDateTime();
-        if (settings_.value("nightAnalysis").toBool() && now.time().hour() == settings_.value("nightHour", 2).toInt() &&
-            settings_.value("nightAnalysisDate").toString() != now.date().toString(Qt::ISODate))
-            runNightAnalysis();
-    });
+    connect(&nightTimer_, &QTimer::timeout, this, &Controller::watchNight);
     nightTimer_.start();
     initMistakes();
 }
-int Controller::runNightAnalysis() {
+// La nuit va de l'heure de début à celle de fin. Au matin, ou dès que l'ordinateur passe sur
+// batterie, la file de nuit attend ; elle reprend d'elle-même quand elle le peut.
+void Controller::watchNight() {
+    if (!settings_.value("nightAnalysis").toBool())
+        return;
+    const auto now = QDateTime::currentDateTime();
+    const int hour = now.time().hour(), from = settings_.value("nightHour", 2).toInt(), to = settings_.value("nightEnd", 7).toInt();
+    const bool night = from == to || (from < to ? hour >= from && hour < to : hour >= from || hour < to);
+    const bool power = !settings_.value("nightPower", true).toBool() || !t64::device::onBattery();
+    const auto each = [&](const QStringList &status, void (t64::AnalysisQueue::*act)(qint64)) {
+        for (const auto &value : analysisQueue_.jobs()) {
+            const auto job = value.toMap();
+            if (job["config"].toMap()["night"].toBool() && status.contains(job["status"].toString()))
+                (analysisQueue_.*act)(job["id"].toLongLong());
+        }
+    };
+    if (!night || !power) {
+        if (!nightHeld_)
+            each({"queued", "running"}, &t64::AnalysisQueue::pause);
+        nightHeld_ = true;
+        return;
+    }
+    if (std::exchange(nightHeld_, false))
+        each({"paused"}, &t64::AnalysisQueue::resume);
+    // Après minuit, c'est encore la nuit de la veille.
+    const auto started = now.addSecs(-3600 * from).date().toString(Qt::ISODate);
+    if (settings_.value("nightAnalysisDate").toString() != started) {
+        runNightAnalysis(true);
+        settings_.setValue("nightAnalysisDate", started);
+    }
+}
+int Controller::runNightAnalysis(bool scheduled) {
     try {
         const auto names = ownNames();
-        const auto config = analysisConfig(1000);
+        auto config = analysisConfig(1000);
+        config["night"] = scheduled; // lancée à la main, elle ne s'arrête pas au matin
         if (!QFileInfo(config["enginePath"].toString()).isExecutable())
             throw std::runtime_error(tr("Choisissez un moteur UCI dans les paramètres.").toStdString());
         const auto ids = db_->gameIdsAfter(settings_.value("nightAnalysisLastId", 0).toLongLong(), names,
@@ -41,7 +69,6 @@ int Controller::runNightAnalysis() {
             analysisQueue_.enqueue(QString::fromStdString(db_->load(id).pgn()), config, false);
         if (!ids.isEmpty())
             settings_.setValue("nightAnalysisLastId", ids.last());
-        settings_.setValue("nightAnalysisDate", QDate::currentDate().toString(Qt::ISODate));
         emit message(counted(tr("Analyse de nuit : %n partie(s) ajoutée(s) à la file.", nullptr, int(ids.size()))));
         return int(ids.size());
     } catch (const std::exception &e) {

@@ -20,7 +20,7 @@ QVariantMap Controller::opponentFile(const QString &name) const {
 }
 
 void Controller::keepOpponentFile(const QVariantMap &change) {
-    const auto name = opponent_["name"].toString();
+    const auto name = opponent_.value("name").toString();
     if (name.isEmpty())
         return;
     auto files = settings_.value("opponentFiles").toList();
@@ -36,8 +36,8 @@ void Controller::keepOpponentFile(const QVariantMap &change) {
 
 // Ses autres comptes, rattachés par vous : rien ne dit que « jean_r » est bien Jean R.
 void Controller::gatherAccounts() {
-    const auto kept = opponentFile(opponent_["name"].toString());
-    auto names = opponent_["names"].toStringList();
+    const auto kept = opponentFile(opponent_.value("name").toString());
+    auto names = opponent_.value("names").toStringList();
     const auto accounts = kept["accounts"].toList();
     for (const auto &value : accounts)
         names << value.toMap()["names"].toStringList();
@@ -61,7 +61,7 @@ void Controller::joinOpponentAccount(const QString &site, const QString &query) 
 void Controller::restoreOpponent() {
     if (joining_.isEmpty())
         return;
-    const auto error = opponent_["error"].toString();
+    const auto error = opponent_.value("error").toString();
     opponent_ = std::exchange(joining_, {});
     emit opponentChanged();
     if (!error.isEmpty())
@@ -73,7 +73,7 @@ bool Controller::mergeJoined(const QStringList &names) {
     if (joining_.isEmpty())
         return false;
     opponent_ = std::exchange(joining_, {});
-    auto accounts = opponent_["accounts"].toList();
+    auto accounts = opponent_.value("accounts").toList();
     const QVariantMap added{{"site", opponent_.take("joinSite")}, {"query", opponent_.take("joinQuery")}, {"names", names}};
     accounts.removeIf([&](const QVariant &value) { return value.toMap()["query"] == added["query"] && value.toMap()["site"] == added["site"]; });
     accounts << added;
@@ -82,16 +82,16 @@ bool Controller::mergeJoined(const QStringList &names) {
 }
 
 void Controller::dropOpponentAccount(int index) {
-    auto accounts = opponent_["accounts"].toList();
+    auto accounts = opponent_.value("accounts").toList();
     if (index < 0 || index >= accounts.size())
         return;
     const auto gone = accounts.takeAt(index).toMap()["names"].toStringList();
-    auto names = opponent_["names"].toStringList();
+    auto names = opponent_.value("names").toStringList();
     names.removeIf([&](const QString &name) { return gone.contains(name); });
     if (names.isEmpty())
-        names << opponent_["name"].toString();
+        names << opponent_.value("name").toString();
     keepOpponentFile({{"accounts", accounts}});
-    finishOpponent(opponent_["name"].toString(), names, opponent_["source"].toLongLong());
+    finishOpponent(opponent_.value("name").toString(), names, opponent_.value("source").toLongLong());
 }
 
 void Controller::setOpponentNotes(const QString &text) {
@@ -112,7 +112,7 @@ void Controller::planOpponent(bool white, const QVariantMap &wanted) {
     filter.eloMax = wanted["eloMax"].toInt();
     filter.level = std::clamp(wanted["level"].toInt(), 0, 3500);
     filter.recent = wanted.value("recent", true).toBool();
-    const auto his = opponent_["names"].toStringList();
+    const auto his = opponent_.value("names").toStringList();
     opponentPlan_["loading"] = true;
     emit opponentPlanChanged();
     readSheet(8, [his, mine = ownNames(), white, filter](t64::Database &db) {
@@ -122,7 +122,7 @@ void Controller::planOpponent(bool white, const QVariantMap &wanted) {
         report["wasted"] = db.wastedWins(his, 20);
         return report;
     }, [this, his, white](QVariantMap report) {
-        if (his != opponent_["names"].toStringList()) // un autre joueur a été préparé entre-temps
+        if (his != opponent_.value("names").toStringList()) // un autre joueur a été préparé entre-temps
             return;
         const auto dress = [this](QVariantMap row) {
             const auto sans = row["sans"].toStringList();
@@ -186,12 +186,12 @@ void Controller::keepPlan(bool white, const QStringList &path, const QString &li
 }
 
 QVariantMap Controller::planOutcome() const {
-    const auto plan = opponent_["planned"].toMap();
+    const auto plan = opponent_.value("planned").toMap();
     if (plan.isEmpty())
         return {};
     try {
         const bool white = plan["white"].toBool();
-        const auto game = db_->latestDuel(ownNames(), opponent_["names"].toStringList(), white, plan["date"].toString());
+        const auto game = db_->latestDuel(ownNames(), opponent_.value("names").toStringList(), white, plan["date"].toString());
         if (game.isEmpty())
             return {{"waiting", true}};
         const auto played = db_->load(game["id"].toLongLong());
@@ -215,7 +215,7 @@ QVariantMap Controller::planOutcome() const {
 
 void Controller::reviewOpponent(int games) {
     if (opponent_["status"] == "ready")
-        reviewNames(opponent_["names"].toStringList(), 16, false, std::clamp(games, 5, 200));
+        reviewNames(opponent_.value("names").toStringList(), 16, false, std::clamp(games, 5, 200));
 }
 
 // Toute la liste d'un tournoi : vingt parties récentes de chacun dans la file, à laisser la nuit.
@@ -226,7 +226,7 @@ void Controller::reviewEntrants() {
         config["multiPV"] = 1;
         require(QFileInfo(config["enginePath"].toString()).isExecutable(), tr("Choisissez un moteur UCI dans les paramètres."));
         int added = 0, players = 0;
-        for (const auto &value : entrants_["players"].toList()) {
+        for (const auto &value : entrants_.value("players").toList()) {
             const auto player = value.toMap();
             if (player["games"].toInt() <= 0 || players >= 80)
                 continue;

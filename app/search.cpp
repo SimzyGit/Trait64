@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "controller.h"
+#include "structure.h"
 #include "move_notation.h"
 #include <QtConcurrent>
 
@@ -242,8 +243,8 @@ void Controller::findTournaments(const QString &text) {
         tournamentList_["rows"] = watcher->result();
         emit tournamentListChanged();
         // On a tapé pendant le calcul : on refait avec le dernier texte.
-        if (tournamentList_["text"].toString() != text)
-            findTournaments(tournamentList_["text"].toString());
+        if (tournamentList_.value("text").toString() != text)
+            findTournaments(tournamentList_.value("text").toString());
     });
     watcher->setFuture(QtConcurrent::run([path = db_->path(), text] {
         try {
@@ -361,7 +362,7 @@ void Controller::findSimilar() {
 
 void Controller::findRoutes() {
     const auto fen = game_.nodes[size_t(node_)].fen;
-    if (routes_["fen"].toString().toStdString() == fen && !routes_.contains("error"))
+    if (routes_.value("fen").toString().toStdString() == fen && !routes_.contains("error"))
         return;
     if (cancelRoutes_)
         cancelRoutes_->store(true);
@@ -425,6 +426,7 @@ void Controller::explorePlans() {
                 auto rows = found[side].toList();
                 for (auto &row : rows) {
                     auto r = row.toMap();
+                    r["path"] = QString::fromStdString(t64::routeTo(t64::checkedBoard(fen), side[0] == 'w', r["move"].toString().toStdString()));
                     r["text"] = t64::displaySan(r["move"].toString().toStdString(), notation);
                     row = r;
                 }

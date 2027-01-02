@@ -25,6 +25,7 @@
 #include "syncbundle.h"
 #include "uci.h"
 #include "unpack.h"
+#include "season.h"
 #include "upcoming.h"
 #include "variant.h"
 #include "voice.h"
@@ -181,6 +182,9 @@ const std::map<std::string, std::function<void(const QByteArray &)>> readers{
          t64::Biography::parse(b, "Carlsen, Magnus", "fr");
          t64::PortraitLoader::parseCredit(b);
          t64::upcomingTournaments(b, QDate(2026, 12, 31));
+         t64::lastPairing(b);
+         t64::pastedRatings(QString::fromUtf8(b));
+         t64::playerSheetAddress(QString::fromUtf8(b));
      }},
 };
 const std::function<void(const QByteArray &)> *reader;

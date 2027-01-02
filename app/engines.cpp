@@ -214,7 +214,7 @@ void Controller::measureEngine(const QString &key) {
 void Controller::stopMeasure() {
     speedLeft_.clear();
     gauge_.shutdown();
-    if (speed_["running"].toBool()) {
+    if (speed_.value("running").toBool()) {
         speed_["running"] = false;
         emit engineSpeedChanged();
     }
@@ -224,7 +224,7 @@ void Controller::nextMeasure() {
         gauge_.shutdown();
         // Plus de fils ne se justifient que s'ils rapportent : 10 % au moins.
         double best = 0;
-        for (const auto &value : speed_["rows"].toList()) {
+        for (const auto &value : speed_.value("rows").toList()) {
             const auto row = value.toMap();
             if (row["nps"].toDouble() > best * 1.1) {
                 best = row["nps"].toDouble();
@@ -235,7 +235,7 @@ void Controller::nextMeasure() {
         emit engineSpeedChanged();
         return;
     }
-    const auto setup = engineSetup(speed_["key"].toString());
+    const auto setup = engineSetup(speed_.value("key").toString());
     auto options = setup["uciOptions"].toMap();
     options["UCI_LimitStrength"] = false;
     gauge_.start(setup["enginePath"].toString(), speedLeft_.first(), setup["hash"].toInt(), 1, 20, {}, options);

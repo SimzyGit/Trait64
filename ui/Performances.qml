@@ -103,6 +103,24 @@ ScrollView {
                     HoverHandler { id: nationalHover }
                     ToolTip.visible: nationalHover.hovered; ToolTip.text: [parent.national.name, parent.national.rapid ? qsTr("Rapide") + " " + parent.national.rapid : "", parent.national.blitz ? qsTr("Blitz") + " " + parent.national.blitz : ""].filter(Boolean).join(" · ") }
             }
+            ColumnLayout {
+                objectName: "liveRating"
+                readonly property var live: root.report.live || ({})
+                visible: !!live.games; spacing: 0
+                RowLayout {
+                    spacing: 6
+                    Label { text: parent.parent.live.rating || ""; font.pixelSize: Math.round(24 * root.textUnit); font.weight: Font.DemiBold }
+                    Label {
+                        readonly property real change: parent.parent.live.change || 0
+                        text: (change > 0 ? "+" : change < 0 ? "−" : "") + Math.abs(change).toLocaleString(Qt.locale(), "f", 1)
+                        color: change > 0 ? root.good : change < 0 ? root.bad : palette.placeholderText
+                    }
+                }
+                Label { text: qsTr("Aujourd’hui, estimé"); color: palette.placeholderText; font.pixelSize: Math.round(11 * root.textUnit)
+                    HoverHandler { id: liveHover }
+                    ToolTip.visible: liveHover.hovered
+                    ToolTip.text: qsTr("La dernière liste publiée (%1), plus les tournois finis depuis.").arg(parent.live.published || "") }
+            }
             Item { Layout.fillWidth: true }
             TButton { objectName: "openEloCalculator"; text: qsTr("Calculer mon Elo…"); onClicked: root.calculatorRequested() }
         }
@@ -186,8 +204,14 @@ ScrollView {
             text: qsTr("La performance est l’Elo moyen des adversaires plus l’écart que vaut le score dans la table de la FIDE. Peu de parties donnent une marge large ; les adversaires non classés sont laissés de côté (%1).").arg(root.ready ? root.report.periods[root.report.periods.length - 1].unrated : 0)
         }
 
-        Heading { visible: careerCurve.visible; text: qsTr("Votre classement FIDE, mois par mois") }
-        RatingCareer { id: careerCurve; objectName: "ratingCareer"; backend: root.backend; months: root.report.career || []; tournaments: root.report.curve || [] }
+        RowLayout {
+            Layout.fillWidth: true; Layout.topMargin: 14; spacing: 12
+            Label { visible: careerCurve.visible; text: qsTr("Votre classement, mois par mois"); font.weight: Font.DemiBold; font.pixelSize: Math.round(13 * root.textUnit) }
+            Item { Layout.fillWidth: true }
+            TButton { objectName: "pasteNational"; visible: root.profileIndex >= 0 && root.report.speed === 0; flat: true; text: qsTr("Ajouter mon Elo national…"); onClicked: pasted.open() }
+        }
+        RatingCareer { id: careerCurve; objectName: "ratingCareer"; backend: root.backend; months: root.report.career || []; national: root.report.national || []
+            tournaments: root.report.curve || []; volume: root.report.volume || [] }
 
         Heading { visible: curve.visible; text: qsTr("Elo et performance par tournoi") }
         Canvas {
@@ -239,6 +263,68 @@ ScrollView {
                                 : qsTr("Trait : votre Elo. Points : la performance de chaque tournoi, verte au-dessus de votre Elo, rouge en dessous.")
         }
 
+        Heading { visible: seasons.visible; text: qsTr("Saison par saison") }
+        Rows {
+            id: seasons; objectName: "performanceSeasons"
+            visible: (root.report.seasons || []).length > 1
+            model: visible ? root.report.seasons : []
+            ColumnLayout {
+                id: season
+                required property var modelData
+                Layout.fillWidth: true; spacing: 0
+                Rule {}
+                RowLayout {
+                    Layout.fillWidth: true; Layout.preferredHeight: 28 * root.ui; spacing: 8
+                    Label { text: season.modelData.season; Layout.fillWidth: true; elide: Text.ElideRight }
+                    Cell { text: root.backend.counted(qsTr("%1 tournoi(s)").arg(season.modelData.tournaments)); span: 90; color: palette.placeholderText }
+                    Cell { text: season.modelData.games; span: 50 }
+                    Cell { text: root.percent(season.modelData); span: 50 }
+                    Cell { text: root.level(season.modelData); span: 80; font.weight: Font.DemiBold }
+                    Cell { text: season.modelData.change ? (season.modelData.change > 0 ? "+" : "−") + Math.abs(season.modelData.change).toFixed(0) : "="; span: 50
+                        color: season.modelData.change > 0 ? root.good : season.modelData.change < 0 ? root.bad : palette.placeholderText }
+                }
+            }
+        }
+        Heading { visible: together.visible; text: qsTr("Par équipes et en individuel") }
+        Rows {
+            id: together; objectName: "performanceTeams"
+            visible: root.ready && root.report.team.games > 0 && root.report.solo.games > 0
+            model: visible ? [Object.assign({name: qsTr("Matchs par équipes")}, root.report.team), Object.assign({name: qsTr("Tournois individuels")}, root.report.solo)] : []
+            ColumnLayout {
+                id: kind
+                required property var modelData
+                Layout.fillWidth: true; spacing: 0
+                Rule {}
+                RowLayout {
+                    Layout.fillWidth: true; Layout.preferredHeight: 28 * root.ui; spacing: 8
+                    Label { text: kind.modelData.name; Layout.fillWidth: true; elide: Text.ElideRight }
+                    Cell { text: kind.modelData.games; span: 50 }
+                    Cell { text: kind.modelData.wins + "–" + kind.modelData.draws + "–" + kind.modelData.losses; span: 110 }
+                    Cell { text: root.percent(kind.modelData); span: 50 }
+                    Cell { text: root.level(kind.modelData); span: 80; font.weight: Font.DemiBold }
+                }
+            }
+        }
+        Heading { visible: bestEvents.visible; text: qsTr("Vos meilleurs tournois") }
+        Rows {
+            id: bestEvents; objectName: "bestTournaments"
+            visible: (root.report.best || []).length > 1
+            model: visible ? root.report.best : []
+            ColumnLayout {
+                id: event
+                required property var modelData
+                Layout.fillWidth: true; spacing: 0
+                Rule {}
+                RowLayout {
+                    Layout.fillWidth: true; Layout.preferredHeight: 28 * root.ui; spacing: 8
+                    Label { text: event.modelData.event; Layout.fillWidth: true; elide: Text.ElideRight }
+                    Cell { text: event.modelData.date.substring(0, 7).replace(".", "-"); span: 70; color: palette.placeholderText }
+                    Cell { text: Math.floor(event.modelData.score) + (event.modelData.score % 1 ? "½" : "") + "/" + event.modelData.games; span: 60 }
+                    Cell { text: event.modelData.performance; span: 60; font.weight: Font.DemiBold }
+                }
+            }
+        }
+
         RowLayout {
             visible: root.ready; Layout.fillWidth: true; spacing: 26
             Victories { objectName: "bestWins"; title: qsTr("Plus belles victoires"); rows: root.report.wins || [] }
@@ -263,5 +349,25 @@ ScrollView {
             }
         }
         Item { implicitHeight: 16 }
+    }
+    TDialog {
+        id: pasted; objectName: "nationalHistory"; parent: Overlay.overlay; anchors.centerIn: parent; modal: true
+        title: qsTr("Mon Elo national"); width: Math.min(560, parent.width - 32); standardButtons: Dialog.Close
+        onOpened: { table.text = ""; wrong.text = "" }
+        ColumnLayout {
+            width: parent.width; spacing: 8
+            Label { Layout.fillWidth: true; wrapMode: Text.WordWrap
+                text: qsTr("Copiez le tableau de votre fiche nationale et collez-le ici : chaque ligne avec une date et un Elo devient un point de la courbe. Rien n’est envoyé.") }
+            TTextArea { id: table; objectName: "nationalText"; Layout.fillWidth: true; Layout.preferredHeight: 190 * root.ui; placeholderText: "09/2025   1710\n10/2025   1735" }
+            Label { id: wrong; visible: text.length > 0; Layout.fillWidth: true; wrapMode: Text.WordWrap; color: root.bad }
+            Flow {
+                Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: 8
+                TButton {
+                    objectName: "nationalKeep"; accent: true; text: qsTr("Ajouter à la courbe"); enabled: table.text.trim().length > 0
+                    onClicked: { wrong.text = root.backend.pasteNationalHistory(root.profileIndex, table.text); if (!wrong.text) { pasted.close(); root.refresh() } }
+                }
+                TButton { text: qsTr("Effacer cette courbe"); visible: (root.report.national || []).length > 0; onClicked: { root.backend.pasteNationalHistory(root.profileIndex, ""); pasted.close(); root.refresh() } }
+            }
+        }
     }
 }

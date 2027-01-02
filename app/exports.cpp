@@ -142,11 +142,11 @@ void Controller::exportStudyPdf(const QString &url, const QVariantMap &options) 
             QPdfWriter writer(&file);
             writer.setResolution(96);
             writer.setPageSize(QPageSize(QPageSize::A4));
-            writer.setTitle(state_["title"].toString());
+            writer.setTitle(state_.value("title").toString());
             QTextDocument doc;
             doc.setDefaultFont(QFont("DejaVu Sans", 10));
             const auto boardHtml = [&](int node, int cell) { return boardTable(game_.boardAt(node), flipped_, cell); };
-            QString html = "<h1>" + state_["title"].toString().toHtmlEscaped() + "</h1>";
+            QString html = "<h1>" + state_.value("title").toString().toHtmlEscaped() + "</h1>";
             if (headers) {
                 html += "<table cellpadding='2'>";
                 for (const auto &[tag, label] : {std::pair{"White", tr("Blancs")},
@@ -160,7 +160,7 @@ void Controller::exportStudyPdf(const QString &url, const QVariantMap &options) 
                         html += "<tr><td><b>" + label.toHtmlEscaped() + "</b></td><td>" +
                                 qs(it->second).toHtmlEscaped() + "</td></tr>";
                 }
-                html += "</table><p>" + state_["opening"].toString().toHtmlEscaped() + "</p>";
+                html += "</table><p>" + state_.value("opening").toString().toHtmlEscaped() + "</p>";
             }
             if (diagrams == "current")
                 html += boardHtml(node_, 35) + "<p>" + qs(game_.nodes[node_].fen).toHtmlEscaped() + "</p>";
@@ -221,7 +221,7 @@ void Controller::exportReviewPdf(const QString &url) {
             QPdfWriter writer(&file);
             writer.setResolution(96);
             writer.setPageSize(QPageSize(QPageSize::A4));
-            writer.setTitle(state_["title"].toString());
+            writer.setTitle(state_.value("title").toString());
             QTextDocument doc;
             doc.setDefaultFont(QFont("DejaVu Sans", 10));
             const auto e = [](const QVariant &v) { return v.toString().toHtmlEscaped(); };
@@ -239,7 +239,7 @@ void Controller::exportReviewPdf(const QString &url) {
             html += "<th>" + tr("Gaffes").toHtmlEscaped() + "</th><th>" + tr("Erreurs").toHtmlEscaped() + "</th><th>" +
                     tr("Imprécisions").toHtmlEscaped() + "</th></tr>";
             for (const auto &[side, name] : {std::pair{"white", tr("Blancs")}, {"black", tr("Noirs")}}) {
-                const auto s = reviewAccuracy_[side].toMap();
+                const auto s = reviewAccuracy_.value(side).toMap();
                 html += "<tr><td><b>" + name.toHtmlEscaped() + "</b></td>";
                 for (const auto &phase : phases)
                     html += "<td align='center'>" + (s[phase].isNull() ? QString("–") : s[phase].toString() + " %") + "</td>";
@@ -278,7 +278,7 @@ void Controller::exportReviewPdf(const QString &url) {
             doc.addResource(QTextDocument::ImageResource, QUrl("t64://graph"), graph);
             html += "<h2>" + tr("Évaluation").toHtmlEscaped() + "</h2><img src='t64://graph' width='600' height='154'>";
             // Les moments clés, chacun avec la position et le coup préféré du moteur.
-            const auto story = reviewAccuracy_["story"].toMap();
+            const auto story = reviewAccuracy_.value("story").toMap();
             const auto moments = story["moments"].toList();
             if (!moments.isEmpty()) {
                 html += "<h2>" + tr("Moments clés").toHtmlEscaped() + "</h2>";

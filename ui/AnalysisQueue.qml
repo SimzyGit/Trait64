@@ -34,6 +34,14 @@ ColumnLayout {width:analysisqueueViewport.availableWidth;height:Math.max(analysi
             Label { text: qsTr("nouvelles parties"); Layout.fillWidth: true; elide: Text.ElideRight }
             TButton { objectName: "nightNow"; text: qsTr("Lancer maintenant"); onClicked: root.backend.runNightAnalysis() }
         }
+        Flow {
+            Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: 8
+            Label { text: qsTr("S’arrêter à"); height: nightEnd.height; verticalAlignment: Text.AlignVCenter }
+            TSpinBox { id: nightEnd; objectName: "nightEnd"; from: 0; to: 23; value: root.backend.preferences.nightEnd; Accessible.name: qsTr("Heure de fin de l’analyse de nuit")
+                       onValueModified: root.backend.setPreference("nightEnd", value) }
+            TCheckBox { objectName: "nightPower"; text: qsTr("Attendre que l’ordinateur soit branché"); checked: !!root.backend.preferences.nightPower
+                        onToggled: root.backend.setPreference("nightPower", checked) }
+        }
         Label {
             Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText; font.pixelSize: Math.round(11 * controller.preferences.textScale)
             text: qsTr("Les parties de vos profils arrivées depuis la dernière fois (toutes, sans profil), une seconde par position. Trait64 doit rester ouvert.")

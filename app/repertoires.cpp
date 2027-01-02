@@ -29,7 +29,7 @@ void Controller::refreshRepertoires(bool overview) {
     try {
         repertoireState_["moves"] =
             selectedRepertoire_ && !trainingActive() &&
-                    repertoireState_["chess960"].toBool() == game_.chess960
+                    repertoireState_.value("chess960").toBool() == game_.chess960
                 ? db_->repertoireMoves(selectedRepertoire_, QString::fromStdString(game_.nodes[node_].fen))
                 : QVariantList();
     } catch (const std::exception &e) {
@@ -181,14 +181,14 @@ bool Controller::playRepertoireAnswer(const QString &uci) {
     if (trainingComplete_)
         return true;
     QVariantMap accepted;
-    for (const auto &value : repertoireExercise_["answers"].toList())
+    for (const auto &value : repertoireExercise_.value("answers").toList())
         if (value.toMap()["uci"] == uci)
             accepted = value.toMap();
     if (accepted.isEmpty()) {
         trainingFailed_ = true;
-        if (sprint_["active"].toBool()) {
+        if (sprint_.value("active").toBool()) {
             trainingComplete_ = true;
-            db_->reviewRepertoire(repertoireExercise_["repertoire"].toLongLong(), repertoireExercise_["fen"].toString(), false);
+            db_->reviewRepertoire(repertoireExercise_.value("repertoire").toLongLong(), repertoireExercise_.value("fen").toString(), false);
             revealRepertoireAnswer();
             refresh();
             sprintAnswered(false);
@@ -201,14 +201,14 @@ bool Controller::playRepertoireAnswer(const QString &uci) {
     auto candidate = game_;
     const auto node = candidate.play(node_, uci.toStdString());
     candidate.nodes[node].comment = accepted["note"].toString().toStdString();
-    db_->reviewRepertoire(repertoireExercise_["repertoire"].toLongLong(),
-                          repertoireExercise_["fen"].toString(), !trainingFailed_);
+    db_->reviewRepertoire(repertoireExercise_.value("repertoire").toLongLong(),
+                          repertoireExercise_.value("fen").toString(), !trainingFailed_);
     game_ = std::move(candidate);
     node_ = node;
     selected_ = -1;
     solutionIndex_ = 1;
     trainingComplete_ = true;
-    if (sprint_["active"].toBool()) {
+    if (sprint_.value("active").toBool()) {
         refresh();
         sprintAnswered(true);
         return true;
@@ -273,15 +273,17 @@ QVariantMap Controller::repertoireExit() const {
         QStringList expected;
         for (const auto &[uci, san] : planned(from).value(best))
             expected << number + t64::displaySan(san.toStdString(), french);
-        QVariantMap out{{"inside", bestDepth == path.size()}, {"expected", expected}, {"ply", int(bestDepth) + 1}};
+        QVariantMap out{{"inside", bestDepth == path.size()}, {"expected", expected}, {"ply", int(bestDepth) + 1}, {"id", best}, {"from", from}};
         for (const auto &value : repertoires_)
             if (const auto rep = value.toMap(); rep["id"].toLongLong() == best) {
                 out["name"] = rep["name"];
                 out["white"] = rep["white"].toBool();
                 out["mine"] = rep["white"].toBool() == whiteToMove;
             }
-        if (bestDepth < path.size())
+        if (bestDepth < path.size()) {
+            out["uci"] = qs(game_.nodes[size_t(path[bestDepth])].uci);
             out["move"] = number + t64::displaySan(game_.nodes[size_t(path[bestDepth])].san, french);
+        }
         return out;
     } catch (const std::exception &e) {
         qWarning("repertoireExit : %s", e.what());

@@ -119,13 +119,13 @@ void Controller::answerOverlay(QTcpSocket *socket) {
         type = "application/json";
         const auto line = analysis_ && !engineLines_.isEmpty() ? engineLines_.first().toMap() : QVariantMap();
         const bool clocks = clockRunning_ || localGame_ || whiteMs_ > 0 || blackMs_ > 0;
-        QJsonObject out{{"fen", state_["fen"].toString()},
+        QJsonObject out{{"fen", state_.value("fen").toString()},
                         {"last", QString::fromStdString(game_.nodes[size_t(node_)].uci)},
-                        {"white", state_["whiteName"].toString()},
-                        {"black", state_["blackName"].toString()},
-                        {"whiteClock", clocks ? state_["whiteClock"].toString() : QString()},
-                        {"blackClock", clocks ? state_["blackClock"].toString() : QString()},
-                        {"whiteTurn", state_["whiteTurn"].toBool()},
+                        {"white", state_.value("whiteName").toString()},
+                        {"black", state_.value("blackName").toString()},
+                        {"whiteClock", clocks ? state_.value("whiteClock").toString() : QString()},
+                        {"blackClock", clocks ? state_.value("blackClock").toString() : QString()},
+                        {"whiteTurn", state_.value("whiteTurn").toBool()},
                         {"flipped", flipped_},
                         {"light", preferences()["boardLight"].toString()},
                         {"dark", preferences()["boardDark"].toString()},

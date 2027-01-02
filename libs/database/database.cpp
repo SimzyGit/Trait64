@@ -207,6 +207,12 @@ Database::Database(const QString &path, int cacheKib) : connection_(QUuid::creat
             "score REAL NOT NULL,best REAL NOT NULL,best_san TEXT NOT NULL,old_score REAL,old_engine TEXT,checked TEXT NOT NULL,"
             "PRIMARY KEY(repertoire,key,uci),"
             "FOREIGN KEY(repertoire,key,uci) REFERENCES repertoire_moves(repertoire,key,uci) ON DELETE CASCADE) WITHOUT ROWID");
+        // Ce qui a changé dans chaque répertoire : 1 ajouté, -1 retiré, 0 modifié.
+        sql("CREATE TABLE IF NOT EXISTS repertoire_log(id INTEGER PRIMARY KEY,"
+            "repertoire INTEGER NOT NULL REFERENCES repertoires(id) ON DELETE CASCADE,"
+            "day TEXT NOT NULL DEFAULT (date('now','localtime')),kind INTEGER NOT NULL,count INTEGER NOT NULL,"
+            "fen TEXT NOT NULL,san TEXT NOT NULL)");
+        sql("CREATE INDEX IF NOT EXISTS repertoire_log_days ON repertoire_log(repertoire,id)");
         // L'usage de la pendule, lu une fois par partie dans ses [%clk] (voir t64::ClockUse).
         sql("CREATE TABLE IF NOT EXISTS clock_stats("
             "game INTEGER NOT NULL REFERENCES games(id) ON DELETE CASCADE,"

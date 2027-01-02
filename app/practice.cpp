@@ -43,7 +43,7 @@ void Controller::startPlayouts(int games) {
         });
         connect(playoutRunner_, &t64::Playouts::changed, this, [this] {
             const auto &run = *playoutRunner_;
-            const auto fen = playouts_["fen"].toString();
+            const auto fen = playouts_.value("fen").toString();
             const bool white = fen.section(' ', 1, 1) == "w";
             QVariantList moves;
             for (const auto &move : run.moves())
@@ -83,7 +83,7 @@ void Controller::startPlayouts(int games) {
         emit message(tr("La partie est finie dans cette position."));
         return;
     }
-    playoutRunner_->start(path, playouts_["fen"].toString(), game_.chess960, games, t64::workShare());
+    playoutRunner_->start(path, playouts_.value("fen").toString(), game_.chess960, games, t64::workShare());
 }
 
 void Controller::stopPlayouts() {
@@ -96,7 +96,7 @@ void Controller::stopPlayouts() {
 
 t64::Game Controller::playoutGame(int index) const {
     const auto &played = playoutRunner_->games()[size_t(index)];
-    t64::Game game(playouts_["fen"].toString().toStdString(), playoutRunner_->chess960());
+    t64::Game game(playouts_.value("fen").toString().toStdString(), playoutRunner_->chess960());
     const auto name = QFileInfo(settings_.value("enginePath").toString()).completeBaseName().toStdString();
     game.tags["Event"] = tr("Partie simulée").toStdString();
     game.tags["Round"] = std::to_string(index + 1);
@@ -237,7 +237,7 @@ void Controller::comparePlayers(const QString &first, const QString &second) {
         watcher->deleteLater();
         duel_ = watcher->result();
         duel_["running"] = false;
-        auto common = duel_["openings"].toList();
+        auto common = duel_.value("openings").toList();
         for (auto &each : common) {
             auto opening = each.toMap();
             opening["name"] = t64::openingName(ecoName(opening["eco"].toString()), translator_->language());

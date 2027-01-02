@@ -794,6 +794,19 @@ QVariantList Database::reviewHistory(const QStringList &names, int months) const
     return rows;
 }
 
+QVariantMap Database::accuracies(const QList<qint64> &ids) const {
+    QVariantMap out;
+    QSqlQuery q(db_);
+    q.prepare("SELECT white_all,black_all FROM game_reviews WHERE game=?");
+    for (const auto id : ids) {
+        q.addBindValue(id);
+        require(q.exec(), q.lastError().text());
+        if (q.next())
+            out[QString::number(id)] = QVariantList{q.value(0), q.value(1)};
+    }
+    return out;
+}
+
 std::vector<std::pair<double, double>> Database::accuracyEloSamples(int limit) const {
     QSqlQuery q(db_);
     q.setForwardOnly(true);

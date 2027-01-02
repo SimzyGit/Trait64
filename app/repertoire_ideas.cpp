@@ -149,7 +149,7 @@ void Controller::suggestRepertoire(const QVariantMap &options) {
 }
 
 void Controller::findHumanGaps(qint64 repertoireId, int elo) {
-    if (humanGaps_["running"].toBool())
+    if (humanGaps_.value("running").toBool())
         return;
     elo = std::clamp(elo, t64::Maia::lowest, t64::Maia::highest);
     humanGaps_ = {{"running", true}, {"repertoire", repertoireId}};

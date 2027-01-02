@@ -194,6 +194,7 @@ Controller::Controller(const QString &path, QObject *parent)
     connect(&dailySync_, &QTimer::timeout, this, &Controller::syncIfStale);
     connect(&dailySync_, &QTimer::timeout, this, &Controller::checkFideRecords);
     QTimer::singleShot(60 * 1000, this, &Controller::checkFideRecords);
+    QTimer::singleShot(10 * 1000, this, &Controller::readPairing);
     dailySync_.start(30 * 60 * 1000);
     QTimer::singleShot(5 * 60 * 1000, this, &Controller::syncIfStale);
     if (settings_.value("followAtStartup", true).toBool() &&
@@ -362,6 +363,7 @@ void Controller::linesArrived(const QVariantList &lines) {
         emit engineChanged();
         return;
     }
+    followDepth(fen, first);
     const auto cached = lineCache_.value(fen);
     const int depth = first["depth"].toInt();
     if (!cached.isEmpty() && cached.first().toMap()["depth"].toInt() > depth && cached.size() >= lines.size()) {
@@ -702,12 +704,14 @@ void Controller::refresh(bool content) {
     endgameCode_ = -1;
     if (gameId_ != navGame_)
         updateStudyNav();
-    const QString previousFen = state_["fen"].toString();
+    const QString previousFen = state_.value("fen").toString();
     if (content) {
         dirty_ = true;
         if (!trainingActive())
             autosave_.start();
     }
+    if (witness_ && !analysis_)
+        askWitness(); // l'analyse est finie, d'où qu'on l'ait arrêtée : le témoin se tait aussi
     forgetNearbyAnswers();
     const auto board = game_.boardAt(node_);
     const auto &current = game_.nodes[node_];

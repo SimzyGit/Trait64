@@ -275,18 +275,18 @@ void Controller::initFeatures() {
     connect(&gauge_, &t64::Uci::completed, this, [this](const QString &, const QVariantList &lines) {
         if (speedLeft_.isEmpty())
             return;
-        auto rows = speed_["rows"].toList();
+        auto rows = speed_.value("rows").toList();
         rows << QVariantMap{{"threads", speedLeft_.takeFirst()},
                             {"nps", lines.isEmpty() ? QVariant(0) : lines.first().toMap()["nps"]}};
         speed_["rows"] = rows;
         emit engineSpeedChanged();
         QTimer::singleShot(0, this, [this] {
-            if (speed_["running"].toBool())
+            if (speed_.value("running").toBool())
                 nextMeasure();
         });
     });
     connect(&gauge_, &t64::Uci::failed, this, [this](const QString &error) {
-        if (!speed_["running"].toBool())
+        if (!speed_.value("running").toBool())
             return;
         speedLeft_.clear();
         speed_["running"] = false;
@@ -910,7 +910,7 @@ QVariantMap Controller::variationTree() const {
 void Controller::identifyOpening() {
     if (trainingActive())
         return;
-    const auto eco = state_["openingEco"].toString(), name = state_["openingName"].toString();
+    const auto eco = state_.value("openingEco").toString(), name = state_.value("openingName").toString();
     if (eco.isEmpty()) {
         emit message(tr("Aucune ouverture nommée trouvée sur ce chemin."));
         return;

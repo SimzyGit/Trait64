@@ -9,7 +9,7 @@
 #include <QtConcurrent>
 
 void Controller::examineRepertoire(qint64 id) {
-    if (repertoireExam_["repertoire"].toLongLong() != id) {
+    if (repertoireExam_.value("repertoire").toLongLong() != id) {
         stopJudging();
         repertoireExam_ = {{"repertoire", id}};
     }
@@ -18,7 +18,7 @@ void Controller::examineRepertoire(qint64 id) {
     auto *watcher = new QFutureWatcher<QVariantMap>(this);
     connect(watcher, &QFutureWatcher<QVariantMap>::finished, this, [this, watcher, id] {
         watcher->deleteLater();
-        if (repertoireExam_["repertoire"].toLongLong() != id)
+        if (repertoireExam_.value("repertoire").toLongLong() != id)
             return;
         repertoireExam_.insert(watcher->result());
         repertoireExam_["loading"] = false;
@@ -48,7 +48,7 @@ void Controller::stopJudging() {
 }
 
 void Controller::judgeRepertoire(qint64 id) {
-    if (repertoireExam_["judging"].toBool())
+    if (repertoireExam_.value("judging").toBool())
         return;
     const auto engine = settings_.value("enginePath").toString();
     if (!QFileInfo(engine).isExecutable()) {
@@ -57,14 +57,14 @@ void Controller::judgeRepertoire(qint64 id) {
     }
     judging_.waitForFinished(); // l'examen d'un autre répertoire, déjà prié de s'arrêter
     stopJudging_ = std::make_shared<std::atomic_bool>(false);
-    if (repertoireExam_["repertoire"].toLongLong() != id)
+    if (repertoireExam_.value("repertoire").toLongLong() != id)
         repertoireExam_ = {{"repertoire", id}};
     repertoireExam_.insert({{"judging", true}, {"done", 0}, {"total", 0}, {"error", QString()}});
     emit repertoireExamChanged();
     // Le fil rend compte par la boucle d'événements ; le contrôleur l'attend avant de partir.
     const auto tell = [this, id](auto change) {
         QMetaObject::invokeMethod(this, [this, id, change] {
-            if (repertoireExam_["repertoire"].toLongLong() != id)
+            if (repertoireExam_.value("repertoire").toLongLong() != id)
                 return;
             change(repertoireExam_);
             emit repertoireExamChanged();
@@ -117,7 +117,7 @@ void Controller::judgeRepertoire(qint64 id) {
                 return;
             repertoireExam_["judging"] = false;
             repertoireExam_["outdated"] = 0;
-            if (repertoireExam_["repertoire"].toLongLong() == id)
+            if (repertoireExam_.value("repertoire").toLongLong() == id)
                 examineRepertoire(id);
             if (!problem.isEmpty())
                 repertoireExam_["error"] = problem;
@@ -144,10 +144,10 @@ void Controller::noticeEngine() {
     }
 }
 
-QVariantList Controller::likelyPositions(qint64 repertoire) const {
+QVariantList Controller::likelyPositions(qint64 repertoire, bool anyone) const {
     try {
         QVariantList out;
-        for (const auto &value : db_->likelyPositions(repertoire, opponent_["names"].toStringList())) {
+        for (const auto &value : db_->likelyPositions(repertoire, anyone ? QStringList() : opponent_.value("names").toStringList())) {
             auto row = value.toMap();
             const auto sans = row["sans"].toStringList();
             row["line"] = t64::numberedLine(row["root"].toString(), sans, frenchNotation(), int(sans.size()));

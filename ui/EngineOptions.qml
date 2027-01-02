@@ -29,13 +29,13 @@ ColumnLayout {
             Layout.fillWidth: true
             Label { text: row.modelData.name; Layout.preferredWidth: 170; wrapMode: Text.WrapAnywhere }
             TCheckBox {
-                visible: row.kind === "check"
+                visible: row.kind === "check"; Accessible.name: row.modelData.name
                 checked: row.current === "true" || row.current === "1"
                 onToggled: root.backend.setEngineOption(row.modelData.name, checked)
             }
             TTextField {
                 Layout.fillWidth: true
-                visible: row.kind === "spin" || row.kind === "string"
+                visible: row.kind === "spin" || row.kind === "string"; Accessible.name: row.modelData.name
                 text: row.current
                 selectByMouse: true
                 placeholderText: row.kind === "spin" ? row.modelData.min + " … " + row.modelData.max : qsTr("Valeur vide")

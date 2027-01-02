@@ -106,6 +106,7 @@ void Controller::forgetEngineLines() {
     heldEval_.clear();
 }
 void Controller::requestEngine() {
+    askWitness();
     if (trainingActive() || lichessPlay_.playing() || (away_ && !playing_))
         return;
     engine_.setSearchMoves(playing_ || threatActive() ? QStringList() : searchMoves());

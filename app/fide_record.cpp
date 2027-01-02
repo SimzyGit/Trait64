@@ -202,6 +202,14 @@ void Controller::setNational(int profileIndex, const QVariantMap &player) {
         for (const auto *key : {"federation", "id", "name", "standard", "rapid", "blitz"})
             kept[key] = player[key].toString().left(120);
         profile["national"] = kept;
+        // La courbe nationale s'allonge d'elle-même à chaque relevé.
+        if (const int rating = kept["standard"].toString().section(' ', 0, 0).toInt(); rating > 0 && profile.contains("nationalHistory")) {
+            auto history = profile["nationalHistory"].toList();
+            const auto month = QDate::currentDate().toString("yyyy-MM");
+            history.removeIf([&](const QVariant &row) { return row.toMap()["month"] == month; });
+            history << QVariantMap{{"month", month}, {"rating", rating}};
+            profile["nationalHistory"] = history;
+        }
     }
     list[profileIndex] = profile;
     settings_.setValue("profiles", list);
@@ -228,11 +236,32 @@ void Controller::requestTournaments(int profileIndex) {
     }, [this, profileIndex](const QVariantMap &log) { emit tournamentsReady(profileIndex, log["events"].toList()); });
 }
 void Controller::requestPerformances(int profileIndex, int speed) {
-    readSheet(1, [names = profileNames(profileIndex), record = fideRecordPath(profileIndex), speed](t64::Database &db) {
+    const auto profile = profiles().value(profileIndex).toMap();
+    static const char *const published[] = {"fideStandard", "fideRapid", "fideBlitz"};
+    const QList<int> current{profile[published[0]].toInt(), profile[published[1]].toInt(), profile[published[2]].toInt()};
+    readSheet(1, [names = profileNames(profileIndex), record = fideRecordPath(profileIndex), speed, current, national = profile["nationalHistory"].toList()](t64::Database &db) {
         const auto known = readFideRecord(record);
         auto report = t64::performanceReport(ratedGames(db, names, known), today(), speed);
         report["updated"] = known["updated"];
-        report["career"] = career(known, report["speed"].toInt());
+        const int shown = report["speed"].toInt();
+        const auto months = career(known, shown);
+        report["career"] = months;
+        if (shown == 0)
+            report["national"] = national;
+        // L'Elo au jour le jour : celui de la dernière liste, plus ce que les tournois finis
+        // depuis ont fait gagner ou perdre. Une liste compte jusqu'à la veille de sa parution.
+        const auto last = months.isEmpty() ? QVariantMap() : months.last().toMap();
+        const int rating = last.isEmpty() ? current.value(shown) : last["rating"].toInt();
+        const auto since = last.isEmpty() ? today().left(7) + ".01" : last["month"].toString().replace('-', '.') + ".01";
+        double change = 0;
+        int games = 0;
+        for (const auto &value : report["curve"].toList())
+            if (const auto event = value.toMap(); event["date"].toString() >= since) {
+                change += event["change"].toDouble();
+                games += event["games"].toInt();
+            }
+        if (rating > 0)
+            report["live"] = QVariantMap{{"rating", rating + int(std::lround(change))}, {"published", rating}, {"change", change}, {"games", games}};
         return report;
     }, [this, profileIndex](const QVariantMap &report) { emit performancesReady(profileIndex, report); });
 }
@@ -242,10 +271,10 @@ void Controller::setOpponentRecord(const QVariantMap &state) {
     emit opponentRecordChanged();
 }
 void Controller::fetchOpponentRecord() {
-    const auto name = opponent_["name"].toString();
+    const auto name = opponent_.value("name").toString();
     if (opponent_["status"] != "ready" && opponent_["status"] != "empty")
         return;
-    if (const auto id = opponent_["fideId"].toString(); !id.isEmpty()) {
+    if (const auto id = opponent_.value("fideId").toString(); !id.isEmpty()) {
         readOpponentRecord(id);
         return;
     }
@@ -271,7 +300,7 @@ void Controller::fetchOpponentRecord() {
         }
         int elo = 0;
         try {
-            elo = db_->recentRating(opponent_["names"].toStringList());
+            elo = db_->recentRating(opponent_.value("names").toStringList());
         } catch (const std::exception &) {
             // Sans Elo connu, le premier du bon nom.
         }
@@ -297,7 +326,7 @@ void Controller::readOpponentRecord(const QString &fideId) {
     opponentSheets_->disconnect(this);
     opponentSheets_->cancel();
     const auto path = dataPath_ + "/fide/" + fideId + ".json";
-    const auto name = opponent_["name"].toString();
+    const auto name = opponent_.value("name").toString();
     connect(opponentSheets_, &t64::FideRecord::progress, this, [this, name](int done, int count) {
         setOpponentRecord({{"status", "reading"}, {"name", name}, {"done", done}, {"count", count}});
     });

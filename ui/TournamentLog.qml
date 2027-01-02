@@ -4,6 +4,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Dialogs as Native
 import "Spoken.js" as Spoken
 
 ScrollView {
@@ -91,6 +92,10 @@ ScrollView {
                         }
                         TButton { text: card.open ? "▴" : "▾"; flat: true; onClicked: root.opened = card.open ? "" : card.key }
                     }
+                    TButton {
+                        objectName: "tournamentSheet"; visible: card.open && root.profileIndex >= 0 && card.modelData.games > 0
+                        text: qsTr("Fiche du tournoi en PDF…"); onClicked: { saved.event = card.modelData; saved.open() }
+                    }
                     Rows {
                         model: card.open ? card.modelData.rounds : []
                         ItemDelegate { Accessible.name:Spoken.inside(contentItem)
@@ -117,5 +122,10 @@ ScrollView {
                 }
             }
         }
+    }
+    Native.FileDialog {
+        id: saved; property var event: ({})
+        title: qsTr("Fiche du tournoi en PDF"); fileMode: Native.FileDialog.SaveFile; defaultSuffix: "pdf"; nameFilters: ["PDF (*.pdf)"]
+        onAccepted: root.backend.exportTournamentSheet(root.profileIndex, event, selectedFile.toString())
     }
 }

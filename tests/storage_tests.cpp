@@ -2679,6 +2679,11 @@ int main(int argc, char **argv) {
                       year["low"].toInt() < 1867 && year["high"].toInt() > 1867 && month["games"].toInt() == 0 &&
                       periods.value(4).toMap()["games"].toInt() == 1,
                   "The report gives the performance per period, with its 95 % range");
+            const auto season = report["seasons"].toList().value(0).toMap();
+            check(report["seasons"].toList().size() >= 1 && season["season"].toString().size() == 9 && !report["volume"].toList().isEmpty() &&
+                      report["solo"].toMap()["games"].toInt() == 4 && t64::teamEvent("Nationale 3 Groupe 7") && t64::teamEvent("Interclubs 2026") &&
+                      !t64::teamEvent("Open de Cappelle") && !t64::teamEvent("Championnat de Paris") && !t64::teamEvent("Bulligaro Open"),
+                  "The report splits by season and tells team games apart");
             check(report["curve"].toList().size() == 2 && report["white"].toMap()["games"].toInt() == 2 &&
                       report["black"].toMap()["games"].toInt() == 2 && report["opponents"].toList().size() == 4 &&
                       report["wins"].toList().size() == 1 &&

@@ -10,6 +10,7 @@
 #include "crosstable.h"
 #include "accuracy.h"
 #include "rating.h"
+#include "tactics.h"
 #include "game.h"
 #include <QDate>
 #include <QDateTime>
@@ -935,6 +936,232 @@ QList<qint64> Database::gameIdsAfter(qint64 after, const QStringList &names, int
     QList<qint64> out;
     while (q.next())
         out << q.value(0).toLongLong();
+    return out;
+}
+
+// Une question libre : deux critères croisés. Chaque critère range la partie sous une valeur
+// simple, que l'écran traduit ; une partie dont on ne sait rien pour l'un des deux est écartée.
+QVariantMap Database::crossStats(const QStringList &names, const QString &rows, const QString &columns,
+                                 const StatsFilter &filter) const {
+    static const QStringList known{"colour", "speed", "opening", "strength", "year", "month", "weekday", "hour", "length", "ending"};
+    if (!known.contains(rows) || (!columns.isEmpty() && !known.contains(columns)))
+        throw std::invalid_argument("Critère inconnu.");
+    if (names.isEmpty())
+        return {};
+    const auto marks = QStringList(names.size(), "?").join(',');
+    QSqlQuery q(db_);
+    q.setForwardOnly(true);
+    q.prepare("SELECT white,result,eco,date,white_elo,black_elo,substr(pgn,1,1500),plies,substr(pgn,-160),white_all,black_all "
+              "FROM games LEFT JOIN game_reviews ON game=id WHERE +deleted=0 AND result IN('1-0','0-1','1/2-1/2') AND "
+              "(white COLLATE NOCASE IN (" + marks + ") OR black COLLATE NOCASE IN (" + marks + "))");
+    for (int i = 0; i < 2; ++i)
+        for (const auto &name : names)
+            q.addBindValue(name);
+    if (!q.exec())
+        throw std::runtime_error(q.lastError().text().toStdString());
+    struct Cell {
+        int games = 0, reviewed = 0;
+        double points = 0, accuracy = 0;
+        std::vector<RatedGame> against;
+    };
+    QMap<QString, QMap<QString, Cell>> cells;
+    QMap<QString, int> rowGames, columnGames;
+    const auto since = filter.days > 0 ? QDate::currentDate().addDays(-filter.days).toString("yyyy.MM.dd") : QString();
+    while (q.next()) {
+        const bool white = names.contains(q.value(0).toString(), Qt::CaseInsensitive);
+        const auto result = q.value(1).toString(), date = q.value(3).toString();
+        auto header = q.value(6).toString();
+        if (const auto moves = header.indexOf("]\n\n"); moves > 0)
+            header.truncate(moves + 2);
+        const int mine = q.value(white ? 4 : 5).toInt(), theirs = q.value(white ? 5 : 4).toInt();
+        const int gap = mine > 0 && theirs > 0 ? theirs - mine : noGap;
+        const QString strength = gap == noGap ? "" : gap > 100 ? "stronger" : gap < -100 ? "weaker" : "equal";
+        if ((filter.side && (filter.side > 0) != white) || (!since.isEmpty() && date < since) ||
+            (!filter.cadence.isEmpty() && filter.cadence != cadenceOf(header)) ||
+            (!filter.ending.isEmpty() && filter.ending != endingOf(header, q.value(8).toString(), result)) ||
+            (!filter.strength.isEmpty() && filter.strength != strength))
+            continue;
+        const auto value = [&](const QString &what) -> QString {
+            if (what == "colour")
+                return white ? "white" : "black";
+            if (what == "speed")
+                return cadenceOf(header);
+            if (what == "opening")
+                return q.value(2).toString().left(3);
+            if (what == "strength")
+                return strength;
+            if (what == "year" || what == "month") {
+                const auto day = dayOf(date);
+                return !day.isValid() ? date.left(4).contains('?') || what == "month" ? QString() : date.left(4)
+                       : what == "year" ? date.left(4) : date.mid(5, 2);
+            }
+            if (what == "weekday") {
+                const auto day = dayOf(date);
+                return day.isValid() ? QString::number(day.dayOfWeek()) : QString();
+            }
+            if (what == "hour") {
+                // Par tranches de trois heures : une ligne par heure serait illisible.
+                const auto start = startOf(header, date);
+                return start.isValid() ? QString("%1").arg(start.time().hour() / 3 * 3, 2, 10, QChar('0')) : QString();
+            }
+            if (what == "length") {
+                const int moves = (q.value(7).toInt() + 1) / 2;
+                return moves <= 0 ? QString() : moves <= 20 ? "020" : moves <= 40 ? "040" : moves <= 60 ? "060" : "061";
+            }
+            return endingOf(header, q.value(8).toString(), result);
+        };
+        const auto row = value(rows), column = columns.isEmpty() ? QString("all") : value(columns);
+        if (row.isEmpty() || column.isEmpty())
+            continue;
+        auto &cell = cells[row][column];
+        const double points = result == "1/2-1/2" ? .5 : (result == "1-0") == white ? 1 : 0;
+        ++cell.games;
+        ++rowGames[row];
+        ++columnGames[column];
+        cell.points += points;
+        if (theirs > 0)
+            cell.against.push_back({theirs, points, {}, {}});
+        if (const auto accuracy = q.value(white ? 9 : 10); !accuracy.isNull()) {
+            cell.accuracy += accuracy.toDouble();
+            ++cell.reviewed;
+        }
+    }
+    // Les ouvertures par nombre de parties, le reste dans son ordre naturel.
+    const auto ordered = [](const QMap<QString, int> &games, const QString &what, int most) {
+        auto keys = games.keys();
+        if (what == "opening")
+            std::stable_sort(keys.begin(), keys.end(), [&](const QString &a, const QString &b) { return games[a] > games[b]; });
+        else if (what == "speed" || what == "strength") {
+            static const QStringList order{"bullet", "blitz", "rapid", "classical", "correspondence", "weaker", "equal", "stronger"};
+            std::sort(keys.begin(), keys.end(), [](const QString &a, const QString &b) { return order.indexOf(a) < order.indexOf(b); });
+        }
+        return keys.mid(what == "year" ? std::max<qsizetype>(0, keys.size() - most) : 0, most);
+    };
+    const auto down = ordered(rowGames, rows, 40), across = ordered(columnGames, columns, 12);
+    QVariantList table;
+    for (const auto &row : down) {
+        QVariantList line;
+        for (const auto &column : across) {
+            const auto &cell = cells[row][column];
+            const auto played = performance(cell.against);
+            line << QVariantMap{{"games", cell.games},
+                                {"score", cell.games ? 100 * cell.points / cell.games : 0},
+                                {"performance", played.games >= 5 ? played.rating : 0},
+                                {"accuracy", cell.reviewed ? cell.accuracy / cell.reviewed : -1}};
+        }
+        table << QVariant(line);
+    }
+    return {{"rows", down}, {"columns", across}, {"cells", table}};
+}
+
+// Les parties à montrer. Chaque raison se vérifie sur l'échiquier ou dans le bilan ; son poids
+// n'est qu'un ordre de lecture.
+QVariantList Database::interestingGames(const QStringList &names, int most) const {
+    const auto marks = QStringList(names.size(), "?").join(',');
+    QSqlQuery q(db_);
+    q.setForwardOnly(true);
+    q.prepare("SELECT g.id,g.white,g.black,g.date,g.result,g.plies,g.white_elo,g.black_elo,r.white_all,r.black_all,"
+              "pw.chances,pb.chances,lw.chances,lb.chances,substr(g.pgn,-160) FROM game_reviews r JOIN games g ON g.id=r.game "
+              "LEFT JOIN review_peaks pw ON pw.game=g.id AND pw.side=0 AND pw.ply>=0 LEFT JOIN review_peaks pb ON pb.game=g.id AND pb.side=1 AND pb.ply>=0 "
+              "LEFT JOIN review_lows lw ON lw.game=g.id AND lw.side=0 AND lw.ply>=0 LEFT JOIN review_lows lb ON lb.game=g.id AND lb.side=1 AND lb.ply>=0 "
+              "WHERE g.deleted=0 AND g.plies>=20" +
+              (names.isEmpty() ? QString() : " AND (g.white COLLATE NOCASE IN (" + marks + ") OR g.black COLLATE NOCASE IN (" + marks + "))"));
+    for (int i = 0; i < (names.isEmpty() ? 0 : 2); ++i)
+        for (const auto &name : names)
+            q.addBindValue(name);
+    if (!q.exec())
+        throw std::runtime_error(q.lastError().text().toStdString());
+    struct Found {
+        int interest = 0;
+        QVariantMap row;
+        QStringList reasons;
+    };
+    std::vector<Found> games;
+    static const QRegularExpression mate("[a-h1-8QRBN]#");
+    while (q.next()) {
+        const auto result = q.value(4).toString();
+        const int winner = result == "1-0" ? 0 : result == "0-1" ? 1 : -1, plies = q.value(5).toInt();
+        Found game;
+        const auto add = [&](int weight, const char *reason) {
+            game.interest += weight;
+            game.reasons << reason;
+        };
+        if (!q.value(10).isNull() && !q.value(11).isNull())
+            add(25, "swing"); // chacun a été gagnant
+        if (winner >= 0 && !q.value(12 + winner).isNull() && q.value(12 + winner).toDouble() <= 15)
+            add(25, "comeback");
+        if (!q.value(8).isNull() && !q.value(9).isNull() && std::min(q.value(8).toDouble(), q.value(9).toDouble()) >= 90 && plies >= 50)
+            add(20, "precise");
+        const int white = q.value(6).toInt(), black = q.value(7).toInt();
+        if (winner >= 0 && white > 0 && black > 0 && (winner ? white - black : black - white) >= 200)
+            add(15, "upset");
+        if (winner >= 0 && q.value(14).toString().contains(mate))
+            add(10, "mate");
+        if (plies >= 160)
+            add(10, "long");
+        if (winner >= 0 && plies <= 50)
+            add(5, "short");
+        game.row = {{"id", q.value(0)}, {"white", q.value(1)}, {"black", q.value(2)}, {"date", q.value(3)}, {"result", result}};
+        games.push_back(std::move(game));
+    }
+    const auto sorted = [&] {
+        std::stable_sort(games.begin(), games.end(), [](const Found &a, const Found &b) {
+            return a.interest != b.interest ? a.interest > b.interest : a.row["date"].toString() > b.row["date"].toString();
+        });
+    };
+    sorted();
+    // Sacrifices, sous-promotions et finales rares demandent de rejouer les coups : seulement
+    // pour celles que le bilan a déjà mises en avant.
+    if (games.size() > 400)
+        games.resize(400);
+    q.prepare("SELECT uci FROM positions WHERE game_id=? ORDER BY ply");
+    for (auto &game : games) {
+        q.bindValue(0, game.row["id"]);
+        q.exec();
+        chess::Board board;
+        const auto result = game.row["result"].toString();
+        int given = 0;
+        bool under = false, rare = false;
+        while (q.next()) {
+            const auto uci = q.value(0).toString().toStdString();
+            const auto move = uci.empty() ? chess::Move(chess::Move::NO_MOVE) : chess::uci::uciToMove(board, uci);
+            if (move == chess::Move::NO_MOVE)
+                continue;
+            const bool won = result == (board.sideToMove() == chess::Color::WHITE ? "1-0" : "0-1");
+            if (won)
+                given = std::max(given, offeredMaterial(board, move));
+            under = under || (move.typeOf() == chess::Move::PROMOTION && move.promotionType() != chess::PieceType::QUEEN);
+            board.makeMove(move);
+            if (!rare && board.occ().count() <= 5) {
+                const auto count = [&](chess::PieceType type) { return board.pieces(type).count(); };
+                rare = count(chess::PieceType::PAWN) == 0 &&
+                       (count(chess::PieceType::BISHOP) + count(chess::PieceType::KNIGHT) >= 2 ||
+                        (count(chess::PieceType::QUEEN) == 1 && count(chess::PieceType::ROOK) >= 1));
+            }
+        }
+        if (given >= 3) {
+            game.interest += 30;
+            game.reasons.prepend("sacrifice");
+        }
+        if (under) {
+            game.interest += 15;
+            game.reasons << "underpromotion";
+        }
+        if (rare) {
+            game.interest += 15;
+            game.reasons << "ending";
+        }
+    }
+    sorted();
+    QVariantList out;
+    for (const auto &game : games) {
+        if (int(out.size()) >= most || !game.interest)
+            break;
+        auto row = game.row;
+        row["interest"] = std::min(100, game.interest);
+        row["reasons"] = game.reasons;
+        out << row;
+    }
     return out;
 }
 } // namespace t64

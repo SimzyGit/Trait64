@@ -175,7 +175,7 @@ void Controller::nextScout() {
         return endScout();
     scoutFen_ = scoutRoot_ = scoutTodo_.takeFirst();
     scoutLine_.clear();
-    scout_["seen"] = scout_["total"].toInt() - scoutTodo_.size();
+    scout_["seen"] = scout_.value("total").toInt() - scoutTodo_.size();
     emit scoutChanged();
     scoutEngine_.analyseToDepth(scoutFen_, "position fen " + scoutFen_, scoutDepth, 1500);
 }
@@ -212,7 +212,7 @@ void Controller::scouted(const QString &fen, const QVariantList &lines) {
             const int added = db_->addPuzzles({{ref, scoutRoot_, solution,
                                                 QString(pieces <= 12 ? "endgame" : "middlegame") + (std::abs(worth(0)) > 50 ? " mate" : " advantage"),
                                                 "recent", 1100 + 300 * length, 0, {}}});
-            scout_["found"] = scout_["found"].toInt() + added;
+            scout_["found"] = scout_.value("found").toInt() + added;
         }
     } catch (const std::exception &e) {
         qWarning("puzzle écarté : %s", e.what());
@@ -234,7 +234,7 @@ void Controller::endScout() {
     emit scoutChanged();
     refreshPuzzleStats();
     emit puzzlesChanged();
-    emit message(counted(tr("%1 puzzle(s) tiré(s) des parties récentes.").arg(scout_["found"].toInt())));
+    emit message(counted(tr("%1 puzzle(s) tiré(s) des parties récentes.").arg(scout_.value("found").toInt())));
 }
 
 // Peu de pièces, dites à voix haute : on garde la position en tête et l'on annonce le coup.

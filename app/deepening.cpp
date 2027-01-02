@@ -245,7 +245,7 @@ void Controller::requestTreeEvals() {
             if (treeEvalCache_.size() > 2000)
                 treeEvalCache_.clear();
             if (treeEvals_["fen"] == searched)
-                treeEvalCache_[searched] = treeEvals_["moves"].toMap();
+                treeEvalCache_[searched] = treeEvals_.value("moves").toMap();
         });
     }
     constexpr int most = 12;

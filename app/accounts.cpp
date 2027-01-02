@@ -292,7 +292,7 @@ void Controller::sendToLichessStudy(const QString &visibility) {
         return;
     }
     QStringList pgns;
-    QString title = state_["title"].toString();
+    QString title = state_.value("title").toString();
     try {
         if (const auto chapters = studyNav_.value("chapters").toList(); !chapters.isEmpty()) {
             title = studyNav_.value("title").toString();

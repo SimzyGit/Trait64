@@ -414,6 +414,13 @@ The *Studies* page shows the tree of your PGN folder: folders to expand, search,
 - A **repertoire** gathers the lines you play. Its gaps tab gives the **estimated coverage** — the share of your library's games that stay within the repertoire — and the unprepared opponent replies, from most to least frequent.
 - **Position dossier**: what is played there by time control, level and year, and the usual journeys of each piece drawn on the board.
 - *Compare…* puts two repertoires side by side; the *openings wheel* shows a whole repertoire at a glance, and one click opens a line.
+- *Organise…* (*My repertoires*) sorts your lines from the most common to the rarest and counts what is missing for your goal. The other tabs show the **move orders** that reach a prepared position, a **plan B** drawn from the library and the **history** of your changes.
+- **Quick tour**: the ten likeliest positions, once each, right before a round.
+- **Add to repertoire**, under the board, appears when the opponent leaves what you had prepared.
+- **Opening sheet** (*Analysis* tab of the ribbon): structure, plans as arrows, your results, the strong players' line and books side by side.
+- **What if I played this?**: play the move you had in mind; the engine shows the reply and what is wrong.
+- **Second-opinion engine** (engine menu): another engine follows the analysis on a single core and reports when it disagrees. The same menu opens *Opinion by depth*.
+- **Question my games** and **Interesting games** (quick command search): two criteria crossed, and the games worth looking at again.
 - **Tournament entrants**: open the Excel export of Chess-Results in the opponent preparation, and each player can be prepared in one click.
 - The *Lichess* tab of the analysis shows what is played on Lichess or by masters in the position shown, and eight-piece endgame tables (connection needed). Lichess requires an account for this: in *File → Lichess and Chess.com accounts*, *Sign in with Lichess* opens your browser, you authorise Trait64, and the account is added or linked. You can also paste a token created on Lichess and choose the account to link it to. If you have Syzygy tables on your computer, set their folder in the settings: the endgames they cover are then read offline. The settings can also download them: 3 to 5 pieces (939 MiB) cover most endgames.
 - **Prepare a player** (*Database → Prepare a player…*, or *Prepare this player…* from the player card): by Lichess or Chess.com username (games go into “Preparation: <name>”, and preparing again downloads only new ones), by FIDE ID or name (official name read from Lichess, then the games in your library, broadcasts included), or by library name, all spellings combined. It shows the move tree by colour (games, score, last date), how the choices changed year by year, the openings where the player scores little, and where the player leaves your repertoire, each openable on the board; *PDF file…* exports everything with diagrams.
@@ -501,6 +508,13 @@ The *Profiles* page gathers your Lichess and Chess.com accounts (*File → Liche
 - **My FIDE tournaments without broadcast games** (Profiles page, *FIDE performance* tab): first enter your FIDE ID in the profile, then *Get my FIDE tournaments*. Trait64 reads each of your rated games on the FIDE site: opponent, rating, result, K-factor and published change. A game already in your library counts once. Standard, rapid and blitz each have their own performance. Only your FIDE ID is sent, and only when you ask; run it again each month to read the new sheets.
 - **Entering the moves of a FIDE game**: in the *Tournaments* tab, click a game that was not broadcast; its players, round and result are already filled in.
 - **Every month**: tick *Read my record every month and tell me the change*. The chart shows your FIDE rating month by month, and a tournament where you meet the conditions for a norm says so.
+- **Today's rating** (*FIDE performance* tab): the last published list plus the tournaments finished since. Below: your seasons from September to August, your best tournaments, and team matches kept apart.
+- **Your national rating next to the FIDE curve**: *Add my national rating…*, then paste the table copied from your page. *Performance minus rating* shows, event by event, whether you played above your level.
+- **Reaching a rating** (*Calculate my Elo…*): the target, your opponents' rating and the number of games give the points you need.
+- **Tournament sheet**: open one of your tournaments, then *Tournament sheet as PDF…*.
+- **My upcoming tournaments** (*Database → Upcoming tournaments…*, *Mine* tab): keep one from the list or add your own, with entry fee, travel and lodging.
+- **Knowing your opponent early** (*My next round*): open the tournament on chess-results.com, click your name and paste the page address. Trait64 reads it every five minutes while it is open.
+- **Club tournament** (*Database → Tools → Run a tournament*): Swiss, round robin or knockout. *Absent players…* gives a requested half point or removes a player; *F* records a forfeit; *Club ranking* covers all your tournaments.
 - **What if I finish with…** (*Elo and norm calculator*): the rating and performance each final score would give.
 - **National rating**: FFE or USCF, next to the FIDE rating. *Edit* the profile to find yourself by name or number.
 - **Time and fatigue** (*Statistics* tab): your results and mistakes by time of day, by round, and right after a loss.

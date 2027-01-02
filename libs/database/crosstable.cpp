@@ -6,11 +6,13 @@
 #include <QDate>
 #include <QHash>
 #include <QMap>
+#include <QRegularExpression>
 #include <QSet>
 #include <QVariantList>
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <map>
 
 namespace t64 {
 namespace {
@@ -410,6 +412,13 @@ QVariantMap summary(const std::vector<const LogGame *> &games) {
 }
 } // namespace
 
+bool teamEvent(const QString &name) {
+    static const QRegularExpression team(
+        R"(\b(inter-?clubs?|par équipes?|équipes|nationale? ?[1-6i]{1,3}|n[1-4] groupe|r[eé]gionale|top ?1[026]|coupe de france|coupe \w+ (loubatière|2000)|loubatière|bundesliga|[234]\. ?liga|mannschaft\w*|teams?|4ncl|squadre|equipos|equipes|olympiads?|olympiade|olimp\w+|club cup|league|liga)\b)",
+        QRegularExpression::CaseInsensitiveOption | QRegularExpression::UseUnicodePropertiesOption);
+    return team.match(name).hasMatch();
+}
+
 QVariantMap performanceReport(const std::vector<LogGame> &everything, const QString &today, int speed) {
     std::array<int, 3> counts{};
     int official = 0, unseen = 0;
@@ -467,8 +476,51 @@ QVariantMap performanceReport(const std::vector<LogGame> &everything, const QStr
                                  {"event", event["event"]},
                                  {"elo", event["elo"]},
                                  {"performance", event["performance"]},
-                                 {"games", event["games"]}};
+                                 {"games", event["games"]},
+                                 {"score", event["score"]},
+                                 {"change", event["change"]},
+                                 {"team", teamEvent(event["event"].toString())}};
     }
+    QVariantList best;
+    for (const auto &event : std::as_const(curve))
+        if (event.toMap()["games"].toInt() >= 4 && event.toMap()["performance"].toInt() > 0)
+            best << event;
+    std::ranges::stable_sort(best, [](const QVariant &a, const QVariant &b) {
+        return a.toMap()["performance"].toInt() > b.toMap()["performance"].toInt();
+    });
+
+    // De septembre à août : la saison porte l'année où elle commence.
+    const auto season = [](const QString &date) {
+        const int year = date.left(4).toInt(), month = date.mid(5, 2).toInt();
+        return year && month ? month >= 9 ? year : year - 1 : 0;
+    };
+    std::map<int, std::vector<const LogGame *>, std::greater<>> bySeason;
+    std::map<QString, int> byMonth;
+    std::vector<const LogGame *> team, solo;
+    for (const auto *g : all) {
+        if (const int year = season(g->date)) {
+            bySeason[year].push_back(g);
+            ++byMonth[g->date.left(7).replace('.', '-')];
+        }
+        (teamEvent(g->event) ? team : solo).push_back(g);
+    }
+    QMap<int, std::pair<double, int>> changes;
+    for (const auto &value : tournaments) {
+        const auto event = value.toMap();
+        auto &[change, count] = changes[season(event["end"].toString())];
+        change += event["change"].toDouble();
+        ++count;
+    }
+    QVariantList seasons, volume;
+    for (const auto &[year, chosen] : bySeason) {
+        auto row = summary(chosen);
+        row["season"] = QString("%1-%2").arg(year).arg(year + 1);
+        row["change"] = changes[year].first;
+        row["tournaments"] = changes[year].second;
+        seasons << row;
+    }
+    for (const auto &[month, count] : byMonth)
+        volume << QVariantMap{{"month", month}, {"games", count}};
 
     struct Rival {
         QString name, last;
@@ -528,6 +580,11 @@ QVariantMap performanceReport(const std::vector<LogGame> &everything, const QStr
             {"white", summary(kept([](const LogGame *g) { return g->colored && g->white; }))},
             {"black", summary(kept([](const LogGame *g) { return g->colored && !g->white; }))},
             {"curve", curve},
+            {"best", best.mid(0, 5)},
+            {"seasons", seasons},
+            {"team", summary(team)},
+            {"solo", summary(solo)},
+            {"volume", volume},
             {"opponents", opponents},
             {"wins", victories([](const LogGame *g) { return g->opponentElo; }, false)},
             {"upsets", victories([](const LogGame *g) { return g->myElo > 0 ? g->opponentElo - g->myElo : 0; }, true)}};

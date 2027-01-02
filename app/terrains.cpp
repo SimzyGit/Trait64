@@ -69,7 +69,7 @@ QVariantMap Controller::terrainPlan(const QVariantMap &mine, const QVariantMap &
 // `profileIndex` négatif : l'adversaire en préparation, face au premier profil.
 void Controller::requestTerrains(int profileIndex) {
     const bool opponent = profileIndex < 0;
-    const auto names = opponent ? opponent_["names"].toStringList() : profileNames(profileIndex);
+    const auto names = opponent ? opponent_.value("names").toStringList() : profileNames(profileIndex);
     const auto mine = opponent ? profileNames(0) : QStringList();
     if (names.isEmpty()) {
         emit terrainsReady(profileIndex, {{"games", 0}});

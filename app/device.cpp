@@ -1,9 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "device.h"
+#include <QDir>
+#include <QFile>
 #include <QGuiApplication>
 #include <QPalette>
 #include <QStandardPaths>
 #include <QStyleHints>
+#ifdef Q_OS_WIN
+#include <windows.h>
+#endif
 #ifdef Q_OS_ANDROID
 #include <QJniEnvironment>
 #include <QJniObject>
@@ -65,4 +70,24 @@ QString inbox() {
     return qEnvironmentVariable("T64_INBOX"); // les tests y déposent un partage
 }
 #endif
+bool onBattery() {
+#ifdef Q_OS_WIN
+    SYSTEM_POWER_STATUS power;
+    return GetSystemPowerStatus(&power) && power.ACLineStatus == 0;
+#else
+    const QDir supplies("/sys/class/power_supply");
+    const auto read = [&](const QString &name) {
+        QFile file(supplies.filePath(name));
+        return file.open(QIODevice::ReadOnly) ? file.read(64).trimmed() : QByteArray();
+    };
+    bool discharging = false;
+    for (const auto &name : supplies.entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
+        if (read(name + "/online") == "1")
+            return false; // branché quelque part
+        // La pile d'une souris sans fil se déclare aussi : elle ne dit rien de l'ordinateur.
+        discharging = discharging || (read(name + "/status") == "Discharging" && read(name + "/scope") != "Device");
+    }
+    return discharging;
+#endif
+}
 } // namespace t64::device

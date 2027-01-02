@@ -4,6 +4,17 @@
 
 - **Préparer un joueur : le plan contre lui.** La ligne à viser d'après vos résultats et les siens, une ligne de réserve, une suite à éviter, et les scénarios probables avec leurs chances. Ses points forts et faibles sont corrigés de l'Elo de ses adversaires ; ses changements récents, sa forme, sa pendule et ses fautes habituelles complètent le dossier. Filtres par période, lieu, cadence et force d'en face ; une partie d'un an compte moitié moins.
 - **Dossier d'adversaire** : plusieurs comptes réunis, vos notes, le plan gardé puis comparé à la partie jouée, une partie d'essai lancée depuis un scénario, et l'analyse de tous les inscrits d'un tournoi pendant la nuit.
+- **Votre saison** : un onglet *Les miens* dans les tournois à venir garde dates, inscription et frais ; l'adversaire du jour est annoncé dès qu'il paraît sur chess-results.com ; un tournoi fini s'imprime sur une page.
+- **Page Performances** : l'Elo du jour estimé, vos saisons, vos meilleurs tournois, les matchs par équipes à part, l'Elo national collé depuis votre fiche à côté de la courbe FIDE, et l'écart entre performance et Elo tournoi par tournoi.
+- **Calculateur Elo** : ce qu'il faut marquer pour atteindre un Elo, et les cadences 60'+30" et 45'+30" admises pour une norme.
+- **Votre répertoire organisé** : les lignes de la plus fréquente à la plus rare (« 1 partie sur 40 »), un objectif de couverture, les autres ordres de coups qui y mènent, un plan B tiré de la bibliothèque et l'historique de vos changements. Un tour rapide de dix positions avant la ronde.
+- **Compléter d'un clic** : quand l'adversaire sort de ce qui était préparé, son coup entre au répertoire ; en comparant deux répertoires, les coups de l'un passent dans l'autre.
+- **Fiche de l'ouverture** : la structure, les plans dessinés en flèches, vos résultats, la suite des forts joueurs et jusqu'à quatre livres côte à côte.
+- **Et si je jouais cela ?** : le coup auquel vous pensiez, sa réponse et ce qui cloche, expliqué par les faits de la position.
+- **Analyse** : un moteur témoin qui signale ses désaccords, l'avis selon la profondeur, deux positions comparées, la frise de la partie. Avant le moteur, vous donnez aussi votre avis sur la position.
+- **Interroger mes parties** : deux critères croisés au choix (ouverture et couleur, heure et cadence…). Les parties les plus intéressantes sont retrouvées toutes seules.
+- **Analyse de nuit** : une heure de fin, et l'attente du secteur sur un ordinateur portable.
+- **Tournoi de club** : élimination directe, demi-points demandés, absents, forfaits, et un classement interne calculé sur tous vos tournois.
 
 ## Version 1.19.0 — janvier 2027
 

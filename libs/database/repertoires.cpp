@@ -178,12 +178,28 @@ void Database::addToRepertoire(qint64 id, const Game &game, qint64 model,
             for (int child : node.children)
                 reachable.push_back(child);
         }
+        QSqlQuery had(db_);
+        had.prepare("SELECT 1 FROM repertoire_moves WHERE repertoire=? AND key=? AND uci=?");
+        int added = 0, named = 0;
         for (int parent : reachable) {
             checkpoint(progress, reachable.size());
             const auto position = key(str(game.nodes[parent].fen));
             for (int child : game.nodes[parent].children) {
                 checkpoint(progress, reachable.size());
                 const auto &node = game.nodes.at(child);
+                had.bindValue(0, id);
+                had.bindValue(1, position);
+                had.bindValue(2, str(node.uci));
+                run(had);
+                // L'historique nomme les premiers coups ajoutés ; un gros import n'y est qu'un nombre.
+                if (!had.next()) {
+                    if (named < 20) {
+                        logRepertoire(id, 1, 1, str(game.nodes[parent].fen), str(node.san));
+                        ++named;
+                    } else
+                        ++added;
+                }
+                had.finish();
                 QSqlQuery q(db_);
                 q.prepare(
                     "INSERT INTO repertoire_moves(repertoire,key,uci,target,san,note,nags,priority,model) "
@@ -212,6 +228,8 @@ void Database::addToRepertoire(qint64 id, const Game &game, qint64 model,
                 run(q);
             }
         }
+        if (added)
+            logRepertoire(id, 1, added, {}, {});
         checkpoint(progress, reachable.size());
         sql("RELEASE repertoire_merge");
     } catch (...) {
@@ -370,6 +388,14 @@ void Database::editRepertoireMove(qint64 id, const QString &fen, const QString &
             q.addBindValue(key(fen));
             run(q);
         }
+        q.prepare("SELECT san FROM repertoire_moves WHERE repertoire=? AND key=? AND uci=?");
+        q.addBindValue(id);
+        q.addBindValue(key(fen));
+        q.addBindValue(uci);
+        run(q);
+        if (q.next())
+            logRepertoire(id, 0, 1, fen, q.value(0).toString());
+        q.finish();
         sql("RELEASE edit_repertoire");
     } catch (...) {
         sql("ROLLBACK TO edit_repertoire");
@@ -383,6 +409,18 @@ void Database::removeRepertoireMove(qint64 id, const QString &fen, const QString
     lockFor("remove_repertoire_move");
     try {
         QSqlQuery q(db_);
+        const auto count = [&] {
+            q.prepare("SELECT COUNT(*),MAX(CASE WHEN key=? AND uci=? THEN san END) FROM repertoire_moves WHERE repertoire=?");
+            q.addBindValue(key(fen));
+            q.addBindValue(uci);
+            q.addBindValue(id);
+            run(q);
+            q.next();
+            const std::pair out{q.value(0).toInt(), q.value(1).toString()};
+            q.finish();
+            return out;
+        };
+        const auto [before, san] = count();
         q.prepare("DELETE FROM repertoire_moves WHERE repertoire=? AND key=? AND uci=?");
         q.addBindValue(id);
         q.addBindValue(key(fen));
@@ -396,6 +434,8 @@ void Database::removeRepertoireMove(qint64 id, const QString &fen, const QString
         q.addBindValue(id);
         q.addBindValue(id);
         run(q);
+        if (const int gone = before - count().first; gone > 0)
+            logRepertoire(id, -1, gone, fen, san);
         sql("RELEASE remove_repertoire_move");
     } catch (...) {
         sql("ROLLBACK TO remove_repertoire_move");

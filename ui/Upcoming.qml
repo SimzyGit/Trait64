@@ -13,7 +13,16 @@ TDialog {
     readonly property real ui: p.uiScale
     readonly property var info: backend.upcoming
     readonly property var countries: backend.federations()
-    readonly property var rows: (info.rows || []).filter(t => {
+    readonly property var kept: backend.myTournaments
+    readonly property bool mine: tabs.currentIndex === 1
+    readonly property var keptIds: kept.map(t => t.id)
+    // Ce que coûtent les tournois de la saison en cours, de septembre à août.
+    readonly property var season: {
+        const now = new Date(), year = now.getMonth() >= 8 ? now.getFullYear() : now.getFullYear() - 1
+        const rows = kept.filter(t => { const d = new Date(t.from); return d >= new Date(year, 8, 1) && d < new Date(year + 1, 8, 1) })
+        return {name: year + "-" + (year + 1), count: rows.length, cost: rows.reduce((sum, t) => sum + t.entry + t.travel + t.lodging, 0)}
+    }
+    readonly property var rows: mine ? kept : (info.rows || []).filter(t => {
         const words = filter.text.trim().toLowerCase()
         const kind = ["", "slow", "rapid", "blitz"][cadence.currentIndex]
         return (!words || (t.name + " " + t.city).toLowerCase().includes(words))
@@ -30,7 +39,17 @@ TDialog {
     }
     ColumnLayout {
         anchors.fill: parent; spacing: 8
+        TTabBar {
+            id: tabs; Layout.fillWidth: true
+            TTabButton { text: qsTr("Déclarés à la FIDE") }
+            TTabButton { objectName: "myTournaments"; text: qsTr("Les miens") + (root.kept.length ? " · " + root.kept.length : "") }
+        }
         Flow {
+            visible: root.mine; Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: 8
+            TButton { objectName: "addTournament"; text: qsTr("Ajouter un tournoi…"); onClicked: plan.edit({}) }
+        }
+        Flow {
+            visible: !root.mine
             Layout.fillWidth: true; spacing: 8
             TComboBox {
                 id: country; objectName: "tournamentCountry"; width: Math.min(parent.width, 240 * root.ui); model: root.countries; textRole: "name"
@@ -41,11 +60,13 @@ TDialog {
             TCheckBox { id: teams; text: qsTr("Par équipes"); checked: true }
         }
         Label {
-            Layout.fillWidth: true; wrapMode: Text.WordWrap; color: root.info.error ? controller.preferences.bad : palette.placeholderText
-            text: root.info.error || (root.info.running ? qsTr("Lecture de la liste…")
+            Layout.fillWidth: true; wrapMode: Text.WordWrap; color: !root.mine && root.info.error ? controller.preferences.bad : palette.placeholderText
+            text: root.mine ? (root.kept.length ? controller.counted(qsTr("Saison %1 : %2 tournoi(s), %3 de frais prévus.").arg(root.season.name).arg(root.season.count).arg(root.season.cost))
+                                                : qsTr("Gardez un tournoi de la liste, ou ajoutez le vôtre : dates, inscription et frais restent ici."))
+                : root.info.error || (root.info.running ? qsTr("Lecture de la liste…")
                 : controller.counted(qsTr("%1 tournoi(s) déclaré(s) à la FIDE. Les organisateurs les déclarent souvent quelques semaines avant : revenez-y.").arg(root.rows.length)))
         }
-        BusyIndicator { Layout.alignment: Qt.AlignHCenter; visible: running; running: !!root.info.running }
+        BusyIndicator { Layout.alignment: Qt.AlignHCenter; visible: running; running: !root.mine && !!root.info.running }
         ListView {
             id: list; objectName: "tournamentList"
             Layout.fillWidth: true; Layout.fillHeight: true; clip: true; model: root.rows; reuseItems: true
@@ -54,7 +75,8 @@ TDialog {
                 id: row
                 required property var modelData
                 width: ListView.view.width
-                onClicked: controller.openLink("https://ratings.fide.com/tournament_information.phtml?event=" + modelData.id)
+                opacity: root.mine && new Date(modelData.to) < new Date(new Date().setHours(0, 0, 0, 0)) ? .55 : 1
+                onClicked: root.mine ? plan.edit(modelData) : controller.openLink("https://ratings.fide.com/tournament_information.phtml?event=" + modelData.id)
                 contentItem: RowLayout {
                     spacing: 12
                     ColumnLayout {
@@ -68,14 +90,66 @@ TDialog {
                         Label {
                             Layout.fillWidth: true; elide: Text.ElideRight; textFormat: Text.PlainText; color: palette.placeholderText
                             text: [row.modelData.city, row.modelData.cadence === "blitz" ? qsTr("Blitz") : row.modelData.cadence === "rapid" ? qsTr("Rapide") : "",
-                                   row.modelData.team ? qsTr("Par équipes") : ""].filter(Boolean).join(" · ")
+                                   row.modelData.team ? qsTr("Par équipes") : "", root.mine ? (row.modelData.registered ? qsTr("inscrit") : qsTr("pas encore inscrit")) : "",
+                                   root.mine && row.modelData.entry + row.modelData.travel + row.modelData.lodging > 0 ? qsTr("%1 de frais").arg(row.modelData.entry + row.modelData.travel + row.modelData.lodging) : ""].filter(Boolean).join(" · ")
                         }
+                    }
+                    TButton {
+                        readonly property bool known: root.keptIds.includes(row.modelData.id)
+                        visible: !root.mine; text: known ? qsTr("Gardé") : qsTr("Garder"); flat: true; enabled: !known
+                        onClicked: root.backend.keepTournament(row.modelData)
                     }
                     TButton {
                         text: qsTr("Agenda"); flat: true; Accessible.name: qsTr("Ajouter ce tournoi à l’agenda")
                         onClicked: { calendar.tournament = row.modelData; calendar.open() }
                     }
                 }
+            }
+        }
+    }
+    TDialog {
+        id: plan; objectName: "tournamentPlan"; property var kept: ({})
+        function edit(tournament) {
+            kept = tournament
+            const start = tournament.from ? new Date(tournament.from) : new Date(), end = tournament.to ? new Date(tournament.to) : start
+            planName.text = tournament.name || ""; planCity.text = tournament.city || ""
+            planFrom.text = Qt.formatDate(start, "yyyy-MM-dd"); planTo.text = Qt.formatDate(end, "yyyy-MM-dd")
+            registered.checked = !!tournament.registered; entry.value = tournament.entry || 0; travel.value = tournament.travel || 0; lodging.value = tournament.lodging || 0
+            open()
+        }
+        function day(text) { const m = text.match(/^(\d{4})-(\d\d?)-(\d\d?)$/); return m ? new Date(m[1], m[2] - 1, m[3], 12) : null }
+        readonly property bool ready: planName.text.trim().length > 0 && !!day(planFrom.text)
+        parent: Overlay.overlay; anchors.centerIn: parent; modal: true; standardButtons: Dialog.Close
+        title: kept.id ? qsTr("Ce tournoi") : qsTr("Ajouter un tournoi"); width: Math.min(460, parent.width - 24)
+        GridLayout {
+            width: parent.width; columns: 2; columnSpacing: 12; rowSpacing: 8
+            Label { text: qsTr("Nom") }
+            TTextField { id: planName; objectName: "planName"; Layout.fillWidth: true }
+            Label { text: qsTr("Ville") }
+            TTextField { id: planCity; Layout.fillWidth: true }
+            Label { text: qsTr("Du") }
+            TTextField { id: planFrom; Layout.fillWidth: true; placeholderText: "2027-04-12" }
+            Label { text: qsTr("Au") }
+            TTextField { id: planTo; Layout.fillWidth: true; placeholderText: "2027-04-18" }
+            Label { text: qsTr("Inscription") }
+            TSpinBox { id: entry; Layout.fillWidth: true; from: 0; to: 100000; stepSize: 5; editable: true }
+            Label { text: qsTr("Voyage") }
+            TSpinBox { id: travel; Layout.fillWidth: true; from: 0; to: 100000; stepSize: 5; editable: true }
+            Label { text: qsTr("Logement") }
+            TSpinBox { id: lodging; Layout.fillWidth: true; from: 0; to: 100000; stepSize: 5; editable: true }
+            TCheckBox { id: registered; Layout.columnSpan: 2; text: qsTr("Inscription faite") }
+            Flow {
+                Layout.columnSpan: 2; Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: 8
+                TButton {
+                    objectName: "planKeep"; accent: true; text: qsTr("Enregistrer"); enabled: plan.ready
+                    onClicked: {
+                        root.backend.keepTournament({id: plan.kept.id || "", name: planName.text, city: planCity.text, from: plan.day(planFrom.text), to: plan.day(planTo.text) || plan.day(planFrom.text),
+                            cadence: plan.kept.cadence || "", registered: registered.checked, entry: entry.value, travel: travel.value, lodging: lodging.value})
+                        plan.close()
+                    }
+                }
+                TButton { visible: !!plan.kept.id; text: qsTr("Retirer"); onClicked: { root.backend.dropTournament(plan.kept.id); plan.close() } }
+                TButton { visible: /^[0-9]+$/.test(plan.kept.id || ""); text: qsTr("Fiche officielle"); onClicked: controller.openLink("https://ratings.fide.com/tournament_information.phtml?event=" + plan.kept.id) }
             }
         }
     }

@@ -163,8 +163,11 @@ ApplicationWindow {
                 {name: "ribbonMergeDuplicates", text: qsTr("Fusionner les doublons"), icon: "merge", on: function() { return !controller.busy }, run: function() { win.page = 1; controller.mergeDuplicates() }},
                 {name: "ribbonNames", text: qsTr("Corriger les noms…"), icon: "pencil", run: function() { namesDialog.open() }}]},
             {title: qsTr("Préparation"), items: [
+                {name: "ribbonAskStats", text: qsTr("Interroger mes parties…"), icon: "chart", run: function() { askDialog.open() }},
+                {name: "ribbonInteresting", text: qsTr("Parties intéressantes…"), icon: "trophy", run: function() { interestingDialog.open() }},
                 {name: "ribbonDuel", text: qsTr("Comparer deux joueurs…"), icon: "players", run: function() { duelDialog.open() }},
                 {name: "ribbonPrepare", text: qsTr("Préparer un joueur…"), icon: "preparation", large: true, run: function() { opponentPrep.open() }},
+                {name: "ribbonOpeningSheet", text: qsTr("Fiche de l’ouverture"), icon: "openings", run: function() { openingSheetDialog.open() }},
                 {name: "ribbonOpeningReport", text: qsTr("Dossier de la position…"), icon: "report", run: function() { openingReportDialog.open() }},
                 {name: "ribbonPreparation", text: qsTr("Préparation par position…"), icon: "position", run: function() { preparationDialog.open() }},
                 {name: "ribbonUpcoming", text: qsTr("Tournois à venir…"), icon: "trophy", run: function() { upcomingDialog.open() }},
@@ -199,6 +202,9 @@ ApplicationWindow {
                 {name: "ribbonCrosstable", text: qsTr("Tableau du tournoi"), icon: "grid", on: function() { return controller.state.savedId > 0 }, run: function() { crosstableDialog.load().show(controller.state.savedId) }}]},
             {title: qsTr("Structure"), items: [
                 {name: "ribbonShowReader", text: qsTr("Lire un livre à côté de l’échiquier"), icon: "book", run: function() { win.showReader() }},
+                {name: "ribbonTryMove", text: qsTr("Et si je jouais cela ?"), icon: "help", on: function() { return !controller.state.training && !controller.state.playing }, run: function() { tryDialog.open() }},
+                {name: "ribbonComparePositions", text: qsTr("Comparer deux positions"), icon: "duplicates", run: function() { positionsDialog.open() }},
+                {name: "ribbonTimeline", text: qsTr("Frise de la partie"), icon: "chart", run: function() { timelineDialog.open() }},
                 {name: "ribbonPractical", text: qsTr("Coups pratiques"), icon: "bulb", run: function() { practicalDialog.open() }},
                 {name: "ribbonPlayouts", text: qsTr("Parties simulées…"), icon: "shuffle", run: function() { playoutsDialog.open() }},
                 {name: "ribbonPlans", text: qsTr("Plans de cette structure"), icon: "bulb", run: function() { plansDialog.open() }},
@@ -540,6 +546,7 @@ ApplicationWindow {
                                                 HoverHandler {id:trendHover}}
                                             TButton {objectName:"bestGamesHere";width:parent.width;flat:true;text:qsTr("Meilleures parties de cette position")+"  →";onClicked:win.bestGamesHere()}
                                             TButton {objectName:"plansHere";width:parent.width;flat:true;text:qsTr("Plans de cette structure")+"  →";onClicked:plansDialog.open()}
+                                            TButton {objectName:"sheetHere";width:parent.width;flat:true;text:qsTr("Fiche de l’ouverture")+"  →";onClicked:openingSheetDialog.open()}
                                             TButton {objectName:"similarHere";width:parent.width;flat:true;text:qsTr("Positions semblables")+"  →";onClicked:similarDialog.open()}
                                             TButton {objectName:"sideTreesHere";width:parent.width;flat:true;text:qsTr("Trois arbres côte à côte")+"  →";onClicked:sideTreesDialog.open()}
                                         }
@@ -815,7 +822,7 @@ ApplicationWindow {
                                     TButton {objectName:"toggleEngineAnalysis";visible:!!controller.preferences.enginePath;text:controller.state.analysis?qsTr("Arrêter"):qsTr("Analyser");accent:!controller.state.analysis;enabled:!controller.state.training;onClicked:controller.toggleAnalysis()}
                                     }
                                 }
-                                EngineMenu {id:engineMenu;onMore:engineCatalog.open();onSettings:enginesDialog.open()}
+                                EngineMenu {id:engineMenu;onDepths:depthDialog.open();onMore:engineCatalog.open();onSettings:enginesDialog.open()}
                                 // Le nuage de Lichess, tant qu'il voit plus loin que le moteur local.
                                 RowLayout {objectName:"cloudEvalRow";Layout.fillWidth:true;spacing:8
                                     readonly property var c:controller.cloudEval
@@ -824,6 +831,13 @@ ApplicationWindow {
                                     Label {text:parent.c.line||"";elide:Text.ElideRight;Layout.fillWidth:true}
                                     Label {text:qsTr("Lichess · d%1").arg(parent.c.depth||0);color:win.muted;font.pixelSize:Math.round(11*win.textScale)}
                                 }
+                                // Le second moteur, qui ne parle que s'il n'est pas d'accord.
+                                Label {objectName:"witnessRow";Layout.fillWidth:true;wrapMode:Text.WordWrap;font.pixelSize:Math.round(11*win.textScale)
+                                    readonly property var w:(controller.engineLines,controller.witness)
+                                    visible:controller.state.analysis&&!!w.san
+                                    color:w.differs?controller.preferences.caution:win.muted
+                                    text:w.differs?qsTr("%1 n’est pas d’accord : %2, %3 (profondeur %4)").arg(w.name).arg(w.san).arg(w.eval).arg(w.depth)
+                                        :w.otherMove?qsTr("%1 préfère %2, même avis sur la position (%3)").arg(w.name).arg(w.san).arg(w.eval):qsTr("%1 confirme %2 (%3)").arg(w.name).arg(w.san).arg(w.eval)}
                                 // L'analyse limitée à quelques coups : le dire, et pouvoir en sortir.
                                 RowLayout {objectName:"limitedAnalysis";Layout.fillWidth:true;spacing:6;visible:controller.searchMoves.length>0
                                     Label {Layout.fillWidth:true;elide:Text.ElideRight;color:controller.preferences.caution;font.pixelSize:Math.round(11*win.textScale)
@@ -923,10 +937,9 @@ ApplicationWindow {
     // La place de la partie dans vos répertoires, ajoutée à la ligne d'état sous l'échiquier.
     // Une propriété, pas un appel dans le libellé : recalculée quand la position change, pas
     // à chaque message.
-    readonly property string repertoireNoteText: repertoireNote(controller.state.fen, controller.repertoires, controller.state.training, controller.state.playing)
-    function repertoireNote(fen, repertoires, training, playing) {
-        if (training || playing || !controller.state.node || !(repertoires||[]).length) return ""
-        const exit = controller.repertoireExit()
+    readonly property var repertoireSpot: (controller.state.fen, controller.repertoires, controller.state.training || controller.state.playing || !controller.state.node || !(controller.repertoires||[]).length) ? ({}) : controller.repertoireExit()
+    readonly property string repertoireNoteText: repertoireNote(repertoireSpot)
+    function repertoireNote(exit) {
         if (!exit.name) return ""
         const expected = (exit.expected||[]).slice(0, 3).join(", ")
         if (exit.inside) return "  ·  "+qsTr("Répertoire « %1 » : suite prévue %2").arg(exit.name).arg(expected)
@@ -1783,9 +1796,15 @@ objectName:"analysisSplit"
                                 Label {text:"↑ ↓  →";color:win.muted;anchors.verticalCenter:parent.verticalCenter
                                     font.pixelSize:Math.round(10*controller.preferences.textScale)}
                             }
-                            Label {visible:boardMessage.note===""&&(controller.state.fork||[]).length<2;anchors.centerIn:parent
+                            TButton {objectName:"completeRepertoire";anchors.right:parent.right;anchors.verticalCenter:parent.verticalCenter;flat:true
+                                // L'adversaire sort de ce qui était préparé : son coup entre au répertoire d'ici.
+                                visible:boardMessage.note===""&&(controller.state.fork||[]).length<2&&!!win.repertoireSpot.name&&!win.repertoireSpot.inside
+                                text:qsTr("Ajouter au répertoire");onClicked:controller.completeRepertoire()
+                                ToolTip.visible:hovered;ToolTip.text:qsTr("%1 entre dans « %2 », à la suite des coups déjà préparés.").arg(win.repertoireSpot.move||"").arg(win.repertoireSpot.name||"")
+                                id:completeButton}
+                            Label {visible:boardMessage.note===""&&(controller.state.fork||[]).length<2;anchors.centerIn:parent;anchors.horizontalCenterOffset:completeButton.visible?-completeButton.width/2:0
                                 text:win.systemText(controller.state.clockResult||controller.state.status)+win.repertoireNoteText;color:win.accent
-                                width:Math.min(implicitWidth,parent.width-16);elide:Text.ElideRight
+                                width:Math.min(implicitWidth,parent.width-16-(completeButton.visible?completeButton.width:0));elide:Text.ElideRight
                                 font.pixelSize:Math.round(11*controller.preferences.textScale)}
                         }
                         DockColumn {
@@ -1939,6 +1958,7 @@ objectName:"analysisSplit"
         // Les messages du contrôleur sont écrits en français dans le code ; on les
         // traduit à l'affichage, où ils passent tous, plutôt qu'à chacun des cent
         // soixante endroits qui les produisent. Un texte sans traduction revient tel quel.
+        function onRoundPaired(text){win.alert(0)}
         function onMessage(text,error){toastLabel.text=controller.uiText(text);toast.error=error;toast.open();toastTimer.restart()}
         function onPromotionNeeded(prefix){win.promotionPrefix=prefix;promotionDialog.open()}
         function onVoiceDownloadNeeded(){voiceDownload.open()}
@@ -2218,6 +2238,13 @@ objectName:"analysisSplit"
     LazyDialog {id:deepDialog;DeepAnalysis {objectName:"deepDialog";backend:controller}}
     LazyDialog {id:playoutsDialog;Playouts {objectName:"playoutsDialog";backend:controller}}
     LazyDialog {id:practicalDialog;Practical {objectName:"practicalDialog";backend:controller}}
+    LazyDialog {id:tryDialog;TryMove {objectName:"tryDialog";backend:controller}}
+    LazyDialog {id:positionsDialog;ComparePositions {objectName:"positionsDialog";backend:controller}}
+    LazyDialog {id:timelineDialog;GameTimeline {objectName:"timelineDialog";backend:controller}}
+    LazyDialog {id:depthDialog;DepthTrail {objectName:"depthDialog";backend:controller}}
+    LazyDialog {id:openingSheetDialog;OpeningSheet {objectName:"openingSheetDialog";backend:controller}}
+    LazyDialog {id:askDialog;AskStats {objectName:"askDialog";backend:controller}}
+    LazyDialog {id:interestingDialog;InterestingGames {objectName:"interestingDialog";backend:controller;onGameOpened:win.page=2}}
     LazyDialog {id:duelDialog;ComparePlayers {objectName:"duelDialog";backend:controller}}
     LazyDialog {id:plansDialog;Plans {objectName:"plansDialog";backend:controller}}
     LazyDialog {id:sideTreesDialog;SideTrees {objectName:"sideTreesDialog";backend:controller}}
@@ -2435,6 +2462,13 @@ objectName:"analysisSplit"
             {title:qsTr("Analyse profonde"),run:function(){deepDialog.open()}},
             {title:qsTr("Limiter l’analyse à quelques coups"),run:function(){movePicker.open()}},
             {title:qsTr("Parties simulées"),run:function(){playoutsDialog.open()}},
+            {title:qsTr("Et si je jouais cela ?"),run:function(){tryDialog.open()}},
+            {title:qsTr("Comparer deux positions"),run:function(){positionsDialog.open()}},
+            {title:qsTr("Frise de la partie"),run:function(){timelineDialog.open()}},
+            {title:qsTr("L’avis selon la profondeur"),run:function(){depthDialog.open()}},
+            {title:qsTr("Fiche de l’ouverture"),run:function(){openingSheetDialog.open()}},
+            {title:qsTr("Interroger mes parties"),run:function(){askDialog.open()}},
+            {title:qsTr("Parties intéressantes"),run:function(){interestingDialog.open()}},
             {title:qsTr("Coups pratiques"),run:function(){practicalDialog.open()}},
             {title:qsTr("Comparer deux joueurs"),run:function(){duelDialog.open()}},
             {title:qsTr("Plans de cette structure"),run:function(){plansDialog.open()}},
@@ -2501,7 +2535,7 @@ objectName:"analysisSplit"
     // Une fenêtre par son nom, pour les essais.
     function openDialog(name){
         var all={electronicDialog:electronicDialog,opponentPrep:opponentPrep,correspondenceDialog:correspondenceDialog,extensionsDialog:extensionsDialog,bookmarksDialog:bookmarksDialog,
-                 followedDialog:followedDialog,eloCalculator:eloDialog,ownAnalysis:ownDialog,simulDialog:simulDialog,leagueDialog:leagueDialog,syncDialog:syncDialog,overlayDialog:overlayDialog,noveltiesDialog:noveltiesDialog,sheetDialog:sheetDialog,portableDialog:portableDialog,formationsDialog:formationsDialog,endgamesDialog:endgamesDialog,mindDialog:mindDialog,folderDialog:folderDialog,passwordDialog:passwordDialog,compactDialog:compactDialog,playDialog:playDialog}
+                 followedDialog:followedDialog,eloCalculator:eloDialog,ownAnalysis:ownDialog,simulDialog:simulDialog,leagueDialog:leagueDialog,syncDialog:syncDialog,overlayDialog:overlayDialog,noveltiesDialog:noveltiesDialog,sheetDialog:sheetDialog,portableDialog:portableDialog,formationsDialog:formationsDialog,endgamesDialog:endgamesDialog,mindDialog:mindDialog,tryDialog:tryDialog,positionsDialog:positionsDialog,timelineDialog:timelineDialog,depthDialog:depthDialog,openingSheetDialog:openingSheetDialog,askDialog:askDialog,interestingDialog:interestingDialog,folderDialog:folderDialog,passwordDialog:passwordDialog,compactDialog:compactDialog,playDialog:playDialog}
         all[name].open()}
     function takenLine(white){var lead=(controller.state.materialLead||0)*(white?1:-1);return ((white?controller.state.takenByWhite:controller.state.takenByBlack)||"")+(lead>0?" +"+lead:"")}
     // Les raccourcis viennent des réglages ; Raccourcis clavier… permet de les changer.

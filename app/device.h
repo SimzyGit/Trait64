@@ -11,5 +11,6 @@ void keepAwake(bool on);
 void systemBars(const QColor &color, bool light);
 bool darkSystem();
 void remindDaily(int hour); // moins de zéro : plus de rappel
+bool onBattery(); // faux aussi quand le système ne le dit pas
 QString inbox(); // où ShareLaunch dépose ce que les autres applications envoient
 } // namespace t64::device

@@ -549,7 +549,7 @@ class Controller : public QObject {
     Q_INVOKABLE void enqueueLibrary(int milliseconds = 500, int maxGames = 200);
     // L'analyse de nuit : les parties arrivées depuis la dernière fois (celles des profils
     // s'il y en a), mises dans la file à l'heure choisie. Renvoie le nombre de parties.
-    Q_INVOKABLE int runNightAnalysis();
+    Q_INVOKABLE int runNightAnalysis(bool scheduled = false);
     // Bilan du lot que la dernière synchronisation ou le dernier import vient d'ajouter.
     // Les parties déjà parcourues au moins aussi loin sont laissées de côté.
     Q_INVOKABLE void reviewImported(int depth);
@@ -681,6 +681,38 @@ class Controller : public QObject {
     // L'examen d'un répertoire (Database::repertoireExam), et ce que le moteur y a jugé :
     // {repertoire, loading, judging, done, total, outdated, error, rows, counts, judged, moves, engine}.
     QVariantMap repertoireExam() const { return repertoireExam_; }
+    // Organiser un répertoire ; `part` : « lines », « orders », « backup » ou « history »
+    // (voir Database::repertoirePlan et ses voisines), les coups écrits dans la notation choisie.
+    QVariantMap repertoirePlan() const { return repertoirePlan_; }
+    Q_INVOKABLE void planRepertoire(qint64 id, const QString &part);
+    Q_INVOKABLE int borrowMoves(qint64 into, qint64 from, const QString &fen);
+    Q_INVOKABLE void addBackupMove(qint64 id, const QString &fen, const QString &uci);
+    Q_INVOKABLE void completeRepertoire(); // le coup qui vient de sortir du répertoire y entre
+    // {running, fen, elo, path, line, games, mine : vos résultats par couleur} : ce qu'ont joué les joueurs de cet Elo depuis la position.
+    QVariantMap strongLine() const { return strongLine_; }
+    Q_INVOKABLE void requestStrongLine(int elo);
+    Q_INVOKABLE void addStrongLine();
+    // Jusqu'à quatre livres à la position affichée : [{path, name, moves : [{uci, san, percent}]}].
+    Q_INVOKABLE QVariantList bookRows();
+    Q_INVOKABLE void addComparedBook(const QString &url);
+    Q_INVOKABLE void removeComparedBook(const QString &path);
+    // Database::crossStats, avec {running, rowKind, columnKind}.
+    QVariantMap statsAnswer() const { return statsAnswer_; }
+    Q_INVOKABLE void askStats(int profileIndex, const QString &rows, const QString &columns, const QVariantMap &filter);
+    QVariantMap interesting() const { return interesting_; }
+    Q_INVOKABLE void requestInteresting(bool mine);
+    // Le coup que l'on voulait jouer : {running, fen, uci, san, best, eval, bestEval, loss, why, steps, bestSteps}.
+    QVariantMap tried() const { return tried_; }
+    Q_INVOKABLE void tryMove(const QString &uci);
+    Q_INVOKABLE void forgetTried() { if (!tried_["running"].toBool()) { tried_.clear(); emit triedChanged(); } }
+    // [{depth, uci, san, eval, score, changed}] : ce que le moteur a pensé de la position en creusant.
+    Q_INVOKABLE QVariantList depthTrail() const;
+    // Le second moteur qui suit l'analyse : {name, san, eval, depth, otherMove, differs}.
+    QVariantMap witness() const;
+    // {rows : [{key, first : [blancs, noirs], second}], squares, turns} ; deux FEN.
+    Q_INVOKABLE QVariantMap comparePositions(const QString &first, const QString &second) const;
+    // {plies, phases : [{phase, from, to}], marks : [{ply, node, kind, white, move, more}], reviewed}.
+    Q_INVOKABLE QVariantMap gameTimeline() const;
     // Un commentaire automatique de Lichess, dans la langue du logiciel (comments.cpp).
     Q_INVOKABLE QString readableComment(const QString &comment) const;
     Q_INVOKABLE void examineRepertoire(qint64 id);
@@ -688,7 +720,7 @@ class Controller : public QObject {
     Q_INVOKABLE void judgeRepertoire(qint64 id);
     Q_INVOKABLE void stopJudging();
     // Les dix positions à revoir avant d'affronter le joueur préparé.
-    Q_INVOKABLE QVariantList likelyPositions(qint64 repertoire) const;
+    Q_INVOKABLE QVariantList likelyPositions(qint64 repertoire, bool anyone = false) const;
     Q_INVOKABLE void findHumanGaps(qint64 repertoireId, int elo);
     Q_INVOKABLE void buildRepertoireFromGames(int profileIndex, bool white, int plies = 12, int minGames = 3);
     // Passe en revue les parties synchronisées de ce profil qui n'ont pas encore de
@@ -998,6 +1030,12 @@ class Controller : public QObject {
     Q_PROPERTY(QStringList searchMoves READ searchMoves NOTIFY engineChanged)
     Q_PROPERTY(QVariantMap treeEvals READ treeEvals NOTIFY treeEvalsChanged)
     Q_PROPERTY(QVariantMap repertoireExam READ repertoireExam NOTIFY repertoireExamChanged)
+    Q_PROPERTY(QVariantMap repertoirePlan READ repertoirePlan NOTIFY repertoirePlanChanged)
+    Q_PROPERTY(QVariantMap strongLine READ strongLine NOTIFY strongLineChanged)
+    Q_PROPERTY(QVariantMap statsAnswer READ statsAnswer NOTIFY statsAnswerChanged)
+    Q_PROPERTY(QVariantMap interesting READ interesting NOTIFY interestingChanged)
+    Q_PROPERTY(QVariantMap tried READ tried NOTIFY triedChanged)
+    Q_PROPERTY(QVariantMap witness READ witness NOTIFY witnessChanged)
     Q_PROPERTY(QVariantMap humanGaps READ humanGaps NOTIFY humanGapsChanged)
     Q_PROPERTY(QVariantMap sideTrees READ sideTrees NOTIFY sideTreesChanged)
     Q_PROPERTY(QVariantMap practical READ practical NOTIFY practicalChanged)
@@ -1011,10 +1049,26 @@ class Controller : public QObject {
     Q_INVOKABLE void exportMistakes(const QString &url);
     // Un tournoi à venir, au format des agendas (.ics).
     Q_INVOKABLE void saveTournament(const QVariantMap &tournament, const QString &url);
+    // Les tournois retenus : ceux d'un clic dans la liste FIDE ou les siens, avec l'inscription
+    // et les frais {entry, travel, lodging}. Le même `id` remplace.
+    Q_PROPERTY(QVariantList myTournaments READ myTournaments NOTIFY myTournamentsChanged)
+    Q_INVOKABLE void keepTournament(const QVariantMap &tournament);
+    Q_INVOKABLE void dropTournament(const QString &id);
+    // Sa fiche sur chess-results.com, relue toutes les cinq minutes : {url, round, pairing,
+    // checked, reading, error}. Vide : rien n'est guetté. Rend ce qui cloche dans l'adresse.
+    Q_PROPERTY(QVariantMap pairingWatch READ pairingWatch NOTIFY pairingWatchChanged)
+    Q_INVOKABLE QString watchPairings(const QString &address);
+    Q_INVOKABLE void stopWatchingPairings();
+    void notePairing(const QVariantMap &pairing);
+    // Le classement national mois par mois, collé depuis sa page ; un texte vide l'efface.
+    Q_INVOKABLE QString pasteNationalHistory(int profileIndex, const QString &text);
+    Q_INVOKABLE void exportTournamentSheet(int profileIndex, const QVariantMap &event, const QString &url);
     Q_INVOKABLE void setTogetherRelay(const QString &address);
     Q_INVOKABLE QVariantMap togetherSettings() const;
     // Les tournois déclarés à la FIDE : {running, federation, error, rows}.
     QVariantMap upcoming() const { return upcoming_; }
+    QVariantList myTournaments() const;
+    QVariantMap pairingWatch() const;
     Q_INVOKABLE QVariantList federations() const;
     Q_INVOKABLE QString homeFederation() const;
     Q_INVOKABLE void fetchTournaments(const QString &federation);
@@ -1445,6 +1499,9 @@ class Controller : public QObject {
     void opponentPlanChanged();
     void entrantsChanged();
     void upcomingChanged();
+    void myTournamentsChanged();
+    void pairingWatchChanged();
+    void roundPaired(const QString &text); // un nouvel adversaire : la fenêtre se signale
     void togetherChanged();
     void nearbyChanged();
     void playoutsChanged();
@@ -1456,6 +1513,13 @@ class Controller : public QObject {
     void rehearsalEnded();
     void turingReady(const QVariantMap &found);
     void repertoireExamChanged();
+    void repertoirePlanChanged();
+    void strongLineChanged();
+    void booksChanged();
+    void statsAnswerChanged();
+    void interestingChanged();
+    void triedChanged();
+    void witnessChanged();
     void humanGapsChanged();
     void sideTreesChanged();
     void duelChanged();
@@ -1600,6 +1664,8 @@ class Controller : public QObject {
     // Les mêmes, plus le nom du profil : les parties jouées sur l'échiquier portent celui-là.
     QStringList profileNames(int profileIndex) const;
     QTimer nightTimer_; // l'analyse de nuit : vérifiée toutes les cinq minutes
+    bool nightHeld_ = false; // file mise en attente : le jour est venu, ou l'ordinateur est sur batterie
+    void watchNight();
     qint64 selectedRepertoire_ = 0;
     QVariantList repertoires_;
     // Coups prévus par position, pour repertoireExit ; vidé dès qu'un répertoire change.
@@ -1758,6 +1824,10 @@ class Controller : public QObject {
     QString studiedLesson_; // la leçon livrée dont on cherche les coups
     QVariantMap entrants_, upcoming_;
     QNetworkAccessManager *upcomingNetwork_ = nullptr;
+    void readPairing();
+    QNetworkReply *pairingReply_ = nullptr;
+    QTimer *pairingTimer_ = nullptr;
+    QString pairingError_;
     void findEntrants(std::function<QVariantMap()> source);
     QString lessonLanguage() const;
     void keepLessonScore();
@@ -1854,6 +1924,19 @@ class Controller : public QObject {
     QByteArray pieceImage(const QString &name) const;
     static QString qrImage(const QString &text);
     QVariantMap playouts_, practical_, duel_, deep_, treeEvals_, humanGaps_, sideTrees_, repertoireExam_;
+    QVariantMap repertoirePlan_, strongLine_, statsAnswer_, interesting_, tried_, witnessView_;
+    struct Opinion {
+        QString uci, san, eval;
+        double score = 0;
+    };
+    QHash<QString, QMap<int, Opinion>> depthTrails_; // par position, puis par profondeur
+    void followDepth(const QString &fen, const QVariantMap &first);
+    t64::Uci *witness_ = nullptr;
+    QString witnessKey_;
+    void askWitness();
+    QVariantMap explainRow(const QVariantMap &row, bool alternative) const;
+    std::vector<std::pair<QString, t64::OpeningBook>> compared_;
+    QStringList comparedPaths_;
     std::shared_ptr<std::atomic_bool> stopJudging_ = std::make_shared<std::atomic_bool>(false);
     QFuture<void> judging_;
     void noticeEngine();
@@ -1988,6 +2071,7 @@ class Controller : public QObject {
     QDateTime nextRoundTime() const;
     QVariantMap lastSheet(int profileIndex) const; // le dernier relevé FIDE du profil
     QVariantList withOpeningNames(const QVariantList &rows) const;
+    void printTournamentSheet(const QString &player, const QVariantMap &event, const QVariantMap &accuracies, const QString &path);
     void printMonthlyReport(int profileIndex, const QDate &first, const QVariantMap &report, const QString &path);
     void adoptRatings(const QString &fideId, const QVariantMap &record);
     void readOpponentRecord(const QString &fideId);
@@ -2210,7 +2294,7 @@ class Controller : public QObject {
         bool running = false;
         std::function<void()> next;
     };
-    std::array<Sheet, 9> sheets_;
+    std::array<Sheet, 13> sheets_;
     void readSheet(int sheet, std::function<QVariantMap(t64::Database &)> read, std::function<void(QVariantMap)> deliver);
     int terrainAsked_ = 0, endingAsked_ = 0;
     std::shared_ptr<std::atomic_bool> endingStop_ = std::make_shared<std::atomic_bool>(false);

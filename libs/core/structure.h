@@ -42,5 +42,8 @@ struct Radiography {
     std::vector<std::string> openFiles;
 };
 Radiography radiography(const chess::Board &board);
+// D'où partirait la manœuvre « Bd3 », « O-O » ou « cxd5 » de ce camp : « f1d3 », la pièce la plus
+// proche par ses propres coups ; vide si aucune ne peut y aller.
+std::string routeTo(const chess::Board &board, bool white, const std::string &move);
 std::vector<StructureChange> structureChanges(const chess::Board &before, const chess::Board &after);
 } // namespace t64

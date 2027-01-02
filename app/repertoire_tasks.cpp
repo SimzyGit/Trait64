@@ -63,7 +63,7 @@ void Controller::initRepertoires() {
                 plannedMoves_.clear();
                 repertoires_ = result.overview["list"].toList();
                 repertoireState_ = result.overview["detail"].toMap();
-                selectedRepertoire_ = repertoireState_["id"].toLongLong();
+                selectedRepertoire_ = repertoireState_.value("id").toLongLong();
             }
             repertoireState_["loading"] = false;
             repertoireState_["error"] = result.error;

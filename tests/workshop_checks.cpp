@@ -310,7 +310,8 @@ void dialogs(Controller &c) {
         }
     }
     for (const char *name : {"electronicDialog", "correspondenceDialog", "extensionsDialog", "bookmarksDialog", "followedDialog",
-                             "folderDialog", "passwordDialog", "compactDialog", "playDialog", "leagueDialog", "syncDialog"}) {
+                             "folderDialog", "passwordDialog", "compactDialog", "playDialog", "leagueDialog", "syncDialog", "tryDialog", "positionsDialog", "timelineDialog", "depthDialog", "openingSheetDialog",
+                             "askDialog", "interestingDialog"}) {
         QVariant opened;
         QMetaObject::invokeMethod(window, "openDialog", Q_RETURN_ARG(QVariant, opened), Q_ARG(QVariant, name));
         auto *dialog = window->findChild<QObject *>(name);
@@ -330,6 +331,16 @@ void dialogs(Controller &c) {
     check(until([&] { return !c.repertoireScan()["running"].toBool(); }), "The scan ends in its window");
     shot("scan");
     QMetaObject::invokeMethod(scan, "close");
+    auto *planner = window->findChild<QObject *>("planDialog");
+    planner->setProperty("repertoireId", id);
+    QMetaObject::invokeMethod(planner, "open");
+    auto *tabs = seen(window->contentItem(), "planTabs");
+    for (int i = 0; tabs && i < 4; ++i) {
+        tabs->setProperty("currentIndex", i);
+        check(until([&] { return planner->property("ready").toBool(); }), "Each part of the plan shows");
+        shot("plan" + QString::number(i));
+    }
+    QMetaObject::invokeMethod(planner, "close");
     QMetaObject::invokeMethod(manager, "close");
     // La difficulté de la position, lue dans les lignes du moteur.
     if (!qEnvironmentVariable("T64_STOCKFISH").isEmpty()) {
@@ -396,13 +407,13 @@ void hurriedEngine(Controller &c, const QString &folder) {
 // Deux moteurs : l'un trouve tout égal, l'autre voit trois pions perdus à chaque coup noir.
 void twoEngines(const QString &folder) {
     Controller c(folder + "/moteurs");
-    const auto make = [&](const QString &name, const QByteArray &white) {
+    const auto make = [&](const QString &name, const QByteArray &white, const QByteArray &first = "b1c3") {
         QFile engine(folder + "/" + name);
         check(engine.open(QIODevice::WriteOnly), "Write an engine");
         engine.write("#!/bin/sh\nmove=b1c3; score=0\nwhile IFS= read -r line; do\ncase \"$line\" in\n"
                      "uci) echo \"id name " + name.toUtf8() + "\"; echo uciok;;\nisready) echo readyok;;\n"
-                     "position*) set -- $line; black=0; [ $# -gt 8 ] && [ $(($# % 2)) = 0 ] && black=1\n"
-                     "if [ $black = 1 ]; then move=g8f6; score=0; else move=b1c3; score=" + white + "; fi;;\n"
+                     "position*) set -- $line; black=0; [ $# -gt 8 ] && [ $(($# % 2)) = 0 ] && black=1; [ $# = 8 ] && [ $4 = b ] && black=1\n"
+                     "if [ $black = 1 ]; then move=g8f6; score=0; else move=" + first + "; score=" + white + "; fi;;\n"
                      "go*) echo \"info depth 12 multipv 1 score cp $score nodes 1000 nps 100000 time 10 pv $move\"; echo \"bestmove $move\";;\n"
                      "quit) exit 0;;\nesac\ndone\n");
         engine.close();
@@ -438,6 +449,28 @@ void twoEngines(const QString &folder) {
     c.setPreference("reviewEngine", key(severe));
     c.analyseGame(50, false, 12);
     check(until([&] { return !c.reviewState()["running"].toBool() && c.review()[1].toMap()["loss"].toDouble() >= 250; }, 20000), "The engine chosen for reviews does them");
+    // Le témoin, le coup refusé et l'avis selon la profondeur.
+    const auto other = make("autre", "300", "d2d4");
+    c.addEngineFile(other);
+    c.renameEngine(key(other), "Autre");
+    c.setPreference("enginePath", calm); // l'ajout l'avait choisi
+    c.setPreference("witnessEngine", key(other));
+    c.newGame();
+    c.toggleAnalysis();
+    check(until([&] { return c.witness()["differs"].toBool(); }, 20000) && c.witness()["name"] == "autre", "The witness speaks up when it disagrees");
+    check(c.depthTrail().size() == 1 && c.depthTrail()[0].toMap()["depth"].toInt() == 12, "Each depth leaves its opinion");
+    c.toggleAnalysis();
+    check(c.witness().isEmpty(), "And goes quiet with the analysis");
+    c.setPreference("witnessEngine", "");
+    c.setPreference("enginePath", severe);
+    c.tryMove("e2e5");
+    check(c.tried().isEmpty(), "An illegal move is not tried");
+    c.tryMove("g2g4");
+    check(until([&] { return !c.tried()["running"].toBool(); }, 20000) && c.tried()["loss"].toDouble() > 2 && !c.tried()["why"].toString().isEmpty() &&
+              c.tried()["steps"].toList().size() == 2,
+          "The move one had in mind gets its answer");
+    c.forgetTried();
+    c.setPreference("enginePath", calm);
     c.measureEngine(key(calm));
     check(until([&] { return !c.engineSpeed()["running"].toBool(); }, 60000) && c.engineSpeed()["best"].toInt() == 1,
           "An engine that gains nothing from more threads keeps one");
@@ -617,6 +650,25 @@ void notebooks(Controller &c, const QString &folder) {
     c.exportRepertoireSheet(id, sheet);
     QFile pdf(sheet);
     check(pdf.open(QIODevice::ReadOnly) && pdf.read(5) == "%PDF-", "The repertoire is written on a sheet");
+    for (const char *part : {"lines", "orders", "backup", "history"}) {
+        c.planRepertoire(id, part);
+        check(until([&] { return !c.repertoirePlan()["running"].toBool(); }) && c.repertoirePlan()["part"] == part && !c.repertoirePlan().contains("reason"),
+              "Each part of the plan is read");
+    }
+    check(c.repertoirePlan()["rows"].toList().size() == 1, "The repertoire remembers today's changes");
+    c.newGame();
+    for (const char *uci : {"e2e4", "c7c5"})
+        c.move(uci);
+    check(!c.repertoireExit()["inside"].toBool() && c.repertoireExit()["uci"] == "c7c5", "The opponent leaves the preparation");
+    c.completeRepertoire();
+    check(until([&] { return c.repertoireExit()["inside"].toBool() || c.repertoireExit().isEmpty(); }), "His move joins it in one go");
+    c.newGame();
+    c.requestStrongLine(1000);
+    check(until([&] { return !c.strongLine()["running"].toBool(); }) && c.strongLine().contains("mine"), "The sheet of an opening is read");
+    c.addComparedBook(folder + "/absent.bin");
+    check(c.bookRows().isEmpty(), "A missing book is not kept");
+    while (c.tabs().size() > 1)
+        c.closeTab(0);
     c.startRepertoireSprint(id, 60);
     check(c.repertoireSprint()["active"].toBool() && c.state()["training"].toBool(), "The race starts");
     const QDir place(folder + "/atelier");

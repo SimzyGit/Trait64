@@ -158,14 +158,14 @@ void Controller::fetchBiography(const QString &name) {
 void Controller::finishOpponent(const QString &name, const QStringList &found, qint64 source) {
     try {
         if (mergeJoined(found))
-            return finishOpponent(opponent_["name"].toString(), opponent_["names"].toStringList(), opponent_["source"].toLongLong());
+            return finishOpponent(opponent_.value("name").toString(), opponent_.value("names").toStringList(), opponent_.value("source").toLongLong());
         const auto fide = opponent_["name"] == name ? opponent_["fideId"] : QVariant(); // un compte vient d'être rattaché
         opponent_ = {{"name", name}, {"names", found}};
         if (fide.isValid())
             opponent_["fideId"] = fide;
         opponentPlan_ = {};
         gatherAccounts();
-        const auto names = opponent_["names"].toStringList();
+        const auto names = opponent_.value("names").toStringList();
         const auto white = db_->opponentTree(names, true, {}), black = db_->opponentTree(names, false, {});
         const int games = white["games"].toInt() + black["games"].toInt();
         opponent_.insert({
@@ -209,9 +209,9 @@ void Controller::sparOpponent(bool humanWhite, int minutes, int increment, const
         // Son niveau inconnu : un adversaire de club plutôt qu'un moteur à pleine force.
         const int elo = plan["elo"].toInt();
         sparElo_ = elo > 0 ? elo : 1500;
-        const auto name = opponent_["name"].toString().toStdString();
+        const auto name = opponent_.value("name").toString().toStdString();
         game_.tags[humanWhite ? "Black" : "White"] = name;
-        game_.tags["Event"] = tr("Entraînement contre %1").arg(opponent_["name"].toString()).toStdString();
+        game_.tags["Event"] = tr("Entraînement contre %1").arg(opponent_.value("name").toString()).toStdString();
         if (minutes > 0)
             startLocalGame(minutes, increment, 1, humanWhite, true);
         else
@@ -219,9 +219,9 @@ void Controller::sparOpponent(bool humanWhite, int minutes, int increment, const
         emit showAnalysis();
         emit message(sparElo_ > t64::Maia::highest
                          ? tr("%1 joue ses ouvertures, puis le moteur prend le relais à %2 Elo.")
-                               .arg(opponent_["name"].toString()).arg(sparElo_)
+                               .arg(opponent_.value("name").toString()).arg(sparElo_)
                          : tr("%1 joue ses ouvertures, puis %2 prend le relais.")
-                               .arg(opponent_["name"].toString(), plan["engineName"].toString()));
+                               .arg(opponent_.value("name").toString(), plan["engineName"].toString()));
     } catch (const std::exception &e) {
         fail(e);
     }
@@ -424,7 +424,7 @@ void Controller::exportOpponentPdf(const QString &url) {
     try {
         require(opponent_["status"] == "ready", tr("Préparez d’abord un joueur."));
         const auto names = toNames(opponent_["names"]);
-        const auto name = opponent_["name"].toString();
+        const auto name = opponent_.value("name").toString();
         db_->validateOutputPath(localPath(url));
         QSaveFile file(localPath(url));
         require(file.open(QIODevice::WriteOnly), file.errorString());
@@ -440,11 +440,11 @@ void Controller::exportOpponentPdf(const QString &url) {
             html +=
                 "<p>" +
                 esc(counted(tr("%1 partie(s) · avec les Blancs : %2 (score %3 %) · avec les Noirs : %4 (score %5 %)")
-                        .arg(opponent_["games"].toInt())
-                        .arg(opponent_["whiteGames"].toInt())
-                        .arg(opponent_["whiteScore"].toInt())
-                        .arg(opponent_["blackGames"].toInt())
-                        .arg(opponent_["blackScore"].toInt()))) +
+                        .arg(opponent_.value("games").toInt())
+                        .arg(opponent_.value("whiteGames").toInt())
+                        .arg(opponent_.value("whiteScore").toInt())
+                        .arg(opponent_.value("blackGames").toInt())
+                        .arg(opponent_.value("blackScore").toInt()))) +
                 "</p>";
             // Ses lignes régulières, chacune avec le diagramme de la position où elle mène.
             const auto evolution = db_->playerRepertoire(names, 8, 6);
@@ -542,7 +542,7 @@ QString Controller::matchSheet(bool white, qint64 repertoire, const QString &rem
     } catch (const std::exception &) {
         // L'Elo n'est qu'un ornement du titre.
     }
-    QString html = "<h1>" + esc(opponent_["name"].toString()) + (elo > 0 ? " <small>(" + QString::number(elo) + ")</small>" : "") +
+    QString html = "<h1>" + esc(opponent_.value("name").toString()) + (elo > 0 ? " <small>(" + QString::number(elo) + ")</small>" : "") +
                    "</h1><p>" + esc(white ? tr("Vous avez les Blancs") : tr("Vous avez les Noirs")) + " · " +
                    esc(counted(tr("%1 partie(s) de lui, score %2 % avec cette couleur")
                            .arg(opponent_[white ? "blackGames" : "whiteGames"].toInt())
@@ -555,9 +555,9 @@ QString Controller::matchSheet(bool white, qint64 repertoire, const QString &rem
                                                game.points < 0 ? "–" : game.points == 1 ? "1" : game.points == 0 ? "0" : "½");
         if (!met.isEmpty())
             html += "<p><b>" + esc(tr("Déjà joué")) + "</b> : " + esc(met.join(" ; ")) + "</p>";
-        if (const auto plan = opponent_["planned"].toMap(); !plan.isEmpty() && plan["white"].toBool() == white)
+        if (const auto plan = opponent_.value("planned").toMap(); !plan.isEmpty() && plan["white"].toBool() == white)
             html += "<p><b>" + esc(tr("La ligne à viser")) + "</b> : " + esc(plan["line"].toString()) + "</p>";
-        if (const auto notes = opponent_["notes"].toString().trimmed(); !notes.isEmpty())
+        if (const auto notes = opponent_.value("notes").toString().trimmed(); !notes.isEmpty())
             html += "<p><b>" + esc(tr("Mes notes sur lui")) + "</b> : " + esc(notes).replace('\n', "<br>") + "</p>";
         // Ses trois lignes les plus fréquentes, côte à côte, avec votre réponse préparée.
         t64::Database::RepertoireGraph graph;
@@ -599,7 +599,7 @@ QString Controller::matchSheet(bool white, qint64 repertoire, const QString &rem
         QStringList weak;
         // Le plan, s'il a été calculé, a déjà corrigé ses scores de l'Elo de ses adversaires.
         const bool corrected = opponentPlan_.contains("weak");
-        for (const auto &value : corrected ? opponentPlan_["weak"].toList() : db_->opponentWeaknesses(names))
+        for (const auto &value : corrected ? opponentPlan_.value("weak").toList() : db_->opponentWeaknesses(names))
             if (const auto row = value.toMap(); row["white"].toBool() != white && weak.size() < 3)
                 weak << counted(tr("%1 : %2 % en %3 partie(s)").arg(row["eco"].toString()).arg(row["score"].toInt()).arg(row["games"].toInt()));
         if (!weak.isEmpty())
@@ -619,8 +619,8 @@ QString Controller::matchSheet(bool white, qint64 repertoire, const QString &rem
             html += "<p><b>" + esc(tr("Structures à éviter")) + "</b> : " + listed(avoid) + "</p>";
         // Les pièges trouvés par l'examen du répertoire, s'il a été fait pour celui-ci.
         QStringList traps;
-        if (repertoire > 0 && repertoireScan_["repertoire"].toLongLong() == repertoire)
-            for (const auto &value : repertoireScan_["traps"].toList())
+        if (repertoire > 0 && repertoireScan_.value("repertoire").toLongLong() == repertoire)
+            for (const auto &value : repertoireScan_.value("traps").toList())
                 if (const auto trap = value.toMap(); traps.size() < 4)
                     traps << (trap["mine"].toBool() ? tr("à éviter : %1") : tr("à guetter : %1")).arg(moveText(trap["san"].toString().toStdString()));
         if (!traps.isEmpty())
@@ -648,7 +648,7 @@ void Controller::exportMatchSheet(const QString &url, bool white, qint64 reperto
             QPdfWriter writer(&file);
             writer.setResolution(96);
             writer.setPageSize(QPageSize(QPageSize::A4));
-            writer.setTitle(opponent_["name"].toString());
+            writer.setTitle(opponent_.value("name").toString());
             const auto page = writer.pageLayout().paintRectPixels(writer.resolution()).size();
             QTextDocument doc;
             // Une seule page, quoi qu'il arrive : le corps diminue s'il le faut.
@@ -670,7 +670,7 @@ void Controller::exportMatchSheet(const QString &url, bool white, qint64 reperto
 
 // Les nouveautés récentes, en arrière-plan : la revue lit quelques milliers de parties.
 void Controller::requestNovelties(int minElo, int scanned) {
-    if (novelties_["running"].toBool())
+    if (novelties_.value("running").toBool())
         return;
     novelties_ = {{"running", true}};
     emit noveltiesChanged();

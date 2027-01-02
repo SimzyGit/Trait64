@@ -615,7 +615,7 @@ void BookReader::changeNotes(const std::function<void()> &change) {
 }
 int BookReader::annotate(int page, const QVariantMap &annotation) {
     int id = 0;
-    if (page < book_["pages"].toInt())
+    if (page < book_.value("pages").toInt())
         changeNotes([&] { id = notes_.add(page, annotation); });
     return id;
 }

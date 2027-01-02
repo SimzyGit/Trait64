@@ -94,13 +94,13 @@ void Controller::offerDraw() {
     }
     // La dernière évaluation du moteur, si elle vient bien des derniers coups de cette partie.
     bool known = false;
-    const auto from = heldEval_["fen"].toString().toStdString();
+    const auto from = heldEval_.value("fen").toString().toStdString();
     for (int n = node_, back = 0; n >= 0 && back < 3; n = game_.nodes[n].parent, ++back)
         known = known || game_.nodes[n].fen == from;
     int score = 0; // en centipions, du point de vue du moteur
     if (known) {
-        score = heldEval_["scoreType"] == "mate" ? (heldEval_["winner"].toInt() > 0 ? 10000 : -10000)
-                                                 : heldEval_["cp"].toInt();
+        score = heldEval_["scoreType"] == "mate" ? (heldEval_.value("winner").toInt() > 0 ? 10000 : -10000)
+                                                 : heldEval_.value("cp").toInt();
         if (humanWhite_)
             score = -score;
     }

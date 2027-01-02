@@ -142,30 +142,30 @@ void Controller::startRepertoireSprint(qint64 id, int seconds) {
     refresh();
 }
 void Controller::tickSprint() {
-    if (!sprint_["active"].toBool())
+    if (!sprint_.value("active").toBool())
         return;
-    const auto left = sprint_["deadline"].toLongLong() - QDateTime::currentMSecsSinceEpoch();
+    const auto left = sprint_.value("deadline").toLongLong() - QDateTime::currentMSecsSinceEpoch();
     if (left <= 0) {
         endSprint(tr("Temps écoulé !"));
         return;
     }
     const int shown = int((left + 999) / 1000);
-    if (shown == sprint_["remaining"].toInt())
+    if (shown == sprint_.value("remaining").toInt())
         return;
     sprint_["remaining"] = shown;
     emit sprintChanged();
 }
 void Controller::sprintAnswered(bool found) {
     const auto key = found ? "score" : "errors";
-    sprint_[key] = sprint_[key].toInt() + 1;
+    sprint_[key] = sprint_.value(key).toInt() + 1;
     emit sprintChanged();
-    if (sprint_["errors"].toInt() >= 3) {
+    if (sprint_.value("errors").toInt() >= 3) {
         endSprint(tr("Trois erreurs."));
         return;
     }
     // Le temps de voir son coup posé, ou la réponse attendue.
     QTimer::singleShot(found ? 250 : 1400, this, [this] {
-        if (!sprint_["active"].toBool())
+        if (!sprint_.value("active").toBool())
             return;
         // Passer à la suivante ferme l'exercice : la course, elle, continue.
         const auto running = std::exchange(sprint_, {});
@@ -175,12 +175,12 @@ void Controller::sprintAnswered(bool found) {
     });
 }
 void Controller::endSprint(const QString &why) {
-    if (!sprint_["active"].toBool())
+    if (!sprint_.value("active").toBool())
         return;
     sprintTimer_.stop();
     sprint_["active"] = false;
-    const int score = sprint_["score"].toInt();
-    const auto key = "sprintBest/" + sprint_["id"].toString() + "-" + sprint_["seconds"].toString();
+    const int score = sprint_.value("score").toInt();
+    const auto key = "sprintBest/" + sprint_.value("id").toString() + "-" + sprint_.value("seconds").toString();
     const int best = settings_.value(key).toInt();
     if (score > best)
         settings_.setValue(key, score);

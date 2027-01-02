@@ -487,7 +487,7 @@ void Controller::revealCard() {
 }
 void Controller::revealRepertoireAnswer() {
     QStringList answers;
-    for (const auto &answer : repertoireExercise_["answers"].toList())
+    for (const auto &answer : repertoireExercise_.value("answers").toList())
         answers << answer.toMap()["san"].toString();
     emit message(tr("Réponses préparées : ") + answers.join(", "));
 }
@@ -507,7 +507,7 @@ void Controller::finishTraining() {
     studiedLesson_.clear();
     if (rushActive())
         endRush(tr("Course arrêtée."));
-    if (sprint_["active"].toBool())
+    if (sprint_.value("active").toBool())
         endSprint(tr("Course arrêtée."));
     // Arrêter l'entraînement arrête la leçon ; passer au chapitre suivant, non.
     if (!lessonAdvancing_)

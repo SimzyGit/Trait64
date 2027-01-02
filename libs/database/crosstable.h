@@ -59,9 +59,16 @@ QVariantList tournamentLog(const std::vector<LogGame> &games, const QString &fed
 //               losses, average, performance, low, high (fourchette à 95 %, 0 : sans borne),
 //               unrated, from}]
 //   white, black : les mêmes chiffres par couleur
-//   curve : [{date, event, elo, performance, games}], du plus ancien tournoi au plus récent
+//   curve : [{date, event, elo, performance, games, change, team}], du plus ancien tournoi au plus récent
+//   seasons : les saisons de septembre à août, la plus récente d'abord, mêmes chiffres qu'une
+//             période avec {season « 2026-2027 », change, tournaments}
+//   team, solo : les matchs par équipes, reconnus au nom de l'épreuve, et le reste
+//   best : ses cinq meilleurs tournois d'au moins quatre parties, comme `curve` avec {score}
+//   volume : [{month « 2026-12 », games}]
 //   opponents : les plus rencontrés [{name, elo, games, wins, draws, losses, score, last}]
 //   wins, upsets : ses victoires sur les mieux classés, et avec le plus grand écart
 //                  [{id, opponent, opponentElo, elo, gap, event, date}]
+// Une épreuve par équipes, d'après son nom : interclubs, Nationale, Top 16, Bundesliga, olympiade…
+bool teamEvent(const QString &name);
 QVariantMap performanceReport(const std::vector<LogGame> &games, const QString &today, int speed = 0);
 } // namespace t64

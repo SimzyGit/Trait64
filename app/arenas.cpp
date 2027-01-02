@@ -21,10 +21,10 @@ QNetworkRequest asked(const QString &path) {
 } // namespace
 
 void Controller::fetchArenas() {
-    if (arenas_["running"].toBool())
+    if (arenas_.value("running").toBool())
         return;
     // Une minute entre deux lectures : la liste change lentement.
-    if (arenas_["at"].toDateTime().isValid() && arenas_["at"].toDateTime().secsTo(QDateTime::currentDateTime()) < 60)
+    if (arenas_.value("at").toDateTime().isValid() && arenas_.value("at").toDateTime().secsTo(QDateTime::currentDateTime()) < 60)
         return;
     arenas_["running"] = true;
     emit arenasChanged();

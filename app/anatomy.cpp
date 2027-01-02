@@ -51,6 +51,18 @@ int moveNag(const Node &node) {
     const auto found = std::ranges::find_if(node.nags, [](int nag) { return nag >= 1 && nag <= 6; });
     return found == node.nags.end() ? 0 : *found;
 }
+// L'avis porté sur la position (=, ±, −+…), de −3 (les Noirs gagnent) à 3 ; 9 sans symbole.
+int positionNag(const Node &node) {
+    const auto found = std::ranges::find_if(node.nags, [](int nag) { return nag >= 10 && nag <= 19; });
+    return found == node.nags.end() ? 0 : *found;
+}
+int verdictOf(int nag) {
+    return nag == 10 ? 0 : nag >= 14 && nag <= 19 ? (nag % 2 ? -1 : 1) * (nag / 2 - 6) : 9;
+}
+int verdictOf(double score) {
+    const double size = std::abs(score);
+    return (score < 0 ? -1 : 1) * (size < .4 ? 0 : size < .9 ? 1 : size < 2 ? 2 : 3);
+}
 } // namespace
 
 QVariantList Controller::ownLine() const {
@@ -62,6 +74,7 @@ QVariantList Controller::ownLine() const {
                             {"uci", QString::fromStdString(node.uci)},
                             {"fen", QString::fromStdString(node.fen)},
                             {"nag", moveNag(node)},
+                            {"position", positionNag(node)},
                             {"comment", QString::fromStdString(node.comment)}};
     }
     return line;
@@ -86,12 +99,19 @@ QVariantList Controller::ownAnalysis(bool white) const {
                               : loss >= 100                               ? "missed"
                               : proud                                     ? "good"
                                                                           : "";
+        const int said = verdictOf(positionNag(node)), real = verdictOf(row["score"].toDouble());
+        const bool judged = said != 9;
+        if (!*verdict && judged)
+            verdict = std::abs(said - real) >= 2 ? "misjudged" : "judged";
         if (*verdict)
             rows << QVariantMap{{"node", at},
                                 {"ply", reviewNodes_.empty() ? 0 : int(std::ranges::find(reviewNodes_, at) - reviewNodes_.begin())},
                                 {"move", moveText(node.san)},
                                 {"nag", nag},
                                 {"verdict", verdict},
+                                {"judged", judged},
+                                {"off", judged ? std::abs(said - real) : 0},
+                                {"position", positionNag(node)},
                                 {"comment", QString::fromStdString(node.comment)},
                                 {"label", row["label"]},
                                 {"loss", loss},
