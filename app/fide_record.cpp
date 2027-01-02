@@ -320,6 +320,14 @@ QVariantMap Controller::opponentPerformances(int speed) const {
     return report;
 }
 
+QVariantMap Controller::ratingGoal(int rating, int target, int opponent, int games, int k) const {
+    const double points = t64::pointsToReach(rating, target, opponent, games, k);
+    // Le nombre de parties le plus court si l'on joue, à chaque fois, au niveau visé plus cent points.
+    const double pace = k * (t64::expectedScore(target + 100, opponent) - t64::expectedScore((rating + target) / 2, opponent));
+    return {{"points", points}, {"performance", points < 0 ? 0 : opponent + t64::ratingDifference(points, games)},
+            {"games", target > rating && pace > .05 ? int(std::ceil((target - rating) / pace)) : 0}};
+}
+
 QVariantMap Controller::ratingForecast(const QVariantMap &player, const QVariantList &rows) const {
     const int elo = player["elo"].toInt();
     std::vector<t64::RatedGame> games;

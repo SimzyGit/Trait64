@@ -9,6 +9,24 @@ Ce qui reste à faire, du plus utile au moins urgent. Ce qui est livré se lit d
 - [ ] **Correspondance ICCF** avec un vrai compte.
 - [ ] **ChessBase 18** : une vraie base `.2cbh`, les essais n'ayant porté que sur des bases synthétiques.
 
+## Les 147 idées (janvier 2027)
+
+Cochées une fois écrites et essayées. Les numéros sont ceux de la liste d'origine.
+
+- [ ] **FIDE et tournois** : 1 cadences 60'+30" et 45'+30" · 2 alerte d'appariement · 3 objectif Elo · 4 bilan de tournoi PDF · 5 calendrier personnel, 115 coût d'un tournoi · 6 tournoi de club (demi-points, forfaits, grand écran) · 7 classement interne de club · 109 élimination directe
+- [ ] **Ouvertures** : 8 fiche d'ouverture · 9 plans en flèches · 10 arbre Chess960 · 11 répertoire à deux vitesses · 12 importance d'une ligne · 13 ordres de coups · 14 historique du répertoire · 15 plan B · 16 comparer deux répertoires · 78 objectif de couverture · 79 suite des forts joueurs · 80 livres côte à côte · 81 face à l'arbre de l'adversaire
+- [ ] **Analyse** : 17 relire sans moteur · 18 et 114 explication par les faits · 19 coup refusé · 20 parties intéressantes · 21 avis selon la profondeur · 22 analyse de nuit · 23 comparer deux positions · 24 frise de la partie · 64 question libre sur ses parties · 67 sortie de préparation · 95 moteur témoin
+- [ ] **Entraînement** : 25 examen blanc · 26 erreurs jumelles · 27 cahier de finales · 28 visualisation progressive · 29 parties modèles · 30 zeitnot à rejouer · 31 défi hebdomadaire · 32 programme par niveau · 33 nouvelles leçons · 61 puzzles du site · 71 positions à gagner · 72 apprendre puis réciter · 73 coups difficiles · 74 cours personnel · 75 réviser par dossier · 76 pause · 77 deux coups plus tôt · 82 comparaison avec son niveau · 83 défenseur · 85 scénarios · 86 remettre dans l'ordre · 87 mat en un et demi · 89 records · 90 séries sur mesure · 91 notes et 92 étiquettes de puzzle · 93 journal de travail · 94 étapes par Elo · 105 série Woodpecker depuis un PGN
+- [ ] **Jouer** : 34 position contre l'adversaire réel · 35 Antichess, Horde, Racing Kings · 36 partie pédagogique · 37 adversaire inspiré d'un joueur · 38 réseau local · 63 correspondance Lichess · 68 partie par vote · 70 et 102 galerie d'adversaires · 84 retour immédiat · 88 échelle · 98 blitz à quatre · 99 deux contre deux · 101 à l'aveugle à la voix · 107 ami à distance
+- [ ] **Bases** : 39 dossier surveillé · 40 recherche en langage simple · 41 listes intelligentes · 42 annuler un import · 43 nettoyage guidé · 44 statistiques d'une base · 45 cinq millions de parties · 100 filtres enchaînés · 112 HIARCS `.hce` · 113 profondeur de l'arbre
+- [ ] **Interface** : 46 accueil à composer · 47 modes de travail · 48 chercher un réglage · 49 concentration · 50 images à partager · 51 hindi, japonais, arabe · 110 scanner une liste de coups · 111 captures à la suite
+- [ ] **Téléphone** : 52 synchronisation par QR · 53 mode tournoi · 54 photo d'un échiquier · 55 widget Révision
+- [ ] **Club et direct** : 62 et 103 course de puzzles · 65 mur de diffusions · 66 diffuser sa partie · 69 clubs proches · 104 quiz de club · 106 invité dans un navigateur · 108 voix
+- [ ] **Moteurs** : 96 un contre tous et suisse · 97 ouvertures imposées
+- [ ] **Historique FFE et courbes** : 116 historique FFE · 117 par équipe · 118 Elo virtuel · 119 record · 120 fiche de tournoi · 121 saisons · 122 deux courbes · 123 décalage · 124 performance relative · 125 palmarès · 126 adversaires fréquents · 127 volume sous la courbe
+- [x] **Préparer un adversaire** : 128 tous ses comptes · 129 filtres · 130 le récent compte plus · 131 fiabilité · 132 scénarios · 133 changements récents · 134 selon la force · 135 sans partie connue · 136 vraies faiblesses · 137 fautes qui reviennent · 138 pendule · 139 sous pression · 140 forme · 141 plan de partie · 142 lignes à éviter · 143 selon le temps · 144 partie d'essai · 145 tout un tournoi · 146 fiche de poche · 147 retour après la partie
+- [ ] **Code** : 56 découper les gros fichiers · 57 contrôle des lenteurs · 58 rapport de problème · 59 mises à jour légères · 60 extensions enrichies, puis relecture complète
+
 ## À améliorer
 
 - [ ] Très grandes bases : mesurer l'import de 5 millions de vraies parties, qui demande 38 Go libres (1,3 million est qualifié, 697 600 mesurées d'une traite ; 5 millions fabriquées [le sont en lecture](PERFORMANCE.md)).

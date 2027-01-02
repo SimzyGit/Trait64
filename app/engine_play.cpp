@@ -11,7 +11,9 @@
 #include <QDir>
 #include <QFileInfo>
 #include <QRandomGenerator>
+#include <QDate>
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <thread>
 using t64::require;
@@ -314,8 +316,13 @@ bool Controller::playPersonaMove() {
     if (moves.isEmpty())
         return false;
     std::vector<double> weights;
-    for (const auto &m : moves)
-        weights.push_back(m.toMap()["games"].toDouble());
+    const auto today = QDate::currentDate();
+    for (const auto &m : moves) {
+        // Un coup abandonné depuis des années ne revient que rarement.
+        const auto last = QDate::fromString(m.toMap()["last"].toString(), "yyyy.MM.dd");
+        const double years = last.isValid() ? std::clamp(double(last.daysTo(today)) / 365, 0., 6.) : 1;
+        weights.push_back(m.toMap()["games"].toDouble() * std::pow(.5, years));
+    }
     playBookReply(moves[t64::weightedChoice(weights, QRandomGenerator::global()->generateDouble())]
                       .toMap()["uci"].toString());
     return true;

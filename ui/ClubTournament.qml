@@ -30,6 +30,7 @@ TDialog {
         ColumnLayout {
             Layout.preferredWidth: 220 * root.ui; Layout.fillWidth: root.narrow; spacing: 6
             Layout.fillHeight: !root.narrow; Layout.preferredHeight: root.narrow ? Math.min(200, 52 + 48 * root.all.length) * root.ui : -1
+            TButton { objectName: "clubRanking"; text: qsTr("Classement du club"); visible: root.all.length > 0; Layout.fillWidth: true; onClicked: ranking.open() }
             TButton { objectName: "newClubTournament"; text: qsTr("Nouveau tournoi"); accent: root.selected < 0; Layout.fillWidth: true; onClicked: root.select(-1) }
             ListView {
                 Layout.fillWidth: true; Layout.fillHeight: true; clip: true; model: root.all
@@ -57,7 +58,7 @@ TDialog {
                 Label { text: qsTr("Nom") }
                 TTextField { id: name; objectName: "clubName"; Layout.fillWidth: true; placeholderText: qsTr("Open du club, juin") }
                 Label { text: qsTr("Système") }
-                TComboBox { id: system; objectName: "clubSystem"; Layout.fillWidth: true; model: [qsTr("Suisse"), qsTr("Toutes-rondes")] }
+                TComboBox { id: system; objectName: "clubSystem"; Layout.fillWidth: true; model: [qsTr("Suisse"), qsTr("Toutes-rondes"), qsTr("Élimination directe")] }
                 Label { text: qsTr("Rondes"); visible: system.currentIndex === 0 }
                 TSpinBox { id: roundCount; objectName: "clubRounds"; from: 1; to: 15; value: 5; visible: system.currentIndex === 0 }
             }
@@ -74,7 +75,7 @@ TDialog {
                 TButton {
                     objectName: "createClubTournament"; text: qsTr("Créer et apparier la ronde 1"); accent: true
                     onClicked: {
-                        error.text = root.backend.createClubTournament(name.text, system.currentIndex ? "robin" : "swiss", roundCount.value, players.text)
+                        error.text = root.backend.createClubTournament(name.text, ["swiss", "robin", "knockout"][system.currentIndex], roundCount.value, players.text)
                         if (!error.text) { name.text = ""; players.text = ""; root.select(0) }
                     }
                 }
@@ -89,10 +90,14 @@ TDialog {
                 Layout.fillWidth: true; spacing: 6
                 TButton {
                     objectName: "pairClubRound"
-                    visible: !!root.current && root.current.system === "swiss" && root.current.pairings.length < root.current.rounds
+                    visible: !!root.current && root.current.system !== "robin" && root.current.pairings.length < root.current.rounds
                     enabled: !!root.current && root.current.current >= root.current.pairings.length
                     text: qsTr("Apparier la ronde %1").arg(root.current ? root.current.pairings.length + 1 : 0); accent: true
                     onClicked: { const why = root.backend.pairClubRound(root.selected); if (why) root.backend.message(why, true); else root.shownRound = root.current.pairings.length - 1 }
+                }
+                TButton {
+                    objectName: "clubAway"; text: qsTr("Absents…"); onClicked: absences.open()
+                    visible: !!root.current && root.current.system === "swiss" && root.current.pairings.length < root.current.rounds
                 }
                 TButton { objectName: "clubFullScreen"; text: qsTr("Plein écran"); onClicked: display.showFullScreen() }
                 TButton { text: qsTr("Imprimer…"); onClicked: pdfDialog.open() }
@@ -126,7 +131,7 @@ TDialog {
                         Layout.fillWidth: true; Layout.fillHeight: true; clip: true; spacing: 2
                         model: root.current && root.current.pairings[root.shownRound] ? root.current.pairings[root.shownRound] : []
                         // Un suisse apparie d'après les résultats : une ronde suivie d'une autre est figée.
-                        readonly property bool locked: !!root.current && root.current.system === "swiss" && root.shownRound + 1 < root.current.pairings.length
+                        readonly property bool locked: !!root.current && root.current.system !== "robin" && root.shownRound + 1 < root.current.pairings.length
                         delegate: GridLayout {
                             id: board
                             required property var modelData; required property int index
@@ -135,7 +140,7 @@ TDialog {
                             RowLayout { Layout.fillWidth: true; spacing: 8
                             Label { text: String(board.index + 1); Layout.preferredWidth: 28 * root.ui; color: palette.placeholderText }
                             Label { text: root.playerName(board.modelData.white); Layout.fillWidth: true; Layout.preferredWidth: 1; elide: Text.ElideRight }
-                            Label { visible: board.modelData.black < 0; text: qsTr("exempt · 1 point"); color: palette.placeholderText; Layout.fillWidth: true; Layout.preferredWidth: 1 }
+                            Label { visible: board.modelData.black < 0; text: board.modelData.result === .5 ? qsTr("absent · ½ point") : qsTr("exempt · 1 point"); color: palette.placeholderText; Layout.fillWidth: true; Layout.preferredWidth: 1 }
                             Label { visible: board.modelData.black >= 0; text: root.playerName(board.modelData.black); Layout.fillWidth: true; Layout.preferredWidth: 1; elide: Text.ElideRight }
                             }
                             RowLayout { Layout.alignment: Qt.AlignRight; spacing: 8
@@ -143,12 +148,19 @@ TDialog {
                                 ToolTip.visible: hovered; ToolTip.text: qsTr("Saisir la partie : son résultat sera reporté à l’enregistrement")
                                 onClicked: { root.backend.playClubGame(root.selected, root.shownRound, board.index); root.close() } }
                             Rows {
-                                model: board.modelData.black >= 0 ? [{v: 1, t: "1-0"}, {v: 0.5, t: "½-½"}, {v: 0, t: "0-1"}] : []
+                                model: board.modelData.black >= 0 ? [{v: 1, t: "1-0"}, {v: 0.5, t: "½-½"}, {v: 0, t: "0-1"}].filter(r => r.v !== .5 || root.current.system !== "knockout") : []
                                 TButton {
                                     required property var modelData
-                                    text: modelData.t; accent: board.modelData.result === modelData.v; enabled: !board.locked
-                                    onClicked: root.backend.setClubResult(root.selected, root.shownRound, board.index, board.modelData.result === modelData.v ? -1 : modelData.v)
+                                    text: modelData.t; accent: !board.modelData.forfeit && board.modelData.result === modelData.v; enabled: !board.locked
+                                    onClicked: root.backend.setClubResult(root.selected, root.shownRound, board.index, accent ? -1 : modelData.v)
                                 }
+                            }
+                            TButton {
+                                visible: board.modelData.black >= 0; flat: !board.modelData.forfeit; accent: !!board.modelData.forfeit; enabled: !board.locked
+                                text: board.modelData.forfeit ? (board.modelData.result === 1 ? "+/–" : "–/+") : "F"
+                                Accessible.name: ToolTip.text; ToolTip.visible: hovered; ToolTip.text: qsTr("Forfait : les Blancs gagnent, puis les Noirs, puis rien")
+                                onClicked: { const now = board.modelData.forfeit ? board.modelData.result : -1
+                                    root.backend.setClubResult(root.selected, root.shownRound, board.index, now < 0 ? 1 : now === 1 ? 0 : -1, now !== 0) }
                             }
                             }
                         }
@@ -213,6 +225,52 @@ TDialog {
         id: siteDialog; title: qsTr("Où écrire le site")
         onAccepted: root.backend.exportClubSite(root.selected, selectedFolder.toString())
     }
+    TDialog {
+        id: absences; objectName: "clubAbsences"; anchors.centerIn: parent; modal: true; standardButtons: Dialog.Close
+        title: qsTr("Absents à la ronde %1").arg(root.current ? root.current.pairings.length + 1 : 0)
+        width: Math.min(520, root.width - 32); height: Math.min(560, root.height - 32)
+        ListView {
+            anchors.fill: parent; clip: true; model: root.current && absences.visible ? root.current.players : []; spacing: 4
+            ScrollBar.vertical: ScrollBar {}
+            delegate: RowLayout {
+                id: member
+                required property var modelData; required property int index
+                width: ListView.view.width - 12; spacing: 8
+                Label { text: member.modelData.name; Layout.fillWidth: true; elide: Text.ElideRight }
+                TComboBox {
+                    readonly property var kinds: ["", "half", "zero", "out"]
+                    Accessible.name: member.modelData.name; Layout.preferredWidth: 190 * root.ui
+                    model: [qsTr("Joue"), qsTr("Absent, ½ point"), qsTr("Absent, 0 point"), qsTr("Quitte le tournoi")]
+                    currentIndex: Math.max(0, kinds.indexOf(member.modelData.away || ""))
+                    onActivated: i => root.backend.setClubAway(root.selected, member.index, kinds[i])
+                }
+            }
+        }
+    }
+    // L'Elo interne : chaque tournoi du club le fait bouger, comme à la FIDE.
+    TDialog {
+        id: ranking; objectName: "clubRankingDialog"; anchors.centerIn: parent; modal: true; standardButtons: Dialog.Close
+        title: qsTr("Classement du club"); width: Math.min(620, root.width - 32); height: Math.min(600, root.height - 32)
+        ColumnLayout {
+            anchors.fill: parent; spacing: 8
+            Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText
+                text: qsTr("Un Elo propre au club, calculé sur tous les tournois organisés ici. Chacun part de l’Elo inscrit, ou de 1500. Les forfaits ne comptent pas.") }
+            ListView {
+                Layout.fillWidth: true; Layout.fillHeight: true; clip: true; model: ranking.visible ? root.backend.clubRanking() : []
+                ScrollBar.vertical: ScrollBar {}
+                delegate: RowLayout {
+                    required property var modelData
+                    width: ListView.view.width - 12; height: 28 * root.ui; spacing: 8
+                    Label { text: modelData.rank; Layout.preferredWidth: 28 * root.ui; color: palette.placeholderText }
+                    Label { text: modelData.name; Layout.fillWidth: true; elide: Text.ElideRight }
+                    Label { visible: !root.narrow; text: modelData.wins + "–" + modelData.draws + "–" + modelData.losses; Layout.preferredWidth: 80 * root.ui; horizontalAlignment: Text.AlignRight; color: palette.placeholderText }
+                    Label { text: modelData.change > 0 ? "+" + modelData.change : modelData.change < 0 ? "−" + -modelData.change : "="; Layout.preferredWidth: 48 * root.ui; horizontalAlignment: Text.AlignRight
+                        color: modelData.change > 0 ? root.backend.preferences.good : modelData.change < 0 ? root.backend.preferences.bad : palette.placeholderText }
+                    Label { text: modelData.rating; Layout.preferredWidth: 52 * root.ui; horizontalAlignment: Text.AlignRight; font.bold: true }
+                }
+            }
+        }
+    }
     // La fiche d'un membre : tous ses tournois du club.
     TDialog {
         id: history; objectName: "clubPlayerHistory"; property string member; anchors.centerIn: parent; modal: true
@@ -231,21 +289,25 @@ TDialog {
     Window {
         id: display; title: root.current ? root.current.name : ""; color: "#101418"
         property bool showStandings: false
-        Timer { running: display.visible; interval: 20000; repeat: true; onTriggered: display.showStandings = !display.showStandings }
+        property int sheet: 0 // vingt lignes à la fois : une grande salle défile page par page
+        readonly property var lines: showStandings ? root.standings : (root.current && root.current.pairings[root.shownRound] ? root.current.pairings[root.shownRound] : [])
+        function turn() { if ((sheet + 1) * 20 < lines.length) ++sheet; else { sheet = 0; showStandings = !showStandings } }
+        onVisibleChanged: { sheet = 0; showStandings = false }
+        Timer { running: display.visible; interval: 15000; repeat: true; onTriggered: display.turn() }
         Shortcut { sequences: ["Escape"]; enabled: display.visible; onActivated: display.close() }
-        MouseArea { anchors.fill: parent; onClicked: display.showStandings = !display.showStandings }
+        MouseArea { anchors.fill: parent; onClicked: display.turn() }
         Column {
             anchors.fill: parent; anchors.margins: 40; spacing: 12
             readonly property real size: Math.max(16, Math.min(display.height / 26, display.width / 50))
             Text { color: "#e8c46a"; font.pixelSize: parent.size * 1.6; font.bold: true
                 text: (root.current ? root.current.name : "") + " — " + (display.showStandings ? qsTr("Classement du tournoi") : qsTr("Ronde %1").arg(root.shownRound + 1)) }
             Repeater {
-                model: display.showStandings ? root.standings.slice(0, 20) : (root.current && root.current.pairings[root.shownRound] ? root.current.pairings[root.shownRound] : [])
+                model: display.lines.slice(display.sheet * 20, display.sheet * 20 + 20)
                 Text { required property var modelData; required property int index; color: "white"; font.pixelSize: parent.size
                     width: parent.width; elide: Text.ElideRight
                     text: display.showStandings
                         ? modelData.rank + ".  " + modelData.name + "   " + root.scoreText(modelData.score)
-                        : (index + 1) + ".  " + root.playerName(modelData.white) + "  –  " + (modelData.black < 0 ? qsTr("exempt") : root.playerName(modelData.black))
+                        : (display.sheet * 20 + index + 1) + ".  " + root.playerName(modelData.white) + "  –  " + (modelData.black < 0 ? qsTr("exempt") : root.playerName(modelData.black))
                           + (modelData.result >= 0 && modelData.black >= 0 ? "   " + (modelData.result === 1 ? "1-0" : modelData.result === 0 ? "0-1" : "½-½") : "") }
             }
         }

@@ -979,6 +979,51 @@ int main(int argc, char **argv) {
                       "Tournament fatigue: rounds, second games of a day, the game after a loss");
             }
             {
+                // Préparer un adversaire : scénarios, faiblesses corrigées de l'Elo, changements, filtres.
+                t64::Database prep(dir.filePath("prep.sqlite"));
+                QString text;
+                const auto game = [&](const char *white, const char *black, const char *site, const char *date, int w, int b, const char *eco, const char *moves, const char *result) {
+                    text += QString("[White \"%1\"]\n[Black \"%2\"]\n[Site \"%3\"]\n[Date \"%4\"]\n[WhiteElo \"%5\"]\n[BlackElo \"%6\"]\n[ECO \"%7\"]\n[Round \"%8\"]\n[Result \"%10\"]\n\n%9 %10\n\n")
+                                .arg(white, black, site, date).arg(w).arg(b).arg(eco).arg(text.size()).arg(moves, result);
+                };
+                // Avec les Noirs : la Sicilienne, puis la Française depuis l'automne. Il perd contre plus faible que lui.
+                for (int i = 0; i < 12; ++i)
+                    game("X", "Rival", "Foix", "2026.01.10", 1800, 2000, "B20", "1.e4 c5 2.Nf3 d6 3.d4 cxd4", "1-0");
+                for (int i = 0; i < 8; ++i)
+                    game("X", "Rival", "Foix", "2026.10.10", 2200, 2000, "C00", "1.e4 e6 2.d4 d5 3.Nc3 Nf6", "1/2-1/2");
+                for (int i = 0; i < 3; ++i)
+                    game("X", "rival", "https://lichess.org/abcd", "2026.11.01", 2000, 2000, "D00", "1.d4 d5 2.c4 e6", "0-1");
+                for (int i = 0; i < 6; ++i)
+                    game("Moi", "Y", "Foix", "2026.05.01", 1900, 1900, "C00", "1.e4 e6 2.d4 d5 3.Nc3 Nf6", "1-0");
+                prep.importGames(t64::parsePgn(text.toStdString()));
+                const QDate today(2026, 11, 20);
+                const auto all = prep.preparation({"Rival"}, {"Moi"}, true, {}, today);
+                const auto scenarios = all["scenarios"].toList();
+                check(all["colourGames"].toInt() == 23 && all["trust"].toInt() == 1 && scenarios.size() >= 2 &&
+                          scenarios[0].toMap()["sans"].toStringList().mid(0, 2) == QStringList{"e4", "e6"} &&
+                          scenarios[0].toMap()["chance"].toInt() > scenarios[1].toMap()["chance"].toInt(),
+                      "The likeliest scenario follows my first move and his recent answer");
+                const auto weak = all["weak"].toList();
+                check(!weak.isEmpty() && weak[0].toMap()["eco"] == "B20" && weak[0].toMap()["gap"].toInt() < -20 && weak[0].toMap()["sure"].toBool() &&
+                          std::none_of(weak.begin(), weak.end(), [](const QVariant &row) { return row.toMap()["eco"] == "C00"; }),
+                      "Losing to weaker players is a weakness, drawing stronger ones is not");
+                const auto changes = all["changes"].toList();
+                check(changes.size() == 1 && changes[0].toMap()["old"] == "c5" && changes[0].toMap()["new"] == "e6",
+                      "His change of defence is noticed");
+                check(all["plan"].toMap()["main"].toMap()["sans"].toStringList().value(0) == "e4" && all["form"].toMap()["points"].toDouble() == 6.5,
+                      "The plan starts with a move I play, and his form is read");
+                t64::PrepFilter online;
+                online.place = t64::GameSlice::Online;
+                t64::PrepFilter strong;
+                strong.eloMin = 2100;
+                check(prep.preparation({"Rival"}, {}, true, online, today)["games"].toInt() == 3 &&
+                          prep.preparation({"Rival"}, {}, true, strong, today)["games"].toInt() == 8 &&
+                          prep.preparation({"Inconnu"}, {}, true, {}, today)["scenarios"].toList().isEmpty(),
+                      "The filters keep to the chosen games");
+                const auto met = prep.latestDuel({"Moi"}, {"Y"}, true, "2026.01.01");
+                check(met["points"].toDouble() == 1 && prep.latestDuel({"Moi"}, {"Y"}, false, "2026.01.01").isEmpty(), "The game that followed is found");
+            }
+            {
                 // Les titres se lisent dans le PGN, les pays dans le PGN ou dans le cache des sites.
                 t64::Database titled(dir.filePath("titled.sqlite"));
                 titled.importGames(t64::parsePgn(

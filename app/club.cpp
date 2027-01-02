@@ -4,6 +4,7 @@
 #include "controller.h"
 #include "pairing.h"
 #include <QDate>
+#include <cmath>
 #include <QPageSize>
 #include <QPdfWriter>
 #include <QRegularExpression>
@@ -23,7 +24,7 @@ std::vector<t64::Round> rounds(const QVariantMap &t) {
         t64::Round round;
         for (const auto &v : r.toList()) {
             const auto p = v.toMap();
-            round.push_back({p["white"].toInt(), p["black"].toInt(), p["result"].toDouble()});
+            round.push_back({p["white"].toInt(), p["black"].toInt(), p["result"].toDouble(), p["forfeit"].toBool()});
         }
         out.push_back(round);
     }
@@ -87,8 +88,9 @@ QString Controller::createClubTournament(const QString &name, const QString &sys
     const bool robin = system == "robin";
     if (robin && list.size() > 24)
         return tr("Un toutes-rondes se limite à 24 joueurs : choisissez le système suisse.");
+    const bool knockout = system == "knockout";
     QVariantMap t{{"name", name.simplified().left(120)},
-                  {"system", robin ? "robin" : "swiss"},
+                  {"system", robin ? "robin" : knockout ? "knockout" : "swiss"},
                   {"players", list},
                   {"date", QDate::currentDate().toString(Qt::ISODate)}};
     if (robin) {
@@ -97,6 +99,12 @@ QString Controller::createClubTournament(const QString &name, const QString &sys
             all << QVariant(toVariant(round));
         t["pairings"] = all;
         t["rounds"] = int(all.size());
+    } else if (knockout) {
+        int depth = 1;
+        while ((1 << depth) < list.size())
+            ++depth;
+        t["rounds"] = depth;
+        t["pairings"] = QVariantList{QVariant(toVariant(t64::knockoutRound(entrants(t), {})))};
     } else {
         // Un suisse ne peut pas compter plus de rondes que d'adversaires possibles.
         t["rounds"] = std::clamp(roundCount, 1, int(list.size()) - 1);
@@ -115,11 +123,32 @@ QString Controller::pairClubRound(int index) {
         return tr("Tournoi introuvable.");
     auto t = all[index].toMap();
     auto pairings = t["pairings"].toList();
-    if (t["system"] != "swiss" || pairings.size() >= t["rounds"].toInt())
+    if (t["system"] == "robin" || pairings.size() >= t["rounds"].toInt())
         return tr("Toutes les rondes sont appariées.");
     if (!pairings.isEmpty() && !complete(pairings.last().toList()))
         return tr("Saisissez d’abord tous les résultats de la ronde %1.").arg(pairings.size());
-    pairings << QVariant(toVariant(t64::swissRound(entrants(t), rounds(t))));
+    if (t["system"] == "knockout")
+        pairings << QVariant(toVariant(t64::knockoutRound(entrants(t), rounds(t))));
+    else {
+        std::vector<int> half, away;
+        auto players = t["players"].toList();
+        for (int i = 0; i < players.size(); ++i) {
+            auto player = players[i].toMap();
+            const auto kind = player["away"].toString();
+            if (kind == "half")
+                half.push_back(i);
+            else if (!kind.isEmpty())
+                away.push_back(i);
+            if (kind == "half" || kind == "zero") { // pour cette ronde seulement
+                player.remove("away");
+                players[i] = player;
+            }
+        }
+        if (players.size() - qsizetype(half.size() + away.size()) < 2)
+            return tr("Il ne reste pas deux joueurs à apparier.");
+        pairings << QVariant(toVariant(t64::swissRound(entrants(t), rounds(t), half, away)));
+        t["players"] = players;
+    }
     t["pairings"] = pairings;
     all[index] = t;
     settings_.setValue("clubTournaments", all);
@@ -127,7 +156,40 @@ QString Controller::pairClubRound(int index) {
     return {};
 }
 
-void Controller::setClubResult(int index, int round, int board, double result) {
+void Controller::setClubAway(int index, int player, const QString &kind) {
+    auto all = settings_.value("clubTournaments").toList();
+    if (index < 0 || index >= all.size())
+        return;
+    auto t = all[index].toMap();
+    auto players = t["players"].toList();
+    if (player < 0 || player >= players.size() || t["system"] != "swiss")
+        return;
+    auto row = players[player].toMap();
+    if (QStringList{"half", "zero", "out"}.contains(kind))
+        row["away"] = kind;
+    else
+        row.remove("away");
+    players[player] = row;
+    t["players"] = players;
+    all[index] = t;
+    settings_.setValue("clubTournaments", all);
+    emit clubTournamentsChanged();
+}
+
+QVariantList Controller::clubRanking() const {
+    std::vector<t64::ClubEvent> events;
+    const auto all = settings_.value("clubTournaments").toList();
+    for (auto it = all.crbegin(); it != all.crend(); ++it) // les plus récents sont en tête
+        events.push_back({entrants(it->toMap()), rounds(it->toMap())});
+    QVariantList out;
+    for (const auto &m : t64::clubLadder(events))
+        out << QVariantMap{{"rank", out.size() + 1}, {"name", QString::fromStdString(m.name)}, {"rating", int(std::lround(m.rating))},
+                           {"start", m.start}, {"change", int(std::lround(m.change))}, {"games", m.games}, {"wins", m.wins},
+                           {"draws", m.draws}, {"losses", m.losses}, {"events", m.events}};
+    return out;
+}
+
+void Controller::setClubResult(int index, int round, int board, double result, bool forfeit) {
     auto all = settings_.value("clubTournaments").toList();
     if (index < 0 || index >= all.size())
         return;
@@ -142,9 +204,14 @@ void Controller::setClubResult(int index, int round, int board, double result) {
     if (game["black"].toInt() < 0)
         return; // l'exempt a son point d'office
     // Un suisse apparie d'après les résultats : une ronde déjà suivie d'une autre est figée.
-    if (t["system"] == "swiss" && round + 1 < pairings.size())
+    if (t["system"] != "robin" && round + 1 < pairings.size())
         return;
+    if (t["system"] == "knockout" && result == .5)
+        return; // il faut un qualifié : la nulle se départage à la pendule
     game["result"] = result == 1 || result == 0.5 || result == 0 ? result : -1.0;
+    game.remove("forfeit");
+    if (forfeit && (result == 1 || result == 0))
+        game["forfeit"] = true;
     games[board] = game;
     pairings[round] = games;
     t["pairings"] = pairings;
@@ -195,7 +262,7 @@ QString Controller::clubPgn(int index) const {
         for (int b = 0; b < games.size(); ++b) {
             const auto g = games[b].toMap();
             const double result = g["result"].toDouble();
-            if (g["black"].toInt() < 0 || result < 0)
+            if (g["black"].toInt() < 0 || result < 0 || g["forfeit"].toBool())
                 continue;
             const auto white = players.value(g["white"].toInt()).toMap(), black = players.value(g["black"].toInt()).toMap();
             const QString score = result == 1 ? "1-0" : result == 0 ? "0-1" : "1/2-1/2";
@@ -280,7 +347,7 @@ void Controller::linkClubResult() {
             players.value(game["black"].toInt()).toMap()["name"] != tag("Black"))
             continue;
         // Une ronde suisse suivie d'une autre est figée : ne pas annoncer un report qui n'a pas lieu.
-        if (t["system"] == "swiss" && r + 1 < t["pairings"].toList().size())
+        if (t["system"] != "robin" && r + 1 < t["pairings"].toList().size())
             return;
         if (game["result"].toDouble() == scores[tag("Result")])
             return; // déjà inscrit : enregistrer de nouveau ne le redit pas
@@ -305,7 +372,7 @@ QString Controller::clubTrf(int index) const {
         rank[s.player] = {s.score, s.rank};
     const auto date = t["date"].toString().replace('-', '/');
     QString out = "012 " + t["name"].toString() + "\n042 " + date + "\n062 " + QString::number(players.size()) +
-                  "\n092 " + (t["system"] == "robin" ? "Round robin" : "Swiss") + "\nXXR " + t["rounds"].toString() + "\n";
+                  "\n092 " + (t["system"] == "robin" ? "Round robin" : t["system"] == "knockout" ? "Knockout" : "Swiss") + "\nXXR " + t["rounds"].toString() + "\n";
     for (int p = 0; p < players.size(); ++p) {
         const auto player = players[p].toMap();
         // Assemblé bout à bout : un nom contenant « %1 » fausserait des arg() en chaîne.
@@ -321,12 +388,12 @@ QString Controller::clubTrf(int index) const {
                 const int w = g["white"].toInt(), b = g["black"].toInt();
                 const double res = g["result"].toDouble();
                 if (w == p && b < 0)
-                    block = "  0000 - U"; // exempt : le point de l'appariement
+                    block = res == .5 ? "  0000 - H" : "  0000 - U"; // demi-point demandé, ou exempt d'office
                 else if (w == p || b == p) {
                     const bool white = w == p;
                     const double mine = res < 0 ? -1 : white ? res : 1 - res;
                     block = QString("  %1 %2 %3").arg((white ? b : w) + 1, 4).arg(white ? 'w' : 'b')
-                                .arg(mine < 0 ? QChar(' ') : mine == 1 ? QChar('1') : mine == 0 ? QChar('0') : QChar('='));
+                                .arg(mine < 0 ? QChar(' ') : g["forfeit"].toBool() ? QChar(mine == 1 ? '+' : '-') : mine == 1 ? QChar('1') : mine == 0 ? QChar('0') : QChar('='));
                 }
             }
             line += block;
@@ -413,8 +480,8 @@ void Controller::exportClubPdf(int index, int round, const QString &url) {
                 html += QString("<tr><td align='center'>%1</td><td>%2</td><td align='center'>%3</td><td>%4</td></tr>")
                             .arg(b + 1)
                             .arg(name(g["white"].toInt()),
-                                 bye ? "1" : r < 0 ? "" : r == 1 ? "1-0" : r == 0 ? "0-1" : "½-½",
-                                 bye ? tr("exempt").toHtmlEscaped() : name(g["black"].toInt()));
+                                 bye ? (r == .5 ? "½" : "1") : g["forfeit"].toBool() ? (r == 1 ? "+ / –" : "– / +") : r < 0 ? "" : r == 1 ? "1-0" : r == 0 ? "0-1" : "½-½",
+                                 bye ? (r == .5 ? tr("absent") : tr("exempt")).toHtmlEscaped() : name(g["black"].toInt()));
             }
             html += "</table>";
         }

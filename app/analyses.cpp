@@ -126,7 +126,7 @@ void Controller::reviewProfile(int profileIndex, int depth, bool again) {
 void Controller::reviewPlayer(const QString &name, int depth) {
     reviewNames(name.trimmed().isEmpty() ? QStringList{} : QStringList{name.trimmed()}, depth);
 }
-void Controller::reviewNames(const QStringList &names, int depth, bool again) {
+void Controller::reviewNames(const QStringList &names, int depth, bool again, int most) {
     try {
         if (trainingActive())
             throw std::runtime_error("Terminez l’entraînement avant de lancer un bilan.");
@@ -138,7 +138,7 @@ void Controller::reviewNames(const QStringList &names, int depth, bool again) {
         // Un seul message clair, plutôt qu'un échec par partie.
         if (!QFileInfo(config["enginePath"].toString()).isExecutable())
             throw std::runtime_error("Choisissez un moteur UCI dans les paramètres.");
-        const auto ids = db_->gamesToReviewFor(names, wanted, 1000, again ? config["enginePath"].toString() : QString());
+        const auto ids = db_->gamesToReviewFor(names, wanted, most, again ? config["enginePath"].toString() : QString());
         if (ids.isEmpty()) {
             emit message(again ? tr("Ce moteur a déjà jugé toutes les parties de ce profil.")
                                : tr("Toutes les parties de ce profil ont déjà été passées en revue au moins aussi loin."));

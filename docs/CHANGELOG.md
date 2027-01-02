@@ -1,5 +1,10 @@
 # Changements
 
+## À venir
+
+- **Préparer un joueur : le plan contre lui.** La ligne à viser d'après vos résultats et les siens, une ligne de réserve, une suite à éviter, et les scénarios probables avec leurs chances. Ses points forts et faibles sont corrigés de l'Elo de ses adversaires ; ses changements récents, sa forme, sa pendule et ses fautes habituelles complètent le dossier. Filtres par période, lieu, cadence et force d'en face ; une partie d'un an compte moitié moins.
+- **Dossier d'adversaire** : plusieurs comptes réunis, vos notes, le plan gardé puis comparé à la partie jouée, une partie d'essai lancée depuis un scénario, et l'analyse de tous les inscrits d'un tournoi pendant la nuit.
+
 ## Version 1.19.0 — janvier 2027
 
 - **Relevé FIDE** : chaque mois, l'Elo publié et sa variation ; la courbe classique, rapide et blitz ; les normes cherchées toutes seules ; un Elo national à côté.

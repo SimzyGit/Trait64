@@ -25,6 +25,11 @@ int developmentCoefficient(int rating, bool newcomer, bool junior, bool reached2
 // nulles fictives contre 1800 ; 2200 au plus. 0 s'il manque des parties ou sous 1400.
 int initialRating(const std::vector<RatedGame> &games);
 
+// Ce qu'il faut marquer en `games` parties contre des adversaires à `opponent` pour passer de
+// `rating` à `target` avec ce K : les points, au demi-point supérieur ; -1 si même un sans-faute
+// n'y suffit pas.
+double pointsToReach(int rating, int target, int opponent, int games, int k);
+
 struct Performance {
     int games = 0, average = 0, rating = 0;
     double score = 0;

@@ -49,6 +49,15 @@ struct GameSlice {
     QString from, to; // « 2026.01.01 », bornes comprises ; vide : sans borne
     Place place = Anywhere;
 };
+// Les parties d'un adversaire à retenir pour le préparer.
+struct PrepFilter {
+    int months = 0; // les derniers mois seulement ; 0 : toutes
+    GameSlice::Place place = GameSlice::Anywhere;
+    QList<int> speeds;          // GameSpeed ; vide : toutes
+    int eloMin = 0, eloMax = 0; // l'Elo de ses adversaires
+    int level = 0;              // son Elo, s'il n'est écrit dans aucune partie
+    bool recent = true;         // une partie d'un an pèse moitié moins
+};
 // Le pays en deux lettres, d'après un code FIDE, ISO ou celui d'un site.
 QString isoCountry(const QString &code);
 struct Puzzle {
@@ -439,6 +448,9 @@ class Database {
     // l'évolution de ses premiers choix année par année.
     QVariantMap playerRepertoire(const QString &name, int plies = 8, int lines = 6) const;
     QVariantMap playerRepertoire(const QStringList &names, int plies = 8, int lines = 6) const;
+    // La dernière partie entre ces deux joueurs depuis cette date, `white` : le premier a les
+    // Blancs ; {id, date, points}, ou rien.
+    QVariantMap latestDuel(const QStringList &mine, const QStringList &his, bool white, const QString &since) const;
     // Préparer un adversaire (opponent.cpp). Les graphies de son nom dans la bibliothèque ;
     // ses parties rattachées à une base (créée au besoin), dont on rend l'identifiant ; ses
     // coups à la position atteinte par `path` (coups UCI depuis le départ) quand il a la
@@ -466,6 +478,10 @@ class Database {
     // score et une partie pour l'ouvrir. Une ligne par couleur et par embranchement.
     QVariantList openingLines(const QStringList &names, const QString &eco, int maxPlies = 16) const;
     QVariantList opponentWeaknesses(const QStringList &names, int minimum = 5) const;
+    // Le dossier contre `his`, quand `mine` a les Blancs ou non (forecast.cpp) : scénarios probables,
+    // plan de partie, points forts et faibles corrigés de l'Elo, changements, forme et pendule.
+    // Les écarts (`gap`) sont en points pour cent parties, ramenés vers zéro quand il y en a peu.
+    QVariantMap preparation(const QStringList &his, const QStringList &mine, bool white, const PrepFilter &filter, const QDate &today) const;
     // Statistiques personnelles (stats.cpp) : {cadences : [{cadence, games, score, rating,
     // recent, date}], openings : [{eco, games, score, performance}], weeks : [{weeksAgo,
     // games}] sur douze semaines jusqu'à `today`}.

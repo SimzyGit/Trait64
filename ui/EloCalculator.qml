@@ -141,7 +141,40 @@ TDialog {
                     }
                     Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText; visible: Math.round(finalScore.value) === root.forecast.likely; text: qsTr("Le score le plus probable d’après les Elo.") }
                 }
+                // Un Elo à atteindre : ce qu'il faudrait marquer, et en combien de parties.
+                ColumnLayout {
+                    id: goal
+                    readonly property var way: root.backend.ratingGoal(elo.value, target.value, rivals.value, span.value, root.forecast.k)
+                    visible: elo.value > 0; spacing: 4; Layout.fillWidth: true; Layout.topMargin: 12
+                    Label { text: qsTr("Atteindre un Elo"); font.weight: Font.DemiBold }
+                    GridLayout {
+                        columns: 2; columnSpacing: 8; rowSpacing: 4
+                        Label { text: qsTr("Elo visé") }
+                        TSpinBox { id: target; objectName: "goalElo"; from: 1000; to: 2900; stepSize: 10; editable: true; value: Math.floor(elo.value / 100) * 100 + 100 }
+                        Label { text: qsTr("Adversaires") }
+                        TSpinBox { id: rivals; from: 1000; to: 2900; stepSize: 10; editable: true; value: elo.value }
+                        Label { text: qsTr("Parties") }
+                        TSpinBox { id: span; from: 1; to: 60; value: 9; editable: true }
+                    }
+                    Label {
+                        objectName: "goalAnswer"; Layout.fillWidth: true; wrapMode: Text.WordWrap
+                        text: target.value <= elo.value ? qsTr("Cet Elo est déjà atteint.")
+                            : goal.way.points < 0 ? qsTr("Hors d’atteinte en %1 parties, même sans perdre un demi-point.").arg(span.value)
+                            : qsTr("Il faut %1 points sur %2, soit une performance de %3.").arg(root.scoreText(goal.way.points)).arg(span.value).arg(goal.way.performance)
+                    }
+                    Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText; visible: goal.way.games > 0
+                        text: qsTr("En jouant cent points au-dessus de cet objectif, comptez environ %1 parties.").arg(goal.way.games) }
+                }
                 Label { text: qsTr("Normes"); font.weight: Font.DemiBold; Layout.topMargin: 12 }
+                TComboBox {
+                    id: control; objectName: "normControl"; visible: root.enoughForNorm; Layout.fillWidth: true; Accessible.name: qsTr("Cadence du tournoi")
+                    model: [qsTr("90 min + 30 s, ou plus lent"), "60 min + 30 s", "45 min + 30 s"]
+                }
+                Label {
+                    visible: root.enoughForNorm && control.currentIndex > 0; Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText
+                    text: control.currentIndex === 1 ? qsTr("Classée comme une partie longue et valable pour une norme. Deux rondes par jour au plus, et une seule norme de ce genre par titre.")
+                        : qsTr("Admise pour le Circuit FIDE ou les tournois sans joueur au-dessus de 2400. Deux rondes par jour au plus, et une seule norme de ce genre par titre.")
+                }
                 Label { visible: !root.enoughForNorm; Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText; text: qsTr("Une norme se joue en neuf parties : le détail apparaît dès la cinquième.") }
                 Rows {
                     objectName: "calculatorNorms"

@@ -1843,6 +1843,29 @@ int main(int argc, char **argv) {
                 check(c.clubPlayerHistory("a").size() == 1 && c.clubPlayerHistory("a").first().toMap()["tournament"] == "Open du club",
                       "A member's card lists their club tournaments");
                 c.removeClubTournament(0);
+                check(c.createClubTournament("Coupe", "knockout", 0, "A 2000\nB 1900\nC 1800\nD 1700\nE 1600").isEmpty() &&
+                          c.clubTournaments().first().toMap()["rounds"].toInt() == 3,
+                      "A cup has the rounds its field needs");
+                for (int r = 0; r < 3; ++r) {
+                    const auto boards = c.clubTournaments().first().toMap()["pairings"].toList()[r].toList();
+                    for (int b = 0; b < boards.size(); ++b) {
+                        c.setClubResult(0, r, b, .5); // refusé : il faut un qualifié
+                        c.setClubResult(0, r, b, 1, b == 0);
+                    }
+                    if (r < 2)
+                        check(c.pairClubRound(0).isEmpty(), "The winners go through");
+                }
+                check(c.clubTournaments().first().toMap()["finished"].toBool() && c.clubTrf(0).contains('+') && !c.clubRanking().isEmpty(),
+                      "A forfeit shows in the FIDE file, and the club ladder is there");
+                c.removeClubTournament(0);
+                check(c.createClubTournament("Absents", "swiss", 2, "A 2000\nB 1900\nC 1800\nD 1700").isEmpty(), "A small Swiss");
+                c.setClubResult(0, 0, 0, 1);
+                c.setClubResult(0, 0, 1, 1);
+                c.setClubAway(0, 0, "half");
+                check(c.pairClubRound(0).isEmpty() && c.clubTrf(0).contains("0000 - H") &&
+                          c.clubTournaments().first().toMap()["players"].toList()[0].toMap()["away"].toString().isEmpty(),
+                      "A requested bye lasts one round");
+                c.removeClubTournament(0);
                 check(c.createClubTournament("Équipes", "robin", 0, "A 2000 ; Nord\nB ; Sud\nC ; Nord") == QString(),
                       "Players can be entered with their team");
                 c.setClubResult(0, 0, 0, 1);
@@ -2446,6 +2469,22 @@ int main(int argc, char **argv) {
             check(!tree["hisTurn"].toBool() && tree["moves"].toList().first().toMap()["san"] == "e5",
                   "The opponent tree follows a line");
             check(c.opponentWeaknesses().size() == 1, "His weak opening is listed");
+            {
+                c.planOpponent(false, {});
+                check(QTest::qWaitFor([&] { return c.opponentPlan().contains("scenarios"); }, 10000), "The plan against him arrives");
+                const auto first = c.opponentPlan()["scenarios"].toList().value(0).toMap();
+                check(first["line"].toString().startsWith("1.e4 e5 2.") && first["path"].toStringList().value(0) == "e2e4" && !first["fen"].toString().isEmpty(),
+                      "Its first scenario can be read and opened");
+                c.keepPlan(false, first["path"].toStringList(), first["line"].toString());
+                c.setOpponentNotes("Joue vite");
+                check(c.planOutcome()["waiting"].toBool(), "A kept plan waits for the game");
+                c.joinOpponentAccount("library", "X1");
+                check(c.opponent()["name"] == "Rival, Jean" && c.opponent()["names"].toStringList().contains("X1") &&
+                          c.opponent()["notes"] == "Joue vite" && c.opponent()["accounts"].toList().size() == 1,
+                      "Another account joins his file");
+                c.dropOpponentAccount(0);
+                check(!c.opponent()["names"].toStringList().contains("X1") && c.opponent()["status"] == "ready", "And leaves it");
+            }
             c.openLine({"e2e4", "e7e5"});
             check(c.state()["node"].toInt() == 2, "A line of his tree opens on the board");
             {

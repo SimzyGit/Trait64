@@ -399,6 +399,8 @@ void windows(Controller &c, const QString &data) {
     check(until([&] { return c.opponent()["status"] == "ready"; }), "The opponent is prepared");
     QVariant opened;
     QMetaObject::invokeMethod(window, "openDialog", Q_RETURN_ARG(QVariant, opened), Q_ARG(QVariant, "opponentPrep"));
+    check(until([&] { return c.opponentPlan().contains("scenarios") && !c.opponentPlan()["loading"].toBool(); }), "His plan opens first");
+    shot("plan");
     auto *sheet = window->findChild<QObject *>("matchSheet");
     check(sheet, "The match sheet is there");
     QMetaObject::invokeMethod(sheet, "open");

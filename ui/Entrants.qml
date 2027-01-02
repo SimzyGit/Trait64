@@ -33,6 +33,11 @@ TDialog {
         RowLayout {
             Layout.fillWidth: true; spacing: 8
             TButton { objectName: "readEntrants"; accent: !root.info.title; text: qsTr("Ouvrir une liste…"); enabled: !root.info.running; onClicked: files.open() }
+            TButton {
+                objectName: "reviewEntrants"; visible: (root.info.players || []).some(p => p.games > 0); text: qsTr("Analyser leurs parties")
+                ToolTip.visible: hovered; ToolTip.text: qsTr("Les vingt dernières parties de chacun passent au moteur : à lancer le soir, tout est prêt le matin.")
+                onClicked: root.backend.reviewEntrants()
+            }
             TTextField { id: filter; objectName: "entrantFilter"; Layout.fillWidth: true; visible: (root.info.players || []).length > 0; placeholderText: qsTr("Chercher un joueur") }
         }
         ListView {

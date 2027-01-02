@@ -159,6 +159,34 @@ int main() {
             check(std::none_of(met.begin(), met.end(), [](int m) { return m > 1; }) &&
                       std::none_of(byes.begin(), byes.end(), [](int b) { return b > 1; }),
                   "A Swiss never repeats a pairing nor a bye");
+            {
+                // Absences demandées, forfaits, élimination directe, Elo du club.
+                auto round = t64::swissRound(players, {}, {1}, {2, 3});
+                check(round.size() == 4 && round.back().white == 1 && round.back().black == -1 && round.back().result == .5 &&
+                          std::none_of(round.begin(), round.end(), [](const t64::Pairing &p) { return p.white == 2 || p.black == 2 || p.white == 3 || p.black == 3; }),
+                      "Away players are left out, a requested bye is half a point");
+                for (auto &p : round)
+                    if (p.black >= 0)
+                        p.result = 1, p.forfeit = true;
+                const auto table = t64::standings(players, {round});
+                check(table.front().score == 1 && table.front().games == 0 && table.front().performance == 0, "A forfeit gives the point, not a performance");
+                std::vector<t64::Round> bracket;
+                for (int r = 0; r < 4; ++r) {
+                    auto next = t64::knockoutRound(players, bracket);
+                    for (auto &p : next)
+                        if (p.black >= 0)
+                            p.result = p.white < p.black;
+                    bracket.push_back(next);
+                }
+                const auto last = bracket.back();
+                check(bracket[0].size() == 8 && std::count_if(bracket[0].begin(), bracket[0].end(), [](const t64::Pairing &p) { return p.black < 0; }) == 7 &&
+                          bracket[1].size() == 4 && last.size() == 1 && std::min(last[0].white, last[0].black) == 0 && std::max(last[0].white, last[0].black) == 1 &&
+                          t64::knockoutRound(players, bracket).empty(),
+                      "A knockout keeps its two best seeds for the final, then stops");
+                const auto ladder = t64::clubLadder({{players, played}, {{{"p0", 0}, {"Nouveau", 0}}, {{{1, 0, 1}}}}});
+                check(ladder.front().name == "P0" && ladder.front().games == int(5) + 1 && ladder.front().change < 0 && ladder.front().events == 2 && ladder.size() == 10,
+                      "The club ladder follows members from one event to the next");
+            }
             const auto table = t64::standings(players, played);
             check(table.front().player == 0 && table.front().score == 5 && table.front().rank == 1 &&
                       table.front().buchholz > table[1].buchholz - 100 && table.back().rank <= 9,

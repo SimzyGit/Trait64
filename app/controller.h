@@ -628,6 +628,8 @@ class Controller : public QObject {
     // reached2400, federation}, `games` [{elo, title, federation, score (-1 : à jouer)}]. Rend
     // {k, change, rating, initial (le premier Elo d'un non classé), performance, low, high, average, expected, norms,
     // outcomes : [{score, change, rating, performance}] par score final possible, likely : le rang du plus probable}.
+    // Le chemin vers un Elo : {points (-1 : hors d'atteinte), games (à ce rythme ; 0 : jamais), performance}.
+    Q_INVOKABLE QVariantMap ratingGoal(int rating, int target, int opponent, int games, int k) const;
     Q_INVOKABLE QVariantMap ratingForecast(const QVariantMap &player, const QVariantList &games) const;
     // Les autres noms sous lesquels le joueur du profil a joué (parties OTB, FIDE) : ses
     // parties s'ajoutent à celles de ses comptes en ligne.
@@ -795,7 +797,8 @@ class Controller : public QObject {
     Q_INVOKABLE void playFromHere(bool humanWhite);
     // S'entraîner contre le joueur préparé : ses ouvertures, puis Maia (ou le moteur
     // « humain ») à son niveau. Sans minutes, pas de pendule.
-    Q_INVOKABLE void sparOpponent(bool humanWhite, int minutes, int increment);
+    // `path` : les premiers coups déjà joués, pour reprendre à un de ses scénarios.
+    Q_INVOKABLE void sparOpponent(bool humanWhite, int minutes, int increment, const QStringList &path = {});
     // Ce que serait ce sparring : son classement et le moteur qui prendra le relais.
     Q_INVOKABLE QVariantMap sparPlan() const;
     Q_INVOKABLE void resignGame();
@@ -830,7 +833,12 @@ class Controller : public QObject {
     Q_INVOKABLE QString createClubTournament(const QString &name, const QString &system, int rounds,
                                              const QString &players);
     Q_INVOKABLE QString pairClubRound(int index);
-    Q_INVOKABLE void setClubResult(int index, int round, int board, double result);
+    Q_INVOKABLE void setClubResult(int index, int round, int board, double result, bool forfeit = false);
+    // Un joueur absent à la prochaine ronde : « half » (demi-point demandé), « zero », « out »
+    // (il quitte le tournoi), ou rien.
+    Q_INVOKABLE void setClubAway(int index, int player, const QString &kind);
+    // Le classement du club sur tous ses tournois : [{rank, name, rating, start, change, games, wins, draws, losses, events}].
+    Q_INVOKABLE QVariantList clubRanking() const;
     Q_INVOKABLE void removeClubTournament(int index);
     Q_INVOKABLE QVariantList clubStandings(int index) const;
     Q_INVOKABLE QString clubPgn(int index) const;
@@ -1064,6 +1072,20 @@ class Controller : public QObject {
         emit referenceChanged();
     }
     Q_INVOKABLE void importReferenceFile(const QString &url, const QString &kind);
+    // Le dossier (opponent_plan.cpp). Le plan contre lui quand vous avez les Blancs ou non ;
+    // `filter` : {months, place : « board » ou « online », speeds, eloMin, eloMax, level, recent}.
+    Q_PROPERTY(QVariantMap opponentPlan READ opponentPlan NOTIFY opponentPlanChanged)
+    QVariantMap opponentPlan() const { return opponentPlan_; }
+    Q_INVOKABLE void planOpponent(bool white, const QVariantMap &filter);
+    // Un autre compte du même joueur, à rattacher ou à retirer.
+    Q_INVOKABLE void joinOpponentAccount(const QString &site, const QString &query);
+    Q_INVOKABLE void dropOpponentAccount(int index);
+    Q_INVOKABLE void setOpponentNotes(const QString &text);
+    Q_INVOKABLE void keepPlan(bool white, const QStringList &path, const QString &line);
+    // {waiting} avant la partie ; puis {id, date, points, kept, planned, held, mine, played}.
+    Q_INVOKABLE QVariantMap planOutcome() const;
+    Q_INVOKABLE void reviewOpponent(int games);
+    Q_INVOKABLE void reviewEntrants();
     Q_INVOKABLE QVariantMap opponentTree(bool white, const QStringList &path) const;
     Q_INVOKABLE QVariantList opponentWeaknesses() const;
     Q_INVOKABLE QVariantMap opponentEvolution() const;
@@ -1420,6 +1442,7 @@ class Controller : public QObject {
     void layoutsChanged();
     void positionGamesChanged();
     void opponentChanged();
+    void opponentPlanChanged();
     void entrantsChanged();
     void upcomingChanged();
     void togetherChanged();
@@ -2153,7 +2176,7 @@ class Controller : public QObject {
     void receiveTogether(const QByteArray &packed);
     void applyTogether();
     // L'étude de la partie ouverte et ses chapitres, relus quand la partie ou la base change.
-    void reviewNames(const QStringList &names, int depth, bool again = false);
+    void reviewNames(const QStringList &names, int depth, bool again = false, int most = 1000);
     QVariantMap studyNav_;
     qint64 studyHint_ = 0, navGame_ = -1;
     void updateStudyNav(bool force = false);
@@ -2187,7 +2210,7 @@ class Controller : public QObject {
         bool running = false;
         std::function<void()> next;
     };
-    std::array<Sheet, 8> sheets_;
+    std::array<Sheet, 9> sheets_;
     void readSheet(int sheet, std::function<QVariantMap(t64::Database &)> read, std::function<void(QVariantMap)> deliver);
     int terrainAsked_ = 0, endingAsked_ = 0;
     std::shared_ptr<std::atomic_bool> endingStop_ = std::make_shared<std::atomic_bool>(false);
@@ -2197,7 +2220,13 @@ class Controller : public QObject {
     QFutureWatcher<QVariantMap> reportWorker_;
     // Les parties passées par la position affichée (panneau « Parties » de l'analyse).
     QFutureWatcher<QVariantMap> positionGamesWorker_;
-    QVariantMap positionGames_, opponent_;
+    QVariantMap positionGames_, opponent_, opponentPlan_;
+    QVariantMap joining_; // le dossier ouvert, pendant qu'on lui cherche un autre compte
+    QVariantMap opponentFile(const QString &name) const;
+    void keepOpponentFile(const QVariantMap &change);
+    void gatherAccounts();
+    void restoreOpponent();
+    bool mergeJoined(const QStringList &names);
     QNetworkAccessManager *opponentNetwork_ = nullptr;
     void sendLichessBatch(const QStringList &batches, const QString &title, const QString &visibility,
                           const QStringList &urls);

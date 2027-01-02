@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cmath>
 #include <functional>
+#include <map>
 #include <numeric>
 #include <set>
 
@@ -53,13 +54,15 @@ std::vector<Record> records(size_t count, const std::vector<Round> &rounds) {
             if (p.white < 0 || size_t(p.white) >= count)
                 continue;
             if (p.black < 0) {
-                out[size_t(p.white)].score += 1;
-                out[size_t(p.white)].bye = true;
+                out[size_t(p.white)].score += p.result;
+                out[size_t(p.white)].bye = out[size_t(p.white)].bye || p.result == 1;
                 continue;
             }
             auto &w = out[size_t(p.white)], &b = out[size_t(p.black)];
-            w.met.insert(p.black), b.met.insert(p.white);
-            ++w.colour, --b.colour, w.last = 1, b.last = -1;
+            if (!p.forfeit) {
+                w.met.insert(p.black), b.met.insert(p.white);
+                ++w.colour, --b.colour, w.last = 1, b.last = -1;
+            }
             if (p.result >= 0)
                 w.score += p.result, b.score += 1 - p.result;
         }
@@ -67,10 +70,14 @@ std::vector<Record> records(size_t count, const std::vector<Round> &rounds) {
 }
 } // namespace
 
-Round swissRound(const std::vector<Entrant> &entrants, const std::vector<Round> &played) {
+Round swissRound(const std::vector<Entrant> &entrants, const std::vector<Round> &played,
+                 const std::vector<int> &half, const std::vector<int> &away) {
     const auto rec = records(entrants.size(), played);
-    std::vector<int> order(entrants.size());
-    std::iota(order.begin(), order.end(), 0);
+    const auto in = [](const std::vector<int> &list, int player) { return std::find(list.begin(), list.end(), player) != list.end(); };
+    std::vector<int> order;
+    for (int i = 0; i < int(entrants.size()); ++i)
+        if (!in(half, i) && !in(away, i))
+            order.push_back(i);
     std::sort(order.begin(), order.end(), [&](int a, int b) {
         if (rec[size_t(a)].score != rec[size_t(b)].score)
             return rec[size_t(a)].score > rec[size_t(b)].score;
@@ -154,7 +161,102 @@ Round swissRound(const std::vector<Entrant> &entrants, const std::vector<Round> 
         if (done)
             break;
     }
+    for (int i = 0; i < int(entrants.size()); ++i)
+        if (in(half, i) && !in(away, i))
+            round.push_back({i, -1, .5});
     return round;
+}
+
+Round knockoutRound(const std::vector<Entrant> &entrants, const std::vector<Round> &played) {
+    std::vector<int> left; // dans l'ordre du tableau ; −1 : place vide
+    if (played.empty()) {
+        std::vector<int> seeds(entrants.size());
+        std::iota(seeds.begin(), seeds.end(), 0);
+        std::stable_sort(seeds.begin(), seeds.end(), [&](int a, int b) { return entrants[size_t(a)].rating > entrants[size_t(b)].rating; });
+        // 1-8, 4-5, 2-7, 3-6 : les deux premiers ne peuvent se croiser qu'en finale.
+        std::vector<size_t> places{0};
+        while (places.size() < seeds.size()) {
+            std::vector<size_t> wider;
+            for (size_t i = 0; i < places.size(); ++i) {
+                const size_t other = 2 * places.size() - 1 - places[i];
+                wider.push_back(i % 2 ? other : places[i]);
+                wider.push_back(i % 2 ? places[i] : other);
+            }
+            places = wider;
+        }
+        for (const size_t place : places)
+            left.push_back(place < seeds.size() ? seeds[place] : -1);
+    } else
+        for (const auto &p : played.back())
+            left.push_back(p.black < 0 || p.result == 1 ? p.white : p.black);
+    Round round;
+    if (left.size() < 2)
+        return round;
+    const auto rec = records(entrants.size(), played);
+    for (size_t i = 0; i + 1 < left.size(); i += 2) {
+        int a = left[i], b = left[i + 1];
+        if (a < 0 || b < 0) {
+            round.push_back({std::max(a, b), -1, 1});
+            continue;
+        }
+        const auto &ra = rec[size_t(a)], &rb = rec[size_t(b)];
+        if (ra.colour != rb.colour ? ra.colour > rb.colour : ra.last != rb.last ? ra.last > rb.last : i / 2 % 2)
+            std::swap(a, b);
+        round.push_back({a, b});
+    }
+    return round;
+}
+
+std::vector<Member> clubLadder(const std::vector<ClubEvent> &events) {
+    std::vector<Member> members;
+    const auto key = [](std::string name) {
+        for (auto &c : name)
+            if (c >= 'A' && c <= 'Z')
+                c = char(c - 'A' + 'a');
+        return name;
+    };
+    std::map<std::string, size_t> known;
+    for (const auto &event : events) {
+        std::vector<size_t> seat; // la place de chaque inscrit dans le classement
+        for (const auto &entrant : event.entrants) {
+            const auto [it, fresh] = known.try_emplace(key(entrant.name), members.size());
+            if (fresh) {
+                const int start = entrant.rating > 0 ? entrant.rating : 1500;
+                members.push_back({entrant.name, double(start), 0, start});
+            }
+            seat.push_back(it->second);
+        }
+        // Tout un tournoi se compte d'après l'Elo d'entrée, comme à la FIDE.
+        std::vector<double> gained(event.entrants.size(), 0);
+        std::vector<int> played(event.entrants.size(), 0);
+        for (const auto &round : event.rounds)
+            for (const auto &p : round) {
+                if (p.black < 0 || p.result < 0 || p.forfeit || size_t(std::max(p.white, p.black)) >= seat.size() || p.white < 0)
+                    continue;
+                for (const bool white : {true, false}) {
+                    const auto me = size_t(white ? p.white : p.black), them = size_t(white ? p.black : p.white);
+                    const double points = white ? p.result : 1 - p.result;
+                    auto &member = members[seat[me]];
+                    gained[me] += points - expectedScore(int(std::lround(member.rating)), int(std::lround(members[seat[them]].rating)));
+                    ++played[me];
+                    ++(points == 1 ? member.wins : points == 0 ? member.losses : member.draws);
+                }
+            }
+        for (size_t i = 0; i < seat.size(); ++i) {
+            if (!played[i])
+                continue;
+            auto &member = members[seat[i]];
+            member.change = (member.games < 30 ? 40 : 20) * gained[i];
+            member.games += played[i];
+            ++member.events;
+        }
+        for (size_t i = 0; i < seat.size(); ++i)
+            if (played[i])
+                members[seat[i]].rating = std::max(100., members[seat[i]].rating + members[seat[i]].change);
+    }
+    std::erase_if(members, [](const Member &m) { return !m.games; });
+    std::stable_sort(members.begin(), members.end(), [](const Member &a, const Member &b) { return a.rating > b.rating; });
+    return members;
 }
 
 std::vector<Standing> standings(const std::vector<Entrant> &entrants, const std::vector<Round> &rounds) {
@@ -167,7 +269,7 @@ std::vector<Standing> standings(const std::vector<Entrant> &entrants, const std:
         out[i].player = int(i), out[i].score = rec[i].score;
     for (const auto &round : rounds)
         for (const auto &p : round) {
-            if (p.black < 0 || p.result < 0)
+            if (p.black < 0 || p.result < 0 || p.forfeit)
                 continue;
             for (const bool white : {true, false}) {
                 const int me = white ? p.white : p.black, them = white ? p.black : p.white;

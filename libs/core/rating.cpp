@@ -61,6 +61,14 @@ int developmentCoefficient(int rating, bool newcomer, bool junior, bool reached2
     return games * k > 700 ? 700 / games : k;
 }
 
+double pointsToReach(int rating, int target, int opponent, int games, int k) {
+    if (games <= 0 || k <= 0)
+        return -1;
+    const double needed = games * expectedScore(rating, opponent) + double(target - rating) / k;
+    const double points = std::ceil(2 * needed - 1e-9) / 2;
+    return points > games ? -1 : std::max(0., points);
+}
+
 Performance performance(const std::vector<RatedGame> &games) {
     Performance out;
     double sum = 0, squares = 0;

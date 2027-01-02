@@ -13,6 +13,8 @@ TDialog {
     required property var backend
     readonly property var info: backend.opponent
     readonly property bool ready: info.status === "ready"
+    // Un autre nom est tapé pendant qu'un dossier est ouvert : il peut le rejoindre.
+    readonly property bool joinable: (ready || info.status === "empty") && query.text.trim().length > 0 && query.text.trim().toLowerCase() !== (info.name || "").toLowerCase()
     property bool white: true
     property var path: []
     property var sans: []
@@ -53,17 +55,17 @@ TDialog {
                 onAccepted: start.clicked()
             }
             TButton {
+                id: start; objectName: "opponentStart"; accent: true
+                text: qsTr("Préparer")
+                enabled: !root.backend.busy && query.text.trim().length > 0
+                onClicked: root.backend.prepareOpponent(["lichess", "chesscom", "fide", "library"][site.currentIndex], query.text)
+            }
+            TButton {
                 objectName: "openUpcoming"; text: qsTr("Tournois à venir…"); onClicked: upcomingDialog.open()
             }
             TButton {
                 objectName: "openEntrants"; text: qsTr("Inscrits d’un tournoi…")
                 onClicked: entrantsDialog.open()
-            }
-            TButton {
-                id: start; objectName: "opponentStart"; accent: true
-                text: qsTr("Préparer")
-                enabled: !root.backend.busy && query.text.trim().length > 0
-                onClicked: root.backend.prepareOpponent(["lichess", "chesscom", "fide", "library"][site.currentIndex], query.text)
             }
         }
         Label {
@@ -80,8 +82,30 @@ TDialog {
                   ? qsTr("La FIDE ne publie pas de parties : son nom officiel sert à retrouver ses parties dans votre bibliothèque, diffusions comprises (Base → Mettre à jour la base de référence).")
                   : qsTr("Ses parties arrivent dans la base « Préparation : <nom> » ; préparer de nouveau ne télécharge que les nouvelles.")
         }
+        // Ses comptes : rien n'est deviné, on n'ajoute que ceux dont on est sûr.
+        Flow {
+            Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: 8; visible: (root.info.accounts || []).length > 0 || root.joinable
+            Repeater {
+                model: root.info.accounts || []
+                TChip {
+                    required property var modelData
+                    required property int index
+                    checkable: false; text: modelData.query + "  ✕"
+                    Accessible.name: qsTr("Retirer le compte %1").arg(modelData.query)
+                    onClicked: root.backend.dropOpponentAccount(index)
+                }
+            }
+            TButton {
+                id: join; objectName: "joinOpponent"; flat: true; text: qsTr("Lui rattacher ce compte")
+                enabled: !root.backend.busy
+                visible: root.joinable
+                ToolTip.visible: hovered; ToolTip.text: qsTr("Le pseudo ou le nom écrit ci-dessus rejoint ce dossier : toutes ses parties sont alors lues ensemble.")
+                onClicked: root.backend.joinOpponentAccount(["lichess", "chesscom", "fide", "library"][site.currentIndex], query.text)
+            }
+        }
         TTabBar {
             id: tabs; visible: root.ready; Layout.fillWidth: true
+            TTabButton { objectName: "opponentPlanTab"; text: qsTr("Plan") }
             TTabButton { text: qsTr("Arbre") }
             TTabButton { text: qsTr("Évolution") }
             TTabButton { text: qsTr("Faiblesses") }
@@ -94,6 +118,7 @@ TDialog {
         StackLayout {
             visible: root.ready; Layout.fillWidth: true; Layout.fillHeight: true
             currentIndex: tabs.currentIndex
+            OpponentPlan { objectName: "opponentPlan"; backend: root.backend; shown: root.visible && root.ready && tabs.currentIndex === 0; onBoardOpened: root.close() }
             // L'arbre : ses coups à chaque position, avec la couleur qu'il a.
             ColumnLayout {
                 spacing: 6
@@ -147,7 +172,7 @@ TDialog {
             // Son premier coup avec chaque couleur, année par année.
             ListView {
                 id: years; clip: true; spacing: 4
-                model: root.ready && tabs.currentIndex === 1 ? (root.backend.opponentEvolution().years || []) : []
+                model: root.ready && tabs.currentIndex === 2 ? (root.backend.opponentEvolution().years || []) : []
                 ScrollBar.vertical: ScrollBar {}
                 delegate: RowLayout {
                     required property var modelData
@@ -174,7 +199,7 @@ TDialog {
                 ListView {
                     id: weak; objectName: "opponentWeaknesses"
                     Layout.fillWidth: true; Layout.fillHeight: true; clip: true; spacing: 4
-                    model: root.ready && tabs.currentIndex === 2 ? root.backend.opponentWeaknesses() : []
+                    model: root.ready && tabs.currentIndex === 3 ? root.backend.opponentWeaknesses() : []
                     property string openEco: ""
                     // Un clic déplie les lignes qu'il joue dans cette ouverture.
                     delegate: ColumnLayout {
@@ -210,7 +235,7 @@ TDialog {
                         onClicked: { beforeGame.repertoireId = repertoire.currentValue; beforeGame.open() }
                     }
                 }
-                readonly property var gap: root.ready && tabs.currentIndex === 4 && repertoire.currentValue
+                readonly property var gap: root.ready && tabs.currentIndex === 5 && repertoire.currentValue
                                            ? root.backend.opponentDeviations(repertoire.currentValue) : ({})
                 Label {
                     Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText
@@ -240,7 +265,7 @@ TDialog {
             ColumnLayout {
                 id: spar
                 spacing: 12
-                readonly property var plan: root.ready && tabs.currentIndex === 5 ? root.backend.sparPlan() : ({})
+                readonly property var plan: root.ready && tabs.currentIndex === 6 ? root.backend.sparPlan() : ({})
                 property bool white: true
                 property int minutes: 10
                 property int increment: 5
@@ -281,17 +306,20 @@ TDialog {
             }
             OpponentRecord { objectName: "opponentRecord"; backend: root.backend }
         }
-        TButton {
-            objectName: "opponentOtb"; visible: root.ready; text: qsTr("Ajouter des parties à la pendule…")
-            onClicked: otbGames.ask(-1, root.info.name || "")
-        }
-        TButton {
-            objectName: "opponentSheet"; visible: root.ready; accent: true; text: qsTr("Fiche d’avant-match…")
-            onClicked: sheet.open()
-        }
-        TButton {
-            objectName: "opponentPdf"; visible: root.ready; text: qsTr("Dossier PDF…")
-            onClicked: pdfFile.open()
+        Flow {
+            Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: 8; visible: root.ready
+            TButton {
+                objectName: "opponentOtb"; text: qsTr("Ajouter des parties à la pendule…")
+                onClicked: otbGames.ask(-1, root.info.name || "")
+            }
+            TButton {
+                objectName: "opponentSheet"; accent: true; text: qsTr("Fiche d’avant-match…")
+                onClicked: sheet.open()
+            }
+            TButton {
+                objectName: "opponentPdf"; text: qsTr("Dossier PDF…")
+                onClicked: pdfFile.open()
+            }
         }
     }
     OtbGameDialog { id: otbGames; backend: root.backend }

@@ -64,8 +64,9 @@ QStringList Database::openingMoves(const QString &pgn, int plies) {
         static const QRegularExpression skip("^(\\d+\\.+|\\$\\d+|1-0|0-1|1/2-1/2|\\*)$");
         if (!skip.match(token).hasMatch() && moves.size() < plies) {
             auto move = token;
-            move.remove(QRegularExpression("^\\d+\\.+"));
-            move.remove(QRegularExpression("[!?]+$"));
+            static const QRegularExpression number("^\\d+\\.+"), mark("[!?]+$");
+            move.remove(number);
+            move.remove(mark);
             if (!move.isEmpty())
                 moves << move;
         }

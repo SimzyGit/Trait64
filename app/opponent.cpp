@@ -73,15 +73,19 @@ void Controller::prepareOpponent(const QString &site, const QString &query) {
                         {"status", "error"},
                         {"error", tr("Identifiant FIDE introuvable chez Lichess (%1).").arg(wanted)}};
                     emit opponentChanged();
+                    restoreOpponent();
                     return;
                 }
                 const auto names = db_->playerSpellings(name);
                 const auto source = db_->collectPlayerGames(
                     {{"id", "prep:fide:" + wanted}, {"title", tr("Préparation : %1").arg(name)}}, names);
                 refreshLibrary();
+                const bool joined = !joining_.isEmpty();
                 finishOpponent(name, names, source);
-                opponent_["fideId"] = wanted;
-                emit opponentChanged();
+                if (!joined) {
+                    opponent_["fideId"] = wanted;
+                    emit opponentChanged();
+                }
             });
             return;
         }
@@ -151,20 +155,29 @@ void Controller::fetchBiography(const QString &name) {
     biographer_->fetch(name, language);
 }
 
-void Controller::finishOpponent(const QString &name, const QStringList &names, qint64 source) {
+void Controller::finishOpponent(const QString &name, const QStringList &found, qint64 source) {
     try {
+        if (mergeJoined(found))
+            return finishOpponent(opponent_["name"].toString(), opponent_["names"].toStringList(), opponent_["source"].toLongLong());
+        const auto fide = opponent_["name"] == name ? opponent_["fideId"] : QVariant(); // un compte vient d'être rattaché
+        opponent_ = {{"name", name}, {"names", found}};
+        if (fide.isValid())
+            opponent_["fideId"] = fide;
+        opponentPlan_ = {};
+        gatherAccounts();
+        const auto names = opponent_["names"].toStringList();
         const auto white = db_->opponentTree(names, true, {}), black = db_->opponentTree(names, false, {});
         const int games = white["games"].toInt() + black["games"].toInt();
-        opponent_ = {{"status", games ? "ready" : "empty"},
-                     {"name", name},
-                     {"names", names},
+        opponent_.insert({
+                     {"status", games ? "ready" : "empty"},
                      {"source", source},
                      {"games", games},
                      {"whiteGames", white["games"]},
                      {"blackGames", black["games"]},
                      {"whiteScore", white["score"]},
-                     {"blackScore", black["score"]}};
+                     {"blackScore", black["score"]}});
         emit opponentChanged();
+        emit opponentPlanChanged();
     } catch (const std::exception &e) {
         opponent_ = {{"status", "error"}, {"error", QString::fromUtf8(e.what())}};
         emit opponentChanged();
@@ -184,12 +197,14 @@ QVariantMap Controller::sparPlan() const {
     return {{"name", opponent_["name"]}, {"elo", elo}, {"engineName", elo <= t64::Maia::highest ? "Maia-3" : ""}};
 }
 
-void Controller::sparOpponent(bool humanWhite, int minutes, int increment) {
+void Controller::sparOpponent(bool humanWhite, int minutes, int increment, const QStringList &path) {
     try {
         require(opponent_["status"] == "ready", tr("Préparez d’abord un joueur."));
         const auto plan = sparPlan();
         stopPlaying();
         newGame();
+        for (const auto &uci : path)
+            move(uci);
         sparNames_ = toNames(opponent_["names"]);
         // Son niveau inconnu : un adversaire de club plutôt qu'un moteur à pleine force.
         const int elo = plan["elo"].toInt();
@@ -540,6 +555,10 @@ QString Controller::matchSheet(bool white, qint64 repertoire, const QString &rem
                                                game.points < 0 ? "–" : game.points == 1 ? "1" : game.points == 0 ? "0" : "½");
         if (!met.isEmpty())
             html += "<p><b>" + esc(tr("Déjà joué")) + "</b> : " + esc(met.join(" ; ")) + "</p>";
+        if (const auto plan = opponent_["planned"].toMap(); !plan.isEmpty() && plan["white"].toBool() == white)
+            html += "<p><b>" + esc(tr("La ligne à viser")) + "</b> : " + esc(plan["line"].toString()) + "</p>";
+        if (const auto notes = opponent_["notes"].toString().trimmed(); !notes.isEmpty())
+            html += "<p><b>" + esc(tr("Mes notes sur lui")) + "</b> : " + esc(notes).replace('\n', "<br>") + "</p>";
         // Ses trois lignes les plus fréquentes, côte à côte, avec votre réponse préparée.
         t64::Database::RepertoireGraph graph;
         if (repertoire > 0)
@@ -578,11 +597,13 @@ QString Controller::matchSheet(bool white, qint64 repertoire, const QString &rem
         }
         html += lines.isEmpty() ? "<td>" + esc(tr("Aucune partie avec cette couleur.")) + "</td></tr></table>" : "</tr></table>";
         QStringList weak;
-        for (const auto &value : db_->opponentWeaknesses(names))
+        // Le plan, s'il a été calculé, a déjà corrigé ses scores de l'Elo de ses adversaires.
+        const bool corrected = opponentPlan_.contains("weak");
+        for (const auto &value : corrected ? opponentPlan_["weak"].toList() : db_->opponentWeaknesses(names))
             if (const auto row = value.toMap(); row["white"].toBool() != white && weak.size() < 3)
                 weak << counted(tr("%1 : %2 % en %3 partie(s)").arg(row["eco"].toString()).arg(row["score"].toInt()).arg(row["games"].toInt()));
         if (!weak.isEmpty())
-            html += "<p><b>" + esc(tr("Où il marque peu")) + "</b> : " + esc(weak.join(" ; ")) + "</p>";
+            html += "<p><b>" + esc(corrected ? tr("Où il perd des points") : tr("Où il marque peu")) + "</b> : " + esc(weak.join(" ; ")) + "</p>";
         // Les structures : déjà classées si l'onglet a été ouvert, sinon quelques centaines de parties.
         const auto his = db_->terrainReport(names, 600);
         const auto plan = terrainPlan(db_->terrainReport(mine, 600), his);

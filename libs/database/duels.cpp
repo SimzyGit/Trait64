@@ -182,4 +182,22 @@ QVariantMap Database::yearReview(const QStringList &names, int year) const {
             {"whiteOpening", favourite(openings[1])}, {"blackOpening", favourite(openings[0])},
             {"rival", rival == rivals.cend() ? QString() : rival.key()}, {"rivalGames", rival == rivals.cend() ? 0 : *rival}};
 }
+QVariantMap Database::latestDuel(const QStringList &mine, const QStringList &his, bool white, const QString &since) const {
+    if (mine.isEmpty() || his.isEmpty())
+        return {};
+    const auto marks = [](const QStringList &names) { return " COLLATE NOCASE IN (" + QStringList(names.size(), "?").join(',') + ")"; };
+    QSqlQuery q(db_);
+    q.prepare("SELECT id,date,result FROM games WHERE +deleted=0 AND white" + marks(white ? mine : his) + " AND black" +
+              marks(white ? his : mine) + " AND date>=? ORDER BY date DESC,id DESC LIMIT 1");
+    for (const auto *names : {white ? &mine : &his, white ? &his : &mine})
+        for (const auto &name : *names)
+            q.addBindValue(name);
+    q.addBindValue(since);
+    run(q);
+    if (!q.next())
+        return {};
+    const auto result = q.value(2).toString();
+    return {{"id", q.value(0)}, {"date", q.value(1)},
+            {"points", result == "1/2-1/2" ? .5 : result == "1-0" ? double(white) : result == "0-1" ? double(!white) : -1.}};
+}
 } // namespace t64
