@@ -274,7 +274,7 @@ Start it again: after a sudden stop it displays without the graphics card. See �
 
 ### How do I report a problem or suggest an idea?
 <!-- bug help contact support github error -->
-On the project's GitHub page, *Issues* tab. Attach `journal.txt` from the data folder and say what you were doing.
+*Home → Tools → Report a problem…* (on a phone: *More*). Say what you were doing, read the report over, then open GitHub: it is already written there. Your names, accounts and folders are not in it, and nothing leaves without you.
 
 ### How do I find a function?
 <!-- search command menu where is palette -->

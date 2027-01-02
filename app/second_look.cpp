@@ -246,8 +246,8 @@ QVariantMap Controller::gameTimeline() const {
             phases << QVariantMap{{"phase", phase}, {"from", from}, {"to", to}};
     };
     const auto add = [&](size_t at, const char *kind, const QString &more = {}) {
-        const auto number = game_.boardAt(line[at - 1]).fullMoveNumber();
-        const bool white = game_.boardAt(line[at - 1]).sideToMove() == chess::Color::WHITE;
+        const auto number = game_.boardOf(line[at - 1]).fullMoveNumber();
+        const bool white = game_.boardOf(line[at - 1]).sideToMove() == chess::Color::WHITE;
         marks << QVariantMap{{"ply", int(at)}, {"node", line[at]}, {"kind", kind}, {"white", white}, {"more", more},
                              {"move", QString::number(number) + (white ? ". " : "… ") + moveText(game_.nodes[size_t(line[at])].san)}};
     };
@@ -260,7 +260,7 @@ QVariantMap Controller::gameTimeline() const {
     bool queens = true, short_[2]{};
     const auto clocks = t64::moveTimes(game_);
     for (size_t i = 0; i < line.size(); ++i) {
-        const auto board = game_.boardAt(line[i]);
+        const auto board = game_.boardOf(line[i]);
         const int now = int(t64::phaseOf(board, int(i)));
         if (now != phase) {
             close(int(i) - 1);

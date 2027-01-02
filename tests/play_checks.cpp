@@ -218,6 +218,7 @@ void withFriend(Controller &c) {
     host->draw(false);
     guest.move("g7g5");
     check(until([&] { return host->state()["myTurn"].toBool(); }), "And declined");
+    check(!host->state()["drawOffer"].toBool(), "A refusal holds, even with the next move");
     host->move("d1h5");
     check(until([&] { return guest.state()["phase"] == "over"; }) && guest.state()["status"] == "mate" && guest.state()["winner"] == "white", "Mate ends it for both");
     c.analyseOnlineGame(true);

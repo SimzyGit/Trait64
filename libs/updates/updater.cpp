@@ -86,6 +86,7 @@ Updater::Updater(const QString &path, QObject *parent, QNetworkAccessManager *ne
 }
 Updater::~Updater() {
     ++epoch_;
+    delta_.reset();
     // QProcess destruction can emit signals after our QString members have been destroyed.
     disconnect(&installer_, nullptr, this, nullptr);
     if (reply_) {
@@ -118,7 +119,7 @@ QVariantMap Updater::state() const {
             {"current", QCoreApplication::applicationVersion()},
             {"notes", candidate_.notes},
             {"available", candidate_.valid()},
-            {"progress", candidate_.size ? double(received_) / candidate_.size : 0.},
+            {"progress", expected_ ? double(received_) / expected_ : 0.},
             {"channel", channel()},
             {"automatic", settings_.value("updates/automatic", true)},
             {"lastChecked", settings_.value("updates/lastChecked")},
@@ -272,18 +273,31 @@ void Updater::request(const QUrl &url, bool binary, int redirects) {
             fetched(*buffer);
             return;
         }
-        if (!download_ || received_ != candidate_.size || !download_->commit()) {
+        if (received_ != candidate_.size) {
             fail("Fichier incomplet : installation annulée.");
             return;
         }
-        download_.reset();
-        if (!verifyFile(downloadPath_, candidate_.sha256, candidate_.size)) {
-            QFile::remove(downloadPath_);
-            fail("Empreinte SHA-256 incorrecte : installation annulée.");
+        downloaded(false);
+    });
+}
+// Le fichier est là, entier ou reconstitué : dans les deux cas, seule son empreinte signée décide.
+void Updater::downloaded(bool rebuilt) {
+    if (!download_ || !download_->commit()) {
+        fail("Fichier incomplet : installation annulée.");
+        return;
+    }
+    download_.reset();
+    if (!verifyFile(downloadPath_, candidate_.sha256, candidate_.size)) {
+        QFile::remove(downloadPath_);
+        if (rebuilt) {
+            downloadWhole();
             return;
         }
-        install();
-    });
+        fail("Empreinte SHA-256 incorrecte : installation annulée.");
+        return;
+    }
+    forgetPackages(candidate_.name);
+    install();
 }
 void Updater::fetched(const QByteArray &body) {
     QJsonParseError error;
@@ -329,6 +343,7 @@ void Updater::cancel() {
     ++epoch_;
     if (reply_)
         reply_->abort();
+    delta_.reset();
     download_.reset();
     status_ = "idle";
     message_ = "Opération annulée.";
@@ -344,18 +359,63 @@ void Updater::downloadAndInstall() {
     }
     QFile::setPermissions(dir.path(), QFile::ReadOwner | QFile::WriteOwner | QFile::ExeOwner);
     downloadPath_ = dir.filePath(candidate_.name);
-    download_ = std::make_unique<QSaveFile>(downloadPath_);
-    download_->setDirectWriteFallback(false);
-    if (!download_->open(QIODevice::WriteOnly)) {
-        fail("Impossible de créer le fichier de mise à jour.");
+    if (!openDownload())
         return;
-    }
-    received_ = 0;
     status_ = "downloading";
     message_ = "Téléchargement et vérification SHA-256…";
     ++epoch_;
+    const auto old = olderPackage();
+    if (!candidate_.blocksId || old.isEmpty()) {
+        downloadWhole();
+        return;
+    }
+    emit changed();
+    const auto asset = [](qint64 id) { return QUrl(api + "/releases/assets/" + QString::number(id)); };
+    delta_ = std::make_unique<DeltaDownload>(network_);
+    connect(delta_.get(), &DeltaDownload::progress, this, [this](qint64 done, qint64 total) {
+        received_ = done;
+        expected_ = total;
+        emit changed();
+    });
+    // En file : l'objet n'est pas détruit dans son propre signal.
+    connect(delta_.get(), &DeltaDownload::finished, this, [this, e = epoch_](bool rebuilt) {
+        if (e != epoch_)
+            return;
+        delta_.reset();
+        rebuilt ? downloaded(true) : downloadWhole();
+    }, Qt::QueuedConnection);
+    delta_->start(asset(candidate_.blocksId), asset(candidate_.assetId), candidate_.size, old, download_.get());
+}
+bool Updater::openDownload() {
+    download_ = std::make_unique<QSaveFile>(downloadPath_);
+    download_->setDirectWriteFallback(false);
+    received_ = 0;
+    expected_ = candidate_.size;
+    if (download_->open(QIODevice::WriteOnly))
+        return true;
+    fail("Impossible de créer le fichier de mise à jour.");
+    return false;
+}
+void Updater::downloadWhole() {
+    if (!openDownload())
+        return;
     emit changed();
     request(QUrl(api + "/releases/assets/" + QString::number(candidate_.assetId)), true);
+}
+// Ce qui peut servir de base : l'AppImage en service, ou le paquet de la mise à jour précédente.
+QString Updater::olderPackage() const {
+    if (kind_ == "AppImage" && QFileInfo(target_).isFile())
+        return target_;
+    for (const auto &file : QDir(dataPath_ + "/updates").entryInfoList({"Trait64-*" + suffix_}, QDir::Files | QDir::NoSymLinks, QDir::Time))
+        if (file.fileName() != candidate_.name)
+            return file.absoluteFilePath();
+    return {};
+}
+// Un seul paquet est gardé, pour la fois suivante ; les autres ne servent plus à rien.
+void Updater::forgetPackages(const QString &kept) const {
+    for (const auto &file : QDir(dataPath_ + "/updates").entryInfoList({"*" + suffix_}, QDir::Files | QDir::NoSymLinks))
+        if (file.fileName() != kept)
+            QFile::remove(file.absoluteFilePath());
 }
 void Updater::install() {
     try {
@@ -379,6 +439,7 @@ void Updater::install() {
         if (kind_ == "AppImage") {
             QDir().mkpath(QFileInfo(target_).absolutePath());
             replaceAppImage(downloadPath_, target_, candidate_.sha256, candidate_.size);
+            QFile::remove(downloadPath_); // l'AppImage en place servira de base à la suivante
             status_ = "installed";
             message_ = "AppImage installée ; l’ancien exécutable est conservé avec le suffixe .previous.";
             emit changed();

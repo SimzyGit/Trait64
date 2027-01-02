@@ -5933,5 +5933,17 @@
   "Vos rencontres": "Ваші зустрічі",
   "Vous vous entendez, directement d’un ordinateur à l’autre. Un casque évite l’écho.": "Ви чуєте одне одного напряму, з комп’ютера на комп’ютер. Навушники позбавлять відлуння.",
   "Échange en cours…": "Триває обмін…",
-  "Écran pour la salle": "Екран для зали"
+  "Écran pour la salle": "Екран для зали",
+  "Enregistrer…": "Зберегти…",
+  "J’ai ouvert…, cliqué sur…, et…": "Я відкрив…, натиснув… і…",
+  "Le rapport": "Звіт",
+  "Ouvrir GitHub avec ce rapport": "Відкрити GitHub із цим звітом",
+  "Que faisiez-vous, et que s’est-il passé ?": "Що ви робили і що сталося?",
+  "Rapport copié : collez-le s’il n’est pas entier dans la page.": "Звіт скопійовано: вставте його, якщо на сторінці він не повний.",
+  "Rapport copié.": "Звіт скопійовано.",
+  "Signaler un problème": "Повідомити про проблему",
+  "Signaler un problème…": "Повідомити про проблему…",
+  "Un rapport à relire, sans aucune donnée personnelle.": "Звіт для перегляду, без особистих даних.",
+  "Une extension est un petit script qui lit la partie affichée, ou les parties de la bibliothèque, et rend un texte, des commentaires, des flèches ou un graphique. Il n’a accès ni à vos fichiers ni à Internet, et s’arrête après dix secondes.": "Розширення — невеликий скрипт, який читає показану партію або партії бібліотеки й повертає текст, коментарі, стрілки чи графік. Він не має доступу ні до ваших файлів, ні до Інтернету й зупиняється через десять секунд.",
+  "Voici le rapport entier : relisez-le, retirez ce que vous voulez. Vos noms, vos comptes et vos dossiers n’y sont pas. Rien ne part sans vous.": "Ось увесь звіт: перегляньте його й приберіть що хочете. Ваших імен, облікових записів і тек у ньому немає. Без вас нічого не надсилається."
 }

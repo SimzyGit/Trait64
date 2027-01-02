@@ -2113,9 +2113,15 @@ int main(int argc, char **argv) {
             {
                 // Le journal de diagnostic dit l'essentiel et ne livre jamais un jeton.
                 const auto report = c.diagnosticReport();
-                check(report.contains("Version") && report.contains("lichess:Kim (connecté)") &&
+                check(report.contains("Version") && report.contains("lichess (connecté)") &&
                           !report.contains("lip_KimToken123"),
                       "The diagnostic log describes the setup without any token");
+                emit c.message(QDir::homePath() + "/parties de Kim, kim@exemple.org", false);
+                const auto told = c.problemReport(" La fenêtre se fige. ");
+                check(told.startsWith("La fenêtre se fige.\n") && told.contains("Version") && !told.contains(QDir::homePath()) &&
+                          !told.contains(QRegularExpression("\\bKim\\b", QRegularExpression::CaseInsensitiveOption)) && !told.contains("exemple.org"),
+                      "The problem report names nobody");
+                check(Controller::problemUrl(told.repeated(20)).toEncoded().size() < 8000, "Its address stays short enough for a browser");
             }
             c.setAccountToken(0, "");
             check(!c.onlineAccounts()[0].toMap()["connected"].toBool() && !c.hasLichessToken(),

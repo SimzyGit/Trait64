@@ -1179,6 +1179,10 @@ int main(int argc, char **argv) {
             check(ecoOf("balise") == "Z99", "A code already in the PGN is left alone");
             check(ecoOf("inconnue").isEmpty(), "A game off the books keeps no code rather than a wrong one");
             check(shelf.classifyOpenings(table) == 0, "Running it again classifies nothing more");
+            t64::Database::useOpeningCodes(table);
+            shelf.importGames(t64::parsePgn("[Event \"entrante\"]\n\n1.e4 c5 2.Nf3 d6 3.d4 *\n\n[Event \"rangée\"]\n[ECO \"Z98\"]\n\n1.e4 c5 2.Nf3 d6 3.c3 *"));
+            check(ecoOf("entrante") == "B50" && ecoOf("rangée") == "Z98" && shelf.classifyOpenings(table) == 0,
+                  "With the table known, games come in already classified");
             bool stopped = false;
             rejects([&] {
                 shelf.classifyOpenings(table, [&](qint64 n) {

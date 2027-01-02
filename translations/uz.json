@@ -5933,5 +5933,17 @@
   "Vos rencontres": "Uchrashuvlaringiz",
   "Vous vous entendez, directement d’un ordinateur à l’autre. Un casque évite l’écho.": "Siz bir-biringizni to‘g‘ridan-to‘g‘ri eshityapsiz. Quloqchin aks-sadoning oldini oladi.",
   "Échange en cours…": "Almashinuv ketmoqda…",
-  "Écran pour la salle": "Zal uchun ekran"
+  "Écran pour la salle": "Zal uchun ekran",
+  "Enregistrer…": "Saqlash…",
+  "J’ai ouvert…, cliqué sur…, et…": "…ochdim, …bosdim va…",
+  "Le rapport": "Hisobot",
+  "Ouvrir GitHub avec ce rapport": "GitHub’ni shu hisobot bilan ochish",
+  "Que faisiez-vous, et que s’est-il passé ?": "Nima qilayotgan edingiz va nima bo‘ldi?",
+  "Rapport copié : collez-le s’il n’est pas entier dans la page.": "Hisobot nusxalandi: sahifada to‘liq bo‘lmasa, joylashtiring.",
+  "Rapport copié.": "Hisobot nusxalandi.",
+  "Signaler un problème": "Muammo haqida xabar berish",
+  "Signaler un problème…": "Muammo haqida xabar berish…",
+  "Un rapport à relire, sans aucune donnée personnelle.": "Ko‘rib chiqiladigan hisobot, shaxsiy ma’lumotlarsiz.",
+  "Une extension est un petit script qui lit la partie affichée, ou les parties de la bibliothèque, et rend un texte, des commentaires, des flèches ou un graphique. Il n’a accès ni à vos fichiers ni à Internet, et s’arrête après dix secondes.": "Kengaytma — ekrandagi partiyani yoki kutubxonadagi partiyalarni o‘qib, matn, izoh, strelka yoki grafik qaytaradigan kichik skript. U fayllaringizga ham, Internetga ham kira olmaydi va o‘n soniyadan keyin to‘xtaydi.",
+  "Voici le rapport entier : relisez-le, retirez ce que vous voulez. Vos noms, vos comptes et vos dossiers n’y sont pas. Rien ne part sans vous.": "Mana to‘liq hisobot: o‘qib chiqing, xohlaganingizni olib tashlang. Unda ismlaringiz, hisoblaringiz va papkalaringiz yo‘q. Sizsiz hech narsa yuborilmaydi."
 }

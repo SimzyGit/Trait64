@@ -1495,6 +1495,7 @@ QVariantMap Controller::openingPositions() const {
             continue;
         table[QString::number(qint64(t64::positionHash(columns[0].toStdString())))] = columns[1];
     }
+    t64::Database::useOpeningCodes(table);
     return table;
 }
 void Controller::classifyLibraryOpenings() {

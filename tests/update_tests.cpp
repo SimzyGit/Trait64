@@ -93,6 +93,91 @@ class Network : public QNetworkAccessManager {
         return new Reply(r, responses.takeFirst(), this);
     }
 };
+// Un site qui sait rendre une plage : la liste des blocs, une redirection, puis le paquet.
+class RangeSite : public QNetworkAccessManager {
+  public:
+    QByteArray list, package;
+    bool ranges = true;
+    int asked = 0;
+    qint64 served = 0;
+
+  protected:
+    QNetworkReply *createRequest(Operation, const QNetworkRequest &r, QIODevice *) override {
+        const auto path = r.url().path();
+        if (path.endsWith("/list"))
+            return new Reply(r, {200, list, {}}, this);
+        if (r.url().host() == "api.github.com")
+            return new Reply(r, {302, {}, QUrl("https://release-assets.githubusercontent.com/paquet")}, this);
+        ++asked;
+        if (!ranges)
+            return new Reply(r, {200, package, {}}, this);
+        const auto bounds = r.rawHeader("Range").mid(6).split('-');
+        const auto part = package.mid(bounds[0].toLongLong(), bounds[1].toLongLong() - bounds[0].toLongLong() + 1);
+        served += part.size();
+        return new Reply(r, {206, part, {}}, this);
+    }
+};
+// La même liste que packaging/blocks.py.
+QByteArray blockList(const QByteArray &data, qint32 block) {
+    QByteArray out("T64BLOC1");
+    QDataStream to(&out, QIODevice::Append);
+    to << qint64(data.size()) << block;
+    for (qsizetype at = 0; at < data.size(); at += block) {
+        const auto part = data.mid(at, block);
+        quint32 a = 1, b = 0;
+        for (const char c : part) {
+            a = (a + quint8(c)) % 65521;
+            b = (b + a) % 65521;
+        }
+        to << (b << 16 | a);
+        const auto strong = QCryptographicHash::hash(part, QCryptographicHash::Sha256).left(16);
+        to.writeRawData(strong.constData(), int(strong.size()));
+    }
+    return out;
+}
+void deltaChecks() {
+    QTemporaryDir dir;
+    QByteArray old(900000, 0);
+    quint32 seed = 7;
+    for (auto &byte : old)
+        byte = char((seed = seed * 1664525 + 1013904223) >> 24);
+    // La nouvelle version : un morceau déplacé, un changé, un ajouté, et une fin plus courte.
+    const auto fresh = old.mid(400000, 300000) + QByteArray(5000, 'n') + old.left(390000) + QByteArray(50, 'z') + old.mid(390050, 9000);
+    const auto path = dir.filePath("old"), made = dir.filePath("new");
+    QFile file(path);
+    check(file.open(QIODevice::WriteOnly) && file.write(old) == old.size(), "Old package written");
+    file.close();
+    const auto rebuild = [&](RangeSite &site) {
+        QFile out(made);
+        check(out.open(QIODevice::WriteOnly | QIODevice::Truncate), "New package opened");
+        t64::DeltaDownload delta(&site);
+        QSignalSpy done(&delta, &t64::DeltaDownload::finished);
+        delta.start(QUrl("https://api.github.com/list"), QUrl("https://api.github.com/package"), fresh.size(), path, &out);
+        check(QTest::qWaitFor([&] { return !done.isEmpty(); }, 10000), "The rebuilding ends");
+        out.close();
+        if (!done.first().first().toBool())
+            return false;
+        check(out.open(QIODevice::ReadOnly) && out.readAll() == fresh, "The rebuilt package is the published one");
+        return true;
+    };
+    RangeSite site;
+    site.package = fresh;
+    site.list = blockList(fresh, 4096);
+    check(rebuild(site) && site.served < 60000 && site.asked <= 4, "Only what changed is downloaded");
+    RangeSite whole;
+    whole.package = fresh;
+    whole.list = site.list;
+    whole.ranges = false;
+    check(!rebuild(whole), "A server without ranges sends us back to the whole file");
+    for (const auto &broken : {QByteArray(), site.list.left(100), site.list + 'x', "XXXXXXXX" + site.list.mid(8), blockList(old, 4096), blockList(fresh, 512)}) {
+        RangeSite bad;
+        bad.package = fresh;
+        bad.list = broken;
+        check(!rebuild(bad), "A broken list is ignored");
+    }
+    // Une liste mensongère : le fichier sort faux, et c'est l'empreinte signée qui l'arrête.
+    check(t64::knownBlocks(dir.filePath("absent"), t64::BlockList::parse(site.list, fresh.size()))[0] == -1, "No old package, nothing known");
+}
 // Le nom de la pièce jointe doit porter le suffixe de la machine qui joue le test :
 // l'AppImage en dur ne disait rien à Windows, qui ne trouvait donc aucune mise à jour.
 // Une clé de publication propre aux tests : les versions de test sont signées comme le
@@ -323,6 +408,7 @@ int main(int argc, char **argv) {
             settings.remove("updates/channel");
             QCoreApplication::setApplicationVersion(restore);
         }
+        deltaChecks();
         Network network;
         t64::Updater updater(dir.path(), nullptr, &network);
         QSignalSpy offers(&updater, &t64::Updater::offered);

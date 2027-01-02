@@ -8,7 +8,7 @@ Ouvrir **Mises à jour**, choisir Stable, Bêta ou Développement. La vérificat
 
 Une version compatible plus récente affiche son numéro et ses notes. **Plus tard** reporte les vérifications automatiques de 24 heures ; **Ignorer** mémorise cette version sur le canal choisi. La vérification manuelle permet de retrouver une version ignorée. Les versions sont comparées selon SemVer, sans rétrogradation automatique.
 
-Après **Mettre à jour**, Trait64 télécharge l’asset GitHub adapté à l’architecture et au mode d’installation, vérifie sa taille et son SHA-256 fourni par l’API GitHub, puis crée une sauvegarde de la bibliothèque active, de la session et des préférences. Une sauvegarde échouée bloque l’installation. Les jetons ne sont envoyés qu’à api.github.com et jamais aux hôtes de redirection. Seules des URL HTTPS GitHub/ressources GitHub autorisées sont suivies. Le contrôle SHA-256 repose sur la confiance dans le dépôt GitHub et HTTPS ; ce n’est pas une signature indépendante du mainteneur.
+Après **Mettre à jour**, Trait64 télécharge l’asset GitHub adapté à l’architecture et au mode d’installation, vérifie sa taille, son SHA-256 et la signature Ed25519 de la version, puis crée une sauvegarde de la bibliothèque active, de la session et des préférences. Une sauvegarde échouée bloque l’installation. Les jetons ne sont envoyés qu’à api.github.com et jamais aux hôtes de redirection. Seules des URL HTTPS GitHub/ressources GitHub autorisées sont suivies. La clé publique est dans le logiciel, la clé privée dans les secrets du dépôt : une version non signée n'est jamais proposée.
 
 Le `.deb` porte la marque de sa distribution (`/usr/share/trait64/package`) : c'est elle, et non le nom du système, qui choisit le paquet. Ubuntu, Mint ou Voyager reçoivent donc celui qu'ils ont déjà. Quand aucun fichier de la version ne convient à l'installation (paquet d'une autre distribution, dossier protégé), Trait64 l'annonce quand même et ouvre la page de la version. Sans réseau au démarrage, il réessaie trois fois à une minute et demie d'écart.
 
@@ -17,6 +17,10 @@ Pour un .deb installé dans /usr/bin, pkexec ouvre l’autorisation système et 
 Sous Windows, le dossier du programme est remplacé par celui du `.zip` vérifié ; sous macOS, l'application par celle du `.dmg`. L'ancienne version reste à côté, sous le nom `.previous`.
 
 **Les versions 1.15.0 et antérieures** installées par `.deb` sous une distribution dérivée ne proposent rien : la suivante s'installe une fois à la main, ensuite tout est proposé.
+
+## Ne télécharger que ce qui change
+
+Chaque AppImage, `.zip` et `.dmg` est publié avec un fichier `.blocks` : l'empreinte de ses blocs de 8 Ko (`packaging/blocks.py`, `libs/updates/delta.h`). Trait64 y cherche ceux qu'il a déjà, dans l'AppImage en service ou dans le paquet de la mise à jour précédente, et ne demande que les plages manquantes. De la 1.18.0 à la 1.19.0, l'AppImage demande 35 % de son poids, l'archive Windows 52 %. Le fichier reconstitué passe les mêmes contrôles qu'un fichier entier ; au moindre écart, Trait64 télécharge tout.
 
 ## Publication
 

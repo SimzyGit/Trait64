@@ -167,6 +167,18 @@ void extensions(Controller &c) {
     check(c.state()["comment"].toString().contains("bon coup"), "Its comments join the game");
     c.undo();
     check(!c.state()["comment"].toString().contains("bon coup"), "Undo takes them back");
+    {
+        QFile about(folder + "/extension.json");
+        check(about.open(QIODevice::WriteOnly) && about.write(R"({"name":"Mon essai","games":2})") > 0, "The manifest asks for games");
+        about.close();
+        QSignalSpy drawn(&c, &Controller::extensionAnswered);
+        check(run("function run(g){return {text:''+g.games.length+typeof g.games[0].white,chart:{title:'Elo',kind:'line',"
+                  "rows:[{label:'a',value:3},{label:'b',value:-1},{label:'c',value:'x'},{label:'d',value:1/0}]}}}") == "2string",
+              "The script reads the games of the list, as many as it asked for");
+        const auto chart = drawn.last()[2].toMap();
+        check(chart["rows"].toList().size() == 2 && chart["line"].toBool() && chart["low"].toDouble() == -1 && chart["high"].toDouble() == 3,
+              "Its chart keeps only real numbers");
+    }
     check(run("function run(g){return typeof Qt+typeof XMLHttpRequest+typeof require+typeof console}") ==
               "undefinedundefinedundefinedundefined",
           "The script reaches neither files nor network");

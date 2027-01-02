@@ -5933,5 +5933,17 @@
   "Vos rencontres": "Wasze partie",
   "Vous vous entendez, directement d’un ordinateur à l’autre. Un casque évite l’écho.": "Słyszycie się bezpośrednio między komputerami. Słuchawki zapobiegają echu.",
   "Échange en cours…": "Wymiana w toku…",
-  "Écran pour la salle": "Ekran dla sali"
+  "Écran pour la salle": "Ekran dla sali",
+  "Enregistrer…": "Zapisz…",
+  "J’ai ouvert…, cliqué sur…, et…": "Otworzyłem…, kliknąłem… i…",
+  "Le rapport": "Raport",
+  "Ouvrir GitHub avec ce rapport": "Otwórz GitHub z tym raportem",
+  "Que faisiez-vous, et que s’est-il passé ?": "Co robiono i co się stało?",
+  "Rapport copié : collez-le s’il n’est pas entier dans la page.": "Raport skopiowany: wklej go, jeśli strona nie pokazuje całości.",
+  "Rapport copié.": "Raport skopiowany.",
+  "Signaler un problème": "Zgłoś problem",
+  "Signaler un problème…": "Zgłoś problem…",
+  "Un rapport à relire, sans aucune donnée personnelle.": "Raport do przejrzenia, bez danych osobowych.",
+  "Une extension est un petit script qui lit la partie affichée, ou les parties de la bibliothèque, et rend un texte, des commentaires, des flèches ou un graphique. Il n’a accès ni à vos fichiers ni à Internet, et s’arrête après dix secondes.": "Rozszerzenie to mały skrypt, który czyta wyświetloną partię albo partie z biblioteki i zwraca tekst, komentarze, strzałki lub wykres. Nie ma dostępu do plików ani do Internetu i kończy się po dziesięciu sekundach.",
+  "Voici le rapport entier : relisez-le, retirez ce que vous voulez. Vos noms, vos comptes et vos dossiers n’y sont pas. Rien ne part sans vous.": "Oto cały raport: przejrzyj go i usuń, co chcesz. Nie ma w nim nazwisk, kont ani folderów. Nic nie zostanie wysłane bez Ciebie."
 }

@@ -6,6 +6,8 @@
 #include "crosstable.h"
 #include "themes.h"
 #include "require.h"
+#include <atomic>
+#include <mutex>
 #include <QBuffer>
 #include <QCryptographicHash>
 #include <QDataStream>
@@ -303,6 +305,20 @@ void Database::together(const QString &name, const std::function<void()> &work) 
     sql("RELEASE " + name);
 }
 
+namespace {
+std::atomic<const QHash<qint64, QString> *> openingCodes = nullptr;
+}
+void Database::useOpeningCodes(const QVariantMap &ecoByPosition) {
+    static std::once_flag once;
+    std::call_once(once, [&] {
+        static QHash<qint64, QString> codes;
+        codes.reserve(ecoByPosition.size());
+        for (auto it = ecoByPosition.cbegin(); it != ecoByPosition.cend(); ++it)
+            codes.insert(it.key().toLongLong(), it.value().toString().left(8));
+        openingCodes = &codes;
+    });
+}
+
 Database::Prepared Database::prepare(const Game &game, int plies) {
     Prepared out;
     for (const char *key : {"White", "Black", "Event", "Date", "Result", "ECO", "Site", "Round"})
@@ -328,6 +344,10 @@ Database::Prepared Database::prepare(const Game &game, int plies) {
         out.moves.push_back({nodeKey(game.nodes[line[i]]), last ? QString() : s(game.nodes[line[i + 1]].uci),
                              last ? QString() : s(game.nodes[line[i + 1]].san)});
     }
+    // Le code de la position d'ouverture la plus profonde, comme classifyOpenings().
+    if (const auto *codes = openingCodes.load(); codes && out.tags[5].isEmpty())
+        for (auto move = out.moves.crbegin(); move != out.moves.crend() && out.tags[5].isEmpty(); ++move)
+            out.tags[5] = codes->value(move->key);
     std::vector<char> principal(game.nodes.size(), 0);
     for (const int n : line)
         principal[n] = 1;

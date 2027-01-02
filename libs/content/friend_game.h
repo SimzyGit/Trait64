@@ -60,7 +60,7 @@ class FriendGame : public QObject {
 
     QNetworkAccessManager *network_;
     QString relay_ = QStringLiteral("https://ntfy.sh"), code_, id_, name_, since_, other_;
-    bool host_ = false, white_ = true, offered_ = false, resend_ = false;
+    bool host_ = false, white_ = true, offered_ = false, refused_ = false, resend_ = false;
     int minutes_ = 0, increment_ = 0;
     QVariantMap state_{{"phase", "idle"}};
     Game game_;

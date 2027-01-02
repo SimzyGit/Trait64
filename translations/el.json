@@ -5933,5 +5933,17 @@
   "Vos rencontres": "Οι συναντήσεις σας",
   "Vous vous entendez, directement d’un ordinateur à l’autre. Un casque évite l’écho.": "Ακούγεστε απευθείας από τον έναν υπολογιστή στον άλλον. Τα ακουστικά αποτρέπουν την ηχώ.",
   "Échange en cours…": "Ανταλλαγή σε εξέλιξη…",
-  "Écran pour la salle": "Οθόνη για την αίθουσα"
+  "Écran pour la salle": "Οθόνη για την αίθουσα",
+  "Enregistrer…": "Αποθήκευση…",
+  "J’ai ouvert…, cliqué sur…, et…": "Άνοιξα…, πάτησα… και…",
+  "Le rapport": "Η αναφορά",
+  "Ouvrir GitHub avec ce rapport": "Άνοιγμα GitHub με αυτή την αναφορά",
+  "Que faisiez-vous, et que s’est-il passé ?": "Τι κάνατε και τι συνέβη;",
+  "Rapport copié : collez-le s’il n’est pas entier dans la page.": "Η αναφορά αντιγράφηκε: επικολλήστε την αν η σελίδα δεν τη δείχνει ολόκληρη.",
+  "Rapport copié.": "Η αναφορά αντιγράφηκε.",
+  "Signaler un problème": "Αναφορά προβλήματος",
+  "Signaler un problème…": "Αναφορά προβλήματος…",
+  "Un rapport à relire, sans aucune donnée personnelle.": "Μια αναφορά για έλεγχο, χωρίς προσωπικά δεδομένα.",
+  "Une extension est un petit script qui lit la partie affichée, ou les parties de la bibliothèque, et rend un texte, des commentaires, des flèches ou un graphique. Il n’a accès ni à vos fichiers ni à Internet, et s’arrête après dix secondes.": "Μια επέκταση είναι ένα μικρό σενάριο που διαβάζει την παρτίδα στην οθόνη ή τις παρτίδες της βιβλιοθήκης και δίνει κείμενο, σχόλια, βέλη ή γράφημα. Δεν έχει πρόσβαση στα αρχεία σας ούτε στο Διαδίκτυο και σταματά μετά από δέκα δευτερόλεπτα.",
+  "Voici le rapport entier : relisez-le, retirez ce que vous voulez. Vos noms, vos comptes et vos dossiers n’y sont pas. Rien ne part sans vous.": "Αυτή είναι ολόκληρη η αναφορά: διαβάστε την και αφαιρέστε ό,τι θέλετε. Τα ονόματα, οι λογαριασμοί και οι φάκελοί σας δεν υπάρχουν μέσα. Τίποτα δεν φεύγει χωρίς εσάς."
 }

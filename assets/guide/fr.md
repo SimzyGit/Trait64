@@ -274,7 +274,7 @@ Relancez-le : après un arrêt brutal, il s'affiche sans la carte graphique. Voi
 
 ### Comment signaler un problème ou proposer une idée ?
 <!-- bug aide contact support github erreur -->
-Sur la page GitHub du projet, onglet *Issues*. Joignez `journal.txt`, du dossier des données, et dites ce que vous faisiez.
+*Accueil → Outils → Signaler un problème…* (sur téléphone : *Plus*). Racontez ce que vous faisiez, relisez le rapport, puis ouvrez GitHub : il y est déjà écrit. Vos noms, vos comptes et vos dossiers n’y sont pas, et rien ne part sans vous.
 
 ### Comment retrouver une fonction ?
 <!-- chercher commande menu où est palette -->

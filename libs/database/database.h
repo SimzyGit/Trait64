@@ -436,6 +436,9 @@ class Database {
     // Donne son code ECO à chaque partie qui n'en a pas. `ecoByPosition` associe la clé
     // de position (son empreinte Zobrist, en texte) au code : la table vient de
     // l'appelant, qui seul a la ressource. Renvoie le nombre de parties classées.
+    // La même table, donnée une fois pour toutes : les parties écrites ensuite reçoivent leur
+    // code en entrant, sans qu'il faille les réécrire toutes après un grand import.
+    static void useOpeningCodes(const QVariantMap &ecoByPosition);
     int classifyOpenings(const QVariantMap &ecoByPosition, const RepertoireProgress &progress = {});
     QByteArray exportPgn() const;
     void exportPgn(QIODevice &output) const;

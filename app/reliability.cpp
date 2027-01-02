@@ -3,6 +3,8 @@
 #include "annotations.h"
 #include "hardware.h"
 #include "require.h"
+#include <QUrlQuery>
+#include <QRegularExpression>
 #include <QDateTime>
 #include <QDir>
 #include <QEventLoop>
@@ -305,20 +307,19 @@ QString Controller::diagnosticReport() const {
                            QString::number(std::thread::hardware_concurrency()) + " cœurs");
     line("Mémoire", QString::number(t64::installedMemoryMb()) + " Mo");
     line("Affichage", QGuiApplication::platformName());
-    line("Dossier des données", dataPath_);
     line("Bibliothèque",
-         db_->path() + " (" + QString::number(QFileInfo(db_->path()).size() / 1024 / 1024) + " Mo)");
+         QString::number(QFileInfo(db_->path()).size() / 1024 / 1024) + " Mo");
     const auto stats = db_->stats();
     for (auto it = stats.cbegin(); it != stats.cend(); ++it)
         if (it.value().canConvert<qlonglong>() || it.value().typeId() == QMetaType::QString)
             line("  " + it.key(), it.value());
     line("Analyses en attente", db_->pendingAnalyses());
-    line("Moteur", settings_.value("enginePath").toString());
+    line("Moteur", QFileInfo(settings_.value("enginePath").toString()).fileName());
     line("  fils et mémoire",
          QString::number(engineThreads()) + " fils, " + QString::number(engineHashMb()) + " Mo");
     QStringList accounts;
     for (const auto &value : onlineAccounts())
-        accounts << value.toMap()["site"].toString() + ":" + value.toMap()["user"].toString() +
+        accounts << value.toMap()["site"].toString() +
                         (value.toMap()["connected"].toBool() ? " (connecté)" : "");
     line("Comptes", accounts.join(", "));
     out << QString() << "Réglages" << QString();
@@ -338,11 +339,42 @@ QString Controller::diagnosticReport() const {
         out << "  " + text;
     return out.join('\n') + '\n';
 }
-void Controller::exportDiagnostic(const QString &url) {
+// Ce qui désigne une personne : son dossier, son compte sur la machine, ses noms de joueur.
+QString Controller::problemReport(const QString &story) const {
+    auto text = diagnosticReport();
+    if (QFile before(dataPath_ + "/journal-precedent.txt"); before.open(QIODevice::ReadOnly)) {
+        before.seek(std::max<qint64>(0, before.size() - 20000));
+        const auto tail = QString::fromUtf8(before.readAll());
+        if (const auto at = tail.lastIndexOf("Arret brutal"); at >= 0)
+            text += "\nArrêt du lancement précédent\n\n" + tail.mid(std::max<qsizetype>(0, at - 1500)).left(6000) + '\n';
+    }
+    text.replace(QDir::homePath(), "~");
+    static const QRegularExpression mail("[\\w.+-]+@[\\w-]+\\.[\\w.]+");
+    text.replace(mail, "…");
+    QStringList names = ownNames();
+    for (const auto &value : onlineAccounts())
+        names << value.toMap()["user"].toString();
+    names << QDir::home().dirName();
+    for (const auto &name : std::as_const(names))
+        if (name.size() > 2)
+            text.replace(QRegularExpression("(?<![\\w])" + QRegularExpression::escape(name) + "(?![\\w])",
+                                            QRegularExpression::CaseInsensitiveOption | QRegularExpression::UseUnicodePropertiesOption), "…");
+    return (story.trimmed().isEmpty() ? QString() : story.trimmed() + "\n\n") + text;
+}
+// Une adresse trop longue est refusée par les navigateurs : le rapport entier est alors à coller.
+QUrl Controller::problemUrl(const QString &report) {
+    QUrl url("https://github.com/SimzyGit/Trait64/issues/new");
+    QUrlQuery query;
+    query.addQueryItem("labels", "bug");
+    query.addQueryItem("body", QString::fromLatin1(QUrl::toPercentEncoding("```\n" + report.left(1800) + "\n```")));
+    url.setQuery(query);
+    return url;
+}
+void Controller::exportDiagnostic(const QString &url, const QString &report) {
     try {
         const auto path = localPath(url);
         QSaveFile file(path);
-        const auto data = diagnosticReport().toUtf8();
+        const auto data = report.toUtf8();
         if (!file.open(QIODevice::WriteOnly) || file.write(data) != data.size() || !file.commit())
             throw std::runtime_error(file.errorString().toStdString());
         emit message(

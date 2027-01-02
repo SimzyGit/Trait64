@@ -146,6 +146,7 @@ static std::vector<Played> playedBy(const QSqlDatabase &db, const QStringList &n
             q.addBindValue(today.addMonths(-filter.months).toString("yyyy.MM.dd"));
     }
     run(q);
+    int clocked = 0;
     while (q.next()) {
         Played game;
         game.white = q.value(0).toBool();
@@ -169,6 +170,11 @@ static std::vector<Played> playedBy(const QSqlDatabase &db, const QStringList &n
         if (filter.recent)
             game.weight = std::pow(.5, game.date.isValid() ? std::max<qint64>(0, game.date.daysTo(today)) / 365. : 3);
         game.eco = q.value(5).toString().left(3);
+        // Le texte ne resservira que pour les pendules : vingt mille parties entières pèsent lourd.
+        if (clocked < 200 && game.speed != Correspondence && game.pgn.contains("%clk"))
+            ++clocked;
+        else
+            game.pgn.clear();
         out.push_back(std::move(game));
     }
     return out;
@@ -435,7 +441,7 @@ QVariantMap Database::preparation(const QStringList &his, const QStringList &min
     }
     QVariantList byStrength;
     for (int i = 0; i < 3; ++i) {
-        if (strengths[i].games < 3)
+        if (strengths[i].games < 3 || firsts[i].isEmpty())
             continue;
         auto row = strengths[i].row();
         const auto top = std::max_element(firsts[i].cbegin(), firsts[i].cend());
@@ -461,7 +467,7 @@ QVariantMap Database::preparation(const QStringList &his, const QStringList &min
         QVariantList results;
         double points = 0;
         for (const auto &game : games) {
-            if (clocks.games < 200 && game.speed != Correspondence && game.pgn.contains("%clk"))
+            if (!game.pgn.isEmpty())
                 readClocks(game, clocks);
             if (game.score < 0 || results.size() >= 10)
                 continue;

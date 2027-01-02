@@ -90,7 +90,7 @@ void library(Controller &c, const QString &folder) {
     check(until([&] { return !c.librarySearching() && c.games().size() == 1; }), "The list shows the chain");
     c.saveSearch("Chaîne", {{"filters", QVariantMap{{"chain", chain}}}});
     c.countSavedSearches();
-    check(until([&] { return !counted.isEmpty(); }) && counted.first().first().toList() == QVariantList({1}), "A saved chain is counted");
+    check(until([&] { return !counted.isEmpty(); }) && counted.first().first().toList() == QVariantList{1}, "A saved chain is counted");
     c.removeSearch(0);
     c.searchLibrary({}, {}, false, false, false, {});
 

@@ -60,7 +60,7 @@ void FriendGame::begin(const QString &code, const QString &name, const QString &
     id_ = QUuid::createUuid().toString(QUuid::Id128).left(12);
     other_.clear();
     moves_.clear();
-    offered_ = false;
+    offered_ = refused_ = false;
     game_ = Game();
     node_ = 0;
     set({{"phase", "waiting"}, {"error", QString()}, {"code", code_}, {"linked", false}, {"host", host_}, {"status", QString()}, {"winner", QString()}});
@@ -139,7 +139,7 @@ void FriendGame::send() {
             return;
         if (reply->error() != QNetworkReply::NoError) {
             set({{"error", tr("Votre coup n’est pas encore parti, nouvel essai…")}});
-            repost_.start(3000);
+            repost_.start(reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt() == 429 ? 20000 : 3000);
         } else if (resend_)
             send();
         else if (!state_["error"].toString().isEmpty() && state_["linked"].toBool())
@@ -175,6 +175,10 @@ void FriendGame::receive(const QByteArray &sealed) {
         return;
     const auto moves = body["moves"].toString().split(' ', Qt::SkipEmptyParts);
     const qsizetype known = moves_.size();
+    // Une proposition refusée le reste, même rappelée avec le coup suivant.
+    const bool offer = body["offer"].toBool() && !refused_;
+    if (!body["offer"].toBool())
+        refused_ = false;
     if (moves.size() == known + 1 && moves.size() <= maxPlies && moves.mid(0, known) == moves_ && !myTurn()) {
         const int side = white_ ? 1 : 0;
         const qint64 before = left_[side];
@@ -184,10 +188,10 @@ void FriendGame::receive(const QByteArray &sealed) {
             left_[side] = std::clamp<qint64>(body["left"].toInteger(), 0, before + (known > 1 ? increment_ * 1000 : 0));
         turn_.restart();
         offered_ = false;
-        set({{"drawOffer", body["offer"].toBool()}, {"drawAsked", false}});
+        set({{"drawOffer", offer}, {"drawAsked", false}});
         show();
-    } else if (moves == moves_ && state_["drawOffer"].toBool() != body["offer"].toBool()) {
-        set({{"drawOffer", body["offer"].toBool()}});
+    } else if (moves == moves_ && state_["drawOffer"].toBool() != offer) {
+        set({{"drawOffer", offer}});
     } else if (moves.size() < known && moves == moves_.mid(0, moves.size())) {
         send(); // il a manqué notre dernier coup
     }
@@ -267,8 +271,9 @@ void FriendGame::move(const QString &uci) {
     if (minutes_)
         left_[side] = left + (counted ? increment_ * 1000 : 0);
     turn_.restart();
-    offered_ = false;
-    set({{"drawOffer", false}, {"drawAsked", false}});
+    // Jouer refuse sa proposition ; la nôtre tient jusqu'à son prochain coup.
+    refused_ = state_["drawOffer"].toBool();
+    set({{"drawOffer", false}});
     show();
     send();
 }
@@ -279,8 +284,10 @@ void FriendGame::draw(bool accept) {
     if (state_["drawOffer"].toBool()) {
         if (accept)
             end("draw", {});
-        else
+        else {
+            refused_ = true;
             set({{"drawOffer", false}});
+        }
         send();
     } else if (accept) {
         offered_ = true;

@@ -5933,5 +5933,17 @@
   "Vos rencontres": "Karşılaşmalarınız",
   "Vous vous entendez, directement d’un ordinateur à l’autre. Un casque évite l’écho.": "Birbirinizi doğrudan bilgisayardan bilgisayara duyuyorsunuz. Kulaklık yankıyı önler.",
   "Échange en cours…": "Paylaşılıyor…",
-  "Écran pour la salle": "Salon ekranı"
+  "Écran pour la salle": "Salon ekranı",
+  "Enregistrer…": "Kaydet…",
+  "J’ai ouvert…, cliqué sur…, et…": "…açtım, …tıkladım ve…",
+  "Le rapport": "Rapor",
+  "Ouvrir GitHub avec ce rapport": "GitHub’ı bu raporla aç",
+  "Que faisiez-vous, et que s’est-il passé ?": "Ne yapıyordunuz ve ne oldu?",
+  "Rapport copié : collez-le s’il n’est pas entier dans la page.": "Rapor kopyalandı: sayfada tamamı yoksa yapıştırın.",
+  "Rapport copié.": "Rapor kopyalandı.",
+  "Signaler un problème": "Sorun bildir",
+  "Signaler un problème…": "Sorun bildir…",
+  "Un rapport à relire, sans aucune donnée personnelle.": "Gözden geçirilecek, kişisel veri içermeyen bir rapor.",
+  "Une extension est un petit script qui lit la partie affichée, ou les parties de la bibliothèque, et rend un texte, des commentaires, des flèches ou un graphique. Il n’a accès ni à vos fichiers ni à Internet, et s’arrête après dix secondes.": "Eklenti, ekrandaki oyunu ya da kitaplıktaki oyunları okuyup metin, yorum, ok veya grafik veren küçük bir betiktir. Dosyalarınıza ve İnternet’e erişemez, on saniye sonra durur.",
+  "Voici le rapport entier : relisez-le, retirez ce que vous voulez. Vos noms, vos comptes et vos dossiers n’y sont pas. Rien ne part sans vous.": "Raporun tamamı burada: okuyun, istediğinizi çıkarın. Adlarınız, hesaplarınız ve klasörleriniz içinde yok. Siz istemeden hiçbir şey gönderilmez."
 }

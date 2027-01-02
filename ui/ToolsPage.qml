@@ -39,7 +39,7 @@ ScrollView {
             {name: "cleanup", text: qsTr("Faire le ménage…"), detail: qsTr("Dates impossibles, résultats manquants, noms et doublons."), run: () => open("cleanup")},
             {text: qsTr("Réindexer"), detail: qsTr("Refait les index de recherche."), idle: true, run: () => backend.rebuildIndexes()},
             {name: "repairDatabase", text: qsTr("Réparer la base"), detail: qsTr("Recopie ce qui se lit encore dans une base neuve. L’original est gardé dans les sauvegardes."), idle: true, run: () => backend.repairDatabase()},
-            {name: "exportDiagnostic", text: qsTr("Journal de diagnostic…"), detail: qsTr("À joindre quand vous signalez un problème."), run: () => open("diagnostic")},
+            {name: "exportDiagnostic", text: qsTr("Signaler un problème…"), detail: qsTr("Un rapport à relire, sans aucune donnée personnelle."), run: () => open("diagnostic")},
             {text: qsTr("Mises à jour…"), detail: qsTr("Version installée : ") + backend.updater.state.current, run: () => open("updates")}]}]
 
     ColumnLayout {

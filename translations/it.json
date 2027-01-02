@@ -5933,5 +5933,17 @@
   "Vos rencontres": "I vostri incontri",
   "Vous vous entendez, directement d’un ordinateur à l’autre. Un casque évite l’écho.": "Vi sentite, direttamente da un computer all’altro. Le cuffie evitano l’eco.",
   "Échange en cours…": "Scambio in corso…",
-  "Écran pour la salle": "Schermo per la sala"
+  "Écran pour la salle": "Schermo per la sala",
+  "Enregistrer…": "Salva…",
+  "J’ai ouvert…, cliqué sur…, et…": "Ho aperto…, fatto clic su… e…",
+  "Le rapport": "Il rapporto",
+  "Ouvrir GitHub avec ce rapport": "Apri GitHub con questo rapporto",
+  "Que faisiez-vous, et que s’est-il passé ?": "Che cosa stava facendo e che cosa è successo?",
+  "Rapport copié : collez-le s’il n’est pas entier dans la page.": "Rapporto copiato: lo incolli se la pagina non lo mostra tutto.",
+  "Rapport copié.": "Rapporto copiato.",
+  "Signaler un problème": "Segnala un problema",
+  "Signaler un problème…": "Segnala un problema…",
+  "Un rapport à relire, sans aucune donnée personnelle.": "Un rapporto da rileggere, senza alcun dato personale.",
+  "Une extension est un petit script qui lit la partie affichée, ou les parties de la bibliothèque, et rend un texte, des commentaires, des flèches ou un graphique. Il n’a accès ni à vos fichiers ni à Internet, et s’arrête après dix secondes.": "Un’estensione è un piccolo script che legge la partita mostrata, o le partite della biblioteca, e restituisce un testo, commenti, frecce o un grafico. Non accede né ai suoi file né a Internet e si ferma dopo dieci secondi.",
+  "Voici le rapport entier : relisez-le, retirez ce que vous voulez. Vos noms, vos comptes et vos dossiers n’y sont pas. Rien ne part sans vous.": "Ecco il rapporto completo: lo rilegga e tolga ciò che vuole. Non contiene i suoi nomi, account o cartelle. Nulla parte senza di lei."
 }

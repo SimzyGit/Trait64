@@ -5933,5 +5933,17 @@
   "Vos rencontres": "Uw eerdere partijen",
   "Vous vous entendez, directement d’un ordinateur à l’autre. Un casque évite l’écho.": "U hoort elkaar, rechtstreeks van computer naar computer. Een koptelefoon voorkomt echo.",
   "Échange en cours…": "Uitwisselen…",
-  "Écran pour la salle": "Scherm voor de zaal"
+  "Écran pour la salle": "Scherm voor de zaal",
+  "Enregistrer…": "Opslaan…",
+  "J’ai ouvert…, cliqué sur…, et…": "Ik opende…, klikte op… en…",
+  "Le rapport": "Het verslag",
+  "Ouvrir GitHub avec ce rapport": "GitHub openen met dit verslag",
+  "Que faisiez-vous, et que s’est-il passé ?": "Wat was u aan het doen, en wat gebeurde er?",
+  "Rapport copié : collez-le s’il n’est pas entier dans la page.": "Verslag gekopieerd: plak het als de pagina het niet volledig toont.",
+  "Rapport copié.": "Verslag gekopieerd.",
+  "Signaler un problème": "Een probleem melden",
+  "Signaler un problème…": "Een probleem melden…",
+  "Un rapport à relire, sans aucune donnée personnelle.": "Een verslag om na te lezen, zonder persoonlijke gegevens.",
+  "Une extension est un petit script qui lit la partie affichée, ou les parties de la bibliothèque, et rend un texte, des commentaires, des flèches ou un graphique. Il n’a accès ni à vos fichiers ni à Internet, et s’arrête après dix secondes.": "Een extensie is een klein script dat de getoonde partij of de partijen van de bibliotheek leest en tekst, commentaar, pijlen of een grafiek teruggeeft. Het heeft geen toegang tot uw bestanden of het internet en stopt na tien seconden.",
+  "Voici le rapport entier : relisez-le, retirez ce que vous voulez. Vos noms, vos comptes et vos dossiers n’y sont pas. Rien ne part sans vous.": "Dit is het volledige verslag: lees het na en haal weg wat u wilt. Uw namen, accounts en mappen staan er niet in. Er gaat niets weg zonder u."
 }

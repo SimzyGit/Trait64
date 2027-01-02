@@ -134,6 +134,9 @@ Release selectRelease(const QJsonArray &rows, const QString &current, const QStr
             if (!signedByTrait64)
                 continue;
             chosen = {tag, QString(body).remove(signatureLine).trimmed().left(100000), name, hash.mid(7), id, size};
+            for (const auto &other : r["assets"].toArray())
+                if (other.toObject()["name"].toString() == name + ".blocks" && other.toObject()["state"] == "uploaded")
+                    chosen.blocksId = other.toObject()["id"].toInteger();
             best = v;
             break;
         }

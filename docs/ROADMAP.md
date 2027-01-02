@@ -20,7 +20,7 @@ Cochées une fois écrites et essayées. Les numéros sont ceux de la liste d'or
 - [x] **Parcours** : 27 cahier de finales · 29 parties modèles · 32 programme par niveau · 33 nouvelles leçons · 71 positions à gagner · 72 apprendre puis réciter · 73 coups difficiles · 74 cours personnel · 75 réviser par dossier · 76 pause · 82 comparaison avec son niveau · 85 scénarios · 94 étapes par Elo
 - [x] **Jouer** : 34 position contre l'adversaire réel · 35 Antichess, Horde, Racing Kings · 36 partie pédagogique · 37 adversaire inspiré d'un joueur · 38 réseau local · 63 correspondance Lichess · 68 partie par vote · 70 et 102 galerie d'adversaires · 84 retour immédiat · 88 échelle · 98 blitz à quatre · 99 deux contre deux · 101 à l'aveugle à la voix · 107 ami à distance
 - [x] **Bases** : 39 dossier surveillé · 40 recherche en langage simple · 41 listes intelligentes · 42 annuler un import · 43 nettoyage guidé · 44 statistiques d'une base · 100 filtres enchaînés · 113 profondeur de l'arbre
-- [ ] **Bases, à finir** : 45 cinq millions de parties · 112 HIARCS `.hce`
+- [x] **Bases** : 45 cinq millions de parties. Écarté : 112 HIARCS `.hce`, dont le format n'est décrit nulle part (HIARCS exporte en PGN, que Trait64 lit)
 - [x] **Interface** : 46 accueil à composer · 47 modes de travail · 48 chercher un réglage · 49 concentration · 50 images à partager · 110 scanner une liste de coups · 111 captures à la suite
 - [ ] **Interface, à finir** : 51 hindi, japonais, arabe
 - [x] **Téléphone** : 52 synchronisation par QR · 53 mode tournoi · 54 photo d'un échiquier · 55 widget Révision
@@ -29,7 +29,7 @@ Cochées une fois écrites et essayées. Les numéros sont ceux de la liste d'or
 - [x] **Moteurs** : 96 un contre tous et suisse · 97 ouvertures imposées
 - [x] **Historique FFE et courbes** : 116 historique FFE · 117 par équipe · 118 Elo virtuel · 119 record · 120 fiche de tournoi · 121 saisons · 122 deux courbes · 123 décalage · 124 performance relative · 125 palmarès · 126 adversaires fréquents · 127 volume sous la courbe
 - [x] **Préparer un adversaire** : 128 tous ses comptes · 129 filtres · 130 le récent compte plus · 131 fiabilité · 132 scénarios · 133 changements récents · 134 selon la force · 135 sans partie connue · 136 vraies faiblesses · 137 fautes qui reviennent · 138 pendule · 139 sous pression · 140 forme · 141 plan de partie · 142 lignes à éviter · 143 selon le temps · 144 partie d'essai · 145 tout un tournoi · 146 fiche de poche · 147 retour après la partie
-- [ ] **Code** : 56 découper les gros fichiers · 57 contrôle des lenteurs · 58 rapport de problème · 59 mises à jour légères · 60 extensions enrichies, puis relecture complète
+- [x] **Code** : 56 découper les gros fichiers · 57 contrôle des lenteurs · 58 rapport de problème · 59 mises à jour légères · 60 extensions enrichies, puis relecture complète
 
 ## À améliorer
 

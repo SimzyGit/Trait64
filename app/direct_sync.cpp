@@ -71,7 +71,9 @@ void DirectSync::open() {
             }
         },
         [this, address, bundle](const QVariantMap &r) {
-            if (r.contains("error") || !folder_)
+            if (!folder_) // refermé entre-temps : rien à annoncer
+                return drop({});
+            if (r.contains("error"))
                 return drop(r["error"].toString());
             const auto link = link_->serve(address, code_, bundle, folder_->filePath("incoming.t64z"));
             if (link.isEmpty())
@@ -94,6 +96,8 @@ void DirectSync::join(const QString &text) {
 
 // Fond le paquet reçu ; l'invité rend ensuite le tout, l'hôte s'arrête là.
 void DirectSync::merge(const QString &file, bool answer) {
+    if (!folder_)
+        return; // refermé entre-temps
     if (controller_.busy())
         return drop(tr("Un traitement est déjà en cours."));
     show({{"stage", "working"}});
@@ -117,7 +121,9 @@ void DirectSync::merge(const QString &file, bool answer) {
             }
         },
         [this, answer, outgoing](const QVariantMap &r) {
-            if (r.contains("error") || !folder_)
+            if (!folder_) // refermé entre-temps : rien à annoncer
+                return drop({});
+            if (r.contains("error"))
                 return drop(r["error"].toString());
             if (answer)
                 return link_->send(outgoing);

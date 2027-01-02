@@ -14,9 +14,13 @@ import urllib.parse
 import tempfile
 import time
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "packaging"))
+from blocks import blocks as block_list  # noqa: E402
+
 VERSION = re.compile(r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-(beta|rc|dev)\.(0|[1-9][0-9]*))?")
 DEVELOPMENT_TAG = re.compile(r"v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)-dev\.(0|[1-9][0-9]*)")
 KEEP_DEVELOPMENT_RELEASES = 5
+BLOCKS = re.compile(r"\.(AppImage|zip|dmg)\.blocks$")
 SIGNATURE_LINE = re.compile(r"<!-- trait64-signature \S+ \S+ -->\n?")
 SIGNATURE_SOURCE = Path(__file__).resolve().parents[1] / "libs/updates/signature.cpp"
 
@@ -62,7 +66,7 @@ class Signer:
 
 def signature_lines(signer, tag, manifest):
     return "".join(f"<!-- trait64-signature {name} {signer(tag, name, info['digest'][7:])} -->\n"
-                   for name, info in manifest.items() if name != "SHA256SUMS")
+                   for name, info in manifest.items() if name != "SHA256SUMS" and not BLOCKS.search(name))
 
 
 def file_info(path):
@@ -84,7 +88,7 @@ def package_manifest(directory, version):
     extra = {f"trait64_{version}_debian12_arm64.deb", f"trait64_{version}_debian13_arm64.deb",
              f"Trait64-{version}-linux-aarch64.AppImage", f"Trait64-{version}-macos-x86_64.dmg",
              f"Trait64-{version}-windows-arm64.zip"}
-    actual = {p.name for p in directory.iterdir()} - {"SHA256SUMS"}
+    actual = {p.name for p in directory.iterdir() if not BLOCKS.search(p.name)} - {"SHA256SUMS"}
     names |= actual & extra
     if actual != names:
         raise ValueError(f"Incomplete package set: missing={names - actual}, unexpected={actual - names}")
@@ -95,6 +99,13 @@ def package_manifest(directory, version):
     checksums.write_text("".join(info["digest"][7:] + "  " + name + "\n"
                                  for name, info in manifest.items()), encoding="utf-8")
     manifest[checksums.name] = file_info(checksums)
+    # Les blocs de chaque paquet : la mise à jour suivante ne télécharge que ce qui change.
+    for name in sorted(names):
+        if BLOCKS.search(name + ".blocks"):
+            listing = directory / (name + ".blocks")
+            listing.unlink(missing_ok=True)
+            listing.write_bytes(block_list(directory / name))
+            manifest[listing.name] = file_info(listing)
     return manifest
 
 

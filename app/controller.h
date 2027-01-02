@@ -1602,7 +1602,11 @@ class Controller : public QObject {
     // Un journal à joindre à un signalement de bug : version, système, base, moteur,
     // réglages et derniers messages. Sans jeton ni mot de passe.
     Q_INVOKABLE QString diagnosticReport() const;
-    Q_INVOKABLE void exportDiagnostic(const QString &url);
+    // Le rapport d'un problème : le récit, la configuration, et le journal de l'arrêt s'il y en a eu
+    // un. Ni nom, ni compte, ni chemin personnel ; rien ne part sans un geste.
+    Q_INVOKABLE QString problemReport(const QString &story) const;
+    Q_INVOKABLE void exportDiagnostic(const QString &url, const QString &report);
+    Q_INVOKABLE static QUrl problemUrl(const QString &report);
     Q_INVOKABLE void openDataFolder();
     // --- discover.cpp : quiz, partie du jour, activité, aide pendant la partie, téléphone ---
     Q_INVOKABLE QVariantMap openingQuiz() const;
@@ -1700,7 +1704,7 @@ class Controller : public QObject {
     void electronicBoardChanged();
     void correspondenceChanged();
     void extensionsChanged();
-    void extensionAnswered(const QString &id, const QString &text);
+    void extensionAnswered(const QString &id, const QString &text, const QVariantMap &chart);
     void archiveUnlocked(const QString &url);
     void showAnalysisQueue();
     void preparationChanged();
@@ -2338,6 +2342,7 @@ class Controller : public QObject {
     void readElectronicBoard();
     void followElectronicBoard();
     void xfccCall(const QByteArray &body, bool move, std::function<void(const QByteArray &)> done);
+    void launchExtension(const QString &id, const QByteArray &script, const QVariantList &games);
     void applyExtension(const QVariantMap &result, const std::vector<int> &line, int node);
     void findTranspositions();
     QVariantMap transpositions_;

@@ -5933,5 +5933,17 @@
   "Vos rencontres": "Your past games",
   "Vous vous entendez, directement d’un ordinateur à l’autre. Un casque évite l’écho.": "You can hear each other, directly from one computer to the other. Headphones prevent echo.",
   "Échange en cours…": "Exchanging…",
-  "Écran pour la salle": "Screen for the room"
+  "Écran pour la salle": "Screen for the room",
+  "Enregistrer…": "Save…",
+  "J’ai ouvert…, cliqué sur…, et…": "I opened…, clicked…, and…",
+  "Le rapport": "The report",
+  "Ouvrir GitHub avec ce rapport": "Open GitHub with this report",
+  "Que faisiez-vous, et que s’est-il passé ?": "What were you doing, and what happened?",
+  "Rapport copié : collez-le s’il n’est pas entier dans la page.": "Report copied: paste it if the page does not show all of it.",
+  "Rapport copié.": "Report copied.",
+  "Signaler un problème": "Report a problem",
+  "Signaler un problème…": "Report a problem…",
+  "Un rapport à relire, sans aucune donnée personnelle.": "A report to read over, with no personal data.",
+  "Une extension est un petit script qui lit la partie affichée, ou les parties de la bibliothèque, et rend un texte, des commentaires, des flèches ou un graphique. Il n’a accès ni à vos fichiers ni à Internet, et s’arrête après dix secondes.": "An extension is a small script that reads the game on screen, or the games in the library, and gives back text, comments, arrows or a chart. It can reach neither your files nor the Internet, and stops after ten seconds.",
+  "Voici le rapport entier : relisez-le, retirez ce que vous voulez. Vos noms, vos comptes et vos dossiers n’y sont pas. Rien ne part sans vous.": "Here is the whole report: read it over and remove whatever you like. Your names, accounts and folders are not in it. Nothing leaves without you."
 }

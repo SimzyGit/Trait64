@@ -5933,5 +5933,17 @@
   "Vos rencontres": "Vaše vzájemné partie",
   "Vous vous entendez, directement d’un ordinateur à l’autre. Un casque évite l’écho.": "Slyšíte se přímo z počítače do počítače. Sluchátka zabrání ozvěně.",
   "Échange en cours…": "Probíhá výměna…",
-  "Écran pour la salle": "Obrazovka pro sál"
+  "Écran pour la salle": "Obrazovka pro sál",
+  "Enregistrer…": "Uložit…",
+  "J’ai ouvert…, cliqué sur…, et…": "Otevřel jsem…, klikl na… a…",
+  "Le rapport": "Zpráva",
+  "Ouvrir GitHub avec ce rapport": "Otevřít GitHub s touto zprávou",
+  "Que faisiez-vous, et que s’est-il passé ?": "Co jste dělali a co se stalo?",
+  "Rapport copié : collez-le s’il n’est pas entier dans la page.": "Zpráva zkopírována: vložte ji, pokud na stránce není celá.",
+  "Rapport copié.": "Zpráva zkopírována.",
+  "Signaler un problème": "Nahlásit problém",
+  "Signaler un problème…": "Nahlásit problém…",
+  "Un rapport à relire, sans aucune donnée personnelle.": "Zpráva k pročtení, bez osobních údajů.",
+  "Une extension est un petit script qui lit la partie affichée, ou les parties de la bibliothèque, et rend un texte, des commentaires, des flèches ou un graphique. Il n’a accès ni à vos fichiers ni à Internet, et s’arrête après dix secondes.": "Rozšíření je malý skript, který čte zobrazenou partii nebo partie z knihovny a vrací text, komentáře, šipky nebo graf. Nemá přístup k vašim souborům ani k internetu a po deseti sekundách se zastaví.",
+  "Voici le rapport entier : relisez-le, retirez ce que vous voulez. Vos noms, vos comptes et vos dossiers n’y sont pas. Rien ne part sans vous.": "Toto je celá zpráva: pročtěte ji a odstraňte, co chcete. Vaše jména, účty ani složky v ní nejsou. Bez vás se nic neodešle."
 }

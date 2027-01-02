@@ -549,6 +549,7 @@ void Controller::runLibraryTask(const QString &operation,
                                 std::function<void(t64::Database &, ImportResult &)> work) {
     try {
         require(!busy_, "Attendez la fin du traitement.");
+        openingPositions(); // lue à la première écriture, pour que les parties entrent déjà classées
         busy_ = true;
         libraryTask_ = operation;
         cancelTask_->store(false);

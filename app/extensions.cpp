@@ -14,6 +14,7 @@
 #include <QJsonObject>
 #include <QProcess>
 #include <QtConcurrentRun>
+#include <cmath>
 #include <mutex>
 #include <thread>
 #ifdef Q_OS_WIN
@@ -61,6 +62,25 @@ QByteArray readSmall(const QString &path) {
     if (!file.open(QIODevice::ReadOnly) || file.size() > 1024 * 1024)
         return {};
     return file.readAll();
+}
+// Un graphique à dessiner : des libellés, des nombres finis, et pas plus que l'écran n'en montre.
+QVariantMap chartOf(const QVariantMap &asked) {
+    const bool line = asked["kind"].toString() == "line";
+    QVariantList rows;
+    double low = 0, high = 0;
+    for (const auto &value : asked["rows"].toList()) {
+        const auto row = value.toMap();
+        bool number = false;
+        const double n = row["value"].toDouble(&number);
+        if (!number || !std::isfinite(n) || rows.size() >= (line ? 500 : 60))
+            continue;
+        low = std::min(low, n);
+        high = std::max(high, n);
+        rows << QVariantMap{{"label", row["label"].toString().left(60)}, {"value", n}};
+    }
+    if (rows.isEmpty())
+        return {};
+    return {{"title", asked["title"].toString().left(120)}, {"line", line}, {"rows", rows}, {"low", low}, {"high", high}};
 }
 QVariantMap runScript(const QByteArray &script, const QVariantMap &game, const std::shared_ptr<Running> &running) {
     QJSEngine engine;
@@ -132,6 +152,7 @@ QVariantList Controller::extensions() const {
                             {"name", about["name"].toString(entry.fileName()).left(80)},
                             {"description", about["description"].toString().left(400)},
                             {"author", about["author"].toString().left(80)},
+                            {"games", std::clamp(about["games"].toInt(), 0, 1000)},
                             {"usable", usable}};
     }
     return rows;
@@ -167,13 +188,40 @@ void Controller::runExtension(const QString &id) {
     if (extensionRunning_)
         return;
     QByteArray script;
+    int wanted = 0;
     for (const auto &row : extensions())
-        if (row.toMap()["id"].toString() == id)
+        if (row.toMap()["id"].toString() == id) {
             script = readSmall(extensionsFolder() + "/" + id + "/main.js");
+            wanted = row.toMap()["games"].toInt();
+        }
     if (script.isEmpty() || trainingActive()) {
         emit message(tr("Cette extension ne peut pas être lancée."), true);
         return;
     }
+    if (!wanted)
+        return launchExtension(id, script, {});
+    // « games » dans extension.json : les parties de la liste de la bibliothèque, avec ses filtres.
+    extensionRunning_ = true;
+    emit extensionsChanged();
+    auto filters = advancedFilters_;
+    filters.remove("cursor");
+    filters.remove("offset");
+    filters["limit"] = wanted;
+    const auto position = positionFilter_ ? QString::fromStdString(game_.nodes[size_t(node_)].fen) : QString();
+    readSheet(17, [=, query = query_, result = resultFilter_, favorite = favoritesOnly_, trash = trashFilter_](t64::Database &db) {
+        return QVariantMap{{"games", db.search(query, result, favorite, position, trash, filters)}};
+    }, [this, id, script](const QVariantMap &found) {
+        extensionRunning_ = false;
+        if (const auto why = found["reason"].toString(); !why.isEmpty()) {
+            emit extensionsChanged();
+            emit message(uiText(why), true);
+            return;
+        }
+        launchExtension(id, script, found["games"].toList());
+    });
+}
+
+void Controller::launchExtension(const QString &id, const QByteArray &script, const QVariantList &games) {
     QVariantList moves;
     int ply = 0;
     std::vector<int> line;
@@ -197,7 +245,8 @@ void Controller::runExtension(const QString &id) {
     const QVariantMap game{{"fen", QString::fromStdString(game_.nodes[size_t(node_)].fen)},
                            {"moves", moves},
                            {"tags", tags},
-                           {"legal", legal}};
+                           {"legal", legal},
+                           {"games", games}};
     extensionRunning_ = true;
     emit extensionsChanged();
     const auto deliver = [this, id, line, node = node_, hash = game_.nodes[size_t(node_)].hash, count = game_.nodes.size()](const QVariantMap &result) {
@@ -213,8 +262,9 @@ void Controller::runExtension(const QString &id) {
         // La partie a pu changer pendant le calcul : ses notes n'y auraient plus leur place.
         const bool same = game_.nodes.size() == count && size_t(node) < count && game_.nodes[size_t(node)].hash == hash;
         applyExtension(result, same ? line : std::vector<int>{}, node);
-        if (const auto text = result["text"].toString(); !text.isEmpty())
-            emit extensionAnswered(id, text.left(100000));
+        const auto text = result["text"].toString().left(100000);
+        if (const auto chart = chartOf(result["chart"].toMap()); !text.isEmpty() || !chart.isEmpty())
+            emit extensionAnswered(id, text, chart);
     };
 #ifdef Q_OS_ANDROID
     const auto running = std::make_shared<Running>();

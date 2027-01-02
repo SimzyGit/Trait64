@@ -56,6 +56,8 @@ QString Bughouse::start(const QList<bool> &people, int level, int minutes, const
             emit failed(tr("Fairy-Stockfish ne répond pas : %1").arg(why));
         });
         engine_->start(engine, {});
+        if (!engine_)
+            return {}; // refusé sur-le-champ : l'échec est déjà annoncé
         engine_->write("uci\n");
     }
     since_.start();

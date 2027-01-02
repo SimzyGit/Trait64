@@ -5933,5 +5933,17 @@
   "Vos rencontres": "Ваши встречи",
   "Vous vous entendez, directement d’un ordinateur à l’autre. Un casque évite l’écho.": "Вы слышите друг друга напрямую, с компьютера на компьютер. Наушники избавят от эха.",
   "Échange en cours…": "Идёт обмен…",
-  "Écran pour la salle": "Экран для зала"
+  "Écran pour la salle": "Экран для зала",
+  "Enregistrer…": "Сохранить…",
+  "J’ai ouvert…, cliqué sur…, et…": "Я открыл…, нажал… и…",
+  "Le rapport": "Отчёт",
+  "Ouvrir GitHub avec ce rapport": "Открыть GitHub с этим отчётом",
+  "Que faisiez-vous, et que s’est-il passé ?": "Что вы делали и что произошло?",
+  "Rapport copié : collez-le s’il n’est pas entier dans la page.": "Отчёт скопирован: вставьте его, если на странице он не целиком.",
+  "Rapport copié.": "Отчёт скопирован.",
+  "Signaler un problème": "Сообщить о проблеме",
+  "Signaler un problème…": "Сообщить о проблеме…",
+  "Un rapport à relire, sans aucune donnée personnelle.": "Отчёт для просмотра, без личных данных.",
+  "Une extension est un petit script qui lit la partie affichée, ou les parties de la bibliothèque, et rend un texte, des commentaires, des flèches ou un graphique. Il n’a accès ni à vos fichiers ni à Internet, et s’arrête après dix secondes.": "Расширение — небольшой скрипт, который читает показанную партию или партии библиотеки и возвращает текст, комментарии, стрелки или график. У него нет доступа ни к вашим файлам, ни к Интернету, и он останавливается через десять секунд.",
+  "Voici le rapport entier : relisez-le, retirez ce que vous voulez. Vos noms, vos comptes et vos dossiers n’y sont pas. Rien ne part sans vous.": "Вот весь отчёт: прочитайте его и уберите что хотите. Ваших имён, учётных записей и папок в нём нет. Без вас ничего не отправляется."
 }

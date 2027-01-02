@@ -5933,5 +5933,17 @@
   "Vos rencontres": "Os seus encontros",
   "Vous vous entendez, directement d’un ordinateur à l’autre. Un casque évite l’écho.": "Ouvem-se diretamente de um computador para o outro. Uns auscultadores evitam o eco.",
   "Échange en cours…": "Troca em curso…",
-  "Écran pour la salle": "Ecrã para a sala"
+  "Écran pour la salle": "Ecrã para a sala",
+  "Enregistrer…": "Guardar…",
+  "J’ai ouvert…, cliqué sur…, et…": "Abri…, cliquei em… e…",
+  "Le rapport": "O relatório",
+  "Ouvrir GitHub avec ce rapport": "Abrir o GitHub com este relatório",
+  "Que faisiez-vous, et que s’est-il passé ?": "O que estava a fazer e o que aconteceu?",
+  "Rapport copié : collez-le s’il n’est pas entier dans la page.": "Relatório copiado: cole-o se a página não o mostrar inteiro.",
+  "Rapport copié.": "Relatório copiado.",
+  "Signaler un problème": "Comunicar um problema",
+  "Signaler un problème…": "Comunicar um problema…",
+  "Un rapport à relire, sans aucune donnée personnelle.": "Um relatório para rever, sem dados pessoais.",
+  "Une extension est un petit script qui lit la partie affichée, ou les parties de la bibliothèque, et rend un texte, des commentaires, des flèches ou un graphique. Il n’a accès ni à vos fichiers ni à Internet, et s’arrête après dix secondes.": "Uma extensão é um pequeno script que lê a partida no ecrã, ou as partidas da biblioteca, e devolve um texto, comentários, setas ou um gráfico. Não acede aos seus ficheiros nem à Internet, e para ao fim de dez segundos.",
+  "Voici le rapport entier : relisez-le, retirez ce que vous voulez. Vos noms, vos comptes et vos dossiers n’y sont pas. Rien ne part sans vous.": "Eis o relatório completo: reveja-o e retire o que quiser. Não contém os seus nomes, contas nem pastas. Nada é enviado sem si."
 }

@@ -5933,5 +5933,17 @@
   "Vos rencontres": "Ihre bisherigen Partien",
   "Vous vous entendez, directement d’un ordinateur à l’autre. Un casque évite l’écho.": "Sie hören einander, direkt von Rechner zu Rechner. Ein Kopfhörer verhindert das Echo.",
   "Échange en cours…": "Austausch läuft…",
-  "Écran pour la salle": "Bildschirm für den Saal"
+  "Écran pour la salle": "Bildschirm für den Saal",
+  "Enregistrer…": "Speichern…",
+  "J’ai ouvert…, cliqué sur…, et…": "Ich habe … geöffnet, auf … geklickt, und…",
+  "Le rapport": "Der Bericht",
+  "Ouvrir GitHub avec ce rapport": "GitHub mit diesem Bericht öffnen",
+  "Que faisiez-vous, et que s’est-il passé ?": "Was haben Sie gerade getan, und was ist passiert?",
+  "Rapport copié : collez-le s’il n’est pas entier dans la page.": "Bericht kopiert: Fügen Sie ihn ein, falls die Seite ihn nicht ganz zeigt.",
+  "Rapport copié.": "Bericht kopiert.",
+  "Signaler un problème": "Ein Problem melden",
+  "Signaler un problème…": "Ein Problem melden…",
+  "Un rapport à relire, sans aucune donnée personnelle.": "Ein Bericht zum Durchlesen, ohne persönliche Daten.",
+  "Une extension est un petit script qui lit la partie affichée, ou les parties de la bibliothèque, et rend un texte, des commentaires, des flèches ou un graphique. Il n’a accès ni à vos fichiers ni à Internet, et s’arrête après dix secondes.": "Eine Erweiterung ist ein kleines Skript, das die angezeigte Partie oder die Partien der Bibliothek liest und Text, Kommentare, Pfeile oder ein Diagramm liefert. Es hat weder auf Ihre Dateien noch auf das Internet Zugriff und endet nach zehn Sekunden.",
+  "Voici le rapport entier : relisez-le, retirez ce que vous voulez. Vos noms, vos comptes et vos dossiers n’y sont pas. Rien ne part sans vous.": "Hier ist der ganze Bericht: Lesen Sie ihn durch und entfernen Sie, was Sie möchten. Ihre Namen, Konten und Ordner stehen nicht darin. Ohne Sie wird nichts gesendet."
 }

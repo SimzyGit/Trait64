@@ -112,7 +112,10 @@ class PublicationTests(unittest.TestCase):
         expected = publisher.package_manifest(self.directory, self.version)
         self.assertEqual(len(self.api.files), len(expected))
         lines = (self.directory / "SHA256SUMS").read_text().splitlines()
-        self.assertEqual(len(lines), len(expected) - 1)
+        # Ni les empreintes ni les listes de blocs ne se comptent parmi les paquets.
+        listings = [name for name in expected if name.endswith(".blocks")]
+        self.assertEqual(len(listings), 3)
+        self.assertEqual(len(lines), len(expected) - 1 - len(listings))
         for line in lines:
             digest, name = line.split("  ", 1)
             self.assertEqual("sha256:" + digest, publisher.file_info(self.directory / name)["digest"])

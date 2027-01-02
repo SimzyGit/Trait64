@@ -126,6 +126,7 @@ ApplicationWindow {
         {key: "elo", group: "games", icon: "tools", title: qsTr("Calcul Elo et normes"), detail: qsTr("Avant, pendant, après un tournoi"), run: () => eloDialog.open()},
 
         {key: "settings", group: "app", icon: "settings", title: qsTr("Paramètres"), detail: qsTr("Apparence, langue, moteur, guide"), run: () => settingsDialog.open()},
+        {key: "problem", group: "app", icon: "tools", title: qsTr("Signaler un problème"), detail: "", run: () => problemDialog.open()},
         {key: "guide", group: "app", icon: "guide", title: qsTr("Guide d’utilisation"), detail: "", run: () => guideDialog.load().openAt(1)},
         {key: "tour", group: "app", icon: "info", title: qsTr("Revoir la visite"), detail: "", run: () => tourDialog.open()},
         {key: "appearance", group: "app", icon: "palette", title: qsTr("Pièces, couleurs, police…"), detail: "", run: () => appearanceDialog.open()},
@@ -359,6 +360,7 @@ ApplicationWindow {
                 BookReader { backend: controller; Layout.fillWidth: true; Layout.fillHeight: true }
             }
         } }
+        LazyDialog { id: problemDialog; ReportProblem { objectName: "mobileProblemDialog"; backend: controller } }
         LazyDialog { id: resignDialog; TDialog {
             title: qsTr("Abandonner la partie ?"); modal: true; anchors.centerIn: parent; standardButtons: Dialog.Yes | Dialog.No; width: Math.min(360, parent.width - 48)
             onAccepted: controller.resignGame()

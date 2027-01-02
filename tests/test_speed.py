@@ -14,12 +14,18 @@ import sys
 import tempfile
 import time
 
+try:
+    import resource
+except ImportError:  # Windows
+    resource = None
+
 # En multiples du calcul de référence ; à relever seulement en sachant pourquoi.
 CEILINGS = {
     "classify_openings": 36, "classify_openings_idle": 0.2, "deep_cursor_200": 0.2, "deep_offset_200": 0.3,
     "exact_player": 0.05, "library_page": 0.65, "opening_report": 0.05, "opening_tree": 0.05,
     "repertoire_gap": 1, "statistics": 0.05, "top_players": 0.6, "trigram_substring": 0.1, "seed": 220,
 }
+MEMORY_MB = 260  # le banc entier, base de 20 000 parties comprise
 
 
 def reference():
@@ -56,8 +62,14 @@ def main():
     if summary := os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(summary, "a", encoding="utf-8") as out:
             out.write("### Vitesse\n\n" + table + "\n")
+    if resource:
+        unit_kb = 1024 if sys.platform == "darwin" else 1  # macOS compte en octets
+        peak = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / unit_kb / 1024
+        print(f"Mémoire au plus haut : {peak:.0f} Mo (plafond {MEMORY_MB})")
+        if peak > MEMORY_MB:
+            slow.append("mémoire")
     if slow:
-        sys.exit("Trop lent : " + ", ".join(slow))
+        sys.exit("Trop lent ou trop gourmand : " + ", ".join(slow))
 
 
 if __name__ == "__main__":

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #pragma once
+#include "delta_download.h"
 #include "releases.h"
 #include <QNetworkAccessManager>
 #include <QPointer>
@@ -47,7 +48,8 @@ class Updater : public QObject {
     QString dataPath_, status_ = "idle", message_, suffix_, kind_, target_, downloadPath_, backup_;
     Release candidate_;
     std::unique_ptr<QSaveFile> download_;
-    qint64 received_ = 0;
+    std::unique_ptr<DeltaDownload> delta_;
+    qint64 received_ = 0, expected_ = 0; // ce qui est à recevoir : le fichier, ou ses seules nouveautés
     bool manual_ = false;
     int epoch_ = 0, retriesLeft_ = 0;
     QString channel() const;
@@ -56,6 +58,11 @@ class Updater : public QObject {
     void fetchReleases();
     void request(const QUrl &url, bool binary, int redirects = 0);
     void fetched(const QByteArray &body);
+    bool openDownload();
+    void downloadWhole();
+    void downloaded(bool rebuilt);
+    QString olderPackage() const;
+    void forgetPackages(const QString &kept) const;
     void install();
     QString stagedProgram() const;
 };

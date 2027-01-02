@@ -2,6 +2,10 @@
 
 ## À venir
 
+- **Mises à jour plus légères** : Trait64 reprend ce qu'il a déjà et ne télécharge que ce qui change, environ un tiers de l'AppImage d'une version à la suivante. Le fichier obtenu est vérifié comme un fichier entier.
+- **Signaler un problème** : un rapport écrit pour vous, à relire, sans noms, comptes ni dossiers ; GitHub s'ouvre avec, rien ne part tout seul.
+- **Grands imports** : chaque partie reçoit son code d'ouverture en entrant, au lieu d'être réécrite après coup.
+- **Extensions** : elles peuvent lire les parties de la bibliothèque et dessiner un graphique.
 - **Préparer un joueur : le plan contre lui.** La ligne à viser d'après vos résultats et les siens, une ligne de réserve, une suite à éviter, et les scénarios probables avec leurs chances. Ses points forts et faibles sont corrigés de l'Elo de ses adversaires ; ses changements récents, sa forme, sa pendule et ses fautes habituelles complètent le dossier. Filtres par période, lieu, cadence et force d'en face ; une partie d'un an compte moitié moins.
 - **Dossier d'adversaire** : plusieurs comptes réunis, vos notes, le plan gardé puis comparé à la partie jouée, une partie d'essai lancée depuis un scénario, et l'analyse de tous les inscrits d'un tournoi pendant la nuit.
 - **Votre saison** : un onglet *Les miens* dans les tournois à venir garde dates, inscription et frais ; l'adversaire du jour est annoncé dès qu'il paraît sur chess-results.com ; un tournoi fini s'imprime sur une page.

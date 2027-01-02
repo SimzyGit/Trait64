@@ -15,6 +15,7 @@ struct Version {
 struct Release {
     QString version, notes, name, sha256;
     qint64 assetId = 0, size = 0;
+    qint64 blocksId = 0; // la liste de ses blocs (delta.h), si elle est jointe
     bool valid() const { return assetId > 0; }
 };
 // Ce que cette machine peut recevoir. `kind` vaut « AppImage », « deb » ou « manual » —

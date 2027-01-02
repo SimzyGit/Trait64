@@ -5933,5 +5933,17 @@
   "Vos rencontres": "你们的交手记录",
   "Vous vous entendez, directement d’un ordinateur à l’autre. Un casque évite l’écho.": "双方语音直接互通。使用耳机可避免回声。",
   "Échange en cours…": "正在交换…",
-  "Écran pour la salle": "大厅屏幕"
+  "Écran pour la salle": "大厅屏幕",
+  "Enregistrer…": "保存…",
+  "J’ai ouvert…, cliqué sur…, et…": "我打开了……，点击了……，然后……",
+  "Le rapport": "报告",
+  "Ouvrir GitHub avec ce rapport": "用此报告打开 GitHub",
+  "Que faisiez-vous, et que s’est-il passé ?": "您当时在做什么？发生了什么？",
+  "Rapport copié : collez-le s’il n’est pas entier dans la page.": "报告已复制：如页面未显示全文，请粘贴。",
+  "Rapport copié.": "报告已复制。",
+  "Signaler un problème": "报告问题",
+  "Signaler un problème…": "报告问题…",
+  "Un rapport à relire, sans aucune donnée personnelle.": "可先查看的报告，不含任何个人数据。",
+  "Une extension est un petit script qui lit la partie affichée, ou les parties de la bibliothèque, et rend un texte, des commentaires, des flèches ou un graphique. Il n’a accès ni à vos fichiers ni à Internet, et s’arrête après dix secondes.": "扩展是一个小脚本，读取当前对局或棋库中的对局，并返回文字、注释、箭头或图表。它无法访问您的文件或互联网，十秒后停止。",
+  "Voici le rapport entier : relisez-le, retirez ce que vous voulez. Vos noms, vos comptes et vos dossiers n’y sont pas. Rien ne part sans vous.": "这是完整报告：请查看并删除您不想保留的内容。其中没有您的姓名、账号或文件夹。未经您操作，不会发送任何内容。"
 }
