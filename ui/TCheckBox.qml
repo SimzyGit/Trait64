@@ -10,6 +10,7 @@ CheckBox {
     hoverEnabled: true
     spacing: 8 * unit
     readonly property bool touch: !!controller.preferences.touch
+    property bool wrap: touch // un libellé long passe à la ligne
     padding: (touch ? 9 : 4) * unit
     font.pixelSize: Math.round((touch ? 14 : 12) * controller.preferences.fontScale * unit)
     indicator: Rectangle {
@@ -45,7 +46,8 @@ CheckBox {
     // Au doigt, un libellé plus long que l’écran passe à la ligne au lieu d’en sortir.
     implicitWidth: Math.min(implicitContentWidth + leftPadding + rightPadding, touch && Window.width > 0 ? Window.width - 56 : Infinity)
     contentItem: Text {
-        wrapMode: control.touch ? Text.Wrap : Text.NoWrap
+        // Cachée, la case prend sa largeur naturelle ; le retour à la ligne y tournait en rond.
+        wrapMode: control.wrap && control.visible ? Text.Wrap : Text.NoWrap
         text: control.text
         font: control.font
         color: control.palette.windowText

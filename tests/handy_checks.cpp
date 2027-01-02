@@ -189,6 +189,7 @@ QQuickItem *shown(QQuickItem *root, const QString &name) {
 
 // Le panneau : chaque onglet s'ouvre, tient dans sa largeur, et la recherche les fouille tous.
 void panel(Controller &c, bool phone) {
+    c.setPreference("touch", phone);
     QStringList warnings;
     QQmlApplicationEngine view;
     QObject::connect(&view, &QQmlEngine::warnings, &view, [&](const QList<QQmlError> &found) {
@@ -214,9 +215,13 @@ void panel(Controller &c, bool phone) {
     check(until([&] { auto *found = window->findChild<QObject *>("settingsDialog"); return found && found->property("opened").toBool(); }), "The settings open");
     auto *dialog = window->findChild<QObject *>("settingsDialog");
     auto *content = dialog->property("contentItem").value<QQuickItem *>();
-    for (int tab = 0; tab < 8; ++tab) {
+    bool fits = true;
+    const auto visit = [&](const QString &language, int tab) {
         dialog->setProperty("tab", tab);
-        shot(QString::number(tab));
+        if (language == "fr")
+            shot(QString::number(tab));
+        else
+            QTest::qWait(40);
         auto *page = shown(content, "settingsPage");
         check(page && page->property("contentHeight").toDouble() > 200, "Each tab shows its page");
         // Rien ne dépasse à droite : au téléphone, un réglage hors de l'écran est un réglage perdu.
@@ -224,14 +229,23 @@ void panel(Controller &c, bool phone) {
         const std::function<void(QQuickItem *)> walk = [&](QQuickItem *item) {
             if (!item->isVisible())
                 return;
-            if (item->property("text").isValid() && item->width() > 0 && item->mapToScene({item->width(), 0}).x() > edge)
-                qWarning("onglet %d : « %s » dépasse", tab, qPrintable(item->property("text").toString().left(60))), check(false, "Every setting fits in the panel");
+            const bool cut = item->inherits("QQuickText") && item->property("elide").toInt() == Qt::ElideNone && item->width() > 0 &&
+                             item->property("paintedWidth").toDouble() > item->width() + 1;
+            if (item->property("text").isValid() && item->width() > 0 && (cut || item->mapToScene({item->width(), 0}).x() > edge))
+                qWarning("%s, onglet %d : « %s » dépasse", qPrintable(language), tab, qPrintable(item->property("text").toString().left(60))), fits = false;
             if (!item->clip() || item == page || item->parentItem() == page)
                 for (auto *child : item->childItems())
                     walk(child);
         };
         walk(page);
+    };
+    for (const char *language : {"el", "ru", "de", "uk", "es", "nl", "pt", "it", "pl", "cs", "tr", "uz", "zh", "en", "fr"}) {
+        c.setPreference("language", language);
+        QTest::qWait(60);
+        for (int tab = 0; tab < 8; ++tab)
+            visit(language, tab);
     }
+    check(fits, "Every setting fits in the panel, in every language");
     // Des mots d'un autre onglet, et la recherche y mène.
     dialog->setProperty("tab", 0);
     for (const auto &[word, tab] : {std::pair{"coordonnees", 2}, std::pair{"cloud lichess nuage", -1}, std::pair{"sauvegardes automatiques", 7}, std::pair{"gaffes", 6}}) {

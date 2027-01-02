@@ -13,6 +13,7 @@ ColumnLayout {
     component Toggle: TCheckBox {
         property string key
         property string hint
+        wrap: true
         objectName: "pref_" + key
         Layout.fillWidth: true; Layout.preferredWidth: 0
         checked: !!controller.preferences[key]; onToggled: controller.setPreference(key, checked)

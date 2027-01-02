@@ -82,10 +82,10 @@ SettingsPage {
     }
     SettingsPage.Heading { text: qsTr("Relief et mouvement") }
     SettingsPage.Number { objectName: "boardTiltRow"; key: "boardTilt"; label: qsTr("Plateau incliné (3D)"); from: 0; to: 40; stepSize: 5; textFromValue: v => v + "°" }
-    TButton { objectName: "relief3d"; text: qsTr("Échiquier 3D : pièces en volume et plateau incliné"); onClicked: { controller.setPreference("pieceStyle", "relief"); controller.setPreference("boardTilt", 25) } }
+    TButton { Layout.fillWidth: page.width < 420; Layout.preferredWidth: page.width < 420 ? 1 : implicitWidth; objectName: "relief3d"; text: qsTr("Échiquier 3D : pièces en volume et plateau incliné"); onClicked: { controller.setPreference("pieceStyle", "relief"); controller.setPreference("boardTilt", 25) } }
     RowLayout {
         Layout.fillWidth: true; spacing: 12
-        Label {text:qsTr("Déplacement des pièces")}
+        Label {Layout.fillWidth:page.width<420;wrapMode:Text.WordWrap;text:qsTr("Déplacement des pièces")}
         TComboBox {id:moveSpeed;objectName:"moveSpeedControl";translateOptions:false;readonly property var times:[0,70,140,280,500];enabled:!controller.preferences.reduceMotion
             model:[qsTr("Immédiat"),qsTr("Vif"),qsTr("Normal"),qsTr("Lent"),qsTr("Très lent")]
             currentIndex:{let best=0;for(let i=1;i<times.length;++i)if(Math.abs(times[i]-controller.preferences.moveSpeed)<Math.abs(times[best]-controller.preferences.moveSpeed))best=i;return best}
