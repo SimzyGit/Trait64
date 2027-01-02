@@ -65,6 +65,17 @@ struct Puzzle {
     int rating = 1500, popularity = 0;
     QString openings; // étiquettes d'ouverture Lichess (« Sicilian_Defense … »)
 };
+struct PuzzleWish {
+    QStringList themes;
+    QString source, tag;
+    int min = 0, max = 4000, moves = 0;
+    bool missed = false;
+};
+struct PuzzleAttempt {
+    QString ref;
+    bool success = false;
+    QDateTime at;
+};
 // Copie un fichier de toute taille par morceaux ; lève une erreur, et ne laisse rien, si elle échoue.
 void copyFile(const QString &from, const QString &to, const std::atomic_bool *canceled = nullptr);
 enum GameSpeed { Bullet = 1, Blitz, Rapid, Classical, Correspondence };
@@ -225,8 +236,9 @@ class Database {
     Game exportRepertoire(qint64 id, const RepertoireProgress &progress = {}) const;
     // `shuffled` tire une position au hasard, autre que `except` : on ne la reconnaît plus à
     // l'ordre des lignes.
+    // `under` ne garde que les positions que le répertoire atteint depuis celle-ci.
     QVariantMap nextRepertoirePosition(qint64 id, bool includeFuture = false, bool shuffled = false,
-                                       const QString &except = {}) const;
+                                       const QString &except = {}, const QString &under = {}) const;
     void reviewRepertoire(qint64 id, const QString &fen, bool success);
     // Les états passés d'une partie enregistrée, du plus récent au plus ancien : {id, saved}.
     QVariantList gameVersions(qint64 game) const;
@@ -268,6 +280,38 @@ class Database {
         QString key, fen, uci, engine, bestSan;
         double score = 0, best = 0;
     };
+    // ---- La tenue d'une base (housekeeping.cpp) ----
+    // Le dernier numéro de partie et de base : pris avant et après un import, ils le délimitent.
+    std::pair<qint64, qint64> importMark() const;
+    // Met à la corbeille les parties arrivées entre les deux ; rend leur nombre.
+    int undoImport(std::pair<qint64, qint64> before, std::pair<qint64, qint64> after);
+    // Des recherches enchaînées : [{join : « and », « or » ou « not », query, result, favorite,
+    // position, filters}]. Rend le nombre de parties après chaque étape ; search() relit le
+    // résultat par le filtre « chain ».
+    QList<qint64> chainSearch(const QVariantList &steps, const std::shared_ptr<std::atomic_bool> &canceled = {}) const;
+    qint64 countSearch(const QVariantMap &step, const std::shared_ptr<std::atomic_bool> &canceled = {}) const;
+    // Ce qui cloche dans les en-têtes : {date, result, same, empty, elo} → {count, fixable, rows}.
+    QVariantMap oddities(int limit) const;
+    int fixSwappedDates();
+    // {games, years, results, elo, openings, doubles} d'une base.
+    QVariantMap baseReport(qint64 source) const;
+    // ---- Le parcours (course.cpp) ----
+    // Le rappel visé propre à un répertoire, en %, ou 0 s'il suit le réglage général.
+    int repertoirePace(qint64 id) const;
+    void setRepertoirePace(qint64 id, int target);
+    // La ligne qui apprend le plus de coups jamais révisés, depuis la racine ou depuis `from` :
+    // {id, name, white, fen, fresh, steps : [{fen, uci, san, note, mine, fresh, after}]}.
+    QVariantMap lineToLearn(qint64 id, const QString &from = {}) const;
+    // Les coups souvent manqués, tous répertoires mêlés : [{repertoire, name, fen, missed, reviews, white, answers}].
+    QVariantList hardPositions(int limit) const;
+    // Repousse toutes les révisions de `days` jours, le retard étalé au retour ; négatif : les ramène.
+    void pauseReviews(int days);
+    // Des parties gagnées par de forts joueurs dans les ouvertures de ces noms, de leur couleur.
+    QVariantList modelGames(const QStringList &names, int limit) const;
+    // Les puzzles de cette tranche dont la solution laisse un avantage à convertir : [{fen, solution}].
+    QVariantList winningPuzzles(int from, int to, const QString &theme, int limit) const;
+    // Le classement récent en ligne, d'après les parties passées en bilan : {elo, rapid, games}.
+    QVariantMap reviewedLevel(const QStringList &names) const;
     void logRepertoire(qint64 id, int kind, int count, const QString &fen, const QString &san);
     void keepVerdict(qint64 repertoire, const Verdict &verdict);
     std::vector<Verdict> unjudgedMoves(qint64 repertoire, const QString &engine) const;
@@ -424,6 +468,26 @@ class Database {
     QVariantMap puzzle(qint64 id) const;
     void recordPuzzle(qint64 id, bool success, double seconds, int ratingAfter, const QDateTime &at = QDateTime::currentDateTimeUtc());
     QVariantMap puzzleStats() const;
+    // Une série au choix : un des thèmes, une origine, un niveau, une longueur en coups du joueur
+    // (0 : toutes), déjà manqués, portant une étiquette personnelle.
+    QList<qint64> choosePuzzles(const PuzzleWish &wish, int count) const;
+    // Les puzzles qui ressemblent le plus à celui-là, hors de ses propres parties.
+    QList<qint64> twinPuzzles(qint64 puzzle, int count) const;
+    qint64 lastMissedPuzzle() const; // à défaut, la dernière faute tirée de ses parties ; 0 : rien
+    QList<qint64> puzzleIds(const QStringList &refs) const; // dans l'ordre demandé, sans les absents
+    // Des tentatives faites ailleurs ; une même tentative relue ne compte qu'une fois.
+    int addAttempts(const std::vector<PuzzleAttempt> &attempts);
+    QVariantMap puzzleNote(qint64 puzzle) const; // {note, tags}, vide s'il n'y en a pas
+    void savePuzzleNote(qint64 puzzle, const QString &note, const QStringList &tags);
+    QVariantList puzzleTags() const; // [{tag, count}]
+    // Une faute commise pressé par la pendule : {fen, solution, played, seconds, game, ply, …}.
+    QVariantMap hurriedPosition() const;
+    // Une séance d'exercice, puis par exercice : {kind, count, best, pace, rows}.
+    void recordExercise(const QString &kind, double score, int total, double seconds);
+    QVariantList exerciseRecords() const;
+    // Le temps de travail par domaine, et par semaine : [{monday, seconds, areas}].
+    void addWork(const QString &area, int seconds, const QDate &day = QDate::currentDate());
+    QVariantList workByWeek(int weeks, const QDate &today = QDate::currentDate()) const;
     // Les fautes de ces joueurs dans les bilans terminés, rendues en exercices « mine » : une
     // faute déjà connue compte une fois de plus au lieu de se doubler. {games, found, again}.
     QVariantMap harvestMistakes(const QStringList &names, int budget = 200);
@@ -599,11 +663,14 @@ class Database {
     QVariantMap mergeDuplicates(const std::function<bool(int)> &progress = {});
     // Parties encore sans clés stratégiques : celles d'avant le schéma 15, à réindexer.
     int gamesWithoutThemes() const;
-    int rebuildIndexes(const std::function<bool(int)> &progress = {});
+    // `plies` change la profondeur de l'arbre (20, 40 ou 60 demi-coups) ; 0 la garde.
+    int rebuildIndexes(const std::function<bool(int)> &progress = {}, int plies = 0);
+    int indexPlies() const { return plies_; }
+    void readIndexDepth(); // après un changement fait par une autre connexion
     QString path() const { return path_; }
     // Demi-coups de la ligne principale dont chaque position est indexée. Au-delà, une
     // partie se retrouve par son matériel et ses pions, puis en étant rejouée.
-    static constexpr int indexedPlies = 40;
+    static constexpr int indexedPlies = 40; // sauf réglage contraire de la bibliothèque
     // Cache de pages d'une connexion ordinaire. Celui de SQLite, 2 Mo, fait relire le
     // disque à chaque recherche dès que la bibliothèque compte quelques milliers de parties.
     static qint64 materialCode(std::string_view fen);
@@ -621,6 +688,8 @@ class Database {
     bool keyed_ = false; // schema 8: positions indexed by Zobrist key, not FEN text
     void upgradeV8(int originalVersion);
     void createPuzzleTables();
+    void createExerciseTables();
+    void createCourseTables();
     static qint64 hashKey(const std::string &fen);
     static qint64 pawnsKey(const std::string &fen);
     static qint64 nodeKey(const Node &node) { return node.hash ? qint64(node.hash) : hashKey(node.fen); }
@@ -686,9 +755,11 @@ class Database {
         void pack();
         bool excluded = false, unreadable = false, empty = false;
     };
-    static Prepared prepare(const Game &game);
+    qint64 rowCount(const char *table) const; // d'une table temporaire
+    int plies_ = indexedPlies;
+    static Prepared prepare(const Game &game, int plies);
     // La partie d'un PGN, prête à écrire ; illisible ou écartée, elle le dit au lieu de lever.
-    static Prepared prepareRecord(const std::string &pgn, const std::function<bool(const Game &)> &excluded);
+    static Prepared prepareRecord(const std::string &pgn, const std::function<bool(const Game &)> &excluded, int plies);
     qint64 write(const Prepared &game, qint64 id, const QString &collection, const Game *legacy = nullptr);
     void saveLegacyIndex(const Game &game, qint64 id);
     void indexGame(const Prepared &game, qint64 id, bool existing);

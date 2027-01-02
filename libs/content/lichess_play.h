@@ -36,6 +36,12 @@ class LichessPlay : public QObject {
     Q_INVOKABLE void seek(int minutes, int increment, bool rated);
     Q_INVOKABLE void challenge(const QString &user, int minutes, int increment, bool rated, const QString &colour);
     Q_INVOKABLE void playComputer(int level, int minutes, int increment, const QString &colour);
+    // La correspondance, des jours par coup : les parties en cours ({slow : [{id, name, rating,
+    // myTurn, white, fen, lastMove, hours}]}), en ouvrir une, en chercher ou en proposer une.
+    Q_INVOKABLE void loadSlow();
+    Q_INVOKABLE void openSlow(const QString &id);
+    Q_INVOKABLE void seekSlow(int days, bool rated);
+    Q_INVOKABLE void challengeSlow(const QString &user, int days, bool rated, const QString &colour);
     Q_INVOKABLE void answer(const QString &id, bool accept);
     Q_INVOKABLE void cancel();
     Q_INVOKABLE void move(const QString &uci);
@@ -80,7 +86,7 @@ class LichessPlay : public QObject {
     int node_ = 0;
     qint64 whiteMs_ = 0, blackMs_ = 0;
     QElapsedTimer since_; // l'heure du dernier état reçu
-    bool ticking_ = false;
+    bool ticking_ = false, slow_ = false; // slow_ : par correspondance, on peut la quitter et y revenir
     int retries_ = 0;
 };
 } // namespace t64

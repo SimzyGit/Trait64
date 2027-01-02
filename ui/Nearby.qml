@@ -10,7 +10,7 @@ TDialog {
     required property var backend
     readonly property var info: backend.nearby
     readonly property var guests: info.guests || []
-    readonly property var modes: ["play", "ask", "watch", "duel"]
+    readonly property var modes: ["play", "ask", "watch", "duel", "vote"]
     readonly property var seated: guests.find(g => g.seat)
     title: qsTr("Échiquier partagé")
     width: Math.min(560, parent.width - 24); height: Math.min((info.on ? 720 : 300) * backend.preferences.uiScale, parent.height - 24)
@@ -25,7 +25,7 @@ TDialog {
                 text: qsTr("L’autre ouvre l’échiquier dans le navigateur de son téléphone ou de son ordinateur, sans rien installer. Il doit être relié au même réseau Wi-Fi que cet appareil.")
             }
             Rows {
-                model: [qsTr("Jouer une partie contre moi"), qsTr("Proposer un coup, que vous seul verrez"), qsTr("Regarder l’échiquier"), qsTr("M’affronter aux puzzles : même suite, même temps, chacun son écran")]
+                model: [qsTr("Jouer une partie contre moi"), qsTr("Proposer un coup, que vous seul verrez"), qsTr("Regarder l’échiquier"), qsTr("M’affronter aux puzzles : même suite, même temps, chacun son écran"), qsTr("Voter pour le coup du club")]
                 TRadio {
                     required property string modelData
                     required property int index
@@ -50,7 +50,7 @@ TDialog {
                     required property var modelData
                     Layout.fillWidth: true; spacing: 8
                     Label { Layout.fillWidth: true; elide: Text.ElideRight; textFormat: Text.PlainText; text: modelData.name }
-                    Label { text: modelData.seat ? qsTr("prêt à jouer") : modelData.move; font.weight: Font.DemiBold; textFormat: Text.PlainText }
+                    Label { visible: root.info.mode !== "vote"; text: modelData.seat ? qsTr("prêt à jouer") : modelData.move; font.weight: Font.DemiBold; textFormat: Text.PlainText }
                 }
             }
             Flow {
@@ -62,6 +62,25 @@ TDialog {
                 TButton {
                     objectName: "nearbyStart"; accent: true; text: qsTr("Commencer la partie")
                     onClicked: { root.close(); root.backend.startNearbyGame(minutes.value, increment.value, side.currentIndex === 2 ? Math.random() < .5 : side.currentIndex === 0) }
+                }
+            }
+            // Le vote : le club joue un camp, contre le moteur ou contre celui qui tient l'écran.
+            Flow {
+                visible: root.info.mode === "vote" && !root.backend.state.playing
+                Layout.fillWidth: true; spacing: 8
+                TComboBox { id: voteRival; objectName: "voteRival"; model: [qsTr("Contre le moteur"), qsTr("Contre vous")]; width: 190 * root.backend.preferences.uiScale }
+                TComboBox { id: voteSide; model: [qsTr("Le club a les Blancs"), qsTr("Le club a les Noirs")]; width: 210 * root.backend.preferences.uiScale }
+                TSpinBox { id: voteTime; from: 10; to: 600; stepSize: 10; value: 60; textFromValue: v => qsTr("%1 s par coup").arg(v); valueFromText: t => parseInt(t) || 60; width: 170 * root.backend.preferences.uiScale }
+                TButton { objectName: "nearbyVote"; accent: true; enabled: root.guests.length > 0; text: qsTr("Commencer la partie"); onClicked: { root.close(); root.backend.startVote(voteSide.currentIndex === 0, voteRival.currentIndex === 0, voteTime.value) } }
+            }
+            Label { visible: !!root.info.voting; Layout.fillWidth: true; text: qsTr("Le club vote : encore %1 s").arg(root.info.left || 0); font.weight: Font.DemiBold }
+            Rows {
+                model: root.info.votes || []
+                RowLayout {
+                    required property var modelData
+                    Layout.fillWidth: true; spacing: 8
+                    Label { Layout.fillWidth: true; text: modelData.move; font.weight: Font.DemiBold }
+                    Label { text: qsTr("%1 voix").arg(modelData.count) }
                 }
             }
             Flow {

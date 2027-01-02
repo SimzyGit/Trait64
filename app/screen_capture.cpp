@@ -3,6 +3,8 @@
 // lecteur. L'image de l'écran reste en mémoire et disparaît avec la fenêtre de capture.
 #include "controller.h"
 #include "diagram_reader.h"
+#include "scanned.h"
+#include <QFutureWatcher>
 #include <QGuiApplication>
 #include <QImageReader>
 #include <QScreen>
@@ -93,6 +95,33 @@ void Controller::readCapture(double x, double y, double width, double height) {
     const QRect zone(qRound(x * image.width()), qRound(y * image.height()), qRound(width * image.width()), qRound(height * image.height()));
     readingCapture_.setFuture(QtConcurrent::run([image, zone] {
         return zone.width() < 40 || zone.height() < 40 ? t64::readDiagramAt(image, zone.topLeft()) : t64::readDiagram(image.copy(zone));
+    }));
+}
+// Une liste de coups affichée ailleurs : son texte part dans la feuille de partie, où chaque coup
+// douteux se corrige avant d'ouvrir la partie.
+void Controller::readCaptureText(double x, double y, double width, double height) {
+    const auto image = reader_->heldScreen();
+    const QRect zone(qRound(x * image.width()), qRound(y * image.height()), qRound(width * image.width()), qRound(height * image.height()));
+    if (image.isNull() || zone.width() < 30 || zone.height() < 12)
+        return;
+    if (t64::tesseractPath().isEmpty()) {
+        emit message(tr("La lecture du texte demande Tesseract (gratuit) : installez-le, puis recommencez."), true);
+        emit screenText({});
+        return;
+    }
+    auto *watcher = new QFutureWatcher<QString>(this);
+    connect(watcher, &QFutureWatcher<QString>::finished, this, [this, watcher] {
+        watcher->deleteLater();
+        emit screenText(watcher->result());
+    });
+    watcher->setFuture(QtConcurrent::run([part = image.copy(zone)]() -> QString {
+        try {
+            // Un écran a des lettres de dix pixels : Tesseract en veut trente.
+            const int scale = part.width() < 700 ? 3 : 2;
+            return t64::readScannedPage(part.scaled(part.size() * scale, Qt::KeepAspectRatio, Qt::SmoothTransformation)).text;
+        } catch (const std::exception &) {
+            return {};
+        }
     }));
 }
 void Controller::dropCapture() { reader_->holdScreen({}); }

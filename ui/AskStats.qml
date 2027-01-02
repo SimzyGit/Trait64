@@ -47,7 +47,7 @@ TDialog {
         }
         BusyIndicator { Layout.alignment: Qt.AlignHCenter; visible: !!root.answer.running; running: visible }
         ScrollView {
-            id: view; Layout.fillWidth: true; Layout.fillHeight: true; clip: true
+            id: view; visible: (root.answer.rows || []).length > 0; Layout.fillWidth: true; Layout.fillHeight: true; clip: true
             contentWidth: Math.max(availableWidth, table.width); contentHeight: table.height
             Column {
                 id: table; objectName: "askTable"; spacing: 2

@@ -968,7 +968,9 @@ QVariantMap Database::mergeDuplicates(const std::function<bool(int)> &progress) 
     }
     return {{"groups", groups}, {"removed", removed}};
 }
-int Database::rebuildIndexes(const std::function<bool(int)> &progress) {
+int Database::rebuildIndexes(const std::function<bool(int)> &progress, int plies) {
+    require(plies == 0 || (plies >= 20 && plies <= 60), "Profondeur d’arbre inconnue.");
+    const int before = plies_;
     QSqlQuery ids(db_);
     ids.prepare("SELECT id FROM games ORDER BY id");
     run(ids);
@@ -982,6 +984,10 @@ int Database::rebuildIndexes(const std::function<bool(int)> &progress) {
         if (light_)
             for (const char *table : {"game_signatures", "game_material"})
                 sql(QString("DELETE FROM ") + table);
+        if (plies) {
+            plies_ = plies;
+            sql(QString("INSERT INTO index_depth VALUES(1,%1) ON CONFLICT(id) DO UPDATE SET plies=excluded.plies").arg(plies));
+        }
         int count = 0;
         for (auto id : list) {
             if (progress && !progress(count))
@@ -993,6 +999,7 @@ int Database::rebuildIndexes(const std::function<bool(int)> &progress) {
             throw std::runtime_error("Réindexation interrompue ; anciens index conservés.");
         sql("RELEASE rebuild");
     } catch (...) {
+        plies_ = before;
         sql("ROLLBACK TO rebuild");
         sql("RELEASE rebuild");
         throw;
@@ -1032,7 +1039,7 @@ int Database::importPgnFile(const QString &path, const std::function<bool(int)> 
         // Lichess avec une seule partie de Crazyhouse n'importait aucune de ses 670 parties.
         transformPgnParallel<Prepared>(
             input, recommendedImportWorkers(),
-            [&excluded](const std::string &pgn) { return prepareRecord(pgn, excluded); },
+            [&excluded, plies = plies_](const std::string &pgn) { return prepareRecord(pgn, excluded, plies); },
             [&](Prepared &&game, uint64_t) {
                 if (game.unreadable)
                     ++unreadable;

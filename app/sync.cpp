@@ -131,6 +131,7 @@ void Controller::syncNow() {
     for (const auto &row : settings_.value("onlineAccounts").toList()) {
         auto account = row.toMap();
         account.remove("token"); // un jeton ne quitte jamais l'appareil
+        account.remove("puzzleToken");
         account.remove("syncing");
         accounts << account;
     }

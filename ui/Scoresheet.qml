@@ -20,6 +20,7 @@ TDialog {
     title: qsTr("Feuille de partie")
     anchors.centerIn: parent; modal: true; standardButtons: Dialog.Close
     width: Math.min(1120, parent.width - 32); height: Math.min(740, parent.height - 32)
+    function showText(text) { open(); typed.text = text; decode() }
     function decode() { sheet = backend.decodeSheet(typed.text); if (current >= sheet.moves.length) current = -1 }
     // Un autre coup choisi pour une case : le texte est réécrit avec ce qui a été compris.
     function replace(index, san) {

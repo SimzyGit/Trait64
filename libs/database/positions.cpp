@@ -56,7 +56,7 @@ QVariantMap Database::novelty(const Game &game, qint64 self) const {
     const auto line = game.mainline();
     // Passé l'horizon de l'index il n'y a plus de statistiques : ce n'est pas que les
     // autres parties aient quitté la ligne, c'est qu'on ne le sait plus.
-    for (size_t i = 0; i + 1 < line.size() && i < size_t(indexedPlies); ++i) {
+    for (size_t i = 0; i + 1 < line.size() && i < size_t(plies_); ++i) {
         const auto &node = game.nodes[line[i]];
         const auto &next = game.nodes[line[i + 1]];
         stats.bindValue(0, nodeKey(node));

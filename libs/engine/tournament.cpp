@@ -122,20 +122,52 @@ void Tournament::start(const QVariantList &profiles, const Settings &settings) {
         players_.push_back(std::move(player));
     }
     schedule_.clear();
-    int opening = 0;
-    for (int a = 0; a < int(players_.size()); ++a)
-        for (int b = a + 1; b < int(players_.size()); ++b)
-            for (int g = 0; g < settings_.gamesPerPairing; g += 2) {
-                const auto &line = settings_.openings[opening++ % settings_.openings.size()];
-                schedule_.push_back({a, b, line});
-                schedule_.push_back({b, a, line});
-            }
+    opening_ = 0;
+    rounds_.clear();
+    const int size = int(players_.size());
+    if (settings_.format == Swiss) {
+        const int enough = int(std::ceil(std::log2(size)));
+        settings_.rounds = std::clamp(settings.rounds > 0 ? settings.rounds : enough, 1, size - 1);
+        nextRound();
+        planned_ = settings_.rounds * (size / 2) * settings_.gamesPerPairing;
+    } else {
+        for (int a = 0; a < (settings_.format == Gauntlet ? 1 : size); ++a)
+            for (int b = a + 1; b < size; ++b)
+                pair(a, b);
+        planned_ = int(schedule_.size());
+    }
     played_ = 0;
     sprt_ = 0;
     current_ = -1;
     date_ = QDate::currentDate().toString("yyyy.MM.dd");
     running_ = true;
     setStatus(tr("Démarrage des moteurs…"));
+}
+
+// Une rencontre : chaque ouverture se joue deux fois, couleurs échangées.
+void Tournament::pair(int a, int b) {
+    for (int g = 0; g < settings_.gamesPerPairing; g += 2) {
+        const auto &line = settings_.openings[opening_++ % settings_.openings.size()];
+        schedule_.push_back({a, b, line});
+        schedule_.push_back({b, a, line});
+    }
+}
+
+bool Tournament::nextRound() {
+    if (settings_.format != Swiss || int(rounds_.size()) >= settings_.rounds)
+        return false;
+    std::vector<Entrant> entrants;
+    for (const auto &player : players_)
+        entrants.push_back({player->name.toStdString(), 0});
+    rounds_.push_back(swissRound(entrants, rounds_));
+    for (auto &each : rounds_.back())
+        if (each.black < 0)
+            players_[each.white]->bye += settings_.gamesPerPairing;
+        else {
+            each.result = 0; // en points de la rencontre, tant qu'elle se joue
+            pair(each.white, each.black);
+        }
+    return true;
 }
 
 void Tournament::stop() {
@@ -153,7 +185,14 @@ void Tournament::stop() {
 void Tournament::nextGame() {
     for (const auto &player : players_)
         if (!player->ready) return;
-    if (++current_ >= int(schedule_.size())) {
+    if (++current_ >= int(schedule_.size()) && !rounds_.empty()) {
+        // La ronde est finie : chaque rencontre devient un gain, une nulle ou une perte.
+        for (auto &each : rounds_.back())
+            if (each.black >= 0)
+                each.result = each.result * 2 == settings_.gamesPerPairing ? .5 : each.result * 2 > settings_.gamesPerPairing ? 1 : 0;
+        nextRound();
+    }
+    if (current_ >= int(schedule_.size())) {
         running_ = false;
         for (auto &player : players_) player->engine->shutdown();
         setStatus(tr("Tournoi terminé : %1 parties.").arg(played_));
@@ -174,7 +213,7 @@ void Tournament::nextGame() {
     inGame_ = true;
     setStatus(tr("Partie %1/%2 : %3 – %4")
                   .arg(current_ + 1)
-                  .arg(schedule_.size())
+                  .arg(planned_)
                   .arg(players_[pairing.white]->name, players_[pairing.black]->name));
     requestMove();
 }
@@ -231,6 +270,10 @@ void Tournament::finishGame(const QString &result, const QString &termination) {
     else if (result == "0-1") { black.points += 1; ++black.wins; ++white.losses; }
     else { white.points += .5; black.points += .5; ++white.draws; ++black.draws; }
     ++played_;
+    if (!rounds_.empty())
+        for (auto &each : rounds_.back())
+            if (const bool same = each.white == pairing.white; (same && each.black == pairing.black) || (each.white == pairing.black && each.black == pairing.white))
+                each.result += result == "1/2-1/2" ? .5 : (result == "1-0") == same ? 1 : 0;
     auto tag = [](const QString &name, const QString &value) {
         QString clean = value;
         clean.replace('\\', "\\\\").replace('"', "\\\"").replace('\n', ' ');
@@ -273,11 +316,11 @@ void Tournament::setStatus(const QString &text) {
 QVariantList Tournament::standings() const {
     std::vector<const Player *> order;
     for (const auto &player : players_) order.push_back(player.get());
-    std::stable_sort(order.begin(), order.end(), [](auto *a, auto *b) { return a->points > b->points; });
+    std::stable_sort(order.begin(), order.end(), [](auto *a, auto *b) { return a->points + a->bye > b->points + b->bye; });
     QVariantList rows;
     for (const auto *player : order) {
         const int games = player->wins + player->draws + player->losses;
-        rows << QVariantMap{{"name", player->name}, {"points", player->points}, {"games", games},
+        rows << QVariantMap{{"name", player->name}, {"points", player->points + player->bye}, {"bye", player->bye}, {"games", games},
                             {"wins", player->wins}, {"draws", player->draws}, {"losses", player->losses},
                             {"elo", games ? eloDifference(player->points / games) : 0},
                             {"margin", eloMargin(player->wins, player->draws, player->losses)},

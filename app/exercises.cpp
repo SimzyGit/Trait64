@@ -111,7 +111,7 @@ void Controller::tryRandomEndgame(const QString &material, const QString &goal, 
 void Controller::harvestRecentTactics(int games) {
     try {
         require(!scouting(), "Une recherche est déjà en cours.");
-        require(!lichessPlay_.playing(), "Pas de moteur pendant une partie sur Lichess.");
+        require(!playingOnline(), "Pas de moteur pendant une partie contre quelqu’un.");
         const auto setup = engineSetup({});
         require(QFileInfo(setup["enginePath"].toString()).isExecutable(), "Installez d’abord un moteur.");
         scout_ = {{"running", true}, {"found", 0}, {"seen", 0}, {"total", 0}};

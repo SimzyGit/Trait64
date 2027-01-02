@@ -226,7 +226,7 @@ Lire montre les pages telles qu'imprimées. *Convertir en étude* en tire seulem
 
 ### Puis-je jouer en ligne contre quelqu'un ?
 <!-- lichess ami défi multijoueur internet wifi -->
-Oui : *Partie → Jouer sur Lichess…* avec votre compte, ou *Échiquier partagé…* avec un voisin sur le même Wi-Fi, sans compte.
+Oui : *Partie → Jouer sur Lichess…* avec votre compte, ou *Échiquier partagé…* avec un voisin sur le même Wi-Fi, sans compte. Contre un ami plus loin : *Partie → Jouer avec un ami…*, sans compte non plus.
 
 ### Que travailler avec vingt minutes par jour ?
 <!-- progresser programme entraînement débutant conseil plan améliorer elo -->
@@ -319,6 +319,9 @@ La **loupe**, en haut, trouve n'importe quelle fonction par son nom ; la roue de
 - **Deux échiquiers côte à côte** (*Affichage → Deux échiquiers côte à côte*) : le panneau *Second échiquier* montre une autre étude ouverte à gauche du principal. Le moteur, l'arbre et la notation suivent l'échiquier actif ; un clic sur le second (ou *Rendre actif*) les échange.
 - **Fenêtres détachées et dispositions** : *Affichage → Détacher dans une fenêtre* ouvre l'échiquier, la notation ou la courbe du bilan dans une fenêtre à part, pour un second écran. *Affichage → Dispositions de travail…* enregistre la place de l'échiquier, la hauteur des panneaux et l'onglet de notation sous un nom, et les réapplique.
 - **Échiquier 3D** (*Affichage → Pièces, échiquier et couleurs*) : des pièces en volume sur un échiquier incliné. Les mêmes pièces servent aussi à plat. *Déplacement des pièces* règle leur vitesse, d'immédiate à très lente.
+- **Modes de travail** (*Affichage → Dispositions de travail*) : analyse, préparation, entraînement ou tournoi, chacun avec ses panneaux.
+- **Concentration** (F9) : les barres et les messages disparaissent. Échap les ramène.
+- **Capture d'écran** : un échiquier, plusieurs à la suite pour en faire une étude, ou une liste de coups (avec Tesseract).
 
 ## La notation et les variantes
 
@@ -347,6 +350,7 @@ Chaque étude ouverte a son onglet, jusqu'à seize ; ils sont retrouvés au red�
 - **Moteur d'un autre ordinateur** (*Paramètres*) : il calcule là-bas par SSH, les lignes s'affichent ici. La clé SSH doit déjà être en place.
 - **Humains** (onglet à côté de *Moteur*) : ce que joueraient des joueurs de votre niveau d'après Maia-3, avec la part de chaque coup. L'analyse lancée, il dit si la position est facile, difficile ou piégeuse, donne l'issue probable entre joueurs de cette force, et trace à partir de quel Elo le bon coup est trouvé. *Joueurs de…* change de niveau.
 - **Mes moteurs** (menu du moteur) : un moteur pour l'analyse, un pour les bilans, un pour jouer. *Mesurer la vitesse* essaie plusieurs nombres de fils pendant quelques secondes et dit lequel prendre.
+- **Formule du tournoi de moteurs** : toutes rondes, le premier contre tous, ou système suisse. *Mes débuts imposés* prend un début par ligne, joué avec les deux couleurs.
 
 ## Comprendre ses erreurs
 
@@ -388,6 +392,13 @@ Toutes vos parties enregistrées (*Ctrl+S*) vivent dans la bibliothèque.
 - **Base de référence** (*Bases → Bases de référence*) : *Mettre à jour maintenant* (ou à chaque démarrage) ajoute les rondes terminées des diffusions Lichess à « Référence — diffusions Lichess », sans doublon et sans retélécharger les rondes déjà lues ; la date de la dernière mise à jour s'affiche. La base élite de Lichess et TWIC se téléchargent sur leur site puis s'importent ici, zip compris.
 - **Parties d'une position** : le panneau *Parties* de l'analyse (onglet à côté de *Arbre*) liste les parties de la bibliothèque passées par la position affichée, les mieux classées d'abord, comme la liste de référence de ChessBase. Il suit chaque coup joué ; un double-clic ouvre la partie dans un onglet, sur le coup où elle atteint la position.
 - **Téléchargements** : une connexion coupée ne fait rien perdre, le téléchargement reprend où il en était.
+- **Chercher comme on parle** : tapez « mes défaites avec les Noirs depuis 2024 » dans la recherche. Une ligne *Compris : …* montre ce que Trait64 a lu ; *Filtrer ainsi* l'applique. « Mes » demande un profil.
+- **Enchaîner des recherches…** (*Recherches*) : chaque étape garde, ajoute ou retire des parties, avec le nombre qui reste.
+- **Surveiller un dossier…** (menu *Base*) : les fichiers PGN que l'on y dépose entrent tout seuls dans la bibliothèque.
+- **Annuler le dernier import** (menu *Base*) : les parties ajoutées repartent, les autres restent.
+- **Faire le ménage…** : dates impossibles, résultats manquants, noms en double, parties vides, pas à pas.
+- **Portrait de la base…** : années, résultats, force des joueurs et ouvertures les plus jouées.
+- **Longueur de l'arbre des ouvertures** (*Paramètres*) : 10 à 30 coups. Plus court, la base pèse moins et s'importe plus vite.
 
 ## Études et fichiers
 
@@ -406,6 +417,7 @@ La page *Études* montre l'arborescence de votre dossier de PGN : dossiers à d�
 
 - **Versions d'une étude** (*Accueil → Versions de l’étude…*) : Trait64 garde son état au début de chaque séance. Ouvrir une version remplace l'étude à l'écran ; enregistrez pour la garder, annulez pour revenir.
 - **Actualiser depuis Lichess** : un chapitre venu d'une étude Lichess se complète de ce qui y a été ajouté, sans toucher à vos propres notes.
+- **Image à partager…** : la partie, son bilan ou votre progression, en carré, vertical ou large.
 
 ## Ouvertures et répertoires
 
@@ -439,6 +451,8 @@ La page *Études* montre l'arborescence de votre dossier de PGN : dossiers à d�
 - **Examiner…** (*Mes répertoires*) : en une seule liste, les lignes que le moteur réfute, celles que vous oubliez ou ne jouez jamais, et les réponses qui manquent. *Faire juger par le moteur* continue pendant que vous travaillez, et Trait64 prévient quand une nouvelle version du moteur change d'avis.
 - **Avant la partie** (*Préparer un joueur → Face à mon répertoire*) : dix positions à revoir, celles que cet adversaire a le plus de chances de vous jouer.
 - **Sa fiche FIDE** (*Préparer un joueur → Fiche FIDE*) : sa forme, ses résultats avec chaque couleur et ses derniers tournois, même si ses parties ne sont nulle part.
+- **Apprendre une ligne…** (*Mes répertoires*) : la ligne est montrée coup par coup, puis vous la récitez.
+- **Coups difficiles…** (*Mes répertoires*) : ceux que vous oubliez toujours, réunis.
 
 ## Lire et annoter un livre
 
@@ -491,6 +505,20 @@ Après un mauvais coup dans un puzzle ou une carte, le coup tenté est fléché 
 - **Le seul coup qui tient** (*Calcul de tête*) : une position sous pression, un seul coup la sauve.
 - **Gérer son temps** (*Calcul de tête*) : huit positions et une seule pendule ; le bilan montre où vos secondes sont passées.
 - **Composition** (*Calcul de tête*) : mats directs, aidés et inverses. Les études d'auteurs se jouent contre le moteur dans *Finales à jouer*.
+- **Séries et examen** (*Entraînement*) : composez une série (puzzles, fautes, origine, longueur, niveau, temps) et gardez-la pour la refaire. Un livre d'exercices en PGN se travaille en boucle, toujours dans le même ordre, et chaque tour se compare au précédent.
+- **Examen blanc** : vingt questions de tactique, de calcul, de finale et de stratégie en quarante-cinq minutes, une note sur vingt, et vos notes précédentes.
+- **Erreurs jumelles** : dix positions qui ressemblent à votre dernière erreur, prises dans d'autres parties.
+- **Défenseur** : des positions sous pression, tirées de vos parties quand il y en a ; un seul coup tient.
+- **Défi du club** : les mêmes positions pour tout le monde, dans un fichier. Chacun joue une fois et renvoie le sien ; ouvrez-les l'un après l'autre, le classement se complète.
+- **Dans l'urgence** (*Calcul de tête*) : une faute commise presque sans temps revient, avec les secondes qui vous restaient alors.
+- **Mat en un et demi** et **Remettre dans l'ordre** (*Calcul de tête*) : le coup après lequel tout est mat ; les coups mélangés d'une vraie partie.
+- **Pièces qui s'effacent** (*Partie à l'aveugle*) : l'échiquier disparaît peu à peu au lieu d'un seul coup.
+- **Note et étiquettes d'un puzzle** : ce que vous n'aviez pas vu. Une étiquette devient un thème que l'on retravaille.
+- **Puzzles faits sur Lichess** : récupérez votre historique, les ratés reviennent ici.
+- **Records et temps de travail** : vos meilleurs résultats par exercice, et vos heures semaine par semaine face à votre objectif.
+- **Mon parcours…** : ce qu'il faut savoir à votre niveau, coché avec sa date, une semaine type, vos propres cours et la pause des révisions avant des vacances.
+- **Positions à jouer…** : le cahier de finales, des avantages à convertir et des scénarios (roques opposés, finale de tours) contre le moteur, avec votre record.
+- **Partie modèle** : devinez les coups d'une partie de maître dans une ouverture de votre répertoire.
 
 ## Vos progrès
 
@@ -550,6 +578,17 @@ La page *Profils* réunit sous un seul nom vos comptes Lichess et Chess.com (*Fi
 - **Carnet de tournoi** (*Base → Carnet de tournoi…*) : sommeil, forme, humeur et résultat de chaque ronde, en une minute. Après cinq rondes de chaque côté, il compare vos résultats.
 - **Ma prochaine ronde** (*Ctrl K*) : jour, heure, adversaire ; l'accueil et le widget du téléphone la rappellent, et *Préparer l'adversaire* ouvre sa fiche.
 - **Interclubs** : votre équipe et ses Elo ; Trait64 propose la composition, vérifie l'ordre des échiquiers et tient le score du match et de la saison.
+- **Adversaires** (*Partie → Adversaires…*) : vingt personnages, de 600 à 2600 Elo, chacun avec son style et ses ouvertures favorites ; votre score contre chacun est gardé. *Échelle* : douze échelons, une victoire ouvre le suivant. *Le mois* : un rival à thème qui change le premier de chaque mois, sans connexion.
+- **Imiter un joueur** (même fenêtre) : quelqu'un de votre bibliothèque joue ses propres coups tant que la partie suit les siennes, puis Maia continue à son niveau. Les joueurs d'une fiche de préparation s'affrontent donc avant la vraie ronde.
+- **Partie d'équipe** : deux contre deux, un coup chacun, sans se parler. Maia prend les places vides.
+- **Partie à la voix** : l'échiquier reste vide, vous dites vos coups et Maia annonce les siens. Il faut la voix installée (*Paramètres*).
+- **Partie pédagogique** (fenêtre *Jouer*) : limitez les reprises de coup, et faites noter chaque coup bon, moyen ou mauvais sans la solution. À la fin, le résumé dit ce que chaque reprise vous a évité.
+- **Reprendre contre Maia** (clic droit sur l'échiquier) : la position d'une de vos parties, à jouer contre la force de l'adversaire d'alors.
+- **Jouer avec un ami** (*Partie → Jouer avec un ami…*) : une invitation de trente-deux signes, et vous jouez à distance, avec ou sans pendule, sans compte. Les coups sont chiffrés avec l'invitation et passent par le même relais que l'analyse à plusieurs. Si la connexion tombe, la partie reprend où elle en était.
+- **Correspondance Lichess** (*Jouer sur Lichess*) : vos parties lentes, celles où c'est à vous d'abord, et de nouvelles parties à un ou plusieurs jours par coup.
+- **Variantes** (*Partie → Variantes…*) : Crazyhouse, Atomique, Roi de la colline, Trois échecs, Qui perd gagne, Horde et Course des rois, à deux ou contre Fairy-Stockfish.
+- **Blitz à quatre** : deux échiquiers, deux équipes ; la pièce prise passe au partenaire. Les places libres reviennent à Fairy-Stockfish.
+- **Partie par vote** (*Échiquier partagé*) : le club propose et vote depuis ses téléphones, l'ordinateur ou l'animateur répond.
 
 ## Sauvegardes et mises à jour
 
@@ -580,6 +619,7 @@ Vos données sont dans le dossier indiqué par *Paramètres* ; la bibliothèque 
 | F | Retourner l'échiquier |
 | M | Menace |
 | Ctrl+B / F11 | Échiquier seul / plein écran |
+| F9 | Concentration : sans barres ni messages |
 | Ctrl+L | Taper un coup (« Cf3 », « e4 », « O-O », ou « e2e4 ») puis Entrée |
 | Ctrl+V | Coller une position FEN ou une partie PGN copiée ailleurs : elle s’ouvre sur l’échiquier |
 | Suppr | Supprimer le coup et sa suite |

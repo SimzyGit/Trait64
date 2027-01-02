@@ -2,12 +2,13 @@
 #pragma once
 #include "uci.h"
 #include "chess.hpp"
+#include "pairing.h"
 #include <QTimer>
 #include <memory>
 #include <vector>
 
 namespace t64 {
-// Round-robin engine-vs-engine tournament. Each pairing plays both colours from the
+// Tournoi de moteurs : toutes rondes, un contre tous ou système suisse. Each pairing plays both colours from the
 // same opening; games are adjudicated with the full rules (mate, stalemate, repetition,
 // fifty moves, insufficient material), illegal moves and engine failures lose.
 class Tournament : public QObject {
@@ -19,6 +20,7 @@ class Tournament : public QObject {
     Q_PROPERTY(int total READ total NOTIFY changed)
     Q_PROPERTY(double sprtProgress READ sprtProgress NOTIFY changed)
   public:
+    enum Format { RoundRobin, Gauntlet, Swiss };
     struct Settings {
         int gamesPerPairing = 2; // rounded up to an even number so colours alternate
         int moveTime = 200;      // milliseconds per move
@@ -27,6 +29,8 @@ class Tournament : public QObject {
         // Test SPRT : le premier moteur gagne-t-il au moins `sprtElo` points ? Le match s'arrête
         // dès que la réponse est sûre à 95 %, au lieu d'un nombre de parties fixé d'avance.
         int sprtElo = 0;
+        Format format = RoundRobin; // « un contre tous » : le premier profil
+        int rounds = 0;             // du suisse ; 0 : ce qu'il faut pour départager
     };
     explicit Tournament(QObject *parent = nullptr);
     ~Tournament() override;
@@ -48,7 +52,7 @@ class Tournament : public QObject {
     bool running() const { return running_; }
     QString status() const { return status_; }
     int played() const { return played_; }
-    int total() const { return settings_.sprtElo > 0 ? 0 : int(schedule_.size()); } // 0 : fin inconnue
+    int total() const { return settings_.sprtElo > 0 ? 0 : planned_; } // 0 : fin inconnue
     // Où en est le test, de -1 (rejeté) à 1 (confirmé).
     double sprtProgress() const { return sprt_ / sprtBound; }
   signals:
@@ -63,12 +67,15 @@ class Tournament : public QObject {
         double points = 0;
         int wins = 0, draws = 0, losses = 0;
         bool ready = false;
+        double bye = 0; // points de la ronde sans adversaire
     };
     struct Pairing {
         int white = 0, black = 0;
         QString opening;
     };
     void nextGame();
+    void pair(int a, int b);
+    bool nextRound(); // du suisse ; faux quand il est fini
     void requestMove();
     void onMove(int player, const QString &uci, const QString &fen);
     void finishGame(const QString &result, const QString &termination);
@@ -79,6 +86,8 @@ class Tournament : public QObject {
     chess::Board board_;
     QStringList moves_, san_;
     QString startFen_;
+    std::vector<Round> rounds_;
+    int planned_ = 0, opening_ = 0;
     int played_ = 0, current_ = -1;
     double sprt_ = 0;
     bool running_ = false, inGame_ = false;

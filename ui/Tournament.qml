@@ -8,7 +8,9 @@ TDialog {
     required property var backend
     property var selected: []
     readonly property var tournament: backend.tournament
-    readonly property int pairs: selected.length * (selected.length - 1) / 2
+    readonly property string format: ["roundRobin", "gauntlet", "swiss"][formatBox.currentIndex]
+    readonly property int pairs: format === "gauntlet" ? selected.length - 1 : format === "swiss" ? Math.floor(selected.length / 2) * rounds.value : selected.length * (selected.length - 1) / 2
+    readonly property var written: lines.text.trim() ? backend.readOpeningLines(lines.text) : ({lines: [], bad: []})
     title: qsTr("Tournoi de moteurs")
     width: Math.min(900, parent.width - 32)
     height: Math.min(720, parent.height - 32)
@@ -22,7 +24,7 @@ TDialog {
             width: viewport.availableWidth; spacing: 12
             Label {
                 Layout.fillWidth: true; wrapMode: Text.WordWrap
-                text: qsTr("Toutes rondes entre 2 et 8 profils enregistrés. Chaque paire joue les deux couleurs depuis la même ouverture ; les parties sont ajoutées à la bibliothèque.")
+                text: qsTr("Entre 2 et 8 profils enregistrés. Chaque paire joue les deux couleurs depuis la même ouverture ; les parties sont ajoutées à la bibliothèque.")
             }
             Flow {
                 Layout.fillWidth: true; spacing: 8
@@ -48,6 +50,10 @@ TDialog {
             }
             GridLayout {
                 columns: viewport.availableWidth > 640 ? 4 : 2; columnSpacing: 14; rowSpacing: 8; enabled: !root.tournament.running
+                Label { text: qsTr("Formule") }
+                TComboBox { id: formatBox; objectName: "tournamentFormat"; translateOptions: false; Layout.fillWidth: true; model: [qsTr("Toutes rondes"), qsTr("Le premier contre tous"), qsTr("Système suisse")] }
+                Label { visible: root.format === "swiss"; text: qsTr("Rondes") }
+                TSpinBox { id: rounds; objectName: "tournamentRounds"; visible: root.format === "swiss"; from: 1; to: 15; value: 3; editable: true }
                 Label { text: qsTr("Parties par paire") }
                 TSpinBox { id: games; objectName: "tournamentGames"; from: 2; to: 20; stepSize: 2; value: 2; editable: true }
                 Label { text: qsTr("Temps par coup (ms)") }
@@ -57,7 +63,7 @@ TDialog {
                 Label { text: qsTr("Test SPRT") }
                 TComboBox {
                     id: sprt; objectName: "tournamentSprt"; Layout.fillWidth: true
-                    enabled: root.selected.length === 2
+                    enabled: root.selected.length === 2 && root.format === "roundRobin"
                     readonly property int elo: enabled ? [0, 5, 10, 20, 50][currentIndex] : 0
                     model: [qsTr("Aucun : nombre de parties fixé")].concat([5, 10, 20, 50].map(n => qsTr("Gagne-t-il %1 Elo ?").arg(n)))
                     ToolTip.visible: hovered; ToolTip.delay: 500
@@ -66,9 +72,14 @@ TDialog {
                 TCheckBox {
                     id: useBook; Layout.columnSpan: 2
                     text: qsTr("Ouvertures tirées du livre Polyglot")
-                    enabled: !!root.backend.preferences.bookPath; checked: false
+                    enabled: !!root.backend.preferences.bookPath && !root.written.lines.length; checked: false
                 }
             }
+            Label { text: qsTr("Mes débuts imposés"); font.weight: Font.DemiBold }
+            TTextArea { id: lines; objectName: "tournamentLines"; Layout.fillWidth: true; Layout.preferredHeight: 84 * root.backend.preferences.uiScale; enabled: !root.tournament.running
+                        placeholderText: qsTr("Un début par ligne : 1.e4 c5 2.Nf3 d6") }
+            Label { visible: lines.text.trim() !== ""; Layout.fillWidth: true; wrapMode: Text.WordWrap; color: root.written.bad.length ? root.backend.preferences.caution : palette.placeholderText
+                    text: root.written.bad.length ? qsTr("Illisible : %1").arg(root.written.bad.slice(0, 3).join(" ; ")) : root.backend.counted(qsTr("%1 début(s) compris, joués à tour de rôle avec les deux couleurs.").arg(root.written.lines.length)) }
             Label {
                 color: palette.placeholderText; Layout.fillWidth: true; wrapMode: Text.WordWrap
                 text: sprt.elo ? qsTr("Le match dure aussi longtemps qu’il le faut : de quelques dizaines de parties pour un grand écart à des milliers pour un petit.") : root.pairs > 0 ? controller.counted(qsTr("%1 partie(s), environ %2 min au maximum.").arg(root.pairs * games.value)
@@ -79,7 +90,8 @@ TDialog {
                 TButton {
                     objectName: "startTournament"; text: qsTr("Lancer le tournoi"); accent: true
                     enabled: !root.tournament.running && root.selected.length >= 2 && root.selected.length <= 8
-                    onClicked: root.backend.startTournament(root.selected, games.value, moveTime.value, maxPlies.value, useBook.checked, sprt.elo)
+                    onClicked: root.backend.startTournament(root.selected, games.value, moveTime.value, maxPlies.value, useBook.checked, sprt.elo,
+                                                             {lines: root.written.lines, format: root.format, rounds: rounds.value})
                 }
                 TButton { text: qsTr("Arrêter"); enabled: root.tournament.running; onClicked: root.tournament.stop() }
             }

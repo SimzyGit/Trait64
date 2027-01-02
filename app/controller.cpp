@@ -117,23 +117,28 @@ Controller::Controller(const QString &path, QObject *parent)
                 index = int(list.size()) - 1;
             }
             auto account = list[index].toMap();
-            account["token"] = token;
-            account["play"] = lichessLogin_->scope().contains("board:play");
-            account["arenas"] = lichessLogin_->scope().contains("tournament:write");
+            // La lecture des puzzles a son propre jeton : elle ne retire pas le droit de jouer.
+            const bool puzzles = lichessLogin_->scope() == "puzzle:read";
+            account[puzzles ? "puzzleToken" : "token"] = token;
+            if (!puzzles) {
+                account["play"] = lichessLogin_->scope().contains("board:play");
+                account["arenas"] = lichessLogin_->scope().contains("tournament:write");
+            }
             list[index] = account;
             settings_.setValue("onlineAccounts", list);
             emit accountsChanged();
+            if (puzzles) {
+                fetchPuzzleHistory();
+                return;
+            }
             emit message(
                 tr("Compte Lichess %1 connecté : livre Lichess accessible, parties téléchargées plus vite.")
                     .arg(user));
             syncOnlineAccount(index);
         });
     connect(&lichessPlay_, &t64::LichessPlay::started, this, &Controller::beginLichessGame);
-    connect(&lichessPlay_, &t64::LichessPlay::moved, this, [this](const QString &san) {
-        if (settings_.value("sounds", true).toBool())
-            t64::playSound(t64::soundFor(san.toStdString()), settings_.value("soundTheme", "bois").toString(),
-                           settings_.value("soundVolume", 80).toInt());
-    });
+    connect(&lichessPlay_, &t64::LichessPlay::moved, this, &Controller::soundOnline);
+    endVoiceGame(); // une partie à la voix interrompue par une fermeture
     connect(online_, &t64::OnlineGames::failed, this, [this](const QString &text) {
         updatedStudy_.clear();
         emit busyChanged();
@@ -501,6 +506,8 @@ void Controller::importFinished() {
         r.operation == "reindex" || r.operation == "merge" || r.operation == "combine" ||
         r.operation == "library" || r.operation == "arrange";
     if (!maintenance)
+        rememberImport(r.error.isEmpty() && (r.operation != "resumable" || r.job["status"] == "completed") ? r.count : 0);
+    if (!maintenance)
         importedGames_ = r.error.isEmpty() ? std::max(0, r.count) : 0;
     // Les parties qui viennent d'entrer n'ont pour la plupart aucune balise ECO :
     // sans ce classement, la recherche par ouverture les ignorerait en silence. Avant
@@ -524,8 +531,11 @@ void Controller::importFinished() {
     refresh();
     if (!r.error.isEmpty())
         emit message(r.error, true);
-    else if (r.operation == "library")
+    else if (r.operation == "library") {
+        if (r.job.contains("plies"))
+            db_->readIndexDepth();
         emit message(r.detail);
+    }
     else if (r.operation == "reindex")
         emit message(counted(tr("Index reconstruits pour %1 partie(s).").arg(r.count)));
     else if (r.operation == "combine") {
@@ -801,6 +811,8 @@ void Controller::refresh(bool content) {
         {"playing", playing_ || localGame_},
         {"ruleElo", playRule().isEmpty() ? 0 : playElo()},
         {"engineGame", playing_},
+        {"takeBacksLeft", takeBacksLeft()},
+        {"teamTurn", teamName()},
         {"clockRunning", clockRunning_},
         {"whiteClock", QString("%1:%2").arg(whiteMs_ / 60000).arg((whiteMs_ / 1000) % 60, 2, 10, QChar('0'))},
         {"blackClock", QString("%1:%2").arg(blackMs_ / 60000).arg((blackMs_ / 1000) % 60, 2, 10, QChar('0'))},
@@ -840,6 +852,7 @@ void Controller::refresh(bool content) {
                                 {"tries", 3 - questionTries_}};
          }()},
         {"trainingComplete", trainingComplete_},
+        {"trainingFailed", trainingFailed_},
         {"mistake", trainingMistake_},
         {"repertoireTraining", repertoireExercise_.value("repertoire", 0)},
         {"repertoireShuffled", shuffledTraining_ && !repertoireExercise_.isEmpty()},
@@ -1014,6 +1027,7 @@ void Controller::refresh(bool content) {
     if (!trainingActive())
         comparison_.setPosition(qs(current.fen), positionCommand(), game_.chess960);
     watchPlay();
+    teamTurn();
     if (!togetherCode_.isEmpty())
         QMetaObject::invokeMethod(this, &Controller::followTogether, Qt::QueuedConnection);
 }

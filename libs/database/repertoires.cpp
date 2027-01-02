@@ -488,14 +488,22 @@ Game Database::exportRepertoire(qint64 id, const RepertoireProgress &progress) c
 }
 
 QVariantMap Database::nextRepertoirePosition(qint64 id, bool includeFuture, bool shuffled,
-                                             const QString &except) const {
+                                             const QString &except, const QString &under) const {
     const auto rep = repertoire(id);
     QSqlQuery q(db_);
-    q.prepare("SELECT p.fen,p.due,p.reviews,p.successes,p.interval FROM repertoire_positions p JOIN "
+    // Une branche : la position demandée et tout ce que le répertoire atteint depuis elle.
+    q.prepare(QString(under.isEmpty() ? "" : "WITH RECURSIVE branch(key) AS (SELECT ? UNION SELECT m.target FROM branch b JOIN "
+                                             "repertoire_moves m ON m.repertoire=? AND m.key=b.key) ") +
+              "SELECT p.fen,p.due,p.reviews,p.successes,p.interval FROM repertoire_positions p JOIN "
               "repertoires r ON r.id=p.repertoire WHERE p.repertoire=? AND p.white=r.white AND "
               "EXISTS(SELECT 1 FROM repertoire_moves m WHERE m.repertoire=p.repertoire AND m.key=p.key) "
-              "AND (? OR p.due<=date('now','localtime')) ORDER BY " +
+              "AND (? OR p.due<=date('now','localtime')) " +
+              (under.isEmpty() ? "" : "AND p.key IN (SELECT key FROM branch) ") + "ORDER BY " +
               QString(shuffled ? "p.fen=?,random()" : "p.due,p.reviews,p.key") + " LIMIT 1");
+    if (!under.isEmpty()) {
+        q.addBindValue(key(under));
+        q.addBindValue(id);
+    }
     q.addBindValue(id);
     q.addBindValue(includeFuture || shuffled);
     if (shuffled)
@@ -521,7 +529,8 @@ void Database::reviewRepertoire(qint64 id, const QString &fen, bool success) {
         q.addBindValue(key(fen));
         run(q);
         require(q.next(), "Position d’entraînement introuvable.");
-        const auto next = afterReview(q, success);
+        const int pace = repertoirePace(id);
+        const auto next = afterReview(q, success, pace ? pace / 100. : recallTarget.load());
         q.finish();
         q.prepare("UPDATE repertoire_positions SET due=?,interval=?,stability=?,difficulty=?,reviews=reviews+1,successes=successes+? "
                   "WHERE repertoire=? AND key=?");

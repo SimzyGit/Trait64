@@ -22,6 +22,10 @@ static constexpr int packVersion = 1;
 void Controller::initMistakes() {
     // Un bilan de profil finit une partie toutes les quelques secondes : on relève par lots.
     mistakeTimer_.setSingleShot(true);
+    // Les coups appris se suivent vite : les listes se relisent une fois, à la fin.
+    learnedTimer_.setSingleShot(true);
+    learnedTimer_.setInterval(600);
+    connect(&learnedTimer_, &QTimer::timeout, this, [this] { refreshRepertoires(); });
     connect(&mistakeTimer_, &QTimer::timeout, this, [this] { harvestMistakes(mistakesAnnounced_); });
     connect(&analysisQueue_, &t64::AnalysisQueue::completed, this, [this] {
         if (!mistakeTimer_.isActive())

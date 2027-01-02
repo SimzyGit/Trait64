@@ -28,6 +28,7 @@
 #include "variant.h"
 #include "ui_translator.h"
 #include "updater.h"
+#include "friend_game.h"
 #include "voice_input.h"
 #include <QTemporaryDir>
 #include <QElapsedTimer>
@@ -51,11 +52,13 @@ class QNetworkAccessManager;
 class ElectronicBoard;
 namespace t64 {
 class Simul;
+class Bughouse;
 class Deepening;
 class Playouts;
 }
 #include <QJsonObject>
 class QNetworkReply;
+class QFileSystemWatcher;
 class QTcpServer;
 class QWindow;
 class QTcpSocket;
@@ -301,7 +304,40 @@ class Controller : public QObject {
     Q_INVOKABLE void openRepertoirePosition(qint64 id, const QString &fen);
     Q_INVOKABLE QVariantMap compareRepertoires(qint64 first, qint64 second);
     // `shuffled` : des positions tirées au hasard, sans suivre l'ordre des lignes.
-    Q_INVOKABLE void startRepertoireTraining(qint64 id, bool includeFuture = false, bool shuffled = false);
+    Q_INVOKABLE void startRepertoireTraining(qint64 id, bool includeFuture = false, bool shuffled = false, const QString &under = {});
+    // Sa ligne la moins sue, à lire puis à réciter ; `fromHere` : sous la position affichée.
+    Q_INVOKABLE QVariantMap learnLine(qint64 repertoire, bool fromHere) const;
+    Q_INVOKABLE void learnedMove(qint64 repertoire, const QString &fen, bool success);
+    Q_INVOKABLE QVariantList hardMoves() const;
+    // Le rappel visé de ce répertoire, en %, 0 pour suivre le réglage général.
+    Q_INVOKABLE int repertoirePace(qint64 id) const;
+    Q_INVOKABLE void setRepertoirePace(qint64 id, int target);
+    // ---- Le parcours (course.cpp) ----
+    Q_PROPERTY(QVariantList courses READ courses NOTIFY courseChanged)
+    Q_PROPERTY(QVariantMap reviewPause READ reviewPause NOTIFY courseChanged)
+    Q_PROPERTY(QVariantMap path READ path NOTIFY courseChanged)
+    // {active, left (jours), until}.
+    QVariantMap reviewPause() const;
+    Q_INVOKABLE void pauseReviews(int days); // 0 : reprendre tout de suite
+    Q_INVOKABLE void playModelGame();
+    // Cinq paliers de positions gagnées à convertir : [{tier, won, tries, count, moves, elo}].
+    Q_INVOKABLE QVariantList winningTiers() const;
+    Q_INVOKABLE void playWinning(int tier);
+    // [{name, steps : [{kind (game ou book), title, game ou path et page, done}]}].
+    QVariantList courses() const;
+    void keepCourses(const QVariantList &rows);
+    Q_INVOKABLE void saveCourse(int index, const QString &name); // -1 en crée un, un nom vide l'efface
+    Q_INVOKABLE void addCourseStep(int index, const QVariantMap &step);
+    Q_INVOKABLE void changeCourseStep(int index, int step, const QString &change); // up, done, remove
+    Q_INVOKABLE QString openCourseStep(int index, int step);
+    Q_INVOKABLE QVariantMap courseCandidate(bool book) const;
+    // Le parcours par niveau : {level, marks : {compétence : date}}.
+    QVariantMap path() const;
+    Q_INVOKABLE void setPathLevel(int level);
+    Q_INVOKABLE void tickPath(const QString &skill);
+    // Ce que font en moyenne les joueurs de ce classement (peers.h), et le sien, deviné : {elo, rapid, games}.
+    Q_INVOKABLE QVariantMap peerMarks(bool rapid, int elo) const;
+    Q_INVOKABLE QVariantMap reviewedLevel(int profileIndex) const;
     // Angles morts et pièges d'un répertoire, d'après la bibliothèque ou les parties Lichess
     // des classements donnés.
     Q_INVOKABLE void scanRepertoire(qint64 id, bool online, const QStringList &ratings = {});
@@ -456,6 +492,37 @@ class Controller : public QObject {
     Q_INVOKABLE void continueWoodpecker();
     Q_INVOKABLE void stopWoodpecker();
     Q_INVOKABLE void puzzleHint();
+    // ---- Les séries : {kind, name, themes, source, tag, min, max, moves, missed, count, minutes}
+    Q_INVOKABLE void startSeries(const QVariantMap &wish);
+    Q_INVOKABLE void startExam();
+    Q_INVOKABLE void startTwins(qint64 puzzle = 0); // 0 : la dernière erreur
+    Q_INVOKABLE void skipPuzzle();
+    Q_INVOKABLE void stopSeries();
+    Q_INVOKABLE QVariantList savedSeries() const;
+    Q_INVOKABLE void saveSeries(const QVariantMap &wish);
+    Q_INVOKABLE void removeSeries(const QString &name);
+    // La note et les étiquettes du puzzle affiché ; elles reviennent avec lui.
+    Q_INVOKABLE void notePuzzle(const QString &note, const QString &tags);
+    Q_INVOKABLE QVariantList puzzleTags() const;
+    Q_INVOKABLE void recordExercise(const QString &kind, double score, int total, double seconds);
+    Q_INVOKABLE QVariantList exerciseRecords() const;
+    // Le défi du club : {uuid, title, puzzles, results: [{name, solved, seconds}]}.
+    Q_PROPERTY(QVariantMap challenge READ challenge NOTIFY puzzlesChanged)
+    QVariantMap challenge() const;
+    Q_INVOKABLE void newChallenge(const QString &url, const QString &title, int count, int elo);
+    Q_INVOKABLE void saveChallenge(const QString &url);
+    Q_INVOKABLE void playChallenge(const QString &player);
+    bool openChallenge(const QString &path);
+    Q_INVOKABLE void importWoodpecker(const QString &url);
+    // Les puzzles faits sur Lichess : autorise la lecture si besoin, puis reprend l'historique.
+    Q_INVOKABLE void fetchPuzzleHistory();
+    void keepPuzzleHistory(const QByteArray &lines); // NDJSON de Lichess ; public pour les tests
+    Q_INVOKABLE QVariantMap hurriedQuiz();
+    Q_INVOKABLE QVariantMap mateNetQuiz();
+    Q_INVOKABLE QVariantList mateNet(const QString &fen, const QString &uci) const;
+    // Le temps de travail : l'écran dit où l'on est, le reste se voit tout seul.
+    Q_INVOKABLE void setWorkPlace(const QString &area);
+    Q_INVOKABLE QVariantList workWeeks(int weeks) const;
     void giveStars(int count); // une à trois, en mode enfant
     // Lit un texte à voix haute, dans la langue de l'interface ; vide, il se tait.
     Q_INVOKABLE void say(const QString &text);
@@ -542,7 +609,9 @@ class Controller : public QObject {
     t64::Tournament *tournament() { return &tournament_; }
     // Round-robin between saved engine profiles; finished games go to the library.
     Q_INVOKABLE void startTournament(const QVariantList &indices, int gamesPerPairing, int moveTime,
-                                     int maxPlies, bool bookOpenings, int sprtElo = 0);
+                                     int maxPlies, bool bookOpenings, int sprtElo = 0, const QVariantMap &more = {});
+    // Les lignes écrites, une par ligne (« 1.e4 c5 2.Nf3 »), lues en coups UCI : {lines, bad}.
+    Q_INVOKABLE QVariantMap readOpeningLines(const QString &text) const;
     t64::AnalysisQueue *analysisQueue() { return &analysisQueue_; }
     Q_INVOKABLE void enqueueAnalysis(bool variations = true, int milliseconds = 500);
     // Every game matching the current library filters (main lines), up to `maxGames`.
@@ -903,6 +972,28 @@ class Controller : public QObject {
     QVariantMap playouts() const { return playouts_; }
     Q_INVOKABLE void startPlayouts(int games = 60);
     Q_INVOKABLE void stopPlayouts();
+    // Le blitz à quatre, deux échiquiers et Fairy-Stockfish aux sièges vides.
+    Q_PROPERTY(QObject *bughouse READ bughouse CONSTANT)
+    QObject *bughouse();
+    Q_INVOKABLE QString startBughouse(const QVariantList &people, int level, int minutes);
+    // Les adversaires (app/rivals.cpp) : {people, ladder, month}, chacun avec votre score.
+    Q_PROPERTY(QVariantMap rivals READ rivals NOTIFY rivalsChanged)
+    QVariantMap rivals() const;
+    Q_INVOKABLE void playRival(const QString &key, bool humanWhite, int minutes, int increment);
+    Q_INVOKABLE void imitatePlayer(const QString &name, bool humanWhite, int minutes, int increment);
+    Q_INVOKABLE void resumeAgainstRival(); // la position affichée, contre Maia à la force de l'adversaire
+    Q_INVOKABLE void startTeamGame(const QStringList &names, int elo, int minutes, int increment);
+    Q_INVOKABLE void startVoiceGame(int elo, bool humanWhite, int minutes, int increment);
+    // Après la partie, ce que chaque reprise a évité : [{move, loss}].
+    Q_PROPERTY(QVariantList savedMoves READ savedMoves NOTIFY savedMovesChanged)
+    const QVariantList &savedMoves() const { return savedMoves_; }
+    // Une partie avec un ami, par invitation ; même visage que lichessPlay.
+    Q_PROPERTY(QObject *friendGame READ friendGame CONSTANT)
+    QObject *friendGame();
+    Q_INVOKABLE void inviteFriend(int minutes, int increment, const QString &colour);
+    Q_INVOKABLE void joinFriend(const QString &invitation);
+    Q_INVOKABLE void setFriendName(const QString &name);
+    Q_INVOKABLE void startVote(bool clubWhite, bool engine, int seconds);
     // Rejouer une partie simulée dans une nouvelle étude, ou les ranger toutes dans une base.
     Q_INVOKABLE void openPlayout(int index);
     Q_INVOKABLE void savePlayouts();
@@ -1195,7 +1286,7 @@ class Controller : public QObject {
     t64::LichessPlay *lichessPlay() { return &lichessPlay_; }
     // Prépare le jeu sur Lichess avec le compte autorisé ; faux s'il n'y en a pas encore.
     Q_INVOKABLE bool openLichessPlay();
-    Q_INVOKABLE void analyseLichessGame();
+    Q_INVOKABLE void analyseOnlineGame(bool withFriend = false);
     Q_INVOKABLE bool lichessLoginRunning() const { return lichessLogin_ && lichessLogin_->running(); }
     // Fait entendre un jeu de sons (coup, prise, échec), pour le choisir à l'oreille.
     Q_INVOKABLE void previewSound(const QString &theme);
@@ -1246,6 +1337,26 @@ class Controller : public QObject {
     // Un nom déjà pris remplace la recherche du même nom.
     Q_INVOKABLE void saveSearch(const QString &name, const QVariantMap &search);
     Q_INVOKABLE void removeSearch(int index);
+    // Les recherches gardées, avec leur nombre de parties d'aujourd'hui ; répond par searchCounts.
+    Q_INVOKABLE void countSavedSearches();
+    Q_INVOKABLE void countChain(const QVariantList &steps);
+    // « mes défaites avec les Noirs en 2026 » → {filters, result, query, favorite, parts}.
+    Q_INVOKABLE QVariantMap understandSearch(const QString &text) const;
+    // Le nettoyage guidé et le portrait d'une base ; répondent par odditiesReady, baseReportReady.
+    Q_INVOKABLE void requestOddities();
+    Q_INVOKABLE void fixSwappedDates();
+    Q_INVOKABLE void requestBaseReport(qint64 source);
+    Q_PROPERTY(int undoableImport READ undoableImport NOTIFY importUndoable)
+    int undoableImport() const { return lastImport_.added; }
+    Q_INVOKABLE void undoImport();
+    Q_PROPERTY(QString watchedFolder READ watchedFolder NOTIFY preferencesChanged)
+    QString watchedFolder() const;
+    Q_INVOKABLE void setWatchedFolder(const QString &url); // vide : plus aucun
+    Q_INVOKABLE void readWatchedFolder();
+    Q_INVOKABLE int treePlies() const;
+    Q_INVOKABLE void setTreePlies(int plies);
+    // Lit le texte de la zone au lieu d'un échiquier ; répond par screenText.
+    Q_INVOKABLE void readCaptureText(double x, double y, double width, double height);
     // Retransmissions en direct (Lichess) : list, round, following, error, loading.
     Q_PROPERTY(QVariantMap live READ live NOTIFY liveChanged)
     QVariantMap live() const { return live_; }
@@ -1504,6 +1615,9 @@ class Controller : public QObject {
     void roundPaired(const QString &text); // un nouvel adversaire : la fenêtre se signale
     void togetherChanged();
     void nearbyChanged();
+    void rivalsChanged();
+    void savedMovesChanged();
+    void moveGraded(const QVariantMap &grade); // {move, grade : 0 mauvais, 1 moyen, 2 bon}
     void playoutsChanged();
     void practicalChanged();
     void deepAnalysisChanged();
@@ -1534,6 +1648,7 @@ class Controller : public QObject {
     void notationChanged();
     void importsChanged();
     void repertoiresChanged();
+    void courseChanged();
     // `saved` : l'inverse, les parties perdues un moment et sauvées.
     void wastedWinsReady(int profileIndex, const QVariantList &games, const QVariantList &saved);
     void statsReady(int profileIndex, const QVariantMap &stats);
@@ -1572,6 +1687,12 @@ class Controller : public QObject {
     void nameVariantsChanged();
     void liveChanged();
     void savedSearchesChanged();
+    void searchCounts(const QVariantList &counts);
+    void chainCounted(const QVariantList &counts);
+    void odditiesReady(const QVariantMap &found);
+    void baseReportReady(const QVariantMap &report);
+    void importUndoable(int games);
+    void screenText(const QString &text);
     void tournamentListChanged();
     void librarySummaryChanged();
     void stoykoChanged();
@@ -1582,6 +1703,9 @@ class Controller : public QObject {
     void scoutChanged();
     void spokenAnswer(const QString &uci, const QString &heard); // uci vide : rien de compris
     void studentsChanged();
+    void seriesEnded();
+    void challengeOpened();
+    void exerciseRecorded();
     void homeworkOpened(int index);
     void homeworkReturned(qint64 student);
     void journalChanged();
@@ -1887,6 +2011,8 @@ class Controller : public QObject {
     // Comme probe, mais une position déjà vue répond tout de suite.
     void ask(const QString &fen, std::function<void(const QVariantList &)> done);
     QHash<QString, QVariantList> helpLines_;
+    QString trainedBranch_; // la position dont on ne révise que la suite
+    QTimer learnedTimer_;
     QString coachBefore_, coachAfter_; // la position avant votre coup, puis celle qu'il laisse
     int coachNode_ = 0;
     void watchPlay();
@@ -1905,9 +2031,13 @@ class Controller : public QObject {
     std::shared_ptr<std::atomic_int> formationRun_ = std::make_shared<std::atomic_int>(0);
     QVariantMap novelties_;
     t64::Simul *simul_ = nullptr;
+    t64::Bughouse *bughouse_ = nullptr;
+    t64::FriendGame *friendGame_ = nullptr;
+    bool playingOnline() const; // contre quelqu'un : aucun moteur tant que cela dure
+    void soundOnline(const QString &san);
     QTcpServer *overlay_ = nullptr;
     struct NearbyGuest {
-        QString name, move;
+        QString name, move, uci;
         qint64 seen = 0;
     };
     QTcpServer *nearbyServer_ = nullptr;
@@ -1916,6 +2046,14 @@ class Controller : public QObject {
     std::string nearbyNode_;
     bool nearbyPlaying_ = false, nearbyAnswering_ = false, nearbyHostWhite_ = false;
     bool nearbyWaits() const;
+    bool clubWhite_ = true;
+    int voteSeconds_ = 60;
+    qint64 voteEnds_ = 0;
+    QTimer *voteTimer_ = nullptr;
+    bool voting() const;
+    QVariantList votes() const;
+    void openVote();
+    void closeVote();
     QJsonObject nearbyState(const QString &guest) const;
     void answerNearby(QTcpSocket *socket);
     void nearbyMove(const QString &id, const QString &uci);
@@ -1984,6 +2122,24 @@ class Controller : public QObject {
     QVariantMap rush_; // active, seconds, score, errors, deadline (ms), best
     QList<qint64> rushSeen_;
     QTimer rushTimer_;
+    QVariantMap series_; // celle en cours, puis son bilan
+    QTimer seriesTimer_;
+    QPointer<QNetworkReply> historyReply_;
+    QString workPlace_;
+    QElapsedTimer lastTouch_; // dernière touche, clic ou molette
+    bool seriesActive() const { return series_.value("active").toBool(); }
+    bool seriesStrict() const { return seriesActive() && series_.value("kind") == "exam"; }
+    void beginSeries(const QString &kind, const QString &name, const QList<qint64> &ids, int minutes);
+    void leaveSeries();
+    void tickSeries();
+    void scoreSeries(bool success);
+    void endSeries(const QString &why);
+    void keepChallengeResult(const QVariantMap &report);
+    void writeChallenge(const QString &path, const QVariantMap &sheet) const;
+    void beginWoodpecker(const QVariantList &ids, const QString &theme, const QString &source);
+    void connectLichessPuzzles();
+    void countWork();
+    bool eventFilter(QObject *watched, QEvent *event) override;
     bool rushActive() const { return rush_.value("active").toBool(); }
     void tickRush();
     void endRush(const QString &why);
@@ -2171,6 +2327,42 @@ class Controller : public QObject {
     struct LeagueGame {
         int elo = 0, round = 0;
     } leagueGame_, nextLeague_;
+    // Un adversaire choisi (app/rivals.cpp) : sa force, sa façon de jouer, ses débuts favoris.
+    struct RivalGame {
+        bool active = false;
+        QString key; // où compter le résultat ; vide : nulle part
+        int elo = 0;
+        QString style = QStringLiteral("maia"), rule; // style : « maia », « human » ou « engine »
+        QStringList lines;
+        bool counted = false;
+    } rival_, nextRival_;
+    void beginPlay();
+    void launchRival(RivalGame rival, const QString &name, const QString &event, bool humanWhite, int minutes, int increment,
+                     const std::string &fen = {});
+    QString rivalLine() const;
+    void rivalGameEnded(const QString &result);
+    void spar(const QStringList &names, const QString &name, int elo, bool humanWhite, int minutes, int increment,
+              const QStringList &path);
+    // Deux contre deux, un coup chacun : Blancs 1, Noirs 1, Blancs 2, Noirs 2. Sans nom, Maia.
+    struct TeamGame {
+        bool active = false, moving = false;
+        int elo = 1500;
+        std::array<QString, 4> names;
+        QString asked;
+    } team_;
+    int teamSeat() const;
+    QString teamName() const;
+    void teamTurn();
+    bool voiceGame_ = false;
+    qint64 deafUntil_ = 0;
+    void endVoiceGame();
+    // Les coups repris : la position d'avant, et le coup.
+    std::vector<std::pair<QString, QString>> takenBack_;
+    QVariantList savedMoves_;
+    int takeBackRun_ = 0;
+    int takeBacksLeft() const;
+    void weighTakeBacks();
+    void weighTakeBack(size_t index);
     void saveLeague(const QVariantMap &league);
     void fillLeague(const QVariantMap &previous, QVariantMap me, int centre);
     void leagueGameEnded(const QString &result);
@@ -2294,7 +2486,7 @@ class Controller : public QObject {
         bool running = false;
         std::function<void()> next;
     };
-    std::array<Sheet, 13> sheets_;
+    std::array<Sheet, 24> sheets_;
     void readSheet(int sheet, std::function<QVariantMap(t64::Database &)> read, std::function<void(QVariantMap)> deliver);
     int terrainAsked_ = 0, endingAsked_ = 0;
     std::shared_ptr<std::atomic_bool> endingStop_ = std::make_shared<std::atomic_bool>(false);
@@ -2419,6 +2611,17 @@ class Controller : public QObject {
     bool threatActive() const { return analysis_ && threatNode_ == node_; }
     QVariantMap shownPuzzles_;
     // Relève une seule fois les anciens réglages par défaut qui bridaient le moteur.
+    struct ImportSpan {
+        std::pair<qint64, qint64> before, after;
+        int added = 0;
+    };
+    std::pair<qint64, qint64> importBefore_;
+    ImportSpan lastImport_; // ce que « Annuler le dernier import » défera
+    void rememberImport(int added);
+    QVariantMap searchStep(const QVariantMap &saved) const;
+    QPointer<QFileSystemWatcher> folderWatcher_;
+    QTimer folderTimer_;
+    void watchFolder();
     void importFinished();
     void linesArrived(const QVariantList &lines);
     void unleashEngineOnce();

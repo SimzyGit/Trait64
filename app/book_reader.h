@@ -48,6 +48,7 @@ class BookReader final : public QObject {
     QVariantList recent() const;
 
     void open(const QString &path);
+    void openAt(const QString &path, int page);
     // Une capture d'écran à montrer, par « image://book/screen/<n> ».
     void holdScreen(const QImage &image);
     QImage heldScreen() const;
@@ -108,6 +109,7 @@ class BookReader final : public QObject {
     void changeNotes(const std::function<void()> &change);
     std::shared_ptr<BookShelf> shelf_;
     QFutureWatcher<Opened> opening_;
+    int wanted_ = -1; // la page demandée par openAt, sinon celle où l'on s'était arrêté
     QFutureWatcher<Found> seeking_;
     QFutureWatcher<QVariantList> searching_;
     QFutureWatcher<QString> exporting_; // l'erreur, vide si tout va bien

@@ -24,9 +24,13 @@ TDialog {
         onAccepted:{root.backend.setPreference("soundTheme",selectedFolder.toString());root.backend.previewSound(root.backend.preferences.soundTheme)}
         onRejected:soundTheme.currentIndex=Qt.binding(function(){return soundTheme.shown})}
     Native.FolderDialog {id: customFolder;title:qsTr("Dossier contenant les 12 pièces SVG");onAccepted:root.backend.importPieceSet(selectedFolder.toString())}
+    function search(words) { open(); finder.text = words }
+    ColumnLayout {
+    anchors.fill: parent; spacing: 10
+    SettingsFinder { id: finder; view: appearanceScroll; Layout.fillWidth: true }
     ScrollView {
         id:appearanceScroll
-        anchors.fill: parent;contentWidth: availableWidth;clip:true
+        Layout.fillWidth: true; Layout.fillHeight: true;contentWidth: availableWidth;clip:true
         ColumnLayout {
             width: appearanceScroll.availableWidth;spacing:16
             Label {text:qsTr("Interface");font.bold:true}
@@ -212,5 +216,6 @@ TDialog {
             TButton {text:qsTr("Rétablir l’apparence par défaut");onClicked:root.backend.resetAppearance()}
             Label {text:qsTr("Pièces : C. M. L. Burnett et A. Hernandez Marroquin (GPL-2.0+), Maurizio Monge (MIT), therealqtpi (AGPL-3.0+). Sons Lichess : Enigmahack (AGPL-3.0+), sons PyChess et XBoard : leurs auteurs (GPL-3.0+). Les choix sont enregistrés automatiquement.");wrapMode:Text.WordWrap;Layout.fillWidth:true;font.pixelSize:Math.round(10*controller.preferences.textScale);opacity:.7}
         }
+    }
     }
 }

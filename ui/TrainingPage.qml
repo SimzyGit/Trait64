@@ -125,17 +125,17 @@ ScrollView {
                 readonly property var rows: [
                     {title: qsTr("Tactique et calcul"), icon: "puzzle", text: qsTr("Trouver le coup, et le voir venir de loin."), items: [
                         {name: "openPuzzles", text: qsTr("Puzzles"), open: "puzzles"}, {name: "openMates", text: qsTr("Mats types"), open: "mates"},
-                        {name: "openMind", text: qsTr("Calcul de tête"), open: "mind"}, {name: "openStoyko", text: qsTr("Exercice de Stoyko"), open: "stoyko"}]},
+                        {name: "openSeries", text: qsTr("Séries et examen"), open: "series"}, {name: "openMind", text: qsTr("Calcul de tête"), open: "mind"}, {name: "openStoyko", text: qsTr("Exercice de Stoyko"), open: "stoyko"}]},
                     {title: qsTr("Ouvertures"), icon: "openings", text: qsTr("Retenir ses lignes et les reconnaître."), items: [
-                        {name: "openRepertoires", text: qsTr("Réviser un répertoire"), open: "repertoires"}, {name: "openOpeningQuiz", text: qsTr("Quelle ouverture ?"), open: "openingQuiz"},
+                        {name: "openRepertoires", text: qsTr("Réviser un répertoire"), open: "repertoires"}, {name: "openHardMoves", text: qsTr("Coups difficiles"), open: "hard"}, {name: "openOpeningQuiz", text: qsTr("Quelle ouverture ?"), open: "openingQuiz"},
                         {name: "openCard", text: qsTr("Créer une carte"), open: "card"}]},
                     {title: qsTr("Stratégie et finales"), icon: "endgame", text: qsTr("Comprendre les plans, puis conclure."), items: [
-                        {name: "openLessons", text: qsTr("Leçons"), open: "lessons"}, {name: "openFormations", text: qsTr("Structures de pions"), open: "formations"},
+                        {name: "openPath", text: qsTr("Mon parcours"), open: "path"}, {name: "openLessons", text: qsTr("Leçons"), open: "lessons"}, {name: "openModelGame", text: qsTr("Une partie modèle de vos ouvertures"), open: "model"}, {name: "openFormations", text: qsTr("Structures de pions"), open: "formations"},
                         {name: "openEndgames", text: qsTr("Positions à jouer"), open: "endgames"}]},
                     {title: qsTr("Jeux et suivi"), icon: "trophy", text: qsTr("Cinq minutes pour garder la main."), items: [
                         {name: "openCoordinates", text: qsTr("Coordonnées"), open: "coordinates"}, {name: "openGuessElo", text: qsTr("Devinez l’Elo"), open: "guessElo"},
                         {name: "openTuring", text: qsTr("Humain ou machine ?"), open: "turing"},
-                        {name: "openChallenges", text: qsTr("Défis de l’échiquier"), open: "challenges"}, {name: "openActivity", text: qsTr("Mon activité"), open: "activity"}]}]
+                        {name: "openChallenges", text: qsTr("Défis de l’échiquier"), open: "challenges"}, {name: "openRecords", text: qsTr("Records et temps de travail"), open: "records"}, {name: "openActivity", text: qsTr("Mon activité"), open: "activity"}]}]
                 model: rows.length
                 Panel {
                     id: family

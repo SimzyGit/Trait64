@@ -43,6 +43,9 @@ void Controller::installVoice() {
 }
 
 void Controller::playSpoken(const QString &text) {
+    // La voix de l'application sort des haut-parleurs et revient par le micro : ce n'est pas un coup.
+    if (QDateTime::currentMSecsSinceEpoch() < deafUntil_)
+        return;
     if (!dictated_.isEmpty()) {
         emit spokenAnswer(QString::fromStdString(t64::moveFromSpeech(t64::checkedBoard(dictated_.toStdString()), text.toStdString(),
                                                                      translator_->language().toStdString())),
@@ -53,6 +56,8 @@ void Controller::playSpoken(const QString &text) {
                                          translator_->language().toStdString(), game_.chess960);
     if (uci.empty()) {
         emit message(tr("Coup non compris : « %1 »").arg(text));
+        if (voiceGame_)
+            say(tr("Je n’ai pas compris ce coup."));
         return;
     }
     move(QString::fromStdString(uci));
@@ -75,6 +80,7 @@ void Controller::say(const QString &text) {
     // Un coup en chasse un autre : on ne laisse pas une file d'annonces en retard.
     speech->stop();
     speech->say(text);
+    deafUntil_ = QDateTime::currentMSecsSinceEpoch() + 700 + 75 * text.size();
 #else
     Q_UNUSED(text);
 #endif

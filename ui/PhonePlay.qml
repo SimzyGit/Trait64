@@ -79,6 +79,12 @@ PhonePage {
         onActivated: root.backend.setPreference("playRule", rules[currentIndex])
     }
     TCheckBox { objectName: "phoneCoach"; Layout.fillWidth: true; Layout.preferredWidth: 0; text: qsTr("Le coach me prévient des gaffes"); checked: root.prefs.playCoach; onToggled: root.backend.setPreference("playCoach", checked) }
+    TCheckBox { objectName: "phoneFeedback"; Layout.fillWidth: true; Layout.preferredWidth: 0; text: qsTr("Noter chaque coup : bon, moyen ou mauvais, sans la solution"); checked: root.prefs.playFeedback; onToggled: root.backend.setPreference("playFeedback", checked) }
+    RowLayout {
+        spacing: 8
+        Label { text: qsTr("Reprises de coup") }
+        TComboBox { objectName: "phoneTakeBacks"; model: [qsTr("Sans limite"), qsTr("Aucune"), "1", "2", "3", "4", "5"]; currentIndex: root.prefs.playTakeBacks + 1; onActivated: root.backend.setPreference("playTakeBacks", currentIndex - 1) }
+    }
     TCheckBox { id: fromHere; Layout.fillWidth: true; Layout.preferredWidth: 0; text: qsTr("Partir de la position affichée") }
     TButton { objectName: "phoneStartGame"; Layout.fillWidth: true; accent: true; implicitHeight: 50; enabled: !root.busy && !!root.prefs.enginePath; text: qsTr("Jouer"); onClicked: root.start(1) }
     TButton { Layout.fillWidth: true; visible: root.busy; text: qsTr("Revenir à la partie en cours"); onClicked: root.shell.page = 2 }

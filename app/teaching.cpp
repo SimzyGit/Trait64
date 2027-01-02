@@ -126,6 +126,8 @@ QVariantList Controller::homeworkTodo() const { return settings_.value("homework
 
 void Controller::openHomework(const QString &url) {
     try {
+        if (openChallenge(localPath(url)))
+            return; // un défi du club : le même genre de fichier, pour tout le monde
         const auto sheet = readHomework(localPath(url));
         const auto uuid = sheet["uuid"].toString();
         if (sheet["format"] == "trait64-answers") {

@@ -232,13 +232,21 @@ void windows(Controller &c, const QString &data) {
         check(dialog && dialog->property("visible").toBool(), name);
         return dialog;
     };
-    for (const char *name : {"formationsDialog", "eloCalculator", "ownAnalysis", "simulDialog", "leagueDialog", "overlayDialog", "noveltiesDialog", "sheetDialog", "portableDialog"}) {
+    for (const char *name : {"formationsDialog", "eloCalculator", "ownAnalysis", "simulDialog", "leagueDialog", "overlayDialog", "noveltiesDialog", "sheetDialog", "portableDialog", "seriesDialog", "recordsDialog"}) {
         auto *dialog = open(name);
         QTest::qWait(600);
         shot(name);
         QMetaObject::invokeMethod(dialog, "close");
     }
     auto *endgames = open("endgamesDialog");
+    {
+        auto *bilan = open("seriesDialog");
+        QMetaObject::invokeMethod(bilan, "showReport");
+        shot("serie-bilan");
+        QMetaObject::invokeMethod(bilan, "showChallenge");
+        shot("serie-defi");
+        QMetaObject::invokeMethod(bilan, "close");
+    }
     for (const int tab : {0, 1, 3}) {
         QMetaObject::invokeMethod(endgames, "openAt", Q_ARG(QVariant, tab));
         shot("positions" + QString::number(tab));
@@ -323,6 +331,22 @@ void windows(Controller &c, const QString &data) {
             QMetaObject::invokeMethod(drill, "play", Q_ARG(QVariant, "a1a1"));
         check(drill->property("answered").toBool() && !drill->property("advice").toString().isEmpty(), "The clock ends with advice");
         shot("pendule-bilan");
+        // Le filet de mat, puis les coups remis dans l'ordre.
+        drill = page("MindNet.qml");
+        check(drill && drill->property("ready").toBool(), "A mate in one and a half is set");
+        QMetaObject::invokeMethod(drill, "play", Q_ARG(QVariant, drill->property("quiz").toMap()["answers"].toStringList().value(0).left(4)));
+        check(drill->property("correct").toBool() && mind->property("score").toInt() == 1, "The key scores");
+        shot("filet");
+        drill = page("MindOrder.qml");
+        check(drill && drill->property("ready").toBool(), "A game is shuffled");
+        shot("ordre");
+        const int moves = int(drill->property("steps").toList().size());
+        for (int i = 0; i < moves; ++i)
+            QMetaObject::invokeMethod(drill, "place", Q_ARG(QVariant, i));
+        check(drill->property("answered").toBool() && drill->property("slips").toInt() == 0, "The moves are back in order");
+        shot("ordre-juste");
+        page("MindHurry.qml");
+        shot("urgence");
         // Une composition : la solution annoncée, jouée, mate bien.
         drill = page("MindComposition.qml");
         check(drill && drill->property("ready").toBool(), "A problem is set");
@@ -533,6 +557,132 @@ void playHelp(Controller &c) {
     c.stopPlaying();
 }
 
+// ---- Séries, examen, défi du club, carnet de records ----
+static void solve(Controller &c) {
+    const auto solution = c.puzzles()["current"].toMap()["solution"].toString();
+    c.move(solution.isEmpty() ? "d1d8" : solution.section(' ', 0, 0));
+}
+static void series(Controller &c, const QString &folder) {
+    const auto path = folder + "/serie.csv";
+    QFile csv(path);
+    check(csv.open(QIODevice::WriteOnly), "The bank for the series is written");
+    csv.write("PuzzleId,FEN,Moves,Rating,RatingDeviation,Popularity,NbPlays,Themes,GameUrl,OpeningTags\n");
+    const char *themes[]{"fork", "endgame", "quietMove", "long"};
+    // La même idée, avec d'autres pions : quarante positions différentes.
+    for (int i = 0; i < 40; ++i) {
+        QString sixth;
+        for (int file = 0, mask = i + 1; file < 8; ++file) {
+            sixth += file != 3 && (mask & 1) ? "p" : "1"; // la colonne d reste ouverte à la tour
+            if (file != 3)
+                mask >>= 1;
+        }
+        csv.write(QString("s%1,r5k1/5ppp/%2/8/8/8/5PPP/3R2K1 b - - 0 1,a8a7 d1d8,%3,75,95,1000,%4 mateIn1,u,\n")
+                      .arg(i).arg(sixth).arg(1300 + 10 * i).arg(themes[i % 4]).toUtf8());
+    }
+    csv.write("m1,k1K5/pp6/1P1b4/8/8/8/8/R7 b - - 0 1,d6b8 a1a6 b7a6 b6b7,1500,75,95,1000,mateIn2,u,\n");
+    csv.close();
+    c.importPuzzles(path, 100, 0, 0);
+    check(until([&] { return !c.busy(); }) && c.puzzles()["total"].toInt() == 41, "The bank is imported");
+
+    QSignalSpy ended(&c, &Controller::seriesEnded);
+    c.startSeries({{"kind", "custom"}, {"name", "Fourchettes"}, {"themes", QStringList{"fork"}}, {"min", 1300}, {"max", 1700}, {"count", 3}});
+    auto run = c.puzzles()["series"].toMap();
+    check(run["active"].toBool() && run["count"].toInt() == 3 && !run.contains("ids"), "A composed series starts without giving its list away");
+    const double rating = c.puzzles()["rating"].toDouble();
+    solve(c);
+    check(c.puzzles()["series"].toMap()["solved"].toInt() == 1 && c.state()["trainingComplete"].toBool(), "A solved puzzle counts");
+    c.nextPuzzle();
+    c.skipPuzzle();
+    check(until([&] { return !c.state()["trainingComplete"].toBool(); }, 3000), "Skipping brings the next position");
+    c.notePuzzle("La dernière rangée", "rangée, à revoir");
+    check(c.puzzles()["current"].toMap()["own"].toMap()["note"].toString() == "La dernière rangée", "A note stays with its puzzle");
+    check(c.puzzleTags().size() == 2, "The tags are listed");
+    solve(c);
+    check(until([&] { return ended.size() == 1; }, 3000), "The series ends by itself");
+    run = c.puzzles()["series"].toMap();
+    check(!run["active"].toBool() && run["solved"].toInt() == 2 && run["results"].toList().size() == 3, "The report keeps every answer");
+    check(c.puzzles()["rating"].toDouble() == rating, "A series leaves the rating alone");
+    check(!c.state()["training"].toBool(), "The board is given back after a series");
+    c.startSeries({{"kind", "custom"}, {"tag", "rangée"}, {"count", 5}});
+    check(c.puzzles()["series"].toMap()["count"].toInt() == 1, "A tag makes a series");
+    c.stopSeries();
+    check(ended.size() == 1, "A series left untouched has no report");
+
+    c.startTwins();
+    run = c.puzzles()["series"].toMap();
+    check(run["kind"].toString() == "twins" && run["count"].toInt() == 10, "The last mistake finds its twins");
+    c.stopSeries();
+
+    c.startExam();
+    run = c.puzzles()["series"].toMap();
+    check(run["kind"].toString() == "exam" && run["count"].toInt() == 20 && run["remaining"].toInt() > 2600, "The exam has twenty positions and its clock");
+    c.puzzleHint();
+    c.revealCard();
+    check(!c.state()["trainingComplete"].toBool(), "No hint and no solution at the exam");
+    const auto first = c.puzzles()["current"].toMap()["id"].toLongLong();
+    c.move("g1f1");
+    check(until([&] { return c.puzzles()["current"].toMap()["id"].toLongLong() != first; }, 3000), "One answer only: the exam moves on");
+    solve(c);
+    check(until([&] { return c.puzzles()["series"].toMap()["index"].toInt() == 2; }, 3000), "The second answer counts");
+    c.stopSeries();
+    run = c.puzzles()["series"].toMap();
+    check(run["sections"].toList().size() == 4 && run["sections"].toList()[0].toMap()["solved"].toInt() == 1, "The exam marks each part");
+
+    c.saveSeries({{"name", "Ma série"}, {"count", 15}, {"themes", QStringList{"fork"}}});
+    c.saveSeries({{"name", "Ma série"}, {"count", 25}});
+    check(c.savedSeries().size() == 1 && c.savedSeries()[0].toMap()["count"].toInt() == 25, "A series saved twice replaces itself");
+    c.removeSeries("Ma série");
+    check(c.savedSeries().isEmpty(), "A saved series can go");
+
+    const auto sheet = QUrl::fromLocalFile(folder + "/defi.t64d").toString();
+    QSignalSpy opened(&c, &Controller::challengeOpened);
+    c.newChallenge(sheet, "Défi de janvier", 5, 1500);
+    check(c.challenge()["puzzles"].toList().size() == 5, "A club challenge is drawn");
+    c.playChallenge("Alice");
+    for (int i = 0; i < 5; ++i) {
+        solve(c);
+        if (i < 4)
+            c.nextPuzzle();
+    }
+    check(until([&] { return c.challenge()["results"].toList().size() == 1; }, 3000), "The result joins the challenge");
+    check(c.challenge()["results"].toList()[0].toMap()["solved"].toInt() == 5, "Five out of five");
+    c.playChallenge("alice");
+    check(!c.puzzles()["series"].toMap()["active"].toBool(), "One attempt each");
+    c.saveChallenge(sheet);
+    c.openHomework(sheet);
+    check(opened.size() == 1 && c.challenge()["results"].toList().size() == 1, "The file comes back without doubling its results");
+
+    QFile book(folder + "/livre.pgn");
+    check(book.open(QIODevice::WriteOnly), "The exercise book is written");
+    book.write("[Event \"1\"]\n[FEN \"6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1\"]\n[SetUp \"1\"]\n\n1. Rd8# *\n\n"
+               "[Event \"2\"]\n\n1. e4 e5 *\n\n");
+    book.close();
+    c.importWoodpecker(QUrl::fromLocalFile(book.fileName()).toString());
+    check(c.state()["training"].toBool(), "A book of positions becomes a set to repeat");
+    c.finishTraining();
+
+    c.keepPuzzleHistory("{\"date\":1700000000000,\"win\":false,\"puzzle\":{\"id\":\"AbCd1\",\"rating\":1444,\"themes\":[\"fork\"],"
+                        "\"fen\":\"6k1/p4ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1\",\"solution\":[\"d1d8\"]}}\nrien\n");
+    const auto total = c.puzzles()["total"].toInt();
+    c.keepPuzzleHistory("{\"date\":1700000000000,\"win\":false,\"puzzle\":{\"id\":\"AbCd1\",\"rating\":1444,\"themes\":[\"fork\"],"
+                        "\"fen\":\"6k1/p4ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1\",\"solution\":[\"d1d8\"]}}\n");
+    check(c.puzzles()["total"].toInt() == total, "The Lichess history is not read twice");
+
+    const auto net = c.mateNetQuiz();
+    check(net["answers"].toStringList() == QStringList{"a1a6"}, "A mate in one and a half has its key");
+    const auto lines = c.mateNet(net["fen"].toString(), "a1a6");
+    check(lines.size() >= 5 && std::ranges::all_of(lines, [](const QVariant &l) { return !l.toMap()["mate"].toString().isEmpty(); }), "Every defence is mated");
+    const auto hole = c.mateNet(net["fen"].toString(), "a1a5");
+    check(std::ranges::any_of(hole, [](const QVariant &l) { return l.toMap()["mate"].toString().isEmpty(); }), "A wrong key leaves a way out");
+
+    c.recordExercise("mind:MindOrder", 2, 4, 40);
+    c.recordExercise("mind:MindOrder", 4, 4, 30);
+    const auto records = c.exerciseRecords();
+    const auto order = std::ranges::find_if(records, [](const QVariant &r) { return r.toMap()["kind"] == "mind:MindOrder"; });
+    check(order != records.end() && (*order).toMap()["best"].toInt() == 100 && (*order).toMap()["count"].toInt() == 2, "The records keep the best session");
+    check(c.workWeeks(12).size() == 12, "Twelve weeks of work are shown");
+}
+
 int trainingChecks(const QString &folder) {
     Controller c(folder + "/entrainement");
     c.setPreference("reviewAfterGame", false);
@@ -549,6 +699,7 @@ int trainingChecks(const QString &folder) {
     }
     overlay(c);
     sheet(c);
+    series(c, folder);
     club(c, folder);
     simul(c, qEnvironmentVariable("T64_STOCKFISH"));
     novelties(c);

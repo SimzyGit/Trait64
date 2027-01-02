@@ -23,10 +23,12 @@ TECHNICAL = {"reason", "known", "title", "ok", "PNG", "Smoke: save/load mismatch
 SOURCES = {
     "app/*.cpp": (
         r'\btr\("((?:[^"\\]|\\.)*)"\s*[,)]',
+        r'QT_TRANSLATE_NOOP\("\w+",\s*"((?:[^"\\]|\\.)*)"\)',
         # Le texte d'une exception part tel quel vers l'affichage, qui le traduit.
         r'runtime_error\("((?:[^"\\]|\\.)*)"\)',
         r'require\([^;]*?,\s*"((?:[^"\\]|\\.)*)"\s*\)',
     ),
+    "libs/content/*.cpp": (r'\btr\("((?:[^"\\]|\\.)*)"\s*[,)]',),
     "libs/updates/*.cpp": (r'\bfail\("((?:[^"\\]|\\.)*)"\)', r'message_ = "((?:[^"\\]|\\.)*)";', r'runtime_error\("((?:[^"\\]|\\.)*)"\)'),
     # qsTr("Annuler", "coup") : la clé devient « Annuler|coup ».
     "ui/*.qml": (r'qsTr\("((?:[^"\\]|\\.)*)"(?:\s*,\s*"([^"]*)")?\)',),

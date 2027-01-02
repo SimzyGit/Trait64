@@ -102,6 +102,7 @@
     $("say").textContent = !name || state.mode === "watch" ? w[3]
       : state.mode === "duel" ? (state.legal ? w[6] : !race.length ? w[13] : state.errors >= 3 ? w[14] : state.left ? w[13] : w[15])
       : state.mode === "ask" ? (state.move ? w[5] + state.move : w[4])
+      : state.mode === "vote" ? (state.move ? w[5] + state.move : state.legal ? w[4] : state.game ? w[7] : w[8]) + (state.left ? " " + state.left + " s" : "")
       : state.seat === "taken" ? w[10] : state.seat === "free" ? ""
       : state.game ? (state.legal ? w[6] : w[7]) : state.result !== "*" ? w[9] + state.result : w[8];
   }

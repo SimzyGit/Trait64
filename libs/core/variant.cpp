@@ -80,6 +80,8 @@ bool attacked(const Position &p, int sq, bool byWhite) {
 // L'échec au sens de la variante : en Atomique, deux rois qui se touchent ne sont jamais
 // en échec (prendre le roi adverse ferait sauter le sien).
 bool kingInCheck(Kind k, const Position &p, bool isWhite) {
+    if (k == Kind::Antichess)
+        return false; // le roi se prend comme le reste
     const int own = kingSquare(p, isWhite);
     if (own < 0)
         return false;
@@ -109,8 +111,10 @@ void pseudoMoves(Kind k, const Position &p, std::vector<Move> &out) {
             const int dir = us ? 1 : -1, last = us ? 7 : 0;
             auto add = [&](int to) {
                 if (to / 8 == last)
-                    for (const char promo : {'q', 'r', 'b', 'n'})
-                        out.push_back({from, to, promo, 0});
+                    for (const char promo : {'q', 'r', 'b', 'n', 'k'}) {
+                        if (promo != 'k' || k == Kind::Antichess)
+                            out.push_back({from, to, promo, 0});
+                    }
                 else
                     out.push_back({from, to, 0, 0});
             };
@@ -118,7 +122,8 @@ void pseudoMoves(Kind k, const Position &p, std::vector<Move> &out) {
             if (one >= 0 && !p.board[one]) {
                 add(one);
                 const int two = at(f, r + 2 * dir);
-                if (r == (us ? 1 : 6) && two >= 0 && !p.board[two])
+                // La horde part aussi de la première rangée, d'où un pion avance de deux cases.
+                if ((r == (us ? 1 : 6) || (k == Kind::Horde && us && r == 0)) && two >= 0 && !p.board[two])
                     out.push_back({from, two, 0, 0});
             }
             for (const int df : {-1, 1}) {
@@ -224,7 +229,7 @@ Position apply(Kind k, const Position &p, const Move &m) {
             }
         }
         resetClock = kind(piece) == 'P' || captured >= 0;
-        n.enPassant = kind(piece) == 'P' && std::abs(m.to - m.from) == 16 ? (m.to + m.from) / 2 : -1;
+        n.enPassant = kind(piece) == 'P' && std::abs(m.to - m.from) == 16 && m.from / 8 == (us ? 1 : 6) ? (m.to + m.from) / 2 : -1;
     }
     if (m.from < 0)
         n.enPassant = -1;
@@ -270,10 +275,31 @@ Outcome variantEnd(Kind k, const Position &p) {
             if (p.checksLeft[side] <= 0)
                 return {true, side == 0 ? 1 : -1, "trois échecs"};
         break;
+    case Kind::Antichess:
+    case Kind::Horde:
+        for (const bool side : {true, false})
+            if (std::ranges::none_of(p.board, [side](char c) { return c && white(c) == side; }))
+                return k == Kind::Antichess ? Outcome{true, side ? 1 : -1, "plus de pièces"} : Outcome{true, side ? -1 : 1, "horde prise"};
+        break;
+    case Kind::RacingKings: {
+        const bool first = kingSquare(p, true) / 8 == 7, second = kingSquare(p, false) / 8 == 7;
+        if (first && second)
+            return {true, 0, "arrivée"};
+        if (second)
+            return {true, -1, "arrivée"};
+        if (first && p.whiteToMove) // les Noirs ont eu leur dernier coup
+            return {true, 1, "arrivée"};
+        break;
+    }
     case Kind::Crazyhouse:
         break;
     }
     return {};
+}
+// Le roi blanc est arrivé et les Noirs, au trait, ne peuvent plus l'égaler.
+bool raceLost(Kind k, const Position &p, const std::vector<Move> &moves) {
+    return k == Kind::RacingKings && !p.whiteToMove && kingSquare(p, true) / 8 == 7 &&
+           std::ranges::none_of(moves, [&p](const Move &m) { return p.board[m.from] == 'k' && m.to / 8 == 7; });
 }
 } // namespace
 
@@ -287,12 +313,18 @@ std::string uciName(Kind kind) {
         return "3check";
     case Kind::Atomic:
         return "atomic";
+    case Kind::Antichess:
+        return "antichess";
+    case Kind::Horde:
+        return "horde";
+    case Kind::RacingKings:
+        return "racingkings";
     }
     return "chess";
 }
 
 bool fromName(const std::string &name, Kind &kind) {
-    for (const auto k : {Kind::Crazyhouse, Kind::KingOfTheHill, Kind::ThreeCheck, Kind::Atomic})
+    for (const auto k : allKinds)
         if (uciName(k) == name) {
             kind = k;
             return true;
@@ -310,6 +342,12 @@ std::string Move::uci() const {
 }
 
 Position startPosition(Kind kind) {
+    if (kind == Kind::Antichess)
+        return parseFen(kind, std::string(startFen) + " w - - 0 1");
+    if (kind == Kind::Horde)
+        return parseFen(kind, "rnbqkbnr/pppppppp/8/1PP2PP1/PPPPPPPP/PPPPPPPP/PPPPPPPP/PPPPPPPP w kq - 0 1");
+    if (kind == Kind::RacingKings)
+        return parseFen(kind, "8/8/8/8/8/8/krbnNBRK/qrbnNBRQ w - - 0 1");
     return parseFen(kind, std::string(startFen) + (kind == Kind::Crazyhouse ? "[]" : "") + " w KQkq - " +
                               (kind == Kind::ThreeCheck ? "3+3 " : "") + "0 1");
 }
@@ -389,7 +427,7 @@ Position parseFen(Kind kind, const std::string &fen) {
         p.halfmove = std::stoi(rest[0]);
     if (rest.size() > 1)
         p.fullmove = std::max(1, std::stoi(rest[1]));
-    if (kingSquare(p, true) < 0 || kingSquare(p, false) < 0)
+    if (kind != Kind::Antichess && ((kind != Kind::Horde && kingSquare(p, true) < 0) || kingSquare(p, false) < 0))
         throw std::invalid_argument("roi manquant");
     return p;
 }
@@ -452,6 +490,12 @@ std::vector<Move> legalMoves(Kind k, const Position &p) {
     std::vector<Move> pseudo, legal;
     pseudoMoves(k, p, pseudo);
     const bool us = p.whiteToMove;
+    if (k == Kind::Antichess) {
+        const auto takes = [&p](const Move &m) { return p.board[m.to] || (m.to == p.enPassant && kind(p.board[m.from]) == 'P'); };
+        if (std::ranges::any_of(pseudo, takes))
+            std::erase_if(pseudo, [&](const Move &m) { return !takes(m); });
+        return pseudo;
+    }
     for (const auto &m : pseudo) {
         const auto next = apply(k, p, m);
         if (k == Kind::Atomic) {
@@ -462,7 +506,7 @@ std::vector<Move> legalMoves(Kind k, const Position &p) {
                 continue;
             }
         }
-        if (!kingInCheck(k, next, us))
+        if (!kingInCheck(k, next, us) && !(k == Kind::RacingKings && kingInCheck(k, next, !us)))
             legal.push_back(m);
     }
     return legal;
@@ -535,7 +579,12 @@ std::string san(Kind k, const Position &p, const Move &m) {
 Outcome outcome(Kind kind, const Position &position) {
     if (auto end = variantEnd(kind, position); end.over)
         return end;
-    if (legalMoves(kind, position).empty())
+    const auto moves = legalMoves(kind, position);
+    if (raceLost(kind, position, moves))
+        return {true, 1, "arrivée"};
+    if (moves.empty() && kind == Kind::Antichess)
+        return {true, position.whiteToMove ? 1 : -1, "pat"}; // qui ne peut plus jouer gagne
+    if (moves.empty())
         return inCheck(kind, position) ? Outcome{true, position.whiteToMove ? -1 : 1, "mat"}
                                        : Outcome{true, 0, "pat"};
     if (position.halfmove >= 100)

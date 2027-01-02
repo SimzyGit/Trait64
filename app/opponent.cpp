@@ -200,28 +200,8 @@ QVariantMap Controller::sparPlan() const {
 void Controller::sparOpponent(bool humanWhite, int minutes, int increment, const QStringList &path) {
     try {
         require(opponent_["status"] == "ready", tr("Préparez d’abord un joueur."));
-        const auto plan = sparPlan();
-        stopPlaying();
-        newGame();
-        for (const auto &uci : path)
-            move(uci);
-        sparNames_ = toNames(opponent_["names"]);
-        // Son niveau inconnu : un adversaire de club plutôt qu'un moteur à pleine force.
-        const int elo = plan["elo"].toInt();
-        sparElo_ = elo > 0 ? elo : 1500;
-        const auto name = opponent_.value("name").toString().toStdString();
-        game_.tags[humanWhite ? "Black" : "White"] = name;
-        game_.tags["Event"] = tr("Entraînement contre %1").arg(opponent_.value("name").toString()).toStdString();
-        if (minutes > 0)
-            startLocalGame(minutes, increment, 1, humanWhite, true);
-        else
-            playComputer(humanWhite, true);
-        emit showAnalysis();
-        emit message(sparElo_ > t64::Maia::highest
-                         ? tr("%1 joue ses ouvertures, puis le moteur prend le relais à %2 Elo.")
-                               .arg(opponent_.value("name").toString()).arg(sparElo_)
-                         : tr("%1 joue ses ouvertures, puis %2 prend le relais.")
-                               .arg(opponent_.value("name").toString(), plan["engineName"].toString()));
+        spar(toNames(opponent_["names"]), opponent_.value("name").toString(), sparPlan()["elo"].toInt(), humanWhite, minutes,
+             increment, path);
     } catch (const std::exception &e) {
         fail(e);
     }

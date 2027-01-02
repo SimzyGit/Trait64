@@ -69,7 +69,7 @@ void Controller::startEngine() {
     engine_.setLimitElo(exercise ? exerciseElo : playing_ && !human ? playElo() : 0);
     engine_.start(setup["enginePath"].toString(), setup["threads"].toInt(), setup["hash"].toInt(),
                   human ? (QStringList{"attacker", "trapper", "defender"}.contains(playRule()) ? 8 : 4) : settings_.value("multiPV", 3).toInt(),
-                  playing_ && !human && !exercise ? settings_.value("skill", 12).toInt() : 20,
+                  playing_ && !human && !exercise && !rival_.active ? settings_.value("skill", 12).toInt() : 20,
                   setup["syzygyPath"].toString(), options);
     if (analysis_ || playing_)
         requestEngine();
@@ -107,7 +107,7 @@ void Controller::forgetEngineLines() {
 }
 void Controller::requestEngine() {
     askWitness();
-    if (trainingActive() || lichessPlay_.playing() || (away_ && !playing_))
+    if (trainingActive() || playingOnline() || (away_ && !playing_))
         return;
     engine_.setSearchMoves(playing_ || threatActive() ? QStringList() : searchMoves());
     if (playing_) {
@@ -192,6 +192,8 @@ QString Controller::playerLabel(const std::string &name, bool white) const {
 bool Controller::humanStyle() const {
     if (sparring_)
         return playing_ && !maiaStyle();
+    if (rival_.active)
+        return playing_ && (rival_.style == "human" || !rival_.rule.isEmpty());
     return playing_ && endgame_.isEmpty() &&
            (leagueGame_.elo || !playRule().isEmpty() || settings_.value("playStyle", "engine").toString() == "human");
 }
@@ -200,12 +202,16 @@ int Controller::playElo() const {
         return sparElo_;
     if (leagueGame_.elo)
         return leagueGame_.elo;
+    if (rival_.active)
+        return rival_.rule.isEmpty() ? rival_.elo : ruleElo(rival_.elo);
     const int elo = settings_.value("playElo", 0).toInt();
     return playRule().isEmpty() ? elo : ruleElo(elo);
 }
 // La règle de l'adversaire : « tiring » se fatigue, « generous » se laisse impressionner ;
 // « attacker », « trapper » et « defender » ont un style (styles.h).
 QString Controller::playRule() const {
+    if (rival_.active)
+        return playing_ ? rival_.rule : QString();
     return playing_ && !sparring_ && !leagueGame_.elo && endgame_.isEmpty() ? settings_.value("playRule").toString() : QString();
 }
 int Controller::ruleElo(int base) const {
@@ -288,6 +294,12 @@ void Controller::playBookReply(const QString &uci) {
 bool Controller::playPersonaMove() {
     if (leagueGame_.elo)
         return false; // un rival de ligue joue ses propres ouvertures
+    if (rival_.active) {
+        const auto uci = rivalLine();
+        if (!uci.isEmpty())
+            playBookReply(uci);
+        return !uci.isEmpty();
+    }
     if (const auto uci = repertoireReply(); !uci.isEmpty()) {
         playBookReply(uci);
         return true;
@@ -384,7 +396,7 @@ void Controller::toggleThreat() {
     refresh();
 }
 void Controller::toggleAnalysis() {
-    if (trainingActive() || lichessPlay_.playing())
+    if (trainingActive() || playingOnline())
         return;
     comparison_.stop();
     cancelReview();
@@ -420,17 +432,28 @@ void Controller::addEngineLine(int index) {
         fail(e);
     }
 }
+// Ce que chaque partie remet à zéro, avec ou sans pendule.
+void Controller::beginPlay() {
+    leagueGame_ = std::exchange(nextLeague_, {});
+    rival_ = std::exchange(nextRival_, {});
+    rulePraise_ = 0;
+    ruleHeld_ = -1;
+    takenBack_.clear();
+    savedMoves_.clear();
+    ++takeBackRun_;
+    coachBefore_.clear();
+    coachAfter_.clear();
+    coachNode_ = 0;
+}
 void Controller::playComputer(bool humanWhite, bool spar) {
     if (trainingActive())
         return;
     sparring_ = spar;
-    leagueGame_ = std::exchange(nextLeague_, {});
+    beginPlay();
     maiaGame_ = std::exchange(nextMaia_, {});
     maiaGame_.start = node_;
     duoFen_.clear();
     duoPiece_.clear();
-    rulePraise_ = 0;
-    ruleHeld_ = -1;
     comparison_.stop();
     cancelReview();
     clockRunning_ = false;
@@ -456,6 +479,8 @@ void Controller::stopPlaying() {
     clock_.stop();
     playing_ = false;
     sparring_ = false;
+    team_ = {};
+    endVoiceGame();
     endgame_.clear();
     maiaGame_ = {};
     personaFen_.clear();
@@ -476,6 +501,10 @@ void Controller::takeBack() {
             target = game_.nodes[target].parent;
     if (playing_ && (game_.boardAt(target).sideToMove() == chess::Color::WHITE) != humanWhite_)
         return;
+    if (!takeBacksLeft()) {
+        emit message(tr("Plus de reprise : ce coup est joué."));
+        return;
+    }
     if (clockRunning_) {
         tickClock();
         if (!clockRunning_)
@@ -487,6 +516,7 @@ void Controller::takeBack() {
     int first = node_;
     while (game_.nodes[first].parent != target)
         first = game_.nodes[first].parent;
+    takenBack_.push_back({qs(game_.nodes[target].fen), qs(game_.nodes[first].uci)});
     game_.removeVariation(first);
     node_ = target;
     game_.tags["Result"] = "*";

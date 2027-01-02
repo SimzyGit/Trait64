@@ -103,6 +103,11 @@ TDialog {id:playDialog;required property var shell;objectName:"playDialog";title
                 ToolTip.visible:hovered;ToolTip.text:qsTr("Tant que la position s’y trouve, le moteur joue les coups de ce répertoire.")}
         }
         TCheckBox {objectName:"playCoach";visible:opponent.currentIndex===1;text:qsTr("Le coach me prévient des gaffes");checked:controller.preferences.playCoach;onToggled:controller.setPreference("playCoach",checked)}
+        TCheckBox {objectName:"playFeedback";visible:opponent.currentIndex===1;Layout.fillWidth:true;Layout.preferredWidth:0;text:qsTr("Noter chaque coup : bon, moyen ou mauvais, sans la solution");checked:controller.preferences.playFeedback;onToggled:controller.setPreference("playFeedback",checked)}
+        RowLayout {spacing:8
+            Label {text:qsTr("Reprises de coup")}
+            TComboBox {objectName:"playTakeBacks";model:[qsTr("Sans limite"),qsTr("Aucune"),"1","2","3","4","5"];currentIndex:controller.preferences.playTakeBacks+1;onActivated:controller.setPreference("playTakeBacks",currentIndex-1)}
+        }
         TCheckBox {objectName:"reviewAfterGame";text:qsTr("Bilan de la partie à la fin");checked:controller.preferences.reviewAfterGame;onToggled:controller.setPreference("reviewAfterGame",checked)}
         Label {text:qsTr("La partie démarre depuis la position de l’échiquier. Parcourir les coups arrête la pendule.");wrapMode:Text.WordWrap;Layout.fillWidth:true;color:shell.muted;font.pixelSize:Math.round(11*controller.preferences.textScale)}
     }

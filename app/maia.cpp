@@ -17,11 +17,13 @@ bool Controller::maiaStyle() const {
         return true;
     if (sparring_)
         return sparElo_ <= t64::Maia::highest;
+    if (rival_.active)
+        return rival_.style == "maia" && rival_.rule.isEmpty();
     return !leagueGame_.elo && playRule().isEmpty() && settings_.value("playStyle").toString() == "maia";
 }
 
 int Controller::maiaElo() const {
-    const int elo = maiaGame_.kind.isEmpty() ? playElo() : maiaGame_.elo;
+    const int elo = team_.active ? team_.elo : maiaGame_.kind.isEmpty() ? playElo() : maiaGame_.elo;
     return elo > 0 ? std::clamp(elo, t64::Maia::lowest, t64::Maia::highest) : t64::Maia::highest;
 }
 
@@ -77,7 +79,7 @@ int Controller::humanLevel() {
 void Controller::lookHuman() {
     // Pendant une partie ou un exercice, ce serait souffler la réponse.
     const int run = ++humanRun_;
-    if (playing_ || localGame_ || trainingActive() || lichessPlay_.playing() || game_.chess960) {
+    if (playing_ || localGame_ || trainingActive() || playingOnline() || game_.chess960) {
         human_.clear();
         emit humanChanged();
         return;

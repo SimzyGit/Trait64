@@ -105,6 +105,19 @@ int main() {
             v::parseFen(v::Kind::Atomic, "rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 2");
         check(v::perft(v::Kind::Crazyhouse, zh, 3) == 185250 && v::perft(v::Kind::Atomic, atomic, 3) == 27247,
               "Variant perft with drops and explosions");
+        check(v::perft(v::Kind::Antichess, v::startPosition(v::Kind::Antichess), 4) == 153299 &&
+                  v::perft(v::Kind::Horde, v::startPosition(v::Kind::Horde), 4) == 23310 &&
+                  v::perft(v::Kind::RacingKings, v::startPosition(v::Kind::RacingKings), 4) == 296242,
+              "Variant perft where capturing is an order, where White has no king, and where kings race");
+        {
+            // Le roi blanc arrive : les Noirs égalent s'ils le peuvent, sinon la partie est finie.
+            const auto level = v::parseFen(v::Kind::RacingKings, "7K/k7/8/8/8/8/8/8 b - - 0 20"), lost = v::parseFen(v::Kind::RacingKings, "7K/8/k7/8/8/8/8/8 b - - 0 20");
+            check(!v::outcome(v::Kind::RacingKings, level).over && v::outcome(v::Kind::RacingKings, lost).winner == 1 &&
+                      v::outcome(v::Kind::RacingKings, v::play(v::Kind::RacingKings, level, {48, 56})).reason == "arrivée",
+                  "The race gives Black one last move");
+            const auto swept = v::parseFen(v::Kind::Horde, "4k3/8/8/8/8/8/8/8 w - - 0 40"), gone = v::parseFen(v::Kind::Antichess, "8/8/8/8/8/8/8/4k3 w - - 0 40");
+            check(v::outcome(v::Kind::Horde, swept).winner == -1 && v::outcome(v::Kind::Antichess, gone).winner == 1, "An empty camp loses the horde and wins at antichess");
+        }
         // Une position reçue où le roi se laisse prendre : la réserve n'écrit pas hors de sa place.
         const auto open = v::parseFen(v::Kind::Crazyhouse, "4k3/8/8/8/8/8/8/4RK2[] w - - 0 7");
         const auto taken = v::play(v::Kind::Crazyhouse, open, {4, 60});

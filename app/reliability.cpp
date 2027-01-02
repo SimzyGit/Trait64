@@ -143,6 +143,10 @@ void Controller::startBackgroundServices() {
     QTimer::singleShot(6000, this, [this] { harvestMistakes(); });
     updater_->startAutomaticCheck();
     connect(qGuiApp, &QGuiApplication::applicationStateChanged, this, &Controller::onApplicationState);
+    qGuiApp->installEventFilter(this); // pour savoir si l'on travaille encore, rien d'autre
+    auto *minute = new QTimer(this);
+    connect(minute, &QTimer::timeout, this, &Controller::countWork);
+    minute->start(60 * 1000);
     auto *theme = new QTimer(this);
     connect(theme, &QTimer::timeout, this, &Controller::followTheme);
     theme->start(5 * 60 * 1000);

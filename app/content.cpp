@@ -175,6 +175,12 @@ void Controller::searchLibrary(const QString &query, const QString &result, bool
     positionFilter_ = position;
     trashFilter_ = trash;
     advancedFilters_ = openingFilters(filters);
+    if (const auto steps = filters.value("chain").toList(); !steps.isEmpty()) {
+        QVariantList chain;
+        for (const auto &step : steps)
+            chain << searchStep(step.toMap());
+        advancedFilters_["chain"] = chain;
+    }
     // La manœuvre se lit ici, où l'on sait si « C » et « R » sont des lettres françaises.
     advancedFilters_.remove("maneuverSteps");
     if (const auto text = filters.value("maneuver").toString().trimmed(); !text.isEmpty()) {

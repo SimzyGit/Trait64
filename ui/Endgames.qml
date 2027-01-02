@@ -46,7 +46,16 @@ TDialog {
         {key:"piece",name:qsTr("Une pièce contre des pions"),detail:qsTr("Une pièce légère de plus, avec ou sans compensation en pions.")},
         {key:"bishops",name:qsTr("La paire de fous"),detail:qsTr("Deux fous contre fou et cavalier, à pions égaux.")}
     ]
-    readonly property string kind:["","convert","hold","resist","random","mini","study"][tabs.currentIndex]
+    readonly property var scenes:[
+        {key:"castling",name:qsTr("Roques opposés"),detail:qsTr("Chacun attaque le roi de l’autre : qui arrivera le premier ?")},
+        {key:"isolani",name:qsTr("Le pion isolé"),detail:qsTr("De l’activité contre une faiblesse durable.")},
+        {key:"queenless",name:qsTr("Milieu de jeu sans dames"),detail:qsTr("Améliorer ses pièces, sans se presser.")},
+        {key:"rooks",name:qsTr("Finale de tours"),detail:qsTr("La plus fréquente de toutes : l’activité avant les pions.")},
+        {key:"minor",name:qsTr("Cavalier contre fou"),detail:qsTr("Lequel vaut mieux, ici ?")}
+    ]
+    readonly property var tiers:[qsTr("Palier 1 : une pièce de plus, adversaire d’Elo 1400"),qsTr("Palier 2 : avantage décisif, Elo 1700"),qsTr("Palier 3 : avantage décisif, Elo 2000"),qsTr("Palier 4 : léger avantage, Elo 2300"),qsTr("Palier 5 : léger avantage, sans retenue")]
+    property var won:[]
+    readonly property string kind:["","convert","hold","resist","random","mini","study","gain","scene"][tabs.currentIndex]
     // Le matériel, côté fort d'abord ; « draw » donne le camp qui se défend.
     readonly property var materials:[
         ["KPvK",qsTr("Roi et pion contre roi"),1],["KPPvKP",qsTr("Deux pions contre un"),1],["KQvKP",qsTr("Dame contre pion"),0],
@@ -61,7 +70,7 @@ TDialog {
     property bool searching:false
     property var results:({})
     property var studies:[]
-    onAboutToShow:{results=backend.endgameResults();studies=backend.compositionStudies()}
+    onAboutToShow:{results=backend.endgameResults();studies=backend.compositionStudies();won=backend.winningTiers()}
     function openAt(index){open();tabs.currentIndex=index}
     function tally(key){const r=results[key];return r&&r.tries?controller.counted(qsTr("%1 réussite(s) sur %2").arg(r.wins||0).arg(r.tries)):""}
     function search(kind,theme){searching=true;backend.requestDrill(kind,theme,strengths[strength.currentIndex])}
@@ -100,6 +109,8 @@ TDialog {
             TTabButton {objectName:"randomTab";text:qsTr("Au hasard")}
             TTabButton {objectName:"miniTab";text:qsTr("Mini-jeux")}
             TTabButton {objectName:"studyTab";text:qsTr("Études")}
+            TTabButton {objectName:"gainTab";text:qsTr("À gagner")}
+            TTabButton {objectName:"sceneTab";text:qsTr("Scénarios")}
         }
         // Six onglets ne tiennent pas sur un téléphone.
         TComboBox {
@@ -113,9 +124,10 @@ TDialog {
                 text:root.searching?qsTr("Recherche d’une position dans vos bases…"):tabs.currentIndex===1?qsTr("Une position tirée de vos bases, où vous avez l’avantage : il reste à gagner.")
                     :tabs.currentIndex===2?qsTr("Vous avez un peu moins : la nulle suffit.")
                     :tabs.currentIndex===3?qsTr("Une position perdue de vos bases. Tenez le plus longtemps possible : chaque coup compte pour votre record.")
-                    :tabs.currentIndex===4?qsTr("Une position nouvelle à chaque fois, avec le matériel choisi. Les tables de finales garantissent qu’elle se gagne, ou se tient."):tabs.currentIndex===5?qsTr("De courtes parties pour apprendre à compter les temps et à coordonner ses pièces."):qsTr("Des études d’auteurs : les Blancs gagnent ou annulent contre toute apparence. Le moteur défend de toute sa force.")}
+                    :tabs.currentIndex===4?qsTr("Une position nouvelle à chaque fois, avec le matériel choisi. Les tables de finales garantissent qu’elle se gagne, ou se tient."):tabs.currentIndex===5?qsTr("De courtes parties pour apprendre à compter les temps et à coordonner ses pièces."):tabs.currentIndex===6?qsTr("Des études d’auteurs : les Blancs gagnent ou annulent contre toute apparence. Le moteur défend de toute sa force."):tabs.currentIndex===7?qsTr("La combinaison vient d’être jouée : il reste à gagner. Vingt positions par palier, toujours les mêmes, avec un adversaire de plus en plus fort.")
+                    :qsTr("Une situation type de vos bases, à peu près égale, à jouer jusqu’au bout. Ne pas perdre suffit ; gagner, c’est mieux.")}
             Label {visible:strength.visible;text:qsTr("Force")}
-            TComboBox {id:strength;visible:root.kind!=="study";objectName:"exerciseStrength";implicitWidth:130*root.backend.preferences.uiScale;currentIndex:root.kind==="mini"?1:3
+            TComboBox {id:strength;visible:root.kind!=="study"&&root.kind!=="gain";objectName:"exerciseStrength";implicitWidth:130*root.backend.preferences.uiScale;currentIndex:root.kind==="mini"?1:3
                 model:root.strengths.map(e=>e?qsTr("Elo %1").arg(e):qsTr("Sans retenue"))}
         }
         ScrollView {
@@ -123,7 +135,7 @@ TDialog {
             ColumnLayout {
                 width:extra.availableWidth-10;spacing:0
                 Rows {
-                    model:({convert:root.advantages,hold:root.advantages,resist:[{key:"any",name:qsTr("Une position perdue"),detail:""}],random:root.materials,mini:root.games,study:root.studies})[root.kind]||[]
+                    model:({convert:root.advantages,hold:root.advantages,resist:[{key:"any",name:qsTr("Une position perdue"),detail:""}],random:root.materials,mini:root.games,study:root.studies,scene:root.scenes,gain:root.won.map((t,i)=>({key:String(i),name:root.tiers[i],detail:controller.counted(qsTr("%1 gagnée(s) sur %2").arg(t.won).arg(t.count))}))})[root.kind]||[]
                     Entry {
                         required property var modelData
                         required property int index
@@ -132,6 +144,7 @@ TDialog {
                         detail:[kind==="study"?(modelData.goal==="win"?qsTr("les Blancs gagnent"):qsTr("les Blancs annulent")):modelData.detail,kind==="resist"?root.resisted():root.tally(kind==="study"?modelData.key:kind+":"+modelData.key)].filter(Boolean).join(" · ")
                         onChosen:{
                             if(kind==="random"){root.searching=true;root.backend.requestRandomEndgame(modelData.material,modelData.goal,root.strengths[strength.currentIndex]);return}
+                            if(kind==="gain"){root.backend.playWinning(Number(modelData.key));if(root.backend.state.playing)root.close();return}
                             if(kind==="study"){root.backend.startEndgame(modelData.key,modelData.fen,modelData.white,modelData.goal,0);root.close();return}
                             if(kind!=="mini"){root.search(kind,modelData.key);return}
                             root.backend.startEndgame("mini:"+modelData.key,modelData.fen,modelData.white,modelData.goal,0,root.strengths[strength.currentIndex]);root.close()

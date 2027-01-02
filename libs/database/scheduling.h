@@ -16,7 +16,7 @@ struct Schedule {
     int days = 1;
 };
 // Les colonnes lues : interval, reviews, successes, due, stability, difficulty.
-inline Schedule afterReview(const QSqlQuery &row, bool success) {
+inline Schedule afterReview(const QSqlQuery &row, bool success, double target = recallTarget) {
     const int interval = row.value(0).toInt();
     fsrs::Memory memory{row.value(4).toDouble(), row.value(5).toDouble()};
     if (memory.stability <= 0) // planifiée avant FSRS
@@ -25,7 +25,7 @@ inline Schedule afterReview(const QSqlQuery &row, bool success) {
     const auto elapsed = std::max<qint64>(0, last.daysTo(QDate::currentDate()));
     Schedule next{fsrs::review(memory, double(elapsed), success ? fsrs::Good : fsrs::Again)};
     // Une réponse manquée se revoit le lendemain, quoi que dise la formule.
-    next.days = success ? fsrs::interval(next.memory, recallTarget) : 1;
+    next.days = success ? fsrs::interval(next.memory, target) : 1;
     return next;
 }
 } // namespace t64

@@ -15,6 +15,20 @@
 - **Interroger mes parties** : deux critères croisés au choix (ouverture et couleur, heure et cadence…). Les parties les plus intéressantes sont retrouvées toutes seules.
 - **Analyse de nuit** : une heure de fin, et l'attente du secteur sur un ordinateur portable.
 - **Tournoi de club** : élimination directe, demi-points demandés, absents, forfaits, et un classement interne calculé sur tous vos tournois.
+- **Séries et examen** : séries composées et gardées, examen blanc noté sur vingt, erreurs jumelles, défenseur, livre d'exercices travaillé en boucle, défi du club par fichier. Records et temps de travail semaine par semaine.
+- **Nouveaux exercices** : vos fautes de zeitnot avec les mêmes secondes, mat en un et demi, coups à remettre dans l'ordre, pièces qui s'effacent. Notes et étiquettes sur chaque puzzle, et votre historique de puzzles Lichess repris.
+- **Adversaires** : une galerie de vingt personnages, une échelle de douze échelons, un rival chaque mois, et un joueur de votre bibliothèque imité avec ses propres ouvertures.
+- **Jouer avec un ami à distance**, sans compte, coups chiffrés ; parties par correspondance de Lichess ; partie votée par le club.
+- **Nouvelles façons de jouer** : blitz à quatre, deux contre deux, à la voix sans voir l'échiquier, Qui perd gagne, Horde et Course des rois.
+- **Partie pédagogique** : reprises limitées, chaque coup noté sans la solution, et le bilan de ce que les reprises ont évité.
+- **Mon parcours** : ce qu'il faut savoir à son niveau, coché avec sa date, vos propres cours et la pause des révisions.
+- **Apprendre puis réciter** une ligne de répertoire ; les coups difficiles réunis ; 57 parties commentées dans les leçons.
+- **Positions à jouer** : cahier de finales, avantages à convertir, scénarios, avec votre record.
+- **Chercher comme on parle** : « mes défaites avec les Noirs depuis 2024 », en six langues ; recherches enchaînées ; recherches enregistrées avec leur nombre de parties.
+- **Bases** : dossier surveillé, dernier import annulable, ménage guidé, portrait d'une base, longueur de l'arbre au choix.
+- **Interface** : quatre modes de travail, concentration (F9), recherche dans les réglages, images à partager.
+- **Capture d'écran** : plusieurs positions à la suite vers une étude, ou une liste de coups.
+- **Tournoi de moteurs** : un contre tous, système suisse, débuts imposés.
 
 ## Version 1.19.0 — janvier 2027
 

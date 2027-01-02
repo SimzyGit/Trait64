@@ -226,7 +226,7 @@ Reading shows the pages as printed. *Convert into a study* only takes the moves 
 
 ### Can I play someone online?
 <!-- lichess friend challenge multiplayer internet wifi -->
-Yes: *Game → Play on Lichess…* with your account, or *Shared board…* with someone on the same Wi-Fi, without an account.
+Yes: *Game → Play on Lichess…* with your account, or *Shared board…* with someone on the same Wi-Fi, without an account. With a friend further away: *Game → Play a friend…*, no account either.
 
 ### What should I work on with twenty minutes a day?
 <!-- improve programme training beginner advice plan elo -->
@@ -319,6 +319,9 @@ The **magnifier**, at the top, finds any feature by its name; the cogwheel opens
 - **Two boards side by side** (*View → Two boards side by side*): the *Second board* panel shows another open study to the left of the main one. The engine, tree and notation follow the active board; clicking the second one (or *Make active*) swaps them.
 - **Detached windows and layouts**: *View → Detach into a window* opens the board, the notation or the review graph in a separate window, for a second screen. *View → Work layouts…* saves the board's width, the panel heights and the notation tab under a name, and applies them again.
 - **3D board** (*View → Pieces, board and colours*): pieces with depth on a tilted board. The same pieces also work flat. *Piece movement* sets their speed, from immediate to very slow.
+- **Work modes** (*View → Work layouts*): analysis, preparation, training or tournament, each with its panels.
+- **Focus** (F9): bars and messages disappear. Escape brings them back.
+- **Screen capture**: one board, several in a row to make a study, or a list of moves (with Tesseract).
 
 ## Notation and variations
 
@@ -347,6 +350,7 @@ Each open study has its own tab, up to sixteen; they come back after a restart.
 - **Engine on another computer** (*Settings*): it calculates there over SSH, the lines appear here. The SSH key must already be set up.
 - **Humans** (tab next to *Engine*): what players of your level would play according to Maia-3, with the share of each move. Once the analysis runs, it says whether the position is easy, hard or a trap, gives the likely result between players of that strength, and plots from which Elo the good move is found. *Players rated…* changes the level.
 - **My engines** (engine menu): one engine for analysis, one for reviews, one to play against. *Measure the speed* tries several thread counts for a few seconds and says which to use.
+- **Engine tournament format**: round robin, the first against all, or Swiss system. *My set openings* takes one opening per line, played with both colours.
 
 ## Understanding your mistakes
 
@@ -388,6 +392,13 @@ Every game you save (*Ctrl+S*) lives in the library.
 - **Reference database** (*Databases → Reference databases*): *Update now* (or at every start) adds the finished rounds of Lichess broadcasts to “Reference — Lichess broadcasts”, without duplicates and without downloading rounds already read; the date of the last update is shown. The Lichess elite database and TWIC are downloaded from their sites, then imported here, zip included.
 - **Games from a position**: the analysis *Games* panel (tab next to *Tree*) lists the library games that reached the position shown, strongest first, like ChessBase's reference list. It follows every move; a double-click opens the game in a tab, at the move where it reaches the position.
 - **Downloads**: a dropped connection loses nothing, the download resumes where it was.
+- **Search the way you speak**: type “my losses with Black since 2024” in the search box. An *Understood: …* line shows what Trait64 read; *Filter like this* applies it. “My” needs a profile.
+- **Chain searches…** (*Searches*): each step keeps, adds or removes games, and shows how many are left.
+- **Watch a folder…** (*Database* menu): PGN files dropped there enter the library by themselves.
+- **Undo the last import** (*Database* menu): the games it added go away, the others stay.
+- **Clean up…**: impossible dates, missing results, duplicate names and empty games, step by step.
+- **Portrait of the database…**: years, results, player strength and most played openings.
+- **Length of the opening tree** (*Settings*): 10 to 30 moves. Shorter, the database is lighter and imports faster.
 
 ## Studies and files
 
@@ -406,6 +417,7 @@ The *Studies* page shows the tree of your PGN folder: folders to expand, search,
 
 - **Versions of a study** (*Home → Study versions…*): Trait64 keeps its state at the start of each session. Opening a version replaces the study on screen; save to keep it, undo to go back.
 - **Update from Lichess**: a chapter that came from a Lichess study receives what was added there, without touching your own notes.
+- **Image to share…**: the game, its review or your progress, square, vertical or wide.
 
 ## Openings and repertoires
 
@@ -439,6 +451,8 @@ The *Studies* page shows the tree of your PGN folder: folders to expand, search,
 - **Examine…** (*My repertoires*): in a single list, the lines the engine refutes, those you forget or never play, and the replies that are missing. *Ask the engine* carries on while you work, and Trait64 tells you when a new version of the engine changes its mind.
 - **Before the game** (*Prepare a player → Against my repertoire*): ten positions to review, the ones this opponent is most likely to play against you.
 - **Their FIDE record** (*Prepare a player → FIDE profile*): form, results with each colour and latest tournaments, even if none of their games can be found.
+- **Learn a line…** (*My repertoires*): the line is shown move by move, then you recite it.
+- **Hard moves…** (*My repertoires*): the ones you keep forgetting, gathered together.
 
 ## Reading and annotating a book
 
@@ -491,6 +505,20 @@ After a wrong move in a puzzle or card, the move tried is drawn in red and what 
 - **The only move that holds** (*Mental calculation*): a position under pressure, and a single move saves it.
 - **Managing your time** (*Mental calculation*): eight positions and one clock; the summary shows where your seconds went.
 - **Chess problems** (*Mental calculation*): direct mates, helpmates and selfmates. Studies by composers are played against the engine in *Endgames to play*.
+- **Series and exam** (*Training*): build a series (puzzles, mistakes, source, length, level, time) and keep it to do it again. A PGN exercise book is worked in a loop, always in the same order, and each round is compared with the previous one.
+- **Mock exam**: twenty questions on tactics, calculation, endgames and strategy in forty-five minutes, a mark out of twenty, and your earlier marks.
+- **Twin mistakes**: ten positions like your latest mistake, taken from other games.
+- **Defender**: positions under pressure, from your own games when there are any; only one move holds.
+- **Club challenge**: the same positions for everyone, in a file. Each player goes once and sends theirs back; open them one after the other and the table fills up.
+- **In a hurry** (*Mental training*): a mistake made almost without time comes back, with the seconds you had left.
+- **Mate in one and a half** and **Put in order** (*Mental training*): the move after which everything is mate; the shuffled moves of a real game.
+- **Fading pieces** (*Blindfold game*): the board disappears bit by bit instead of all at once.
+- **Note and labels on a puzzle**: what you had missed. A label becomes a theme you can work on.
+- **Puzzles done on Lichess**: fetch your history, and the failed ones come back here.
+- **Records and working time**: your best result in each exercise, and your hours week by week against your goal.
+- **My path…**: what to know at your level, ticked with its date, a typical week, your own courses, and a pause for reviews before a holiday.
+- **Positions to play…**: the endgame notebook, advantages to convert and scenarios (opposite castling, rook ending) against the engine, with your best result.
+- **Model game**: guess the moves of a master game in an opening from your repertoire.
 
 ## Your progress
 
@@ -550,6 +578,17 @@ The *Profiles* page gathers your Lichess and Chess.com accounts (*File → Liche
 - **Tournament journal** (*Database → Tournament journal…*): sleep, form, mood and result of each round, in a minute. After five rounds on each side, it compares your results.
 - **My next round** (*Ctrl K*): day, time, opponent; the home page and the phone widget remind you, and *Prepare for the opponent* opens their card.
 - **Team matches**: your team and its ratings; Trait64 suggests the line-up, checks the board order and keeps the score of the match and the season.
+- **Opponents** (*Game → Opponents…*): twenty characters, from 600 to 2600 Elo, each with a style and favourite openings; your score against each is kept. *Ladder*: twelve rungs, a win opens the next one. *Month*: a themed rival that changes on the first of each month, no connection needed.
+- **Imitate a player** (same window): someone from your library plays their own moves as long as the game follows theirs, then Maia carries on at their level. So you can face the player you are preparing for before the real round.
+- **Team game**: two against two, one move each, no talking. Maia takes the empty seats.
+- **Voice game**: the board stays empty, you say your moves and Maia announces hers. The voice must be installed (*Settings*).
+- **Teaching game** (*Play* window): limit the take-backs, and have each move graded good, fair or bad without the solution. At the end, the summary tells what each take-back saved you.
+- **Resume against Maia** (right-click on the board): a position from one of your games, played against the strength of the opponent you had.
+- **Play a friend** (*Game → Play a friend…*): an invitation of thirty-two characters, and you play remotely, with or without a clock, without an account. Moves are encrypted with the invitation and go through the same relay as shared analysis. If the connection drops, the game resumes where it was.
+- **Lichess correspondence** (*Play on Lichess*): your slow games, those waiting for you first, and new games at one or more days per move.
+- **Variants** (*Game → Variants…*): Crazyhouse, Atomic, King of the Hill, Three-check, Antichess, Horde and Racing Kings, for two people or against Fairy-Stockfish.
+- **Bughouse**: two boards, two teams; a captured piece goes to the partner. Fairy-Stockfish takes the free seats.
+- **Vote game** (*Shared board*): the club suggests and votes from its phones, the computer or the host answers.
 
 ## Backups and updates
 
@@ -580,6 +619,7 @@ Your data is in the folder shown in *Settings*; the library is `library.sqlite`.
 | F | Flip the board |
 | M | Threat |
 | Ctrl+B / F11 | Board only / full screen |
+| F9 | Focus: no bars, no messages |
 | Ctrl+L | Type a move (“Nf3”, “e4”, “O-O”, or “e2e4”) then Enter |
 | Ctrl+V | Paste a FEN position or a PGN game copied elsewhere: it opens on the board |
 | Delete | Delete the move and what follows |

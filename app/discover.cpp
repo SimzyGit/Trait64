@@ -248,8 +248,10 @@ void Controller::endedGame(bool engine) {
         return; // une finale à jouer a déjà son verdict
     // Au tour suivant : le résultat vient d'être écrit, et rien ne s'ouvre au milieu d'un coup.
     QMetaObject::invokeMethod(this, [this, engine] {
-        if (engine)
+        if (engine) {
             leagueGameEnded(QString::fromStdString(game_.tags["Result"]));
+            rivalGameEnded(QString::fromStdString(game_.tags["Result"]));
+        }
         if (engine && childMode()) {
             const auto result = QString::fromStdString(game_.tags["Result"]);
             giveStars(result == "1/2-1/2" ? 2 : (result == "1-0") == humanWhite_ ? 3 : 1);
@@ -257,12 +259,16 @@ void Controller::endedGame(bool engine) {
         emit gameEnded({{"engine", engine},
                         {"humanWhite", humanWhite_},
                         {"result", QString::fromStdString(game_.tags["Result"])}});
+        endVoiceGame();
+        weighTakeBacks();
     }, Qt::QueuedConnection);
 }
 
 void Controller::rematch() {
     if (trainingActive() || playing_ || localGame_)
         return;
+    if (rival_.active && !rival_.key.isEmpty())
+        return playRival(rival_.key, !humanWhite_, lastClock_.minutes, lastClock_.increment);
     try {
         const bool white = !humanWhite_;
         Game next(game_.nodes[0].fen, game_.chess960);
@@ -343,8 +349,10 @@ void Controller::askHint() {
 // Le coach suit la partie sans la retenir : il note la position avant votre coup, puis celle
 // d'après, et ne parle que si l'écart est lourd et que la partie n'était pas déjà jouée.
 void Controller::watchPlay() {
-    if (!playing_ || game_.chess960 || !settings_.value("playCoach", false).toBool()) {
+    if (!playing_ || game_.chess960 || !(settings_.value("playCoach", false).toBool() || settings_.value("playFeedback", false).toBool())) {
         coachBefore_.clear();
+        coachAfter_.clear();
+        coachNode_ = 0;
         return;
     }
     const auto side = humanWhite_ ? chess::Color::WHITE : chess::Color::BLACK;
@@ -364,18 +372,24 @@ void Controller::watchPlay() {
                 look(fen);
             return;
         }
-        if (coachBefore_.isEmpty() || !node_ ||
-            QString::fromStdString(game_.nodes[size_t(game_.nodes[size_t(node_)].parent)].fen) != coachBefore_ ||
-            !helpLines_.contains(coachBefore_))
+        if (!node_ || node_ == coachNode_)
+            return;
+        // Noter chaque coup demande la position d'avant, même jouée trop vite pour qu'elle soit
+        // déjà lue ; le coach, lui, n'a d'intérêt que sur-le-champ.
+        const auto parent = QString::fromStdString(game_.nodes[size_t(game_.nodes[size_t(node_)].parent)].fen);
+        if (settings_.value("playFeedback", false).toBool())
+            coachBefore_ = parent;
+        else if (parent != coachBefore_ || !helpLines_.contains(coachBefore_))
             return;
         coachAfter_ = fen;
         coachNode_ = node_;
     }
-    if (!helpLines_.contains(coachAfter_)) {
-        if (drillFen_ != coachAfter_)
-            look(coachAfter_);
-        return;
-    }
+    for (const auto &position : {coachBefore_, coachAfter_})
+        if (!helpLines_.contains(position)) {
+            if (drillFen_ != position)
+                look(position);
+            return;
+        }
     const auto lines = helpLines_.value(coachAfter_), planned = helpLines_.value(coachBefore_);
     const auto after = std::exchange(coachAfter_, {});
     const int sign = humanWhite_ ? 1 : -1;
@@ -383,7 +397,13 @@ void Controller::watchPlay() {
                  now = sign * lines.value(0).toMap()["score"].toDouble();
     const bool still = coachNode_ < int(game_.nodes.size()) &&
                        QString::fromStdString(game_.nodes[size_t(coachNode_)].fen) == after;
-    if (still && !lines.isEmpty() && before - now > 1.8 && before > -3 && now < 3) {
+    if (still && !lines.isEmpty() && !planned.isEmpty() && settings_.value("playFeedback", false).toBool()) {
+        // Bon, moyen ou mauvais, d'après les chances perdues ; jamais le coup qu'il fallait.
+        const double lost = t64::winPercent(100 * before) - t64::winPercent(100 * now);
+        emit moveGraded({{"move", displaySan(game_.nodes[size_t(coachNode_)].san, frenchNotation())},
+                         {"grade", lost < 5 ? 2 : lost < 14 ? 1 : 0}});
+    }
+    if (still && settings_.value("playCoach", false).toBool() && !lines.isEmpty() && before - now > 1.8 && before > -3 && now < 3) {
         const auto reply = moveLabel(lines[0].toMap()["san"].toString().section(' ', 0, 0));
         emit coachWarning({{"move", displaySan(game_.nodes[size_t(coachNode_)].san, frenchNotation())},
                            {"reply", reply},

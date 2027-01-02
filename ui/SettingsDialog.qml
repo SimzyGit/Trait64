@@ -5,9 +5,13 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Dialogs as Native
 
-TDialog {id:settingsDialog;required property var shell;signal chooseEngine();signal remoteEngine();signal moreEngines();signal allEngines();signal guide();signal tour()
+TDialog {id:settingsDialog;required property var shell;signal chooseEngine();signal remoteEngine();signal moreEngines();signal allEngines();signal appearance(string words);signal guide();signal tour()
     objectName:"settingsDialog";title:qsTr("Paramètres");anchors.centerIn:parent;width:700;height:Math.min(690,shell.height-32);modal:true;standardButtons:Dialog.Close
-    ScrollView {id:settingsScroll;anchors.fill:parent;contentWidth:availableWidth;clip:true
+    ColumnLayout {anchors.fill:parent;spacing:10
+    RowLayout {Layout.fillWidth:true;spacing:8
+        SettingsFinder {id:finder;view:settingsScroll;Layout.fillWidth:true}
+        TButton {Layout.alignment:Qt.AlignTop;objectName:"searchAppearance";visible:finder.lost;text:qsTr("Chercher dans l’apparence");onClicked:{settingsDialog.close();settingsDialog.appearance(finder.text)}}}
+    ScrollView {id:settingsScroll;Layout.fillWidth:true;Layout.fillHeight:true;contentWidth:availableWidth;clip:true
     ColumnLayout {width:settingsScroll.availableWidth;spacing:18
         Flow {Layout.fillWidth:true;spacing:8
             TButton {id:guideButton;objectName:"settingsGuide";text:qsTr("Guide d’utilisation");accent:true;onClicked:{settingsDialog.close();settingsDialog.guide()}}
@@ -32,6 +36,13 @@ TDialog {id:settingsDialog;required property var shell;signal chooseEngine();sig
         TCheckBox {objectName:"softwareRendering";text:qsTr("Affichage sans la carte graphique");checked:controller.preferences.softwareRendering;onToggled:controller.setPreference("softwareRendering",checked)
             ToolTip.visible:hovered;ToolTip.text:qsTr("Au prochain lancement. Plus lent, mais sûr : à essayer si Trait64 se ferme tout seul, clignote ou reste noir.")}
         TButton {text:qsTr("Créer une sauvegarde automatique maintenant");onClicked:controller.automaticBackup()}
+        RowLayout {Layout.fillWidth:true;spacing:8
+            Label {text:qsTr("Longueur de l’arbre des ouvertures")}
+            TComboBox {objectName:"treePlies";translateOptions:false;enabled:!controller.busy;readonly property var steps:[20,40,60]
+                model:[qsTr("10 coups"),qsTr("20 coups"),qsTr("30 coups")];currentIndex:{controller.busy;return Math.max(0,steps.indexOf(controller.treePlies()))}
+                onActivated:controller.setTreePlies(steps[currentIndex])
+                ToolTip.visible:hovered;ToolTip.text:qsTr("Plus long, l’arbre suit les ouvertures plus loin ; plus court, la base pèse moins et s’importe plus vite. Le changer relit toutes les parties.")}
+        }
         Label {text:qsTr("Effort de l’ordinateur");color:shell.muted}
         Flow {Layout.fillWidth:true;spacing:8
             Repeater {
@@ -82,5 +93,6 @@ TDialog {id:settingsDialog;required property var shell;signal chooseEngine();sig
         EngineOptions {backend:controller}
         Label {text:qsTr("Vos données : ")+controller.preferences.dataPath;wrapMode:Text.WordWrap;Layout.fillWidth:true;color:shell.muted;font.pixelSize:Math.round(10*controller.preferences.textScale)}
     }
+}
 }
 }

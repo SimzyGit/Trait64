@@ -27,6 +27,103 @@ template <class F> void rejects(F action) {
 QString fen(const t64::Game &game, int node) {
     return QString::fromStdString(game.nodes.at(node).fen);
 }
+
+// Apprendre une ligne, mettre les révisions en pause, régler le rythme, chercher un modèle.
+void course(const QString &path) {
+    t64::Database db(path);
+    const auto book = t64::parsePgn("1.e4 e5 (1...c5 2.Nf3 d6 3.d4) 2.Nf3 Nc6 3.Bb5 a6 4.Ba4 *").at(0);
+    const auto id = db.createRepertoire("Ouvert", true, book);
+    db.addToRepertoire(id, book);
+    const auto line = db.lineToLearn(id);
+    check(line["fresh"].toInt() == 6 && line["steps"].toList().size() == 7, "The line to learn is the longest unknown one");
+    const int sicilian = book.nodes[1].children.at(1);
+    const auto branch = db.lineToLearn(id, fen(book, sicilian));
+    check(branch["steps"].toList().size() == 3, "A line can be learnt from the position on the board");
+    const auto under = db.nextRepertoirePosition(id, false, {}, fen(book, sicilian));
+    check(!under.isEmpty() && under["fen"].toString().contains(" w "), "Reviews can stay under one branch");
+
+    check(db.repertoirePace(id) == 0, "A repertoire follows the general pace at first");
+    db.setRepertoirePace(id, 95);
+    check(db.repertoirePace(id) == 95, "A repertoire keeps its own pace");
+    db.setRepertoirePace(id, 0);
+
+    for (int i = 0; i < 3; ++i)
+        db.reviewRepertoire(id, fen(book, 0), i == 0);
+    check(db.hardPositions(10).size() == 1, "A move missed twice out of three is a hard one");
+    db.reviewRepertoire(id, fen(book, 2), true);
+    const auto due = [&] {
+        for (const auto &row : db.repertoireWeaknesses(id))
+            if (row.toMap()["fen"].toString().section(' ', 0, 1) == fen(book, 2).section(' ', 0, 1))
+                return row.toMap()["due"].toString();
+        return QString();
+    };
+    const auto before = due();
+    db.pauseReviews(14);
+    const auto paused = due();
+    db.pauseReviews(-14);
+    check(due() == before && (before.isEmpty() || QDate::fromString(paused, Qt::ISODate) == QDate::fromString(before, Qt::ISODate).addDays(14)),
+          "A pause moves reviews away, and coming back early brings them home");
+    rejects([&] { db.pauseReviews(0); });
+
+    db.save(t64::parsePgn("[White \"Maitre\"]\n[Black \"Autre\"]\n[WhiteElo \"2650\"]\n[BlackElo \"2600\"]\n[ECO \"C60\"]\n[Result \"1-0\"]\n\n"
+                          "1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Ba4 Nf6 5.O-O Be7 6.Re1 b5 7.Bb3 d6 8.c3 O-O 9.h3 Nb8 10.d4 Nbd7 11.Nbd2 Bb7 12.Bc2 Re8 13.Nf1 Bf8 14.Ng3 g6 15.a4 c5 16.d5 c4 17.Bg5 h6 18.Be3 Nc5 19.Qd2 h5 20.Bg5 Be7 1-0").at(0));
+    for (const char *last : {"a6", "Nf6", "d6"})
+        db.save(t64::parsePgn(std::string("[White \"Moi\"]\n[Black \"Lui\"]\n[WhiteElo \"1500\"]\n[BlackElo \"1500\"]\n[ECO \"C60\"]\n[Result \"0-1\"]\n\n1.e4 e5 2.Nf3 Nc6 3.Bb5 ") + last + " 0-1").at(0));
+    const auto models = db.modelGames({"Moi"}, 5);
+    check(models.size() == 1, "A strong winner in an opening I play is a model");
+    check(db.modelGames({"Inconnu"}, 5).isEmpty() && db.reviewedLevel({}).isEmpty() && db.reviewedLevel({"Moi"}).isEmpty(),
+          "No level and no model without games");
+    check(db.winningPuzzles(1000, 1400, "endgame", 5).isEmpty(), "No position to win without puzzles");
+}
+
+// Défaire un import, enchaîner des recherches, corriger des dates, changer la profondeur de l'arbre.
+void housekeeping(const QString &path, const QString &incoming) {
+    t64::Database db(path);
+    const auto game = [](const char *white, const char *black, const char *date, const char *result, const char *moves) {
+        return QString("[White \"%1\"]\n[Black \"%2\"]\n[Date \"%3\"]\n[ECO \"C60\"]\n[Result \"%4\"]\n\n%5 %4\n\n").arg(white, black, date, result, moves);
+    };
+    const QString italian = "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d3 d6 6.O-O O-O 7.Re1 a6 8.Bb3 Ba7 9.h3 h6 10.Nbd2 Re8 11.Nf1 Be6 12.Ng3";
+    const auto kept = db.save(t64::parsePgn(game("Moi", "Dupont", "2026.03.04", "0-1", "1.e4 e5 2.Nf3").toStdString()).at(0));
+    const auto before = db.importMark();
+    QFile file(incoming);
+    check(file.open(QIODevice::WriteOnly), "The incoming file is written");
+    file.write((game("Dupont", "Moi", "2026.25.12", "1-0", "1.d4 d5 2.c4") + game("Moi", "Durand", "2025.01.02", "1-0", "1.e4 c5 2.Nf3") +
+                game("Durand", "Dupont", "2099.01.02", "*", italian.toUtf8().constData())).toUtf8());
+    file.close();
+    check(db.importPgnFile(incoming, {}, {{"id", "essai"}, {"title", "Arrivage"}}) == 3, "Three games arrive");
+    const auto after = db.importMark();
+
+    const auto step = [](const QString &join, const QVariantMap &filters) { return QVariantMap{{"join", join}, {"filters", filters}}; };
+    const QVariantMap mine{{"players", QStringList{"Moi"}}}, lost{{"players", QStringList{"Moi"}}, {"outcome", "loss"}}, lostBlack{{"players", QStringList{"Moi"}}, {"outcome", "loss"}, {"side", "black"}};
+    check(db.countSearch({{"filters", mine}}) == 3 && db.countSearch({{"filters", lost}}) == 2 && db.countSearch({{"filters", lostBlack}}) == 1,
+          "Results are read from the player's side");
+    const QVariantList chain{step("", {{"player", "Dupont"}}), step("and", mine), step("not", lostBlack), step("or", {{"player", "Durand"}})};
+    check(db.chainSearch(chain) == QList<qint64>{3, 2, 1, 3}, "Searches chain with and, except, or");
+    check(db.search({}, {}, false, {}, false, {{"chain", chain}}).size() == 3, "The list shows the end of the chain");
+
+    const auto odd = db.oddities(10);
+    check(odd["date"].toMap()["count"].toInt() == 2 && odd["date"].toMap()["fixable"].toInt() == 1 && odd["result"].toMap()["count"].toInt() == 1,
+          "Impossible dates and missing results are found");
+    check(db.fixSwappedDates() == 1 && db.oddities(10)["date"].toMap()["count"].toInt() == 1, "Day and month written backwards are put right");
+    const auto source = db.sources().first().toMap()["id"].toLongLong();
+    const auto report = db.baseReport(source);
+    check(report["games"].toInt() == 3 && report["years"].toList().size() == 3 && report["doubles"].toInt() == 0, "A base tells its years and results");
+
+    const auto deep = t64::parsePgn(game("A", "B", "2020.01.01", "1-0", italian.toUtf8().constData()).toStdString()).at(0);
+    const auto late = fen(deep, deep.mainline().at(21));
+    check(db.explorer(late).size() == 1, "The tree knows move eleven");
+    db.rebuildIndexes({}, 20);
+    check(db.indexPlies() == 20 && db.explorer(late).isEmpty(), "A shorter tree stops at move ten");
+    check(db.search({}, {}, false, late).size() == 1, "The position is still found past the tree");
+    t64::Database other(path);
+    check(other.indexPlies() == 20, "The depth belongs to the library");
+    db.rebuildIndexes({}, 60);
+    check(db.explorer(late).size() == 1, "A deeper tree knows it again");
+
+    check(db.undoImport(before, after) == 3 && db.stats()["games"].toInt() == 1 && db.sources().isEmpty(), "An import is undone with its base");
+    check(db.search({}, {}, true, {}, false).isEmpty() && db.search({}, {}, false, {}, true).size() == 3 && db.load(kept).tags.at("White") == "Moi", "The games wait in the trash");
+    check(db.integrity() == "ok", "The library stays sound");
+}
 } // namespace
 
 int main(int argc, char **argv) {
@@ -302,6 +399,8 @@ int main(int argc, char **argv) {
         check(db.repertoireMoves(id, fen(a, 0)).empty() && db.repertoireWeaknesses(id).empty() &&
                   db.stats()["games"].toInt() == 2 && db.integrity() == "ok",
               "Deleting repertoire cascades its data and preserves model games");
+        course(dir.filePath("course.sqlite"));
+        housekeeping(dir.filePath("menage.sqlite"), dir.filePath("arrivage.pgn"));
         std::cout << checks << " repertoire checks passed\n";
         return 0;
     } catch (const std::exception &e) {

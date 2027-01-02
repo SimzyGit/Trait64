@@ -103,15 +103,18 @@ Item {
                     TButton { objectName: "phoneRetry"; visible: root.erred; accent: true; text: qsTr("Réessayer"); onClicked: root.backend.retryTraining() }
                     TButton { visible: root.erred && !root.state.trainingComplete && !root.state.guessing; text: qsTr("Continuer"); onClicked: root.backend.continueTraining() }
                     TButton { visible: (root.state.coach || {}).points !== undefined; text: qsTr("Indice"); onClicked: root.backend.questionHint() }
-                    TButton { objectName: "phonePuzzleHint"; visible: !!root.puzzles.active && !root.state.trainingComplete && !training.rush.active; text: qsTr("Indice"); onClicked: root.backend.puzzleHint() }
-                    TButton { visible: !!root.state.training && !root.state.trainingComplete && !training.rush.active; text: qsTr("Solution"); onClicked: root.backend.revealCard() }
+                    TButton { objectName: "phonePuzzleHint"; visible: !!root.puzzles.active && !root.state.trainingComplete && !training.rush.active && training.series.kind !== "exam"; text: qsTr("Indice"); onClicked: root.backend.puzzleHint() }
+                    TButton { visible: !!root.state.training && !root.state.trainingComplete && !training.rush.active && training.series.kind !== "exam"; text: qsTr("Solution"); onClicked: root.backend.revealCard() }
                     TButton { objectName: "phoneNextPuzzle"; visible: !!root.puzzles.active && root.state.trainingComplete && !training.rush.active; accent: true; text: qsTr("Puzzle suivant"); onClicked: root.backend.nextPuzzle() }
                     TButton { visible: root.state.lessonCount > 0 && root.state.trainingComplete; accent: true; text: root.state.lessonIndex < root.state.lessonCount ? qsTr("Chapitre suivant") : qsTr("Terminer la leçon"); onClicked: root.backend.nextLessonChapter() }
                     TButton { visible: root.state.repertoireTraining > 0 && root.state.trainingComplete && (root.state.repertoireShuffled || root.state.repertoireDue > 0); accent: true; text: qsTr("Position suivante"); onClicked: root.backend.startRepertoireTraining(root.state.repertoireTraining, root.state.repertoireShuffled, root.state.repertoireShuffled) }
                     TButton { visible: !!note.puzzleDuel; accent: true; text: note.puzzleDuel ? qsTr("Au tour de %1").arg(note.puzzleDuel.names[1]) : ""; onClicked: root.backend.continueDuel() }
+                    TButton { objectName: "phoneSkip"; visible: training.series.active === true && !root.state.trainingComplete; text: qsTr("Passer"); onClicked: root.backend.skipPuzzle() }
+                    TButton { visible: training.series.active === true; text: qsTr("Arrêter la série"); onClicked: root.backend.stopSeries() }
+                    TButton { visible: !!root.puzzles.active && !training.rush.active && !(training.series.minutes > 0); text: (root.puzzles.current || {}).own ? qsTr("Votre note") : qsTr("Noter…"); onClicked: root.shell.notePuzzle() }
                     TButton { visible: !!training.rush.active; text: qsTr("Arrêter la course"); onClicked: root.backend.stopRush() }
                     TButton { objectName: "phoneQuit"; visible: !!root.state.training && !training.rush.active; text: qsTr("Quitter"); onClicked: root.backend.finishTraining() }
-                    TButton { objectName: "phoneTakeBack"; visible: root.gaming && !note.warning; text: qsTr("Reprendre"); onClicked: root.backend.takeBack() }
+                    TButton { objectName: "phoneTakeBack"; visible: root.gaming && !note.warning; enabled: root.state.takeBacksLeft !== 0; text: root.state.takeBacksLeft >= 0 ? qsTr("Reprendre") + " (" + root.state.takeBacksLeft + ")" : qsTr("Reprendre"); onClicked: root.backend.takeBack() }
                     TButton { objectName: "phoneHint"; visible: !!root.state.playing && !note.warning; text: qsTr("Indice"); onClicked: root.backend.askHint() }
                     TButton { visible: root.gaming && !note.warning; text: qsTr("Nulle"); onClicked: root.backend.state.engineGame ? root.backend.offerDraw() : root.backend.claimDraw() }
                     TButton { objectName: "phoneResign"; visible: root.gaming && !note.warning; text: qsTr("Abandonner"); onClicked: root.shell.askResign() }

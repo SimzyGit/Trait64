@@ -67,9 +67,7 @@ void Controller::startLocalGame(int minutes, int increment, int opponent, bool h
     periodMs_ = moveUsedMs_ = 0;
     stopPlaying();
     sparring_ = spar && opponent != 0;
-    leagueGame_ = std::exchange(nextLeague_, {});
-    rulePraise_ = 0;
-    ruleHeld_ = -1;
+    beginPlay();
     remember();
     clearReview();
     game_.tags["Result"] = "*";

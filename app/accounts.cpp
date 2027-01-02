@@ -23,6 +23,7 @@ QVariantList Controller::onlineAccounts() const {
         account["syncing"] = online_ && onlineSyncKey_ == key && (online_->busy() || busy_);
         // Le jeton ne repart jamais vers l'interface : seulement le fait qu'il y en a un.
         account["connected"] = !account.take("token").toString().isEmpty();
+        account["puzzles"] = !account.take("puzzleToken").toString().isEmpty();
         accounts << account;
     }
     return accounts;
@@ -84,7 +85,7 @@ void Controller::syncOnlineAccount(int index) {
 
 void Controller::syncIfStale() {
     if (!settings_.value("syncDaily", true).toBool() || settings_.value("onlineAccounts").toList().isEmpty() || busy() ||
-        !syncQueue_.isEmpty() || playing_ || localGame_ || lichessPlay_.playing() || trainingActive())
+        !syncQueue_.isEmpty() || playing_ || localGame_ || playingOnline() || trainingActive())
         return;
     const auto last = settings_.value("syncedAt").toDateTime();
     if (last.isValid() && last.secsTo(QDateTime::currentDateTime()) < 24 * 3600)
@@ -197,8 +198,10 @@ void Controller::setAccountToken(int index, const QString &token) {
         return;
     }
     auto account = list[index].toMap();
-    if (clean.isEmpty())
+    if (clean.isEmpty()) {
         account.remove("token");
+        account.remove("puzzleToken");
+    }
     else
         account["token"] = clean;
     list[index] = account;
@@ -227,6 +230,7 @@ bool Controller::openLichessPlay() {
             continue;
         lichessPlay_.setAccount(account["user"].toString(), account["token"].toString());
         lichessPlay_.connectAccount();
+        lichessPlay_.loadSlow();
         return true;
     }
     return false;
@@ -244,20 +248,54 @@ void Controller::beginLichessGame() {
     refresh();
 }
 
-void Controller::analyseLichessGame() {
-    if (lichessPlay_.playing())
+// La partie finie, sur Lichess ou avec un ami, s'ouvre sur l'échiquier d'analyse.
+void Controller::analyseOnlineGame(bool withFriend) {
+    if (playingOnline())
         return;
     try {
-        auto games = t64::parsePgn(lichessPlay_.pgn(), 1);
+        auto games = t64::parsePgn(withFriend ? friendGame_->pgn() : lichessPlay_.pgn(), 1);
         if (games.empty())
             throw std::runtime_error(tr("Aucune partie à ouvrir.").toStdString());
         replaceGame(std::move(games.front()));
-        lichessPlay_.leave();
+        if (withFriend)
+            friendGame_->leave();
+        else
+            lichessPlay_.leave();
         emit showAnalysis();
     } catch (const std::exception &e) {
         fail(e);
     }
 }
+
+bool Controller::playingOnline() const { return lichessPlay_.playing() || (friendGame_ && friendGame_->playing()); }
+
+QObject *Controller::friendGame() {
+    if (!friendGame_) {
+        friendGame_ = new t64::FriendGame(this);
+        connect(friendGame_, &t64::FriendGame::started, this, &Controller::beginLichessGame);
+        connect(friendGame_, &t64::FriendGame::moved, this, &Controller::soundOnline);
+    }
+    return friendGame_;
+}
+void Controller::soundOnline(const QString &san) {
+    if (settings_.value("sounds", true).toBool())
+        t64::playSound(t64::soundFor(san.toStdString()), settings_.value("soundTheme", "bois").toString(),
+                       settings_.value("soundVolume", 80).toInt());
+}
+void Controller::inviteFriend(int minutes, int increment, const QString &colour) {
+    friendGame();
+    if (const auto relay = settings_.value("togetherRelay").toString(); !relay.isEmpty())
+        friendGame_->setRelay(relay);
+    friendGame_->invite(settings_.value("togetherName").toString(), minutes, increment, colour);
+}
+void Controller::joinFriend(const QString &invitation) {
+    friendGame();
+    if (const auto relay = settings_.value("togetherRelay").toString(); !relay.isEmpty())
+        friendGame_->setRelay(relay);
+    if (!friendGame_->join(invitation, settings_.value("togetherName").toString()))
+        emit message(tr("Cette invitation est incomplète : elle compte trente-deux lettres et chiffres."), true);
+}
+void Controller::setFriendName(const QString &name) { settings_.setValue("togetherName", name.simplified().left(40)); }
 
 void Controller::cancelLichessLogin() {
     lichessLogin_->cancel();

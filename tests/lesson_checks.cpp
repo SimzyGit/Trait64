@@ -168,7 +168,7 @@ static void togetherChecks(Controller &c) {
 
 void lessonChecks(Controller &c) {
     const auto before = c.preferences()["language"];
-    int read = 0, asked = 0, french = 0;
+    int read = 0, all = 0, asked = 0, declared = 0, french = 0;
     QString said;
     const auto listening = QObject::connect(&c, &Controller::message, &c, [&](const QString &text, bool error) {
         if (error)
@@ -181,6 +181,7 @@ void lessonChecks(Controller &c) {
             for (const auto &each : catalogue[part].toList()) {
                 const auto id = each.toMap()["id"].toString();
                 const auto text = c.lessonText(id);
+                ++all;
                 if (text["title"].toString().isEmpty() || text["intro"].toString().isEmpty() ||
                     text["summary"].toString().isEmpty() || text["source"].toString().isEmpty())
                     std::cerr << language << ' ' << id.toStdString() << " incomplete\n";
@@ -192,6 +193,7 @@ void lessonChecks(Controller &c) {
                 const auto pgn = c.studyPgn();
                 const int questions = int(pgn.count("[%tqu"));
                 asked += questions;
+                declared += text["questions"].toInt();
                 if (questions != text["questions"].toInt())
                     std::cerr << language << ' ' << id.toStdString() << ' ' << questions << " questions " << said.toStdString() << "\n";
                 if (QString(language) == "fr" && pgn.contains("Annotator") && pgn.contains("\"fr\"") &&
@@ -201,9 +203,9 @@ void lessonChecks(Controller &c) {
             }
     }
     QObject::disconnect(listening);
-    check(read == 4 * 86, "Every lesson has its title, presentation, summary and source");
-    check(asked == 3 * 196, "Every question reaches the game in the three languages");
-    check(french == 50, "The French lessons ask and comment in French");
+    check(read == all && all >= 4 * 90, "Every lesson has its title, presentation, summary and source");
+    check(asked == declared && asked >= 3 * 196, "Every question reaches the game in the three languages");
+    check(french >= 50, "The French lessons ask and comment in French");
     c.setPreference("language", "fr");
 
     // Une leçon menée au bout garde son meilleur score.
@@ -542,7 +544,7 @@ void newWindows(Controller &c) {
         }
         stream->write(state("e2e4 c7c5 g1f3 d7d6", R"("status":"resign","winner":"white")") + "\n");
         check(QTest::qWaitFor([&] { return play->state()["phase"] == "over"; }, 5000), "The game ends");
-        c.analyseLichessGame();
+        c.analyseOnlineGame();
         check(play->state()["phase"] == "idle" && c.studyPgn().contains("Nf3") && c.studyPgn().contains("1-0"), "The finished game opens for analysis");
     }
     // Les finales, un onglet du profil.

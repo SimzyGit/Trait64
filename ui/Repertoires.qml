@@ -76,6 +76,23 @@ ColumnLayout {width:repertoiresViewport.availableWidth;height:Math.max(repertoir
         }
         Flow {Layout.fillWidth:true;spacing:8
             TButton {text:qsTr("Réviser les positions dues");enabled:root.editable && (root.detail.due||0)>0;onClicked:{root.backend.startRepertoireTraining(root.selectedId);root.close()}}
+            TButton {objectName:"learnLine";accent:true;text:qsTr("Apprendre une ligne…");enabled:root.editable && (root.detail.positions||0)>0;onClicked:learnDialog.start(root.selectedId,false)
+                     ToolTip.visible:hovered;ToolTip.text:qsTr("La ligne que vous connaissez le moins, lue coup par coup puis récitée.")}
+            TButton {objectName:"learnFromHere";text:qsTr("Sous la position affichée");enabled:root.editable && (root.detail.positions||0)>0;onClicked:branchMenu.popup()
+                     ToolTip.visible:hovered;ToolTip.text:qsTr("Ne travailler que les variantes qui suivent la position de l’échiquier.")
+                     Menu {id:branchMenu
+                         MenuItem {text:qsTr("Apprendre la ligne");onTriggered:learnDialog.start(root.selectedId,true)}
+                         MenuItem {text:qsTr("Réviser ce qui est dû");onTriggered:{root.backend.startRepertoireTraining(root.selectedId,false,false,root.backend.state.fen);root.close()}}
+                         MenuItem {text:qsTr("Tout revoir au hasard");onTriggered:{root.backend.startRepertoireTraining(root.selectedId,true,true,root.backend.state.fen);root.close()}}}}
+            TButton {objectName:"hardMoves";text:qsTr("Coups difficiles…");onClicked:learnDialog.startHard()
+                     ToolTip.visible:hovered;ToolTip.text:qsTr("Les coups que vous manquez le plus souvent, tous répertoires mêlés.")}
+            TButton {objectName:"repertoirePace";text:qsTr("Rythme…");enabled:root.selectedId>0;onClicked:paceMenu.popup()
+                     ToolTip.visible:hovered;ToolTip.text:qsTr("Réviser ce répertoire plus ou moins souvent que les autres.")
+                     Menu {id:paceMenu
+                         property int pace:0
+                         onAboutToShow:pace=root.backend.repertoirePace(root.selectedId)
+                         Repeater {model:[[0,qsTr("Comme les autres")],[80,qsTr("De loin en loin (80 %)")],[90,qsTr("Régulier (90 %)")],[95,qsTr("Serré (95 %)")]]
+                             MenuItem {required property var modelData;text:modelData[1];checkable:true;checked:paceMenu.pace===modelData[0];onTriggered:root.backend.setRepertoirePace(root.selectedId,modelData[0])}}}}
             TButton {text:qsTr("Révision libre");enabled:root.editable && (root.detail.positions||0)>0;onClicked:{root.backend.startRepertoireTraining(root.selectedId,true);root.close()}}
             TButton {objectName:"quickTour";text:qsTr("Tour rapide");enabled:root.editable && (root.detail.positions||0)>0;onClicked:{quickDialog.repertoireId=root.selectedId;quickDialog.open()}
                      ToolTip.visible:hovered;ToolTip.text:qsTr("Les dix positions les plus probables, une fois chacune : de quoi se rassurer avant une ronde.")}
@@ -206,6 +223,7 @@ ColumnLayout {width:repertoiresViewport.availableWidth;height:Math.max(repertoir
     Native.FileDialog {id:sheetFile;property double repertoireId:0;title:qsTr("Enregistrer la fiche");fileMode:Native.FileDialog.SaveFile;defaultSuffix:"pdf";nameFilters:["PDF (*.pdf)"];onAccepted:root.backend.exportRepertoireSheet(repertoireId,selectedFile.toString())}
     RepertoirePlan {id:planDialog;objectName:"planDialog";parent:root.parent;backend:root.backend;onPositionOpened:root.close()}
     BeforeGame {id:quickDialog;objectName:"quickDialog";parent:root.parent;backend:root.backend;anyone:true}
+    LearnLine {id:learnDialog;objectName:"learnDialog";parent:root.parent;backend:root.backend}
     RepertoireExam {id:examDialog;objectName:"examDialog";parent:root.parent;backend:root.backend;onPositionOpened:root.close();onReviewAsked:{root.backend.startRepertoireTraining(root.selectedId);root.close()}}
     RepertoireScan {id:scanDialog;objectName:"scanDialog";parent:root.parent;backend:root.backend;onPositionOpened:root.close()}
     TDialog {

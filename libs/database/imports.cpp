@@ -310,7 +310,7 @@ QVariantMap Database::runImportJob(qint64 id, const std::function<bool(const Imp
         qint64 waiting = incomingGames(), addedBefore = p.added;
         notify();
         transformPgnParallel<Prepared>(
-            input, workers, [&excluded](const std::string &pgn) { return prepareRecord(pgn, excluded); },
+            input, workers, [&excluded, plies = plies_](const std::string &pgn) { return prepareRecord(pgn, excluded, plies); },
             [&](Prepared &&game, uint64_t offset) {
                 notify();
                 begin();

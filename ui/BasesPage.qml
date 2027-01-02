@@ -21,6 +21,7 @@ Item {
     signal openBase(double id)
     signal openBases(var ids)
     signal mergeBases(var ids)
+    signal reportBase(var base)
     signal importGames()
     signal openLibrary()
     signal editTags(var base)
@@ -365,6 +366,8 @@ Item {
                     TButton { objectName: "mergeBases"; text: qsTr("Fusionner…"); enabled: backend.sources.length > 1 && !backend.busy; onClicked: root.mergeBases(root.picked)
                               ToolTip.visible: hovered; ToolTip.delay: 400; ToolTip.text: qsTr("Réunir plusieurs bases en une nouvelle, sans toucher aux originales. Ctrl-clic pour en choisir plusieurs.") }
                     TButton { objectName: "baseFolder"; text: qsTr("Dossier…"); enabled: root.picked.length > 0 && !backend.busy; onClicked: root.editFolder(root.picked, root.selected ? root.selected.folder || "" : "") }
+                    TButton { objectName: "baseReport"; text: qsTr("Portrait…"); enabled: !!root.selected && !root.several; onClicked: root.reportBase(root.selected) }
+                    TButton { objectName: "undoLastImport"; visible: backend.undoableImport > 0; enabled: !backend.busy; text: backend.counted(qsTr("Annuler l’import de %1 partie(s)").arg(backend.undoableImport)); onClicked: backend.undoImport() }
                     TButton { text: qsTr("Étiquettes…"); enabled: !!root.selected && !root.several; onClicked: root.editTags(root.selected) }
                 }
             }
@@ -375,6 +378,7 @@ Item {
         MenuItem { text: root.several ? qsTr("Ouvrir ensemble") : qsTr("Ouvrir"); onTriggered: root.several ? root.openBases(root.picked) : root.openBase(root.selectedId) }
         MenuItem { text: qsTr("Fusionner…"); enabled: backend.sources.length > 1 && !backend.busy; onTriggered: root.mergeBases(root.picked) }
         MenuItem { objectName: "baseFolderItem"; text: qsTr("Ranger dans un dossier…"); enabled: !backend.busy; onTriggered: root.editFolder(root.picked, root.selected ? root.selected.folder || "" : "") }
+        MenuItem { objectName: "baseReportItem"; text: qsTr("Portrait de la base…"); enabled: !root.several; onTriggered: root.reportBase(root.selected) }
         MenuItem { text: qsTr("Étiquettes…"); enabled: !root.several; onTriggered: root.editTags(root.selected) }
         MenuSeparator {}
         MenuItem { text: qsTr("Retirer les parties d’un joueur…"); enabled: !root.several; onTriggered: root.removePlayer(root.selectedId) }

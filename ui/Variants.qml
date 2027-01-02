@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Variantes : Crazyhouse, Roi de la colline, Trois échecs et Atomique, à deux sur le même
+// Variantes : Crazyhouse, Roi de la colline, Trois échecs, Atomique, Qui perd gagne, Horde et
+// Course des rois, à deux sur le même
 // écran ou contre Fairy-Stockfish. Les règles sont vérifiées par le programme ; le moteur ne
 // fait que choisir ses coups.
 import QtQuick
@@ -10,7 +11,7 @@ TDialog {
     id:root
     property var backend
     readonly property var game:backend?backend.variantGame:({})
-    readonly property var names:["crazyhouse","kingofthehill","3check","atomic"]
+    readonly property var names:["crazyhouse","kingofthehill","3check","atomic","antichess","horde","racingkings"]
     property int selected:-100 // case choisie, -1 à -5 : pièce de réserve, -100 : rien
     property var targets:[]
     property int promotionTo:-1
@@ -108,12 +109,14 @@ TDialog {
                     }
                 }
                 // La colline du Roi de la colline : d4, e4, d5, e5.
+                Rectangle {visible:root.game.variant==="racingkings";color:"transparent";border.color:controller.preferences.good;border.width:3
+                    y:root.flipped?board.height*7/8:0;width:board.width;height:board.height/8}
                 Rectangle {visible:root.game.variant==="kingofthehill";color:"transparent";border.color:controller.preferences.good;border.width:3
                     x:board.width*3/8;y:board.height*3/8;width:board.width/4;height:width}
                 Rectangle {
-                    visible:root.promotionTo>=0;anchors.centerIn:parent;width:4*56+20;height:76;radius:8;color:palette.window;border.color:palette.mid
+                    visible:root.promotionTo>=0;anchors.centerIn:parent;width:(root.game.variant==="antichess"?5:4)*56+20;height:76;radius:8;color:palette.window;border.color:palette.mid
                     Row {anchors.centerIn:parent;spacing:4
-                        Repeater {model:["q","r","b","n"]
+                        Repeater {model:root.game.variant==="antichess"?["q","r","b","n","k"]:["q","r","b","n"]
                             TButton {required property string modelData;objectName:"promote"+modelData;implicitWidth:52;implicitHeight:52
                                 contentItem:Piece {code:(root.game.whiteToMove?"w":"b")+modelData.toUpperCase();width:40;height:40}
                                 onClicked:root.play(root.promotionTo,modelData)}}}
@@ -129,7 +132,7 @@ TDialog {
                 columns:2;columnSpacing:8;rowSpacing:6;Layout.fillWidth:true
                 Label {text:qsTr("Règles")}
                 TComboBox {id:variantBox;objectName:"variantKind";Layout.fillWidth:true
-                    model:[qsTr("Crazyhouse"),qsTr("Roi de la colline"),qsTr("Trois échecs"),qsTr("Atomique")]
+                    model:[qsTr("Crazyhouse"),qsTr("Roi de la colline"),qsTr("Trois échecs"),qsTr("Atomique"),qsTr("Qui perd gagne"),qsTr("Horde"),qsTr("Course des rois")]
                     onActivated:root.practice()}
                 Label {text:qsTr("Adversaire")}
                 TComboBox {id:opponentBox;objectName:"variantOpponent";Layout.fillWidth:true
@@ -145,7 +148,10 @@ TDialog {
                 text:[qsTr("Les pièces prises passent dans la réserve de celui qui les prend, et peuvent être parachutées sur une case vide au lieu de jouer."),
                       qsTr("On gagne aussi en amenant son roi au centre : d4, e4, d5 ou e5."),
                       qsTr("On gagne aussi en donnant échec trois fois."),
-                      qsTr("Une prise fait exploser toutes les pièces autour de la case, sauf les pions. Faire sauter le roi adverse gagne.")][variantBox.currentIndex]
+                      qsTr("Une prise fait exploser toutes les pièces autour de la case, sauf les pions. Faire sauter le roi adverse gagne."),
+                      qsTr("Prendre est obligatoire, et le roi se prend comme le reste : le premier qui n’a plus rien à jouer gagne."),
+                      qsTr("Trente-six pions blancs contre une armée noire : les Blancs matent, les Noirs doivent tout prendre."),
+                      qsTr("Pas de pions, et l’échec est interdit : le premier roi sur la huitième rangée gagne.")][variantBox.currentIndex]
             }
             Label {
                 visible:opponentBox.currentIndex===1&&!root.game.enginePath;Layout.fillWidth:true;wrapMode:Text.WordWrap;color:controller.preferences.bad

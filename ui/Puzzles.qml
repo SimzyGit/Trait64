@@ -237,6 +237,10 @@ TDialog {
                             qsTr("Mats de la bibliothèque (%1)").arg(root.state.library || 0), qsTr("Parties récentes (%1)").arg(root.state.recent || 0)]
                 }
             }
+            TCheckBox {
+                objectName: "puzzleFade"; text: qsTr("Les pièces s’effacent peu à peu : gardez la position en tête")
+                checked: !!root.backend.preferences.puzzleFade; onToggled: root.backend.setPreference("puzzleFade", checked)
+            }
             TButton {
                 objectName: "startPuzzle"; text: qsTr("Commencer"); accent: true; enabled: !root.backend.busy
                 onClicked: {

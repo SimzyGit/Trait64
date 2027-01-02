@@ -475,6 +475,21 @@ void Controller::inspectPlayer(const QString &name) {
         fail(e);
     }
 }
+int Controller::treePlies() const {
+    return db_->indexPlies();
+}
+void Controller::setTreePlies(int plies) {
+    if (plies == db_->indexPlies())
+        return;
+    runLibraryTask("library", [plies, canceled = cancelTask_, progress = taskProgress_](t64::Database &db, ImportResult &r) {
+        r.count = db.rebuildIndexes([&](int n) {
+            progress->store(n);
+            return !canceled->load();
+        }, plies);
+        r.detail = tr("L’arbre va maintenant jusqu’au coup %1.").arg(plies / 2);
+        r.job["plies"] = plies;
+    });
+}
 void Controller::rebuildIndexes() {
     if (busy_)
         return;
@@ -762,7 +777,7 @@ QStringList Controller::bookOpenings(int count, int plies) {
     return lines;
 }
 void Controller::startTournament(const QVariantList &indices, int gamesPerPairing, int moveTime, int maxPlies,
-                                 bool bookOpenings, int sprtElo) {
+                                 bool bookOpenings, int sprtElo, const QVariantMap &more) {
     try {
         require(!trainingActive() && !busy(), "Terminez l’entraînement ou le traitement en cours.");
         require(!tournament_.running(), "Un tournoi est déjà en cours.");
@@ -777,9 +792,12 @@ void Controller::startTournament(const QVariantList &indices, int gamesPerPairin
                 seen.insert(index);
             }
         }
-        t64::Tournament::Settings options{gamesPerPairing, moveTime, maxPlies, {}, sprtElo};
+        t64::Tournament::Settings options{gamesPerPairing, moveTime, maxPlies, more["lines"].toStringList().mid(0, 500), sprtElo};
+        const auto format = more["format"].toString();
+        options.format = format == "gauntlet" ? t64::Tournament::Gauntlet : format == "swiss" ? t64::Tournament::Swiss : t64::Tournament::RoundRobin;
+        options.rounds = more["rounds"].toInt();
         require(!sprtElo || profiles.size() == 2, "Le test SPRT compare exactement deux moteurs.");
-        if (bookOpenings) {
+        if (bookOpenings && options.openings.isEmpty()) {
             require(book_.isOpen(), "Indiquez d’abord un livre d’ouvertures dans Paramètres.");
             const int pairs = int(profiles.size() * (profiles.size() - 1) / 2);
             options.openings = this->bookOpenings(sprtElo ? 200 : std::max(1, pairs * std::max(1, gamesPerPairing / 2)), 8);
@@ -796,6 +814,30 @@ void Controller::startTournament(const QVariantList &indices, int gamesPerPairin
     } catch (const std::exception &e) {
         fail(e);
     }
+}
+QVariantMap Controller::readOpeningLines(const QString &text) const {
+    QStringList lines, bad;
+    for (const auto &written : text.split('\n')) {
+        const auto line = written.simplified();
+        if (line.isEmpty())
+            continue;
+        try {
+            static const QRegularExpression numbers("\\b\\d+\\s*\\.+|[,;]");
+            chess::Board board;
+            QStringList moves;
+            for (const auto &word : QString(line).replace(numbers, " ").split(' ', Qt::SkipEmptyParts)) {
+                const auto found = t64::typedMatches(board, word, frenchNotation());
+                require(found.size() == 1, "Coup illisible.");
+                moves << found.first();
+                board.makeMove(chess::uci::uciToMove(board, found.first().toStdString()));
+            }
+            require(!moves.isEmpty() && moves.size() <= 60, "Ligne vide ou trop longue.");
+            lines << moves.join(' ');
+        } catch (const std::exception &) {
+            bad << line;
+        }
+    }
+    return {{"lines", lines}, {"bad", bad}};
 }
 void Controller::addComparisonLine(int engine, int variation) {
     try {
@@ -1164,6 +1206,8 @@ void Controller::finishEndgame(bool won, bool drawn) {
     entry["tries"] = entry["tries"].toInt() + 1;
     if (success) {
         entry["wins"] = entry["wins"].toInt() + 1;
+        if (!entry.contains("first"))
+            entry["first"] = QDate::currentDate().toString(Qt::ISODate);
         if (wantWin && (entry["best"].toInt() == 0 || moves < entry["best"].toInt()))
             entry["best"] = moves;
     }

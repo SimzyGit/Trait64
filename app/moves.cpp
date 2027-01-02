@@ -91,6 +91,7 @@ void Controller::move(const QString &uci) {
             }
         }
         require(nearbyAnswering_ || !nearbyWaits(), "Votre adversaire réfléchit.");
+        require(team_.moving || !team_.active || !localGame_ || !team_.names[size_t(teamSeat())].isEmpty(), "C’est à Maia de jouer.");
         if (questions_) {
             if (trainingComplete_ || solutionIndex_ >= solution_.size() || !question_)
                 return;
@@ -183,6 +184,11 @@ void Controller::move(const QString &uci) {
                     emit message(tr("Raté : la solution était %1.").arg(answer));
                     rushMiss();
                     refresh();
+                    return;
+                }
+                if (seriesStrict()) { // à l'examen, une seule réponse
+                    selected_ = -1;
+                    skipPuzzle();
                     return;
                 }
                 // Le parcours après une erreur : le coup tenté, ce qui le punit tout de suite

@@ -303,7 +303,10 @@ BookReader::BookReader(const QString &folder, QObject *parent)
         int page = 0;
         for (const auto &row : recent())
             if (row.toMap()["path"] == path_)
-                page = std::clamp(row.toMap()["page"].toInt(), 0, opened.file->count() - 1);
+                page = row.toMap()["page"].toInt();
+        if (const int asked = std::exchange(wanted_, -1); asked >= 0)
+            page = asked;
+        page = std::clamp(page, 0, std::max(0, opened.file->count() - 1));
         book_ = {{"title", opened.file->title}, {"pages", opened.file->count()}, {"pdf", opened.file->pdf},
                  {"page", page},                {"serial", serial_}};
         emit bookChanged();
@@ -373,6 +376,12 @@ void BookReader::holdScreen(const QImage &image) {
 QImage BookReader::heldScreen() const {
     const QMutexLocker lock(&shelf_->mutex);
     return shelf_->screen;
+}
+void BookReader::openAt(const QString &path, int page) {
+    if (opening_.isRunning())
+        return;
+    wanted_ = page;
+    open(path);
 }
 void BookReader::open(const QString &path) {
     if (path.isEmpty() || opening_.isRunning())

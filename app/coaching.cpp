@@ -49,11 +49,36 @@ int advantaged(const chess::Board &board, const QString &kind) {
     }
     return 0;
 }
+// Une situation type, à peu près équilibrée, à jouer jusqu'au bout.
+bool scene(const chess::Board &board, const QString &kind) {
+    using chess::Color, chess::PieceType;
+    const auto count = [&](PieceType type) { return board.pieces(type).count(); };
+    const int minors = count(PieceType::KNIGHT) + count(PieceType::BISHOP), rooks = count(PieceType::ROOK), queens = count(PieceType::QUEEN);
+    const auto file = [&](Color side) { return int(board.kingSq(side).file()); };
+    if (kind == "castling") // un roi de chaque côté, les dames encore là
+        return queens == 2 && rooks == 4 && minors >= 3 && std::min(file(Color::WHITE), file(Color::BLACK)) <= 2 &&
+               std::max(file(Color::WHITE), file(Color::BLACK)) >= 6;
+    if (kind == "rooks")
+        return !queens && !minors && board.pieces(PieceType::ROOK, Color::WHITE).count() == 1 && rooks == 2 && count(PieceType::PAWN) >= 4;
+    if (kind == "minor") // un cavalier d'un côté, un fou de l'autre
+        return !queens && !rooks && minors == 2 && count(PieceType::KNIGHT) == 1 &&
+               board.pieces(PieceType::KNIGHT, Color::WHITE).count() != board.pieces(PieceType::BISHOP, Color::WHITE).count();
+    if (kind == "isolani" && queens == 2 && rooks >= 2) {
+        for (const auto side : {Color(Color::WHITE), Color(Color::BLACK)}) {
+            std::array<int, 8> files{};
+            for (auto pawns = board.pieces(PieceType::PAWN, side); pawns;)
+                ++files[size_t(pawns.pop() % 8)];
+            if (files[3] == 1 && !files[2] && !files[4])
+                return true;
+        }
+    }
+    return kind == "queenless" && !queens && rooks == 4 && minors >= 4;
+}
 } // namespace
 
 void Controller::probe(const QString &fen, std::function<void(const QVariantList &)> done) {
-    if (lichessPlay_.playing())
-        throw std::runtime_error(tr("Pas de moteur pendant une partie sur Lichess.").toStdString());
+    if (playingOnline())
+        throw std::runtime_error(tr("Pas de moteur pendant une partie contre quelqu’un.").toStdString());
     const auto path = settings_.value("enginePath").toString();
     if (!QFileInfo(path).isExecutable())
         throw std::runtime_error(tr("Cet exercice demande un moteur : installez-en un depuis Moteur → Télécharger un moteur.").toStdString());
@@ -142,7 +167,11 @@ void Controller::tryDrill() {
         const bool resist = drill_.kind == "resist";
         const bool material = drill_.kind == "convert" || drill_.kind == "hold";
         const auto fen = drillPosition(*db_, [&](const chess::Board &board) {
-            if (board.inCheck() || board.occ().count() < 8)
+            if (board.inCheck())
+                return false;
+            if (drill_.kind == "scene")
+                return scene(board, drill_.theme) && bestCaptureGain(board) == 0;
+            if (board.occ().count() < 8)
                 return false;
             return material ? advantaged(board, drill_.theme) != 0 : (drill_.kind != "calm" && drill_.kind != "only") || bestCaptureGain(board) == 0;
         });
@@ -151,7 +180,7 @@ void Controller::tryDrill() {
             const auto best = lines.value(0).toMap();
             const double score = best["score"].toDouble();
             const auto board = checkedBoard(fen);
-            const bool last = ++drill_.attempts >= drillAttempts;
+            const bool last = ++drill_.attempts >= (drill_.kind == "scene" ? 3 * drillAttempts : drillAttempts);
             QVariantMap out{{"kind", drill_.kind},
                             {"fen", QString::fromStdString(fen)},
                             {"score", score},
@@ -173,6 +202,9 @@ void Controller::tryDrill() {
                 out["answer"] = best["uci"].toString().section(' ', 0, 0);
                 out["other"] = lines.value(1).toMap()["eval"];
                 fits = lines.size() > 1 && std::abs(score) <= 1 && second <= -1.5 && side * score - second >= 1.5;
+            } else if (drill_.kind == "scene") {
+                fits = std::abs(score) <= 1;
+                out["white"] = board.sideToMove() == chess::Color::WHITE;
             } else if (resist) {
                 // Perdu, mais pas mat dans trois coups : il doit rester de quoi lutter.
                 fits = std::abs(score) >= 2.5 && std::abs(score) <= 7;
@@ -191,7 +223,7 @@ void Controller::tryDrill() {
                 emit message(tr("Aucune position de ce genre pour l’instant : une bibliothèque plus fournie en donnera."), true);
                 return;
             }
-            if (material || resist)
+            if (material || resist || drill_.kind == "scene")
                 startEndgame(resist ? "resist:" + QString::number(drill_.elo) : drill_.kind + ":" + drill_.theme, out["fen"].toString(),
                              out["white"].toBool(), drill_.kind == "convert" ? "win" : resist ? "resist" : "hold", 0, drill_.elo);
             emit drillReady(out);

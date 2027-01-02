@@ -36,6 +36,7 @@ ScrollView {
             {text: qsTr("Pendule d’échecs"), detail: qsTr("Pour un vrai échiquier."), run: () => open("clock")}]},
         {title: qsTr("Entretien"), icon: "tools", rows: [
             {text: qsTr("Vérifier la base"), detail: qsTr("Contrôle complet, sans rien modifier."), idle: true, run: () => backend.verifyDatabase()},
+            {name: "cleanup", text: qsTr("Faire le ménage…"), detail: qsTr("Dates impossibles, résultats manquants, noms et doublons."), run: () => open("cleanup")},
             {text: qsTr("Réindexer"), detail: qsTr("Refait les index de recherche."), idle: true, run: () => backend.rebuildIndexes()},
             {name: "repairDatabase", text: qsTr("Réparer la base"), detail: qsTr("Recopie ce qui se lit encore dans une base neuve. L’original est gardé dans les sauvegardes."), idle: true, run: () => backend.repairDatabase()},
             {name: "exportDiagnostic", text: qsTr("Journal de diagnostic…"), detail: qsTr("À joindre quand vous signalez un problème."), run: () => open("diagnostic")},

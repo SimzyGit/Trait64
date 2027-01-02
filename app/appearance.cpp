@@ -132,6 +132,7 @@ const QList<QPair<QString, QString>> &Controller::defaultShortcuts() {
                                                      {"threat", "M"},
                                                      {"typeMove", "Ctrl+L"},
                                                      {"boardOnly", "Ctrl+B"},
+                                                     {"focus", "F9"},
                                                      {"fullScreen", "F11"},
                                                      {"presentation", "F5"},
                                                      {"describe", "Ctrl+Shift+D"},
@@ -234,6 +235,8 @@ QVariantMap Controller::preferences() const {
                          // « manual » : le thème choisi ; « system » et « evening » le suivent tout seuls.
                          {"themeMode", "manual"},
                          {"playCoach", false},
+                         {"playFeedback", false},
+                         {"playTakeBacks", -1},
                          {"childMode", false},
                          {"homeOrder", QStringList()},
                          {"homeHidden", QStringList()},
@@ -273,6 +276,11 @@ QVariantMap Controller::preferences() const {
                          // Les panneaux de l'analyse, déplacés à la souris (DockStack.qml) :
                          // un texte JSON, vide pour la disposition d'origine.
                          {"dockLayout", ""},
+                         {"workMode", "analysis"},
+                         {"workDock_analysis", ""},
+                         {"workDock_preparation", ""},
+                         {"workDock_training", ""},
+                         {"workDock_tournament", ""},
                          {"coordinates", true},
                          {"boardScale", 1.0},
                          {"evalBar", true},
@@ -316,6 +324,8 @@ QVariantMap Controller::preferences() const {
                          {"wheelMoves", false},
                          {"blindfold", false},
                          {"dailyGoal", 10},
+                         {"workGoal", 0}, // minutes par semaine ; 0 : pas d'objectif
+                         {"puzzleFade", false},
                          {"reminderOn", false},
                          {"programme", QVariantMap()},
                          {"week", QVariantMap()},
@@ -537,7 +547,7 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
         const QMap<QString, QPair<int, int>> limits{{"threads", {1, 1024}},     {"hash", {16, 262144}},
                                                     {"multiPV", {1, 100}},      {"skill", {0, 20}},
                                                     {"playElo", {0, 4000}},     {"humanElo", {0, 2600}},     {"coordinatesBest", {0, 1000}},     {"moveTime", {100, 10000}},
-                                                    {"analysisDepth", {0, 99}}, {"dailyGoal", {1, 1000}}, {"reminderHour", {0, 23}}, {"moveSpeed", {0, 800}}, {"recallTarget", {70, 97}}, {"nightHour", {0, 23}}, {"nightEnd", {0, 23}}, {"boardTilt", {0, 40}}, {"nightGames", {1, 500}},
+                                                    {"analysisDepth", {0, 99}}, {"dailyGoal", {1, 1000}}, {"workGoal", {0, 3000}}, {"playTakeBacks", {-1, 5}}, {"reminderHour", {0, 23}}, {"moveSpeed", {0, 800}}, {"recallTarget", {70, 97}}, {"nightHour", {0, 23}}, {"nightEnd", {0, 23}}, {"boardTilt", {0, 40}}, {"nightGames", {1, 500}},
                                                     {"importWorkers", {1, 8}},  {"soundVolume", {0, 100}},
                                                     {"playRepertoire", {0, std::numeric_limits<int>::max()}}};
         QVariant clean = value;
@@ -570,7 +580,9 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
         } else if (key == "fontFamily") {
             clean = QFontDatabase::families().contains(value.toString()) ? value.toString()
                                                                          : QGuiApplication::font().family();
-        } else if (key == "dockLayout") {
+        } else if (key == "workMode") {
+            clean = QStringList{"analysis", "preparation", "training", "tournament"}.contains(value.toString()) ? value.toString() : "analysis";
+        } else if (key == "dockLayout" || key.startsWith("workDock_")) {
             // {left, right, bottom} : des piles, chacune [{panels : [noms connus], current}].
             // Un texte mal formé ou un panneau inconnu ne passe pas : l'interface
             // retomberait sur une disposition qu'elle ne sait pas dessiner.
@@ -666,7 +678,7 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
         } else if (QStringList{"sidebarCompact", "ribbonMinimized", "ribbonFull", "figurines", "syncAtStartup", "syncDaily", "fideMonthly", "followAtStartup", "highContrast", "reduceMotion",
                                "lightTheme", "coordinates", "legalMoves", "lastMove", "engineArrows", "enginePaths", "boardPortraits", "portraitsOnline",
                                "showHanging", "showAttacks", "showXray", "smartReview", "assistedAnalysis", "sounds", "announceMoves", "wheelMoves",
-                               "autoFlip", "blindfold", "autoBackup", "playCoach", "childMode", "haptics", "softwareRendering", "reviewAfterGame", "reviewNewGames", "watchNovelties", "reminderOn", "cloudEval", "treeEval", "variationArrows", "premove", "distinctColors"}
+                               "autoFlip", "blindfold", "autoBackup", "playCoach", "playFeedback", "puzzleFade", "childMode", "haptics", "softwareRendering", "reviewAfterGame", "reviewNewGames", "watchNovelties", "reminderOn", "cloudEval", "treeEval", "variationArrows", "premove", "distinctColors"}
                        .contains(key))
             clean = value.toBool();
         else if (QStringList{"boardLight", "boardDark", "boardHighlight", "backgroundColor", "accentColor"}
@@ -738,7 +750,7 @@ void Controller::setPreference(const QString &key, const QVariant &value) {
                 setPreference("playCoach", true);
             refresh();
         }
-        if (key == "playCoach")
+        if (key == "playCoach" || key == "playFeedback")
             watchPlay();
         if (key == "fairyPath")
             emit variantGameChanged();

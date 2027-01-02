@@ -7,10 +7,13 @@ QtObject {
     readonly property var state: backend.state
     readonly property var puzzles: backend.puzzles
     readonly property var rush: puzzles.rush || ({})
+    readonly property var series: puzzles.series || ({})
     readonly property string text: line + (line && backend.preferences.childMode ? "  ·  ★ " + backend.preferences.childStars : "")
     readonly property var sprint: backend.repertoireSprint
     readonly property string line: rush.active ? rushLine(rush)
         : sprint.active ? rushLine(sprint)
+        : series.active ? (series.name ? series.name + " · " : "") + qsTr("%1 sur %2").arg(Math.min(series.index + 1, series.count)).arg(series.count) + " · ✓ " + series.solved
+            + (series.minutes ? " · " + Math.floor((series.remaining || 0) / 60) + ":" + String((series.remaining || 0) % 60).padStart(2, "0") : "")
         : puzzles.active ? (puzzles.current.review ? qsTr("Révision d’un puzzle manqué · ") : "") + qsTr("Puzzle %1 · votre classement %2").arg(puzzles.current.rating).arg(puzzles.rating) + originLine(puzzles.current.origin)
         : state.questions ? controller.counted(qsTr("Questions · %1 point(s) sur %2").arg(state.guessFound).arg(state.guessAsked))
         : state.lessonCount > 0 ? controller.counted(qsTr("Leçon · chapitre %1 sur %2 · %3 coup(s) trouvé(s) sur %4").arg(state.lessonIndex).arg(state.lessonCount).arg(state.lessonFound).arg(state.lessonAsked))

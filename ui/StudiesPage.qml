@@ -20,6 +20,7 @@ ColumnLayout {
     // demande son ouverture plutôt que d'aller chercher un identifiant qui ne lui
     // appartient pas.
     signal openDetails()
+    signal learnAsked(real repertoire)
     signal readBook()
     // Un livre agrandi prend toute la page.
     readonly property bool fullBook: !!bookPane.item && bookPane.wanted && bookPane.item.expanded && bookPane.item.opened
@@ -734,6 +735,12 @@ ColumnLayout {
                         accent: (root.detail.due || 0) > 0
                         enabled: root.editable && (root.detail.due || 0) > 0
                         onClicked: root.backend.startRepertoireTraining(root.selectedId)
+                    }
+                    TButton {
+                        objectName: "learnFromStudies"
+                        text: qsTr("Apprendre une ligne…")
+                        enabled: root.editable && (root.detail.positions || 0) > 0
+                        onClicked: root.learnAsked(root.selectedId)
                     }
                     TButton {
                         text: qsTr("Révision libre")

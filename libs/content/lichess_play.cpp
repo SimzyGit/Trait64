@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "lichess_play.h"
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
@@ -126,10 +127,13 @@ void LichessPlay::event(const QJsonObject &line) {
     const auto type = line["type"].toString();
     if (type == "gameStart") {
         const auto game = line["game"].toObject();
-        // Les parties par correspondance se jouent à leur rythme, sur le site.
-        if (playing() || game["speed"] == "correspondence" || !line["game"]["compat"]["board"].toBool(true))
+        // Une partie par correspondance s'ouvre depuis sa liste, quand on veut.
+        if (game["speed"] == "correspondence")
+            return loadSlow();
+        if (playing() || !line["game"]["compat"]["board"].toBool(true))
             return;
         colour_ = game["color"].toString();
+        slow_ = false;
         follow(game["gameId"].toString());
         return;
     }
@@ -215,6 +219,87 @@ void LichessPlay::challenge(const QString &user, int minutes, int increment, boo
          });
 }
 
+// ---- Par correspondance ----
+
+void LichessPlay::loadSlow() {
+    if (token_.isEmpty())
+        return;
+    auto r = request(base_ + "/api/account/playing?nb=50", token_);
+    r.setTransferTimeout(15000);
+    auto *reply = network_->get(r);
+    connect(reply, &QNetworkReply::finished, this, [this, reply] {
+        reply->deleteLater();
+        if (statusOf(reply) / 100 != 2)
+            return;
+        static const QRegularExpression shape("^[A-Za-z0-9]{8,12}$");
+        QVariantList slow;
+        for (const auto &value : QJsonDocument::fromJson(reply->readAll())["nowPlaying"].toArray()) {
+            const auto game = value.toObject();
+            if (game["speed"] != "correspondence" || game["variant"]["key"].toString("standard") != "standard" ||
+                !shape.match(game["gameId"].toString()).hasMatch())
+                continue;
+            const auto fen = game["fen"].toString();
+            slow << QVariantMap{{"id", game["gameId"].toString()},
+                                {"name", game["opponent"]["username"].toString().left(40)},
+                                {"rating", game["opponent"]["rating"].toInt()},
+                                {"myTurn", game["isMyTurn"].toBool()},
+                                {"white", game["color"] == "white"},
+                                {"fen", fen.left(100)},
+                                {"lastMove", game["lastMove"].toString().left(5)},
+                                {"hours", game.contains("secondsLeft") ? int(game["secondsLeft"].toInteger() / 3600) : -1}};
+        }
+        std::ranges::stable_sort(slow, [](const QVariant &a, const QVariant &b) {
+            const auto x = a.toMap(), y = b.toMap();
+            return std::pair(!x["myTurn"].toBool(), x["hours"].toInt()) < std::pair(!y["myTurn"].toBool(), y["hours"].toInt());
+        });
+        set({{"slow", slow}});
+    });
+}
+
+void LichessPlay::openSlow(const QString &id) {
+    if (playing())
+        return;
+    for (const auto &value : state_.value("slow").toList())
+        if (const auto game = value.toMap(); game["id"] == id) {
+            colour_ = game["white"].toBool() ? "white" : "black";
+            slow_ = true;
+            follow(id);
+            return;
+        }
+}
+
+void LichessPlay::seekSlow(int days, bool rated) {
+    if (playing())
+        return;
+    connectAccount();
+    // La recherche reste affichée sur Lichess : on n'attend pas devant l'écran.
+    post("/api/board/seek", {{"days", QString::number(days)}, {"rated", rated ? "true" : "false"}}, [this](int status, const QJsonObject &body) {
+        if (status / 100 != 2)
+            refuse(status, body);
+        else
+            set({{"error", QString()}, {"notice", tr("Recherche publiée sur Lichess : la partie apparaîtra dans la liste.")}});
+    });
+}
+
+void LichessPlay::challengeSlow(const QString &user, int days, bool rated, const QString &colour) {
+    static const QRegularExpression shape("^[A-Za-z0-9_-]{2,30}$");
+    const auto name = user.trimmed();
+    if (playing())
+        return;
+    if (!shape.match(name).hasMatch()) {
+        set({{"error", tr("Ce n’est pas un nom de joueur Lichess.")}});
+        return;
+    }
+    connectAccount();
+    post("/api/challenge/" + name, {{"days", QString::number(days)}, {"rated", rated ? "true" : "false"}, {"color", colour}},
+         [this](int status, const QJsonObject &body) {
+             if (status / 100 != 2)
+                 refuse(status, body);
+             else
+                 set({{"error", QString()}, {"notice", tr("Défi envoyé : la partie apparaîtra dans la liste.")}});
+         });
+}
+
 void LichessPlay::playComputer(int level, int minutes, int increment, const QString &colour) {
     if (playing())
         return;
@@ -228,6 +313,7 @@ void LichessPlay::playComputer(int level, int minutes, int increment, const QStr
              if (status / 100 != 2)
                  return refuse(status, body);
              colour_ = body["player"].toString();
+             slow_ = false;
              follow(body["id"].toString());
          });
 }
@@ -299,7 +385,7 @@ void LichessPlay::gameLine(const QJsonObject &line) {
         game_.tags["Date"] = QDateTime::fromMSecsSinceEpoch(line["createdAt"].toInteger()).toUTC().toString("yyyy.MM.dd").toStdString();
         game_.tags["TimeControl"] = control.toStdString();
         const bool resumed = playing();
-        state_.insert({{"phase", "playing"}, {"id", gameId_}, {"white", white}, {"black", black}, {"myWhite", mine},
+        state_.insert({{"phase", "playing"}, {"id", gameId_}, {"white", white}, {"black", black}, {"myWhite", mine}, {"slow", slow_},
                        {"rated", line["rated"].toBool()}, {"error", QString()}, {"status", QString()}, {"winner", QString()},
                        {"gone", -1}, {"sent", QString()}, {"lastMove", QString()}, {"moves", QStringList()}});
         if (!resumed)
@@ -337,7 +423,7 @@ void LichessPlay::readState(const QJsonObject &from) {
     const auto status = from["status"].toString();
     const bool running = status == "started" || status == "created";
     // La pendule de chacun part à son premier coup.
-    ticking_ = running && moves.size() >= 2;
+    ticking_ = running && moves.size() >= 2 && whiteMs_ >= 0;
     const bool mine = state_["myWhite"].toBool();
     const bool whiteToMove = game_.boardOf(node_).sideToMove() == chess::Color::WHITE;
     QStringList written;
@@ -394,11 +480,12 @@ void LichessPlay::leave() {
     cancel();
     drop(events_);
     // Une partie en cours reste ouverte : on ne la quitte qu'en l'abandonnant.
-    if (playing())
+    // Celle qui se joue par correspondance nous attendra.
+    if (playing() && !slow_)
         return;
     drop(stream_);
     gameId_.clear();
-    set({{"phase", "idle"}, {"error", QString()}, {"challenges", QVariantList()}});
+    set({{"phase", "idle"}, {"error", QString()}, {"notice", QString()}, {"challenges", QVariantList()}});
 }
 
 QStringList LichessPlay::targets(const QString &from) const {

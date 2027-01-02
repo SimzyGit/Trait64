@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Les règles de quatre variantes jouées contre Fairy-Stockfish : Crazyhouse (les pièces
+// Les règles des variantes jouées contre Fairy-Stockfish : Crazyhouse (les pièces
 // prises reviennent en parachutage), Roi de la colline (gagner en menant son roi au
-// centre), Trois échecs (trois échecs donnés gagnent) et Atomique (une prise fait sauter
-// tout ce qui l'entoure, sauf les pions). Le plateau est un simple tableau de 64 cases :
+// centre), Trois échecs (trois échecs donnés gagnent), Atomique (une prise fait sauter tout
+// ce qui l'entoure, sauf les pions), Qui perd gagne (prendre est obligatoire, le roi est une
+// pièce comme une autre), Horde (trente-six pions contre une armée) et Course des rois. Le plateau est un simple tableau de 64 cases :
 // assez rapide pour jouer, et indépendant de la bibliothèque des échecs classiques.
 #pragma once
 #include <array>
@@ -11,15 +12,16 @@
 
 namespace t64::variant {
 
-enum class Kind { Crazyhouse, KingOfTheHill, ThreeCheck, Atomic };
+enum class Kind { Crazyhouse, KingOfTheHill, ThreeCheck, Atomic, Antichess, Horde, RacingKings };
+inline constexpr Kind allKinds[]{Kind::Crazyhouse, Kind::KingOfTheHill, Kind::ThreeCheck, Kind::Atomic, Kind::Antichess, Kind::Horde, Kind::RacingKings};
 
-// Le nom UCI de Fairy-Stockfish (« crazyhouse », « kingofthehill », « 3check », « atomic »).
+// Le nom UCI de Fairy-Stockfish (« crazyhouse », « 3check », « antichess »…).
 std::string uciName(Kind kind);
 bool fromName(const std::string &name, Kind &kind);
 
 struct Move {
     int from = -1, to = -1; // from = -1 : parachutage
-    char promotion = 0;     // 'q', 'r', 'b', 'n'
+    char promotion = 0;     // 'q', 'r', 'b', 'n' ; 'k' à Qui perd gagne
     char drop = 0;          // 'P', 'N', 'B', 'R', 'Q' (sans couleur)
     std::string uci() const;
     bool operator==(const Move &) const = default;
@@ -52,7 +54,8 @@ std::string san(Kind kind, const Position &position, const Move &move);
 struct Outcome {
     bool over = false;
     int winner = 0; // 1 Blancs, -1 Noirs, 0 nulle
-    std::string reason; // « mat », « pat », « colline », « trois échecs », « explosion », « 50 coups »
+    std::string reason; // « mat », « pat », « colline », « trois échecs », « explosion », « plus de pièces »,
+                        // « horde prise », « arrivée », « 50 coups »
 };
 Outcome outcome(Kind kind, const Position &position);
 

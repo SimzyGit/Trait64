@@ -8,7 +8,9 @@ import QtQuick.Layouts
 TDialog {
     id: root
     required property var backend
-    readonly property var play: backend.lichessPlay
+    // Avec un ami, par invitation : le même échiquier, sans compte.
+    property bool friendly: false
+    readonly property var play: friendly ? backend.friendGame : backend.lichessPlay
     readonly property var game: play.state
     readonly property string phase: game.phase || "idle"
     readonly property bool inGame: phase === "playing"
@@ -26,14 +28,18 @@ TDialog {
     readonly property var paces: [{m: 10, i: 0}, {m: 10, i: 5}, {m: 15, i: 10}, {m: 30, i: 0}, {m: 30, i: 20}].concat(rival ? [{m: 5, i: 0}, {m: 3, i: 2}] : [])
     readonly property var time: paces[Math.min(pace, paces.length - 1)]
     readonly property string side: ["white", "black", "random"][colour]
-    title: qsTr("Jouer sur Lichess")
+    property bool slow: false // par correspondance
+    readonly property int days: [1, 2, 3, 5, 7, 14][pace] || 3
+    title: friendly ? qsTr("Jouer avec un ami") : qsTr("Jouer sur Lichess")
     width: Math.min(board ? 900 : 560, parent.width - 24); height: Math.min(720, parent.height - 24)
     anchors.centerIn: parent; modal: true
-    closePolicy: inGame ? Popup.NoAutoClose : Popup.CloseOnEscape
-    onOpened: ready = backend.openLichessPlay()
+    closePolicy: inGame && !game.slow ? Popup.NoAutoClose : Popup.CloseOnEscape
+    onOpened: ready = friendly || backend.openLichessPlay()
     onClosed: play.leave()
 
     function search() {
+        if (friendly) { backend.setFriendName(myName.text); return joining.checked ? backend.joinFriend(invitation.text) : backend.inviteFriend(friendMinutes.value, friendIncrement.value, side) }
+        if (slow && rival < 2) return rival ? play.challengeSlow(player.text, days, rated.checked, side) : play.seekSlow(days, rated.checked)
         if (rival === 0) play.seek(time.m, time.i, rated.checked)
         else if (rival === 1) play.challenge(player.text, time.m, time.i, rated.checked, side)
         else play.playComputer(level.value, time.m, time.i, side)
@@ -59,7 +65,7 @@ TDialog {
         target: root.play
         function onStateChanged() { if (!root.game.myTurn) { root.from = ""; root.goals = []; root.promoting = "" } }
     }
-    Connections { target: root.backend; function onAccountsChanged() { if (root.visible && !root.ready) root.ready = root.backend.openLichessPlay() } }
+    Connections { target: root.backend; function onAccountsChanged() { if (root.visible && !root.friendly && !root.ready) root.ready = root.backend.openLichessPlay() } }
 
     component Player: RowLayout {
         id: line
@@ -74,13 +80,14 @@ TDialog {
         Label { Layout.fillWidth: true; elide: Text.ElideRight; font.weight: Font.DemiBold
                 text: (line.who.name || "") + (line.who.level ? " · " + qsTr("niveau %1").arg(line.who.level) : line.who.rating ? " · " + line.who.rating : "") }
         Rectangle {
+            visible: !root.friendly || root.game.minutes > 0
             implicitWidth: digits.implicitWidth + 20; implicitHeight: digits.implicitHeight + 8; radius: 6
             color: line.turn ? (line.remaining < 20000 ? "#a63a2e" : root.accent) : root.p.panel
             border.color: root.p.line; border.width: line.turn ? 0 : 1
             Label {
                 id: digits; anchors.centerIn: parent
                 readonly property int seconds: Math.floor(line.remaining / 1000)
-                text: Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0") + (line.remaining < 10000 ? "." + Math.floor(line.remaining % 1000 / 100) : "")
+                text: seconds >= 86400 ? controller.counted(qsTr("%1 jour(s)").arg(Math.floor(seconds / 86400))) : seconds >= 36000 ? qsTr("%1 h").arg(Math.floor(seconds / 3600)) : Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0") + (line.remaining < 10000 ? "." + Math.floor(line.remaining % 1000 / 100) : "")
                 font.pixelSize: Math.round(20 * root.ui); font.weight: Font.DemiBold
                 color: line.turn ? (line.remaining < 20000 ? "#ffffff" : root.contrast(root.accent)) : root.p.foreground
                 Accessible.name: (line.white ? qsTr("Blancs") : qsTr("Noirs")) + " " + text
@@ -89,7 +96,7 @@ TDialog {
     }
 
     contentItem: StackLayout {
-        currentIndex: root.board ? 2 : root.ready ? 1 : 0
+        currentIndex: root.board ? 2 : root.friendly ? 3 : root.ready ? 1 : 0
 
         ColumnLayout {
             spacing: 12
@@ -128,6 +135,33 @@ TDialog {
                         }
                     }
                 }
+                // Les parties par correspondance en cours, celles où l'on nous attend d'abord.
+                Label { visible: slowGames.count > 0; text: qsTr("Par correspondance"); font.weight: Font.DemiBold }
+                Flow {
+                    Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: 10; visible: slowGames.count > 0
+                    Repeater {
+                        id: slowGames
+                        model: root.game.slow || []
+                        AbstractButton {
+                            id: slowGame
+                            required property var modelData
+                            required property int index
+                            objectName: "slowGame" + index
+                            width: 132 * root.p.uiScale; implicitHeight: slowBody.implicitHeight
+                            Accessible.name: modelData.name + (modelData.myTurn ? ", " + qsTr("à vous de jouer") : "")
+                            onClicked: root.play.openSlow(modelData.id)
+                            contentItem: ColumnLayout {
+                                id: slowBody
+                                spacing: 4
+                                MiniBoard { Layout.fillWidth: true; Layout.preferredHeight: width; fen: slowGame.modelData.fen; lastMove: slowGame.modelData.lastMove; flipped: !slowGame.modelData.white }
+                                Label { Layout.fillWidth: true; elide: Text.ElideRight; textFormat: Text.PlainText; text: slowGame.modelData.name; font.weight: Font.DemiBold }
+                                Label { Layout.fillWidth: true; elide: Text.ElideRight; color: slowGame.modelData.myTurn ? root.accent : root.p.muted
+                                        text: slowGame.modelData.myTurn ? qsTr("À vous") + (slowGame.modelData.hours >= 0 ? " · " + (slowGame.modelData.hours >= 48 ? controller.counted(qsTr("%1 jour(s)").arg(Math.floor(slowGame.modelData.hours / 24))) : qsTr("%1 h").arg(slowGame.modelData.hours)) : "") : qsTr("À l’adversaire") }
+                            }
+                        }
+                    }
+                }
+                Label { visible: !!root.game.notice; Layout.fillWidth: true; wrapMode: Text.WordWrap; text: root.game.notice || "" }
                 Label { text: qsTr("Adversaire"); font.weight: Font.DemiBold }
                 Flow {
                     Layout.fillWidth: true; spacing: 8
@@ -141,12 +175,19 @@ TDialog {
                     TSpinBox { id: level; from: 1; to: 8; value: 3 }
                 }
                 Label { text: qsTr("Cadence"); font.weight: Font.DemiBold }
+                TCheckBox { id: slowly; objectName: "onlineSlow"; visible: root.rival < 2; text: qsTr("Par correspondance, des jours par coup"); onToggled: { root.slow = checked; root.pace = checked ? 2 : 0 } }
                 Flow {
+                    visible: root.slow && root.rival < 2; Layout.fillWidth: true; spacing: 8
+                    Repeater { model: [1, 2, 3, 5, 7, 14]
+                        TButton { required property int index; required property int modelData; text: controller.counted(qsTr("%1 jour(s)").arg(modelData)); accent: root.pace === index; onClicked: root.pace = index } }
+                }
+                Flow {
+                    visible: !root.slow || root.rival === 2
                     Layout.fillWidth: true; spacing: 8
                     Repeater { model: root.paces
                         TButton { required property int index; required property var modelData; objectName: "onlinePace" + index; text: modelData.m + " + " + modelData.i; accent: root.time === root.paces[index]; onClicked: root.pace = index } }
                 }
-                Label { visible: root.rival === 0; Layout.fillWidth: true; wrapMode: Text.WordWrap; color: root.p.muted
+                Label { visible: root.rival === 0 && !root.slow; Layout.fillWidth: true; wrapMode: Text.WordWrap; color: root.p.muted
                         text: qsTr("Hors de son site, Lichess n’ouvre les recherches publiques qu’aux parties rapides et longues.") }
                 Label { visible: root.rival > 0; text: qsTr("Couleur"); font.weight: Font.DemiBold }
                 Flow {
@@ -248,11 +289,47 @@ TDialog {
                         onClicked: { if (early || sure) { sure = false; root.play.resign() } else { sure = true; unsure.restart() } }
                         Timer { id: unsure; interval: 4000; onTriggered: give.sure = false }
                     }
-                    TButton { objectName: "onlineAnalyse"; visible: root.phase === "over"; accent: true; text: qsTr("Analyser la partie"); onClicked: { root.backend.analyseLichessGame(); root.close() } }
-                    TButton { visible: root.phase === "over"; text: qsTr("Nouvelle partie"); onClicked: { root.play.leave(); root.ready = root.backend.openLichessPlay() } }
+                    TButton { objectName: "onlineAnalyse"; visible: root.phase === "over"; accent: true; text: qsTr("Analyser la partie"); onClicked: { root.backend.analyseOnlineGame(root.friendly); root.close() } }
+                    TButton { objectName: "onlineBack"; visible: root.inGame && !!root.game.slow; text: qsTr("Mes autres parties"); onClicked: { root.play.leave(); root.play.loadSlow() } }
+                    TButton { visible: root.phase === "over"; text: qsTr("Nouvelle partie"); onClicked: { root.play.leave(); root.ready = root.friendly || root.backend.openLichessPlay() } }
                 }
             }
         }
+        ScrollView {
+            id: friendSetup
+            contentWidth: availableWidth; clip: true
+            ColumnLayout {
+                width: friendSetup.availableWidth - 8; spacing: 12
+                Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; color: root.p.muted
+                        text: qsTr("Ni compte ni installation de serveur : un relais public passe les coups, chiffrés avec l’invitation. Le moteur reste coupé pendant la partie.") }
+                TTextField { id: myName; objectName: "friendName"; Layout.fillWidth: true; enabled: root.phase === "idle"; placeholderText: qsTr("Votre nom"); maximumLength: 40; text: root.friendly ? root.backend.togetherSettings().name : "" }
+                TRadio { id: hosting; objectName: "friendHost"; enabled: root.phase === "idle"; text: qsTr("J’invite"); checked: true }
+                TRadio { id: joining; objectName: "friendJoin"; enabled: root.phase === "idle"; text: qsTr("J’ai reçu une invitation") }
+                TTextField { id: invitation; objectName: "friendCode"; visible: joining.checked; enabled: root.phase === "idle"; Layout.fillWidth: true; placeholderText: qsTr("L’invitation reçue") }
+                GridLayout {
+                    visible: hosting.checked && root.phase === "idle"; columns: 2; columnSpacing: 12
+                    Label { text: qsTr("Minutes") }
+                    TSpinBox { id: friendMinutes; objectName: "friendMinutes"; from: 0; to: 180; value: 10; editable: true; textFromValue: v => v ? String(v) : qsTr("Sans pendule"); valueFromText: t => parseInt(t) || 0 }
+                    Label { text: qsTr("Incrément (s)"); visible: friendMinutes.value > 0 }
+                    TSpinBox { id: friendIncrement; visible: friendMinutes.value > 0; from: 0; to: 120; value: 5; editable: true }
+                }
+                Side { visible: hosting.checked && root.phase === "idle" }
+                // L'invitation, à envoyer comme on veut.
+                ColumnLayout {
+                    visible: root.phase === "waiting" && !!root.game.host; Layout.fillWidth: true; spacing: 8
+                    Label { text: qsTr("Envoyez cette invitation à votre ami :"); font.weight: Font.DemiBold }
+                    TTextField { id: made; objectName: "friendInvitation"; Layout.fillWidth: true; readOnly: true; selectByMouse: true; text: (root.game.code || "").replace(/(.{4})(?=.)/g, "$1-") }
+                    TButton { text: qsTr("Copier"); onClicked: { made.selectAll(); made.copy(); made.deselect() } }
+                    Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; color: root.p.muted; text: qsTr("Il choisit « J’ai reçu une invitation » dans la même fenêtre. Gardez celle-ci ouverte.") }
+                }
+            }
+        }
+    }
+
+    component Side: Flow {
+        Layout.fillWidth: true; spacing: 8
+        Repeater { model: [qsTr("Blancs"), qsTr("Noirs"), qsTr("Au hasard")]
+            TButton { required property int index; required property string modelData; objectName: "friendSide" + index; text: modelData; accent: root.colour === index; onClicked: root.colour = index } }
     }
 
     // Sous les réglages : chercher, attendre, ou lire pourquoi cela n'a pas marché.
@@ -262,10 +339,10 @@ TDialog {
         RowLayout {
             Layout.fillWidth: true; Layout.margins: 12; spacing: 8; visible: !root.inGame
             BusyIndicator { running: root.phase === "waiting"; visible: running; implicitWidth: 28; implicitHeight: 28 }
-            Label { Layout.fillWidth: true; elide: Text.ElideRight; color: root.p.muted; text: root.phase === "waiting" ? qsTr("En attente d’un adversaire…") : "" }
+            Label { Layout.fillWidth: true; elide: Text.ElideRight; color: root.p.muted; text: root.phase === "waiting" ? (root.friendly ? (root.game.linked ? qsTr("En attente de votre ami…") : qsTr("Liaison avec le relais…")) : qsTr("En attente d’un adversaire…")) : "" }
             TButton { objectName: "onlineCancel"; visible: root.phase === "waiting"; text: qsTr("Annuler"); onClicked: root.play.cancel() }
-            TButton { objectName: "onlineStart"; visible: root.phase === "idle" && root.ready; accent: true; enabled: root.rival !== 1 || player.text.trim().length > 1
-                      text: root.rival === 0 ? qsTr("Chercher un adversaire") : root.rival === 1 ? qsTr("Envoyer le défi") : qsTr("Commencer"); onClicked: root.search() }
+            TButton { objectName: "onlineStart"; visible: root.phase === "idle" && root.ready; accent: true; enabled: root.friendly ? !joining.checked || invitation.text.trim().length > 20 : root.rival !== 1 || player.text.trim().length > 1
+                      text: root.friendly ? (joining.checked ? qsTr("Rejoindre") : qsTr("Créer l’invitation")) : root.rival === 0 ? qsTr("Chercher un adversaire") : root.rival === 1 ? qsTr("Envoyer le défi") : qsTr("Commencer"); onClicked: root.search() }
             TButton { visible: root.phase !== "waiting"; text: qsTr("Fermer"); onClicked: root.close() }
         }
     }

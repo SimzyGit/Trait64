@@ -6,6 +6,7 @@
 
 void Controller::initLibrarySearch() {
     searchEnabled_ = true;
+    watchFolder();
     connect(&searchWorker_, &QFutureWatcher<SearchResult>::finished, this, [this] {
         // Do not replace a future before its finished signal is handled. A completed
         // future may still have a queued signal while a newer query arrives.

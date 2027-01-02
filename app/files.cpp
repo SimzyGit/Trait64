@@ -335,6 +335,7 @@ void Controller::importSourceFile(const QString &url, const QVariantMap &source)
     try {
         require(!busy_, "Un traitement est déjà en cours.");
         const auto path = localPath(url);
+        importBefore_ = db_->importMark();
         // Une base d'En Croissant se relit en PGN, puis s'importe comme un PGN : elle
         // suit le même chemin, avec une étape de plus dans le fil de travail.
         const bool croissant = path.endsWith(".db3", Qt::CaseInsensitive);
@@ -581,6 +582,8 @@ void Controller::takeAnnotations(bool replace) {
 void Controller::adoptLibrary(const QString &path) {
     try {
         db_ = std::make_unique<t64::Database>(path);
+        lastImport_ = {};
+        emit importUndoable(0);
         ++repertoireGeneration_;
         if (cancelRepertoireRead_)
             cancelRepertoireRead_->store(true);

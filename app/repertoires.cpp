@@ -138,11 +138,19 @@ void Controller::openRepertoirePosition(qint64 id, const QString &fen) {
     }
 }
 
-void Controller::startRepertoireTraining(qint64 id, bool includeFuture, bool shuffled) {
+void Controller::startRepertoireTraining(qint64 id, bool includeFuture, bool shuffled, const QString &under) {
     try {
         require(!busy_, "Attendez la fin du traitement.");
+        // « Position suivante » reste dans la branche demandée au départ.
+        if (repertoireExercise_.isEmpty())
+            trainedBranch_ = under;
         const auto exercise = db_->nextRepertoirePosition(id, includeFuture, shuffled,
-                                                            repertoireExercise_.value("fen").toString());
+                                                            repertoireExercise_.value("fen").toString(), trainedBranch_);
+        if (exercise.isEmpty() && !trainedBranch_.isEmpty() && !repertoireExercise_.isEmpty()) {
+            finishTraining();
+            emit message(tr("Cette branche est à jour : plus rien à revoir sous cette position."));
+            return;
+        }
         require(!exercise.isEmpty(), "Aucune position à réviser dans ce répertoire.");
         if (trainingActive())
             finishTraining();

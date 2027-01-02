@@ -238,6 +238,8 @@ std::pair<int, int> Database::harvestGame(qint64 job, qint64 game, bool white) {
             continue;
         if (mate)
             themes << "mate" << QString("mateIn%1").arg(std::clamp(std::abs(before.best["mate"].toInt()), 1, 5));
+        else if (had <= 58) // tenable, et un coup à trouver pour la tenir : c'est de la défense
+            themes << "defensiveMove";
         // La même position à la même décision : c'est la même erreur, où qu'elle se reproduise.
         const auto ref = "mine:" + QCryptographicHash::hash(QByteArray::fromStdString(positionKey(node.fen)) + ' ' +
                                                                 solution.first().toUtf8(),

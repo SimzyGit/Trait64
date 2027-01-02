@@ -34,12 +34,19 @@ TDialog {
         {name:qsTr("Calcul progressif"),help:qsTr("Toute la combinaison sans qu’une pièce bouge, un coup de plus à chaque palier."),levels:[qsTr("1 coup"),qsTr("2 coups"),qsTr("3 coups"),qsTr("4 coups"),qsTr("5 coups")],page:"MindLadder.qml"},
         {name:qsTr("Le seul coup qui tient"),help:qsTr("Une position sous pression : un seul coup la sauve."),levels:[],page:"MindOnly.qml"},
         {name:qsTr("Gérer son temps"),help:qsTr("Huit positions, une pendule pour toutes : répartissez vos secondes, puis voyez où elles sont passées."),levels:[qsTr("5 minutes"),qsTr("3 minutes"),qsTr("100 secondes")],fixed:true,page:"MindClock.qml"},
-        {name:qsTr("Composition"),help:qsTr("Les problèmes des compositeurs : mats directs, mats aidés, mats inverses."),levels:[qsTr("Mat en 2"),qsTr("Mat en 3"),qsTr("Mat aidé en 2"),qsTr("Mat aidé en 3"),qsTr("Mat inverse en 2")],fixed:true,page:"MindComposition.qml"}]
+        {name:qsTr("Composition"),help:qsTr("Les problèmes des compositeurs : mats directs, mats aidés, mats inverses."),levels:[qsTr("Mat en 2"),qsTr("Mat en 3"),qsTr("Mat aidé en 2"),qsTr("Mat aidé en 3"),qsTr("Mat inverse en 2")],fixed:true,page:"MindComposition.qml"},
+        {name:qsTr("Dans l’urgence"),help:qsTr("Une faute que vous avez commise presque sans temps : la même position, avec les mêmes secondes qu’alors."),levels:[],page:"MindHurry.qml"},
+        {name:qsTr("Mat en un et demi"),help:qsTr("Trouvez le coup après lequel chaque réponse se fait mater."),levels:[],page:"MindNet.qml"},
+        {name:qsTr("Remettre dans l’ordre"),help:qsTr("Les coups d’une vraie partie, mélangés : retrouvez leur ordre exact."),levels:[qsTr("6 demi-coups"),qsTr("8 demi-coups"),qsTr("12 demi-coups")],page:"MindOrder.qml"}]
     readonly property var drill:page.item // l'exercice de la page chargée, null pour les deux premiers
     readonly property bool started:drill?drill.ready:!!quiz.fen
     // Un mode par son fichier, pour la séance du jour.
     function openMode(page){open();choose(modes.findIndex(m=>m.page===page))}
-    function choose(index){mode=index;score=0;asked=0;run=0;level=Math.min(level,Math.max(1,modes[index].levels.length));quiz={};picked="";if(drill)drill.quiz={};next()}
+    // Une séance d'au moins trois réponses laisse sa trace dans les records.
+    property double began:0
+    function keep(){if(asked>=3)backend.recordExercise("mind:"+(modes[mode].page?modes[mode].page.replace(".qml",""):mode),score,asked,(Date.now()-began)/1000);asked=0;began=Date.now()}
+    onClosed:keep()
+    function choose(index){keep();mode=index;score=0;asked=0;run=0;level=Math.min(level,Math.max(1,modes[index].levels.length));quiz={};picked="";if(drill)drill.quiz={};next()}
     // Trois réponses justes de suite : un cran plus dur. Deux fausses : un cran plus facile.
     property bool adapts:true
     property int run:0
@@ -83,7 +90,7 @@ TDialog {
         }
         return out.join(" ")
     }
-    onAboutToShow:{score=0;asked=0;quiz={};picked=""}
+    onAboutToShow:{began=Date.now();score=0;asked=0;quiz={};picked=""}
     ColumnLayout {
         anchors.fill:parent;spacing:10
         RowLayout {

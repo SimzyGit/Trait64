@@ -119,6 +119,15 @@ Item {
     // À l'aveugle : l'échiquier principal garde ses cases, ses coups possibles et son
     // dernier coup, mais plus aucune pièce. Les aperçus de parties ne sont pas concernés.
     readonly property bool blind: !squares && !!prefs.blindfold
+    // Puzzle à mémoriser : les pièces s'effacent peu à peu pendant qu'on cherche.
+    readonly property double puzzle: !squares && !!prefs.puzzleFade && backend.state.training && !backend.state.trainingComplete ? (backend.puzzles.current || {}).id || 0 : 0
+    property real memory: 1
+    onPuzzleChanged: { forgetting.stop(); memory = 1; if (puzzle) forgetting.start() }
+    SequentialAnimation {
+        id: forgetting
+        PauseAnimation { duration: 6000 }
+        NumberAnimation { target: root; property: "memory"; to: 0; duration: 20000 }
+    }
     property string hintMoves: ""
     // Les flèches montrent une menace : ce sont les coups de l'adversaire, en rouge.
     property bool hintThreat: false
@@ -218,7 +227,7 @@ Item {
                     transform: Scale { origin.y: standing.height; yScale: root.stretch }
                     code: tile.cellData.code || ""
                     pieceStyle:root.prefs.pieceStyle;customPath:root.prefs.customPiecePath
-                    opacity: root.draggedFrom!=="" && root.draggedFrom===tile.cellData.square ? 0.35 : 1
+                    opacity: root.draggedFrom!=="" && root.draggedFrom===tile.cellData.square ? 0.35 : root.memory
                     visible: !root.hidden[tile.sqIndex] && !root.blind
                 }
                 Loader {

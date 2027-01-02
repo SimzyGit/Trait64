@@ -172,6 +172,8 @@ Database::Database(const QString &path, int cacheKib) : connection_(QUuid::creat
         upgradeV20(v);
         upgradeV21(v);
         createPuzzleTables();
+        createExerciseTables();
+        createCourseTables();
         createIncomingTables();
         createSmallFacts();
         // Ce que révèle chaque partie passée au moteur (voir t64::SideFindings). Une table
@@ -246,6 +248,8 @@ Database::Database(const QString &path, int cacheKib) : connection_(QUuid::creat
                 sql(QString("ALTER TABLE %1 ADD COLUMN stability REAL NOT NULL DEFAULT 0").arg(table));
                 sql(QString("ALTER TABLE %1 ADD COLUMN difficulty REAL NOT NULL DEFAULT 0").arg(table));
             }
+        sql("CREATE TABLE IF NOT EXISTS index_depth(id INTEGER PRIMARY KEY CHECK(id=1),plies INTEGER NOT NULL)");
+        readIndexDepth();
         fts_ = db_.tables().contains("games_fts");
         sql("PRAGMA foreign_keys=ON");
         sql("PRAGMA synchronous=FULL");
@@ -256,6 +260,10 @@ Database::Database(const QString &path, int cacheKib) : connection_(QUuid::creat
         QSqlDatabase::removeDatabase(connection_);
         throw;
     }
+}
+void Database::readIndexDepth() {
+    QSqlQuery depth("SELECT plies FROM index_depth", db_);
+    plies_ = depth.next() ? std::clamp(depth.value(0).toInt(), 20, 60) : indexedPlies;
 }
 Database::~Database() {
     statements_.clear(); // avant la connexion qu'elles référencent
@@ -295,7 +303,7 @@ void Database::together(const QString &name, const std::function<void()> &work) 
     sql("RELEASE " + name);
 }
 
-Database::Prepared Database::prepare(const Game &game) {
+Database::Prepared Database::prepare(const Game &game, int plies) {
     Prepared out;
     for (const char *key : {"White", "Black", "Event", "Date", "Result", "ECO", "Site", "Round"})
         out.tags << tag(game, key);
@@ -313,7 +321,7 @@ Database::Prepared Database::prepare(const Game &game) {
     out.fingerprint =
         QString::fromLatin1(QCryptographicHash::hash(fingerprint, QCryptographicHash::Sha256).toHex());
     out.themes = gameThemes(game);
-    const size_t horizon = std::min<size_t>(line.size(), indexedPlies);
+    const size_t horizon = std::min<size_t>(line.size(), size_t(plies));
     out.moves.reserve(horizon);
     for (size_t i = 0; i < horizon; ++i) {
         const bool last = i + 1 >= line.size();
@@ -332,9 +340,9 @@ Database::Prepared Database::prepare(const Game &game) {
         pending.pop_back();
         const auto &node = game.nodes[n];
         const auto material = materialCode(node.fen);
-        out.signatures[{pawnsKey(node.fen), material}] |= depth >= indexedPlies;
+        out.signatures[{pawnsKey(node.fen), material}] |= depth >= plies;
         out.materials.insert(material);
-        if (!principal[n] && depth < indexedPlies)
+        if (!principal[n] && depth < plies)
             out.variations.push_back({n, nodeKey(node)});
         for (const int child : node.children)
             pending.push_back({child, depth + 1});
@@ -342,7 +350,7 @@ Database::Prepared Database::prepare(const Game &game) {
     return out;
 }
 Database::Prepared Database::prepareRecord(const std::string &pgn,
-                                           const std::function<bool(const Game &)> &excluded) {
+                                           const std::function<bool(const Game &)> &excluded, int plies) {
     Prepared out;
     try {
         const auto games = parsePgn(pgn, 1);
@@ -350,7 +358,7 @@ Database::Prepared Database::prepareRecord(const std::string &pgn,
         if (out.empty)
             return out;
         if (!excluded(games.front())) {
-            out = prepare(games.front());
+            out = prepare(games.front(), plies);
             out.pack();
             return out;
         }
@@ -363,7 +371,7 @@ Database::Prepared Database::prepareRecord(const std::string &pgn,
 qint64 Database::save(const Game &game, qint64 id, const QString &collection) {
     lockFor("save_game");
     try {
-        const auto ready = prepare(game);
+        const auto ready = prepare(game, plies_);
         if (id)
             keepVersion(id, ready.digest);
         const auto saved = write(ready, id, collection, &game);
@@ -623,12 +631,27 @@ QVariantList Database::search(const QString &query, const QString &result, bool 
         statement +=
             " AND g.id IN(SELECT sg.game_id FROM sources s CROSS JOIN source_games sg ON sg.source_id=s.id "
             "WHERE s.kind IN('study','import'))";
+    if (filters.contains("chain")) {
+        chainSearch(filters["chain"].toList(), canceled);
+        if (filters.contains("into")) // les étapes y ont laissé leurs trouvailles
+            sql("DELETE FROM temp.step_hits");
+        statement += " AND g.id IN(SELECT id FROM temp.chain_hits)";
+    }
     if (const auto names = filters.value("players").toStringList(); !names.isEmpty()) {
         const auto marks = QStringList(names.size(), "?").join(',');
-        statement += " AND (g.white IN(" + marks + ") OR g.black IN(" + marks + "))";
-        for (int side = 0; side < 2; ++side)
+        // `side` : leur couleur ; `outcome` : gagné, perdu ou annulé, de leur point de vue.
+        const auto side = filters["side"].toString(), outcome = filters["outcome"].toString();
+        QStringList either;
+        for (const QString colour : {"white", "black"}) {
+            if (!side.isEmpty() && side != colour)
+                continue;
+            const bool won = (outcome == "win") == (colour == "white");
+            either << "(g." + colour + " IN(" + marks + ")" +
+                          (outcome.isEmpty() ? "" : outcome == "draw" ? " AND g.result='1/2-1/2'" : won ? " AND g.result='1-0'" : " AND g.result='0-1'") + ")";
             for (const auto &name : names)
                 args << name;
+        }
+        statement += " AND (" + (either.isEmpty() ? "0" : either.join(" OR ")) + ")";
     }
     if (!filters.value("player").toString().isEmpty()) {
         const auto name = filters["player"].toString();
@@ -856,6 +879,19 @@ QVariantList Database::search(const QString &query, const QString &result, bool 
                 {"year", q.value(0)}, {"result", q.value(1)}, {"elo", q.value(2)}, {"count", q.value(3)}};
         require(!canceled || !canceled->load(), "Recherche annulée.");
         return rows;
+    }
+    // Les numéros seuls, dans une table temporaire : pour compter, ou pour enchaîner.
+    if (const auto into = filters.value("into").toString(); !into.isEmpty()) {
+        require(into == "step_hits", "Table inconnue.");
+        if (light && onlyFacts(statement.mid(columns.size())))
+            statement.replace(columns.size(), QString("FROM games g").size(), "FROM games g" + facts());
+        QSqlQuery q(db_);
+        q.prepare("INSERT OR IGNORE INTO temp.step_hits SELECT g.id " + statement.mid(columns.size()));
+        for (const auto &a : args)
+            q.addBindValue(a);
+        run(q);
+        require(!canceled || !canceled->load(), "Recherche annulée.");
+        return {};
     }
     const auto cursor = filters.value("cursor").toMap();
     const bool recentCursor = !cursor.isEmpty() && order[0].key == "updated" && !reversed;

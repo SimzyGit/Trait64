@@ -3,6 +3,7 @@
 // Fairy-Stockfish. Les règles viennent de variant.h ; le moteur ne fait que proposer son
 // coup, vérifié comme celui du joueur avant d'être joué.
 #include "controller.h"
+#include "bughouse.h"
 #include <QCoreApplication>
 #include <QDate>
 #include <QFile>
@@ -25,12 +26,32 @@ QString title(v::Kind kind) {
         return QStringLiteral("Three-check");
     case v::Kind::Atomic:
         return QStringLiteral("Atomic");
+    case v::Kind::Antichess:
+        return QStringLiteral("Antichess");
+    case v::Kind::Horde:
+        return QStringLiteral("Horde");
+    case v::Kind::RacingKings:
+        return QStringLiteral("Racing Kings");
     }
     return {};
 }
 const char pocketLetters[] = "PNBRQ";
 } // namespace
 
+QObject *Controller::bughouse() {
+    if (!bughouse_) {
+        bughouse_ = new t64::Bughouse(this);
+        connect(bughouse_, &t64::Bughouse::failed, this, [this](const QString &reason) { emit message(reason, true); });
+    }
+    return bughouse_;
+}
+QString Controller::startBughouse(const QVariantList &people, int level, int minutes) {
+    QList<bool> seats;
+    for (const auto &each : people)
+        seats << each.toBool();
+    bughouse();
+    return bughouse_->start(seats, level, minutes, fairyPath());
+}
 QString Controller::fairyPath() const {
     const auto chosen = settings_.value("fairyPath").toString();
     if (!chosen.isEmpty() && QFileInfo(chosen).isExecutable())
@@ -220,7 +241,9 @@ void Controller::applyVariantMove(const v::Move &move) {
         static const QMap<QString, const char *> reasons{
             {"mat", QT_TR_NOOP("échec et mat")},        {"pat", QT_TR_NOOP("pat")},
             {"colline", QT_TR_NOOP("roi au centre")},   {"trois échecs", QT_TR_NOOP("trois échecs donnés")},
-            {"explosion", QT_TR_NOOP("roi explosé")},    {"50 coups", QT_TR_NOOP("règle des 50 coups")},
+            {"explosion", QT_TR_NOOP("roi explosé")},    {"plus de pièces", QT_TR_NOOP("plus une pièce")},
+            {"horde prise", QT_TR_NOOP("toute la horde est prise")}, {"arrivée", QT_TR_NOOP("roi arrivé")},
+            {"50 coups", QT_TR_NOOP("règle des 50 coups")},
             {"répétition", QT_TR_NOOP("triple répétition")}};
         game.reason = tr(reasons.value(qs(end.reason), ""));
         emit message(end.winner == 0 ? tr("Nulle : %1.").arg(game.reason)

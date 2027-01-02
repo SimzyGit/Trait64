@@ -64,11 +64,12 @@ QVariantMap Controller::nearby() const {
         return a.toMap()["name"].toString().localeAwareCompare(b.toMap()["name"].toString()) < 0;
     });
     return {{"on", true}, {"url", nearbyUrl_}, {"image", nearbyImage_}, {"mode", nearbyMode_}, {"guests", guests},
-            {"race", raceStandings()}};
+            {"race", raceStandings()}, {"votes", votes()}, {"voting", voting()},
+            {"left", voting() ? std::max<qint64>(0, voteEnds_ - QDateTime::currentMSecsSinceEpoch()) / 1000 : 0}};
 }
 
 void Controller::openNearby(const QString &mode) {
-    if (!QStringList{"watch", "ask", "play", "duel"}.contains(mode))
+    if (!QStringList{"watch", "ask", "play", "duel", "vote"}.contains(mode))
         return;
     if (!nearbyServer_) {
         const auto address = homeAddress();
@@ -114,8 +115,10 @@ void Controller::openNearby(const QString &mode) {
     nearbySeat_.clear();
     nearbyPlaying_ = false;
     race_ = {};
-    for (auto &guest : nearbyGuests_)
+    for (auto &guest : nearbyGuests_) {
         guest.move.clear();
+        guest.uci.clear();
+    }
     emit nearbyChanged();
 }
 
@@ -146,6 +149,82 @@ void Controller::startNearbyGame(int minutes, int increment, bool hostWhite) {
 bool Controller::nearbyWaits() const {
     return nearbyPlaying_ && localGame_ && nearbyServer_ &&
            (game_.boardAt(node_).sideToMove() == chess::Color::WHITE) != humanWhite_;
+}
+
+// ---- Le club joue par vote, contre le moteur ou contre celui qui tient l'écran ----
+
+bool Controller::voting() const {
+    return nearbyServer_ && nearbyMode_ == "vote" && (playing_ || (localGame_ && nearbyPlaying_)) &&
+           (game_.boardAt(node_).sideToMove() == chess::Color::WHITE) == clubWhite_;
+}
+void Controller::startVote(bool clubWhite, bool engine, int seconds) {
+    try {
+        require(nearbyServer_ && nearbyMode_ == "vote" && !nearbyGuests_.isEmpty(), "Attendez qu’un joueur soit connecté.");
+        require(!trainingActive() && !playing_ && !localGame_, "Terminez d’abord la partie en cours.");
+        newGame();
+        game_.tags["Event"] = tr("Partie par vote").toStdString();
+        game_.tags[clubWhite ? "White" : "Black"] = tr("Le club").toStdString();
+        game_.tags[clubWhite ? "Black" : "White"] = (engine ? tr("Moteur") : tr("Vous")).toStdString();
+        clubWhite_ = clubWhite;
+        voteSeconds_ = std::clamp(seconds, 10, 600);
+        if (engine)
+            playComputer(clubWhite);
+        else { // sans pendule : le temps du vote suffit
+            stopPlaying();
+            beginPlay();
+            localGame_ = nearbyPlaying_ = true;
+            humanWhite_ = !clubWhite;
+            flipped_ = clubWhite;
+        }
+        nearbyNode_.clear();
+        if (!voteTimer_) {
+            voteTimer_ = new QTimer(this);
+            connect(voteTimer_, &QTimer::timeout, this, [this] {
+                if (!nearbyServer_ || nearbyMode_ != "vote" || !(playing_ || localGame_))
+                    return voteTimer_->stop();
+                if (voting() && QDateTime::currentMSecsSinceEpoch() >= voteEnds_)
+                    closeVote();
+                else
+                    emit nearbyChanged();
+            });
+        }
+        voteTimer_->start(1000);
+        refresh(true);
+        emit showAnalysis();
+    } catch (const std::exception &e) {
+        fail(e);
+    }
+}
+void Controller::openVote() { voteEnds_ = QDateTime::currentMSecsSinceEpoch() + voteSeconds_ * 1000LL; }
+
+// Les coups proposés, du plus demandé au moins demandé.
+QVariantList Controller::votes() const {
+    if (!voting())
+        return {};
+    QMap<QString, std::pair<QString, int>> count;
+    for (const auto &guest : nearbyGuests_)
+        if (!guest.uci.isEmpty()) {
+            auto &one = count[guest.uci];
+            one.first = guest.move;
+            ++one.second;
+        }
+    QVariantList rows;
+    for (auto it = count.cbegin(); it != count.cend(); ++it)
+        rows << QVariantMap{{"uci", it.key()}, {"move", it->first}, {"count", it->second}};
+    std::ranges::stable_sort(rows, [](const QVariant &a, const QVariant &b) { return a.toMap()["count"].toInt() > b.toMap()["count"].toInt(); });
+    return rows;
+}
+void Controller::closeVote() {
+    const auto rows = votes();
+    if (rows.isEmpty()) // personne n'a répondu : on laisse encore un tour de pendule
+        return openVote();
+    const int most = rows.first().toMap()["count"].toInt();
+    const auto ties = std::ranges::count_if(rows, [&](const QVariant &row) { return row.toMap()["count"].toInt() == most; });
+    const auto chosen = rows[QRandomGenerator::global()->bounded(int(ties))].toMap(); // à égalité, le sort décide
+    nearbyAnswering_ = true;
+    move(chosen["uci"].toString());
+    nearbyAnswering_ = false;
+    emit message(tr("Le club a choisi %1 : %2 voix sur %3.").arg(chosen["move"].toString()).arg(most).arg(nearbyGuests_.size()));
 }
 
 // Le duel de puzzles : chacun sur son écran, la même suite et le même temps. L'invité n'envoie
@@ -274,7 +353,9 @@ QJsonObject Controller::nearbyState(const QString &guest) const {
                     {"light", preferences()["boardLight"].toString()},
                     {"dark", preferences()["boardDark"].toString()},
                     {"move", nearbyGuests_.value(guest).move}};
-    const bool may = nearbyMode_ == "ask" ? nearbyGuests_.contains(guest) : seated && nearbyWaits();
+    if (voting())
+        out["left"] = int(std::max<qint64>(0, voteEnds_ - QDateTime::currentMSecsSinceEpoch()) / 1000);
+    const bool may = nearbyMode_ == "ask" || voting() ? nearbyGuests_.contains(guest) : seated && nearbyWaits();
     if (may) {
         chess::Movelist legal;
         chess::movegen::legalmoves(legal, board);
@@ -355,9 +436,12 @@ void Controller::nearbyMove(const QString &id, const QString &uci) {
     });
     if (found == legal.end())
         return;
-    if (nearbyMode_ == "ask") {
+    if (nearbyMode_ == "ask" || voting()) {
+        nearbyGuests_[id].uci = uci;
         nearbyGuests_[id].move = t64::displaySan(chess::uci::moveToSan(board, *found), frenchNotation());
         emit nearbyChanged();
+        if (voting() && std::ranges::none_of(nearbyGuests_, [](const auto &guest) { return guest.uci.isEmpty(); }))
+            closeVote();
     } else if (id == nearbySeat_ && nearbyWaits()) {
         nearbyAnswering_ = true;
         move(uci);
@@ -378,10 +462,14 @@ void Controller::nearbyResign() {
 
 // Une nouvelle position : les réponses de la précédente ne valent plus rien.
 void Controller::forgetNearbyAnswers() {
-    if (!nearbyServer_ || nearbyMode_ != "ask" || nearbyNode_ == game_.nodes[size_t(node_)].fen)
+    if (!nearbyServer_ || (nearbyMode_ != "ask" && nearbyMode_ != "vote") || nearbyNode_ == game_.nodes[size_t(node_)].fen)
         return;
     nearbyNode_ = game_.nodes[size_t(node_)].fen;
-    for (auto &guest : nearbyGuests_)
+    for (auto &guest : nearbyGuests_) {
         guest.move.clear();
+        guest.uci.clear();
+    }
+    if (voting())
+        openVote();
     emit nearbyChanged();
 }

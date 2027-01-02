@@ -464,7 +464,7 @@ void Controller::startQuestions() {
     }
 }
 void Controller::revealCard() {
-    if (!trainingActive() || trainingComplete_)
+    if (!trainingActive() || trainingComplete_ || seriesStrict())
         return;
     if (guessing_) {
         // Montrer revient à ne pas avoir trouvé : le coup est compté manqué, puis joué.
@@ -509,6 +509,8 @@ void Controller::finishTraining() {
         endRush(tr("Course arrêtée."));
     if (sprint_.value("active").toBool())
         endSprint(tr("Course arrêtée."));
+    if (seriesActive())
+        leaveSeries();
     // Arrêter l'entraînement arrête la leçon ; passer au chapitre suivant, non.
     if (!lessonAdvancing_)
         lesson_.clear();

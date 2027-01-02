@@ -52,11 +52,20 @@ ApplicationWindow {
         {key: "variants", group: "play", icon: "shuffle", title: qsTr("Variantes d’échecs"), detail: qsTr("Crazyhouse, Atomic…"), run: () => variantsDialog.open()},
         {key: "endgames", group: "play", icon: "endgame", title: qsTr("Positions à jouer"), detail: qsTr("Finales et avantages à convertir"), run: () => endgamesDialog.open()},
         {key: "chess960", group: "play", icon: "board", title: qsTr("Chess960"), detail: qsTr("Une position de départ au hasard"), run: () => { controller.newChess960(Math.floor(Math.random() * 960)); win.page = 2 }},
+        {key: "rivals", group: "play", icon: "trophy", title: qsTr("Adversaires"), detail: qsTr("Galerie, échelle, rival du mois"), run: () => rivalsDialog.open()},
+        {key: "friend", group: "play", icon: "players", title: qsTr("Jouer avec un ami"), detail: qsTr("À distance, par invitation"), run: () => friendPlay.open()},
+        {key: "bughouse", group: "play", icon: "grid", title: qsTr("Blitz à quatre"), detail: qsTr("Deux échiquiers, deux équipes"), run: () => bughouseDialog.open()},
+        {key: "resume", group: "play", icon: "undo", title: qsTr("Reprendre cette position"), detail: qsTr("Contre Maia, à la force de l’adversaire"), run: () => controller.resumeAgainstRival()},
         {key: "league", group: "play", icon: "trophy", title: qsTr("Ligue"), detail: qsTr("Neuf rivaux, une ronde à la fois"), run: () => leagueDialog.open()},
         {key: "simul", group: "play", icon: "grid", title: qsTr("Simultanée"), detail: qsTr("Plusieurs échiquiers à la fois"), run: () => simulDialog.open()},
         {key: "correspondence", group: "play", icon: "sync", title: qsTr("Par correspondance"), detail: qsTr("Parties ICCF"), run: () => correspondenceDialog.open()},
 
         {key: "puzzles", group: "train", icon: "puzzle", title: qsTr("Puzzles"), detail: qsTr("Par thème, par ouverture, course"), run: () => puzzlesDialog.open()},
+        {key: "path", group: "train", icon: "trophy", title: qsTr("Mon parcours"), detail: qsTr("Votre niveau, vos cours, la pause des révisions"), run: () => pathDialog.open()},
+        {key: "hard", group: "train", icon: "book", title: qsTr("Coups difficiles"), detail: qsTr("Ce que vos répertoires vous refusent encore"), run: () => learnDialog.load().startHard()},
+        {key: "model", group: "train", icon: "openings", title: qsTr("Une partie modèle de vos ouvertures"), detail: qsTr("Trouver les coups du vainqueur"), run: () => controller.playModelGame()},
+        {key: "series", group: "train", icon: "check", title: qsTr("Séries et examen"), detail: qsTr("Composer, s’examiner, défier le club"), run: () => seriesDialog.open()},
+        {key: "records", group: "train", icon: "chart", title: qsTr("Records et temps de travail"), detail: qsTr("Par exercice, semaine par semaine"), run: () => recordsDialog.open()},
         {key: "mates", group: "train", icon: "trophy", title: qsTr("Mats types"), detail: qsTr("Seize images à connaître"), run: () => matesDialog.open()},
         {key: "mind", group: "train", icon: "bulb", title: qsTr("De tête"), detail: qsTr("Visualiser, juger, défendre"), run: () => mindDialog.open()},
         {key: "openingQuiz", group: "train", icon: "openings", title: qsTr("Quelle ouverture ?"), detail: qsTr("La reconnaître à sa position"), run: () => openingQuizDialog.open()},
@@ -126,6 +135,10 @@ ApplicationWindow {
     readonly property var homeBar: { const mine = (prefs.phoneBar || []).filter(k => tools.some(t => t.key === k)); return pick(mine.length ? mine : homeTools) }
     function group(name) { return tools.filter(t => t.group === name) }
     function pick(keys) { return keys.map(k => tools.find(t => t.key === k)) }
+    readonly property string workPlace: endgamesDialog.shown ? "endgames" : lessonsDialog.shown || formationsDialog.shown ? "strategy" : repertoiresDialog.shown || openingQuizDialog.shown ? "openings"
+        : mindDialog.shown || matesDialog.shown || stoykoDialog.shown ? "tactics" : page === 2 ? "analysis" : ""
+    onWorkPlaceChanged: controller.setWorkPlace(workPlace)
+    function notePuzzle() { puzzleNoteDialog.open() }
     function open(key) { const tool = tools.find(t => t.key === key); if (tool) tool.run() }
     function daily() { controller.startDailyPuzzle(); if (controller.puzzles.active) page = 2 }
     function openTools(heading, name) { toolsDialog.load().show(heading, group(name)) }
@@ -237,11 +250,18 @@ ApplicationWindow {
             target: controller
             function onRehearsalEnded() { reviewDialog.open() }
             function onHomeworkOpened(index) { homeworkDialog.load().show(index) }
+            function onSeriesEnded() { seriesDialog.load().showReport() }
+            function onChallengeOpened() { seriesDialog.load().showChallenge() }
             function onHomeworkReturned(student) { coachDialog.load().show(student) }
         }
         LazyDialog { id: guessEloDialog; objectName: "mobileGuessEloDialog"; GuessElo { backend: controller; onOpenGame: id => { controller.loadGame(id); win.page = 2 } } }
         LazyDialog { id: matesDialog; objectName: "mobileMatesDialog"; MatePatterns { backend: controller } }
         LazyDialog { id: challengesDialog; objectName: "mobileChallengesDialog"; BoardChallenges { backend: controller } }
+        LazyDialog { id: learnDialog; objectName: "mobileLearnDialog"; LearnLine { backend: controller } }
+        LazyDialog { id: pathDialog; objectName: "mobilePathDialog"; LevelPath { backend: controller; onTool: name => win.open(({opponentPrep: "prepare", book: "reader"})[name] || name) } }
+        LazyDialog { id: seriesDialog; objectName: "mobileSeriesDialog"; Series { backend: controller; themes: puzzlesDialog.load().themes.filter(t => t.tag) } }
+        LazyDialog { id: recordsDialog; objectName: "mobileRecordsDialog"; Records { backend: controller } }
+        LazyDialog { id: puzzleNoteDialog; objectName: "mobilePuzzleNoteDialog"; PuzzleNote { backend: controller } }
         LazyDialog { id: activityDialog; objectName: "mobileActivityDialog"; Activity { backend: controller } }
         LazyDialog { id: puzzlesDialog; objectName: "mobilePuzzlesDialog"; Puzzles { backend: controller } }
         LazyDialog { id: clubDialog; objectName: "mobileClubDialog"; ClubTournament { backend: controller } }
@@ -278,6 +298,9 @@ ApplicationWindow {
         LazyDialog { id: mindDialog; objectName: "mobileMindDialog"; MindTraining { backend: controller } }
         LazyDialog { id: lessonsDialog; objectName: "mobileLessonsDialog"; Lessons { backend: controller } }
         LazyDialog { id: onlineDialogPlay; objectName: "mobileOnlinePlay"; OnlinePlay { backend: controller } }
+        LazyDialog { id: friendPlay; objectName: "mobileFriendPlay"; OnlinePlay { backend: controller; friendly: true } }
+        LazyDialog { id: rivalsDialog; objectName: "mobileRivalsDialog"; Rivals { backend: controller; onStarted: win.page = 2 } }
+        LazyDialog { id: bughouseDialog; objectName: "mobileBughouseDialog"; Bughouse { backend: controller } }
         LazyDialog { id: endgamesDialog; objectName: "mobileEndgamesDialog"; Endgames { backend: controller } }
         LazyDialog { id: formationsDialog; objectName: "mobileFormationsDialog"; Formations { backend: controller } }
         LazyDialog { id: stoykoDialog; objectName: "mobileStoykoDialog"; Stoyko { backend: controller } }
@@ -314,7 +337,7 @@ ApplicationWindow {
         }
         LazyDialog { id: profileDialog; objectName: "mobileProfileDialog"; Wide { title: qsTr("Mon profil"); tall: 1000; ProfilePage { backend: controller; onCalculatorRequested: eloDialog.open() } } }
         LazyDialog { id: playersDialog; objectName: "mobilePlayersDialog"; Wide { title: qsTr("Joueurs"); Players { backend: controller; onPrepareOpponent: opponentDialog.open(); onPreparePlayer: opponentDialog.open(); onImportOnline: accountsDialog.open(); onShowFollowed: followedDialog.open() } } }
-        LazyDialog { id: studiesDialog; objectName: "mobileStudiesDialog"; Wide { id: studiesWide; title: qsTr("Études"); tall: 900; StudiesPage { backend: controller; onOpenDetails: { studiesWide.close(); win.page = 2 } } } }
+        LazyDialog { id: studiesDialog; objectName: "mobileStudiesDialog"; Wide { id: studiesWide; title: qsTr("Études"); tall: 900; StudiesPage { backend: controller; onLearnAsked: id => learnDialog.load().start(id, false); onOpenDetails: { studiesWide.close(); win.page = 2 } } } }
         LazyDialog { id: onlineDialog; objectName: "mobileOnlineDialog"; TDialog {
             id: online
             title: qsTr("Livre en ligne"); modal: true; anchors.centerIn: parent; standardButtons: Dialog.Close; width: Math.min(640, parent.width - 32); height: parent.height - 32

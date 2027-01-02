@@ -134,7 +134,7 @@ void Database::forgetSignatures(const Prepared &game, qint64 id) {
     run(read);
     const auto pgn = read.next() ? read.value(0).toString() : QString();
     read.finish();
-    const auto old = pgn == game.pgn ? Prepared() : prepareRecord(pgn.toStdString(), [](const Game &) { return false; });
+    const auto old = pgn == game.pgn ? Prepared() : prepareRecord(pgn.toStdString(), [](const Game &) { return false; }, plies_);
     const auto &was = pgn == game.pgn ? game : old;
     auto &sign = statement("DELETE FROM game_signatures WHERE pawns=? AND material=? AND game_id=?");
     for (const auto &[signature, late] : was.signatures) {

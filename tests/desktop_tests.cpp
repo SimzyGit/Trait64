@@ -124,6 +124,8 @@ class PoolGate {
 };
 int workshopChecks(const QString &folder); // workshop_checks.cpp
 int trainingChecks(const QString &folder); // training_checks.cpp
+int libraryChecks(const QString &path);
+int playChecks(const QString &folder);     // play_checks.cpp
 int readingChecks(const QString &folder);  // reading_checks.cpp
 int absurdChecks(const QString &folder);   // absurd_checks.cpp
 int randomClicks(const QString &folder);   // absurd_checks.cpp
@@ -152,6 +154,10 @@ int main(int argc, char **argv) {
             return absurdChecks(dir.path());
         if (app.arguments().contains("--random-clicks"))
             return randomClicks(dir.path());
+        if (app.arguments().contains("--library"))
+            return libraryChecks(dir.path());
+        if (app.arguments().contains("--play"))
+            return playChecks(dir.path());
         if (app.arguments().contains("--training"))
             return trainingChecks(dir.path());
         if (app.arguments().contains("--ui-layout"))
@@ -3974,7 +3980,7 @@ int main(int argc, char **argv) {
                 {
                     // Raccourcis : on capte une combinaison, une combinaison prise est refusée.
                     const auto keys = [&] { return c.preferences()["shortcuts"].toMap(); };
-                    check(keys()["flip"] == "F" && keys()["back"] == "Left" && keys().size() == 23 &&
+                    check(keys()["flip"] == "F" && keys()["back"] == "Left" && keys().size() == 24 &&
                               keys()["typeMove"] == "Ctrl+L" && keys()["boardOnly"] == "Ctrl+B" &&
                               keys()["fullScreen"] == "F11" && keys()["presentation"] == "F5",
                           "Every shortcut has its default");

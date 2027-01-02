@@ -325,6 +325,22 @@ int main(int argc, char **argv) {
                 const auto parsedGame = t64::parsePgn(game.first().toString().toStdString());
                 check(parsedGame.size() == 1 && parsedGame.front().nodes.size() > 10, "Engine games replay legally");
             }
+            // Un contre tous, puis un suisse à trois : chacun se repose une fois, avec son point.
+            const QVariantList three{QVariantMap{{"name", "A"}, {"enginePath", path}}, QVariantMap{{"name", "B"}, {"enginePath", path}}, QVariantMap{{"name", "C"}, {"enginePath", path}}};
+            for (const auto format : {t64::Tournament::Gauntlet, t64::Tournament::Swiss}) {
+                games.clear();
+                done.clear();
+                t64::Tournament::Settings options{2, 100, 16, {}};
+                options.format = format;
+                options.rounds = 2;
+                tournament.start(three, options);
+                check(waitFor([&] { return !done.isEmpty(); }, 60000) && games.size() == 4, "A gauntlet and a Swiss end after four games");
+                QMap<QString, int> met;
+                for (const auto &row : tournament.standings())
+                    met[row.toMap()["name"].toString()] = row.toMap()["games"].toInt();
+                check(format == t64::Tournament::Gauntlet ? met["A"] == 4 && met["B"] == 2 && met["C"] == 2 : met["A"] + met["B"] + met["C"] >= 8,
+                      "Everyone meets who they should");
+            }
             tournament.start({QVariantMap{{"name", "SF 1"}, {"enginePath", path}}, QVariantMap{{"name", "SF 2"}, {"enginePath", path}}},
                              {4, 100, 300, {}});
             done.clear();

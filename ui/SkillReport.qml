@@ -25,10 +25,22 @@ Item {
 
     readonly property var skills: report.skills || ({})
     readonly property var rivals: skills.opponents || ({})
+    // Les joueurs d'un classement donné, mesurés une fois pour toutes sur des parties publiques
+    // de Lichess : le niveau est deviné d'après les parties relues, et se change.
+    property int peerElo: 0
+    property bool peerRapid: false
+    readonly property var peers: peerElo ? backend.peerMarks(peerRapid, peerElo) : ({})
+    readonly property var peerKey: ({endgame: "endings", openingExit: "", blunderRate: "blunders", mistakeRate: "mistakes", inaccuracyRate: ""})
+    function guessPeers() {
+        const level = backend.reviewedLevel(profileIndex)
+        peerRapid = !!level.rapid
+        peerElo = Math.max(800, Math.min(2400, 100 * Math.round((level.elo || 1500) / 100)))
+    }
+    function peer(key, suffix) { return qsTr("À %1 : %2").arg(peerElo).arg(reading(peers[key], suffix)) }
     function refresh() { backend.requestSkills(profileIndex); backend.requestWastedWins(profileIndex) }
-    onVisibleChanged: if (visible) refresh()
-    Component.onCompleted: if (visible) refresh()
-    onProfileIndexChanged: { report = {}; wasted = []; saved = []; if (visible) refresh() }
+    onVisibleChanged: if (visible) { refresh(); if (!peerElo) guessPeers() }
+    Component.onCompleted: if (visible) { refresh(); guessPeers() }
+    onProfileIndexChanged: { peerElo = 0; if (visible) guessPeers(); report = {}; wasted = []; saved = []; if (visible) refresh() }
     Connections {
         target: root.backend
         function onSkillsReady(profile, report) { if (profile === root.profileIndex) root.report = report }
@@ -174,6 +186,17 @@ Item {
                     }
                 }
 
+                Flow {
+                    Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: 8
+                    Label { text: qsTr("Comparer aux joueurs de Lichess classés"); height: peerPick.height; verticalAlignment: Text.AlignVCenter; wrapMode: Text.WordWrap }
+                    TSpinBox { id: peerPick; objectName: "peerElo"; from: 800; to: 2400; stepSize: 100; value: root.peerElo || 1500; onValueModified: root.peerElo = value; Accessible.name: qsTr("Classement des joueurs comparés") }
+                    TChip { text: qsTr("Blitz"); checkable: true; checked: !root.peerRapid; onClicked: root.peerRapid = false }
+                    TChip { text: qsTr("Rapide"); checkable: true; checked: root.peerRapid; onClicked: root.peerRapid = true }
+                    HoverHandler { id: peerHover }
+                    ToolTip.visible: peerHover.hovered
+                    ToolTip.text: qsTr("Moyennes mesurées sur des parties publiques de Lichess déjà analysées (juin 2024). Un classement FIDE, ou d’un autre site, est souvent plus bas de cent à trois cents points.")
+                }
+
                 Label { text: qsTr("Par phase de la partie"); font.bold: true }
                 RowLayout {
                     Layout.fillWidth: true; spacing: 8
@@ -185,10 +208,11 @@ Item {
                         model: rows.length
                         delegate: Rectangle {
                             required property int index; readonly property var modelData: phases.rows[index]
-                            Layout.fillWidth: true; implicitHeight: 64
+                            Layout.fillWidth: true; implicitHeight: phase.implicitHeight + 16
                             color: root.backend.preferences.panel; radius:8
                             ColumnLayout {
-                                anchors.centerIn: parent; spacing: 2
+                                id: phase
+                                anchors.centerIn: parent; width: parent.width - 8; spacing: 2
                                 Label {
                                     text: root.reading(root.report[modelData.key], " %")
                                     font.bold: true; font.pixelSize: Math.round(18 * root.uiZoom)
@@ -198,6 +222,11 @@ Item {
                                     text: modelData.label; opacity: .7
                                     font.pixelSize: Math.round(11 * root.uiZoom)
                                     Layout.alignment: Qt.AlignHCenter
+                                }
+                                Label {
+                                    text: root.peer(modelData.key, " %"); opacity: .7
+                                    font.pixelSize: Math.round(10 * root.uiZoom)
+                                    Layout.alignment: Qt.AlignHCenter; Layout.maximumWidth: parent.width; elide: Text.ElideRight
                                 }
                             }
                         }
@@ -282,6 +311,12 @@ Item {
                                     text: qsTr("Adversaires : %1").arg((theirs || 0).toLocaleString(Qt.locale(), "f", 1) + modelData.unit)
                                     opacity: .7; font.pixelSize: Math.round(10 * root.uiZoom)
                                 }
+                                Label {
+                                    readonly property string key: root.peerKey[modelData.key] ?? modelData.key
+                                    visible: known && key !== ""
+                                    text: root.peer(key, modelData.unit)
+                                    opacity: .7; font.pixelSize: Math.round(10 * root.uiZoom)
+                                }
                             }
                         }
                     }
@@ -312,6 +347,11 @@ Item {
                                 text: qsTr("fautes / 100 coups, pendule basse puis le reste ; %1 % des coups en zeitnot")
                                           .arg((timeCard.time.pressureShare || 0).toLocaleString(Qt.locale(), "f", 1))
                                 opacity: .7; font.pixelSize: Math.round(10 * root.uiZoom); wrapMode: Text.WordWrap; Layout.fillWidth: true
+                            }
+                            Label {
+                                visible: timeCard.known
+                                text: qsTr("À %1 : %2").arg(root.peerElo).arg(root.reading(root.peers.pressureErrors) + " / " + root.reading(root.peers.calmErrors))
+                                opacity: .7; font.pixelSize: Math.round(10 * root.uiZoom)
                             }
                         }
                     }

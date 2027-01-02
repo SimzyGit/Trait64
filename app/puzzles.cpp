@@ -49,6 +49,11 @@ QVariantMap Controller::puzzles() const {
         daily["streak"] = 0;
     daily["done"] = last == today;
     state["daily"] = daily;
+    auto running = series_;
+    running.remove("ids");
+    if (seriesActive() && running["minutes"].toInt())
+        running["remaining"] = std::max<qint64>(0, (running["deadline"].toLongLong() - QDateTime::currentMSecsSinceEpoch() + 999) / 1000);
+    state["series"] = running;
     auto series = settings_.value("woodpecker").toMap();
     if (!series.isEmpty()) {
         series.remove("ids");
@@ -69,6 +74,7 @@ void Controller::refreshPuzzleStats() {
 }
 
 void Controller::startPuzzle(const QString &theme, const QString &source) {
+    leaveSeries();
     woodpecker_ = daily_ = false;
     if (rushActive())
         endRush({});
@@ -78,32 +84,36 @@ void Controller::startPuzzle(const QString &theme, const QString &source) {
 void Controller::startWoodpecker(int count, const QString &theme, const QString &source) {
     try {
         require(!busy_, "Un traitement est déjà en cours.");
-        if (rushActive())
-            endRush({});
-        daily_ = false;
         const auto ids = db_->pickPuzzles(std::clamp(count, 10, 1000),
                                           settings_.value("puzzleRating", 1500).toInt(), 200, theme, source);
         require(!ids.isEmpty(), "Aucun puzzle pour cette série : importez la base Lichess, ou élargissez le thème.");
         QVariantList list;
         for (auto id : ids)
             list << id;
-        settings_.setValue("woodpecker", QVariantMap{{"ids", list},
-                                                     {"theme", theme},
-                                                     {"source", source},
-                                                     {"cycle", 1},
-                                                     {"index", 0},
-                                                     {"solved", 0},
-                                                     {"seconds", 0.0},
-                                                     {"cycles", QVariantList()}});
-        continueWoodpecker();
+        beginWoodpecker(list, theme, source);
     } catch (const std::exception &e) {
         fail(e);
     }
 }
 
+void Controller::beginWoodpecker(const QVariantList &ids, const QString &theme, const QString &source) {
+    if (rushActive())
+        endRush({});
+    settings_.setValue("woodpecker", QVariantMap{{"ids", ids},
+                                                 {"theme", theme},
+                                                 {"source", source},
+                                                 {"cycle", 1},
+                                                 {"index", 0},
+                                                 {"solved", 0},
+                                                 {"seconds", 0.0},
+                                                 {"cycles", QVariantList()}});
+    continueWoodpecker();
+}
+
 void Controller::continueWoodpecker() {
     if (settings_.value("woodpecker").toMap().isEmpty())
         return;
+    leaveSeries();
     woodpecker_ = true;
     daily_ = false;
     servePuzzle({}, {});
@@ -149,6 +159,13 @@ void Controller::servePuzzle(const QString &theme, const QString &source) {
                 return;
             }
             rushSeen_ << next["id"].toLongLong();
+        } else if (seriesActive()) {
+            const int index = series_.value("index").toInt();
+            const auto ids = series_.value("ids").toList();
+            if (index >= ids.size())
+                return; // le bilan arrive
+            next = db_->puzzle(ids[index].toLongLong());
+            require(!next.isEmpty(), "Ce puzzle de la série a disparu de la base : recommencez une série.");
         } else if (daily_) {
             next = db_->dailyPuzzle(QDate::currentDate());
             require(!next.isEmpty(), "Le puzzle du jour demande la base de puzzles Lichess : importez-la d’abord.");
@@ -188,6 +205,8 @@ void Controller::servePuzzle(const QString &theme, const QString &source) {
         if (next["source"] == "mine")
             puzzle_["origin"] = db_->puzzleOrigin(next["id"].toLongLong());
         puzzleId_ = next["id"].toLongLong();
+        if (const auto own = db_->puzzleNote(puzzleId_); !own.isEmpty())
+            puzzle_["own"] = own;
         cardId_ = 0;
         repertoireExercise_.clear();
         solution_ = next["solution"].toString().split(' ', Qt::SkipEmptyParts);
@@ -215,6 +234,7 @@ void Controller::servePuzzle(const QString &theme, const QString &source) {
 }
 
 void Controller::startDailyPuzzle() {
+    leaveSeries();
     woodpecker_ = false;
     if (rushActive())
         endRush({});
@@ -257,7 +277,7 @@ void Controller::nextPuzzle() {
 }
 
 void Controller::puzzleHint() {
-    if (!puzzleId_ || rushActive() || trainingComplete_ || solutionIndex_ >= solution_.size())
+    if (!puzzleId_ || rushActive() || seriesStrict() || trainingComplete_ || solutionIndex_ >= solution_.size())
         return;
     // A hint shows which piece moves; like the solution, it makes the attempt a failure.
     trainingFailed_ = true;
@@ -299,6 +319,10 @@ void Controller::finishPuzzle() {
         return;
     }
     const bool success = !trainingFailed_;
+    if (seriesActive()) {
+        scoreSeries(success);
+        return;
+    }
     const double seconds = puzzleClock_.elapsed() / 1000.0;
     const int before = settings_.value("puzzleRating", 1500).toInt();
     if (woodpecker_) {
@@ -547,6 +571,7 @@ void Controller::launchRush(int seconds, const QVariantList &ids) {
         require(!busy_, "Un traitement est déjà en cours.");
         const bool stocked = !ids.isEmpty() || !db_->pickPuzzles(1, 1500, 3000, {}, "lichess").isEmpty();
         require(stocked, "La course demande la base de puzzles Lichess : importez-la d’abord.");
+        leaveSeries();
         woodpecker_ = daily_ = false;
         if (rushActive())
             endRush({});
