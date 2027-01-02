@@ -118,7 +118,7 @@ void Gamepad::look() {
     }
 }
 void Gamepad::readEvents() {
-    // L'ordre des boutons que le noyau donne aux manettes de type Xbox et PlayStation.
+    // L'ordre du noyau pour une manette Xbox ; sur une PlayStation, x est le triangle et y le carré.
     static constexpr const char *names[]{"a", "b", "x", "y", "lb", "rb"};
     js_event event;
     while (notifier_) {

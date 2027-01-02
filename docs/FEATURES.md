@@ -55,7 +55,7 @@
 - **Fiabilité** : sauvegardes automatiques toutes les 6 heures (14 instantanés), session atomique, sauvegarde SQLite complète, contrôle d’intégrité, sauvegarde avant migration du schéma, import classique annulé intégralement en cas d’erreur, import reprenable conservant les lots validés, protection de la bibliothèque contre un export sur elle-même.
 - **Grandes bases** : diffusions Lichess, TWIC et base élite téléchargées d'un clic (mois récents, année ou tout) et mises à jour sans tout reprendre ; plusieurs bases ouvertes ensemble ; fusion dans une nouvelle base, sans doublons si on le souhaite, originales intactes ; PGN compressés (`.zst`, `.gz`, `.bz2`, `.xz`).
 
-![Apparence et langue](screenshots/appearance.png)
+![Paramètres, onglet Échiquier](screenshots/appearance.png)
 
 ## Premiers pas
 

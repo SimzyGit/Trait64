@@ -8,6 +8,10 @@
 #include <QFileInfo>
 #include <QStorageInfo>
 #include <QtConcurrent>
+#ifdef Q_OS_UNIX
+#include <fcntl.h>
+#include <unistd.h>
+#endif
 using t64::require;
 
 namespace {
@@ -33,6 +37,19 @@ QString keyFolder(const QVariantMap &key) {
             if (const auto folder = within(volume); !folder.isEmpty())
                 return folder;
     return {};
+}
+
+// Le système garde les écritures en mémoire un moment : on attend qu'elles soient sur la clé
+// avant de dire qu'on peut la retirer. Windows écrit d'office sans attendre sur un support amovible.
+void writeThrough([[maybe_unused]] const QString &path) {
+#ifdef Q_OS_UNIX
+    const int handle = ::open(QFile::encodeName(path).constData(), O_RDONLY | O_CLOEXEC);
+    if (handle < 0)
+        return;
+    const bool written = ::fsync(handle) == 0 || errno == EINVAL; // EINVAL : un système de fichiers sans dossier synchronisable
+    ::close(handle);
+    require(written, "La copie sur la clé a échoué.");
+#endif
 }
 } // namespace
 
@@ -103,8 +120,10 @@ void Controller::copyToUsb() {
             QFile::remove(unfinished);
             t64::Database db(source);
             completeBackup(db, unfinished, data, stop.get());
+            writeThrough(unfinished);
             QFile::remove(target); // deux copies dans la même seconde
             require(QFile::rename(unfinished, target), "La copie sur la clé a échoué.");
+            writeThrough(folder);
             const auto old = QDir(folder).entryList({"trait64-????????-??????.sqlite"}, QDir::Files, QDir::Name | QDir::Reversed);
             for (const auto &copy : old.mid(keptCopies))
                 QFile::remove(folder + "/" + copy);

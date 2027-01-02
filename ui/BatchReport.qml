@@ -61,6 +61,10 @@ TDialog {
                 TTextField { id: heading; objectName: "batchTitle"; Layout.fillWidth: true; placeholderText: qsTr("Titre du bilan (un tournoi, un mois…)") }
                 TButton { objectName: "batchPrint"; accent: true; text: qsTr("Imprimer en PDF…"); onClicked: target.open() }
             }
+            Label {
+                visible: !!root.batch.capped; Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText
+                text: qsTr("Les %1 premières sont affichées.").arg(root.batch.games || 0)
+            }
             Flow {
                 objectName: "batchFigures"; Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: 26
                 Figure { value: root.batch.games || 0; label: root.batch.from ? root.batch.from === root.batch.to ? root.batch.from : root.batch.from + " – " + root.batch.to : qsTr("parties") }

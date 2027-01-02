@@ -65,6 +65,16 @@ void batches(Controller &c, const QString &folder) {
     check(batch["openings"].toList().first().toMap()["eco"] == "C65", "The opening met twice comes first");
     c.exportBatch(url(folder + "/lot.pdf"), "Mai <2026>");
     check(isPdf(folder + "/lot.pdf"), "The report fits on a printed page");
+    // Plus d'une page de résultats : le lot se lit jusqu'au bout.
+    Controller many(folder + "/many");
+    QString pgn;
+    for (int i = 0; i < 1203; ++i)
+        pgn += QString("[White \"A%1\"]\n[Black \"B\"]\n[Result \"1-0\"]\n\n1. e4 e5 2. Nf3 1-0\n\n").arg(i);
+    many.importText(pgn);
+    check(until([&] { return !many.busy() && !many.games().isEmpty(); }, 30000), "A large batch is read");
+    many.requestBatch();
+    check(until([&] { return many.batch()["games"].toInt() == 1203; }), "A batch longer than one page is counted in full");
+    check(!many.batch()["capped"].toBool(), "And is not said to be cut");
 }
 
 void lines(Controller &c, const QString &folder) {

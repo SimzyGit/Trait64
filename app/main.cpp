@@ -246,6 +246,8 @@ static int openTrait64(Application &app, const QString &data, bool smoke, const 
             if (!preview.isEmpty())
                 if (auto *opened = window->findChild<QObject *>(menu ? preview : preview + "Dialog")) {
                     QMetaObject::invokeMethod(opened, "open");
+                    if (qEnvironmentVariableIsSet("T64_PREVIEW_TAB"))
+                        opened->setProperty("tab", qEnvironmentVariableIntValue("T64_PREVIEW_TAB"));
                     if (menu)
                         opened->setProperty("currentIndex", 0);
                 }

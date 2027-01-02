@@ -33,13 +33,23 @@ void Controller::requestBatch() {
     auto filters = advancedFilters_;
     filters.remove("cursor");
     filters.remove("offset");
-    filters["limit"] = 5000;
     const auto position = positionFilter_ ? QString::fromStdString(game_.nodes[size_t(node_)].fen) : QString();
     readSheet(22, [=, names = ownNames(), query = query_, result = resultFilter_, favorite = favoritesOnly_, trash = trashFilter_](t64::Database &db) {
+        constexpr int page = 1000, most = 20000; // une bibliothèque entière n'est plus un lot
+        auto asked = filters;
+        asked["limit"] = page;
         QList<qint64> ids;
-        for (const auto &row : db.search(query, result, favorite, position, trash, filters))
-            ids << row.toMap()["id"].toLongLong();
-        return db.batchReport(ids, names);
+        for (bool more = true; more && ids.size() < most;) {
+            const auto rows = db.search(query, result, favorite, position, trash, asked);
+            for (const auto &row : rows)
+                ids << row.toMap()["id"].toLongLong();
+            more = rows.size() == page;
+            if (more)
+                asked["cursor"] = rows.last();
+        }
+        auto report = db.batchReport(ids, names);
+        report["capped"] = ids.size() == most;
+        return report;
     }, [this](QVariantMap report) {
         report["openings"] = withOpeningNames(report["openings"].toList());
         batch_ = std::move(report);

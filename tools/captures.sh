@@ -39,7 +39,7 @@ shot library 1
 shot openings 3 T64_SCREENSHOT_MOVES="e2e4 e7e5 g1f3"
 shot players 6 T64_SCREENSHOT_PLAYER="Nakamura,Hi"
 shot charts 1 T64_PREVIEW=libraryCharts
-shot appearance 1 T64_PREVIEW=appearance
+shot appearance 1 T64_PREVIEW=settings T64_PREVIEW_TAB=2
 shot palette 1 T64_PREVIEW=commands
 shot formations 4 T64_PREVIEW=formations T64_SCREENSHOT_WAIT=6000
 shot statistics 7 T64_SCREENSHOT_PROFILE="Carlsen,M" T64_SCREENSHOT_CLICK=profileStatsTab T64_SCREENSHOT_WAIT=4000
