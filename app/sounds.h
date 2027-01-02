@@ -26,4 +26,7 @@ bool playSound(BoardSound sound, const QString &theme = QStringLiteral("bois"), 
 // seconde) à `chunk`, jusqu'à ce qu'il rende faux. Bloquant : à appeler depuis un fil à
 // part. Faux s'il n'y a pas de micro ou rien pour l'écouter.
 bool recordAudio(int rate, const std::function<bool(const char *, int)> &chunk);
+// L'inverse : demande à `fill` chaque dixième de seconde à jouer, jusqu'à ce qu'il rende faux.
+// Mêmes conditions que recordAudio.
+bool playAudio(int rate, const std::function<bool(char *, int)> &fill);
 } // namespace t64

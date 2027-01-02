@@ -295,6 +295,7 @@ La **loupe**, en haut, trouve n'importe quelle fonction par son nom ; la roue de
 - **Depuis une autre application** : partagez un PGN ou un lien Lichess vers Trait64, ou ouvrez un fichier `.pgn` : la partie s'ouvre.
 - **Appui long sur l'icône** : puzzle du jour, partie, scan d'un diagramme, pendule. Un widget « Puzzle du jour » se pose aussi sur l'écran d'accueil.
 - **Widgets** : prochaine ronde, cartes du jour et Elo se posent sur l'écran d'accueil, à côté du puzzle du jour. Ils se mettent à jour quand Trait64 est ouvert.
+- **Cartes à réviser** : ce widget montre la première carte due du jour ; le toucher ouvre la séance. Il connaît les quinze jours à venir, même si Trait64 reste fermé.
 - **Saisie rapide** (*Parties → Saisie rapide*) : recopier une partie d'une seule main, la pièce puis la case.
 - **Batterie** : le moteur s'arrête quand vous quittez l'application ; *Paramètres → Cœurs utilisés* le rend plus sobre.
 - **Rappel quotidien** : *Paramètres → Rappel quotidien* choisit l'heure. La notification ne part que s'il reste des cartes à réviser.
@@ -573,10 +574,14 @@ La page *Profils* réunit sous un seul nom vos comptes Lichess et Chess.com (*Fi
 - **Échiquier partagé** : un code QR à scanner, et l'autre joue contre vous dans le navigateur de son téléphone, propose un coup que vous seul voyez, ou suit l'échiquier. Les deux appareils doivent être sur le même réseau Wi-Fi ; rien ne passe par Internet.
 - **Pendule d'échecs** : pour une partie sur un vrai échiquier, l'appareil posé entre les joueurs.
 - **Analyser à plusieurs** (*Partie → Analyser à plusieurs…*) : la même étude chez deux personnes ou plus, par Internet et sans compte. Envoyez l'invitation, ou montrez son code QR ; vos coups, variantes et commentaires apparaissent chez l'autre, et les siens chez vous. Seul l'onglet partagé est envoyé. Les messages sont chiffrés avec la clé de l'invitation : le relais public (ntfy.sh, ou le vôtre) ne voit ni les coups ni les noms. Une étude très longue ne passe pas : partagez un chapitre. Le relais public accepte environ 250 envois par jour et par connexion ; au-delà, prenez le vôtre.
+- **Inviter quelqu'un sans Trait64** (*Analyser à plusieurs → Inviter quelqu'un sans Trait64…*) : Trait64 écrit une page web. Envoyez-la par message privé : qui l'ouvre dans son navigateur suit l'étude et propose des coups.
+- **Se parler** (*Analyser à plusieurs → Parler*, sur ordinateur) : la voix passe chiffrée, directement d'un ordinateur à l'autre. Chacun voit alors l'adresse Internet de l'autre. Certains réseaux d'école ou d'entreprise l'empêchent : l'étude partagée continue sans la voix. Un casque évite l'écho.
 - **Tournois à venir** (*Base → Tournois à venir…*) : la liste déclarée à la FIDE, par pays, avec les dates, la ville et la cadence. Un clic ouvre la page officielle ; *Agenda* l'enregistre pour votre calendrier.
 - **Arènes Lichess** (*Base → Arènes Lichess…*) : la liste des arènes en cours et à venir. Inscrivez-vous et gardez *Jouer sur Lichess* ouvert : chaque partie s'y ouvre. Les moteurs sont coupés pendant que vous jouez.
 - **Carnet de tournoi** (*Base → Carnet de tournoi…*) : sommeil, forme, humeur et résultat de chaque ronde, en une minute. Après cinq rondes de chaque côté, il compare vos résultats.
 - **Ma prochaine ronde** (*Ctrl K*) : jour, heure, adversaire ; l'accueil et le widget du téléphone la rappellent, et *Préparer l'adversaire* ouvre sa fiche.
+- **Mode tournoi** (*Partie → Mode tournoi…*) : sur une seule page, la ronde, vos rencontres passées, vos notes, la ligne prévue, puis la partie à recopier.
+- **Photo d'un échiquier** (*Partie → Photo d'un échiquier…*) : placez les quatre points sur les coins. Si la partie est ouverte, la position y est retrouvée ; sinon Trait64 repère les cases occupées et vous nommez les pièces.
 - **Interclubs** : votre équipe et ses Elo ; Trait64 propose la composition, vérifie l'ordre des échiquiers et tient le score du match et de la saison.
 - **Adversaires** (*Partie → Adversaires…*) : vingt personnages, de 600 à 2600 Elo, chacun avec son style et ses ouvertures favorites ; votre score contre chacun est gardé. *Échelle* : douze échelons, une victoire ouvre le suivant. *Le mois* : un rival à thème qui change le premier de chaque mois, sans connexion.
 - **Imiter un joueur** (même fenêtre) : quelqu'un de votre bibliothèque joue ses propres coups tant que la partie suit les siennes, puis Maia continue à son niveau. Les joueurs d'une fiche de préparation s'affrontent donc avant la vraie ronde.
@@ -589,6 +594,9 @@ La page *Profils* réunit sous un seul nom vos comptes Lichess et Chess.com (*Fi
 - **Variantes** (*Partie → Variantes…*) : Crazyhouse, Atomique, Roi de la colline, Trois échecs, Qui perd gagne, Horde et Course des rois, à deux ou contre Fairy-Stockfish.
 - **Blitz à quatre** : deux échiquiers, deux équipes ; la pièce prise passe au partenaire. Les places libres reviennent à Fairy-Stockfish.
 - **Partie par vote** (*Échiquier partagé*) : le club propose et vote depuis ses téléphones, l'ordinateur ou l'animateur répond.
+- **Course de puzzles** (*Échiquier partagé*) : la même suite et le même temps pour tous, chacun sur son téléphone. Décochez *Je cours aussi* pour seulement animer.
+- **Quiz de club** (*Échiquier partagé*) : vous posez une question, un puzzle ou la position de votre échiquier. Chacun répond de son téléphone : dix points par bonne réponse, jusqu'à cinq de plus pour la vitesse. *Ouvrir l'écran pour la salle* affiche la position, le code et le classement au vidéoprojecteur.
+- **Diffuser sur Lichess** (*Partie → Incrustation pour le direct…*) : pour l'organisateur d'un tournoi. Créez la ronde sur lichess.org/broadcast sans source, collez son adresse : chaque coup de l'onglet y part. Il faut votre jeton Lichess avec le droit `study:write`.
 
 ## Sauvegardes et mises à jour
 
@@ -596,6 +604,7 @@ La page *Profils* réunit sous un seul nom vos comptes Lichess et Chess.com (*Fi
 - *Fichier → Restaurer une sauvegarde* liste ces sauvegardes ; restaurer remplace la bibliothèque après l'avoir elle-même sauvegardée. *Supprimer* efface celle dont vous n'avez plus besoin.
 - Quand une nouvelle version paraît, Trait64 la propose ; le bouton de version, en bas à droite, se colore.
 - **Synchroniser entre appareils** (*Fichier → Synchroniser entre appareils…*) : choisissez un dossier déjà synchronisé (Syncthing, Nextcloud, Dropbox…) et une phrase de passe d'au moins huit caractères, la même sur chaque appareil. Trait64 y dépose un paquet chiffré en AES-256 : répertoires, études, profils, comptes (sans leurs jetons), dispositions et réglages d'affichage. Chaque synchronisation reçoit d'abord ce que l'autre appareil a déposé, sans rien retirer, puis dépose le tout. Aucun serveur Trait64 n'intervient.
+- **Directement d'un appareil à l'autre** (même fenêtre) : sur le même réseau, l'un affiche un code QR, l'autre le scanne. Les deux s'échangent tout une fois, sans passer par Internet. Le code sert une seule fois, pendant dix minutes.
 - **Sans dossier partagé** : la même fenêtre accepte l'adresse d'un serveur WebDAV (Nextcloud, ownCloud, un NAS) ou FTP, avec votre identifiant. Préférez https:// ou ftps://. Si un autre appareil est passé entre-temps, rien n'est écrasé : relancez.
 
 Vos données sont dans le dossier indiqué par *Paramètres* ; la bibliothèque est `library.sqlite`.

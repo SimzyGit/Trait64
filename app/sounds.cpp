@@ -333,4 +333,90 @@ bool recordAudio(int rate, const std::function<bool(const char *, int)> &chunk) 
     return record && record(rate, forward, const_cast<void *>(static_cast<const void *>(&chunk)));
 #endif
 }
+
+bool playAudio(int rate, const std::function<bool(char *, int)> &fill) {
+#if defined(Q_OS_WIN) || defined(Q_OS_MACOS)
+    const int bytes = rate / 10 * 2;
+#endif
+#ifdef Q_OS_WIN
+    HANDLE event = CreateEventW(nullptr, FALSE, FALSE, nullptr);
+    WAVEFORMATEX format{WAVE_FORMAT_PCM, 1, DWORD(rate), DWORD(rate * 2), 2, 16, 0};
+    HWAVEOUT output = nullptr;
+    if (!event || waveOutOpen(&output, WAVE_MAPPER, &format, DWORD_PTR(event), 0, CALLBACK_EVENT) != MMSYSERR_NOERROR) {
+        if (event)
+            CloseHandle(event);
+        return false;
+    }
+    std::array<std::vector<char>, 3> buffers;
+    std::array<WAVEHDR, 3> headers{};
+    bool going = true;
+    for (std::size_t i = 0; i < headers.size(); ++i) {
+        buffers[i].resize(bytes);
+        headers[i].lpData = buffers[i].data();
+        headers[i].dwBufferLength = DWORD(bytes);
+        waveOutPrepareHeader(output, &headers[i], sizeof(WAVEHDR));
+        going = going && fill(buffers[i].data(), bytes);
+        waveOutWrite(output, &headers[i], sizeof(WAVEHDR));
+    }
+    while (going) {
+        WaitForSingleObject(event, 500);
+        for (auto &header : headers)
+            if (going && (header.dwFlags & WHDR_DONE)) {
+                going = fill(header.lpData, bytes);
+                waveOutWrite(output, &header, sizeof(WAVEHDR));
+            }
+    }
+    waveOutReset(output);
+    for (auto &header : headers)
+        waveOutUnprepareHeader(output, &header, sizeof(WAVEHDR));
+    waveOutClose(output);
+    CloseHandle(event);
+    return true;
+#elif defined(Q_OS_MACOS)
+    struct Playing {
+        const std::function<bool(char *, int)> *fill;
+        int bytes;
+        std::atomic_bool going{true};
+    } playing{&fill, bytes};
+    AudioStreamBasicDescription format{};
+    format.mSampleRate = rate;
+    format.mFormatID = kAudioFormatLinearPCM;
+    format.mFormatFlags = kLinearPCMFormatFlagIsSignedInteger | kLinearPCMFormatFlagIsPacked;
+    format.mBytesPerPacket = format.mBytesPerFrame = 2;
+    format.mFramesPerPacket = format.mChannelsPerFrame = 1;
+    format.mBitsPerChannel = 16;
+    const AudioQueueOutputCallback callback = [](void *user, AudioQueueRef queue, AudioQueueBufferRef buffer) {
+        auto *p = static_cast<Playing *>(user);
+        if (p->going && !(*p->fill)(static_cast<char *>(buffer->mAudioData), p->bytes))
+            p->going = false;
+        buffer->mAudioDataByteSize = UInt32(p->bytes);
+        if (p->going)
+            AudioQueueEnqueueBuffer(queue, buffer, 0, nullptr);
+    };
+    AudioQueueRef queue = nullptr;
+    if (AudioQueueNewOutput(&format, callback, &playing, nullptr, nullptr, 0, &queue) != noErr)
+        return false;
+    for (int i = 0; i < 3; ++i) {
+        AudioQueueBufferRef buffer = nullptr;
+        if (AudioQueueAllocateBuffer(queue, UInt32(bytes), &buffer) == noErr)
+            callback(&playing, queue, buffer);
+    }
+    if (AudioQueueStart(queue, nullptr) != noErr) {
+        AudioQueueDispose(queue, true);
+        return false;
+    }
+    while (playing.going)
+        std::this_thread::sleep_for(std::chrono::milliseconds(50));
+    AudioQueueStop(queue, true);
+    AudioQueueDispose(queue, true);
+    return true;
+#else
+    using Stream = int (*)(int, int (*)(char *, int, void *), void *);
+    static const auto stream = reinterpret_cast<Stream>(soundModule("t64_sound_stream"));
+    const auto forward = [](char *data, int size, void *user) {
+        return int((*static_cast<const std::function<bool(char *, int)> *>(user))(data, size));
+    };
+    return stream && stream(rate, forward, const_cast<void *>(static_cast<const void *>(&fill)));
+#endif
+}
 } // namespace t64

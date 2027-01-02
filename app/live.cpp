@@ -4,10 +4,18 @@
 // nouveaux coups dans son onglet, où le moteur peut l'analyser.
 #include "controller.h"
 #include <QFileInfo>
+#include <QRegularExpression>
 #include <sstream>
 
 namespace {
 constexpr int livePeriod = 20000;
+// « Carlsen, Magnus » et « Magnus Carlsen » sont la même personne.
+QString nameKey(const QString &name) {
+    static const QRegularExpression gap("[\\s,.]+");
+    auto words = name.toLower().split(gap, Qt::SkipEmptyParts);
+    words.sort();
+    return words.join(' ');
+}
 }
 
 void Controller::ensureBroadcasts() {
@@ -53,6 +61,22 @@ void Controller::liveShowRound(const QVariantMap &round) {
     liveEvals_ = kept;
     live_["evals"] = liveEvals_;
     emit liveChanged();
+    // Un joueur que l'on suit vient de s'asseoir, ou de finir : on le dit une fois chacun.
+    QStringList names;
+    for (const auto &row : settings_.value("followed/players").toList())
+        if (row.toMap()["site"].toString().isEmpty())
+            names << nameKey(row.toMap()["name"].toString());
+    for (const auto &each : names.isEmpty() ? QVariantList() : round.value("games").toList()) {
+        const auto game = each.toMap();
+        const auto white = game["white"].toMap()["name"].toString(), black = game["black"].toMap()["name"].toString();
+        const bool over = game["status"].toString() != "*";
+        const auto key = game["id"].toString() + (over ? "/fin" : "");
+        if ((!names.contains(nameKey(white)) && !names.contains(nameKey(black))) || liveAnnounced_.contains(key))
+            continue;
+        liveAnnounced_ << key;
+        emit message(over ? tr("%1 — %2 : %3").arg(white, black, game["status"].toString())
+                          : tr("En direct : %1 — %2").arg(white, black));
+    }
     const auto path = settings_.value("enginePath").toString();
     if (liveQueue_.isEmpty() || !QFileInfo(path).isExecutable())
         return;

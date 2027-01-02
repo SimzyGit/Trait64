@@ -60,9 +60,12 @@ public class PuzzleWidget extends AppWidgetProvider {
         int[] ids = manager.getAppWidgetIds(new ComponentName(context, PuzzleWidget.class));
         if (ids.length > 0)
             new PuzzleWidget().onUpdate(context, manager, ids);
+        ids = manager.getAppWidgetIds(new ComponentName(context, ReviewWidget.class));
+        if (ids.length > 0)
+            new ReviewWidget().onUpdate(context, manager, ids);
     }
 
-    private static Bitmap draw(String fen) {
+    static Bitmap draw(String fen) {
         Bitmap bitmap = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
         Paint square = new Paint();

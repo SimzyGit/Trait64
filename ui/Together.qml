@@ -4,17 +4,20 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import QtQuick.Dialogs as Native
 
 TDialog {
     id: root
     required property var backend
     readonly property var info: backend.together
     readonly property var p: backend.preferences
+    readonly property var voice: backend.voiceCall.state
+    property string offered: "" // une invitation scannée
     property var kept: ({})
     title: qsTr("Analyser à plusieurs")
     width: Math.min(540 * p.uiScale, parent.width - 24); height: Math.min((info.on ? 640 : 520) * p.uiScale, parent.height - 24)
     anchors.centerIn: parent; modal: true; standardButtons: Dialog.Close
-    onAboutToShow: { kept = backend.togetherSettings(); name.text = kept.name || ""; relay.text = kept.relay || "" }
+    onAboutToShow: { kept = backend.togetherSettings(); name.text = kept.name || ""; relay.text = kept.relay || ""; if (offered) code.text = offered; offered = "" }
     ScrollView {
         id: page
         anchors.fill: parent; clip: true; contentWidth: availableWidth
@@ -63,6 +66,23 @@ TDialog {
                     Layout.alignment: Qt.AlignHCenter; source: root.info.image || ""; smooth: false; fillMode: Image.PreserveAspectFit
                     Layout.preferredWidth: 180 * root.p.uiScale; Layout.preferredHeight: Layout.preferredWidth
                 }
+                Flow {
+                    Layout.fillWidth: true; Layout.preferredWidth: 1; spacing: 8
+                    TButton { objectName: "togetherPage"; text: qsTr("Inviter quelqu’un sans Trait64…"); onClicked: pageFile.open() }
+                    TButton {
+                        objectName: "togetherCall"; visible: Qt.platform.os !== "android"
+                        accent: root.voice.stage === "ringing"
+                        text: root.voice.stage === "ringing" ? qsTr("Répondre à %1").arg(root.voice.who) : root.voice.stage ? qsTr("Raccrocher") : qsTr("Parler")
+                        onClicked: !root.voice.stage || root.voice.stage === "ringing" ? root.backend.callTogether() : root.backend.voiceCall.hangUp()
+                    }
+                    TCheckBox { visible: root.voice.stage === "talking"; text: qsTr("Couper mon micro"); checked: !!root.voice.muted; onToggled: root.backend.voiceCall.mute(checked) }
+                }
+                Label {
+                    visible: text !== ""; Layout.fillWidth: true; wrapMode: Text.WordWrap; color: root.voice.error ? root.p.caution : palette.placeholderText
+                    text: root.voice.error || (root.voice.stage === "calling" ? qsTr("Appel en cours : l’autre doit ouvrir cette fenêtre et répondre.")
+                        : root.voice.stage === "talking" ? qsTr("Vous vous entendez, directement d’un ordinateur à l’autre. Un casque évite l’écho.")
+                        : Qt.platform.os === "android" ? "" : qsTr("La voix passe chiffrée d’un ordinateur à l’autre ; chacun voit alors l’adresse Internet de l’autre."))
+                }
                 Label {
                     objectName: "togetherState"; Layout.fillWidth: true; wrapMode: Text.WordWrap; textFormat: Text.PlainText; font.weight: Font.DemiBold
                     color: root.info.error ? controller.preferences.bad : palette.text
@@ -72,5 +92,10 @@ TDialog {
                 TButton { objectName: "togetherStop"; text: qsTr("Arrêter le partage"); onClicked: root.backend.stopTogether() }
             }
         }
+    }
+    Native.FileDialog {
+        id: pageFile; title: qsTr("Page d’invitation"); fileMode: Native.FileDialog.SaveFile; defaultSuffix: "html"
+        nameFilters: [qsTr("Page web (*.html)")]
+        onAccepted: root.backend.saveTogetherPage(selectedFile.toString())
     }
 }

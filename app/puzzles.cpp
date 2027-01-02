@@ -738,6 +738,9 @@ void Controller::updateWidget() const {
     QSaveFile glance(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/glance.txt");
     if (glance.open(QIODevice::WriteOnly) && glance.write(glanceSnapshot().toUtf8()) >= 0)
         glance.commit();
+    QSaveFile review(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/review.txt");
+    if (review.open(QIODevice::WriteOnly) && review.write(reviewSnapshot().toUtf8()) >= 0)
+        review.commit();
     QJniObject::callStaticMethod<void>("io/github/simzygit/trait64/PuzzleWidget", "refresh",
                                        "(Landroid/content/Context;)V",
                                        QNativeInterface::QAndroidApplication::context().object<jobject>());

@@ -3,6 +3,7 @@
 #include "accuracy.h"
 #include "maia.h"
 #include "broadcasts.h"
+#include "club_quiz.h"
 #include "comparison.h"
 #include "content.h"
 #include "database.h"
@@ -52,6 +53,9 @@ class QNetworkAccessManager;
 class ElectronicBoard;
 namespace t64 {
 class Simul;
+class DirectSync;
+class VoiceCall;
+class BroadcastPush;
 class Bughouse;
 class Deepening;
 class Playouts;
@@ -966,7 +970,10 @@ class Controller : public QObject {
     QVariantMap nearby() const;
     Q_INVOKABLE void openNearby(const QString &mode);
     Q_INVOKABLE void closeNearby();
-    Q_INVOKABLE void startNearbyDuel(int seconds);
+    Q_INVOKABLE void startNearbyDuel(int seconds, bool hostPlays = true);
+    // Le quiz : la position affichée, dont le coup suivant est la réponse, ou un puzzle.
+    Q_INVOKABLE void askQuiz(bool fromBoard, int seconds, int rating = 1500);
+    Q_INVOKABLE void closeQuiz();
     Q_INVOKABLE void startNearbyGame(int minutes, int increment, bool hostWhite);
     // Des parties rapides du moteur contre lui-même depuis la position affichée.
     QVariantMap playouts() const { return playouts_; }
@@ -1156,6 +1163,22 @@ class Controller : public QObject {
     Q_INVOKABLE void exportTournamentSheet(int profileIndex, const QVariantMap &event, const QString &url);
     Q_INVOKABLE void setTogetherRelay(const QString &address);
     Q_INVOKABLE QVariantMap togetherSettings() const;
+    // Une page à envoyer à qui n'a pas Trait64 : elle s'ouvre dans un navigateur, montre
+    // l'échiquier partagé et propose des coups.
+    Q_INVOKABLE void saveTogetherPage(const QString &url);
+    // La voix pendant l'analyse à plusieurs (voice_call.h).
+    Q_PROPERTY(QObject *voiceCall READ voiceCall CONSTANT)
+    QObject *voiceCall();
+    Q_INVOKABLE void callTogether();
+    // Diffuser la partie affichée dans une ronde de retransmission Lichess (broadcast_push.h).
+    Q_PROPERTY(QObject *broadcastPush READ broadcastPush CONSTANT)
+    QObject *broadcastPush();
+    Q_INVOKABLE void startBroadcastPush(const QString &address);
+    // La photo d'un vrai échiquier (board_photo.h). Rend {fen, node, moves} : la position de la
+    // partie que la photo montre, ou à défaut les cases occupées, à corriger.
+    Q_INVOKABLE QVariantMap readBoardPhoto(const QString &url, const QVariantList &corners, int turns);
+    // La ronde qui vient et ce que l'on sait de l'adversaire : notes, plan, dernières rencontres.
+    Q_INVOKABLE QVariantMap roundSheet() const;
     // Les tournois déclarés à la FIDE : {running, federation, error, rows}.
     QVariantMap upcoming() const { return upcoming_; }
     QVariantList myTournaments() const;
@@ -1212,6 +1235,14 @@ class Controller : public QObject {
                                    const QString &user = {}, const QString &password = {});
     Q_INVOKABLE void syncNow();
     Q_INVOKABLE void forgetSync();
+    // D'appareil à appareil, sans dossier, par un code QR (direct_sync.h).
+    Q_PROPERTY(QObject *directSync READ directSync CONSTANT)
+    QObject *directSync();
+    void runSync(const std::function<QVariantMap()> &work, const std::function<void(const QVariantMap &)> &after);
+    QVariantMap localSyncSettings() const;
+    QString dataPath() const { return dataPath_; }
+    QString databasePath() const;
+    static QString qrImage(const QString &text);
     Q_INVOKABLE void setReferenceAtStartup(bool on) {
         settings_.setValue("reference/atStartup", on);
         emit referenceChanged();
@@ -1894,7 +1925,12 @@ class Controller : public QObject {
         std::vector<Puzzle> puzzles;
         QHash<QString, Runner> runners;
         qint64 deadline = 0;
+        bool hostPlays = true;
     } race_;
+    t64::ClubQuiz quiz_;
+    QString quizMove(const QString &uci) const;
+    QVariantList quizStandings() const;
+    QJsonObject quizState(const QString &guest) const;
     QVariantList raceStandings() const;
     QJsonObject raceState(const QString &guest) const;
     void raceMove(const QString &id, const QString &uci);
@@ -2036,6 +2072,11 @@ class Controller : public QObject {
     bool playingOnline() const; // contre quelqu'un : aucun moteur tant que cela dure
     void soundOnline(const QString &san);
     QTcpServer *overlay_ = nullptr;
+    t64::DirectSync *directSync_ = nullptr;
+    t64::VoiceCall *voiceCall_ = nullptr;
+    t64::BroadcastPush *broadcastPush_ = nullptr;
+    QSet<QString> liveAnnounced_; // parties de joueurs suivis déjà signalées
+    QString reviewSnapshot() const;
     struct NearbyGuest {
         QString name, move, uci;
         qint64 seen = 0;
@@ -2060,7 +2101,6 @@ class Controller : public QObject {
     void nearbyResign();
     void forgetNearbyAnswers();
     QByteArray pieceImage(const QString &name) const;
-    static QString qrImage(const QString &text);
     QVariantMap playouts_, practical_, duel_, deep_, treeEvals_, humanGaps_, sideTrees_, repertoireExam_;
     QVariantMap repertoirePlan_, strongLine_, statsAnswer_, interesting_, tried_, witnessView_;
     struct Opinion {
@@ -2418,6 +2458,7 @@ class Controller : public QObject {
         Snapshot position;
         std::deque<Snapshot> undo, redo;
         QVariantList review;
+        bool aired = false;  // diffusé sur Lichess au fil des coups
         bool shared = false; // l'onglet de l'analyse à plusieurs
         bool book = false;   // l'onglet des coups lus dans un livre
         bool reading = false; // l'étude qu'on travaillait en ouvrant ce livre
@@ -2432,6 +2473,8 @@ class Controller : public QObject {
     // Une grande étude voyage en morceaux, puis par différences avec le dernier texte envoyé
     // (togetherOwn_) ; chacun garde le dernier texte reçu de chaque participant.
     QString togetherOwn_;
+    void tellTogether(QJsonObject body);
+    void tryTogether(const QJsonObject &wish);
     QHash<QString, QString> togetherTexts_;
     QHash<QString, std::pair<int, QList<QByteArray>>> togetherPieces_;
     QHash<QString, qint64> togetherAsked_; // la dernière étude entière demandée à chacun

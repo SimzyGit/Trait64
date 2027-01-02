@@ -44,6 +44,8 @@ ApplicationWindow {
         {key: "programme", group: "train", icon: "trophy", title: qsTr("Préparer un tournoi"), detail: qsTr("Un programme jusqu’à la première ronde"), run: () => programmeDialog.open()},
         {key: "week", group: "train", icon: "check", title: qsTr("Plan de la semaine"), detail: qsTr("Votre temps libre, réparti selon vos parties"), run: () => weekDialog.open()},
         {key: "round", group: "games", icon: "trophy", title: qsTr("Ma prochaine ronde"), detail: qsTr("Jour, heure, adversaire"), run: () => roundDialog.open()},
+        {key: "day", group: "games", icon: "trophy", title: qsTr("Mode tournoi"), detail: qsTr("La ronde, l’adversaire, la partie à recopier"), run: () => dayDialog.open()},
+        {key: "photo", group: "games", icon: "image", title: qsTr("Photo d’un échiquier"), detail: qsTr("Retrouver la position de la partie"), run: () => photoDialog.open()},
         {key: "entry", group: "games", icon: "pencil", title: qsTr("Saisie rapide"), detail: qsTr("Recopier une partie d’une seule main"), run: () => { controller.newGame(); entryDialog.open() }},
         {key: "homework", group: "train", icon: "pencil", title: qsTr("Mes devoirs"), detail: qsTr("Donnés par votre entraîneur"), run: () => homeworkDialog.open()},
         {key: "coach", group: "train", icon: "players", title: qsTr("Mes élèves"), detail: qsTr("Donner un devoir, lire les réponses"), run: () => coachDialog.open()},
@@ -278,6 +280,9 @@ ApplicationWindow {
         LazyDialog { id: arenasDialog; objectName: "mobileArenasDialog"; Arenas { backend: controller; onPlay: onlineDialogPlay.open() } }
         LazyDialog { id: versionsDialog; objectName: "mobileVersionsDialog"; Versions { backend: controller } }
         LazyDialog { id: roundDialog; objectName: "mobileRoundDialog"; NextRound { backend: controller; onPrepareRequested: opponentDialog.open() } }
+        LazyDialog { id: photoDialog; objectName: "mobilePhotoDialog"; BoardPhoto { objectName: "boardPhoto"; backend: controller; onEditRequested: fen => { editorDialog.load().toOpen = fen; editorDialog.open() } } }
+        LazyDialog { id: dayDialog; objectName: "mobileDayDialog"; TournamentDay { backend: controller; onRoundRequested: roundDialog.open(); onPrepareRequested: name => opponentDialog.load().prepareName(name)
+            onEntryRequested: { controller.newGame(); entryDialog.open() } onWarmupRequested: puzzlesDialog.open() } }
         LazyDialog { id: entryDialog; objectName: "mobileEntryDialog"; PhoneEntry { backend: controller; onSaveRequested: {
             const mine = controller.profiles[0]
             if (mine) entrySheet.load().askFromBoard(0, mine.name); else { controller.saveGame(); win.page = 2 }
@@ -428,6 +433,10 @@ ApplicationWindow {
         if (sent.file) controller.importFile(sent.file)
         else if (sent.text) { controller.openText(sent.text); page = 2 }
         else if (sent.action === "daily") daily()
+        else if (sent.action === "review") { controller.nextDueCard(); if (controller.state.training) page = 2 }
+        // Un code scanné avec l'appareil photo : la fenêtre s'ouvre remplie, rien ne part sans accord.
+        else if ((sent.action || "").startsWith("sync/")) { syncDialog.load().offered = "trait64:" + sent.action; syncDialog.open() }
+        else if (/^[a-z0-9-]{32,40}$/.test(sent.action || "")) { togetherDialog.load().offered = sent.action; togetherDialog.open() }
         else if (["play", "scan", "clock"].includes(sent.action)) open(sent.action)
     }
     Component.onCompleted: { controller.updateWidget(); controller.updateReminder(); paintBars(); answer() }

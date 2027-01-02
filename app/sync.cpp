@@ -4,46 +4,18 @@
 // ce qu'un autre appareil y a déposé (répertoires et études ajoutés sans doublon, profils,
 // comptes et dispositions réunis par nom, réglages repris), puis réécrit le paquet avec le
 // tout. Rien de la bibliothèque n'est jamais retiré par une synchronisation.
-#include "annotations.h"
 #include "controller.h"
+#include "direct_sync.h"
 #include "remotefolder.h"
 #include "syncbundle.h"
+#include "sync_data.h"
 #include <QDir>
-#include <QJsonArray>
-#include <QJsonDocument>
-#include <QJsonObject>
 #include <QTemporaryDir>
 #include <QUuid>
 #include <QtConcurrent>
 
 namespace {
 const char *bundleName = "trait64-sync.t64z";
-// Les réglages qui suivent l'utilisateur d'un appareil à l'autre ; les chemins (moteur,
-// tables, livre) restent propres à chaque machine.
-const QStringList syncedPreferences{
-    "fontFamily",  "fontScale",        "uiScale",    "sidebarCompact", "highContrast",      "reduceMotion",
-    "lightTheme",  "pieceStyle",       "boardLight", "boardDark",      "boardHighlight",    "backgroundColor",
-    "accentColor", "coordinates",      "legalMoves", "lastMove",       "engineArrows", "enginePaths", "boardPortraits",     "showHanging",
-    "showAttacks", "assistedAnalysis", "sounds",     "soundVolume",    "notebookLayout",    "figurines",
-    "language",    "multiPV",          "dailyGoal",  "dockLayout",     "analysisPanelRatio", "announceMoves"};
-QByteArray json(const QVariant &value) {
-    return QJsonDocument::fromVariant(value).toJson(QJsonDocument::Compact);
-}
-QVariant parsed(const QByteArray &bytes) {
-    return QJsonDocument::fromJson(bytes).toVariant();
-}
-// Deux listes réunies par une clé : l'élément local garde la main, l'autre comble.
-QVariantList unite(const QVariantList &local, const QVariantList &remote,
-                   const std::function<QString(const QVariantMap &)> &key) {
-    QVariantList out = local;
-    QSet<QString> known;
-    for (const auto &row : local)
-        known.insert(key(row.toMap()));
-    for (const auto &row : remote)
-        if (!known.contains(key(row.toMap())))
-            out << row;
-    return out;
-}
 } // namespace
 
 QVariantMap Controller::syncState() const {
@@ -108,6 +80,13 @@ void Controller::forgetSync() {
     emit syncChanged();
 }
 
+QObject *Controller::directSync() {
+    if (!directSync_)
+        directSync_ = new t64::DirectSync(*this);
+    return directSync_;
+}
+QString Controller::databasePath() const { return db_->path(); }
+
 void Controller::syncNow() {
     if (syncWorker_.isRunning() || busy())
         return;
@@ -122,9 +101,54 @@ void Controller::syncNow() {
         fail(e);
         return;
     }
-    // Ce que l'on enverra de cet appareil, lu ici : les réglages ne se lisent pas d'un autre fil.
+    const auto local = localSyncSettings();
+    const auto data = dataPath_;
+    const auto path = db_->path(), folder = state["folder"].toString(),
+               passphrase = settings_.value("sync/passphrase").toString(),
+               device = settings_.value("sync/device").toString(), user = settings_.value("sync/user").toString(),
+               password = settings_.value("sync/password").toString();
+    const bool remote = state["remote"].toBool();
+    const qint64 lastApplied = settings_.value("sync/lastApplied", 0).toLongLong();
+    runSync([=]() -> QVariantMap {
+        try {
+            t64::Database db(path);
+            // Un serveur : le paquet se reprend dans un dossier temporaire, puis y retourne.
+            QTemporaryDir transit;
+            const auto bundle = QDir(remote ? transit.path() : folder).filePath(bundleName);
+            t64::RemoteFolder server(QUrl(folder), user, password);
+            if (bool found = false; remote)
+                if (const auto error = server.download(bundleName, bundle, &found); !error.isEmpty())
+                    return {{"error", error}};
+            QVariantMap out{{"applied", false}};
+            if (QFileInfo::exists(bundle)) {
+                QMap<QString, QByteArray> files;
+                if (const auto error = t64::readSyncBundle(bundle, passphrase, &files); !error.isEmpty())
+                    return {{"error", error}}; // jamais réécrire un paquet qu'on n'a pas su lire
+                QString author;
+                const qint64 stamp = t64::syncStamp(files, &author);
+                if (author != device && stamp > lastApplied) {
+                    out = t64::mergeSync(db, data, files);
+                    out["remoteStamp"] = stamp;
+                }
+            }
+            // Le paquet réécrit : tout ce que cet appareil a maintenant, réunions comprises.
+            const auto files = t64::gatherSync(db, data, device, local, out["remote"].toMap());
+            if (const auto error = t64::writeSyncBundle(bundle, files, passphrase); !error.isEmpty())
+                return {{"error", error}};
+            if (remote)
+                if (const auto error = server.upload(bundle, bundleName); !error.isEmpty())
+                    return {{"error", error}};
+            return out;
+        } catch (const std::exception &e) {
+            return {{"error", QString::fromUtf8(e.what())}};
+        }
+    }, {});
+}
+
+// Ce que l'on enverra de cet appareil, lu ici : les réglages ne se lisent pas d'un autre fil.
+QVariantMap Controller::localSyncSettings() const {
     QVariantMap local;
-    for (const auto &key : syncedPreferences)
+    for (const auto &key : t64::syncedPreferences())
         if (settings_.contains(key))
             local[key] = settings_.value(key);
     QVariantList accounts;
@@ -138,173 +162,58 @@ void Controller::syncNow() {
     local["onlineAccounts"] = accounts;
     local["profiles"] = settings_.value("profiles").toList();
     local["layouts"] = settings_.value("layouts").toList();
-    const auto data = dataPath_;
-    const auto path = db_->path(), folder = state["folder"].toString(),
-               passphrase = settings_.value("sync/passphrase").toString(),
-               device = settings_.value("sync/device").toString(), user = settings_.value("sync/user").toString(),
-               password = settings_.value("sync/password").toString();
-    const bool remote = state["remote"].toBool();
-    const qint64 lastApplied = settings_.value("sync/lastApplied", 0).toLongLong();
+    return local;
+}
+
+// Un échange à la fois, hors du fil de l'interface ; `after` reçoit le résultat une fois la
+// bibliothèque à jour.
+void Controller::runSync(const std::function<QVariantMap()> &work, const std::function<void(const QVariantMap &)> &after) {
     syncStatus_ = tr("Synchronisation…");
     busy_ = true;
     emit busyChanged();
     emit syncChanged();
-    if (!syncWorker_.property("connected").toBool()) {
-        syncWorker_.setProperty("connected", true);
-        connect(&syncWorker_, &QFutureWatcher<QVariantMap>::finished, this, [this] {
-            const auto r = syncWorker_.result();
-            busy_ = false;
-            emit busyChanged();
-            if (r.contains("error")) {
-                syncStatus_ = r["error"].toString();
-                emit message(tr(syncStatus_.toUtf8().constData()), true);
-            } else {
-                if (r["applied"].toBool()) {
+    connect(&syncWorker_, &QFutureWatcher<QVariantMap>::finished, this, [this, after] {
+        const auto r = syncWorker_.result();
+        busy_ = false;
+        emit busyChanged();
+        if (r.contains("error")) {
+            syncStatus_ = tr(r["error"].toString().toUtf8().constData());
+            emit message(syncStatus_, true);
+        } else if (!r.contains("quiet")) {
+            if (r["applied"].toBool()) {
+                if (r.contains("remoteStamp"))
                     settings_.setValue("sync/lastApplied", r["remoteStamp"]);
-                    applySyncSettings(r["remote"].toMap());
-                    if (r["annotated"].toInt() > 0)
-                        reader_->reloadAnnotations();
-                }
-                settings_.setValue("sync/last", QDateTime::currentMSecsSinceEpoch());
-                syncStatus_ =
-                    r["applied"].toBool()
-                        ? counted(tr("Synchronisé : %1 répertoire(s) et %2 recueil(s) reçus de l’autre appareil.")
-                              .arg(r["repertoires"].toInt())
-                              .arg(r["studies"].toInt()))
-                        : tr("Synchronisé : rien de nouveau à recevoir ; le paquet de cet appareil est "
-                             "déposé.");
+                applySyncSettings(r["remote"].toMap());
+                if (r["annotated"].toInt() > 0)
+                    reader_->reloadAnnotations();
             }
-            refreshLibrary();
-            refreshRepertoires();
-            emit syncChanged();
-        });
-    }
-    syncWorker_.setFuture(QtConcurrent::run([=]() -> QVariantMap {
-        try {
-            t64::Database db(path);
-            // Un serveur : le paquet se reprend dans un dossier temporaire, puis y retourne.
-            QTemporaryDir transit;
-            const auto bundle = QDir(remote ? transit.path() : folder).filePath(bundleName);
-            t64::RemoteFolder server(QUrl(folder), user, password);
-            if (bool found = false; remote)
-                if (const auto error = server.download(bundleName, bundle, &found); !error.isEmpty())
-                    return {{"error", error}};
-            QVariantMap out{{"applied", false}};
-            QVariantMap remoteSettings;
-            if (QFileInfo::exists(bundle)) {
-                QMap<QString, QByteArray> files;
-                if (const auto error = t64::readSyncBundle(bundle, passphrase, &files); !error.isEmpty())
-                    return {{"error", error}}; // jamais réécrire un paquet qu'on n'a pas su lire
-                const auto manifest = parsed(files.value("manifest.json")).toMap();
-                const qint64 stamp = manifest["stamp"].toLongLong();
-                if (manifest["device"].toString() != device && stamp > lastApplied) {
-                    int repertoires = 0, studies = 0;
-                    for (const auto &row : parsed(files.value("repertoires.json")).toList()) {
-                        const auto r = row.toMap();
-                        qint64 id = 0;
-                        for (const auto &mine : db.repertoires())
-                            if (mine.toMap()["name"] == r["name"] &&
-                                mine.toMap()["white"].toBool() == r["white"].toBool())
-                                id = mine.toMap()["id"].toLongLong();
-                        if (!id)
-                            id = db.createRepertoire(r["name"].toString(), r["white"].toBool(), t64::Game());
-                        db.importRepertoirePgn(id, files.value(r["file"].toString()));
-                        db.setTags("repertoires", id, r["tags"].toStringList());
-                        ++repertoires;
-                    }
-                    QTemporaryDir temp;
-                    for (const auto &row : parsed(files.value("studies.json")).toList()) {
-                        const auto st = row.toMap();
-                        QFile pgn(temp.filePath("study.pgn"));
-                        if (!pgn.open(QIODevice::WriteOnly) ||
-                            pgn.write(files.value(st["file"].toString())) < 0)
-                            continue;
-                        pgn.close();
-                        db.importPgnFile(pgn.fileName(), {},
-                                         {{"id", st["slug"]},
-                                          {"title", st["title"]},
-                                          {"kind", st["kind"]},
-                                          {"purpose", st["purpose"]},
-                                          {"collection", st["title"]}});
-                        for (const auto &mine : db.sources())
-                            if (mine.toMap()["slug"] == st["slug"])
-                                db.setTags("sources", mine.toMap()["id"].toLongLong(),
-                                           mine.toMap()["tags"].toStringList() + st["tags"].toStringList());
-                        ++studies;
-                    }
-                    const int annotated = t64::Annotations::merge(data, parsed(files.value("annotations.json")).toMap());
-                    remoteSettings = parsed(files.value("settings.json")).toMap();
-                    out = {{"applied", true},
-                           {"remote", remoteSettings},
-                           {"remoteStamp", stamp},
-                           {"repertoires", repertoires},
-                           {"studies", studies},
-                           {"annotated", annotated}};
-                }
-            }
-            // Le paquet réécrit : tout ce que cet appareil a maintenant, réunions comprises.
-            QMap<QString, QByteArray> files;
-            QVariantList repertoires, studies;
-            int n = 0;
-            for (const auto &row : db.repertoires()) {
-                const auto r = row.toMap();
-                const auto file = QString("repertoires/%1.pgn").arg(++n);
-                files.insert(file,
-                             QByteArray::fromStdString(db.exportRepertoire(r["id"].toLongLong()).pgn()));
-                repertoires << QVariantMap{
-                    {"file", file}, {"name", r["name"]}, {"white", r["white"]}, {"tags", r["tags"]}};
-            }
-            n = 0;
-            for (const auto &row : db.sources()) {
-                const auto st = row.toMap();
-                if (st["kind"] != "study" && st["kind"] != "import")
-                    continue;
-                QBuffer buffer;
-                buffer.open(QIODevice::WriteOnly);
-                db.exportSource(buffer, st["id"].toLongLong());
-                const auto file = QString("studies/%1.pgn").arg(++n);
-                files.insert(file, buffer.data());
-                studies << QVariantMap{
-                    {"file", file},       {"slug", st["slug"]},       {"title", st["title"]},
-                    {"kind", st["kind"]}, {"purpose", st["purpose"]}, {"tags", st["tags"]}};
-            }
-            auto settings = local;
-            for (auto it = remoteSettings.cbegin(); it != remoteSettings.cend(); ++it)
-                if (!settings.contains(it.key()))
-                    settings.insert(it.key(), it.value());
-            files.insert("repertoires.json", json(repertoires));
-            files.insert("studies.json", json(studies));
-            files.insert("annotations.json", json(t64::Annotations::collect(data)));
-            files.insert("settings.json", json(settings));
-            files.insert("manifest.json", json(QVariantMap{{"format", 1},
-                                                           {"device", device},
-                                                           {"stamp", QDateTime::currentMSecsSinceEpoch()}}));
-            if (const auto error = t64::writeSyncBundle(bundle, files, passphrase); !error.isEmpty())
-                return {{"error", error}};
-            if (remote)
-                if (const auto error = server.upload(bundle, bundleName); !error.isEmpty())
-                    return {{"error", error}};
-            return out;
-        } catch (const std::exception &e) {
-            return {{"error", QString::fromUtf8(e.what())}};
+            settings_.setValue("sync/last", QDateTime::currentMSecsSinceEpoch());
+            syncStatus_ = r["applied"].toBool()
+                              ? counted(tr("Synchronisé : %1 répertoire(s) et %2 recueil(s) reçus de l’autre appareil.")
+                                            .arg(r["repertoires"].toInt())
+                                            .arg(r["studies"].toInt()))
+                              : tr("Synchronisé : rien de nouveau à recevoir ; le paquet de cet appareil est "
+                                   "déposé.");
         }
-    }));
+        refreshLibrary();
+        refreshRepertoires();
+        emit syncChanged();
+        if (after)
+            after(r);
+    }, Qt::SingleShotConnection);
+    syncWorker_.setFuture(QtConcurrent::run(work));
 }
 
 void Controller::applySyncSettings(const QVariantMap &remote) {
-    for (const auto &key : syncedPreferences)
+    for (const auto &key : t64::syncedPreferences())
         if (remote.contains(key))
             setPreference(key, remote[key]);
-    const auto byName = [](const QVariantMap &row) { return row["name"].toString().toLower(); };
-    settings_.setValue("profiles",
-                       unite(settings_.value("profiles").toList(), remote["profiles"].toList(), byName));
-    settings_.setValue("layouts",
-                       unite(settings_.value("layouts").toList(), remote["layouts"].toList(), byName));
-    settings_.setValue("onlineAccounts", unite(settings_.value("onlineAccounts").toList(),
-                                               remote["onlineAccounts"].toList(), [](const QVariantMap &row) {
-                                                   return row["site"].toString() + "/" +
-                                                          row["user"].toString().toLower();
-                                               }));
+    QVariantMap lists;
+    for (const auto *key : {"profiles", "layouts", "onlineAccounts"})
+        lists[key] = settings_.value(key).toList();
+    lists = t64::uniteSettings(lists, {{"profiles", remote["profiles"]}, {"layouts", remote["layouts"]}, {"onlineAccounts", remote["onlineAccounts"]}});
+    for (auto it = lists.cbegin(); it != lists.cend(); ++it)
+        settings_.setValue(it.key(), it.value());
     emit profilesChanged();
     emit accountsChanged();
     emit layoutsChanged();

@@ -182,6 +182,26 @@ QVariantMap Database::yearReview(const QStringList &names, int year) const {
             {"whiteOpening", favourite(openings[1])}, {"blackOpening", favourite(openings[0])},
             {"rival", rival == rivals.cend() ? QString() : rival.key()}, {"rivalGames", rival == rivals.cend() ? 0 : *rival}};
 }
+QVariantList Database::meetings(const QStringList &mine, const QStringList &his, int limit) const {
+    QVariantList rows;
+    for (const bool white : {true, false}) {
+        if (mine.isEmpty() || his.isEmpty())
+            break;
+        const auto marks = [](const QStringList &names) { return " COLLATE NOCASE IN (" + QStringList(names.size(), "?").join(',') + ")"; };
+        QSqlQuery q(db_);
+        q.prepare("SELECT id,date,result FROM games WHERE +deleted=0 AND white" + marks(white ? mine : his) + " AND black" +
+                  marks(white ? his : mine) + " ORDER BY date DESC,id DESC LIMIT ?");
+        for (const auto *names : {white ? &mine : &his, white ? &his : &mine})
+            for (const auto &name : *names)
+                q.addBindValue(name);
+        q.addBindValue(limit);
+        run(q);
+        while (q.next())
+            rows << QVariantMap{{"id", q.value(0)}, {"date", q.value(1)}, {"white", white}, {"points", pointsOf(q.value(2).toString(), white)}};
+    }
+    std::ranges::stable_sort(rows, [](const QVariant &a, const QVariant &b) { return a.toMap()["date"].toString() > b.toMap()["date"].toString(); });
+    return rows.mid(0, limit);
+}
 QVariantMap Database::latestDuel(const QStringList &mine, const QStringList &his, bool white, const QString &since) const {
     if (mine.isEmpty() || his.isEmpty())
         return {};

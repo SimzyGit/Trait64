@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+#include "board_photo.h"
 #include "controller.h"
 #include "helpers.h"
 #include <QClipboard>
@@ -326,6 +327,33 @@ QString Controller::readDiagramImage(const QString &url) {
         emit message(why, true);
     return fen;
 }
+QVariantMap Controller::readBoardPhoto(const QString &url, const QVariantList &corners, int turns) {
+    const auto path = checkedPath(url);
+    if (path.isEmpty())
+        return {};
+    QImageReader reader(path);
+    reader.setAutoTransform(true);
+    // Un téléphone livre douze mégapixels : mille six cents pixels de large suffisent.
+    if (const auto size = reader.size(); size.width() > 1600 || size.height() > 1600)
+        reader.setScaledSize(size.scaled(1600, 1600, Qt::KeepAspectRatio));
+    QPolygonF points;
+    for (const auto &corner : corners)
+        points << corner.toPointF();
+    const auto board = t64::straightBoard(reader.read(), points);
+    if (board.isNull()) {
+        emit message(tr("Placez les quatre coins dans l’ordre, sur les coins de l’échiquier."), true);
+        return {};
+    }
+    const auto tones = t64::squareTones(board);
+    std::vector<std::string> fens;
+    fens.reserve(game_.nodes.size());
+    for (const auto &node : game_.nodes)
+        fens.push_back(node.fen);
+    if (const auto match = t64::matchPhoto(tones, fens); match.candidate >= 0 && fens.size() > 1)
+        return {{"node", match.candidate}, {"fen", QString::fromStdString(fens[size_t(match.candidate)])}};
+    return {{"node", -1}, {"fen", t64::guessedOccupancy(tones, turns)}};
+}
+
 QString Controller::pasteDiagramImage() {
     const auto image = QGuiApplication::clipboard()->image();
     if (image.isNull()) {

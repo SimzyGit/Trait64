@@ -126,6 +126,7 @@ int workshopChecks(const QString &folder); // workshop_checks.cpp
 int trainingChecks(const QString &folder); // training_checks.cpp
 int libraryChecks(const QString &path);
 int playChecks(const QString &folder);     // play_checks.cpp
+int clubChecks(const QString &folder);     // club_checks.cpp
 int readingChecks(const QString &folder);  // reading_checks.cpp
 int absurdChecks(const QString &folder);   // absurd_checks.cpp
 int randomClicks(const QString &folder);   // absurd_checks.cpp
@@ -156,6 +157,8 @@ int main(int argc, char **argv) {
             return randomClicks(dir.path());
         if (app.arguments().contains("--library"))
             return libraryChecks(dir.path());
+        if (app.arguments().contains("--club"))
+            return clubChecks(dir.path());
         if (app.arguments().contains("--play"))
             return playChecks(dir.path());
         if (app.arguments().contains("--training"))

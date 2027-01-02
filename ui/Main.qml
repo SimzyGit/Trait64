@@ -153,6 +153,7 @@ ApplicationWindow {
                 {name: "ribbonSheet", text: qsTr("Feuille de partie en photo…"), icon: "image", run: function() { sheetDialog.open() }},
                 {name: "ribbonTogether", text: qsTr("Analyser à plusieurs…"), icon: "sync", run: function() { togetherDialog.open() }},
                 {name: "ribbonNearby", text: qsTr("Échiquier partagé…"), icon: "qr", run: function() { nearbyDialog.open() }},
+                {name: "ribbonPhoto", text: qsTr("Photo d’un échiquier…"), icon: "image", run: function() { photoDialog.open() }},
                 {name: "ribbonOverlay", text: qsTr("Incrustation pour le direct…"), icon: "live", run: function() { overlayDialog.open() }},
                 {name: "ribbonPositionQr", text: qsTr("Ouvrir sur un téléphone (QR)…"), icon: "qr", run: function() { positionQr.open() }},
                 {name: "ribbonDiagram", text: qsTr("Exporter le diagramme…"), icon: "image", run: function() { diagramDialog.open() }},
@@ -270,6 +271,7 @@ ApplicationWindow {
                 {name: "ribbonCoach", text: qsTr("Mes élèves…"), icon: "players", large: true, run: function() { coachDialog.open() }},
                 {name: "ribbonHomework", text: qsTr("Mes devoirs…"), icon: "pencil", run: function() { homeworkDialog.open() }},
                 {name: "ribbonProgramme", text: qsTr("Préparer un tournoi…"), icon: "trophy", run: function() { programmeDialog.open() }},
+                {name: "ribbonDay", text: qsTr("Mode tournoi…"), icon: "trophy", run: function() { dayDialog.open() }},
                 {name: "ribbonRound", text: qsTr("Ma prochaine ronde…"), icon: "trophy", run: function() { nextRound.open() }},
                 {name: "ribbonWeek", text: qsTr("Plan de la semaine…"), icon: "check", run: function() { weekDialog.open() }}]},
             {title: qsTr("Révision"), items: [
@@ -1102,6 +1104,7 @@ ApplicationWindow {
             MenuItem {text: qsTr("Ligue…"); onTriggered: leagueDialog.open()}
             MenuItem {text: qsTr("Simultanée…"); onTriggered: simulDialog.open()}
             MenuItem {text: qsTr("Feuille de partie en photo…"); onTriggered: sheetDialog.open()}
+            MenuItem {objectName: "photoMenu"; text: qsTr("Photo d’un échiquier…"); onTriggered: photoDialog.open()}
             MenuItem {objectName: "togetherMenu"; text: qsTr("Analyser à plusieurs…"); onTriggered: togetherDialog.open()}
             MenuItem {text: qsTr("Tournois à venir…"); onTriggered: upcomingDialog.open()}
             MenuItem {objectName: "nearbyMenu"; text: qsTr("Échiquier partagé…"); onTriggered: nearbyDialog.open()}
@@ -2339,7 +2342,11 @@ objectName:"analysisSplit"
     LazyDialog {id:weekDialog;WeekPlan {objectName:"weekDialog";backend:controller;plan:dayPlan}}
     LazyDialog {id:programmeDialog;Programme {objectName:"programmeDialog";backend:controller;plan:dayPlan}}
     LazyDialog {id:upcomingDialog;Upcoming {objectName:"upcomingTournaments";backend:controller}}
-    LazyDialog {id:nearbyDialog;Nearby {objectName:"nearbyDialog";backend:controller}}
+    LazyDialog {id:nearbyDialog;Nearby {objectName:"nearbyDialog";backend:controller;onScreenRequested:clubScreen.active=true}}
+    Loader {id:clubScreen;objectName:"clubScreenLoader";active:false;sourceComponent:ClubScreen {backend:controller;onClosing:clubScreen.active=false}}
+    LazyDialog {id:photoDialog;BoardPhoto {objectName:"photoDialog";backend:controller;onEditRequested:fen=>{positionEditor.load().toOpen=fen;positionEditor.open()}}}
+    LazyDialog {id:dayDialog;TournamentDay {objectName:"dayDialog";backend:controller;onRoundRequested:nextRound.open();onPrepareRequested:name=>opponentPrep.load().prepareName(name)
+        onEntryRequested:sheetDialog.open();onWarmupRequested:puzzlesDialog.open()}}
     LazyDialog {id:movePicker;MovePicker {objectName:"movePicker";backend:controller}}
     LazyDialog {id:deepDialog;DeepAnalysis {objectName:"deepDialog";backend:controller}}
     LazyDialog {id:playoutsDialog;Playouts {objectName:"playoutsDialog";backend:controller}}
@@ -2583,6 +2590,8 @@ objectName:"analysisSplit"
             {title:qsTr("Lire un livre à côté de l’échiquier"),run:function(){win.showReader()}},
             {title:qsTr("Analyser à plusieurs"),run:function(){togetherDialog.open()}},
             {title:qsTr("Tournois à venir"),run:function(){upcomingDialog.open()}},
+            {title:qsTr("Mode tournoi"),run:function(){dayDialog.open()}},
+            {title:qsTr("Photo d’un échiquier"),run:function(){photoDialog.open()}},
             {title:qsTr("Échiquier partagé"),run:function(){nearbyDialog.open()}},
             {title:qsTr("Analyse profonde"),run:function(){deepDialog.open()}},
             {title:qsTr("Limiter l’analyse à quelques coups"),run:function(){movePicker.open()}},
@@ -2659,7 +2668,7 @@ objectName:"analysisSplit"
     // Ce qu'un camp a pris, puis son avance en points s'il en a une.
     // Une fenêtre par son nom, pour les essais.
     function openDialog(name){
-        var all={electronicDialog:electronicDialog,cleanupDialog:cleanupDialog,baseReportDialog:baseReportDialog,chainDialog:chainDialog,shareDialog:shareDialog,tournamentDialog:tournamentDialog,settingsDialog:settingsDialog,appearanceDialog:appearanceDialog,layoutsDialog:layoutsDialog,rivalsDialog:rivalsDialog,bughouseDialog:bughouseDialog,variantsDialog:variantsDialog,friendPlay:friendPlay,pathDialog:pathDialog,learnDialog:learnDialog,seriesDialog:seriesDialog,recordsDialog:recordsDialog,puzzleNoteDialog:puzzleNoteDialog,opponentPrep:opponentPrep,correspondenceDialog:correspondenceDialog,extensionsDialog:extensionsDialog,bookmarksDialog:bookmarksDialog,
+        var all={electronicDialog:electronicDialog,photoDialog:photoDialog,dayDialog:dayDialog,togetherDialog:togetherDialog,nearbyDialog:nearbyDialog,cleanupDialog:cleanupDialog,baseReportDialog:baseReportDialog,chainDialog:chainDialog,shareDialog:shareDialog,tournamentDialog:tournamentDialog,settingsDialog:settingsDialog,appearanceDialog:appearanceDialog,layoutsDialog:layoutsDialog,rivalsDialog:rivalsDialog,bughouseDialog:bughouseDialog,variantsDialog:variantsDialog,friendPlay:friendPlay,pathDialog:pathDialog,learnDialog:learnDialog,seriesDialog:seriesDialog,recordsDialog:recordsDialog,puzzleNoteDialog:puzzleNoteDialog,opponentPrep:opponentPrep,correspondenceDialog:correspondenceDialog,extensionsDialog:extensionsDialog,bookmarksDialog:bookmarksDialog,
                  followedDialog:followedDialog,eloCalculator:eloDialog,ownAnalysis:ownDialog,simulDialog:simulDialog,leagueDialog:leagueDialog,syncDialog:syncDialog,overlayDialog:overlayDialog,noveltiesDialog:noveltiesDialog,sheetDialog:sheetDialog,portableDialog:portableDialog,formationsDialog:formationsDialog,endgamesDialog:endgamesDialog,mindDialog:mindDialog,tryDialog:tryDialog,positionsDialog:positionsDialog,timelineDialog:timelineDialog,depthDialog:depthDialog,openingSheetDialog:openingSheetDialog,askDialog:askDialog,interestingDialog:interestingDialog,folderDialog:folderDialog,passwordDialog:passwordDialog,compactDialog:compactDialog,playDialog:playDialog}
         all[name].open()}
     function takenLine(white){var lead=(controller.state.materialLead||0)*(white?1:-1);return ((white?controller.state.takenByWhite:controller.state.takenByBlack)||"")+(lead>0?" +"+lead:"")}

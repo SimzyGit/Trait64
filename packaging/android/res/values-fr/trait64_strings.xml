@@ -8,4 +8,5 @@
     <string name="widget_round">Ma prochaine ronde</string>
     <string name="widget_cards">Cartes du jour</string>
     <string name="widget_rating">Mon Elo</string>
+    <string name="widget_review">Carte à réviser</string>
 </resources>

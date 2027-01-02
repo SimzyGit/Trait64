@@ -3,14 +3,19 @@
 // les voit. Pas de compte : un relais public (ntfy.sh, ou le sien) passe les messages, chiffrés
 // avec la clé contenue dans l'invitation. Il ne voit ni les coups, ni les noms.
 #include "controller.h"
+#include "broadcast_push.h"
+#include "voice_call.h"
 #include "sealed.h"
 #include <QCryptographicHash>
 #include <QDateTime>
+#include <QFile>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QRegularExpression>
+#include <QSaveFile>
 #include <QUuid>
 #include <QtEndian>
 
@@ -137,6 +142,8 @@ void Controller::startTogether(const QString &invitation, const QString &name) {
 
 // Appelé à chaque changement montré à l'écran : un coup, une variante, un onglet.
 void Controller::followTogether() {
+    if (broadcastPush_ && broadcastPush_->on() && studies_[size_t(activeTab_)].aired)
+        broadcastPush_->offer(QString::fromStdString(game_.pgn()));
     if (togetherCode_.isEmpty())
         return;
     applyTogether(); // un état reçu pendant qu'on regardait un autre onglet
@@ -147,6 +154,8 @@ void Controller::followTogether() {
 }
 
 void Controller::stopTogether() {
+    if (voiceCall_)
+        voiceCall_->hangUp();
     togetherSend_.stop();
     togetherRetry_.stop();
     if (togetherStream_) {
@@ -257,7 +266,10 @@ void Controller::sendTogether() {
     if (same == togetherSent_)
         return;
     QJsonObject body{{"id", togetherId_}, {"n", ++togetherCount_}, {"name", togetherName_}, {"at", path},
-                     {"t", QDateTime::currentMSecsSinceEpoch()}};
+                     {"t", QDateTime::currentMSecsSinceEpoch()},
+                     // Pour qui regarde dans un navigateur, sans lire le PGN.
+                     {"fen", QString::fromStdString(game_.nodes[size_t(node_)].fen)},
+                     {"line", playedLine(40)}};
     auto whole = body;
     whole["pgn"] = pgn;
     const auto packed = pack(whole);
@@ -358,6 +370,13 @@ void Controller::receiveTogether(const QByteArray &packed) {
         togetherSent_.clear();
         togetherSend_.start(0);
     }
+    // L'appel vocal : des adresses, valables une minute.
+    if (body.contains("voice") && now - body["t"].toInteger() < 60000) {
+        voiceCall();
+        voiceCall_->signal(togetherSeen_[id].second, body["voice"].toVariant().toStringList().mid(0, 6));
+    }
+    if (body.contains("try"))
+        tryTogether(body["try"].toObject());
     if (body.contains("of")) {
         auto text = togetherTexts_.value(id);
         const auto from = body["from"].toInteger(-1), cut = body["cut"].toInteger(-1);
@@ -379,6 +398,70 @@ void Controller::receiveTogether(const QByteArray &packed) {
         applyTogether();
     }
     emit togetherChanged();
+}
+
+// Un message court à côté de l'étude.
+void Controller::tellTogether(QJsonObject body) {
+    if (togetherCode_.isEmpty())
+        return;
+    body.insert("id", togetherId_);
+    body.insert("n", ++togetherCount_);
+    body.insert("name", togetherName_);
+    body.insert("t", QDateTime::currentMSecsSinceEpoch());
+    togetherQueue_ << t64::seal(pack(body), togetherCode_).toBase64();
+    togetherSend_.start(0);
+}
+
+// Un coup proposé depuis la page d'un navigateur : joué ici s'il est légal, puis renvoyé à tous.
+void Controller::tryTogether(const QJsonObject &wish) {
+    if (!togetherHere() || trainingActive() || playing_ || localGame_ || !togetherHeld_.isEmpty())
+        return;
+    const auto at = wish["at"].toString();
+    const int node = nodeAt(game_, at);
+    if (pathOf(game_, node) != at)
+        return;
+    const auto board = game_.boardAt(node);
+    chess::Movelist legal;
+    chess::movegen::legalmoves(legal, board);
+    const auto uci = wish["uci"].toString().toStdString();
+    if (std::ranges::none_of(legal, [&](const chess::Move &m) { return chess::uci::moveToUci(m, game_.chess960) == uci; }))
+        return;
+    navigate(node);
+    move(QString::fromStdString(uci));
+}
+
+QObject *Controller::voiceCall() {
+    if (!voiceCall_) {
+        voiceCall_ = new t64::VoiceCall(this);
+        connect(voiceCall_, &t64::VoiceCall::announce, this, [this](const QStringList &addresses) {
+            tellTogether({{"voice", QJsonArray::fromStringList(addresses)}});
+        });
+    }
+    return voiceCall_;
+}
+void Controller::callTogether() {
+    if (togetherCode_.isEmpty())
+        return;
+    voiceCall();
+    voiceCall_->call(togetherCode_);
+}
+
+void Controller::saveTogetherPage(const QString &url) {
+    const auto path = checkedPath(url);
+    QFile page(":/assets/content/invite.html");
+    if (path.isEmpty() || togetherCode_.isEmpty() || !page.open(QIODevice::ReadOnly))
+        return;
+    auto html = QString::fromUtf8(page.readAll());
+    QJsonObject pieces;
+    for (const auto *code : {"wK", "wQ", "wR", "wB", "wN", "wP", "bK", "bQ", "bR", "bB", "bN", "bP"})
+        pieces[code] = "data:image/svg+xml;base64," + QString::fromLatin1(pieceImage(QString(code) + ".svg").toBase64());
+    const auto data = QJsonObject{{"code", togetherCode_}, {"channel", togetherUrl().toString()}, {"pieces", pieces},
+                                  {"light", preferences()["boardLight"].toString()}, {"dark", preferences()["boardDark"].toString()}};
+    html.replace("/*DONNÉES*/null", QString::fromUtf8(QJsonDocument(data).toJson(QJsonDocument::Compact)).replace('<', "\\u003c"));
+    QSaveFile out(path);
+    if (!out.open(QIODevice::WriteOnly) || out.write(html.toUtf8()) < 0 || !out.commit())
+        return emit message(tr("Impossible d’écrire ce fichier : %1").arg(out.errorString()), true);
+    emit message(tr("Page enregistrée. Envoyez-la par un message privé : qui l’ouvre voit l’étude et peut proposer des coups."));
 }
 
 // Applique le dernier état reçu, dès que l'onglet partagé est sous les yeux.

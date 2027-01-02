@@ -8,4 +8,5 @@
     <string name="widget_round">My next round</string>
     <string name="widget_cards">Cards due today</string>
     <string name="widget_rating">My rating</string>
+    <string name="widget_review">Review card of the day</string>
 </resources>

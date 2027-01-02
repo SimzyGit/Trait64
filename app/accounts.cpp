@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Saved Lichess / Chess.com accounts, kept in sync with the library like En Croissant does:
 // each sync only asks for the games played since the previous one.
+#include "broadcast_push.h"
 #include "controller.h"
 #include "sounds.h"
 #include "replies.h"
@@ -309,6 +310,29 @@ void Controller::previewSound(const QString &theme) {
     for (int i = 0; i < 3; ++i)
         QTimer::singleShot(i * 350, this,
                            [theme, volume, sound = sequence[i]] { t64::playSound(sound, theme, volume); });
+}
+
+QObject *Controller::broadcastPush() {
+    if (!broadcastPush_)
+        broadcastPush_ = new t64::BroadcastPush(this);
+    return broadcastPush_;
+}
+// La partie affichée, et elle seule : changer d'onglet n'envoie pas autre chose à sa place.
+void Controller::startBroadcastPush(const QString &address) {
+    const auto round = t64::BroadcastPush::roundOf(address);
+    if (round.isEmpty())
+        return emit message(tr("Collez l’adresse de la ronde, telle que Lichess l’affiche."), true);
+    if (lichessToken().isEmpty())
+        return emit message(tr("Ajoutez d’abord un jeton Lichess avec le droit « study:write » (Comptes Lichess et Chess.com)."), true);
+    if (trainingActive() || playing_)
+        return emit message(tr("Terminez la partie ou l’exercice avant de diffuser."), true);
+    storeTab();
+    for (auto &study : studies_)
+        study.aired = false;
+    studies_[size_t(activeTab_)].aired = true;
+    broadcastPush();
+    broadcastPush_->start(round, lichessToken());
+    broadcastPush_->offer(QString::fromStdString(game_.pgn()));
 }
 
 // Lichess limite une étude à 64 chapitres ; le premier, vide, est créé d'office puis retiré.

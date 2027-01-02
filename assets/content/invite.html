@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Trait64</title>
+<style>
+  :root { color-scheme: light dark; --ink: #1d2126; --soft: #69707a; --paper: #f6f5f1; --line: #d8d5cc; --accent: #a2661b; }
+  @media (prefers-color-scheme: dark) { :root { --ink: #e9e7e1; --soft: #9aa0a8; --paper: #191c20; --line: #343940; --accent: #d9a441; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.45 "IBM Plex Sans", system-ui, sans-serif; }
+  main { max-width: min(560px, 78vh); margin: 0 auto; padding: 16px; }
+  #board { position: relative; width: 100%; aspect-ratio: 1; touch-action: manipulation; user-select: none; }
+  #board i { position: absolute; width: 12.5%; height: 12.5%; }
+  #board i.last { box-shadow: inset 0 0 0 99px rgba(217, 164, 65, .42); }
+  #board i.from { box-shadow: inset 0 0 0 99px rgba(66, 137, 204, .5); }
+  #board img { position: absolute; width: 12.5%; height: 12.5%; pointer-events: none; }
+  p { margin: 12px 2px; min-height: 1.45em; }
+  #line { color: var(--soft); overflow-wrap: anywhere; }
+  div.row { display: flex; gap: 8px; margin: 12px 0; }
+  input { flex: 1; min-width: 0; }
+  input, button { font: inherit; padding: 10px 14px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: inherit; }
+  button { cursor: pointer; }
+</style>
+<main>
+  <div id="board"></div>
+  <p id="say" role="status"></p>
+  <p id="line"></p>
+  <div class="row"><input id="name" maxlength="40" autocomplete="nickname"><button id="turn"></button></div>
+</main>
+<script>
+  "use strict";
+  // Ce que Trait64 a mis dans la page : l'invitation, le relais et les pièces.
+  const given = /*DONNÉES*/null;
+  const words = {
+    fr: ["Votre prénom", "Retourner", "Connexion…", "En attente de l’étude…", "Vous suivez %1. Touchez une pièce puis une case pour proposer un coup.", "Coup envoyé.", "Connexion perdue. Nouvel essai…"],
+    en: ["Your first name", "Flip", "Connecting…", "Waiting for the study…", "You are following %1. Tap a piece, then a square, to suggest a move.", "Move sent.", "Connection lost. Trying again…"],
+    es: ["Su nombre", "Girar", "Conectando…", "Esperando el estudio…", "Está siguiendo a %1. Toque una pieza y una casilla para proponer una jugada.", "Jugada enviada.", "Conexión perdida. Reintentando…"],
+    de: ["Ihr Vorname", "Drehen", "Verbindung…", "Warten auf die Studie…", "Sie folgen %1. Tippen Sie auf eine Figur und dann auf ein Feld, um einen Zug vorzuschlagen.", "Zug gesendet.", "Verbindung verloren. Neuer Versuch…"],
+    it: ["Il vostro nome", "Gira", "Connessione…", "In attesa dello studio…", "State seguendo %1. Toccate un pezzo e poi una casa per proporre una mossa.", "Mossa inviata.", "Connessione persa. Nuovo tentativo…"],
+    pt: ["O seu nome", "Virar", "A ligar…", "À espera do estudo…", "Está a seguir %1. Toque numa peça e depois numa casa para propor um lance.", "Lance enviado.", "Ligação perdida. Nova tentativa…"],
+    nl: ["Uw voornaam", "Draaien", "Verbinden…", "Wachten op de studie…", "U volgt %1. Tik op een stuk en dan op een veld om een zet voor te stellen.", "Zet verzonden.", "Verbinding verbroken. Nieuwe poging…"],
+    pl: ["Twoje imię", "Obróć", "Łączenie…", "Oczekiwanie na studium…", "Śledzisz: %1. Dotknij figury, a potem pola, aby zaproponować posunięcie.", "Posunięcie wysłane.", "Utracono połączenie. Kolejna próba…"],
+    cs: ["Vaše jméno", "Otočit", "Připojování…", "Čeká se na studii…", "Sledujete: %1. Klepněte na figuru a pak na pole a navrhněte tah.", "Tah odeslán.", "Spojení ztraceno. Nový pokus…"],
+    ru: ["Ваше имя", "Повернуть", "Подключение…", "Ожидание анализа…", "Вы смотрите доску: %1. Коснитесь фигуры, затем поля, чтобы предложить ход.", "Ход отправлен.", "Связь потеряна. Новая попытка…"],
+    uk: ["Ваше ім’я", "Повернути", "З’єднання…", "Очікування аналізу…", "Ви дивитеся дошку: %1. Торкніться фігури, потім поля, щоб запропонувати хід.", "Хід надіслано.", "Зв’язок втрачено. Нова спроба…"],
+    tr: ["Adınız", "Çevir", "Bağlanıyor…", "Çalışma bekleniyor…", "İzlenen: %1. Hamle önermek için bir taşa, sonra bir kareye dokunun.", "Hamle gönderildi.", "Bağlantı koptu. Yeniden deneniyor…"],
+    el: ["Το όνομά σας", "Αναστροφή", "Σύνδεση…", "Αναμονή της μελέτης…", "Παρακολουθείτε: %1. Αγγίξτε ένα κομμάτι και μετά ένα τετράγωνο για να προτείνετε κίνηση.", "Η κίνηση στάλθηκε.", "Η σύνδεση χάθηκε. Νέα προσπάθεια…"],
+    uz: ["Ismingiz", "Aylantirish", "Ulanmoqda…", "Tahlil kutilmoqda…", "Siz kuzatyapsiz: %1. Yurish taklif qilish uchun donaga, keyin katakka teging.", "Yurish yuborildi.", "Aloqa uzildi. Qayta urinilmoqda…"],
+    zh: ["您的名字", "翻转", "正在连接…", "正在等待研究…", "您正在观看 %1。点击棋子，再点击格子，即可提议一步棋。", "已发送。", "连接中断，正在重试…"]
+  };
+  const lang = words[navigator.language.slice(0, 2)] ? navigator.language.slice(0, 2) : "en", w = words[lang];
+  document.documentElement.lang = lang;
+  const $ = id => document.getElementById(id), board = $("board"), utf = new TextEncoder(), text = new TextDecoder();
+
+  // SHA-256 et HMAC écrits ici : une page ouverte depuis un fichier n'a pas toujours crypto.subtle.
+  const primes = [], K = [], H0 = [];
+  for (let n = 2; primes.length < 64; n++)
+    if (primes.every(p => n % p)) {
+      primes.push(n);
+      K.push((Math.cbrt(n) % 1) * 4294967296 | 0);
+      if (H0.length < 8) H0.push((Math.sqrt(n) % 1) * 4294967296 | 0);
+    }
+  function sha256(data) {
+    const size = (data.length + 72) >> 6 << 6, padded = new Uint8Array(size), view = new DataView(padded.buffer), h = H0.slice(), m = new Int32Array(64);
+    padded.set(data); padded[data.length] = 128; view.setUint32(size - 4, data.length * 8); view.setUint32(size - 8, data.length / 536870912 | 0);
+    const r = (x, n) => x >>> n | x << 32 - n;
+    for (let at = 0; at < size; at += 64) {
+      for (let i = 0; i < 64; i++) {
+        const a = m[i - 15], b = m[i - 2];
+        m[i] = i < 16 ? view.getInt32(at + i * 4) : m[i - 16] + m[i - 7] + (r(a, 7) ^ r(a, 18) ^ a >>> 3) + (r(b, 17) ^ r(b, 19) ^ b >>> 10) | 0;
+      }
+      let v = h.slice();
+      for (let i = 0; i < 64; i++) {
+        const t = v[7] + (r(v[4], 6) ^ r(v[4], 11) ^ r(v[4], 25)) + (v[4] & v[5] ^ ~v[4] & v[6]) + K[i] + m[i] | 0;
+        const u = (r(v[0], 2) ^ r(v[0], 13) ^ r(v[0], 22)) + (v[0] & v[1] ^ v[0] & v[2] ^ v[1] & v[2]) | 0;
+        v = [t + u | 0, v[0], v[1], v[2], v[3] + t | 0, v[4], v[5], v[6]];
+      }
+      for (let i = 0; i < 8; i++) h[i] = h[i] + v[i] | 0;
+    }
+    const out = new Uint8Array(32), write = new DataView(out.buffer);
+    h.forEach((x, i) => write.setInt32(i * 4, x));
+    return out;
+  }
+  const join = (...parts) => { const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let at = 0; for (const p of parts) { out.set(p, at); at += p.length; } return out; };
+  function hmac(key, data) {
+    const block = new Uint8Array(64); block.set(key.length > 64 ? sha256(key) : key);
+    return sha256(join(block.map(b => b ^ 92), sha256(join(block.map(b => b ^ 54), data))));
+  }
+  const secret = hmac(utf.encode(given.code), utf.encode("trait64/secret")), stamp = hmac(utf.encode(given.code), utf.encode("trait64/sceau"));
+  function mask(data, nonce) {
+    const out = data.slice();
+    for (let at = 0; at < out.length; at += 32) {
+      const counter = new Uint8Array(8); new DataView(counter.buffer).setUint32(4, at / 32);
+      const stream = hmac(secret, join(nonce, counter));
+      for (let i = 0; i < 32 && at + i < out.length; i++) out[at + i] ^= stream[i];
+    }
+    return out;
+  }
+  const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const base64 = data => { let s = ""; for (const b of data) s += String.fromCharCode(b); return btoa(s); };
+  function unseal(data) {
+    if (data.length < 48) return null;
+    const body = data.subarray(0, -32), tag = hmac(stamp, body);
+    return data.subarray(-32).every((b, i) => b === tag[i]) ? mask(body.subarray(16), body.subarray(0, 16)) : null;
+  }
+  function seal(clear) {
+    const nonce = crypto.getRandomValues(new Uint8Array(16)), body = join(nonce, mask(clear, nonce));
+    return join(body, hmac(stamp, body));
+  }
+  // qCompress : la taille sur quatre octets, puis du zlib.
+  const through = async (data, stream) => new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(stream)).arrayBuffer());
+  const unpack = async data => JSON.parse(text.decode(await through(data.subarray(4), new DecompressionStream("deflate"))));
+  async function pack(body) {
+    const clear = utf.encode(JSON.stringify(body)), size = new Uint8Array(4);
+    new DataView(size.buffer).setUint32(0, clear.length);
+    return join(size, await through(clear, new CompressionStream("deflate")));
+  }
+
+  const store = {get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} }};
+  const me = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => (b % 36).toString(36)).join("");
+  let state = null, from = "", flipped = false, count = 0, linked = false, sent = "", since = "12h";
+  const pieces = new Map(), seen = new Map();
+  $("name").placeholder = w[0]; $("name").value = store.get("t64-name") || ""; $("turn").textContent = w[1];
+  $("name").onchange = () => store.set("t64-name", $("name").value.trim());
+  $("turn").onclick = () => { flipped = !flipped; draw(); };
+
+  function squares() {
+    const out = {};
+    (state ? state.fen : "8/8/8/8/8/8/8/8").split(" ")[0].split("/").forEach((row, r) => {
+      let file = 0;
+      for (const c of row) if (c >= "1" && c <= "8") file += Number(c); else out["abcdefgh"[file++] + (8 - r)] = c;
+    });
+    return out;
+  }
+  function draw() {
+    const nodes = [], here = squares(), last = state ? state.at.split(" ").pop() : "";
+    for (let i = 0; i < 64; i++) {
+      const file = i % 8, rank = i >> 3, square = "abcdefgh"[file] + (rank + 1);
+      const put = el => { el.style.left = (flipped ? 7 - file : file) * 12.5 + "%"; el.style.top = (flipped ? rank : 7 - rank) * 12.5 + "%"; nodes.push(el); };
+      const cell = document.createElement("i");
+      cell.dataset.square = square; cell.style.background = (file + rank) % 2 ? given.light : given.dark;
+      if (last.startsWith(square) || last.slice(2, 4) === square) cell.className = "last";
+      if (square === from) cell.className = "from";
+      put(cell);
+      if (here[square]) {
+        const c = here[square], piece = new Image();
+        piece.alt = c; piece.src = given.pieces[(c === c.toUpperCase() ? "w" : "b") + c.toUpperCase()]; put(piece);
+      }
+    }
+    board.replaceChildren(...nodes);
+    $("line").textContent = state ? state.line : "";
+    $("say").textContent = !linked ? w[count ? 6 : 2] : !state ? w[3] : sent || w[4].replace("%1", state.name || "Trait64");
+  }
+  async function receive(message) {
+    const clear = unseal(bytes(message));
+    if (!clear) return;
+    let body = await unpack(clear);
+    if (body.id === me || !(body.n > (seen.get(body.id) || 0)) && body.k === undefined) return;
+    if (body.k !== undefined) {
+      if (!(body.k > 0 && body.k <= 60 && body.i >= 0 && body.i < body.k)) return;
+      let kept = pieces.get(body.id);
+      if (!kept || kept.n !== body.n) pieces.set(body.id, kept = {n: body.n, parts: Array(body.k)});
+      kept.parts[body.i] = bytes(body.d);
+      if (Array.from(kept.parts).some(p => !p)) return;
+      pieces.delete(body.id);
+      body = await unpack(join(...kept.parts));
+    }
+    seen.set(body.id, body.n);
+    if (typeof body.fen !== "string") return;
+    state = {fen: body.fen, at: String(body.at || ""), line: String(body.line || ""), name: String(body.name || "")};
+    from = ""; sent = ""; draw();
+  }
+  let chain = Promise.resolve();
+  function listen() {
+    const stream = new EventSource(given.channel + "/sse?since=" + since);
+    stream.onopen = () => { linked = true; draw(); };
+    stream.onmessage = event => { const m = JSON.parse(event.data); if (/^[A-Za-z0-9]{1,32}$/.test(m.id)) since = m.id; chain = chain.then(() => receive(m.message)).catch(() => {}); };
+    stream.onerror = () => { linked = false; count = count || 1; stream.close(); draw(); setTimeout(listen, 5000); };
+  }
+  async function propose(uci) {
+    const body = {id: me, n: Date.now() % 2000000000, name: $("name").value.trim(), t: Date.now(), try: {at: state.at, uci}};
+    sent = w[5]; from = ""; draw();
+    try {
+      const reply = await fetch(given.channel, {method: "POST", body: base64(seal(await pack(body)))});
+      if (!reply.ok) throw 0;
+    } catch { sent = w[6]; draw(); }
+  }
+  board.addEventListener("click", event => {
+    const square = event.target.dataset.square;
+    if (!square || !state) return;
+    const here = squares(), white = state.fen.split(" ")[1] === "w", own = s => here[s] && (here[s] === here[s].toUpperCase()) === white;
+    if (own(square) || !from) { from = own(square) && square !== from ? square : ""; return draw(); }
+    // Une promotion proposée d'ici donne une dame.
+    propose(from + square + (here[from].toLowerCase() === "p" && "18".includes(square[1]) ? "q" : ""));
+  });
+  draw(); listen();
+</script>

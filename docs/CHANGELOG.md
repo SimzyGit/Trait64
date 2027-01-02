@@ -29,6 +29,13 @@
 - **Interface** : quatre modes de travail, concentration (F9), recherche dans les réglages, images à partager.
 - **Capture d'écran** : plusieurs positions à la suite vers une étude, ou une liste de coups.
 - **Tournoi de moteurs** : un contre tous, système suisse, débuts imposés.
+- **Synchroniser par code QR** : deux appareils du même réseau s'échangent tout une fois, chiffré, sans passer par Internet. Au passage, un vieux défaut est corrigé : deux appareils pouvaient s'échanger leurs réglages au lieu de les mettre d'accord.
+- **Club** : quiz avec classement, course de puzzles animée sans y jouer, et un écran pour la salle avec le code à scanner.
+- **Direct** : votre partie envoyée coup par coup vers une ronde Lichess, et les joueurs suivis annoncés quand leur partie commence ou finit.
+- **Analyser à plusieurs** : une page web pour inviter quelqu'un qui n'a pas Trait64, et la voix, chiffrée d'un ordinateur à l'autre.
+- **Mode tournoi** : la ronde, vos rencontres, vos notes, la ligne prévue et la partie à recopier sur une page.
+- **Photo d'un échiquier** : la position est retrouvée dans la partie ouverte ; sinon, les cases occupées sont repérées.
+- **Widget Révision** sur Android : la carte due du jour sur l'écran d'accueil.
 
 ## Version 1.19.0 — janvier 2027
 

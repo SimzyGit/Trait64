@@ -72,6 +72,40 @@ QString Controller::glanceSnapshot() const {
     return lines.join('\n');
 }
 
+QVariantMap Controller::roundSheet() const {
+    const auto next = settings_.value("nextRound").toMap();
+    const auto opponent = next["opponent"].toString();
+    QVariantMap out{{"text", nextRoundText()}, {"opponent", opponent}, {"round", next["round"]}, {"event", next["event"]}, {"colour", next["colour"]}};
+    if (opponent.isEmpty())
+        return out;
+    const auto file = opponentFile(opponent);
+    out["notes"] = file["notes"];
+    out["plan"] = file["planned"].toMap()["line"];
+    try {
+        const auto own = ownNames();
+        if (!own.isEmpty())
+            out["met"] = db_->meetings(own, db_->playerSpellings(opponent), 6);
+    } catch (const std::exception &e) {
+        qWarning("roundSheet : %s", e.what());
+    }
+    return out;
+}
+
+// La première carte due de chacun des quinze jours à venir : le widget la dessine sans ouvrir la base.
+QString Controller::reviewSnapshot() const {
+    QStringList lines;
+    for (int ahead = 0; ahead < 15; ++ahead) {
+        const auto day = QDate::currentDate().addDays(ahead).toString(Qt::ISODate);
+        int due = 0;
+        QString fen;
+        for (const auto &row : cards_)
+            if (const auto card = row.toMap(); card["due"].toString() <= day && ++due == 1)
+                fen = card["fen"].toString();
+        lines << QStringList{day, fen, due ? counted(tr("%1 carte(s) à réviser").arg(due)) : tr("Rien à réviser aujourd’hui")}.join('\t');
+    }
+    return lines.join('\n');
+}
+
 QVariantList Controller::legalMoves() const {
     const auto board = game_.boardAt(node_);
     chess::Movelist legal;

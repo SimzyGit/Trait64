@@ -6,6 +6,7 @@ import QtQuick.Layouts
 TDialog {
     id: root
     property var backend
+    readonly property var push: backend.broadcastPush.state
     readonly property bool on: backend.overlayUrl !== ""
     readonly property string address: {
         if (!on) return ""
@@ -30,6 +31,22 @@ TDialog {
             TTextField { id: field; objectName: "overlayAddress"; Layout.fillWidth: true; readOnly: true; text: root.address; placeholderText: qsTr("L’adresse apparaît ici") }
             TButton { text: qsTr("Copier"); onClicked: { field.selectAll(); field.copy(); field.deselect() } }
             TButton { text: qsTr("Voir"); onClicked: controller.openLink(root.address) }
+        }
+        Rectangle { Layout.fillWidth: true; implicitHeight: 1; color: palette.mid; opacity: .4 }
+        Label { text: qsTr("Diffuser cette partie sur Lichess"); font.weight: Font.DemiBold }
+        Label {
+            Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText
+            text: qsTr("Pour l’organisateur d’un tournoi : créez la ronde sur lichess.org/broadcast, sans source, et collez son adresse. Chaque coup joué dans cet onglet y part aussitôt, avec votre jeton Lichess.")
+        }
+        RowLayout {
+            Layout.fillWidth: true; spacing: 8
+            TTextField { id: round; objectName: "broadcastRound"; Layout.fillWidth: true; enabled: !root.push.on; text: root.push.round || ""; placeholderText: "https://lichess.org/broadcast/…" }
+            TButton { objectName: "broadcastStart"; text: root.push.on ? qsTr("Arrêter la diffusion") : qsTr("Diffuser"); accent: !root.push.on && round.text !== ""; enabled: root.push.on || round.text.trim() !== ""
+                onClicked: root.push.on ? root.backend.broadcastPush.stop() : root.backend.startBroadcastPush(round.text) }
+        }
+        Label {
+            visible: !!root.push.on; Layout.fillWidth: true; wrapMode: Text.WordWrap; textFormat: Text.PlainText; color: root.push.error ? root.backend.preferences.bad : palette.text
+            text: root.push.error || (root.push.sent ? root.backend.counted(qsTr("En direct : %1 envoi(s).").arg(root.push.sent)) : qsTr("Premier envoi…"))
         }
     }
 }

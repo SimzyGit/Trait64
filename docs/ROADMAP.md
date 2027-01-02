@@ -23,8 +23,9 @@ Cochées une fois écrites et essayées. Les numéros sont ceux de la liste d'or
 - [ ] **Bases, à finir** : 45 cinq millions de parties · 112 HIARCS `.hce`
 - [x] **Interface** : 46 accueil à composer · 47 modes de travail · 48 chercher un réglage · 49 concentration · 50 images à partager · 110 scanner une liste de coups · 111 captures à la suite
 - [ ] **Interface, à finir** : 51 hindi, japonais, arabe
-- [ ] **Téléphone** : 52 synchronisation par QR · 53 mode tournoi · 54 photo d'un échiquier · 55 widget Révision
-- [ ] **Club et direct** : 62 et 103 course de puzzles · 65 mur de diffusions · 66 diffuser sa partie · 69 clubs proches · 104 quiz de club · 106 invité dans un navigateur · 108 voix
+- [x] **Téléphone** : 52 synchronisation par QR · 53 mode tournoi · 54 photo d'un échiquier · 55 widget Révision
+- [x] **Club et direct** : 62 et 103 course de puzzles · 65 mur de diffusions · 66 diffuser sa partie · 104 quiz de club · 106 invité dans un navigateur · 108 voix
+- **Non retenu** : 69 clubs proches. La FFE refuse les programmes sur son site et les cartes libres ne connaissent presque aucun club.
 - [x] **Moteurs** : 96 un contre tous et suisse · 97 ouvertures imposées
 - [x] **Historique FFE et courbes** : 116 historique FFE · 117 par équipe · 118 Elo virtuel · 119 record · 120 fiche de tournoi · 121 saisons · 122 deux courbes · 123 décalage · 124 performance relative · 125 palmarès · 126 adversaires fréquents · 127 volume sous la courbe
 - [x] **Préparer un adversaire** : 128 tous ses comptes · 129 filtres · 130 le récent compte plus · 131 fiabilité · 132 scénarios · 133 changements récents · 134 selon la force · 135 sans partie connue · 136 vraies faiblesses · 137 fautes qui reviennent · 138 pendule · 139 sous pression · 140 forme · 141 plan de partie · 142 lignes à éviter · 143 selon le temps · 144 partie d'essai · 145 tout un tournoi · 146 fiche de poche · 147 retour après la partie

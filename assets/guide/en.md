@@ -295,6 +295,7 @@ The **magnifier**, at the top, finds any feature by its name; the cogwheel opens
 - **From another app**: share a PGN or a Lichess link to Trait64, or open a `.pgn` file: the game opens.
 - **Long press on the icon**: daily puzzle, game, diagram scan, clock. A “Daily puzzle” widget can also be placed on the home screen.
 - **Widgets**: next round, today's cards and rating can sit on the home screen, next to the daily puzzle. They are refreshed when Trait64 is opened.
+- **Review card**: this widget shows the first card due today; tap it to open the session. It knows the next fifteen days, even if Trait64 stays closed.
 - **Quick entry** (*Games → Quick entry*): copy out a game with one hand, the piece and then the square.
 - **Battery**: the engine stops when you leave the app; *Settings → Cores used* makes it lighter.
 - **Daily reminder**: *Settings → Daily reminder* sets the time. The notification only comes when cards are due.
@@ -573,10 +574,14 @@ The *Profiles* page gathers your Lichess and Chess.com accounts (*File → Liche
 - **Shared board**: a QR code to scan, and the other person plays against you in their phone's browser, suggests a move that only you see, or follows the board. Both devices must be on the same Wi-Fi network; nothing goes through the Internet.
 - **Chess clock**: for a game on a real board, with the device between the players.
 - **Analyse together** (*Game → Analyse together…*): the same study for two people or more, over the Internet and without an account. Send the invitation, or show its QR code; your moves, variations and comments appear on the other side, and theirs on yours. Only the shared tab is sent. Messages are encrypted with the key in the invitation: the public relay (ntfy.sh, or your own) sees neither the moves nor the names. A very long study will not fit: share one chapter. The public relay accepts about 250 messages a day per connection; beyond that, use your own.
+- **Invite someone without Trait64** (*Analyse together → Invite someone without Trait64…*): Trait64 writes a web page. Send it in a private message: whoever opens it in a browser follows the study and suggests moves.
+- **Talk** (*Analyse together → Talk*, on computers): voice travels encrypted, directly from one computer to the other. Each then sees the other's Internet address. Some school or company networks block it: the shared study goes on without voice. Headphones prevent echo.
 - **Upcoming tournaments** (*Database → Upcoming tournaments…*): the list registered with FIDE, by country, with dates, city and time control. A click opens the official page; *Calendar* saves it for your calendar.
 - **Lichess arenas** (*Database → Lichess arenas…*): the list of current and upcoming arenas. Join one and keep *Play on Lichess* open: each game opens there. Engines are switched off while you play.
 - **Tournament journal** (*Database → Tournament journal…*): sleep, form, mood and result of each round, in a minute. After five rounds on each side, it compares your results.
 - **My next round** (*Ctrl K*): day, time, opponent; the home page and the phone widget remind you, and *Prepare for the opponent* opens their card.
+- **Tournament mode** (*Game → Tournament mode…*): on one page, the round, your past games, your notes, the planned line, then the game to copy out.
+- **Photo of a board** (*Game → Photo of a board…*): place the four points on the corners. If the game is open, the position is found in it; otherwise Trait64 locates the occupied squares and you name the pieces.
 - **Team matches**: your team and its ratings; Trait64 suggests the line-up, checks the board order and keeps the score of the match and the season.
 - **Opponents** (*Game → Opponents…*): twenty characters, from 600 to 2600 Elo, each with a style and favourite openings; your score against each is kept. *Ladder*: twelve rungs, a win opens the next one. *Month*: a themed rival that changes on the first of each month, no connection needed.
 - **Imitate a player** (same window): someone from your library plays their own moves as long as the game follows theirs, then Maia carries on at their level. So you can face the player you are preparing for before the real round.
@@ -589,6 +594,9 @@ The *Profiles* page gathers your Lichess and Chess.com accounts (*File → Liche
 - **Variants** (*Game → Variants…*): Crazyhouse, Atomic, King of the Hill, Three-check, Antichess, Horde and Racing Kings, for two people or against Fairy-Stockfish.
 - **Bughouse**: two boards, two teams; a captured piece goes to the partner. Fairy-Stockfish takes the free seats.
 - **Vote game** (*Shared board*): the club suggests and votes from its phones, the computer or the host answers.
+- **Puzzle race** (*Shared board*): the same puzzles and the same time for everyone, each on their phone. Untick *I am racing too* to host only.
+- **Club quiz** (*Shared board*): you ask a question, a puzzle or the position on your board. Everyone answers from their phone: ten points for a right answer, up to five more for speed. *Open the screen for the room* shows the position, the code and the standings on a projector.
+- **Broadcast on Lichess** (*Game → Stream overlay…*): for a tournament organiser. Create the round on lichess.org/broadcast without a source and paste its address: every move of the tab goes there. You need your Lichess token with the `study:write` permission.
 
 ## Backups and updates
 

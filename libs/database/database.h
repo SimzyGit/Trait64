@@ -536,6 +536,8 @@ class Database {
     QVariantMap playerRepertoire(const QStringList &names, int plies = 8, int lines = 6) const;
     // La dernière partie entre ces deux joueurs depuis cette date, `white` : le premier a les
     // Blancs ; {id, date, points}, ou rien.
+    // Leurs dernières rencontres, toutes couleurs : [{id, date, white, points}].
+    QVariantList meetings(const QStringList &mine, const QStringList &his, int limit) const;
     QVariantMap latestDuel(const QStringList &mine, const QStringList &his, bool white, const QString &since) const;
     // Préparer un adversaire (opponent.cpp). Les graphies de son nom dans la bibliothèque ;
     // ses parties rattachées à une base (créée au besoin), dont on rend l'identifiant ; ses
