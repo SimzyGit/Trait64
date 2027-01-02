@@ -559,8 +559,13 @@ void playHelp(Controller &c) {
 
 // ---- Séries, examen, défi du club, carnet de records ----
 static void solve(Controller &c) {
-    const auto solution = c.puzzles()["current"].toMap()["solution"].toString();
-    c.move(solution.isEmpty() ? "d1d8" : solution.section(' ', 0, 0));
+    const auto fen = [&c] { return c.state()["fen"].toString(); };
+    if (!fen().contains("K5"))
+        return c.move("d1d8");
+    // Le mat en deux de la banque, quand il sort au tirage : la réplique vient entre ses deux coups.
+    c.move("a1a6");
+    until([&] { return fen().contains("/p7/pP6"); }, 3000);
+    c.move("b6b7");
 }
 static void series(Controller &c, const QString &folder) {
     const auto path = folder + "/serie.csv";

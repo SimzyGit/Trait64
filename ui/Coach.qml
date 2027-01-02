@@ -7,7 +7,8 @@ import QtQuick.Dialogs as Native
 TDialog {
     id: root
     required property var backend
-    property var themes: [] // [{tag, name}], les thèmes des puzzles
+    PuzzleThemes { id: puzzleThemes }
+    readonly property var themes: puzzleThemes.list.filter(t => t.tag)
     readonly property var p: backend.preferences
     readonly property var students: backend.students
     property real chosen: 0

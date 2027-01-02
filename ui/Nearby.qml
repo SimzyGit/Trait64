@@ -14,12 +14,13 @@ TDialog {
     signal screenRequested()
     readonly property var seated: guests.find(g => g.seat)
     title: qsTr("Échiquier partagé")
-    width: Math.min(560, parent.width - 24); height: Math.min((info.on ? 720 : 300) * backend.preferences.uiScale, parent.height - 24)
+    width: Math.min(560, parent.width - 24); height: Math.min(info.on ? 720 * backend.preferences.uiScale : choices.implicitHeight + implicitHeaderHeight + implicitFooterHeight + 48, parent.height - 24)
     anchors.centerIn: parent; modal: true; standardButtons: Dialog.Close
     ScrollView {
         id: page
         anchors.fill: parent; clip: true; contentWidth: availableWidth
         ColumnLayout {
+            id: choices
             width: page.availableWidth - 8; spacing: 12
             Label {
                 Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText

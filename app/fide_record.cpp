@@ -17,6 +17,7 @@
 #include <QSaveFile>
 #include <QTimer>
 #include <QUrlQuery>
+#include <algorithm>
 #include <cmath>
 using t64::require;
 
@@ -350,6 +351,10 @@ QVariantMap Controller::opponentPerformances(int speed) const {
 }
 
 QVariantMap Controller::ratingGoal(int rating, int target, int opponent, int games, int k) const {
+    for (int *elo : {&rating, &target, &opponent})
+        *elo = std::clamp(*elo, 0, 4000);
+    games = std::clamp(games, 0, 1000);
+    k = std::clamp(k, 0, 100);
     const double points = t64::pointsToReach(rating, target, opponent, games, k);
     // Le nombre de parties le plus court si l'on joue, à chaque fois, au niveau visé plus cent points.
     const double pace = k * (t64::expectedScore(target + 100, opponent) - t64::expectedScore((rating + target) / 2, opponent));

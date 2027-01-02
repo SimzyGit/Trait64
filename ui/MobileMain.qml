@@ -151,10 +151,11 @@ ApplicationWindow {
     function askResign() { resignDialog.open() }
     function notify(text, error) { toastLabel.text = text; toast.error = !!error; toast.open(); toastTimer.restart() }
 
+    PuzzleThemes { id: puzzleThemes }
     DayPlan {
         id: dayPlan
         backend: controller
-        themeLabel: tag => puzzlesDialog.load().themeLabel(tag)
+        themeLabel: tag => puzzleThemes.label(tag)
         onTool: name => name === "judge" ? mindDialog.load().openMode("MindJudge.qml") : win.open(name)
     }
 
@@ -262,7 +263,7 @@ ApplicationWindow {
         LazyDialog { id: challengesDialog; objectName: "mobileChallengesDialog"; BoardChallenges { backend: controller } }
         LazyDialog { id: learnDialog; objectName: "mobileLearnDialog"; LearnLine { backend: controller } }
         LazyDialog { id: pathDialog; objectName: "mobilePathDialog"; LevelPath { backend: controller; onTool: name => win.open(({opponentPrep: "prepare", book: "reader"})[name] || name) } }
-        LazyDialog { id: seriesDialog; objectName: "mobileSeriesDialog"; Series { backend: controller; themes: puzzlesDialog.load().themes.filter(t => t.tag) } }
+        LazyDialog { id: seriesDialog; objectName: "mobileSeriesDialog"; Series { backend: controller } }
         LazyDialog { id: recordsDialog; objectName: "mobileRecordsDialog"; Records { backend: controller } }
         LazyDialog { id: puzzleNoteDialog; objectName: "mobilePuzzleNoteDialog"; PuzzleNote { backend: controller } }
         LazyDialog { id: activityDialog; objectName: "mobileActivityDialog"; Activity { backend: controller } }
@@ -274,7 +275,7 @@ ApplicationWindow {
         LazyDialog { id: editorDialog; objectName: "mobileEditorDialog"; PositionEditor { backend: controller; onClosed: win.page = 2 } }
         LazyDialog { id: treeDialog; objectName: "mobileTreeDialog"; VariationTree { backend: controller } }
         LazyDialog { id: togetherDialog; objectName: "mobileTogetherDialog"; Together { backend: controller } }
-        LazyDialog { id: coachDialog; objectName: "mobileCoachDialog"; Coach { backend: controller; themes: puzzlesDialog.load().themes.filter(t => t.tag) } }
+        LazyDialog { id: coachDialog; objectName: "mobileCoachDialog"; Coach { backend: controller } }
         LazyDialog { id: homeworkDialog; objectName: "mobileHomeworkDialog"; Homework { backend: controller } }
         LazyDialog { id: journalDialog; objectName: "mobileJournalDialog"; Journal { backend: controller } }
         LazyDialog { id: teamsDialog; objectName: "mobileTeamsDialog"; ClubTeams { backend: controller } }

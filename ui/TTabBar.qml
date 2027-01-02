@@ -10,5 +10,16 @@ TabBar {
         for (let i = 0; i < count; ++i) { const tab = itemAt(i); if (tab) sum += tab.implicitWidth }
         return sum
     }
-    Component.onCompleted: contentItem.flickableDirection = Flickable.HorizontalFlick
+    // Le style aimante la barre à quarante pixels d'un onglet : le premier s'en trouvait coupé.
+    Component.onCompleted: {
+        contentItem.flickableDirection = Flickable.HorizontalFlick
+        contentItem.highlightRangeMode = ListView.NoHighlightRange
+        contentItem.snapMode = ListView.NoSnap
+        contentItem.clip = true
+    }
+    // La barre suit l'onglet choisi, et se recale quand les noms changent de longueur.
+    function reveal() { if (currentIndex >= 0) contentItem.positionViewAtIndex(currentIndex, ListView.Contain) }
+    onCurrentIndexChanged: Qt.callLater(reveal)
+    onContentWidthChanged: Qt.callLater(reveal)
+    onWidthChanged: Qt.callLater(reveal)
 }

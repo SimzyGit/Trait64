@@ -1492,7 +1492,7 @@ ApplicationWindow {
     LazyDialog {id:namesDialog;Names {objectName:"namesDialog";backend:controller}}
     LazyDialog {id:liveDialog;Live {objectName:"liveDialog";backend:controller}}
     LazyDialog {id:togetherDialog;Together {objectName:"togetherDialog";backend:controller}}
-    LazyDialog {id:coachDialog;Coach {objectName:"coachDialog";backend:controller;themes:puzzlesDialog.themes.filter(t=>t.tag)}}
+    LazyDialog {id:coachDialog;Coach {objectName:"coachDialog";backend:controller}}
     LazyDialog {id:homeworkDialog;Homework {objectName:"homeworkDialog";backend:controller}}
     Connections {target:controller
         function onHomeworkOpened(index){homeworkDialog.load().show(index)}
@@ -1619,7 +1619,7 @@ ApplicationWindow {
         if(name==="book"){win.showReader();return}
         const dialog=({puzzles:puzzlesDialog,mates:matesDialog,lessons:lessonsDialog,coordinates:coordinatesDialog,opponentPrep:opponentPrep})[name]
         if(dialog)dialog.open();else dayPlan.tool(name)}}}
-    LazyDialog {id:seriesDialog;Series {objectName:"seriesDialog";backend:controller;themes:puzzlesDialog.themes.filter(t=>t.tag)}}
+    LazyDialog {id:seriesDialog;Series {objectName:"seriesDialog";backend:controller}}
     LazyDialog {id:recordsDialog;Records {objectName:"recordsDialog";backend:controller}}
     LazyDialog {id:puzzleNoteDialog;PuzzleNote {objectName:"puzzleNoteDialog";backend:controller}}
     LazyDialog {id:activityDialog;Activity {objectName:"activityDialog";backend:controller}}

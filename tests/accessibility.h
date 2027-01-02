@@ -2,6 +2,7 @@
 // Ce qu'entendrait un lecteur d'écran : tout ce qui se clique, se coche ou se remplit doit
 // porter un nom. On parcourt l'arbre d'accessibilité tel que Qt le donne à Orca, NVDA ou TalkBack.
 #pragma once
+#include <QPointer>
 #include <QAccessible>
 #include <QObject>
 #include <QQuickItem>
@@ -65,7 +66,9 @@ inline QString keyboardTrap(QQuickWindow *window, int most = 60) {
             return seen.size() > 1 ? QString("Tab reste sur %1 %2").arg(item->metaObject()->className(), item->objectName()) : QString();
         if (seen.contains(item))
             return {};
-        if (!item->isVisible() || item->width() * item->height() <= 0)
+        const auto shown = [item = QPointer<QQuickItem>(item)] { return item && item->isVisible() && item->width() * item->height() > 0; };
+        // Une fenêtre qui s'ouvre sur une machine lente n'est pas encore posée.
+        if (!QTest::qWaitFor(shown, 2000))
             return QString("Tab mène à une commande invisible, %1 %2").arg(item->metaObject()->className(), item->objectName());
         seen << item;
     }
