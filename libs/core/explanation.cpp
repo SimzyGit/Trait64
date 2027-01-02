@@ -91,14 +91,23 @@ Mistake explainMistake(const LineFacts &played, const LineFacts &best) {
     };
     if (after < start) {
         result.reason = MistakeReason::LosesMaterial;
-        if (const auto *capture = heaviest(played, !white)) {
+        // La pièce laissée en prise et prise aussitôt explique la faute mieux qu'une dame promue puis
+        // échangée dix coups plus loin.
+        const auto hangs = [&](const MoveFact &move) {
+            return std::ranges::any_of(played.moves.front().tactics, [&](const auto &fact) {
+                return fact.kind == TacticalKind::Hanging && fact.targets.front().square == move.captureSquare;
+            });
+        };
+        const auto *capture = heaviest(played, !white);
+        if (capture && plies > 1 && played.moves[1].captured != chess::PieceType::NONE && hangs(played.moves[1]) &&
+            pieceValue(played.moves[1].captured) >= std::min(3, result.material))
+            capture = &played.moves[1];
+        if (capture) {
             result.proof = capture->san;
             result.piece = capture->captured;
             result.square = capture->captureSquare;
             result.cause = failing(played, 1, *capture, white);
-            for (const auto &fact : played.moves.front().tactics)
-                if (fact.kind == TacticalKind::Hanging && fact.targets.front().square == result.square)
-                    result.leftHanging = true;
+            result.leftHanging = hangs(*capture);
         }
         collect(played, !white, plies);
     } else {

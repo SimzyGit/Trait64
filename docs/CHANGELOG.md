@@ -57,6 +57,7 @@
 - **Page Bases** : passer d'un rayon de téléchargement à l'autre ne fige plus la fenêtre une demi-seconde.
 - Corrigé : le programme pouvait se fermer, rarement, quand un écran changeait de coup au moment où l’échiquier lui annonçait le précédent.
 - Corrigé : jouer une finale contre les tables ne demande plus de moteur installé.
+- **Corrigé** : l'explication d'une faute nomme la pièce prise aussitôt, et non une dame promue puis échangée bien plus loin dans la suite.
 
 ## Version 1.19.0 — janvier 2027
 

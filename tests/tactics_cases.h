@@ -173,6 +173,11 @@ void tacticalChecks() {
     check(loses.reason == Reason::LosesMaterial && loses.material == 3 && loses.proof == "dxe5" &&
               loses.piece == chess::PieceType::KNIGHT && loses.square == "e5" && loses.leftHanging,
           "Putting the knight en prise: three points lost, the capture and the piece are named");
+    const char *runner = "7r/P3k3/3p4/8/8/5N2/8/4K3 w - - 0 1";
+    const auto later = t64::explainMistake(line(runner, {"f3e5", "d6e5", "a7a8q", "h8a8"}),
+                                           line(runner, {"f3d4", "h8a8", "d4b5", "e7d7"}));
+    check(later.reason == Reason::LosesMaterial && later.proof == "dxe5" && later.square == "e5" && later.leftHanging,
+          "The knight taken at once explains the mistake, not a promoted queen exchanged later");
     const char *backRank = "6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1";
     const auto missedMate = t64::explainMistake(line(backRank, {"h2h3", "h7h6"}), line(backRank, {"a1a8"}));
     check(missedMate.reason == Reason::MissesMate && missedMate.mateIn == 1 && missedMate.proof == "Ra8#",

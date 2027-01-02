@@ -4226,12 +4226,14 @@ int main(int argc, char **argv) {
                     const int whyTab = c.tabs().size();
                     c.setPosition("4k3/ppp5/3p4/8/8/5N2/PPP5/4K3 w - - 0 1", false);
                     c.move("f3e5");
-                    c.analyseGame(100);
+                    c.analyseGame(5000, false, 8); // une profondeur, pas un temps : la suite ne dépend pas de la machine
                     timer.restart();
                     while (c.reviewState()["running"].toBool() && timer.elapsed() < 12000)
                         QTest::qWait(20);
                     const auto details = c.explainReview(0, false);
                     const auto why = details["why"].toString();
+                    if (!why.contains("cavalier en e5"))
+                        qWarning("explication reçue : %s", qPrintable(why));
                     check(why.contains("en prise") && why.contains("cavalier en e5") &&
                               why.contains("dxe5") && why.contains("de matériel"),
                           "The review says why: the knight was left en prise and the pawn takes it");
