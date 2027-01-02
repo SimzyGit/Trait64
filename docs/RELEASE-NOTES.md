@@ -1,3 +1,22 @@
+## 1.20.0 — janvier 2027
+
+**Un plan contre votre prochain adversaire, des cours tirés de vos fautes, et tous les réglages au même endroit.**
+
+- **Un seul panneau de paramètres** : huit onglets et une recherche, sur ordinateur comme sur téléphone.
+- **Préparer un adversaire** : la ligne à viser, une ligne de réserve, une suite à éviter et les scénarios probables. Le plan est ensuite comparé à la partie jouée.
+- **Votre saison** : vos tournois à venir, l'adversaire du jour annoncé dès qu'il paraît, et un dossier à emporter en PDF.
+- **Répertoire** : vos lignes de la plus fréquente à la plus rare, le moteur qui les relit la nuit, un test surprise et un carnet de poche à imprimer.
+- **Un cours à partir de vos fautes** : une étape par thème que vous manquez le plus, avec vos propres positions.
+- **Finales contre les tables** : la réponse exacte, la distance au mat, et huit forteresses où tenir la nulle.
+- **Entraînement** : séries et examen blanc, évaluer en cinq secondes, échauffement avant une ronde, duel sur un même écran.
+- **Jouer** : avec un ami à distance sans compte, contre vingt personnages, à quatre en blitz, à la voix, ou à Qui perd gagne, Horde et Course des rois.
+- **Analyse** : un moteur témoin, deux de vos parties comparées, le moment où tout a basculé en image, et le bilan d'un lot entier.
+- **Chercher comme on parle** : « mes défaites avec les Noirs depuis 2024 », dans les quinze langues.
+- **Club** : élimination directe, quiz avec classement, écran pour la salle, fiches de séance, diplômes et feuilles de résultats.
+- **Confort** : synchronisation par code QR, copie sur clé USB, mode économie, et manette de jeu sous Linux et Windows.
+- **Fermeture corrigée** : le logiciel pouvait se fermer, rarement, quand un écran changeait de coup au mauvais moment.
+- **Plus rapide** : changement de thème, petits échiquiers, page Bases et grands imports.
+
 ## 1.19.0 — janvier 2027
 
 **Vos tournois FIDE comptent enfin tous, même sans parties retransmises.**

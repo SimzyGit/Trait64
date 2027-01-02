@@ -1,6 +1,6 @@
 # Changements
 
-## À venir
+## Version 1.20.0 — janvier 2027
 
 - **Un seul panneau de paramètres** : huit onglets (général, interface, échiquier, sons et gestes, moteur, analyse, jeu et entraînement, comptes et données) réunissent tous les réglages, sur ordinateur comme sur téléphone. La recherche les parcourt tous et ouvre le bon onglet.
 - **Un cours à partir de vos fautes** : une étape par thème que vous manquez le plus, avec les positions de vos propres parties.

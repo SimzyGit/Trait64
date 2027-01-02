@@ -74,6 +74,9 @@
     </screenshot>
   </screenshots>
   <releases>
+    <release version="1.20.0" date="2027-01-02">
+      <description><p>Get a plan against your next opponent, play endgames against the tablebases, and take lessons built from your own mistakes. All settings now live in one window with tabs, on computers and phones. Also new: remote games with a friend, twenty characters to play against, blitz for four, printable club sheets, low-power mode and gamepad support. A rare crash when changing moves is fixed.</p></description>
+    </release>
     <release version="1.19.0" date="2027-01-01">
       <description><p>Every FIDE-rated game you play now counts, even when its moves were never broadcast. New statistics on time of day, fatigue and saved games, a monthly PDF report, a weekly training plan, chess problems, a repertoire check-up and a review before each game. Android gains home screen widgets and reads scanned books, and large files import faster.</p></description>
     </release>
