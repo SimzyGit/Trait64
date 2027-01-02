@@ -362,8 +362,10 @@ int main(int argc, char **argv) {
                         if (text || item->inherits("QQuickControl")) {
                             const auto box = item->mapRectToItem(content, QRectF(0, 0, item->width(), item->height()));
                             const bool below = !scrolls && item != content && item->height() > 0 && box.bottom() > content->height() + 2;
+                            // Un mot en italique au bout d'une ligne penche de quelques pixels sur la marge.
+                            const int slant = item->property("textFormat").toInt() == Qt::MarkdownText ? 5 : 2;
                             const bool cut = text && item->property("elide").toInt() == 3 && item->property("text").toString() != "" &&
-                                             item->property("contentWidth").toReal() + item->property("leftPadding").toReal() > item->width() + 2;
+                                             item->property("contentWidth").toReal() + item->property("leftPadding").toReal() > item->width() + slant;
                             if (below || cut) {
                                 doubt = true;
                                 if (!settled)

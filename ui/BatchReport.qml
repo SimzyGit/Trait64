@@ -39,7 +39,7 @@ TDialog {
                 Layout.fillWidth: true; spacing: 8
                 Label { Layout.fillWidth: true; elide: Text.ElideRight; textFormat: Text.PlainText; text: [ranking.field === "eco" ? line.modelData.eco : "", line.modelData.name].filter(t => t).join(" ") }
                 Label { text: line.modelData.games; color: palette.placeholderText }
-                Label { Layout.preferredWidth: 46 * root.p.textScale; horizontalAlignment: Text.AlignRight; text: line.modelData.score === undefined || line.modelData.score === null ? "" : line.modelData.score + " %" }
+                Label { Layout.preferredWidth: Math.max(implicitWidth, 46 * root.p.textScale); horizontalAlignment: Text.AlignRight; text: line.modelData.score === undefined || line.modelData.score === null ? "" : line.modelData.score + " %" }
             }
         }
     }
