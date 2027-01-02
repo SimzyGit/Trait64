@@ -22,7 +22,7 @@ TDialog {
     function name(player) { return player.me ? qsTr("Vous") : player.name }
     title: member ? qsTr("Ligue, saison %1").arg(league.season) : qsTr("Ligue")
     anchors.centerIn: parent; modal: true; standardButtons: Dialog.Close
-    width: Math.min(620, parent.width - 32); height: Math.min(member ? 720 : 250, parent.height - 32)
+    width: Math.min(620, parent.width - 32); height: Math.min(member ? 720 : implicitHeight, parent.height - 32)
     ColumnLayout {
         anchors.fill: parent; spacing: 10
         // L'entrée : un niveau de départ, et neuf rivaux autour.

@@ -28,7 +28,7 @@ SOURCES = {
         r'runtime_error\("((?:[^"\\]|\\.)*)"\)',
         r'require\([^;]*?,\s*"((?:[^"\\]|\\.)*)"\s*\)',
     ),
-    "libs/content/*.cpp": (r'\btr\("((?:[^"\\]|\\.)*)"\s*[,)]',),
+    "libs/content/*.cpp": (r'\btr\("((?:[^"\\]|\\.)*)"\s*[,)]', r'status_ = "((?:[^"\\]|\\.)*)";'),
     "libs/updates/*.cpp": (r'\bfail\("((?:[^"\\]|\\.)*)"\)', r'message_ = "((?:[^"\\]|\\.)*)";', r'runtime_error\("((?:[^"\\]|\\.)*)"\)'),
     # qsTr("Annuler", "coup") : la clé devient « Annuler|coup ».
     "ui/*.qml": (r'qsTr\("((?:[^"\\]|\\.)*)"(?:\s*,\s*"([^"]*)")?\)',),
@@ -46,6 +46,15 @@ def wanted():
                     phrase = found.replace('\\"', '"').replace("\\n", "\n")
                     if re.search(r"[a-zA-Zà-ÿÀ-Ÿ]", phrase) and phrase not in TECHNICAL:
                         yield path.relative_to(root), phrase
+    # Le catalogue des téléchargements : ses titres de bases et ses descriptions. Les noms
+    # de joueurs et de moteurs restent tels quels.
+    path = pathlib.Path("assets/content/catalog.json")
+    for entry in json.loads((root / path).read_text(encoding="utf-8")):
+        yield path, entry["description"]
+        if " " in entry["license"]:
+            yield path, entry["license"]
+        if entry["kind"] != "engine" and not re.match("Collection PGN Mentor|La plus grande", entry["description"]):
+            yield path, entry["title"]
 
 
 # Toutes les phrases, avec les mêmes marques %1. Une langue marquée False retombe sur

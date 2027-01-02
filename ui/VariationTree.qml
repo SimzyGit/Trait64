@@ -24,7 +24,7 @@ TDialog {
         function onValueChanged(key) { if (key === "node") root.refresh() }
     }
     Label {
-        visible: root.tree.nodes.length === 0; anchors.centerIn: parent; color: palette.placeholderText
+        visible: root.tree.nodes.length === 0; anchors.centerIn: parent; width: Math.min(implicitWidth, parent.width - 32); wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; color: palette.placeholderText
         text: qsTr("Jouez quelques coups : l’arbre se dessine ici.")
     }
     Flickable {

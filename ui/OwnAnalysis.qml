@@ -48,8 +48,8 @@ TDialog {
         return qsTr("Bon coup, confirmé.")
     }
     readonly property var tints: ({seen: "#3f8f5a", good: "#3f8f5a", judged: "#3f8f5a", misjudged: controller.preferences.caution, worry: controller.preferences.caution, overrated: controller.preferences.bad, missed: controller.preferences.bad})
-    ColumnLayout {
-        anchors.fill: parent; spacing: 10
+    ScrollPage {
+        anchors.fill: parent
         Label {
             Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText
             text: root.line.length < 2 ? qsTr("Ouvrez d’abord une partie : elle se rejouera ici.")
@@ -114,7 +114,7 @@ TDialog {
                 ListView {
                     id: moves
                     objectName: "ownMoves"; visible: !root.compared
-                    Layout.fillWidth: true; Layout.fillHeight: true; clip: true
+                    Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredHeight: 120 * root.ui; clip: true
                     model: root.line; ScrollBar.vertical: ScrollBar {}
                     delegate: ItemDelegate { Accessible.name:Spoken.inside(contentItem)
                         id: move
@@ -134,7 +134,7 @@ TDialog {
                 ListView {
                     id: results
                     objectName: "ownResults"; visible: root.compared
-                    Layout.fillWidth: true; Layout.fillHeight: true; clip: true
+                    Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredHeight: 200 * root.ui; clip: true
                     model: root.verdicts; ScrollBar.vertical: ScrollBar {}
                     delegate: ItemDelegate { Accessible.name:Spoken.inside(contentItem)
                         id: result

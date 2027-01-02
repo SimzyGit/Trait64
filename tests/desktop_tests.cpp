@@ -345,6 +345,43 @@ int main(int argc, char **argv) {
                         visit(child);
                 };
                 visit(window->contentItem());
+                // Une fenêtre trop pleine pour un petit écran débordait sur son bouton « Fermer ».
+                for (auto *popup : window->findChildren<QObject *>()) {
+                    if (!popup->inherits("QQuickDialog") || !popup->property("opened").toBool())
+                        continue;
+                    auto *content = popup->property("contentItem").value<QQuickItem *>();
+                    // Ce qui dépasse une fois peut n'être pas encore posé : seul le second regard compte.
+                    bool settled = false, doubt = false;
+                    const std::function<void(QQuickItem *, bool)> fits = [&](QQuickItem *item, bool scrolls) {
+                        if (!item->isVisible() || item->opacity() == 0)
+                            return;
+                        const bool text = item->inherits("QQuickText");
+                        if (text || item->inherits("QQuickControl")) {
+                            const auto box = item->mapRectToItem(content, QRectF(0, 0, item->width(), item->height()));
+                            const bool below = !scrolls && item != content && item->height() > 0 && box.bottom() > content->height() + 2;
+                            const bool cut = text && item->property("elide").toInt() == 3 && item->property("text").toString() != "" &&
+                                             item->property("contentWidth").toReal() + item->property("leftPadding").toReal() > item->width() + 2;
+                            if (below || cut) {
+                                doubt = true;
+                                if (!settled)
+                                    return;
+                                ++out;
+                                qInfo("%s : « %s » (%s) %s %.0f px", qPrintable(name), qPrintable(item->property("text").toString().left(60)),
+                                      item->metaObject()->className(), below ? "sous le bord," : "coupé,",
+                                      below ? box.bottom() - content->height() : item->property("contentWidth").toReal() - item->width());
+                                return;
+                            }
+                        }
+                        for (auto *child : item->childItems())
+                            fits(child, scrolls || item->clip());
+                    };
+                    fits(content, false);
+                    if (doubt) {
+                        QTest::qWait(250);
+                        settled = true;
+                        fits(content, false);
+                    }
+                }
             };
             // Une petite bibliothèque, pour que les pages aient quelque chose à montrer.
             c.importText("[White \"Morphy\"]\n[Black \"Duc\"]\n[WhiteElo \"2600\"]\n[BlackElo \"1800\"]\n[Result \"1-0\"]\n\n1. e4 e5 2. Nf3 d6 3. d4 Bg4 4. dxe5 Bxf3 5. Qxf3 dxe5 6. Bc4 Nf6 7. Qb3 Qe7 8. Nc3 c6 1-0\n");

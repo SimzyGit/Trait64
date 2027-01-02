@@ -11,7 +11,7 @@ TDialog {
     readonly property var info: backend.playouts
     readonly property int played: (info.white || 0) + (info.draws || 0) + (info.black || 0)
     title: qsTr("Parties simulées")
-    width: Math.min(620, parent.width - 24); height: Math.min((played ? 620 : 230) * backend.preferences.uiScale, parent.height - 24)
+    width: Math.min(620, parent.width - 24); height: Math.min(played ? 620 * backend.preferences.uiScale : implicitHeight, parent.height - 24)
     anchors.centerIn: parent; modal: true; standardButtons: Dialog.Close
     onClosed: backend.stopPlayouts()
     ColumnLayout {

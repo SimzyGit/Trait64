@@ -22,6 +22,6 @@ RadioButton {
     contentItem: Text {
         text: control.text; font: control.font; color: control.palette.windowText
         opacity: control.enabled ? 1 : .5
-        verticalAlignment: Text.AlignVCenter; leftPadding: control.indicator.width + control.spacing
+        verticalAlignment: Text.AlignVCenter; wrapMode: Text.WordWrap; leftPadding: control.indicator.width + control.spacing
     }
 }

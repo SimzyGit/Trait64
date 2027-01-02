@@ -126,7 +126,7 @@ TDialog {
                     delegate:RowLayout {
                         required property int index; readonly property var modelData: tints.rows[index]
                         Layout.columnSpan:3;Layout.fillWidth:true
-                        Label {text:root.systemText(modelData.label);Layout.preferredWidth:180}
+                        Label {text:root.systemText(modelData.label);Layout.preferredWidth:180;wrapMode:Text.WordWrap}
                         TTextField {Layout.fillWidth:true;text:root.backend.preferences[modelData.key]||root.backend.preferences.background;onEditingFinished:root.backend.setPreference(modelData.key,text);selectByMouse:true;maximumLength:7}
                         Button {Layout.preferredWidth:46;implicitHeight:32
                             background:Rectangle {color:root.backend.preferences[modelData.key]||root.backend.preferences.background;radius:4;border.color:root.backend.preferences.foreground}

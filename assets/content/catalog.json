@@ -18,7 +18,7 @@
       "stockfish/Copying.txt": "LICENSE",
       "stockfish/AUTHORS": "AUTHORS"
     },
-    "description": "Linux x86_64 · Sélection automatique des instructions du processeur. glibc ≥ 2.35.",
+    "description": "Linux x86_64 · s’adapte tout seul au processeur.",
     "minGlibc": "2.35"
   },
   {
@@ -43,7 +43,7 @@
       "LICENSE": "LICENSE",
       "syzygy-license.txt": "syzygy-license.txt"
     },
-    "description": "Linux x86_64 · Réseau NNUE et livre inclus dans le téléchargement. glibc ≥ 2.34.",
+    "description": "Linux x86_64 · réseau NNUE et livre d’ouvertures inclus.",
     "minGlibc": "2.34"
   },
   {
@@ -61,7 +61,7 @@
     "format": "binary",
     "executable": "plentychess",
     "files": {},
-    "description": "Linux x86_64 · Version générique, réseau NNUE intégré. glibc ≥ 2.38.",
+    "description": "Linux x86_64 · version générique, réseau NNUE inclus.",
     "minGlibc": "2.38"
   },
   {
@@ -84,7 +84,7 @@
       "lc0-0.32.1-linux-x86_64/COPYING": "LICENSE",
       "lc0-0.32.1-linux-x86_64/SOURCE.txt": "BUILD.txt"
     },
-    "description": "Leela Chess Zero, le moteur à réseau de neurones, compilé pour Linux x86_64 (processeur seul) avec le réseau T1 256×10 distillé. Jeu plus « humain » et stratégique que Stockfish, mais bien plus lent sans carte graphique. glibc ≥ 2.34.",
+    "description": "Leela Chess Zero, le moteur à réseau de neurones, pour Linux x86_64 sans carte graphique. Jeu plus humain et plus stratégique que Stockfish, mais bien plus lent.",
     "minGlibc": "2.34"
   },
   {
@@ -106,7 +106,7 @@
       "fairy-stockfish-4779441312-linux-x86_64/COPYING": "LICENSE",
       "fairy-stockfish-4779441312-linux-x86_64/SOURCE.txt": "BUILD.txt"
     },
-    "description": "Le moteur des variantes : Crazyhouse, Roi de la colline, Trois échecs et Atomique, à affronter depuis « Variantes… ». Compilé pour Linux x86_64 avec toutes les variantes. glibc ≥ 2.34.",
+    "description": "Le moteur des variantes (Crazyhouse, Roi de la colline, Trois échecs, Atomique…), à affronter depuis la fenêtre des variantes.",
     "minGlibc": "2.34"
   },
   {
@@ -129,11 +129,14 @@
       "maia-1100-lc0-0.32.1-linux-x86_64/COPYING": "LICENSE",
       "maia-1100-lc0-0.32.1-linux-x86_64/SOURCE.txt": "BUILD.txt"
     },
-    "description": "Le réseau Maia entraîné sur des parties Lichess de joueurs classés autour de 1100 : il joue les coups qu’un humain de ce niveau jouerait, fautes comprises. Idéal comme adversaire d’entraînement réaliste (laisser un temps de réflexion court). Fourni avec Lc0. glibc ≥ 2.34.",
+    "description": "Le réseau Maia, entraîné sur des joueurs Lichess classés autour de {level} : il joue comme un humain de ce niveau, fautes comprises. Fourni avec Lc0.",
     "minGlibc": "2.34",
     "profile": {
       "moveTime": 200,
       "multiPV": 1
+    },
+    "words": {
+      "level": "1100"
     }
   },
   {
@@ -156,11 +159,14 @@
       "maia-1300-lc0-0.32.1-linux-x86_64/COPYING": "LICENSE",
       "maia-1300-lc0-0.32.1-linux-x86_64/SOURCE.txt": "BUILD.txt"
     },
-    "description": "Le réseau Maia entraîné sur des parties Lichess de joueurs classés autour de 1300 : il joue les coups qu’un humain de ce niveau jouerait, fautes comprises. Idéal comme adversaire d’entraînement réaliste (laisser un temps de réflexion court). Fourni avec Lc0. glibc ≥ 2.34.",
+    "description": "Le réseau Maia, entraîné sur des joueurs Lichess classés autour de {level} : il joue comme un humain de ce niveau, fautes comprises. Fourni avec Lc0.",
     "minGlibc": "2.34",
     "profile": {
       "moveTime": 200,
       "multiPV": 1
+    },
+    "words": {
+      "level": "1300"
     }
   },
   {
@@ -183,11 +189,14 @@
       "maia-1500-lc0-0.32.1-linux-x86_64/COPYING": "LICENSE",
       "maia-1500-lc0-0.32.1-linux-x86_64/SOURCE.txt": "BUILD.txt"
     },
-    "description": "Le réseau Maia entraîné sur des parties Lichess de joueurs classés autour de 1500 : il joue les coups qu’un humain de ce niveau jouerait, fautes comprises. Idéal comme adversaire d’entraînement réaliste (laisser un temps de réflexion court). Fourni avec Lc0. glibc ≥ 2.34.",
+    "description": "Le réseau Maia, entraîné sur des joueurs Lichess classés autour de {level} : il joue comme un humain de ce niveau, fautes comprises. Fourni avec Lc0.",
     "minGlibc": "2.34",
     "profile": {
       "moveTime": 200,
       "multiPV": 1
+    },
+    "words": {
+      "level": "1500"
     }
   },
   {
@@ -210,11 +219,14 @@
       "maia-1700-lc0-0.32.1-linux-x86_64/COPYING": "LICENSE",
       "maia-1700-lc0-0.32.1-linux-x86_64/SOURCE.txt": "BUILD.txt"
     },
-    "description": "Le réseau Maia entraîné sur des parties Lichess de joueurs classés autour de 1700 : il joue les coups qu’un humain de ce niveau jouerait, fautes comprises. Idéal comme adversaire d’entraînement réaliste (laisser un temps de réflexion court). Fourni avec Lc0. glibc ≥ 2.34.",
+    "description": "Le réseau Maia, entraîné sur des joueurs Lichess classés autour de {level} : il joue comme un humain de ce niveau, fautes comprises. Fourni avec Lc0.",
     "minGlibc": "2.34",
     "profile": {
       "moveTime": 200,
       "multiPV": 1
+    },
+    "words": {
+      "level": "1700"
     }
   },
   {
@@ -237,11 +249,14 @@
       "maia-1900-lc0-0.32.1-linux-x86_64/COPYING": "LICENSE",
       "maia-1900-lc0-0.32.1-linux-x86_64/SOURCE.txt": "BUILD.txt"
     },
-    "description": "Le réseau Maia entraîné sur des parties Lichess de joueurs classés autour de 1900 : il joue les coups qu’un humain de ce niveau jouerait, fautes comprises. Idéal comme adversaire d’entraînement réaliste (laisser un temps de réflexion court). Fourni avec Lc0. glibc ≥ 2.34.",
+    "description": "Le réseau Maia, entraîné sur des joueurs Lichess classés autour de {level} : il joue comme un humain de ce niveau, fautes comprises. Fourni avec Lc0.",
     "minGlibc": "2.34",
     "profile": {
       "moveTime": 200,
       "multiPV": 1
+    },
+    "words": {
+      "level": "1900"
     }
   },
   {
@@ -255,7 +270,7 @@
     "bytes": 0,
     "sha256": "",
     "format": "pgn.zst",
-    "description": "Les parties sur échiquier retransmises en direct : opens FIDE, championnats, ligues, matchs ({first} à {last}). Environ {games} parties, avec classements et souvent les pendules.",
+    "description": "Les parties sur échiquier retransmises en direct ({first} à {last}) : opens FIDE, championnats, ligues, matchs. Environ {games} parties, avec classements et souvent les pendules.",
     "series": {
       "every": "month",
       "pattern": "https://database.lichess.org/broadcast/lichess_db_broadcast_%1.pgn.zst",
@@ -282,7 +297,7 @@
     "bytes": 0,
     "sha256": "",
     "format": "pgn.zst",
-    "description": "Toutes les parties retransmises depuis 2020, de l’open de club au championnat du monde : plus de 1,3 million. Import de plusieurs dizaines de minutes à quelques heures, qui se met en pause et reprend ; prévoir une vingtaine de gigaoctets libres.",
+    "description": "Toutes les parties retransmises depuis 2020, plus de 1,3 million. L’import peut durer quelques heures ; il se met en pause et reprend. Prévoir 20 Go libres.",
     "series": {
       "every": "month",
       "pattern": "https://database.lichess.org/broadcast/lichess_db_broadcast_%1.pgn.zst",
@@ -303,12 +318,12 @@
     "category": "Grandes bases",
     "title": "TWIC — les trois derniers mois",
     "version": "",
-    "license": "TWIC — The Week in Chess, Mark Crowther : téléchargement gratuit, usage personnel.",
+    "license": "TWIC, The Week in Chess, Mark Crowther : téléchargement gratuit, usage personnel.",
     "source": "https://theweekinchess.com/twic",
     "bytes": 0,
     "sha256": "",
     "format": "zip",
-    "description": "Les parties OTB de la semaine, numéros {first} à {last} : environ {games} parties de tournois du monde entier.",
+    "description": "Les parties sur échiquier de chaque semaine, dans le monde entier, numéros {first} à {last} : environ {games} parties.",
     "series": {
       "every": "week",
       "pattern": "https://theweekinchess.com/zips/twic%1g.zip",
@@ -330,12 +345,12 @@
     "category": "Grandes bases",
     "title": "TWIC — tout depuis 2012",
     "version": "",
-    "license": "TWIC — The Week in Chess, Mark Crowther : téléchargement gratuit, usage personnel.",
+    "license": "TWIC, The Week in Chess, Mark Crowther : téléchargement gratuit, usage personnel.",
     "source": "https://theweekinchess.com/twic",
     "bytes": 0,
     "sha256": "",
     "format": "zip",
-    "description": "Tous les numéros de {first} à {last} : environ {games} parties OTB, la référence des joueurs de compétition. Import de plusieurs heures, qui se met en pause et reprend ; prévoir une quarantaine de gigaoctets libres.",
+    "description": "Tous les numéros de {first} à {last} : environ {games} parties, la référence des joueurs de compétition. L’import dure plusieurs heures ; il se met en pause et reprend. Prévoir 40 Go libres.",
     "series": {
       "every": "week",
       "pattern": "https://theweekinchess.com/zips/twic%1g.zip",
@@ -356,14 +371,14 @@
     "category": "Grandes bases",
     "title": "Lichess Élite — novembre 2025",
     "version": "2025-11",
-    "license": "Lichess Elite Database (nikonoel) : parties de Lichess, domaine public (CC0).",
+    "license": "Parties de Lichess (nikonoel), domaine public (CC0).",
     "source": "https://database.nikonoel.fr/",
     "url": "https://database.nikonoel.fr/lichess_elite_2025-11.zip",
     "approxBytes": 80347217,
     "bytes": 0,
     "sha256": "",
     "format": "zip",
-    "description": "Les parties en ligne des joueurs de Lichess classés 2400 et plus (adversaire 2200 et plus), hors bullet. Un mois complet : plusieurs centaines de milliers de parties."
+    "description": "Les parties en ligne des joueurs Lichess classés 2400 et plus, hors bullet. Un mois complet : plusieurs centaines de milliers de parties."
   },
   {
     "id": "lichess-elite-2025-autumn",
@@ -371,7 +386,7 @@
     "category": "Grandes bases",
     "title": "Lichess Élite — automne 2025",
     "version": "2025-11",
-    "license": "Lichess Elite Database (nikonoel) : parties de Lichess, domaine public (CC0).",
+    "license": "Parties de Lichess (nikonoel), domaine public (CC0).",
     "source": "https://database.nikonoel.fr/",
     "urls": [
       "https://database.nikonoel.fr/lichess_elite_2025-09.zip",
@@ -382,7 +397,7 @@
     "bytes": 0,
     "sha256": "",
     "format": "zip",
-    "description": "Septembre, octobre et novembre 2025 de la base élite de Lichess, en un seul import. Prévoir plusieurs heures et une dizaine de gigaoctets.",
+    "description": "Septembre, octobre et novembre 2025 en un seul import. Prévoir plusieurs heures et 10 Go libres.",
     "url": "https://database.nikonoel.fr/lichess_elite_2025-09.zip"
   },
   {
@@ -391,13 +406,13 @@
     "category": "Grandes bases",
     "title": "Lumbra’s GigaBase",
     "version": "2026-12",
-    "license": "CC BY-NC 4.0 : usage non commercial, l’accord de licence se donne sur le site.",
+    "license": "CC BY-NC 4.0 : usage non commercial, l’accord se donne sur le site.",
     "source": "https://lumbrasgigabase.com/en/download-in-pgn-format-en/",
     "url": "https://lumbrasgigabase.com/en/download-in-pgn-format-en/",
     "bytes": 0,
     "sha256": "",
     "format": "7z",
-    "description": "La plus grande base OTB gratuite (plus de 10 millions de parties), découpée par période ou par niveau (« OTB Elite – ELO > 2400 », « OTB 2025 »…). Son site demande d’accepter la licence avant chaque téléchargement : ouvrez la page, téléchargez l’archive .7z, puis importez-la ici telle quelle."
+    "description": "La plus grande base gratuite sur échiquier, plus de 10 millions de parties. Son site demande d’accepter la licence : ouvrez la page, téléchargez l’archive .7z, puis importez-la ici telle quelle."
   },
   {
     "id": "broadcast-{year}",
@@ -410,7 +425,7 @@
     "bytes": 0,
     "sha256": "",
     "format": "pgn.zst",
-    "description": "Les parties sur échiquier retransmises en {year} : opens FIDE, championnats, ligues et matchs, du mois {first} au mois {last}.",
+    "description": "Les parties sur échiquier retransmises de {first} à {last} : opens FIDE, championnats, ligues et matchs.",
     "series": {
       "every": "month",
       "pattern": "https://database.lichess.org/broadcast/lichess_db_broadcast_%1.pgn.zst",
@@ -430,14 +445,14 @@
     "id": "twic-{year}",
     "kind": "database",
     "category": "Bases par année",
-    "title": "TWIC — année {year}",
+    "title": "TWIC — {year}",
     "version": "",
-    "license": "TWIC — The Week in Chess, Mark Crowther : téléchargement gratuit, usage personnel.",
+    "license": "TWIC, The Week in Chess, Mark Crowther : téléchargement gratuit, usage personnel.",
     "source": "https://theweekinchess.com/twic",
     "bytes": 0,
     "sha256": "",
     "format": "zip",
-    "description": "Les numéros de {year} ({first} à {last}) : environ {games} parties OTB.",
+    "description": "Les parties sur échiquier de chaque semaine, dans le monde entier, numéros {first} à {last} : environ {games} parties.",
     "series": {
       "every": "week",
       "pattern": "https://theweekinchess.com/zips/twic%1g.zip",
@@ -457,14 +472,14 @@
     "id": "lichess-elite-{year}",
     "kind": "database",
     "category": "Bases par année",
-    "title": "Lichess Élite — année {year}",
+    "title": "Lichess Élite — {year}",
     "version": "",
-    "license": "Lichess Elite Database (nikonoel) : parties de Lichess, domaine public (CC0).",
+    "license": "Parties de Lichess (nikonoel), domaine public (CC0).",
     "source": "https://database.nikonoel.fr/",
     "bytes": 0,
     "sha256": "",
     "format": "zip",
-    "description": "Les parties en ligne des joueurs de Lichess classés 2400 et plus (adversaire 2200 et plus), hors bullet, de {first} à {last}. Une base très volumineuse.",
+    "description": "Les parties en ligne des joueurs Lichess classés 2400 et plus, hors bullet, de {first} à {last}. Base très volumineuse.",
     "series": {
       "every": "month",
       "pattern": "https://database.nikonoel.fr/lichess_elite_%1.zip",
@@ -487,13 +502,13 @@
     "category": "Champions du monde",
     "title": "Wilhelm Steinitz",
     "version": "2026-12",
-    "license": "Téléchargement gratuit ; licence de redistribution non précisée par PGN Mentor.",
+    "license": "Téléchargement gratuit ; PGN Mentor ne précise pas de licence de redistribution.",
     "source": "https://www.pgnmentor.com/files.html",
     "url": "https://www.pgnmentor.com/players/Steinitz.zip",
     "bytes": 0,
     "sha256": "",
     "format": "zip",
-    "description": "Collection PGN Mentor · champion du monde classique. La collection peut être incomplète."
+    "description": "Collection PGN Mentor · champion du monde classique. Elle peut être incomplète."
   },
   {
     "id": "pgnmentor-lasker",
@@ -501,13 +516,13 @@
     "category": "Champions du monde",
     "title": "Emanuel Lasker",
     "version": "2026-12",
-    "license": "Téléchargement gratuit ; licence de redistribution non précisée par PGN Mentor.",
+    "license": "Téléchargement gratuit ; PGN Mentor ne précise pas de licence de redistribution.",
     "source": "https://www.pgnmentor.com/files.html",
     "url": "https://www.pgnmentor.com/players/Lasker.zip",
     "bytes": 0,
     "sha256": "",
     "format": "zip",
-    "description": "Collection PGN Mentor · champion du monde classique. La collection peut être incomplète."
+    "description": "Collection PGN Mentor · champion du monde classique. Elle peut être incomplète."
   },
   {
     "id": "pgnmentor-capablanca",
@@ -515,13 +530,13 @@
     "category": "Champions du monde",
     "title": "José Raúl Capablanca",
     "version": "2026-12",
-    "license": "Téléchargement gratuit ; licence de redistribution non précisée par PGN Mentor.",
+    "license": "Téléchargement gratuit ; PGN Mentor ne précise pas de licence de redistribution.",
     "source": "https://www.pgnmentor.com/files.html",
     "url": "https://www.pgnmentor.com/players/Capablanca.zip",
     "bytes": 0,
     "sha256": "",
     "format": "zip",
-    "description": "Collection PGN Mentor · champion du monde classique. La collection peut être incomplète."
+    "description": "Collection PGN Mentor · champion du monde classique. Elle peut être incomplète."
   },
   {
     "id": "pgnmentor-alekhine",
@@ -529,13 +544,13 @@
     "category": "Champions du monde",
     "title": "Alexander Alekhine",
     "version": "2026-12",
-    "license": "Téléchargement gratuit ; licence de redistribution non précisée par PGN Mentor.",
+    "license": "Téléchargement gratuit ; PGN Mentor ne précise pas de licence de redistribution.",
     "source": "https://www.pgnmentor.com/files.html",
     "url": "https://www.pgnmentor.com/players/Alekhine.zip",
     "bytes": 0,
     "sha256": "",
     "format": "zip",
-    "description": "Collection PGN Mentor · champion du monde classique. La collection peut être incomplète."
+    "description": "Collection PGN Mentor · champion du monde classique. Elle peut être incomplète."
   },
   {
     "id": "pgnmentor-euwe",
@@ -543,13 +558,13 @@
     "category": "Champions du monde",
     "title": "Max Euwe",
     "version": "2026-12",
-    "license": "Téléchargement gratuit ; licence de redistribution non précisée par PGN Mentor.",
+    "license": "Téléchargement gratuit ; PGN Mentor ne précise pas de licence de redistribution.",
     "source": "https://www.pgnmentor.com/files.html",
     "url": "https://www.pgnmentor.com/players/Euwe.zip",
     "bytes": 0,
     "sha256": "",
     "format": "zip",
-    "description": "Collection PGN Mentor · champion du monde classique. La collection peut être incomplète."
+    "description": "Collection PGN Mentor · champion du monde classique. Elle peut être incomplète."
   },
   {
     "id": "pgnmentor-botvinnik",
@@ -557,13 +572,13 @@
     "category": "Champions du monde",
     "title": "Mikhail Botvinnik",
     "version": "2026-12",
-    "license": "Téléchargement gratuit ; licence de redistribution non précisée par PGN Mentor.",
+    "license": "Téléchargement gratuit ; PGN Mentor ne précise pas de licence de redistribution.",
     "source": "https://www.pgnmentor.com/files.html",
     "url": "https://www.pgnmentor.com/players/Botvinnik.zip",
     "bytes": 0,
     "sha256": "",
     "format": "zip",
-    "description": "Collection PGN Mentor · champion du monde classique. La collection peut être incomplète."
+    "description": "Collection PGN Mentor · champion du monde classique. Elle peut être incomplète."
   },
   {
     "id": "pgnmentor-smyslov",
@@ -571,13 +586,13 @@
     "category": "Champions du monde",
     "title": "Vassily Smyslov",
     "version": "2026-12",
-    "license": "Téléchargement gratuit ; licence de redistribution non précisée par PGN Mentor.",
+    "license": "Téléchargement gratuit ; PGN Mentor ne précise pas de licence de redistribution.",
     "source": "https://www.pgnmentor.com/files.html",
     "url": "https://www.pgnmentor.com/players/Smyslov.zip",
     "bytes": 0,
     "sha256": "",
     "format": "zip",
-    "description": "Collection PGN Mentor · champion du monde classique. La collection peut être incomplète."
+    "description": "Collection PGN Mentor · champion du monde classique. Elle peut être incomplète."
   },
   {
     "id": "pgnmentor-tal",
@@ -585,13 +600,13 @@
     "category": "Champions du monde",
     "title": "Mikhail Tal",
     "version": "2026-12",
-    "license": "Téléchargement gratuit ; licence de redistribution non précisée par PGN Mentor.",
+    "license": "Téléchargement gratuit ; PGN Mentor ne précise pas de licence de redistribution.",
     "source": "https://www.pgnmentor.com/files.html",
     "url": "https://www.pgnmentor.com/players/Tal.zip",
     "bytes": 0,
     "sha256": "",
     "format": "zip",
-    "description": "Collection PGN Mentor · champion du monde classique. La collection peut être incomplète."
+    "description": "Collection PGN Mentor · champion du monde classique. Elle peut être incomplète."
   },
   {
     "id": "pgnmentor-petrosian",
@@ -599,13 +614,13 @@
     "category": "Champions du monde",
     "title": "Tigran Petrosian",
     "version": "2026-12",
-    "license": "Téléchargement gratuit ; licence de redistribution non précisée par PGN Mentor.",
+    "license": "Téléchargement gratuit ; PGN Mentor ne précise pas de licence de redistribution.",
     "source": "https://www.pgnmentor.com/files.html",
     "url": "https://www.pgnmentor.com/players/Petrosian.zip",
     "bytes": 0,
     "sha256": "",
     "format": "zip",
-    "description": "Collection PGN Mentor · champion du monde classique. La collection peut être incomplète."
+    "description": "Collection PGN Mentor · champion du monde classique. Elle peut être incomplète."
   },
   {
     "id": "pgnmentor-spassky",
@@ -613,13 +628,13 @@
     "category": "Champions du monde",
     "title": "Boris Spassky",
     "version": "2026-12",
-    "license": "Téléchargement gratuit ; licence de redistribution non précisée par PGN Mentor.",
+    "license": "Téléchargement gratuit ; PGN Mentor ne précise pas de licence de redistribution.",
     "source": "https://www.pgnmentor.com/files.html",
     "url": "https://www.pgnmentor.com/players/Spassky.zip",
     "bytes": 0,
     "sha256": "",
     "format": "zip",
-    "description": "Collection PGN Mentor · champion du monde classique. La collection peut être incomplète."
+    "description": "Collection PGN Mentor · champion du monde classique. Elle peut être incomplète."
   },
   {
     "id": "pgnmentor-fischer",
@@ -627,13 +642,13 @@
     "category": "Champions du monde",
     "title": "Bobby Fischer",
     "version": "2026-12",
-    "license": "Téléchargement gratuit ; licence de redistribution non précisée par PGN Mentor.",
+    "license": "Téléchargement gratuit ; PGN Mentor ne précise pas de licence de redistribution.",
     "source": "https://www.pgnmentor.com/files.html",
     "url": "https://www.pgnmentor.com/players/Fischer.zip",
     "bytes": 0,
     "sha256": "",
     "format": "zip",
-    "description": "Collection PGN Mentor · champion du monde classique. La collection peut être incomplète."
+    "description": "Collection PGN Mentor · champion du monde classique. Elle peut être incomplète."
   },
   {
     "id": "pgnmentor-karpov",
@@ -641,13 +656,13 @@
     "category": "Champions du monde",
     "title": "Anatoly Karpov",
     "version": "2026-12",
-    "license": "Téléchargement gratuit ; licence de redistribution non précisée par PGN Mentor.",
+    "license": "Téléchargement gratuit ; PGN Mentor ne précise pas de licence de redistribution.",
     "source": "https://www.pgnmentor.com/files.html",
     "url": "https://www.pgnmentor.com/players/Karpov.zip",
     "bytes": 0,
     "sha256": "",
     "format": "zip",
-    "description": "Collection PGN Mentor · champion du monde classique. La collection peut être incomplète."
+    "description": "Collection PGN Mentor · champion du monde classique. Elle peut être incomplète."
   },
   {
     "id": "pgnmentor-kasparov",
@@ -655,13 +670,13 @@
     "category": "Champions du monde",
     "title": "Garry Kasparov",
     "version": "2026-12",
-    "license": "Téléchargement gratuit ; licence de redistribution non précisée par PGN Mentor.",
+    "license": "Téléchargement gratuit ; PGN Mentor ne précise pas de licence de redistribution.",
     "source": "https://www.pgnmentor.com/files.html",
     "url": "https://www.pgnmentor.com/players/Kasparov.zip",
     "bytes": 0,
     "sha256": "",
     "format": "zip",
-    "description": "Collection PGN Mentor · champion du monde classique. La collection peut être incomplète."
+    "description": "Collection PGN Mentor · champion du monde classique. Elle peut être incomplète."
   },
   {
     "id": "pgnmentor-kramnik",
@@ -669,13 +684,13 @@
     "category": "Champions du monde",
     "title": "Vladimir Kramnik",
     "version": "2026-12",
-    "license": "Téléchargement gratuit ; licence de redistribution non précisée par PGN Mentor.",
+    "license": "Téléchargement gratuit ; PGN Mentor ne précise pas de licence de redistribution.",
     "source": "https://www.pgnmentor.com/files.html",
     "url": "https://www.pgnmentor.com/players/Kramnik.zip",
     "bytes": 0,
     "sha256": "",
     "format": "zip",
-    "description": "Collection PGN Mentor · champion du monde classique. La collection peut être incomplète."
+    "description": "Collection PGN Mentor · champion du monde classique. Elle peut être incomplète."
   },
   {
     "id": "pgnmentor-anand",
@@ -683,13 +698,13 @@
     "category": "Champions du monde",
     "title": "Viswanathan Anand",
     "version": "2026-12",
-    "license": "Téléchargement gratuit ; licence de redistribution non précisée par PGN Mentor.",
+    "license": "Téléchargement gratuit ; PGN Mentor ne précise pas de licence de redistribution.",
     "source": "https://www.pgnmentor.com/files.html",
     "url": "https://www.pgnmentor.com/players/Anand.zip",
     "bytes": 0,
     "sha256": "",
     "format": "zip",
-    "description": "Collection PGN Mentor · champion du monde classique. La collection peut être incomplète."
+    "description": "Collection PGN Mentor · champion du monde classique. Elle peut être incomplète."
   },
   {
     "id": "pgnmentor-carlsen",
@@ -697,13 +712,13 @@
     "category": "Champions du monde",
     "title": "Magnus Carlsen",
     "version": "2026-12",
-    "license": "Téléchargement gratuit ; licence de redistribution non précisée par PGN Mentor.",
+    "license": "Téléchargement gratuit ; PGN Mentor ne précise pas de licence de redistribution.",
     "source": "https://www.pgnmentor.com/files.html",
     "url": "https://www.pgnmentor.com/players/Carlsen.zip",
     "bytes": 0,
     "sha256": "",
     "format": "zip",
-    "description": "Collection PGN Mentor · champion du monde classique. La collection peut être incomplète."
+    "description": "Collection PGN Mentor · champion du monde classique. Elle peut être incomplète."
   },
   {
     "id": "pgnmentor-ding",
@@ -711,13 +726,13 @@
     "category": "Champions du monde",
     "title": "Ding Liren",
     "version": "2026-12",
-    "license": "Téléchargement gratuit ; licence de redistribution non précisée par PGN Mentor.",
+    "license": "Téléchargement gratuit ; PGN Mentor ne précise pas de licence de redistribution.",
     "source": "https://www.pgnmentor.com/files.html",
     "url": "https://www.pgnmentor.com/players/Ding.zip",
     "bytes": 0,
     "sha256": "",
     "format": "zip",
-    "description": "Collection PGN Mentor · champion du monde classique. La collection peut être incomplète."
+    "description": "Collection PGN Mentor · champion du monde classique. Elle peut être incomplète."
   },
   {
     "id": "pgnmentor-gukesh",
@@ -725,13 +740,13 @@
     "category": "Champions du monde",
     "title": "Gukesh D",
     "version": "2026-12",
-    "license": "Téléchargement gratuit ; licence de redistribution non précisée par PGN Mentor.",
+    "license": "Téléchargement gratuit ; PGN Mentor ne précise pas de licence de redistribution.",
     "source": "https://www.pgnmentor.com/files.html",
     "url": "https://www.pgnmentor.com/players/Gukesh.zip",
     "bytes": 0,
     "sha256": "",
     "format": "zip",
-    "description": "Collection PGN Mentor · champion du monde classique. La collection peut être incomplète."
+    "description": "Collection PGN Mentor · champion du monde classique. Elle peut être incomplète."
   },
   {
     "id": "pgnmentor-sindarov",
@@ -739,13 +754,13 @@
     "category": "Champions du monde",
     "title": "Javokhir Sindarov",
     "version": "2026-12",
-    "license": "Téléchargement gratuit ; licence de redistribution non précisée par PGN Mentor.",
+    "license": "Téléchargement gratuit ; PGN Mentor ne précise pas de licence de redistribution.",
     "source": "https://www.pgnmentor.com/files.html",
     "url": "https://www.pgnmentor.com/players/Sindarov.zip",
     "bytes": 0,
     "sha256": "",
     "format": "zip",
-    "description": "Collection PGN Mentor · champion du monde classique (2026). La collection peut être incomplète."
+    "description": "Collection PGN Mentor · champion du monde classique. Elle peut être incomplète."
   },
   {
     "id": "pgnmentor-khalifman",
@@ -753,13 +768,13 @@
     "category": "Champions du monde",
     "title": "Alexander Khalifman",
     "version": "2026-12",
-    "license": "Téléchargement gratuit ; licence de redistribution non précisée par PGN Mentor.",
+    "license": "Téléchargement gratuit ; PGN Mentor ne précise pas de licence de redistribution.",
     "source": "https://www.pgnmentor.com/files.html",
     "url": "https://www.pgnmentor.com/players/Khalifman.zip",
     "bytes": 0,
     "sha256": "",
     "format": "zip",
-    "description": "Collection PGN Mentor · champion du monde FIDE durant la période du titre scindé."
+    "description": "Collection PGN Mentor · champion du monde FIDE pendant la scission du titre."
   },
   {
     "id": "pgnmentor-ponomariov",
@@ -767,13 +782,13 @@
     "category": "Champions du monde",
     "title": "Ruslan Ponomariov",
     "version": "2026-12",
-    "license": "Téléchargement gratuit ; licence de redistribution non précisée par PGN Mentor.",
+    "license": "Téléchargement gratuit ; PGN Mentor ne précise pas de licence de redistribution.",
     "source": "https://www.pgnmentor.com/files.html",
     "url": "https://www.pgnmentor.com/players/Ponomariov.zip",
     "bytes": 0,
     "sha256": "",
     "format": "zip",
-    "description": "Collection PGN Mentor · champion du monde FIDE durant la période du titre scindé."
+    "description": "Collection PGN Mentor · champion du monde FIDE pendant la scission du titre."
   },
   {
     "id": "pgnmentor-kasimdzhanov",
@@ -781,13 +796,13 @@
     "category": "Champions du monde",
     "title": "Rustam Kasimdzhanov",
     "version": "2026-12",
-    "license": "Téléchargement gratuit ; licence de redistribution non précisée par PGN Mentor.",
+    "license": "Téléchargement gratuit ; PGN Mentor ne précise pas de licence de redistribution.",
     "source": "https://www.pgnmentor.com/files.html",
     "url": "https://www.pgnmentor.com/players/Kasimdzhanov.zip",
     "bytes": 0,
     "sha256": "",
     "format": "zip",
-    "description": "Collection PGN Mentor · champion du monde FIDE durant la période du titre scindé."
+    "description": "Collection PGN Mentor · champion du monde FIDE pendant la scission du titre."
   },
   {
     "id": "pgnmentor-topalov",
@@ -795,13 +810,13 @@
     "category": "Champions du monde",
     "title": "Veselin Topalov",
     "version": "2026-12",
-    "license": "Téléchargement gratuit ; licence de redistribution non précisée par PGN Mentor.",
+    "license": "Téléchargement gratuit ; PGN Mentor ne précise pas de licence de redistribution.",
     "source": "https://www.pgnmentor.com/files.html",
     "url": "https://www.pgnmentor.com/players/Topalov.zip",
     "bytes": 0,
     "sha256": "",
     "format": "zip",
-    "description": "Collection PGN Mentor · champion du monde FIDE durant la période du titre scindé."
+    "description": "Collection PGN Mentor · champion du monde FIDE pendant la scission du titre."
   },
   {
     "id": "pgnmentor-gaprindashvili",
@@ -809,13 +824,13 @@
     "category": "Championnes du monde",
     "title": "Nona Gaprindashvili",
     "version": "2026-12",
-    "license": "Téléchargement gratuit ; licence de redistribution non précisée par PGN Mentor.",
+    "license": "Téléchargement gratuit ; PGN Mentor ne précise pas de licence de redistribution.",
     "source": "https://www.pgnmentor.com/files.html",
     "url": "https://www.pgnmentor.com/players/Gaprindashvili.zip",
     "bytes": 0,
     "sha256": "",
     "format": "zip",
-    "description": "Collection PGN Mentor · certaines championnes ne sont pas disponibles chez ce fournisseur."
+    "description": "Collection PGN Mentor · championne du monde. Elle peut être incomplète."
   },
   {
     "id": "pgnmentor-chiburdanidze",
@@ -823,13 +838,13 @@
     "category": "Championnes du monde",
     "title": "Maia Chiburdanidze",
     "version": "2026-12",
-    "license": "Téléchargement gratuit ; licence de redistribution non précisée par PGN Mentor.",
+    "license": "Téléchargement gratuit ; PGN Mentor ne précise pas de licence de redistribution.",
     "source": "https://www.pgnmentor.com/files.html",
     "url": "https://www.pgnmentor.com/players/Chiburdanidze.zip",
     "bytes": 0,
     "sha256": "",
     "format": "zip",
-    "description": "Collection PGN Mentor · certaines championnes ne sont pas disponibles chez ce fournisseur."
+    "description": "Collection PGN Mentor · championne du monde. Elle peut être incomplète."
   },
   {
     "id": "pgnmentor-polgarz",
@@ -837,13 +852,13 @@
     "category": "Championnes du monde",
     "title": "Susan Polgar",
     "version": "2026-12",
-    "license": "Téléchargement gratuit ; licence de redistribution non précisée par PGN Mentor.",
+    "license": "Téléchargement gratuit ; PGN Mentor ne précise pas de licence de redistribution.",
     "source": "https://www.pgnmentor.com/files.html",
     "url": "https://www.pgnmentor.com/players/PolgarZ.zip",
     "bytes": 0,
     "sha256": "",
     "format": "zip",
-    "description": "Collection PGN Mentor · certaines championnes ne sont pas disponibles chez ce fournisseur."
+    "description": "Collection PGN Mentor · championne du monde. Elle peut être incomplète."
   },
   {
     "id": "pgnmentor-xie",
@@ -851,13 +866,13 @@
     "category": "Championnes du monde",
     "title": "Xie Jun",
     "version": "2026-12",
-    "license": "Téléchargement gratuit ; licence de redistribution non précisée par PGN Mentor.",
+    "license": "Téléchargement gratuit ; PGN Mentor ne précise pas de licence de redistribution.",
     "source": "https://www.pgnmentor.com/files.html",
     "url": "https://www.pgnmentor.com/players/Xie.zip",
     "bytes": 0,
     "sha256": "",
     "format": "zip",
-    "description": "Collection PGN Mentor · certaines championnes ne sont pas disponibles chez ce fournisseur."
+    "description": "Collection PGN Mentor · championne du monde. Elle peut être incomplète."
   },
   {
     "id": "pgnmentor-zhu",
@@ -865,13 +880,13 @@
     "category": "Championnes du monde",
     "title": "Zhu Chen",
     "version": "2026-12",
-    "license": "Téléchargement gratuit ; licence de redistribution non précisée par PGN Mentor.",
+    "license": "Téléchargement gratuit ; PGN Mentor ne précise pas de licence de redistribution.",
     "source": "https://www.pgnmentor.com/files.html",
     "url": "https://www.pgnmentor.com/players/Zhu.zip",
     "bytes": 0,
     "sha256": "",
     "format": "zip",
-    "description": "Collection PGN Mentor · certaines championnes ne sont pas disponibles chez ce fournisseur."
+    "description": "Collection PGN Mentor · championne du monde. Elle peut être incomplète."
   },
   {
     "id": "pgnmentor-stefanova",
@@ -879,13 +894,13 @@
     "category": "Championnes du monde",
     "title": "Antoaneta Stefanova",
     "version": "2026-12",
-    "license": "Téléchargement gratuit ; licence de redistribution non précisée par PGN Mentor.",
+    "license": "Téléchargement gratuit ; PGN Mentor ne précise pas de licence de redistribution.",
     "source": "https://www.pgnmentor.com/files.html",
     "url": "https://www.pgnmentor.com/players/Stefanova.zip",
     "bytes": 0,
     "sha256": "",
     "format": "zip",
-    "description": "Collection PGN Mentor · certaines championnes ne sont pas disponibles chez ce fournisseur."
+    "description": "Collection PGN Mentor · championne du monde. Elle peut être incomplète."
   },
   {
     "id": "pgnmentor-kosteniuk",
@@ -893,13 +908,13 @@
     "category": "Championnes du monde",
     "title": "Alexandra Kosteniuk",
     "version": "2026-12",
-    "license": "Téléchargement gratuit ; licence de redistribution non précisée par PGN Mentor.",
+    "license": "Téléchargement gratuit ; PGN Mentor ne précise pas de licence de redistribution.",
     "source": "https://www.pgnmentor.com/files.html",
     "url": "https://www.pgnmentor.com/players/Kosteniuk.zip",
     "bytes": 0,
     "sha256": "",
     "format": "zip",
-    "description": "Collection PGN Mentor · certaines championnes ne sont pas disponibles chez ce fournisseur."
+    "description": "Collection PGN Mentor · championne du monde. Elle peut être incomplète."
   },
   {
     "id": "pgnmentor-hou",
@@ -907,103 +922,121 @@
     "category": "Championnes du monde",
     "title": "Hou Yifan",
     "version": "2026-12",
-    "license": "Téléchargement gratuit ; licence de redistribution non précisée par PGN Mentor.",
+    "license": "Téléchargement gratuit ; PGN Mentor ne précise pas de licence de redistribution.",
     "source": "https://www.pgnmentor.com/files.html",
     "url": "https://www.pgnmentor.com/players/Hou.zip",
     "bytes": 0,
     "sha256": "",
     "format": "zip",
-    "description": "Collection PGN Mentor · certaines championnes ne sont pas disponibles chez ce fournisseur."
+    "description": "Collection PGN Mentor · championne du monde. Elle peut être incomplète."
   },
   {
     "id": "pgnmentor-worldchamp1886",
     "kind": "database",
     "category": "Histoire",
-    "title": "Championnat du monde 1886",
+    "title": "Championnat du monde {year}",
     "version": "2026-12",
-    "license": "Téléchargement gratuit ; licence de redistribution non précisée par PGN Mentor.",
+    "license": "Téléchargement gratuit ; PGN Mentor ne précise pas de licence de redistribution.",
     "source": "https://www.pgnmentor.com/files.html",
     "url": "https://www.pgnmentor.com/events/WorldChamp1886.pgn",
     "bytes": 0,
     "sha256": "",
     "format": "pgn",
-    "description": "Match du championnat du monde · PGN Mentor."
+    "description": "Match du championnat du monde · PGN Mentor.",
+    "words": {
+      "year": "1886"
+    }
   },
   {
     "id": "pgnmentor-worldchamp1927",
     "kind": "database",
     "category": "Histoire",
-    "title": "Championnat du monde 1927",
+    "title": "Championnat du monde {year}",
     "version": "2026-12",
-    "license": "Téléchargement gratuit ; licence de redistribution non précisée par PGN Mentor.",
+    "license": "Téléchargement gratuit ; PGN Mentor ne précise pas de licence de redistribution.",
     "source": "https://www.pgnmentor.com/files.html",
     "url": "https://www.pgnmentor.com/events/WorldChamp1927.pgn",
     "bytes": 0,
     "sha256": "",
     "format": "pgn",
-    "description": "Match du championnat du monde · PGN Mentor."
+    "description": "Match du championnat du monde · PGN Mentor.",
+    "words": {
+      "year": "1927"
+    }
   },
   {
     "id": "pgnmentor-worldchamp1972",
     "kind": "database",
     "category": "Histoire",
-    "title": "Championnat du monde 1972",
+    "title": "Championnat du monde {year}",
     "version": "2026-12",
-    "license": "Téléchargement gratuit ; licence de redistribution non précisée par PGN Mentor.",
+    "license": "Téléchargement gratuit ; PGN Mentor ne précise pas de licence de redistribution.",
     "source": "https://www.pgnmentor.com/files.html",
     "url": "https://www.pgnmentor.com/events/WorldChamp1972.pgn",
     "bytes": 0,
     "sha256": "",
     "format": "pgn",
-    "description": "Match du championnat du monde · PGN Mentor."
+    "description": "Match du championnat du monde · PGN Mentor.",
+    "words": {
+      "year": "1972"
+    }
   },
   {
     "id": "pgnmentor-worldchamp1985",
     "kind": "database",
     "category": "Histoire",
-    "title": "Championnat du monde 1985",
+    "title": "Championnat du monde {year}",
     "version": "2026-12",
-    "license": "Téléchargement gratuit ; licence de redistribution non précisée par PGN Mentor.",
+    "license": "Téléchargement gratuit ; PGN Mentor ne précise pas de licence de redistribution.",
     "source": "https://www.pgnmentor.com/files.html",
     "url": "https://www.pgnmentor.com/events/WorldChamp1985.pgn",
     "bytes": 0,
     "sha256": "",
     "format": "pgn",
-    "description": "Match du championnat du monde · PGN Mentor."
+    "description": "Match du championnat du monde · PGN Mentor.",
+    "words": {
+      "year": "1985"
+    }
   },
   {
     "id": "pgnmentor-worldchamp2023",
     "kind": "database",
     "category": "Histoire",
-    "title": "Championnat du monde 2023",
+    "title": "Championnat du monde {year}",
     "version": "2026-12",
-    "license": "Téléchargement gratuit ; licence de redistribution non précisée par PGN Mentor.",
+    "license": "Téléchargement gratuit ; PGN Mentor ne précise pas de licence de redistribution.",
     "source": "https://www.pgnmentor.com/files.html",
     "url": "https://www.pgnmentor.com/events/WorldChamp2023.pgn",
     "bytes": 0,
     "sha256": "",
     "format": "pgn",
-    "description": "Match du championnat du monde · PGN Mentor."
+    "description": "Match du championnat du monde · PGN Mentor.",
+    "words": {
+      "year": "2023"
+    }
   },
   {
     "id": "pgnmentor-worldchamp2024",
     "kind": "database",
     "category": "Histoire",
-    "title": "Championnat du monde 2024",
+    "title": "Championnat du monde {year}",
     "version": "2026-12",
-    "license": "Téléchargement gratuit ; licence de redistribution non précisée par PGN Mentor.",
+    "license": "Téléchargement gratuit ; PGN Mentor ne précise pas de licence de redistribution.",
     "source": "https://www.pgnmentor.com/files.html",
     "url": "https://www.pgnmentor.com/events/WorldChamp2024.pgn",
     "bytes": 0,
     "sha256": "",
     "format": "pgn",
-    "description": "Match du championnat du monde · PGN Mentor."
+    "description": "Match du championnat du monde · PGN Mentor.",
+    "words": {
+      "year": "2024"
+    }
   },
   {
     "id": "lichess-worldchamp2026",
     "kind": "database",
     "category": "Histoire",
-    "title": "Championnat du monde 2026",
+    "title": "Championnat du monde {year}",
     "version": "2026-12",
     "license": "Lichess, retransmissions de tournois : CC BY-SA 4.0 (citer Lichess, partager à l’identique).",
     "source": "https://lichess.org/broadcast/fide-world-chess-championship-2026",
@@ -1026,7 +1059,10 @@
     "bytes": 0,
     "sha256": "",
     "format": "pgn",
-    "description": "Gukesh – Sindarov, Genève : Sindarov l’emporte 7,5–5,5 en 13 parties · retransmission Lichess."
+    "description": "Gukesh – Sindarov, Genève, 13 parties · retransmission Lichess.",
+    "words": {
+      "year": "2026"
+    }
   },
   {
     "id": "pgnmentor-frenchadvance",
@@ -1034,13 +1070,13 @@
     "category": "Ouvertures",
     "title": "Française — variante d’avance",
     "version": "2026-12",
-    "license": "Téléchargement gratuit ; licence de redistribution non précisée par PGN Mentor.",
+    "license": "Téléchargement gratuit ; PGN Mentor ne précise pas de licence de redistribution.",
     "source": "https://www.pgnmentor.com/files.html",
     "url": "https://www.pgnmentor.com/openings/FrenchAdvance.zip",
     "bytes": 0,
     "sha256": "",
     "format": "zip",
-    "description": "Sélection thématique PGN Mentor. Filtrez ensuite par joueur, ECO, date ou position."
+    "description": "Sélection thématique PGN Mentor, à filtrer ensuite par joueur, code ECO ou date."
   },
   {
     "id": "pgnmentor-caro-kannclassic",
@@ -1048,13 +1084,13 @@
     "category": "Ouvertures",
     "title": "Caro-Kann classique",
     "version": "2026-12",
-    "license": "Téléchargement gratuit ; licence de redistribution non précisée par PGN Mentor.",
+    "license": "Téléchargement gratuit ; PGN Mentor ne précise pas de licence de redistribution.",
     "source": "https://www.pgnmentor.com/files.html",
     "url": "https://www.pgnmentor.com/openings/Caro-KannClassic.zip",
     "bytes": 0,
     "sha256": "",
     "format": "zip",
-    "description": "Sélection thématique PGN Mentor. Filtrez ensuite par joueur, ECO, date ou position."
+    "description": "Sélection thématique PGN Mentor, à filtrer ensuite par joueur, code ECO ou date."
   },
   {
     "id": "pgnmentor-siciliannajdorf6be3",
@@ -1062,13 +1098,13 @@
     "category": "Ouvertures",
     "title": "Sicilienne Najdorf — 6.Fe3",
     "version": "2026-12",
-    "license": "Téléchargement gratuit ; licence de redistribution non précisée par PGN Mentor.",
+    "license": "Téléchargement gratuit ; PGN Mentor ne précise pas de licence de redistribution.",
     "source": "https://www.pgnmentor.com/files.html",
     "url": "https://www.pgnmentor.com/openings/SicilianNajdorf6Be3.zip",
     "bytes": 0,
     "sha256": "",
     "format": "zip",
-    "description": "Sélection thématique PGN Mentor. Filtrez ensuite par joueur, ECO, date ou position."
+    "description": "Sélection thématique PGN Mentor, à filtrer ensuite par joueur, code ECO ou date."
   },
   {
     "id": "pgnmentor-catalanopen",
@@ -1076,13 +1112,13 @@
     "category": "Ouvertures",
     "title": "Catalane ouverte",
     "version": "2026-12",
-    "license": "Téléchargement gratuit ; licence de redistribution non précisée par PGN Mentor.",
+    "license": "Téléchargement gratuit ; PGN Mentor ne précise pas de licence de redistribution.",
     "source": "https://www.pgnmentor.com/files.html",
     "url": "https://www.pgnmentor.com/openings/CatalanOpen.zip",
     "bytes": 0,
     "sha256": "",
     "format": "zip",
-    "description": "Sélection thématique PGN Mentor. Filtrez ensuite par joueur, ECO, date ou position."
+    "description": "Sélection thématique PGN Mentor, à filtrer ensuite par joueur, code ECO ou date."
   },
   {
     "id": "pgnmentor-qgdexchange",
@@ -1090,13 +1126,13 @@
     "category": "Ouvertures",
     "title": "Gambit dame refusé — échange",
     "version": "2026-12",
-    "license": "Téléchargement gratuit ; licence de redistribution non précisée par PGN Mentor.",
+    "license": "Téléchargement gratuit ; PGN Mentor ne précise pas de licence de redistribution.",
     "source": "https://www.pgnmentor.com/files.html",
     "url": "https://www.pgnmentor.com/openings/QGDExchange.zip",
     "bytes": 0,
     "sha256": "",
     "format": "zip",
-    "description": "Sélection thématique PGN Mentor. Filtrez ensuite par joueur, ECO, date ou position."
+    "description": "Sélection thématique PGN Mentor, à filtrer ensuite par joueur, code ECO ou date."
   },
   {
     "id": "pgnmentor-slavmain",
@@ -1104,13 +1140,27 @@
     "category": "Ouvertures",
     "title": "Défense slave — lignes principales",
     "version": "2026-12",
-    "license": "Téléchargement gratuit ; licence de redistribution non précisée par PGN Mentor.",
+    "license": "Téléchargement gratuit ; PGN Mentor ne précise pas de licence de redistribution.",
     "source": "https://www.pgnmentor.com/files.html",
     "url": "https://www.pgnmentor.com/openings/SlavMain.zip",
     "bytes": 0,
     "sha256": "",
     "format": "zip",
-    "description": "Sélection thématique PGN Mentor. Filtrez ensuite par joueur, ECO, date ou position."
+    "description": "Sélection thématique PGN Mentor, à filtrer ensuite par joueur, code ECO ou date."
   },
-  {"id": "lichess-puzzles", "kind": "puzzles", "category": "Problèmes", "title": "Problèmes Lichess — base complète", "version": "2026-12", "license": "Base de Lichess, domaine public (CC0).", "source": "https://database.lichess.org/#puzzles", "url": "https://database.lichess.org/lichess_db_puzzle.csv.zst", "approxBytes": 311006374, "bytes": 0, "sha256": "", "format": "csv.zst", "description": "Plus de cinq millions de problèmes notés, classés par thème et par ouverture. Un lot de dix mille est déjà inclus dans Trait64."}
+  {
+    "id": "lichess-puzzles",
+    "kind": "puzzles",
+    "category": "Problèmes",
+    "title": "Problèmes Lichess — base complète",
+    "version": "2026-12",
+    "license": "Base de Lichess, domaine public (CC0).",
+    "source": "https://database.lichess.org/#puzzles",
+    "url": "https://database.lichess.org/lichess_db_puzzle.csv.zst",
+    "approxBytes": 311006374,
+    "bytes": 0,
+    "sha256": "",
+    "format": "csv.zst",
+    "description": "Plus de cinq millions de problèmes notés, classés par thème et par ouverture. Un lot de dix mille est déjà inclus dans Trait64."
+  }
 ]

@@ -2500,6 +2500,8 @@ class Controller : public QObject {
     void receiveTogether(const QByteArray &packed);
     void applyTogether();
     // L'étude de la partie ouverte et ses chapitres, relus quand la partie ou la base change.
+    void queueReviews(int depth, std::function<QVariantList(t64::Database &)> choose, std::function<void(int)> tell);
+    void startModelGame(const QVariantList &rows);
     void reviewNames(const QStringList &names, int depth, bool again = false, int most = 1000);
     QVariantMap studyNav_;
     qint64 studyHint_ = 0, navGame_ = -1;

@@ -161,7 +161,6 @@ QString Controller::renameEngine(const QString &key, const QString &name) {
             return tr("Ce moteur n’est plus là.");
         auto profile = engineSetup(key);
         profile["name"] = wanted;
-        found = int(list.size());
         list << profile;
     } else {
         auto profile = list[found].toMap();

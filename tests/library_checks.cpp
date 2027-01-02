@@ -105,6 +105,23 @@ void library(Controller &c, const QString &folder) {
     c.setTreePlies(depth);
     check(until([&] { return !c.busy() && c.treePlies() == depth; }), "And long again");
 
+    // Ces lectures se font hors du fil de la fenêtre : la réponse arrive après coup.
+    QSignalSpy told(&c, &Controller::message);
+    c.playModelGame();
+    check(until([&] { return !told.isEmpty(); }) && told.first().value(1).toBool(), "No strong player in these openings: it is said");
+    if (const auto engine = qEnvironmentVariable("T64_STOCKFISH"); !engine.isEmpty()) {
+        const auto before = c.preferences()["enginePath"];
+        c.setPreference("enginePath", engine);
+        c.reviewImported(8);
+        check(until([&] { return c.analysisQueue()->jobs().size() == 4; }), "The imported games wait for their review");
+        c.analysisQueue()->pauseAll();
+        check(until([&] { return std::ranges::none_of(c.analysisQueue()->jobs(), [](const QVariant &job) { return job.toMap()["status"] == "running"; }); }), "They can be paused");
+        for (const auto &job : c.analysisQueue()->jobs())
+            c.analysisQueue()->forget(job.toMap()["id"].toLongLong());
+        check(until([&] { return c.analysisQueue()->jobs().isEmpty(); }), "And can be forgotten");
+        c.setPreference("enginePath", before);
+    }
+
     c.undoImport();
     check(until([&] { return !c.busy() && c.undoableImport() == 0 && c.stats()["games"].toInt() == 0; }), "The import is undone");
     QTest::qWait(2500);

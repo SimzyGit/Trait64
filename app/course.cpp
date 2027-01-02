@@ -158,12 +158,21 @@ void Controller::pauseReviews(int days) {
 void Controller::playModelGame() {
     try {
         require(!busy_ && !trainingActive() && !playing_, "Terminez le traitement ou l’entraînement.");
-        auto rows = db_->modelGames(ownNames(), 36);
+        readSheet(19, [names = ownNames()](t64::Database &db) -> QVariantMap { return {{"games", db.modelGames(names, 36)}}; },
+                  [this](const QVariantMap &found) { startModelGame(found["games"].toList()); });
+    } catch (const std::exception &e) {
+        fail(e);
+    }
+}
+
+void Controller::startModelGame(const QVariantList &rows) {
+    try {
+        require(!busy_ && !trainingActive() && !playing_, "Terminez le traitement ou l’entraînement.");
         require(!rows.isEmpty(), "Aucune partie de fort joueur dans vos ouvertures : ajoutez une base de maîtres, et rattachez vos parties à un profil.");
         // Celles déjà devinées ne reviennent qu'une fois toutes les autres vues.
         auto seen = settings_.value("modelSeen").toStringList();
         QVariantList fresh;
-        for (const auto &row : std::as_const(rows))
+        for (const auto &row : rows)
             if (!seen.contains(row.toMap()["id"].toString()))
                 fresh << row;
         if (fresh.isEmpty())

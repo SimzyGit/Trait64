@@ -192,7 +192,7 @@ void Uci::start(const QString &executable, int threads, int hash, int multiPV, i
     options_.clear();
     clearLines();
     pending_ = false;
-    name_ = "Moteur UCI";
+    name_ = "UCI";
     state_ = Handshake;
     emit status("Connexion au moteur…");
     process_.setProgram(executable);

@@ -329,6 +329,14 @@ void dialogs(Controller &c) {
         auto *dialog = window->findChild<QObject *>(name);
         check(dialog && dialog->property("visible").toBool(), name);
         shot(name);
+        if (name == QLatin1String("extensionsDialog"))
+            for (const bool line : {false, true}) {
+                QVariantList rows;
+                for (int i = 0; i < 9; ++i)
+                    rows << QVariantMap{{"label", QString("B%1").arg(20 + 9 * i)}, {"value", line ? 1500 + 40 * i - 70 * (i % 3) : 40 - 6 * i}};
+                emit c.extensionAnswered("essai", {}, {{"title", "Parties par ouverture"}, {"line", line}, {"rows", rows}, {"low", line ? 1400 : -8}, {"high", line ? 1780 : 40}});
+                shot(line ? "courbe" : "barres");
+            }
         QMetaObject::invokeMethod(dialog, "close");
     }
     // Les angles morts d'un répertoire, d'après la bibliothèque.

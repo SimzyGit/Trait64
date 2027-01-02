@@ -1836,7 +1836,7 @@ ApplicationWindow {
     // La fenêtre sous un autre nom : « win: win » se lirait comme la propriété du panneau lui-même.
     readonly property var shell: win
     // Les boîtes de dialogue et outils de la fenêtre, pour les pages écrites dans leur propre fichier.
-    readonly property var parts: ({
+    readonly property var parts: ({problemDialog: problemDialog,
         accountsDialog: accountsDialog, advancedDialog: advancedDialog, analysisMenu: analysisMenu, appearanceDialog: appearanceDialog, askDialog: askDialog,
         autoplay: autoplay, baseReportDialog: baseReportDialog, baseTagsDialog: baseTagsDialog, bookmarksDialog: bookmarksDialog, bughouseDialog:
         bughouseDialog, chainDialog: chainDialog, cleanupDialog: cleanupDialog, collectionField: collectionField, compactDialog: compactDialog,

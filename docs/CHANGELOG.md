@@ -2,7 +2,7 @@
 
 ## À venir
 
-- **Mises à jour plus légères** : Trait64 reprend ce qu'il a déjà et ne télécharge que ce qui change, environ un tiers de l'AppImage d'une version à la suivante. Le fichier obtenu est vérifié comme un fichier entier.
+- **Mises à jour plus légères** : Trait64 reprend ce qu'il a déjà et ne télécharge que ce qui change, environ un tiers de l’AppImage, dès la version qui suivra celle-ci. Le fichier obtenu est vérifié comme un fichier entier.
 - **Signaler un problème** : un rapport écrit pour vous, à relire, sans noms, comptes ni dossiers ; GitHub s'ouvre avec, rien ne part tout seul.
 - **Grands imports** : chaque partie reçoit son code d'ouverture en entrant, au lieu d'être réécrite après coup.
 - **Extensions** : elles peuvent lire les parties de la bibliothèque et dessiner un graphique.
@@ -28,7 +28,7 @@
 - **Mon parcours** : ce qu'il faut savoir à son niveau, coché avec sa date, vos propres cours et la pause des révisions.
 - **Apprendre puis réciter** une ligne de répertoire ; les coups difficiles réunis ; 57 parties commentées dans les leçons.
 - **Positions à jouer** : cahier de finales, avantages à convertir, scénarios, avec votre record.
-- **Chercher comme on parle** : « mes défaites avec les Noirs depuis 2024 », en six langues ; recherches enchaînées ; recherches enregistrées avec leur nombre de parties.
+- **Chercher comme on parle** : « mes défaites avec les Noirs depuis 2024 », dans les quinze langues ; recherches enchaînées ; recherches enregistrées avec leur nombre de parties.
 - **Bases** : dossier surveillé, dernier import annulable, ménage guidé, portrait d'une base, longueur de l'arbre au choix.
 - **Interface** : quatre modes de travail, concentration (F9), recherche dans les réglages, images à partager.
 - **Capture d'écran** : plusieurs positions à la suite vers une étude, ou une liste de coups.
@@ -40,6 +40,8 @@
 - **Mode tournoi** : la ronde, vos rencontres, vos notes, la ligne prévue et la partie à recopier sur une page.
 - **Photo d'un échiquier** : la position est retrouvée dans la partie ouverte ; sinon, les cases occupées sont repérées.
 - **Widget Révision** sur Android : la carte due du jour sur l'écran d'accueil.
+- **Catalogue des téléchargements** : titres, descriptions et licences traduits dans les quinze langues ; les erreurs venues du cœur du logiciel s'affichent au moins en anglais.
+- **Petits écrans** : plus aucune fenêtre ne déborde sous son bouton « Fermer », dans les quinze langues ; un contrôle automatique le vérifie.
 
 ## Version 1.19.0 — janvier 2027
 

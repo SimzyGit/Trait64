@@ -20,6 +20,7 @@ class Content : public QObject {
     Q_PROPERTY(QVariantList catalog READ catalog NOTIFY catalogChanged)
     Q_PROPERTY(bool busy READ busy NOTIFY changed)
     Q_PROPERTY(QString status READ status NOTIFY changed)
+    Q_PROPERTY(QVariantMap active READ active NOTIFY changed)
     Q_PROPERTY(qint64 received READ received NOTIFY changed)
     Q_PROPERTY(qint64 total READ total NOTIFY changed)
   public:
@@ -30,6 +31,7 @@ class Content : public QObject {
     QVariantList catalog() const;
     bool busy() const { return busy_; }
     QString status() const { return status_; }
+    QVariantMap active() const { return active_; }
     qint64 received() const { return received_; }
     qint64 total() const { return total_; }
     // `onlyMissing` : ne reprend que les fichiers parus depuis le dernier import de cette base.

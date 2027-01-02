@@ -107,19 +107,29 @@ qint64 estimate(const QVariantList &ends, const QList<Issue> &chosen) {
         sum += ends.value(0).toDouble() * (1 - issue.age) + ends.value(1).toDouble() * issue.age;
     return qint64(sum);
 }
+// Le texte du catalogue et ses mots restent à côté du résultat : l'écran les traduit, puis les
+// remplit à son tour.
+QVariantMap spell(QVariantMap entry, const QVariantMap &words) {
+    entry["texts"] = QVariantMap{{"title", entry["title"]}, {"description", entry["description"]}};
+    entry["words"] = words;
+    for (const auto *key : {"id", "title", "description"}) {
+        auto text = entry[key].toString();
+        for (auto word = words.begin(); word != words.end(); ++word)
+            text.replace('{' + word.key() + '}', word.value().toString());
+        entry[key] = text;
+    }
+    return entry;
+}
 QVariantMap fill(QVariantMap entry, const QVariantMap &series, const QList<Issue> &chosen,
                  const QString &year = {}) {
     QStringList urls;
     for (const auto &issue : chosen)
         urls << series["pattern"].toString().arg(issue.name);
     const auto games = estimate(series["games"].toList(), chosen);
-    for (const auto *key : {"id", "title", "description"})
-        entry[key] = entry[key]
-                         .toString()
-                         .replace("{year}", year)
-                         .replace("{first}", chosen.first().name)
-                         .replace("{last}", chosen.last().name)
-                         .replace("{games}", QLocale(QLocale::French).toString(games - games % 1000));
+    entry = spell(entry, {{"year", year},
+                          {"first", chosen.first().name},
+                          {"last", chosen.last().name},
+                          {"games", QLocale().toString(games - games % 1000)}});
     entry["version"] = chosen.last().name;
     entry["url"] = urls.first();
     entry["urls"] = urls;
@@ -134,7 +144,7 @@ QVariantList Content::expand(const QVariantList &entries, const QDate &today) {
         const auto entry = value.toMap();
         const auto series = entry["series"].toMap();
         if (series.isEmpty()) {
-            result << entry;
+            result << spell(entry, entry["words"].toMap());
             continue;
         }
         const auto all = issues(series, today);

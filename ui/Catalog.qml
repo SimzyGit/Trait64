@@ -23,6 +23,12 @@ ColumnLayout {
     property string removeTitle: ""
     property var received: []
     function sizeText(bytes, approx) { return bytes > 0 ? (bytes / 1048576).toLocaleString(Qt.locale(), "f", 1) + " Mio" : approx > 0 ? "≈ " + Math.round(approx / 1048576) + " Mio" : qsTr("Taille indiquée au téléchargement") }
+    // Un texte du catalogue dans la langue de l'interface, ses mots remplis ensuite.
+    function said(item, key) {
+        let text = controller.uiText((item.texts || {})[key] || item[key] || "")
+        for (const word in item.words || {}) text = text.replace("{" + word + "}", item.words[word])
+        return text
+    }
     function refresh() { received = engines ? [] : backend.receivedArchives() }
     onVisibleChanged: if (visible) refresh()
     Component.onCompleted: refresh()
@@ -57,7 +63,7 @@ ColumnLayout {
         model: {
             const text = search.text.trim().toLocaleLowerCase()
             return root.manager.catalog.filter(item => (item.kind === "engine") === root.engines
-                && (text ? (item.title + " " + item.description).toLocaleLowerCase().indexOf(text) >= 0 : item.category === root.category))
+                && (text ? (root.said(item, "title") + " " + root.said(item, "description")).toLocaleLowerCase().indexOf(text) >= 0 : item.category === root.category))
         }
         ScrollBar.vertical: ScrollBar {}
         delegate: Rectangle {
@@ -69,15 +75,15 @@ ColumnLayout {
                 spacing: 6
                 RowLayout {
                     Layout.fillWidth: true
-                    Label { text: modelData.title + (modelData.kind === "engine" ? " " + modelData.version : ""); font.bold: true; Layout.fillWidth: true }
+                    Label { wrapMode: Text.WordWrap; text: root.said(modelData, "title") + (modelData.kind === "engine" ? " " + modelData.version : ""); font.bold: true; Layout.fillWidth: true }
                     Label {text: root.sizeText(modelData.bytes || modelData.downloadedBytes, modelData.approxBytes || 0); font.pixelSize:Math.round(11*controller.preferences.textScale)}
                 }
-                Label {text: modelData.description; wrapMode: Text.WordWrap; Layout.fillWidth: true; font.pixelSize:Math.round(11*controller.preferences.textScale)}
-                Label {text: modelData.license; wrapMode: Text.WordWrap; Layout.fillWidth: true; font.pixelSize:Math.round(11*controller.preferences.textScale); opacity: .75}
+                Label {text: root.said(modelData, "description"); wrapMode: Text.WordWrap; Layout.fillWidth: true; font.pixelSize:Math.round(11*controller.preferences.textScale)}
+                Label {text: root.said(modelData, "license"); wrapMode: Text.WordWrap; Layout.fillWidth: true; font.pixelSize:Math.round(11*controller.preferences.textScale); opacity: .75}
                 Label {
                     Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize:Math.round(11*controller.preferences.textScale)
                     visible: modelData.kind !== "external"
-                    text: modelData.kind === "engine" ? (modelData.compatible ? qsTr("SHA-256 épinglé au catalogue · ") + (modelData.installed ? qsTr("Version installée : ") + modelData.installedVersion : qsTr("Non installé")) : qsTr("Binaire incompatible avec ce système ; glibc ≥ ") + modelData.minGlibc + " requise.")
+                    text: modelData.kind === "engine" ? (modelData.compatible ? qsTr("SHA-256 épinglé au catalogue · ") + (modelData.installed ? qsTr("Version installée : ") + modelData.installedVersion : qsTr("Non installé")) : qsTr("Binaire incompatible avec ce système ; glibc ≥ ") + modelData.minGlibc)
                           : (root.imported(modelData.id) >= 0 ? root.imported(modelData.id) + qsTr(" parties dans cette base locale.") : qsTr("Pas encore importée.")) + qsTr(" Empreinte enregistrée à réception ; le fournisseur ne publie pas de SHA-256.")
                 }
                 Flow {
@@ -126,7 +132,7 @@ ColumnLayout {
                         text: modelData.kind === "engine" ? qsTr("Supprimer le moteur") : qsTr("Effacer le PGN téléchargé")
                         visible: modelData.installed
                         enabled: !root.manager.busy && !root.backend.busy
-                        onClicked: {root.removeId = modelData.id; root.removeTitle = modelData.title; confirmRemove.open()}
+                        onClicked: {root.removeId = modelData.id; root.removeTitle = root.said(modelData, "title"); confirmRemove.open()}
                     }
                 }
             }
@@ -141,7 +147,7 @@ ColumnLayout {
         delegate: ColumnLayout {
             required property var modelData
             width: history.width
-            Label {text: (modelData.title || qsTr("Import PGN local")) + " · " + modelData.date; font.bold: true}
+            Label {Layout.fillWidth: true; wrapMode: Text.WordWrap; text: (root.backend.uiText(modelData.title || "") || qsTr("Import PGN local")) + " · " + modelData.date; font.bold: true}
             Label {text: controller.counted(qsTr("%1 partie(s) lue(s), %2 nouvelle(s).").arg(modelData.processed).arg(modelData.added)); font.pixelSize:Math.round(11*controller.preferences.textScale)}
             Label {text: modelData.file; Layout.fillWidth: true; wrapMode: Text.WrapAnywhere; font.pixelSize:Math.round(10*controller.preferences.textScale)}
             Label {text: modelData.sha256 ? "SHA-256 : " + modelData.sha256 : qsTr("Empreinte non enregistrée pour cet import local."); Layout.fillWidth: true; wrapMode: Text.WrapAnywhere; font.pixelSize:Math.round(10*controller.preferences.textScale)}
@@ -161,7 +167,7 @@ ColumnLayout {
     ProgressBar {Layout.fillWidth: true; visible: root.manager.busy; from: 0; to: Math.max(1,root.manager.total); value: root.manager.received; indeterminate: root.manager.total <= 0 || root.manager.received >= root.manager.total}
     RowLayout {
         Layout.fillWidth: true
-        Label {text: root.backend.busy ? qsTr("Import : ") + root.backend.taskProgress + qsTr(" parties traitées…") : root.manager.status; Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize:Math.round(11*controller.preferences.textScale)}
+        Label {text: root.backend.busy ? qsTr("Import : ") + root.backend.taskProgress + qsTr(" parties traitées…") : root.manager.busy ? controller.uiText(root.manager.status).replace(root.manager.active.title, root.said(root.manager.active, "title")) : controller.uiText(root.manager.status); Layout.fillWidth: true; wrapMode: Text.WordWrap; font.pixelSize:Math.round(11*controller.preferences.textScale)}
         TButton {text: root.backend.resumableImport ? qsTr("Mettre en pause") : qsTr("Annuler"); visible: root.manager.busy || root.backend.busy; onClicked: root.manager.busy ? root.manager.cancel() : root.backend.cancelTask()}
     }
     Native.FileDialog {

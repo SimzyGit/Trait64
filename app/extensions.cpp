@@ -74,6 +74,8 @@ QVariantMap chartOf(const QVariantMap &asked) {
         const double n = row["value"].toDouble(&number);
         if (!number || !std::isfinite(n) || rows.size() >= (line ? 500 : 60))
             continue;
+        if (line && rows.isEmpty())
+            low = high = n; // une courbe prend toute la hauteur ; les barres, elles, partent de zéro
         low = std::min(low, n);
         high = std::max(high, n);
         rows << QVariantMap{{"label", row["label"].toString().left(60)}, {"value", n}};

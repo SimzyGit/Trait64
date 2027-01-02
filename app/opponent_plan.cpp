@@ -221,23 +221,21 @@ void Controller::reviewOpponent(int games) {
 // Toute la liste d'un tournoi : vingt parties récentes de chacun dans la file, à laisser la nuit.
 void Controller::reviewEntrants() {
     try {
-        require(!trainingActive(), tr("Terminez l’entraînement avant de lancer un bilan."));
-        auto config = analysisConfig(reviewTimeCeiling(14), 14);
-        config["multiPV"] = 1;
-        require(QFileInfo(config["enginePath"].toString()).isExecutable(), tr("Choisissez un moteur UCI dans les paramètres."));
-        int added = 0, players = 0;
-        for (const auto &value : entrants_.value("players").toList()) {
-            const auto player = value.toMap();
-            if (player["games"].toInt() <= 0 || players >= 80)
-                continue;
-            ++players;
-            for (const auto &id : db_->gamesToReviewFor(db_->playerSpellings(player["name"].toString()), 14, 20)) {
-                analysisQueue_.enqueue(QString::fromStdString(db_->load(id.toLongLong()).pgn()), config, false, id.toLongLong());
-                ++added;
-            }
-        }
-        emit message(added ? counted(tr("%1 partie(s) de %2 inscrit(s) ajoutée(s) à la file d’analyse.").arg(added).arg(players))
-                           : tr("Rien de nouveau à analyser chez ces joueurs."));
+        QStringList players;
+        for (const auto &value : entrants_.value("players").toList())
+            if (const auto player = value.toMap(); player["games"].toInt() > 0 && players.size() < 80)
+                players << player["name"].toString();
+        queueReviews(14, [players](t64::Database &db) {
+            QVariantList ids;
+            for (const auto &name : players)
+                for (const auto &id : db.gamesToReviewFor(db.playerSpellings(name), 14, 20))
+                    if (!ids.contains(id)) // deux inscrits ont pu se rencontrer
+                        ids << id;
+            return ids;
+        }, [this, count = players.size()](int added) {
+            emit message(added ? counted(tr("%1 partie(s) de %2 inscrit(s) ajoutée(s) à la file d’analyse.").arg(added).arg(count))
+                               : tr("Rien de nouveau à analyser chez ces joueurs."));
+        });
     } catch (const std::exception &e) {
         fail(e);
     }

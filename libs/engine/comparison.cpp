@@ -104,7 +104,7 @@ void Comparison::start(const QVariantList &profiles, const QString &fen, const Q
         slot->depth = std::clamp(p.value("analysisDepth", 24).toInt(), 1, 99);
         const int threads = std::clamp(p.value("threads", 1).toInt(), 1, cpuShare);
         const int hash = std::clamp(p.value("hash", 128).toInt(), 16, memoryShare);
-        slot->data = {{"name", p.value("name", "Moteur UCI")},
+        slot->data = {{"name", p.value("name", "UCI")},
                       {"status", "Connexion…"},
                       {"lines", QVariantList()},
                       {"threads", threads},

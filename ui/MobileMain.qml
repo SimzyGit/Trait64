@@ -356,11 +356,11 @@ ApplicationWindow {
                 id: readerSpace
                 readonly property bool wide: width > height
                 anchors.fill: parent; columns: wide ? 2 : 1; columnSpacing: 8; rowSpacing: 4
-                Board { backend: controller; coordinates: false; Layout.preferredWidth: readerSpace.wide ? Math.min(parent.height, parent.width * .45) : Math.min(parent.width, parent.height * .4); Layout.preferredHeight: Layout.preferredWidth; Layout.alignment: Qt.AlignHCenter | Qt.AlignTop }
-                BookReader { backend: controller; Layout.fillWidth: true; Layout.fillHeight: true }
+                Board { visible: !readerPage.shelf; backend: controller; coordinates: false; Layout.preferredWidth: readerSpace.wide ? Math.min(parent.height, parent.width * .45) : Math.min(parent.width, parent.height * .4); Layout.preferredHeight: Layout.preferredWidth; Layout.alignment: Qt.AlignHCenter | Qt.AlignTop }
+                BookReader { id: readerPage; backend: controller; Layout.fillWidth: true; Layout.fillHeight: true }
             }
         } }
-        LazyDialog { id: problemDialog; ReportProblem { objectName: "mobileProblemDialog"; backend: controller } }
+        LazyDialog { id: problemDialog; objectName: "mobileProblemDialog"; ReportProblem { backend: controller } }
         LazyDialog { id: resignDialog; TDialog {
             title: qsTr("Abandonner la partie ?"); modal: true; anchors.centerIn: parent; standardButtons: Dialog.Yes | Dialog.No; width: Math.min(360, parent.width - 48)
             onAccepted: controller.resignGame()

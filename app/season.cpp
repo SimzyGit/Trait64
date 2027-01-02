@@ -194,7 +194,7 @@ void Controller::exportTournamentSheet(int profileIndex, const QVariantMap &even
         for (const auto &round : event["rounds"].toList())
             if (const auto id = round.toMap()["id"].toLongLong(); id > 0)
                 ids << id;
-        readSheet(0, [ids](t64::Database &db) { return QVariantMap{{"accuracies", db.accuracies(ids)}}; },
+        readSheet(20, [ids](t64::Database &db) { return QVariantMap{{"accuracies", db.accuracies(ids)}}; },
                   [this, profileIndex, event, path](const QVariantMap &read) {
                       try {
                           printTournamentSheet(profiles().value(profileIndex).toMap()["name"].toString(), event, read["accuracies"].toMap(), path);

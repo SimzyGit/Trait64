@@ -37,7 +37,7 @@ TDialog {
                         Rectangle {height:parent.height;radius:4;color:root.backend.preferences.accentColor;opacity:.75
                             width:parent.width*modelData.share/100}
                     }
-                    Label {text:qsTr("%1 % · score %2 %").arg(modelData.share).arg(modelData.score);opacity:.75;Layout.preferredWidth:120*root.ui;horizontalAlignment:Text.AlignRight}
+                    Label {text:qsTr("%1 % · score %2 %").arg(modelData.share).arg(modelData.score);opacity:.75;Layout.minimumWidth:120*root.ui;horizontalAlignment:Text.AlignRight}
                 }
                 onClicked:{root.backend.loadGame(modelData.example);root.close()}
             }

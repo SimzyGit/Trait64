@@ -38,7 +38,7 @@ TDialog {
                                  +modelData.black+(modelData.blackElo>0?" ("+modelData.blackElo+")":"")}
                         Label {opacity:.75;text:(modelData.result==="1/2-1/2"?"½-½":modelData.result)+" · "+(String(modelData.date).indexOf("?")<0?modelData.date:qsTr("date inconnue"))}
                     }
-                    Label {Layout.preferredWidth:(root.width<620?64:96)*root.ui;horizontalAlignment:Text.AlignRight;font.weight:Font.DemiBold
+                    Label {Layout.minimumWidth:(root.width<620?64:96)*root.ui;horizontalAlignment:Text.AlignRight;font.weight:Font.DemiBold
                         text:modelData.distance===0?qsTr("identique"):qsTr("écart %1").arg(modelData.distance)}
                 }
             }

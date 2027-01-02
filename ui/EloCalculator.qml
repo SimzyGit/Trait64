@@ -41,8 +41,8 @@ TDialog {
         if (event.elo > 0) elo.value = event.elo
     }
 
-    ColumnLayout {
-        anchors.fill: parent; spacing: 10
+    ScrollPage {
+        anchors.fill: parent
         Flow {
             Layout.fillWidth: true; spacing: 8
             Label { text: qsTr("Mon Elo"); height: elo.height; verticalAlignment: Text.AlignVCenter }
@@ -70,7 +70,7 @@ TDialog {
                 ListView {
                     id: list
                     objectName: "calculatorGames"
-                    Layout.fillWidth: true; Layout.fillHeight: true; clip: true; spacing: 4
+                    Layout.fillWidth: true; Layout.fillHeight: true; Layout.preferredHeight: Math.min(contentHeight, 240 * root.ui); clip: true; spacing: 4
                     model: root.games.length
                     ScrollBar.vertical: ScrollBar {}
                     delegate: GridLayout {

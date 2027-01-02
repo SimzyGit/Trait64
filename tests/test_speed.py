@@ -25,7 +25,7 @@ CEILINGS = {
     "exact_player": 0.05, "library_page": 0.65, "opening_report": 0.05, "opening_tree": 0.05,
     "repertoire_gap": 1, "statistics": 0.05, "top_players": 0.6, "trigram_substring": 0.1, "seed": 220,
 }
-MEMORY_MB = 260  # le banc entier, base de 20 000 parties comprise
+MEMORY_MB = 120  # le banc entier, base de 20 000 parties comprise : 38 mesurés
 
 
 def reference():

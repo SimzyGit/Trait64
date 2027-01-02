@@ -67,7 +67,7 @@ TDialog {
                     const c = getContext("2d"), span = Math.max(1e-9, root.chart.high - root.chart.low)
                     c.reset()
                     const at = v => 6 + (height - 12) * (root.chart.high - v) / span
-                    c.strokeStyle = root.p.line; c.beginPath(); c.moveTo(0, at(0)); c.lineTo(width, at(0)); c.stroke()
+                    if (root.chart.low <= 0 && root.chart.high >= 0) {c.strokeStyle = root.p.line; c.beginPath(); c.moveTo(0, at(0)); c.lineTo(width, at(0)); c.stroke()}
                     c.strokeStyle = root.p.accentColor; c.lineWidth = 2; c.beginPath()
                     shown.forEach((r, i) => { const x = shown.length > 1 ? 2 + (width - 4) * i / (shown.length - 1) : width / 2; i ? c.lineTo(x, at(r.value)) : c.moveTo(x, at(r.value)) })
                     c.stroke()
@@ -75,7 +75,7 @@ TDialog {
             }
             RowLayout {
                 Label {color: root.p.muted; textFormat: Text.PlainText; text: root.rows.length ? root.rows[0].label : ""}
-                Item {Layout.fillWidth: true}
+                Label {Layout.fillWidth: true; horizontalAlignment: Text.AlignHCenter; color: root.p.muted; text: root.rows.length ? Number(root.chart.low.toFixed(2)).toLocaleString() + " – " + Number(root.chart.high.toFixed(2)).toLocaleString() : ""}
                 Label {color: root.p.muted; textFormat: Text.PlainText; text: root.rows.length ? root.rows[root.rows.length - 1].label : ""}
             }
         }

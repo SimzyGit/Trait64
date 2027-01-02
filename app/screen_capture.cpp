@@ -4,6 +4,8 @@
 #include "controller.h"
 #include "diagram_reader.h"
 #include "scanned.h"
+#include <algorithm>
+#include <cmath>
 #include <QFutureWatcher>
 #include <QGuiApplication>
 #include <QImageReader>
@@ -87,12 +89,19 @@ void Controller::portalAnswered(uint response, const QVariantMap &results) {
     Q_UNUSED(response) Q_UNUSED(results)
 #endif
 }
+// Une zone donnée en fractions de l'image, qui n'en sort jamais.
+static QRect zoneOf(const QImage &image, double x, double y, double width, double height) {
+    const auto inside = [](double value, int size) { return value > 0 ? int(std::lround(std::min(value, 1.) * size)) : 0; };
+    const QPoint at(inside(x, image.width()), inside(y, image.height()));
+    return QRect(at, QSize(std::min(inside(width, image.width()), image.width() - at.x()),
+                           std::min(inside(height, image.height()), image.height() - at.y())));
+}
 // Un point de l'image, ou une zone tracée autour de l'échiquier ; en fractions de l'image.
 void Controller::readCapture(double x, double y, double width, double height) {
     const auto image = reader_->heldScreen();
     if (image.isNull() || readingCapture_.isRunning())
         return;
-    const QRect zone(qRound(x * image.width()), qRound(y * image.height()), qRound(width * image.width()), qRound(height * image.height()));
+    const auto zone = zoneOf(image, x, y, width, height);
     readingCapture_.setFuture(QtConcurrent::run([image, zone] {
         return zone.width() < 40 || zone.height() < 40 ? t64::readDiagramAt(image, zone.topLeft()) : t64::readDiagram(image.copy(zone));
     }));
@@ -101,7 +110,7 @@ void Controller::readCapture(double x, double y, double width, double height) {
 // douteux se corrige avant d'ouvrir la partie.
 void Controller::readCaptureText(double x, double y, double width, double height) {
     const auto image = reader_->heldScreen();
-    const QRect zone(qRound(x * image.width()), qRound(y * image.height()), qRound(width * image.width()), qRound(height * image.height()));
+    const auto zone = zoneOf(image, x, y, width, height);
     if (image.isNull() || zone.width() < 30 || zone.height() < 12)
         return;
     if (t64::tesseractPath().isEmpty()) {

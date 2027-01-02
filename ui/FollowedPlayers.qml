@@ -18,10 +18,12 @@ TDialog {
     }
     ColumnLayout {
         anchors.fill: parent; spacing: 10
-        RowLayout {
-            Layout.fillWidth: true; spacing: 8
+        GridLayout {
+            Layout.fillWidth: true; columnSpacing: 8; rowSpacing: 8
+            columns: root.width < 480 * root.p.uiScale ? 2 : 3
             TComboBox {
                 id: site; objectName: "followSite"; Layout.preferredWidth: 190 * root.p.uiScale
+                Layout.columnSpan: parent.columns === 2 ? 2 : 1; Layout.fillWidth: parent.columns === 2
                 model: [qsTr("Nom d’un joueur"), qsTr("Pseudo Lichess"), qsTr("Pseudo Chess.com")]
             }
             TTextField {
@@ -31,7 +33,8 @@ TDialog {
             TButton {objectName: "followAdd"; Layout.fillWidth: true; Layout.maximumWidth: implicitWidth; text: qsTr("Suivre"); accent: true; onClicked: root.add()}
         }
         Label {
-            Layout.fillWidth: true; wrapMode: Text.WordWrap; color: root.p.muted
+            // Un téléphone couché garde sa hauteur pour la liste.
+            visible: root.height > 360; Layout.fillWidth: true; wrapMode: Text.WordWrap; color: root.p.muted
             text: qsTr("Un nom est cherché dans tout ce qui entre dans la bibliothèque : bases, diffusions, imports. Un pseudo est aussi demandé à son site.")
         }
         ListView {

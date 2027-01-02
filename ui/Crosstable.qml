@@ -72,7 +72,7 @@ TDialog {
                                     TapHandler {enabled:parent.games.length>0;onTapped:{root.backend.loadGame(parent.games[0]);root.close()}}
                                 }
                             }
-                            Label {width:root.narrow;height:parent.height;verticalAlignment:Text.AlignVCenter;horizontalAlignment:Text.AlignRight;rightPadding:6
+                            Label {width:root.narrow;height:parent.height;verticalAlignment:Text.AlignVCenter;horizontalAlignment:Text.AlignRight;rightPadding:2
                                 text:header?qsTr("Pts"):root.number(row.score);font.weight:Font.DemiBold;opacity:header?.7:1}
                             Label {width:root.narrow*1.3;height:parent.height;verticalAlignment:Text.AlignVCenter;horizontalAlignment:Text.AlignRight;rightPadding:6
                                 text:header?"SB":row.sonneborn.toLocaleString(Qt.locale(), "f", 2);opacity:.7}

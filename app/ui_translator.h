@@ -88,7 +88,11 @@ public:
             const auto head = text.left(cut + QString::fromUtf8(separator).size());
             const auto start = translate("Trait64", head.toUtf8().constData());
             if (!start.isEmpty())
-                return start + text.mid(head.size());
+{
+                const auto rest = text.mid(head.size());
+                const auto end = translate("Trait64", rest.toUtf8().constData());
+                return start + (end.isEmpty() ? rest : end);
+            }
         }
         // L'état d'un moteur, « Stockfish 16 · analyse locale » : le nom reste, la fin se traduit.
         if (const auto cut = text.lastIndexOf(QString::fromUtf8(" · ")); cut > 0) {

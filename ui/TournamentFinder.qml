@@ -28,7 +28,7 @@ TDialog {
         RowLayout {Layout.fillWidth:true;spacing:8
             Label {text:qsTr("Tournoi");Layout.fillWidth:true;opacity:.7}
             Label {text:qsTr("Année");Layout.preferredWidth:56*root.ui;opacity:.7}
-            Label {text:qsTr("Parties");Layout.preferredWidth:64*root.ui;horizontalAlignment:Text.AlignRight;opacity:.7}
+            Label {text:qsTr("Parties");Layout.preferredWidth:70*root.ui;horizontalAlignment:Text.AlignRight;opacity:.7}
             Label {text:qsTr("Joueurs");visible:!root.narrow;Layout.preferredWidth:64*root.ui;horizontalAlignment:Text.AlignRight;opacity:.7}
             Label {text:qsTr("Elo moyen");visible:!root.narrow;Layout.preferredWidth:76*root.ui;horizontalAlignment:Text.AlignRight;opacity:.7;rightPadding:12}
         }
@@ -42,7 +42,7 @@ TDialog {
                 contentItem:RowLayout {spacing:8
                     Label {text:modelData.event;Layout.fillWidth:true;elide:Text.ElideRight}
                     Label {text:modelData.year||"—";Layout.preferredWidth:56*root.ui;opacity:.75}
-                    Label {text:modelData.games;Layout.preferredWidth:64*root.ui;horizontalAlignment:Text.AlignRight}
+                    Label {text:modelData.games;Layout.preferredWidth:70*root.ui;horizontalAlignment:Text.AlignRight}
                     Label {text:modelData.players;visible:!root.narrow;Layout.preferredWidth:64*root.ui;horizontalAlignment:Text.AlignRight}
                     Label {text:modelData.elo>0?modelData.elo:"";visible:!root.narrow;Layout.preferredWidth:76*root.ui;horizontalAlignment:Text.AlignRight;opacity:.75;rightPadding:12}
                 }

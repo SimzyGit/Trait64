@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 #include "controller.h"
 #include "device.h"
+#include "require.h"
 #include <QDateTime>
 #include <QFileInfo>
 #include <algorithm>
+using t64::require;
 
 void Controller::initAnalyses() {
     connect(&analysisQueue_, &t64::AnalysisQueue::message, this, &Controller::message);
@@ -117,32 +119,39 @@ int Controller::reviewTimeCeiling(int depth) const {
     depth = std::clamp(depth, 0, 50);
     return std::clamp(depth * depth * 4, 200, 10000);
 }
+// Jusqu'à mille parties à relire et à réécrire : hors du fil de la fenêtre, puis en file.
+void Controller::queueReviews(int depth, std::function<QVariantList(t64::Database &)> choose, std::function<void(int)> tell) {
+    require(!trainingActive(), "Terminez l’entraînement avant de lancer un bilan.");
+    auto config = analysisConfig(reviewTimeCeiling(depth), depth);
+    // Le bilan ne lit que la meilleure suite de chaque position : en demander trois
+    // triplait le travail du moteur pour rien.
+    config["multiPV"] = 1;
+    // Un seul message clair, plutôt qu'un échec par partie.
+    require(QFileInfo(config["enginePath"].toString()).isExecutable(), "Choisissez un moteur UCI dans les paramètres.");
+    readSheet(18, [choose = std::move(choose)](t64::Database &db) -> QVariantMap {
+        const auto ids = choose(db);
+        QStringList games;
+        for (const auto &id : ids)
+            games << QString::fromStdString(db.load(id.toLongLong()).pgn());
+        return {{"ids", ids}, {"games", games}};
+    }, [this, config, tell = std::move(tell)](const QVariantMap &found) {
+        if (found.contains("reason"))
+            return fail(std::runtime_error(found["reason"].toString().toStdString()));
+        const auto ids = found["ids"].toList();
+        const auto games = found["games"].toStringList();
+        for (qsizetype i = 0; i < ids.size(); ++i)
+            analysisQueue_.enqueue(games[i], config, false, ids[i].toLongLong());
+        tell(int(ids.size()));
+    });
+}
 void Controller::reviewImported(int depth) {
     try {
-        if (trainingActive())
-            throw std::runtime_error("Terminez l’entraînement avant de lancer un bilan.");
-        const int wanted = std::clamp(depth, 1, 40);
-        if (importedGames_ <= 0)
-            throw std::runtime_error("Aucune partie récemment importée à passer en revue.");
-        auto config = analysisConfig(reviewTimeCeiling(wanted), wanted);
-        // Le bilan ne lit que la meilleure suite de chaque position : en demander trois
-        // triplait le travail du moteur pour rien.
-        config["multiPV"] = 1;
-        // Un seul message clair, plutôt qu'un échec par partie.
-        if (!QFileInfo(config["enginePath"].toString()).isExecutable())
-            throw std::runtime_error("Choisissez un moteur UCI dans les paramètres.");
-        const auto ids = db_->recentGamesToReview(importedGames_, wanted);
-        if (ids.isEmpty()) {
-            emit message(counted(tr("Ces %1 partie(s) ont déjà été passées en revue au moins aussi loin.")
-                             .arg(importedGames_)));
-            return;
-        }
-        for (const auto &value : ids) {
-            const auto id = value.toLongLong();
-            analysisQueue_.enqueue(QString::fromStdString(db_->load(id).pgn()), config, false, id);
-        }
-        emit message(
-            counted(tr("%1 partie(s) ajoutée(s) à la file de bilan, profondeur %2.").arg(ids.size()).arg(wanted)));
+        require(importedGames_ > 0, "Aucune partie récemment importée à passer en revue.");
+        const int wanted = std::clamp(depth, 1, 40), last = importedGames_;
+        queueReviews(wanted, [last, wanted](t64::Database &db) { return db.recentGamesToReview(last, wanted); }, [this, last, wanted](int added) {
+            emit message(counted(added ? tr("%1 partie(s) ajoutée(s) à la file de bilan, profondeur %2.").arg(added).arg(wanted)
+                                       : tr("Ces %1 partie(s) ont déjà été passées en revue au moins aussi loin.").arg(last)));
+        });
     } catch (const std::exception &e) {
         fail(e);
     }
@@ -155,29 +164,16 @@ void Controller::reviewPlayer(const QString &name, int depth) {
 }
 void Controller::reviewNames(const QStringList &names, int depth, bool again, int most) {
     try {
-        if (trainingActive())
-            throw std::runtime_error("Terminez l’entraînement avant de lancer un bilan.");
-        if (names.isEmpty())
-            throw std::runtime_error("Rattachez un compte à ce profil avant d’analyser ses parties.");
+        require(!names.isEmpty(), "Rattachez un compte à ce profil avant d’analyser ses parties.");
         const int wanted = std::clamp(depth, 1, 40);
-        auto config = analysisConfig(reviewTimeCeiling(wanted), wanted);
-        config["multiPV"] = 1; // une seule suite suffit au bilan (voir reviewImported)
-        // Un seul message clair, plutôt qu'un échec par partie.
-        if (!QFileInfo(config["enginePath"].toString()).isExecutable())
-            throw std::runtime_error("Choisissez un moteur UCI dans les paramètres.");
-        const auto ids = db_->gamesToReviewFor(names, wanted, most, again ? config["enginePath"].toString() : QString());
-        if (ids.isEmpty()) {
-            emit message(again ? tr("Ce moteur a déjà jugé toutes les parties de ce profil.")
-                               : tr("Toutes les parties de ce profil ont déjà été passées en revue au moins aussi loin."));
-            return;
-        }
-        for (const auto &value : ids) {
-            const auto id = value.toLongLong();
-            analysisQueue_.enqueue(QString::fromStdString(db_->load(id).pgn()), config, false, id);
-        }
-        emit message(counted(tr("%1 partie(s) de ce profil ajoutée(s) à la file de bilan, profondeur %2.")
-                         .arg(ids.size())
-                         .arg(wanted)));
+        const auto engine = again ? analysisConfig(0, wanted)["enginePath"].toString() : QString();
+        queueReviews(wanted, [=](t64::Database &db) { return db.gamesToReviewFor(names, wanted, most, engine); }, [this, again, wanted](int added) {
+            if (added)
+                emit message(counted(tr("%1 partie(s) de ce profil ajoutée(s) à la file de bilan, profondeur %2.").arg(added).arg(wanted)));
+            else
+                emit message(again ? tr("Ce moteur a déjà jugé toutes les parties de ce profil.")
+                                   : tr("Toutes les parties de ce profil ont déjà été passées en revue au moins aussi loin."));
+        });
     } catch (const std::exception &e) {
         fail(e);
     }

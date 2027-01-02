@@ -344,7 +344,7 @@ void windows(Controller &c, const QString &data) {
             if (!folder.isEmpty())
                 seen->grabWindow().save(folder + "/club-" + name + (phone ? "-tel" : "") + ".png");
         };
-        for (const QString name : {"dayDialog", "photoDialog", "syncDialog", "overlayDialog", "togetherDialog", "nearbyDialog"}) {
+        for (const QString name : {"dayDialog", "photoDialog", "syncDialog", "overlayDialog", "togetherDialog", "problemDialog", "nearbyDialog"}) {
             auto *lazy = window->findChild<QObject *>("mobile" + name.left(1).toUpper() + name.mid(1));
             if (phone && !lazy)
                 continue;
