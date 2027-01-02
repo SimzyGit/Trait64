@@ -27,6 +27,7 @@ Content::Content(const QString &root, QObject *parent)
                           QDate::currentDate());
     connect(&worker_, &QFutureWatcher<QVariantMap>::finished, this, [this] {
         const auto result = worker_.result();
+        catalog_.clear();
         file_.reset();
         temporary_.reset();
         busy_ = false;
@@ -197,8 +198,10 @@ void Content::markImported(const QString &id, const QString &version) {
     if (entry(id).isEmpty() || version.isEmpty())
         return;
     QSaveFile file(root_ + '/' + id + ".imported");
-    if (file.open(QIODevice::WriteOnly) && file.write(version.toUtf8()) > 0 && file.commit())
+    if (file.open(QIODevice::WriteOnly) && file.write(version.toUtf8()) > 0 && file.commit()) {
+        catalog_.clear();
         emit catalogChanged();
+    }
 }
 QVariantMap Content::receipt(const QString &id) const {
     if (entry(id).isEmpty())
@@ -217,8 +220,11 @@ QVariantMap Content::receipt(const QString &id) const {
         return {};
     return result;
 }
+// QML relit la propriété à chaque élément qu'il parcourt : sans cette copie, filtrer le
+// catalogue rouvrait tous les reçus autant de fois qu'il a de lignes.
 QVariantList Content::catalog() const {
-    QVariantList result;
+    if (!catalog_.isEmpty())
+        return catalog_;
     for (const auto &value : entries_) {
         auto row = value.toMap();
 #ifdef Q_OS_ANDROID
@@ -239,9 +245,9 @@ QVariantList Content::catalog() const {
         // catalogue d'une nouvelle version la propose alors en « Mettre à jour ».
         row["update"] = !installed.empty() && (row["kind"] == "engine" ? row["sha256"] != installed["sha256"]
                                                                         : row["version"] != installed["version"]);
-        result << row;
+        catalog_ << row;
     }
-    return result;
+    return catalog_;
 }
 void Content::fail(const QString &reason) {
     if (reply_) {
@@ -524,6 +530,7 @@ void Content::remove(const QString &id) {
         return;
     }
     QFile::remove(receiptPath(id));
+    catalog_.clear();
     emit catalogChanged();
     status_ = "Fichiers téléchargés supprimés. Les parties importées restent dans la bibliothèque.";
     emit changed();

@@ -172,7 +172,7 @@ void Controller::writeOpeningStudy() {
                 if (count < 5 || count * 25 < total)
                     break; // triés par fréquence
                 int node = study.play(root, move["uci"].toString().toStdString());
-                QStringList note{tr("%1 parties, %2 % pour %3.").arg(count).arg(scoreOf(move, white)).arg(side)};
+                QStringList note{counted(tr("%1 partie(s), %2 % pour %3.").arg(count)).arg(scoreOf(move, white)).arg(side)};
                 if (move["trend"].toInt() <= -5)
                     note << tr("On le joue moins qu’avant.");
                 study.nodes[size_t(node)].comment = note.join(' ').toStdString();
@@ -190,7 +190,7 @@ void Controller::writeOpeningStudy() {
                             const int trunk = study.play(node, main["uci"].toString().toStdString());
                             const int branch = study.play(node, other["uci"].toString().toStdString());
                             study.nodes[size_t(branch)].comment =
-                                tr("L’autre choix : %1 parties, %2 % pour les Blancs.").arg(seen).arg(scoreOf(other, true)).toStdString();
+                                counted(tr("L’autre choix : %1 partie(s), %2 % pour les Blancs.").arg(seen)).arg(scoreOf(other, true)).toStdString();
                             node = trunk;
                             left = main["count"].toLongLong();
                             score = scoreOf(main, true);

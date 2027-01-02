@@ -87,7 +87,7 @@ TDialog {
                         }
                         Label {
                             Layout.fillWidth: true; wrapMode: Text.WordWrap
-                            text: qsTr("Joué dans %1 % des cas (%2 parties), marque %3 %").arg(root.percent(row.modelData.share)).arg(Number(row.modelData.count).toLocaleString(Qt.locale(), "f", 0)).arg(root.percent(row.modelData.score))
+                            text: controller.counted(qsTr("Joué dans %1 % des cas (%2 partie(s)), marque %3 %").arg(root.percent(row.modelData.share)).arg(Number(row.modelData.count).toLocaleString(Qt.locale(), "f", 0)).arg(root.percent(row.modelData.score)))
                         }
                         Label {
                             Layout.fillWidth: true; wrapMode: Text.WordWrap; color: root.p.muted

@@ -26,13 +26,9 @@ ApplicationWindow {
     color: prefs.background
     font.family: prefs.fontFamily
     font.pixelSize: Math.round(14 * textScale)
-    palette.window: prefs.background; palette.windowText: prefs.foreground
-    palette.base: prefs.panel; palette.text: prefs.foreground
-    palette.button: prefs.panel; palette.buttonText: prefs.foreground
-    palette.mid: prefs.line; palette.midlight: prefs.line; palette.alternateBase: prefs.raised
-    palette.highlight: accent; palette.highlightedText: accent.hslLightness > .62 ? "#141a20" : "#ffffff"
-    palette.placeholderText: prefs.muted
-    palette.dark: prefs.muted; palette.light: prefs.foreground
+    palette: paint
+    UserPalette { id: paint; onChanged: Qt.callLater(win.repaint) }
+    function repaint() { palette = paint }
 
     // ---- Toutes les fonctions, en un seul endroit ----
     // Les pages y prennent leurs tuiles et la loupe y cherche : une ligne ici suffit pour

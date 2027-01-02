@@ -496,9 +496,9 @@ void Controller::importFinished() {
     finishDownloadedBase(r);
     if (r.operation == "source" && content_)
         content_->reportImport(r.error.isEmpty()
-                                   ? tr("Base importée : %1 nouvelles parties, %2 déjà présentes.")
-                                         .arg(r.count)
-                                         .arg(r.duplicates)
+                                   ? counted(tr("Base importée : %1 nouvelle(s) partie(s), %2 déjà présente(s).")
+                                                 .arg(r.count)
+                                                 .arg(r.duplicates))
                                    : r.error);
     // Taille du lot que le bouton de bilan proposera. Un import raté ou une
     // reconstruction d'index n'ajoutent rien de neuf à passer en revue.
@@ -552,10 +552,10 @@ void Controller::importFinished() {
                                    .arg(r.duplicates))
                              : tr("Aucun doublon à fusionner."));
     else if (r.operation == "resumable")
-        emit message(tr("Import %1 : %2 parties validées, dont %3 nouvelles.")
-                         .arg(r.job["status"] == "completed" ? tr("terminé") : tr("en pause"))
-                         .arg(r.job["processed"].toLongLong())
-                         .arg(r.job["added"].toLongLong()) +
+        emit message(counted(tr("Import %1 : %2 partie(s) validée(s), dont %3 nouvelle(s).")
+                                 .arg(r.job["status"] == "completed" ? tr("terminé") : tr("en pause"))
+                                 .arg(r.job["processed"].toLongLong())
+                                 .arg(r.job["added"].toLongLong())) +
                      skippedNote(r.skipped) +
                      (r.job["status"] == "completed"
                             ? QString()

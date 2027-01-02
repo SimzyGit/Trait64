@@ -129,7 +129,7 @@ void Controller::suggestRepertoire(const QVariantMap &options) {
                 if (chosen.isEmpty())
                     continue;
                 const int child = game.play(node, chosen["uci"].toString().toStdString());
-                auto note = tr("%1 % sur %2 parties").arg(chosen["score"].toInt()).arg(chosen["games"].toLongLong());
+                auto note = counted(tr("%1 % sur %2 partie(s)").arg(chosen["score"].toInt()).arg(chosen["games"].toLongLong()));
                 if (chosen.contains("eval"))
                     note += tr(", moteur %1").arg(chosen["eval"].toString());
                 game.nodes[size_t(child)].comment = note.toStdString();

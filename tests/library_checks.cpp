@@ -198,6 +198,13 @@ void windows(Controller &c) {
             QTest::qWait(400);
             auto *hit = shown(dialog, "settingsHit_0");
             check(hit, "A setting is found without its accent");
+            // Changer d'ambiance depuis cette fenêtre la laissait dans les anciennes couleurs.
+            for (const char *mood : {"Nuit", "Atelier"}) {
+                c.applyAmbiance(mood);
+                QTest::qWait(60);
+                const auto base = shown(dialog, "settingsSearch")->property("palette").value<QObject *>()->property("base").value<QColor>();
+                check(base.name() == c.preferences()["panel"].value<QColor>().name(), "An open window follows the new colours");
+            }
             QMetaObject::invokeMethod(hit, "clicked");
         }
         shot(name);

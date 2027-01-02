@@ -119,7 +119,7 @@ ScrollView {
                         }
                         Label {
                             color: palette.placeholderText
-                            text: qsTr("%1 parties").arg(cadenceCard.modelData.games)
+                            text: controller.counted(qsTr("%1 partie(s)").arg(cadenceCard.modelData.games))
                                   + (cadenceCard.modelData.score >= 0 ? " · " + qsTr("score %1 %").arg(cadenceCard.modelData.score) : "")
                         }
                     }

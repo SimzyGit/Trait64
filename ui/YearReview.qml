@@ -61,7 +61,7 @@ TDialog {
                     Label {
                         Layout.fillWidth: true; wrapMode: Text.WordWrap; font.weight: Font.DemiBold
                         font.pixelSize: Math.round(24 * root.backend.preferences.fontScale * root.ui)
-                        text: root.info.games ? qsTr("%1 : %2 parties, %3 %").arg(root.year).arg(root.info.games).arg(root.info.score) : root.answered ? qsTr("Aucune partie en %1").arg(root.year) : String(root.year)
+                        text: root.info.games ? controller.counted(qsTr("%1 : %2 partie(s), %3 %").arg(root.year).arg(root.info.games).arg(root.info.score)) : root.answered ? qsTr("Aucune partie en %1").arg(root.year) : String(root.year)
                     }
                     BusyIndicator { Layout.alignment: Qt.AlignHCenter; Layout.topMargin: 40; running: root.visible && !root.answered; visible: running }
                     ResultBar {

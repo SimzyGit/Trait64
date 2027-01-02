@@ -43,6 +43,8 @@
 - **Catalogue des téléchargements** : titres, descriptions et licences traduits dans les quinze langues ; les erreurs venues du cœur du logiciel s'affichent au moins en anglais.
 - **Petits écrans** : plus aucune fenêtre ne déborde sous son bouton « Fermer », dans les quinze langues ; un contrôle automatique le vérifie.
 - **Parties sans date** : elles ne fixent plus le classement du moment et n'entrent plus dans « les 90 derniers jours ».
+- **Changer de thème** est quatre fois plus rapide, et une fenêtre ouverte prend aussitôt les nouvelles couleurs au lieu de devenir illisible.
+- **Page Bases** : passer d'un rayon de téléchargement à l'autre ne fige plus la fenêtre une demi-seconde.
 
 ## Version 1.19.0 — janvier 2027
 

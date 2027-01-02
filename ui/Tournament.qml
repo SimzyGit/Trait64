@@ -95,7 +95,7 @@ TDialog {
                 }
                 TButton { text: qsTr("Arrêter"); enabled: root.tournament.running; onClicked: root.tournament.stop() }
             }
-            Label { objectName: "tournamentStatus"; text: root.tournament.status; Layout.fillWidth: true; wrapMode: Text.WordWrap }
+            Label { objectName: "tournamentStatus"; text: controller.counted(root.tournament.status); Layout.fillWidth: true; wrapMode: Text.WordWrap }
             ProgressBar {
                 Layout.fillWidth: true; visible: root.tournament.total > 0
                 from: 0; to: Math.max(1, root.tournament.total); value: root.tournament.played

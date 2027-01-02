@@ -127,9 +127,9 @@ void Controller::finishDownloadedBase(const ImportResult &r) {
         content_->markImported(slug, item["installedVersion"].toString());
         if (QFileInfo(item["path"].toString()).size() >= largeImport())
             content_->remove(slug);
-        content_->reportImport(tr("Base importée : %1 nouvelles parties, %2 déjà présentes.")
-                                   .arg(r.count)
-                                   .arg(r.duplicates));
+        content_->reportImport(counted(tr("Base importée : %1 nouvelle(s) partie(s), %2 déjà présente(s).")
+                                           .arg(r.count)
+                                           .arg(r.duplicates)));
     }
 }
 

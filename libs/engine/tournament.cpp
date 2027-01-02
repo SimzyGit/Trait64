@@ -195,7 +195,7 @@ void Tournament::nextGame() {
     if (current_ >= int(schedule_.size())) {
         running_ = false;
         for (auto &player : players_) player->engine->shutdown();
-        setStatus(tr("Tournoi terminé : %1 parties.").arg(played_));
+        setStatus(tr("Tournoi terminé : %1 partie(s).").arg(played_));
         emit finished(played_);
         return;
     }

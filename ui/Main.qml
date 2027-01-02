@@ -85,6 +85,7 @@ ApplicationWindow {
     property var hint:({})
     property var coachWarning:null
     readonly property bool playingNow:!!controller.state.playing
+    readonly property bool analysingNow:!!controller.state.analysis
     onPlayingNowChanged:if(!playingNow)coachWarning=null
     LazyDialog {id:commandsMenu; CommandsMenu {objectName:"commandsMenu"; tabs:win.ribbonTabs; prefs:controller.preferences}}
     DayPlan {id:dayPlan;backend:controller;themeLabel:tag=>puzzlesDialog.themeLabel(tag)
@@ -146,7 +147,7 @@ ApplicationWindow {
                 {name: "ribbonPositionEditor", text: qsTr("Éditer la position…"), icon: "board", run: function() { positionEditor.open() }}]},
             {title: qsTr("Partie"), items: [
                 {name: "ribbonTags", text: qsTr("Informations de la partie…"), icon: "info", large: true, run: function() { tagsDialog.open() }},
-                {name: "ribbonState", text: controller.state.playing ? qsTr("Arrêter la partie") : qsTr("Jouer une partie…"), icon: "play", large: true, run: function() { controller.state.playing ? controller.stopPlaying() : playDialog.open() }},
+                {name: "ribbonState", text: win.playingNow ? qsTr("Arrêter la partie") : qsTr("Jouer une partie…"), icon: "play", large: true, run: function() { controller.state.playing ? controller.stopPlaying() : playDialog.open() }},
                 {name: "ribbonTakeBack", text: qsTr("Reprendre le coup"), icon: "undo", hint: qsTr("Revient à votre dernier trait (Ctrl+Retour arrière)"), on: function() { return controller.state.playing && controller.state.canBack }, run: function() { controller.takeBack() }},
                 {name: "ribbonElectronic", text: qsTr("Échiquier électronique…"), icon: "board", run: function() { electronicDialog.open() }},
                 {name: "ribbonCorrespondence", text: qsTr("Correspondance…"), icon: "queue", run: function() { correspondenceDialog.open() }},
@@ -230,7 +231,7 @@ ApplicationWindow {
                 {name: "ribbonOpenExportFalse", text: qsTr("Exporter cette étude"), icon: "export", run: function() { win.openExport(false) }}]}]},
         {title: qsTr("Moteur"), groups: [
             {title: qsTr("Analyse"), items: [
-                {name: "ribbonAnalysis", text: controller.state.analysis ? qsTr("Arrêter l’analyse") : qsTr("Analyser la position"), icon: controller.state.analysis ? "stop" : "engine", large: true,
+                {name: "ribbonAnalysis", text: win.analysingNow ? qsTr("Arrêter l’analyse") : qsTr("Analyser la position"), icon: win.analysingNow ? "stop" : "engine", large: true,
                  on: function() { return !controller.state.training }, run: function() { controller.toggleAnalysis() }},
                 {name: "ribbonDeep", text: qsTr("Analyse profonde…"), icon: "openings", large: true, run: function() { deepDialog.open() }},
                 {name: "ribbonAnalysisQueue", text: qsTr("Analyses en arrière-plan…"), icon: "queue", large: true, run: function() { analysisQueueDialog.open() }}]},
@@ -280,7 +281,7 @@ ApplicationWindow {
                 {name: "ribbonPage4", text: qsTr("Tableau d’entraînement"), icon: "training", run: function() { win.page = 4 }}]}]},
         {title: qsTr("Affichage"), groups: [
             {title: qsTr("Apparence"), items: [
-                {name: "ribbonLightTheme", text: win.light ? qsTr("Thème sombre") : qsTr("Thème clair"), icon: "theme", large: true, run: function() { controller.setPreference("lightTheme", !win.light); controller.setPreference("backgroundColor", "") }},
+                {name: "ribbonLightTheme", text: qsTr("Thème clair ou sombre"), icon: "theme", large: true, run: function() { controller.setPreference("lightTheme", !win.light); controller.setPreference("backgroundColor", "") }},
                 {name: "ribbonAppearance", text: qsTr("Pièces, échiquier et couleurs…"), icon: "palette", large: true, run: function() { appearanceDialog.open() }}]},
             {title: qsTr("Disposition"), items: [
                 {name: "ribbonTogglePresentation", text: qsTr("Mode présentation"), icon: "fullscreen", checked: function() { return win.presenting }, run: function() { win.togglePresentation() }},
@@ -315,23 +316,31 @@ ApplicationWindow {
                 {name: "ribbonUpdates", text: qsTr("Mises à jour…"), icon: "update", large: true, run: function() { updatesDialog.open() }},
                 {name: "ribbonExtensions", text: qsTr("Extensions…"), icon: "tools", run: function() { extensionsDialog.open() }}]}]}
     ]
-    palette.window: bg; palette.windowText: fg; palette.base: panel; palette.text: fg
-    palette.button: panel; palette.buttonText: fg; palette.mid: line
-    palette.alternateBase: raised; palette.highlight: accent; palette.highlightedText: contrast(accent)
-    palette.placeholderText: muted
-    // Le groupe « désactivé » ne suit pas les lignes ci-dessus : en thème sombre, un bouton
-    // grisé (pendant un import, par exemple) se peignait en blanc, son texte illisible.
-    palette.disabled.window: bg; palette.disabled.windowText: muted; palette.disabled.base: panel; palette.disabled.text: muted
-    palette.disabled.button: panel; palette.disabled.buttonText: fg; palette.disabled.mid: line; palette.disabled.alternateBase: raised
-    // « light » et « dark » sont des nuances de surface, pas des couleurs de texte : le
-    // thème Basic s'en sert comme fond du survol des menus. Affectés au texte, ils
-    // peignaient l'entrée survolée en noir sur noir — ou en blanc sur blanc en thème
-    // sombre —, rendant illisible ce que l'on désignait.
-    palette.dark: Qt.darker(panel, light ? 1.12 : 1.4)
-    palette.light: Qt.rgba(accent.r, accent.g, accent.b, .16)
-    palette.midlight: raised
-    palette.shadow: line
-    palette.brightText: light ? "#ffffff" : "#101010"
+    // Les couleurs se posent d'un bloc : une par une, chacune reparcourait toute la fenêtre,
+    // et changer de thème prenait une demi-seconde.
+    palette: paint
+    Palette {
+        id: paint
+        onChanged: Qt.callLater(win.repaint)
+        window: bg; windowText: fg; base: panel; text: fg
+        button: panel; buttonText: fg; mid: line
+        alternateBase: raised; highlight: accent; highlightedText: contrast(accent)
+        placeholderText: muted
+        // Le groupe « désactivé » ne suit pas les lignes ci-dessus : en thème sombre, un bouton
+        // grisé (pendant un import, par exemple) se peignait en blanc, son texte illisible.
+        disabled.window: bg; disabled.windowText: muted; disabled.base: panel; disabled.text: muted
+        disabled.button: panel; disabled.buttonText: fg; disabled.mid: line; disabled.alternateBase: raised
+        // « light » et « dark » sont des nuances de surface, pas des couleurs de texte : le
+        // thème Basic s'en sert comme fond du survol des menus. Affectés au texte, ils
+        // peignaient l'entrée survolée en noir sur noir — ou en blanc sur blanc en thème
+        // sombre —, rendant illisible ce que l'on désignait.
+        dark: Qt.darker(panel, light ? 1.12 : 1.4)
+        light: Qt.rgba(accent.r, accent.g, accent.b, .16)
+        midlight: raised
+        shadow: line
+        brightText: light ? "#ffffff" : "#101010"
+    }
+    function repaint() { palette = paint }
     color: bg
     font.family: controller.preferences.fontFamily
     font.pixelSize: Math.round(12*textScale)

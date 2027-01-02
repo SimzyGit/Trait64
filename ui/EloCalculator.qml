@@ -163,7 +163,7 @@ TDialog {
                             : qsTr("Il faut %1 points sur %2, soit une performance de %3.").arg(root.scoreText(goal.way.points)).arg(span.value).arg(goal.way.performance)
                     }
                     Label { Layout.fillWidth: true; wrapMode: Text.WordWrap; color: palette.placeholderText; visible: goal.way.games > 0
-                        text: qsTr("En jouant cent points au-dessus de cet objectif, comptez environ %1 parties.").arg(goal.way.games) }
+                        text: controller.counted(qsTr("En jouant cent points au-dessus de cet objectif, comptez environ %1 partie(s).").arg(goal.way.games)) }
                 }
                 Label { text: qsTr("Normes"); font.weight: Font.DemiBold; Layout.topMargin: 12 }
                 TComboBox {

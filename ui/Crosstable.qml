@@ -31,7 +31,7 @@ TDialog {
             readonly property var sum:root.table.summary||({})
             visible:(sum.games||0)>0
             text:(sum.averageElo>0?qsTr("Elo moyen %1").arg(sum.averageElo)+(sum.category>0?" · "+qsTr("catégorie %1").arg(sum.category):"")+" · ":"")
-                 +qsTr("%1 parties : %2 gains des Blancs, %3 nulles, %4 gains des Noirs (%5 % décisives)").arg(sum.games).arg(sum.whiteWins).arg(sum.draws).arg(sum.blackWins).arg(sum.decisive)}
+                 +controller.counted(qsTr("%1 partie(s) : %2 gain(s) des Blancs, %3 nulle(s), %4 gain(s) des Noirs (%5 % décisives)").arg(sum.games).arg(sum.whiteWins).arg(sum.draws).arg(sum.blackWins).arg(sum.decisive))}
         Flickable {
             id:sheet;Layout.fillWidth:true;Layout.fillHeight:true;clip:true
             contentWidth:Math.max(width,body.width);contentHeight:body.height

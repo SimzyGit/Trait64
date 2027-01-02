@@ -109,7 +109,7 @@ bool Controller::exportOtherBase(const QString &path, qint64 source) {
             return !canceled->load();
         });
         writer->finish();
-        r.detail = tr("%1 parties écrites dans %2.").arg(writer->written()).arg(QFileInfo(path).fileName());
+        r.detail = counted(tr("%1 partie(s) écrite(s) dans %2.").arg(writer->written())).arg(QFileInfo(path).fileName());
         if (skipped)
             r.detail += " " + tr("%1 laissées de côté : ce format ne sait pas les dire (Chess960, partie démesurée).")
                                   .arg(skipped);

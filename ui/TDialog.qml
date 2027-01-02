@@ -6,15 +6,18 @@ Dialog {
     // Popups must use the same user palette as the application window.
     readonly property var appearance:controller.preferences
     readonly property color accent:appearance.accentColor
-    palette.window:appearance.background;palette.windowText:appearance.foreground
-    palette.base:appearance.panel;palette.text:appearance.foreground
-    palette.button:appearance.panel;palette.buttonText:appearance.foreground
-    palette.mid:appearance.line;palette.alternateBase:appearance.raised
-    palette.highlight:accent;palette.highlightedText:contrast(accent)
-    palette.placeholderText:appearance.muted
-    palette.dark:appearance.muted;palette.light:appearance.foreground
-    palette.midlight:appearance.line;palette.shadow:appearance.line;palette.brightText:appearance.foreground
-    function contrast(c){function linear(v){return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4)}return .2126*linear(c.r)+.7152*linear(c.g)+.0722*linear(c.b)>.179?"#171b21":"#ffffff"}
+    palette:paint
+    UserPalette {id:paint;onChanged:Qt.callLater(control.repaint)}
+    // Qt ne transmet pas les nouvelles couleurs au contenu d'une fenêtre ouverte : changer
+    // d'ambiance depuis les paramètres y laissait champs et boutons dans l'ancienne.
+    property bool repainted:false // des couleurs posées ainsi ne suivent plus : les reposer à chaque fois
+    function repaint(){
+        if(visible)repainted=true
+        // Avant la fenêtre : une palette égale à celle déjà reçue ne descend pas plus bas.
+        if(repainted)for(const part of [contentItem,footer])if(part)part.palette=paint
+        palette=paint
+    }
+    function contrast(c){return paint.contrast(c)}
     font.family:controller.preferences.fontFamily
     font.pixelSize:Math.round((appearance.touch?15:13)*controller.preferences.textScale)
     // Les boutons du bas à droite, à la taille des autres : ceux du thème Basic, en demi-

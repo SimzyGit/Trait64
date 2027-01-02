@@ -64,6 +64,7 @@ class Content : public QObject {
   private:
     QString root_, status_;
     QVariantList entries_;
+    mutable QVariantList catalog_; // vidée dès qu'un contenu arrive ou s'en va
     QVariantMap active_;
     bool busy_ = false;
     qint64 received_ = 0, total_ = 0;
