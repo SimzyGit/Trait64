@@ -2,7 +2,7 @@
 
 ## À venir
 
-- **Un seul panneau de paramètres** : huit onglets (général, apparence, échiquier, sons, moteur, analyse, jeu et entraînement, comptes et données) réunissent tous les réglages, sur ordinateur comme sur téléphone. La recherche les parcourt tous et ouvre le bon onglet.
+- **Un seul panneau de paramètres** : huit onglets (général, interface, échiquier, sons et gestes, moteur, analyse, jeu et entraînement, comptes et données) réunissent tous les réglages, sur ordinateur comme sur téléphone. La recherche les parcourt tous et ouvre le bon onglet.
 - **Un cours à partir de vos fautes** : une étape par thème que vous manquez le plus, avec les positions de vos propres parties.
 - **Votre répertoire, suite** : le moteur le relit la nuit et signale les coups douteux ; un carnet de poche A6 à imprimer ; les lignes jamais rencontrées, à mettre de côté ; un test surprise sur une position au hasard ; les finales vers lesquelles mènent vos ouvertures.
 - **Jouer une finale contre les tables** : la réponse exacte, la distance au mat, et le coup qui change le résultat signalé aussitôt. Huit forteresses où tenir la nulle.
