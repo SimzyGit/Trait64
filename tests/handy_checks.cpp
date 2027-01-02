@@ -237,19 +237,30 @@ void panel(Controller &c, bool phone) {
         auto *page = shown(content, "settingsPage");
         check(page && page->property("contentHeight").toDouble() > 200, "Each tab shows its page");
         // Rien ne dépasse à droite : au téléphone, un réglage hors de l'écran est un réglage perdu.
-        const double edge = page->mapToScene({page->width(), 0}).x() + 1;
+        double edge = 0;
+        QStringList over;
         const std::function<void(QQuickItem *)> walk = [&](QQuickItem *item) {
             if (!item->isVisible())
                 return;
             const bool cut = item->inherits("QQuickText") && item->property("elide").toInt() == Qt::ElideNone && item->width() > 0 &&
                              item->property("paintedWidth").toDouble() > item->width() + 1;
-            if (item->property("text").isValid() && item->width() > 0 && (cut || item->mapToScene({item->width(), 0}).x() > edge))
-                qWarning("%s, onglet %d : « %s » dépasse", qPrintable(language), tab, qPrintable(item->property("text").toString().left(60))), fits = false;
+            const double beyond = item->mapToScene({item->width(), 0}).x() - edge;
+            if (item->property("text").isValid() && item->width() > 0 && (cut || beyond > 0))
+                over << QString("%1, onglet %2 : « %3 » dépasse de %4").arg(language).arg(tab).arg(item->property("text").toString().left(60)).arg(beyond);
             if (!item->clip() || item == page || item->parentItem() == page)
                 for (auto *child : item->childItems())
                     walk(child);
         };
-        walk(page);
+        // Une machine lente finit sa mise en page après l'ouverture : seul ce qui reste dehors compte.
+        const bool settled = until([&] {
+            over.clear();
+            edge = page->mapToScene({page->width(), 0}).x() + 1;
+            walk(page);
+            return over.isEmpty();
+        }, 3000);
+        for (const auto &each : std::as_const(over))
+            qWarning("%s", qPrintable(each));
+        fits = fits && settled;
     };
     for (const char *language : {"el", "ru", "de", "uk", "es", "nl", "pt", "it", "pl", "cs", "tr", "uz", "zh", "en", "fr"}) {
         c.setPreference("language", language);
