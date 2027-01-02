@@ -35,21 +35,58 @@ Item {
     Accessible.description:interactive?keys.help:""
     Keys.onShortcutOverride:event=>event.accepted=interactive&&keys.wants(event.key)
     Keys.onPressed:event=>{if(interactive)keys.press(event)}
+    // Le strict nécessaire : une page montre des dizaines de vignettes, et soixante-quatre
+    // pièces et zones de clic par échiquier, vides pour la plupart, se sentaient à l'ouverture.
+    readonly property var placed:{var out=[];for(var i=0;i<64;++i)if(cells[i])out.push(i);return out}
+    component Square:Item {
+        property int square // index de la FEN, retourné si l'on regarde du côté des Noirs
+        readonly property int place:root.flipped?63-square:square
+        visible:square>=0
+        x:(place%8)*root.cell;y:Math.floor(place/8)*root.cell;width:root.cell;height:root.cell
+    }
+    function squareAt(name){return /^[a-h][1-8]$/.test(name)?"abcdefgh".indexOf(name[0])+8*(8-Number(name[1])):-1}
+    Rectangle {width:root.cell*8;height:width;color:root.prefs.boardLight}
     Repeater {
-        model:64
+        model:32
         Rectangle {
             required property int index
-            // Index affiché → index de la FEN, retourné si l'on regarde du côté des Noirs.
-            readonly property int square:root.flipped?63-index:index
-            x:(index%8)*root.cell;y:Math.floor(index/8)*root.cell;width:root.cell;height:root.cell
-            color:(Math.floor(square/8)+square%8)%2===0?root.prefs.boardLight:root.prefs.boardDark
-            Rectangle {anchors.fill:parent;color:root.prefs.boardHighlight;opacity:.5
-                visible:root.lastMove.length>=4&&(root.lastMove.slice(0,2)===root.squareName(parent.square)||root.lastMove.slice(2,4)===root.squareName(parent.square))}
-            Rectangle {readonly property string tint:root.marks[root.squareName(parent.square)]||"";anchors.fill:parent;visible:tint!=="";color:tint||"transparent";opacity:.6}
-            Piece {anchors.fill:parent;anchors.margins:root.cell*.04;code:root.cells[parent.square];visible:code.length>0;opacity:root.pieceOpacity
+            readonly property int row:Math.floor(index/4)
+            x:(2*(index%4)+1-row%2)*root.cell;y:row*root.cell;width:root.cell;height:root.cell
+            color:root.prefs.boardDark
+        }
+    }
+    Repeater {
+        model:root.lastMove.length>=4?2:0
+        Square {
+            required property int index
+            square:root.squareAt(root.lastMove.slice(2*index,2*index+2))
+            Rectangle {anchors.fill:parent;color:root.prefs.boardHighlight;opacity:.5}
+        }
+    }
+    Repeater {
+        model:Object.keys(root.marks)
+        Square {
+            required property string modelData
+            square:root.squareAt(modelData)
+            Rectangle {anchors.fill:parent;color:root.marks[modelData]||"transparent";opacity:.6}
+        }
+    }
+    Repeater {
+        model:root.placed.length
+        Square {
+            required property int index
+            square:index<root.placed.length?root.placed[index]:0
+            Piece {anchors.fill:parent;anchors.margins:root.cell*.04;code:root.cells[parent.square];opacity:root.pieceOpacity
                 pieceStyle:root.prefs.pieceStyle==="unicode"?"cburnett":root.prefs.pieceStyle;customPath:root.prefs.customPiecePath}
-            MouseArea {anchors.fill:parent;enabled:root.interactive;cursorShape:enabled?Qt.PointingHandCursor:Qt.ArrowCursor
-                Accessible.role:Accessible.Button;Accessible.name:root.squareName(parent.square);Accessible.ignored:!enabled
+        }
+    }
+    Repeater {
+        model:root.interactive?64:0
+        Square {
+            required property int index
+            square:index
+            MouseArea {anchors.fill:parent;cursorShape:Qt.PointingHandCursor
+                Accessible.role:Accessible.Button;Accessible.name:root.squareName(parent.square)
                 onClicked:root.squareClicked(root.squareName(parent.square))}
         }
     }
