@@ -55,6 +55,8 @@
 - **Changer de thème** est quatre fois plus rapide, et une fenêtre ouverte prend aussitôt les nouvelles couleurs au lieu de devenir illisible.
 - **Petits échiquiers** : trois fois plus légers, les fenêtres qui en montrent beaucoup s'ouvrent sans attendre.
 - **Page Bases** : passer d'un rayon de téléchargement à l'autre ne fige plus la fenêtre une demi-seconde.
+- Corrigé : le programme pouvait se fermer, rarement, quand un écran changeait de coup au moment où l’échiquier lui annonçait le précédent.
+- Corrigé : jouer une finale contre les tables ne demande plus de moteur installé.
 
 ## Version 1.19.0 — janvier 2027
 

@@ -209,8 +209,9 @@ void Controller::resetShortcuts() {
 // Seules les clés qui changent sont réécrites : leurs liaisons, et elles seules, se
 // réévaluent.
 void Controller::syncPreferences() {
+    const auto turn = ++synced_;
     const auto fresh = preferences();
-    for (auto it = fresh.cbegin(); it != fresh.cend(); ++it)
+    for (auto it = fresh.cbegin(); it != fresh.cend() && turn == synced_; ++it)
         if (preferencesMap_->value(it.key()) != it.value())
             preferencesMap_->insert(it.key(), it.value());
 }

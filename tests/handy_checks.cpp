@@ -5,6 +5,7 @@
 #include <QDir>
 #include <QFile>
 #include <QQmlApplicationEngine>
+#include <QQmlComponent>
 #include <QQmlContext>
 #include <QQuickItem>
 #include <QQuickWindow>
@@ -13,6 +14,7 @@
 #include <QTest>
 #include <QUrl>
 #include <iostream>
+#include <memory>
 
 extern int checks;
 void check(bool ok, const char *message);
@@ -125,9 +127,11 @@ void paper(Controller &c, const QString &folder) {
     check(until([&] { return isPdf(folder + "/dossier.pdf"); }), "The travel file gathers it all");
 }
 
-// Dame contre roi nu, avec les petites tables du dépôt : jamais le moteur, jamais Internet.
+// Dame contre roi nu, avec les petites tables du dépôt : jamais le moteur, même absent, jamais Internet.
 void tables(Controller &c) {
-    c.setPreference("syzygyPath", QDir(QFileInfo(QString::fromUtf8(__FILE__)).absolutePath()).filePath("syzygy"));
+    const auto engine = c.preferences()["enginePath"];
+    c.setPreference("enginePath", "/aucun/moteur");
+    c.setPreference("syzygyPath", QString(T64_TEST_DATA) + "/syzygy");
     c.setPreference("endgameTables", true);
     c.startEndgame("essai", "8/8/8/4k3/8/8/8/3QK3 w - - 0 1", true, "win", 40);
     c.move("d1d3");
@@ -135,8 +139,10 @@ void tables(Controller &c) {
     check(c.tablePlay()["verdict"].toInt() == 1 && !c.tablePlay()["slip"].toBool(), "And says the game is still won");
     // La dame donnée : la table le dit aussitôt.
     c.startEndgame("essai", "8/8/8/8/3k4/8/8/K2Q4 b - - 0 1", false, "draw", 40);
+    check(c.state()["playing"].toBool(), "No engine is needed for that");
     c.finishTraining();
     c.setPreference("endgameTables", false);
+    c.setPreference("enginePath", engine);
     c.newGame();
 }
 
@@ -274,6 +280,33 @@ void panel(Controller &c, bool phone) {
         qWarning("%s", qPrintable(warning));
     check(warnings.isEmpty(), "No warning from these windows");
 }
+
+// Un écran qui change de coup pendant qu'on lui annonce le précédent : la fiche de la position
+// était remplacée au milieu de sa lecture, et le programme se fermait.
+void impatient(Controller &c) {
+    c.newGame();
+    for (const char *move : {"e2e4", "e7e5", "g1f3", "b8c6", "f1b5", "a7a6"})
+        c.move(move);
+    QQmlEngine engine;
+    engine.rootContext()->setContextProperty("controller", &c);
+    QQmlComponent component(&engine);
+    component.setData(R"(import QtQml
+Connections {
+    property int left: 60
+    target: controller.state
+    function onCommentChanged() { onNodeChanged() }
+    function onNodeChanged() { if (left > 0) { --left; controller.navigate(left % 6) } }
+    function onFenChanged() { onNodeChanged() }
+})", QUrl());
+    const std::unique_ptr<QObject> screen(component.create());
+    check(screen != nullptr, "The impatient screen opens");
+    for (int node : {5, 2, 4, 1, 6, 3})
+        c.navigate(node);
+    const auto now = c.stateObject();
+    check(screen->property("left").toInt() == 0 && now->value("fen").toString() == c.fenAt(now->value("node").toInt()),
+          "A screen may move on while it is being told");
+    c.newGame();
+}
 } // namespace
 
 int handyChecks(const QString &folder) {
@@ -288,6 +321,7 @@ int handyChecks(const QString &folder) {
     economy(c);
     stick(c, folder);
     courses(c);
+    impatient(c);
     for (const bool phone : {false, true})
         panel(c, phone);
     std::cout << checks << " handy checks passed\n";

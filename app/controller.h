@@ -2724,6 +2724,7 @@ class Controller : public QObject {
     QVariantList moveRows_, moveFlow_;
     QVariantList shownSquares_, shownOpenings_, shownBook_, shownTabs_;
     int heardNode_ = 0;
+    quint64 published_ = 0, synced_ = 0; // combien d'annonces : celle qu'une autre a doublée s'arrête
     // La menace se demande pour une position : la quitter y met fin d'elle-même.
     int threatNode_ = -1;
     bool threatActive() const { return analysis_ && threatNode_ == node_; }

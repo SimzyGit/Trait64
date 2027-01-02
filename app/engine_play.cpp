@@ -49,6 +49,12 @@ void Controller::startEngine() {
         requestEngine();
         return;
     }
+    // Les tables répondent seules : le moteur ne se lance que le jour où l'une d'elles manque.
+    if (tablesPlay() && !tablePlay_.contains("missing")) {
+        engine_.shutdown();
+        requestEngine();
+        return;
+    }
     // L'adversaire peut être un autre moteur que celui de l'analyse.
     const auto setup = engineSetup(playing_ && endgame_.isEmpty() ? settings_.value("playEngine").toString() : QString());
     auto options = setup["uciOptions"].toMap();
@@ -106,6 +112,10 @@ void Controller::forgetEngineLines() {
     heldEval_.clear();
 }
 void Controller::askEngineReply() {
+    if (tablesPlay() && !engine_.running()) {
+        startEngine(); // une table manque : le moteur n'avait pas encore servi
+        return;
+    }
     // L'adversaire « humain » calcule moins loin à bas niveau : il voit les menaces
     // immédiates, pas les combinaisons profondes.
     const int elo = playElo();

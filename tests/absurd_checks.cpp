@@ -80,7 +80,7 @@ int randomClicks(const QString &folder) {
         if (!text.contains(wrong))
             return;
         if (complaints.isEmpty())
-            std::cerr << "  premier reproche au geste " << gestures << std::endl;
+            std::cerr << "  premier reproche au geste " << gestures << " : " << text.toStdString() << std::endl;
         complaints << text;
     });
     const bool phone = QCoreApplication::arguments().contains("--phone");

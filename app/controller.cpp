@@ -1033,6 +1033,9 @@ void Controller::refresh(bool content) {
         QMetaObject::invokeMethod(this, &Controller::followTogether, Qt::QueuedConnection);
 }
 void Controller::publish() {
+    // Prévenir un écran peut le faire changer de coup : tout est alors déjà annoncé, en plus
+    // récent, et « state_ » n'est plus la table qu'on lisait.
+    const auto turn = ++published_;
     // Les 64 pièces d'un bloc, pour l'animation des pièces qui glissent : la lire case
     // par case coûtait soixante-quatre recherches à chaque coup.
     QStringList pieces;
@@ -1044,16 +1047,27 @@ void Controller::publish() {
     // préviennent l'échiquier, les soixante autres ne sont pas réévaluées.
     for (int i = 0; i < squares_.size(); ++i) {
         const auto key = QStringLiteral("s%1").arg(i);
-        if (cells_->value(key) != squares_[i])
-            cells_->insert(key, squares_[i]);
+        if (cells_->value(key) == squares_[i])
+            continue;
+        cells_->insert(key, squares_[i]);
+        if (turn != published_)
+            return;
     }
-    for (auto it = state_.cbegin(); it != state_.cend(); ++it)
-        if (stateObject_->value(it.key()) != it.value())
-            stateObject_->insert(it.key(), it.value());
+    const auto now = state_;
+    for (auto it = now.cbegin(); it != now.cend(); ++it) {
+        if (stateObject_->value(it.key()) == it.value())
+            continue;
+        stateObject_->insert(it.key(), it.value());
+        if (turn != published_)
+            return;
+    }
     // Ce qui ne vaut plus pour cette position (flèches d'attaque, bilan d'une finale) s'efface.
     for (const auto &key : stateObject_->keys())
-        if (!state_.contains(key) && stateObject_->value(key).isValid())
+        if (!now.contains(key) && stateObject_->value(key).isValid()) {
             stateObject_->insert(key, QVariant());
+            if (turn != published_)
+                return;
+        }
     // Un coup en avant s'entend, qu'il soit joué, reçu du moteur ou parcouru ; un saut,
     // un retour ou une partie qu'on ouvre restent silencieux.
     if (node_ != heardNode_) {
